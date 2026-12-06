@@ -1,0 +1,26 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+archetype: architecture
+taskTypes:
+  - implementation
+  - documentation
+run:
+  workflow:
+    id: specification-architecture-deep
+    version: 1
+    revision: 168de732e13716bb16aee1a1b067358a852f4f427dc3c581211e60542c3ba6bb
+  position:
+    state: active
+    step: requirements
+    attempt: 1
+  attempts:
+    - step: requirements
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-06T19:19:09.049Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+  returns: []
