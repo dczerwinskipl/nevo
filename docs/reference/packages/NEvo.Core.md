@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-core
-type: package
+type: reference
 title: NEvo.Core
 status: current
 dependencies: []
@@ -8,6 +8,8 @@ summary: >
   Root of the dependency graph: functional primitives (Either-based error handling,
   argument checks) and the generic middleware-pipeline abstraction every processing
   pipeline in NEvo (messaging, and by extension its extensions) is built on.
+read_when:
+  - inspecting NEvo.Core primitives, Either/Option patterns, and pipeline abstractions
 ---
 
 # NEvo.Core

@@ -1,8 +1,8 @@
 ---
 id: development.event-sourcing
-type: development
+type: architecture
 title: Event sourcing
-status: experimental
+status: current
 read_when:
   - working on NEvo.Ddd.EventSourcing
   - implementing a real IEventStreamStore provider
@@ -18,6 +18,7 @@ related:
   - development.messaging-pipeline
   - development.package-boundaries
   - development.transaction-model
+tags: [experimental]
 ---
 
 # Event sourcing

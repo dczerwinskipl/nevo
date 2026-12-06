@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-messaging-cqrs
-type: package
+type: reference
 title: NEvo.Messaging.Cqrs
 status: current
 dependencies:
@@ -8,6 +8,8 @@ dependencies:
 summary: >
   CQRS command and query sides on top of NEvo.Messaging: Command/Query base types,
   ICommandHandler/IQueryHandler, ICommandDispatcher/IQueryDispatcher.
+read_when:
+  - inspecting NEvo.Messaging.Cqrs command and query dispatchers and handlers
 ---
 
 # NEvo.Messaging.Cqrs

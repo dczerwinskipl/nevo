@@ -1,0 +1,45 @@
+version: 1
+id: nevo-agents:implementer
+name: Implementer
+description: Implements scoped .NET 9 and documentation Tasks in NEvo following authoritative conventions and task-type verification rules.
+selection:
+  modes:
+    - explicit
+    - automatic
+knowledge:
+  required:
+    - development.coding-conventions
+    - development.package-boundaries
+instructions:
+  - id: role
+    title: Implementer role
+    source: ../instructions/implementer.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: dotnet-conventions
+    title: NEvo technical rules (source of truth)
+    source: ../instructions/dotnet-conventions.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: testing
+    title: Verification by Task type
+    source: ../instructions/testing.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: git
+    title: Git discipline
+    description: Branching, Conventional Commits, and safety rules.
+    source: ../instructions/git.md
+    required: true
+    applies:
+      when: performing Git operations
+    delivery: auto
+  - id: repository-knowledge
+    title: Repository documentation discovery
+    source: ../instructions/repository-knowledge.md
+    required: true
+    applies: always
+    delivery: auto

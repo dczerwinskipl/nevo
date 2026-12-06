@@ -1,11 +1,13 @@
 ---
 id: guides.inbox-outbox
-type: guide
+type: product
 title: Inbox/outbox
 status: current
 summary: >
   Enabling idempotent message processing and transactional publish in your own
   handler, including the manual outbox DI wiring step NEvo doesn't automate.
+read_when:
+  - enabling transactional outbox or idempotent inbox in a service
 ---
 
 # Inbox/outbox

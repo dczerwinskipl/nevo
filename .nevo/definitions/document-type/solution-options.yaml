@@ -1,0 +1,9 @@
+kind: document-type
+schemaVersion: 1
+id: solution-options
+title: Solution options
+icon: scale
+description: "Structured comparison of genuinely distinct architectural models: existing-solution check, model intent, AC coverage, differentiating cost/quality/coupling trade-offs, and evidence from the repository."
+useWhen: A framework or architectural change has meaningfully different design models whose trade-offs must be evaluated before choosing a direction.
+instructions: "First verify whether existing NEvo mechanisms, .NET BCL APIs, or current NuGet dependencies already solve the problem. Then compare genuinely distinct architectural models (not artificial small/medium/large refactoring variants). Include short, non-binding consumer usage sketches where API ergonomics materially differentiates models, but defer full public contracts and implementation plans until after the architecture gate. Evaluate only differentiating dimensions and cite concrete repository evidence for architectural claims."
+defaultFilename: solution-options.md

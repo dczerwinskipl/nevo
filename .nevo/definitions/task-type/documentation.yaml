@@ -1,0 +1,7 @@
+kind: task-type
+schemaVersion: 1
+id: documentation
+title: Documentation
+description: A scoped documentation or ADR change verified with nevo-specflow docs check and independent review.
+useWhen: The Task updates repository documentation, guides, package references, or ADRs without changing production .NET code.
+workflow: task-standard

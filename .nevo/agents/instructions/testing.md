@@ -1,0 +1,9 @@
+### Verification by Task type
+
+Match verification to what the Task actually changes:
+- **`implementation` Tasks (production or test .NET code)**: run `dotnet build` and `dotnet test` synchronously and confirm a clean pass. If durable `docs/` were also updated, run `nevo-specflow docs check`.
+- **`documentation` Tasks (docs-only, no `.cs`/`.csproj` changes)**: run `nevo-specflow docs check` (and `--write` if indexes need updating). Full `dotnet build` / `dotnet test` is not required unless code examples or projects changed.
+
+### Testing discipline
+
+Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it.

@@ -1,6 +1,6 @@
 ---
 id: development.processing-model
-type: development
+type: architecture
 title: Processing model
 status: current
 read_when:

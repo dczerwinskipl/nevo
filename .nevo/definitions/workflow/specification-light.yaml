@@ -1,0 +1,80 @@
+kind: workflow
+schemaVersion: 1
+id: specification-light
+version: 1
+title: Lightweight Specification
+description: Fast flow for small local changes, bug fixes, or documentation updates without separate specification/solution stages.
+subject: specification
+entryStep: requirements
+steps:
+  - id: requirements
+    kind: work
+    title: Agree on scope
+    executors: [agent, human]
+    archetype: spec-writer
+    interaction: interactive
+    purpose: Confirm scope, acceptance criteria, and that no architectural/public-API trade-off requires a heavier flow.
+    transitions:
+      - id: agreed
+        label: Scope agreed
+        to: { step: breakdown }
+        continuation: auto
+  - id: breakdown
+    kind: work
+    title: Break down Tasks
+    executors: [agent, human]
+    archetype: task-planner
+    purpose: Draft the Tasks with their task type, dependencies, and verification; the finish input lists every draft Task.
+    produces: tasks
+    transitions:
+      - id: proposed
+        label: Breakdown proposed
+        to: { step: breakdown-review }
+        continuation: auto
+  - id: breakdown-review
+    kind: work
+    title: Review the breakdown
+    executors: [agent, human]
+    archetype: reviewer
+    purpose: Verify that the scope and draft Tasks are complete, safe, and free of hidden coupling or breaking changes.
+    transitions:
+      - id: approved
+        label: Breakdown approved
+        result: pass
+        to: { step: implementation }
+        effects: [approve-draft-tasks]
+      - id: changes-requested
+        label: Changes requested
+        result: fail
+        to: { step: breakdown }
+        feedback: required
+        continuation: auto
+  - id: implementation
+    kind: wait-for-tasks
+    title: Waiting for Tasks
+    purpose: Wait until every Task is finished. An escalated Task returns to breakdown for owner action.
+    transitions:
+      - id: tasks-finished
+        label: All Tasks finished
+        on: tasks-finished
+        to: { step: acceptance }
+      - id: task-escalated
+        on: task-escalated
+        label: A Task needs a scope change
+        to: { step: breakdown }
+        feedback: required
+        continuation: owner-action
+  - id: acceptance
+    kind: work
+    title: Acceptance
+    executors: [human]
+    purpose: The owner accepts the implemented Specification.
+    transitions:
+      - id: accepted
+        label: Specification accepted
+        to: { terminal: completed }
+returns:
+  - step: requirements
+    label: Back to scope
+  - step: breakdown
+    label: Add or change Tasks

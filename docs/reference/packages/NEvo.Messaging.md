@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-messaging
-type: package
+type: reference
 title: NEvo.Messaging
 status: current
 dependencies:
@@ -9,6 +9,8 @@ summary: >
   Message processing pipeline: dispatch, middleware chain, handler resolution, context
   propagation, and opt-in inbox/outbox abstractions. The foundation every
   NEvo.Messaging.* extension package builds on.
+read_when:
+  - inspecting NEvo.Messaging pipeline, middleware, and context contracts
 ---
 
 # NEvo.Messaging

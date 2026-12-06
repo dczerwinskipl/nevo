@@ -1,11 +1,13 @@
 ---
 id: guides.troubleshooting
-type: guide
+type: product
 title: Troubleshooting
 status: current
 summary: >
   Common failure patterns when working with NEvo, generalized beyond any single
   example app, cross-linking the relevant known-issues entries.
+read_when:
+  - diagnosing common NEvo runtime, DI, or messaging errors
 ---
 
 # Troubleshooting

@@ -1,6 +1,6 @@
 ---
 id: development.persistence-development
-type: development
+type: engineering
 title: Adding a persistence mechanism
 status: current
 read_when:

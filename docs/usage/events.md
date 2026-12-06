@@ -1,11 +1,13 @@
 ---
 id: guides.events
-type: guide
+type: product
 title: Events
 status: current
 summary: >
   Publishing and handling events, and choosing sequential vs. parallel processing for
   multiple handlers of the same event.
+read_when:
+  - publishing and handling events with NEvo.Messaging
 ---
 
 # Events

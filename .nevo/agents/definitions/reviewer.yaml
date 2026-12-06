@@ -1,0 +1,46 @@
+version: 1
+id: nevo-agents:reviewer
+name: Reviewer
+description: Independent, evidence-based reviewer for architectural models, public API drafts, task breakdowns, and .NET/documentation Tasks.
+selection:
+  modes:
+    - explicit
+    - automatic
+knowledge:
+  required:
+    - development.architecture-overview
+instructions:
+  - id: role
+    title: Independent reviewer role
+    source: ../instructions/reviewer.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: analysis-standards
+    title: Open questions & coupling checklist
+    source: ../instructions/analysis-standards.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: dotnet-conventions
+    title: NEvo technical rules (source of truth)
+    description: Authoritative coding conventions and package-boundary rules.
+    source: ../instructions/dotnet-conventions.md
+    required: true
+    applies:
+      when: reviewing API designs, package changes, or .NET implementation Tasks
+    delivery: auto
+  - id: testing
+    title: Verification by Task type
+    description: Task-type-specific verification commands and testing discipline.
+    source: ../instructions/testing.md
+    required: true
+    applies:
+      when: reviewing Task breakdowns or Task implementations
+    delivery: auto
+  - id: repository-knowledge
+    title: Repository documentation discovery
+    source: ../instructions/repository-knowledge.md
+    required: true
+    applies: always
+    delivery: auto

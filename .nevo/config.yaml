@@ -1,0 +1,41 @@
+# Project configuration for NEvo (.NET framework) driven by Nevo SpecFlow.
+# Local workstation identity and optional embedding endpoint live in git-ignored
+# .nevo/local/config.yaml. Documentation taxonomy lives in docs/docs.yaml.
+
+docs:
+  search:
+    semantic: true
+runtime:
+  server:
+    host: 100.117.54.81
+    port: 4319
+    tls:
+      enabled: false
+  authentication:
+    mode: none
+    users:
+      dominikczerwinski:
+        name: Dominik Czerwiński
+    providers:
+      password:
+        enabled: false
+      oidc:
+        instances: {}
+  authorization:
+    assignments:
+      - userId: dominikczerwinski
+        role: admin
+sessions:
+  enabled: true
+  providers:
+    claude: { allowed: true }
+    codex: { allowed: true }
+    antigravity: { allowed: true }
+git:
+  enabled: true
+  integrationTargetBranch: main
+  worktrees:
+    branchPattern: feature/{key}-{slug}
+  commits:
+    protectedBranches:
+      - main

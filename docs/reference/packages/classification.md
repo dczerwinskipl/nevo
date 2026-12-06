@@ -1,12 +1,14 @@
 ---
 id: packages.classification
-type: package
+type: reference
 title: Package classification
 status: current
 dependencies: []
 summary: >
   Groups all 13 real src/ packages into functional categories, as the entry point for
   the per-package documentation under docs/reference/packages/.
+read_when:
+  - checking package groups, maturity, and responsibilities across NEvo
 ---
 
 # Package classification

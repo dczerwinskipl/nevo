@@ -1,6 +1,6 @@
 ---
 id: development.contributing
-type: development
+type: engineering
 title: Contributing
 status: current
 read_when:

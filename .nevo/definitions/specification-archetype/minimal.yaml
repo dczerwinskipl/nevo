@@ -1,0 +1,54 @@
+kind: specification-archetype
+schemaVersion: 1
+id: minimal
+version: 1
+title: Minimal
+description: Lightweight Specification for small local changes, bug fixes, or documentation updates.
+useWhen: The work is small, well understood, and does not change public APIs, package boundaries, or transaction/persistence semantics.
+instructions: Write overview.md with clear scope and acceptance criteria. If architectural trade-offs emerge, escalate to the feature or architecture archetype.
+requirements:
+  - documentType: overview
+    minCount: 1
+templates:
+  - id: overview
+    documentType: overview
+    filename: overview.md
+    include: always
+    instructions: Fill Context, Goal, and Acceptance Criteria concisely.
+    contentFile: templates/overview.md
+  - id: decisions
+    documentType: decisions
+    filename: decisions.md
+    include: optional
+    instructions: Record any non-obvious choice made during this work.
+    content: |
+      # Decisions
+
+      ## Context
+
+      ## Decision
+
+      ## Consequences
+  - id: research
+    documentType: research
+    filename: research.md
+    include: optional
+    instructions: List the questions first; every finding cites a source.
+    content: |
+      # Research
+
+      ## Questions
+
+      ## Sources
+
+      ## Findings
+  - id: note
+    documentType: note
+    filename: note.md
+    include: optional
+    instructions: State why this note belongs here.
+    content: |
+      # Note
+execution:
+  workflow: specification-light
+  taskTypes: [implementation, documentation]

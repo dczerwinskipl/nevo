@@ -1,11 +1,13 @@
 ---
 id: guides.cross-service-messaging
-type: guide
+type: product
 title: Cross-service messaging
 status: current
 summary: >
   Dispatching a command from one service to another over REST, generalized from the
   example app's cross-service scenario.
+read_when:
+  - sending messages across services over HTTP with NEvo.Messaging.Web
 ---
 
 # Cross-service messaging

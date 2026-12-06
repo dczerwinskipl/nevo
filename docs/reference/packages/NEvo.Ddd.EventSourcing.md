@@ -1,8 +1,8 @@
 ---
 id: packages.nevo-ddd-eventsourcing
-type: package
+type: reference
 title: NEvo.Ddd.EventSourcing
-status: experimental
+status: current
 dependencies:
   - NEvo.Messaging.Cqrs
   - NEvo.Messaging
@@ -12,6 +12,9 @@ summary: >
   default IEventStreamStore (FakeEventStore) is a real, working in-memory store with
   correct optimistic-concurrency semantics — not a production-durable one. See
   Limitations.
+tags: [experimental]
+read_when:
+  - inspecting NEvo.Ddd.EventSourcing types, handlers, and limitations
 ---
 
 # NEvo.Ddd.EventSourcing

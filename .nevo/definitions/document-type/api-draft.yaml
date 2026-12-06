@@ -1,0 +1,9 @@
+kind: document-type
+schemaVersion: 1
+id: api-draft
+title: Public API draft
+icon: file-code
+description: "Draft of public .NET API surface: types, interfaces, DI registration, Either<Exception, T> error contracts, consumer usage examples, and compatibility notes."
+useWhen: A Specification introduces or changes public NEvo .NET APIs, DI registration extensions, or consumer-facing contracts after the architectural model has been approved.
+instructions: "Show the proposed public types, interfaces, extension methods, and realistic consumer usage code in C#. Make opt-in modularity, nullability, CancellationToken propagation, Either<Exception, T> error contracts, and breaking-change/migration impact explicit."
+defaultFilename: api-draft.md

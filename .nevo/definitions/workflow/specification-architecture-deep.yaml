@@ -1,0 +1,161 @@
+kind: workflow
+schemaVersion: 1
+id: specification-architecture-deep
+version: 1
+title: Deep Architecture Specification
+description: "Deep framework architecture flow: requirements, multi-model option analysis (cost/quality/coupling), independent model review, human architecture gate, public API & design, owner-confirmed design review, task breakdown & review, task execution, and owner acceptance."
+subject: specification
+entryStep: requirements
+steps:
+  - id: requirements
+    kind: work
+    title: Gather requirements & impact
+    executors: [agent, human]
+    archetype: spec-writer
+    interaction: interactive
+    purpose: Normalize confirmed and draft requirements/AC, classify blocking vs non-blocking open questions, and scan existing NEvo packages for impacted behavior and breaking-change risks.
+    transitions:
+      - id: agreed
+        label: Requirements agreed
+        to: { step: options-analysis }
+        continuation: auto
+  - id: options-analysis
+    kind: work
+    title: Analyze solution models
+    executors: [agent, human]
+    archetype: solution-designer
+    purpose: Check existing NEvo/.NET BCL/NuGet solutions first, then compare genuinely distinct architectural models in solution-options.md on differentiating dimensions backed by repository evidence. Short non-binding usage sketches are allowed when ergonomics differentiates models; full public contracts wait until after architecture-gate.
+    transitions:
+      - id: analyzed
+        label: Options analyzed
+        to: { step: options-review }
+        continuation: auto
+  - id: options-review
+    kind: work
+    title: Review solution models
+    executors: [agent, human]
+    archetype: reviewer
+    purpose: Independently critique solution-options.md for hidden coupling, package boundary violations, opt-in modularity breaks, omitted alternatives, and unsupported cost/quality/risk claims.
+    transitions:
+      - id: approved
+        label: Options review passed
+        result: pass
+        to: { step: architecture-gate }
+      - id: changes-requested
+        label: Revise options
+        result: fail
+        to: { step: options-analysis }
+        feedback: required
+        continuation: auto
+  - id: architecture-gate
+    kind: work
+    title: Architecture approval gate
+    executors: [human]
+    purpose: The owner selects and approves the target architectural model, records the decision basis in decisions.md, or sends the analysis back with updated priorities.
+    transitions:
+      - id: approved
+        label: Model approved
+        result: pass
+        to: { step: api-and-design }
+        continuation: auto
+      - id: revise-options
+        label: Revise models or priorities
+        result: fail
+        to: { step: options-analysis }
+        feedback: required
+        continuation: auto
+  - id: api-and-design
+    kind: work
+    title: Draft public API & design
+    executors: [agent, human]
+    archetype: solution-designer
+    purpose: Produce architecture.md (and api-draft.md when public APIs change) for the approved model only, reconciling all Specification documents against decisions.md (zero contradictions, explicit contracts, error/cancellation semantics, and target docs updates).
+    transitions:
+      - id: designed
+        label: API and design ready
+        to: { step: design-review }
+        continuation: auto
+  - id: design-review
+    kind: work
+    title: Review API & design
+    executors: [agent, human]
+    archetype: reviewer
+    purpose: Independently review architecture.md and api-draft.md (when present) for consistency with decisions.md, .NET idioms, developer experience, breaking-change safety, and implementation readiness.
+    transitions:
+      - id: approved
+        label: Design approved
+        result: pass
+        to: { step: breakdown }
+        continuation: auto
+        confirmation: owner
+      - id: changes-requested
+        label: Changes requested
+        result: fail
+        to: { step: api-and-design }
+        feedback: required
+        continuation: auto
+  - id: breakdown
+    kind: work
+    title: Break the solution down
+    executors: [agent, human]
+    archetype: task-planner
+    purpose: Draft cohesive, dependency-ordered Tasks (including durable docs/ updates) with task types and verification commands; the finish input lists every draft Task.
+    produces: tasks
+    transitions:
+      - id: proposed
+        label: Breakdown proposed
+        to: { step: breakdown-review }
+        continuation: auto
+  - id: breakdown-review
+    kind: work
+    title: Review the breakdown
+    executors: [agent, human]
+    archetype: reviewer
+    purpose: Check that the approved design, public API draft, durable documentation updates, and draft Tasks are complete, consistent, and safely scoped.
+    transitions:
+      - id: approved
+        label: Breakdown approved
+        result: pass
+        to: { step: implementation }
+        effects: [approve-draft-tasks]
+      - id: changes-requested
+        label: Changes requested
+        result: fail
+        to: { step: breakdown }
+        feedback: required
+        continuation: auto
+  - id: implementation
+    kind: wait-for-tasks
+    title: Waiting for Tasks
+    purpose: Wait until every Task is finished. An escalated Task returns to api-and-design for API/design fixes within the approved model; if the approved architectural model itself is flawed, the owner must use the manual return to options-analysis to re-evaluate and re-approve the model at architecture-gate.
+    transitions:
+      - id: tasks-finished
+        label: All Tasks finished
+        on: tasks-finished
+        to: { step: acceptance }
+      - id: task-escalated
+        on: task-escalated
+        label: Task escalated — owner decides API fix vs model return
+        to: { step: api-and-design }
+        feedback: required
+        continuation: owner-action
+  - id: acceptance
+    kind: work
+    title: Acceptance
+    executors: [human]
+    purpose: The owner accepts the implemented Specification.
+    transitions:
+      - id: accepted
+        label: Specification accepted
+        to: { terminal: completed }
+returns:
+  - step: requirements
+    label: Back to requirements
+  - step: options-analysis
+    label: Back to options analysis (re-evaluate model)
+  - step: architecture-gate
+    label: Back to architecture gate
+  - step: api-and-design
+    label: Back to API & design
+  - step: breakdown
+    label: Add or change Tasks

@@ -1,0 +1,35 @@
+version: 1
+id: nevo-agents:task-planner
+name: Task Planner
+description: Decomposes an approved NEvo Specification and design into cohesive, dependency-ordered .NET and documentation Tasks.
+selection:
+  modes:
+    - explicit
+knowledge:
+  required:
+    - development.architecture-overview
+instructions:
+  - id: role
+    title: Task planner role
+    source: ../instructions/task-planner.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: analysis-standards
+    title: Coupling & scope checklist
+    source: ../instructions/analysis-standards.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: testing
+    title: Verification by Task type
+    source: ../instructions/testing.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: repository-knowledge
+    title: Repository documentation discovery
+    source: ../instructions/repository-knowledge.md
+    required: true
+    applies: always
+    delivery: auto

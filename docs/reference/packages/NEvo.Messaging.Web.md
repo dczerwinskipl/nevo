@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-messaging-web
-type: package
+type: reference
 title: NEvo.Messaging.Web
 status: current
 dependencies:
@@ -10,6 +10,8 @@ dependencies:
 summary: >
   HTTP transport for messaging: REST dispatch to external services and ASP.NET Core
   route mapping for commands and generic message envelopes.
+read_when:
+  - inspecting NEvo.Messaging.Web HTTP transport and REST dispatch contracts
 ---
 
 # NEvo.Messaging.Web

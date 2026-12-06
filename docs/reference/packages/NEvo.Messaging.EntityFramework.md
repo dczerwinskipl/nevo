@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-messaging-entityframework
-type: package
+type: reference
 title: NEvo.Messaging.EntityFramework
 status: current
 dependencies:
@@ -9,6 +9,8 @@ summary: >
   EF Core-backed implementations of NEvo.Messaging's inbox (idempotency) and outbox
   (transactional publishing) abstractions. Only inbox has a DI registration helper —
   see Limitations.
+read_when:
+  - inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation
 ---
 
 # NEvo.Messaging.EntityFramework

@@ -1,11 +1,13 @@
 ---
 id: guides.installation
-type: guide
+type: product
 title: Installation
 status: current
 summary: >
   How to reference NEvo packages in a new project today, and the open question around
   NuGet publishing this guide does not paper over.
+read_when:
+  - installing NEvo packages and registering core services in DI
 ---
 
 # Installation

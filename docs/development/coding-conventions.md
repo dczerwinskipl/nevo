@@ -1,6 +1,6 @@
 ---
 id: development.coding-conventions
-type: development
+type: engineering
 title: Coding conventions
 status: current
 read_when:
@@ -75,7 +75,7 @@ Dependencies between NEvo packages flow **downward only** — see
 package-boundaries`) for the full rule set and current dependency graph; this document
 doesn't restate it. If you're adding a new package or a new cross-package reference,
 read that document first — package-boundary changes are an architectural decision
-requiring owner approval (see `AGENTS.md`).
+requiring owner approval (see `.nevo/agent-instructions.md`).
 
 ## DI registration shape
 

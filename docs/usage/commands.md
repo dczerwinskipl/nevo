@@ -1,11 +1,13 @@
 ---
 id: guides.commands
-type: guide
+type: product
 title: Commands
 status: current
 summary: >
   Dispatching a command via ICommandDispatcher and writing a command handler, using
   existing NEvo.Messaging.Cqrs extension points.
+read_when:
+  - defining and dispatching commands with NEvo.Messaging.Cqrs
 ---
 
 # Commands

@@ -1,8 +1,8 @@
 ---
 id: development.orchestration
-type: development
+type: architecture
 title: Orchestration
-status: experimental
+status: current
 read_when:
   - working on NEvo.Orchestrating
 summary: >
@@ -10,6 +10,7 @@ summary: >
   Do not use as basis for refactoring other modules.
 related:
   - development.package-boundaries
+tags: [experimental]
 ---
 
 # Orchestration

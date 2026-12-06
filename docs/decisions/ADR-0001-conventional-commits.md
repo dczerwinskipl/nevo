@@ -2,7 +2,7 @@
 id: adr.0001-conventional-commits
 type: adr
 title: Adopt Conventional Commits
-status: accepted
+status: current
 date: 2026-08-01
 supersedes: ~
 superseded_by: ~

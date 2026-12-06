@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-entityframework
-type: package
+type: reference
 title: NEvo.EntityFramework
 status: current
 dependencies:
@@ -9,6 +9,8 @@ summary: >
   Shared EF Core infrastructure: startup migrations with retry, and a telemetry
   activity-source name. Not a dependency of NEvo.Messaging.EntityFramework or
   NEvo.Orchestrating.EntityFramework — see Related packages.
+read_when:
+  - inspecting NEvo.EntityFramework shared persistence infrastructure
 ---
 
 # NEvo.EntityFramework

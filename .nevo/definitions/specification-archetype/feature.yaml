@@ -1,0 +1,96 @@
+kind: specification-archetype
+schemaVersion: 1
+id: feature
+version: 1
+title: Feature
+description: "A scoped NEvo framework capability within the existing architecture: overview, observable behaviour, backend/package design, and optional public API draft."
+useWhen: One change adds or extends a framework capability without reshaping top-level architecture or requiring multi-model option analysis.
+instructions: Start with overview.md, then behaviour.md and backend.md. Add api-draft.md when introducing or changing public C# contracts. Keep each document to its own concern.
+requirements:
+  - documentType: overview
+    minCount: 1
+templates:
+  - id: overview
+    documentType: overview
+    filename: overview.md
+    include: always
+    instructions: Fill Context and Goal first; leave a section empty rather than inventing content.
+    contentFile: templates/overview.md
+  - id: behaviour
+    documentType: behaviour
+    filename: behaviour.md
+    include: optional
+    preselected: true
+    instructions: Write scenarios before rules; each acceptance scenario must be independently checkable.
+    content: |
+      # Behaviour
+
+      ## Scenarios
+
+      ## Rules
+
+      ## Edge cases
+
+      ## Acceptance scenarios
+  - id: backend
+    documentType: backend
+    filename: backend.md
+    include: optional
+    preselected: true
+    instructions: Name the owning NEvo package for each contract, transaction/persistence semantics, and mark every test as unit or integration.
+    content: |
+      # Design & contracts
+
+      ## Package ownership & contracts
+
+      ## Data and persistence
+
+      ## Invariants
+
+      ## Errors and recovery
+
+      ## Verification
+  - id: api-draft
+    documentType: api-draft
+    filename: api-draft.md
+    include: optional
+    instructions: Show public C# types, DI extensions, Either<Exception, T> contracts, and consumer examples.
+    content: |
+      # Public API draft
+
+      ## Public types and interfaces
+
+      ## DI registration
+
+      ## Consumer usage examples
+  - id: decisions
+    documentType: decisions
+    filename: decisions.md
+    include: optional
+    instructions: Add one section block per decision; do not rewrite earlier decisions, supersede them.
+    content: |
+      # Decisions
+
+      ## Context
+
+      ## Options
+
+      ## Decision
+
+      ## Consequences
+  - id: research
+    documentType: research
+    filename: research.md
+    include: optional
+    instructions: List the questions first; every finding cites a source.
+    content: |
+      # Research
+
+      ## Questions
+
+      ## Sources
+
+      ## Findings
+execution:
+  workflow: specification-standard
+  taskTypes: [implementation, documentation]

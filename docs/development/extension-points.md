@@ -1,6 +1,6 @@
 ---
 id: development.extension-points
-type: development
+type: architecture
 title: Extension points
 status: current
 read_when:
@@ -79,7 +79,7 @@ registration order matters (first matching `ShouldApply` wins).
 - **Do not add a new project reference or external package without a specification and
   owner approval.** Both are explicit owner-approval gates (see
   `docs/development/package-boundaries.md` § "Changing a dependency" and § "External
-  dependency ownership", and `AGENTS.md`).
+  dependency ownership", and `.nevo/agent-instructions.md`).
 - **Do not modify transaction, session, or `DbContext` lifetime behavior** without a
   specification and owner approval — see `docs/development/transaction-model.md`.
 - **Do not register your own message-processing middleware assuming a fixed pipeline
