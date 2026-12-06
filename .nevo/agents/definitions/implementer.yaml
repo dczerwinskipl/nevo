@@ -1,0 +1,47 @@
+version: 1
+id: nevo-agents:implementer
+name: Implementer
+description: Implements scoped .NET 9 changes in NEvo following architecture, package boundary, and verification rules.
+selection:
+  modes:
+    - explicit
+    - automatic
+knowledge:
+  required:
+    - development.architecture-overview
+    - development.package-boundaries
+    - development.coding-conventions
+    - development.testing
+instructions:
+  - id: role
+    title: Implementer role
+    source: ../instructions/implementer.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: dotnet-conventions
+    title: NEvo .NET conventions
+    source: ../instructions/dotnet-conventions.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: testing
+    title: Verification & testing
+    source: ../instructions/testing.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: git
+    title: Git discipline
+    description: Branching, Conventional Commits, and safety rules.
+    source: ../instructions/git.md
+    required: true
+    applies:
+      when: performing Git operations
+    delivery: auto
+  - id: repository-knowledge
+    title: Repository documentation discovery
+    source: ../instructions/repository-knowledge.md
+    required: true
+    applies: always
+    delivery: auto

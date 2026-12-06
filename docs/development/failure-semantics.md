@@ -1,6 +1,6 @@
 ---
 id: development.failure-semantics
-type: development
+type: architecture
 title: Failure and partial-failure semantics
 status: current
 read_when:

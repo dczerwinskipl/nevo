@@ -1,0 +1,9 @@
+kind: document-type
+schemaVersion: 1
+id: solution-options
+title: Solution options
+icon: scale
+description: "Structured comparison of multiple architectural models: model intent, AC coverage, cost/quality/risk trade-offs, and package coupling checks."
+useWhen: A framework or architectural change has meaningfully different design models whose trade-offs must be evaluated before choosing a direction.
+instructions: "Propose at least two (usually three) genuinely distinct models (e.g. Minimal Change, Incremental Framework, Target Architecture, plus an optional Advanced Paradigm). Include a Model Intent table, AC coverage matrix, cost/quality/reversibility trade-offs, and explicit package-boundary and coupling checks. Do not include exact C# method signatures or implementation tasks before the architecture gate approves a direction."
+defaultFilename: solution-options.md

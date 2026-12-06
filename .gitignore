@@ -278,16 +278,9 @@ FakesAssemblies/
 .ntvs_analysis.dat
 node_modules/
 
-# NEvo specification dashboard build output
-tools/dashboard/dist/
-tools/dashboard/*.tsbuildinfo
-
-# Dashboard TLS certificates (generated locally with mkcert, never commit private keys)
-tools/dashboard/config/tls-cert.pem
-tools/dashboard/config/tls-key.pem
-
-# Local AI provider discovery and session registry evidence
-.nevo-ai-local/
+# Nevo SpecFlow local workstation state (config, semantic index cache)
+.nevo/local/
+tools/agents/dist/
 
 # Visual Studio 6 build log
 *.plg

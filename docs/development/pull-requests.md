@@ -1,6 +1,6 @@
 ---
 id: development.pull-requests
-type: development
+type: engineering
 title: Pull requests
 status: current
 read_when:
@@ -50,8 +50,5 @@ Specs must be updated in the same PR if the implementation deviates from the app
 Squash merge only. PR title must follow Conventional Commits format.
 Delete the branch after merge.
 
-`node tools/specs.mjs finalize <change>` performs the merge (and the archive that
-should accompany it) once its gate passes: branch fully pushed, PR open and not a
-draft, zero unresolved review threads (any reviewer, including bot reviewers), and
-verification green. `--check` reports the gate without merging. See
-`development/git-workflow.md` § "Branch lifecycle via specs CLI".
+Before merging a Specification PR, archive the Specification on the feature branch with
+`nevo-specflow specs close <spec-id> --archive-only --yes`. See [Git workflow](git-workflow.md).

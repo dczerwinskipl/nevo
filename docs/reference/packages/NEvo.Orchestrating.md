@@ -1,14 +1,17 @@
 ---
 id: packages.nevo-orchestrating
-type: package
+type: reference
 title: NEvo.Orchestrating
-status: experimental
+status: current
 dependencies:
   - NEvo.Core
 summary: >
   Saga-style orchestration: sequential step execution with automatic reverse-order
   compensation on failure. Experimental and in progress — deliberately decoupled from
   the messaging pipeline (depends only on NEvo.Core).
+tags: [experimental]
+read_when:
+  - inspecting NEvo.Orchestrating saga and process orchestration contracts
 ---
 
 # NEvo.Orchestrating

@@ -1,11 +1,14 @@
 ---
 id: guides.authorization
-type: guide
+type: product
 title: Authorization
 status: current
 summary: >
   Configuring [AllowPermission] end-to-end given there is no DI registration helper
   spanning the whole chain, and what to expect when a check fails.
+read_when:
+  - configuring authorization and permissions in NEvo
+  - using [AllowPermission] on commands, queries, or HTTP endpoints
 ---
 
 # Authorization

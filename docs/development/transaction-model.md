@@ -1,6 +1,6 @@
 ---
 id: development.transaction-model
-type: development
+type: architecture
 title: Transaction model
 status: current
 read_when:

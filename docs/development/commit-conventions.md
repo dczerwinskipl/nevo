@@ -1,6 +1,6 @@
 ---
 id: development.commit-conventions
-type: development
+type: engineering
 title: Commit conventions
 status: current
 read_when:

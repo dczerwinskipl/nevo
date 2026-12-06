@@ -1,11 +1,13 @@
 ---
 id: guides.queries
-type: guide
+type: product
 title: Queries
 status: current
 summary: >
   Dispatching a query via IQueryDispatcher and writing a typed query handler, using
   NEvo.Messaging.Cqrs's Query support.
+read_when:
+  - defining and dispatching queries with NEvo.Messaging.Cqrs
 ---
 
 # Queries

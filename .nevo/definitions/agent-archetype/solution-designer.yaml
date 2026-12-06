@@ -1,0 +1,12 @@
+kind: agent-archetype
+schemaVersion: 1
+id: solution-designer
+title: Solution designer
+description: Evaluates multiple architectural models, performs cost/quality/coupling analysis, and drafts public .NET APIs and designs after owner approval.
+profile: .agents/skills/nevo-agents-solution-designer/SKILL.md
+preferredProvider: claude
+providers:
+  - provider: claude
+    model: claude-opus-5-5
+  - provider: codex
+  - provider: antigravity

@@ -1,0 +1,31 @@
+# Documentation settings for NEvo (ADR 0020 / @nevo/specflow-docs):
+# allowed taxonomy values and excluded paths below docs/.
+
+taxonomy:
+  scopes:
+    - shared
+    - core
+    - messaging
+    - persistence
+    - authorization
+    - web
+    - event-sourcing
+    - orchestration
+  areas:
+    - architecture
+    - messaging
+    - cqrs
+    - persistence
+    - transactions
+    - authorization
+    - web
+    - event-sourcing
+    - orchestration
+    - testing
+    - git
+    - docs
+    - packages
+    - setup
+proposals: []
+exclude:
+  - templates/

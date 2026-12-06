@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-authorization
-type: package
+type: reference
 title: NEvo.Authorization
 status: current
 dependencies:
@@ -9,6 +9,8 @@ summary: >
   Core authorization abstractions: user/role/permission provider contracts and a
   data-scope-aware role/permission model. Transport-agnostic — consumed by both
   NEvo.Messaging.Authorization and NEvo.Web.Authorization.
+read_when:
+  - inspecting NEvo.Authorization public contracts and DI registration
 ---
 
 # NEvo.Authorization

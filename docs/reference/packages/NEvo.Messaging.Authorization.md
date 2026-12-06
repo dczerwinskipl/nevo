@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-messaging-authorization
-type: package
+type: reference
 title: NEvo.Messaging.Authorization
 status: current
 dependencies:
@@ -10,6 +10,8 @@ summary: >
   Auth hooks for the message pipeline: populates a per-request UserContext from
   NEvo.Authorization providers and validates per-handler permissions via an attribute.
   No DI registration helper exists yet — see Configuration.
+read_when:
+  - inspecting NEvo.Messaging.Authorization middleware and contracts
 ---
 
 # NEvo.Messaging.Authorization

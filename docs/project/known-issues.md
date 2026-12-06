@@ -1,12 +1,14 @@
 ---
 id: project.known-issues
-type: project
+type: reference
 title: Known issues
 status: current
 summary: >
   Central, scannable list of confirmed defects and gaps across NEvo packages. Every
   entry was previously documented only inside an individual package doc's Limitations
   section; this document consolidates them into one place.
+read_when:
+  - checking known defects, gaps, and limitations across NEvo packages
 ---
 
 # Known issues

@@ -1,6 +1,6 @@
 ---
 id: development.extension-points
-type: development
+type: architecture
 title: Extension points
 status: current
 read_when:

@@ -1,13 +1,16 @@
 ---
 id: packages.nevo-orchestrating-entityframework
-type: package
+type: reference
 title: NEvo.Orchestrating.EntityFramework
-status: experimental
+status: current
 dependencies:
   - NEvo.Orchestrating
 summary: >
   EF entity shape and table configuration for orchestrator state. Does not itself
   implement IOrchestratorStateRepository — see Limitations.
+tags: [experimental]
+read_when:
+  - inspecting NEvo.Orchestrating.EntityFramework persistence status
 ---
 
 # NEvo.Orchestrating.EntityFramework

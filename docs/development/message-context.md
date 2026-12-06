@@ -1,6 +1,6 @@
 ---
 id: development.message-context
-type: development
+type: architecture
 title: Message context
 status: current
 read_when:

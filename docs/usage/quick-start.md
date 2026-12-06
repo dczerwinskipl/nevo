@@ -1,6 +1,6 @@
 ---
 id: guides.quick-start
-type: guide
+type: product
 title: Quick start
 status: current
 summary: >
@@ -9,6 +9,8 @@ summary: >
   NEvo.Messaging.Web, then publish and react to an event — the same end-to-end
   "request → command → event → independent handler" shape examples/ExampleApp runs for
   real.
+read_when:
+  - getting started with NEvo for the first time
 ---
 
 # Quick start
@@ -119,7 +121,7 @@ curl -X POST https://localhost:<port>/api/say-hello -d '{"name":"world"}'
 
 This now reaches `SayHelloHandler` over HTTP, using the exact same route-mapping
 mechanism as `POST /api/hello` in
-[ExampleApp's `ServiceA.Api`](example-app-walkthrough.md#scenario-2-a-permission-checked-command)
+[ExampleApp's `ServiceA.Api`](example-app-walkthrough.md)
 (unauthenticated here, for simplicity — that walkthrough's endpoint additionally
 requires a token).
 
@@ -160,7 +162,7 @@ same shape running in `examples/ExampleApp`: `POST /api/hello` maps to
 `SayHelloCommand` → `SayHelloCommandHandler`, which publishes `MyEvent`, fanned out to
 two independent handlers, `MyEventHandlerA` and `MyEventHandlerB` — see [ExampleApp
 walkthrough § Scenario
-2](example-app-walkthrough.md#scenario-2-a-permission-checked-command) for the real,
+2](example-app-walkthrough.md) for the real,
 running code.
 
 ## Constraints and failure modes

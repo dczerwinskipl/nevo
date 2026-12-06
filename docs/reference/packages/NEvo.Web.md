@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-web
-type: package
+type: reference
 title: NEvo.Web
 status: current
 dependencies:
@@ -9,6 +9,8 @@ summary: >
   HTTP client wrapper: named/configured HttpClient instances with pluggable
   authentication (OAuth client-credentials or none) and a REST client base. Not ASP.NET
   Core middleware or routing, despite the name.
+read_when:
+  - inspecting NEvo.Web outbound HTTP client and auth strategies
 ---
 
 # NEvo.Web

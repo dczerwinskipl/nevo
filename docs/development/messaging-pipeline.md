@@ -1,6 +1,6 @@
 ---
 id: development.messaging-pipeline
-type: development
+type: architecture
 title: Messaging pipeline
 status: current
 read_when:

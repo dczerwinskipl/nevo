@@ -1,12 +1,14 @@
 ---
 id: guides.event-sourcing
-type: guide
+type: product
 title: Event Sourcing
 status: current
 summary: >
   Modeling an aggregate, choosing a command-handling level, authorization, optimistic
   concurrency, and reading state back through Query — using NEvo.Ddd.EventSourcing's
   aggregate-method convention, decision-method parameter injection, and MapQueryEndpoint.
+read_when:
+  - building event-sourced aggregates with NEvo.Ddd.EventSourcing
 ---
 
 # Event Sourcing
@@ -441,8 +443,7 @@ expect or document workarounds for these:
 ## Verification
 
 ```bash
-node tools/docs.mjs validate
-node tools/docs.mjs check
+nevo-specflow docs check
 ```
 
 Beyond documentation validation: `dotnet build`, then run the Documents example (§ 9)

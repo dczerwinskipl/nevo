@@ -1,331 +1,41 @@
 {
-  "generated": "2026-10-01T07:05:39.135Z",
   "docs": [
     {
-      "file": "docs/development/README.md",
       "id": "docs.development-readme",
       "type": "hub",
       "title": "NEvo maintainer documentation",
       "status": "current",
-      "summary": "Maintainer documentation entry point — subsystem internals, invariants, extension points, and the process docs a contributor needs."
+      "file": "docs/development/README.md",
+      "read_when": [],
+      "summary": "Maintainer documentation entry point — subsystem internals, invariants, extension points, and the process docs a contributor needs.",
+      "related": []
     },
     {
-      "file": "docs/README.md",
       "id": "docs.readme",
       "type": "hub",
       "title": "NEvo documentation",
       "status": "current",
-      "summary": "Thin top-level index into NEvo's documentation, split by audience — distinct from the auto-generated docs/index.generated.md."
+      "file": "docs/README.md",
+      "read_when": [],
+      "summary": "Thin top-level index into NEvo's documentation, split by audience — distinct from the auto-generated docs/index.generated.md.",
+      "related": []
     },
     {
-      "file": "docs/usage/README.md",
       "id": "docs.usage-readme",
       "type": "hub",
       "title": "NEvo usage guides",
       "status": "current",
-      "summary": "Consumer documentation entry point — task-oriented guides for building a service on top of NEvo, from a first working dispatch to authorization, persistence, and cross-service messaging."
+      "file": "docs/usage/README.md",
+      "read_when": [],
+      "summary": "Consumer documentation entry point — task-oriented guides for building a service on top of NEvo, from a first working dispatch to authorization, persistence, and cross-service messaging.",
+      "related": []
     },
     {
-      "file": "docs/usage/authorization.md",
-      "id": "guides.authorization",
-      "type": "guide",
-      "title": "Authorization",
-      "status": "current",
-      "summary": "Configuring [AllowPermission] end-to-end given there is no DI registration helper spanning the whole chain, and what to expect when a check fails."
-    },
-    {
-      "file": "docs/usage/choosing-packages.md",
-      "id": "guides.choosing-packages",
-      "type": "guide",
-      "title": "Choosing packages",
-      "status": "current",
-      "summary": "Which NEvo packages to reference for a given use case, grounded in the package classification groupings."
-    },
-    {
-      "file": "docs/usage/commands.md",
-      "id": "guides.commands",
-      "type": "guide",
-      "title": "Commands",
-      "status": "current",
-      "summary": "Dispatching a command via ICommandDispatcher and writing a command handler, using existing NEvo.Messaging.Cqrs extension points."
-    },
-    {
-      "file": "docs/usage/cross-service-messaging.md",
-      "id": "guides.cross-service-messaging",
-      "type": "guide",
-      "title": "Cross-service messaging",
-      "status": "current",
-      "summary": "Dispatching a command from one service to another over REST, generalized from the example app's cross-service scenario."
-    },
-    {
-      "file": "docs/usage/event-sourcing.md",
-      "id": "guides.event-sourcing",
-      "type": "guide",
-      "title": "Event Sourcing",
-      "status": "current",
-      "summary": "Modeling an aggregate, choosing a command-handling level, authorization, optimistic concurrency, and reading state back through Query — using NEvo.Ddd.EventSourcing's aggregate-method convention, decision-method parameter injection, and MapQueryEndpoint."
-    },
-    {
-      "file": "docs/usage/events.md",
-      "id": "guides.events",
-      "type": "guide",
-      "title": "Events",
-      "status": "current",
-      "summary": "Publishing and handling events, and choosing sequential vs. parallel processing for multiple handlers of the same event."
-    },
-    {
-      "file": "docs/usage/example-app-walkthrough.md",
-      "id": "guides.example-app-walkthrough",
-      "type": "guide",
-      "title": "ExampleApp walkthrough",
-      "status": "current",
-      "summary": "End-to-end guide to examples/ExampleApp's 5 projects: auth, a permission-checked command that also publishes an event to two independent handlers, the Document event-sourcing flow (and why it doesn't actually persist anything by default), and cross-service dispatch."
-    },
-    {
-      "file": "docs/usage/inbox-outbox.md",
-      "id": "guides.inbox-outbox",
-      "type": "guide",
-      "title": "Inbox/outbox",
-      "status": "current",
-      "summary": "Enabling idempotent message processing and transactional publish in your own handler, including the manual outbox DI wiring step NEvo doesn't automate."
-    },
-    {
-      "file": "docs/usage/installation.md",
-      "id": "guides.installation",
-      "type": "guide",
-      "title": "Installation",
-      "status": "current",
-      "summary": "How to reference NEvo packages in a new project today, and the open question around NuGet publishing this guide does not paper over."
-    },
-    {
-      "file": "docs/usage/queries.md",
-      "id": "guides.queries",
-      "type": "guide",
-      "title": "Queries",
-      "status": "current",
-      "summary": "Dispatching a query via IQueryDispatcher and writing a typed query handler, using NEvo.Messaging.Cqrs's Query support."
-    },
-    {
-      "file": "docs/usage/quick-start.md",
-      "id": "guides.quick-start",
-      "type": "guide",
-      "title": "Quick start",
-      "status": "current",
-      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape examples/ExampleApp runs for real."
-    },
-    {
-      "file": "docs/usage/troubleshooting.md",
-      "id": "guides.troubleshooting",
-      "type": "guide",
-      "title": "Troubleshooting",
-      "status": "current",
-      "summary": "Common failure patterns when working with NEvo, generalized beyond any single example app, cross-linking the relevant known-issues entries."
-    },
-    {
-      "file": "docs/reference/packages/classification.md",
-      "id": "packages.classification",
-      "type": "package",
-      "title": "Package classification",
-      "status": "current",
-      "dependencies": [],
-      "summary": "Groups all 13 real src/ packages into functional categories, as the entry point for the per-package documentation under docs/reference/packages/."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Authorization.md",
-      "id": "packages.nevo-authorization",
-      "type": "package",
-      "title": "NEvo.Authorization",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Core"
-      ],
-      "summary": "Core authorization abstractions: user/role/permission provider contracts and a data-scope-aware role/permission model. Transport-agnostic — consumed by both NEvo.Messaging.Authorization and NEvo.Web.Authorization."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Core.md",
-      "id": "packages.nevo-core",
-      "type": "package",
-      "title": "NEvo.Core",
-      "status": "current",
-      "dependencies": [],
-      "summary": "Root of the dependency graph: functional primitives (Either-based error handling, argument checks) and the generic middleware-pipeline abstraction every processing pipeline in NEvo (messaging, and by extension its extensions) is built on."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Ddd.EventSourcing.md",
-      "id": "packages.nevo-ddd-eventsourcing",
-      "type": "package",
-      "title": "NEvo.Ddd.EventSourcing",
-      "status": "experimental",
-      "dependencies": [
-        "NEvo.Messaging.Cqrs",
-        "NEvo.Messaging"
-      ],
-      "summary": "Event-sourced aggregates: decide (command -> events) and evolve (events -> state) building blocks, wired into the NEvo.Messaging.Cqrs command pipeline. The registered default IEventStreamStore (FakeEventStore) is a real, working in-memory store with correct optimistic-concurrency semantics — not a production-durable one. See Limitations."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.EntityFramework.md",
-      "id": "packages.nevo-entityframework",
-      "type": "package",
-      "title": "NEvo.EntityFramework",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Core"
-      ],
-      "summary": "Shared EF Core infrastructure: startup migrations with retry, and a telemetry activity-source name. Not a dependency of NEvo.Messaging.EntityFramework or NEvo.Orchestrating.EntityFramework — see Related packages."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Messaging.md",
-      "id": "packages.nevo-messaging",
-      "type": "package",
-      "title": "NEvo.Messaging",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Core"
-      ],
-      "summary": "Message processing pipeline: dispatch, middleware chain, handler resolution, context propagation, and opt-in inbox/outbox abstractions. The foundation every NEvo.Messaging.* extension package builds on."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Messaging.Authorization.md",
-      "id": "packages.nevo-messaging-authorization",
-      "type": "package",
-      "title": "NEvo.Messaging.Authorization",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Messaging",
-        "NEvo.Authorization"
-      ],
-      "summary": "Auth hooks for the message pipeline: populates a per-request UserContext from NEvo.Authorization providers and validates per-handler permissions via an attribute. No DI registration helper exists yet — see Configuration."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Messaging.Cqrs.md",
-      "id": "packages.nevo-messaging-cqrs",
-      "type": "package",
-      "title": "NEvo.Messaging.Cqrs",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Messaging"
-      ],
-      "summary": "CQRS command and query sides on top of NEvo.Messaging: Command/Query base types, ICommandHandler/IQueryHandler, ICommandDispatcher/IQueryDispatcher."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Messaging.EntityFramework.md",
-      "id": "packages.nevo-messaging-entityframework",
-      "type": "package",
-      "title": "NEvo.Messaging.EntityFramework",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Messaging"
-      ],
-      "summary": "EF Core-backed implementations of NEvo.Messaging's inbox (idempotency) and outbox (transactional publishing) abstractions. Only inbox has a DI registration helper — see Limitations."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Messaging.Web.md",
-      "id": "packages.nevo-messaging-web",
-      "type": "package",
-      "title": "NEvo.Messaging.Web",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Messaging",
-        "NEvo.Messaging.Cqrs",
-        "NEvo.Web"
-      ],
-      "summary": "HTTP transport for messaging: REST dispatch to external services and ASP.NET Core route mapping for commands and generic message envelopes."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Orchestrating.md",
-      "id": "packages.nevo-orchestrating",
-      "type": "package",
-      "title": "NEvo.Orchestrating",
-      "status": "experimental",
-      "dependencies": [
-        "NEvo.Core"
-      ],
-      "summary": "Saga-style orchestration: sequential step execution with automatic reverse-order compensation on failure. Experimental and in progress — deliberately decoupled from the messaging pipeline (depends only on NEvo.Core)."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Orchestrating.EntityFramework.md",
-      "id": "packages.nevo-orchestrating-entityframework",
-      "type": "package",
-      "title": "NEvo.Orchestrating.EntityFramework",
-      "status": "experimental",
-      "dependencies": [
-        "NEvo.Orchestrating"
-      ],
-      "summary": "EF entity shape and table configuration for orchestrator state. Does not itself implement IOrchestratorStateRepository — see Limitations."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Web.md",
-      "id": "packages.nevo-web",
-      "type": "package",
-      "title": "NEvo.Web",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Core"
-      ],
-      "summary": "HTTP client wrapper: named/configured HttpClient instances with pluggable authentication (OAuth client-credentials or none) and a REST client base. Not ASP.NET Core middleware or routing, despite the name."
-    },
-    {
-      "file": "docs/reference/packages/NEvo.Web.Authorization.md",
-      "id": "packages.nevo-web-authorization",
-      "type": "package",
-      "title": "NEvo.Web.Authorization",
-      "status": "current",
-      "dependencies": [
-        "NEvo.Authorization"
-      ],
-      "summary": "Adapts ASP.NET Core's ClaimsPrincipal into NEvo.Authorization's IUserProvider/ IRoleProvider abstractions. Despite the name, does not depend on NEvo.Web."
-    },
-    {
-      "file": "docs/project/known-issues.md",
-      "id": "project.known-issues",
-      "type": "project",
-      "title": "Known issues",
-      "status": "current",
-      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages. Every entry was previously documented only inside an individual package doc's Limitations section; this document consolidates them into one place."
-    },
-    {
-      "file": "docs/development/agent-workflow-protocol.md",
-      "id": "development.agent-workflow-protocol",
-      "type": "development",
-      "title": "Provider-neutral agent workflow protocol",
-      "status": "current",
-      "read_when": [
-        "building or updating AI agent adapters (Claude, Codex, Antigravity, Cursor)",
-        "implementing deterministic workflow tasks or debugging step transitions",
-        "understanding the authoritative contract between agents and the workflow CLI"
-      ],
-      "summary": "Authoritative, vendor-neutral execution protocol for AI agents driving Nevo's deterministic workflow engine: 5-stage lifecycle, StepContext authority, explicit behavior matrix, error handling, and Git cleanliness invariants.",
-      "related": [
-        "development.workflow-engine",
-        "development.git-workflow"
-      ]
-    },
-    {
-      "file": "docs/development/ai-sessions.md",
-      "id": "development.ai-sessions",
-      "type": "development",
-      "title": "Local AI sessions",
-      "status": "current",
-      "read_when": [
-        "working on dashboard AI sessions",
-        "verifying the provider-neutral AI runtime",
-        "adding an AI provider"
-      ],
-      "summary": "Provider-neutral dashboard AI sessions, mock-mode setup, runtime boundaries, trusted-network access, and Part 1 verification.",
-      "related": [
-        "development.local-setup",
-        "development.architecture-overview",
-        "development.codex-app-server-research",
-        "adr.0007-provider-neutral-ai-sessions",
-        "adr.0008-canonical-ai-session-chat-and-turn-model"
-      ]
-    },
-    {
-      "file": "docs/development/architecture-overview.md",
       "id": "development.architecture-overview",
-      "type": "development",
+      "type": "architecture",
       "title": "NEvo architecture overview",
       "status": "current",
+      "file": "docs/development/architecture-overview.md",
       "read_when": [
         "starting work on any module",
         "evaluating scope of a change",
@@ -334,117 +44,15 @@
       "summary": "High-level overview of NEvo's modular structure, design philosophy, and current maturity status of each module.",
       "related": [
         "development.package-boundaries",
-        "development.messaging-pipeline",
-        "development.ai-sessions"
+        "development.messaging-pipeline"
       ]
     },
     {
-      "file": "docs/development/codex-app-server-research.md",
-      "id": "development.codex-app-server-research",
-      "type": "development",
-      "title": "Codex app-server protocol research",
-      "status": "current",
-      "read_when": [
-        "implementing or reviewing the Codex provider adapter",
-        "updating the Codex app-server protocol baseline",
-        "diagnosing Codex thread, turn, item, or notification handling"
-      ],
-      "summary": "Dated, version-specific observations from a successful local Codex app-server smoke test, separated from the protocol contracts Nevo must still verify from official documentation and generated schemas.",
-      "related": [
-        "development.ai-sessions",
-        "adr.0007-provider-neutral-ai-sessions"
-      ]
-    },
-    {
-      "file": "docs/development/coding-conventions.md",
-      "id": "development.coding-conventions",
-      "type": "development",
-      "title": "Coding conventions",
-      "status": "current",
-      "read_when": [
-        "writing new code in any NEvo package",
-        "reviewing a pull request",
-        "deciding how to signal a failure"
-      ],
-      "summary": "Standing rules a contributor follows regardless of what they're building: the Either<Exception, T> error convention, dependency-direction, DI registration shape, and constructor null-checking. Cross-links the extension workflow rather than duplicating it.",
-      "related": [
-        "development.testing"
-      ]
-    },
-    {
-      "file": "docs/development/commit-conventions.md",
-      "id": "development.commit-conventions",
-      "type": "development",
-      "title": "Commit conventions",
-      "status": "current",
-      "read_when": [
-        "writing a commit message",
-        "writing a PR title",
-        "reviewing a PR"
-      ],
-      "summary": "Conventional Commits format adopted for this project. PR title is the squash commit message — it must follow this format.",
-      "related": [
-        "development.git-workflow",
-        "development.pull-requests"
-      ]
-    },
-    {
-      "file": "docs/development/contributing.md",
-      "id": "development.contributing",
-      "type": "development",
-      "title": "Contributing",
-      "status": "current",
-      "read_when": [
-        "contributing to NEvo for the first time",
-        "looking for the right process document"
-      ],
-      "summary": "Thin entry point linking the process documents a contributor needs: coding conventions, commit conventions, git workflow, local setup, pull requests, and testing strategy.",
-      "related": [
-        "development.testing",
-        "development.local-setup"
-      ]
-    },
-    {
-      "file": "docs/development/dashboard-frontend-architecture.md",
-      "id": "development.dashboard-frontend-architecture",
-      "type": "development",
-      "title": "Dashboard frontend architecture",
-      "status": "current",
-      "read_when": [
-        "developing, restructuring, or creating frontend components in tools/dashboard/ui",
-        "frontend architecture",
-        "dashboard architecture",
-        "feature boundaries and domain areas",
-        "screen composition layer",
-        "shared ui",
-        "component ownership",
-        "storybook story colocation",
-        "folder structure and import boundaries"
-      ],
-      "summary": "Comprehensive frontend architecture for the NEvo dashboard: five-tier layer responsibilities (App -> Routes -> Screens -> Features -> Shared), component taxonomy, domain verticals, screen-level multi-feature composition, consolidated shared/ui primitives, production styling infrastructure in index.css, and verified directory layout.",
-      "tags": [
-        "frontend",
-        "architecture",
-        "react",
-        "dashboard",
-        "screens",
-        "features",
-        "shared-ui",
-        "storybook"
-      ],
-      "related": [
-        "development.react-component-guidelines",
-        "development.storybook",
-        "development.ui-ux-guidelines",
-        "development.nevo-ai-ux-guidelines"
-      ]
-    },
-    {
-      "file": "docs/development/event-sourcing.md",
       "id": "development.event-sourcing",
-      "type": "development",
+      "type": "architecture",
       "title": "Event sourcing",
-      "status": "experimental",
+      "status": "current",
+      "file": "docs/development/event-sourcing.md",
       "read_when": [
         "working on NEvo.Ddd.EventSourcing",
         "implementing a real IEventStreamStore provider",
@@ -456,14 +64,17 @@
         "development.messaging-pipeline",
         "development.package-boundaries",
         "development.transaction-model"
+      ],
+      "tags": [
+        "experimental"
       ]
     },
     {
-      "file": "docs/development/extension-points.md",
       "id": "development.extension-points",
-      "type": "development",
+      "type": "architecture",
       "title": "Extension points",
       "status": "current",
+      "file": "docs/development/extension-points.md",
       "read_when": [
         "adding a new handler-type kind (not just a new handler)",
         "implementing a custom IMessageHandlerFactory",
@@ -476,11 +87,11 @@
       ]
     },
     {
-      "file": "docs/development/failure-semantics.md",
       "id": "development.failure-semantics",
-      "type": "development",
+      "type": "architecture",
       "title": "Failure and partial-failure semantics",
       "status": "current",
+      "file": "docs/development/failure-semantics.md",
       "read_when": [
         "modifying event dispatch",
         "adding or reordering middleware",
@@ -493,29 +104,11 @@
       ]
     },
     {
-      "file": "docs/development/git-workflow.md",
-      "id": "development.git-workflow",
-      "type": "development",
-      "title": "Git workflow",
-      "status": "current",
-      "read_when": [
-        "creating a branch",
-        "preparing a pull request",
-        "using the specs CLI",
-        "starting a new task"
-      ],
-      "summary": "Branch naming, PR strategy, merge model, and specs CLI integration for branch lifecycle.",
-      "related": [
-        "development.commit-conventions",
-        "development.pull-requests"
-      ]
-    },
-    {
-      "file": "docs/development/inbox-outbox.md",
       "id": "development.inbox-outbox",
-      "type": "development",
+      "type": "architecture",
       "title": "Inbox and outbox",
       "status": "current",
+      "file": "docs/development/inbox-outbox.md",
       "read_when": [
         "working with inbox or outbox",
         "implementing idempotency",
@@ -528,28 +121,11 @@
       ]
     },
     {
-      "file": "docs/development/local-setup.md",
-      "id": "development.local-setup",
-      "type": "development",
-      "title": "Local setup",
-      "status": "current",
-      "read_when": [
-        "setting up the development environment",
-        "running the example applications",
-        "running the specification dashboard"
-      ],
-      "summary": "Prerequisites, build commands, and how to run the example applications and the local specification dashboard.",
-      "related": [
-        "development.testing",
-        "development.ai-sessions"
-      ]
-    },
-    {
-      "file": "docs/development/message-context.md",
       "id": "development.message-context",
-      "type": "development",
+      "type": "architecture",
       "title": "Message context",
       "status": "current",
+      "file": "docs/development/message-context.md",
       "read_when": [
         "modifying context propagation",
         "adding context features",
@@ -561,11 +137,11 @@
       ]
     },
     {
-      "file": "docs/development/messaging-pipeline.md",
       "id": "development.messaging-pipeline",
-      "type": "development",
+      "type": "architecture",
       "title": "Messaging pipeline",
       "status": "current",
+      "file": "docs/development/messaging-pipeline.md",
       "read_when": [
         "modifying message processing",
         "adding middleware",
@@ -579,90 +155,28 @@
       ]
     },
     {
-      "file": "docs/development/nevo-ai-ux-guidelines.md",
-      "id": "development.nevo-ai-ux-guidelines",
-      "type": "development",
-      "title": "NEvo AI UX guidelines",
-      "status": "current",
-      "read_when": [
-        "changing the NEvo dashboard UX",
-        "changing AI chat, Work, tool activity, commentary, reasoning, or turn states",
-        "changing task, session, specification, changes, or pull-request presentation",
-        "deciding which canonical AI/session information to expose in the UI",
-        "reviewing reload, hydration, waiting, attention, error, or mobile behavior"
-      ],
-      "summary": "NEvo-specific UX rules that apply the general UI/UX guidelines to AI sessions, chat, Work, semantic state, tasks, specifications, changes, and inspection surfaces.",
-      "related": [
-        "development.dashboard-frontend-architecture",
-        "development.ui-ux-guidelines",
-        "development.nevo-interaction-model",
-        "development.react-component-guidelines",
-        "development.ai-sessions"
-      ]
-    },
-    {
-      "file": "docs/development/nevo-interaction-model.md",
-      "id": "development.nevo-interaction-model",
-      "type": "development",
-      "title": "NEvo interaction model",
-      "status": "current",
-      "read_when": [
-        "designing navigation or screen flows in the NEvo dashboard",
-        "changing how users enter chat, sessions, task details, Work, or inspection views",
-        "changing desktop sidebar, contextual inspector, mobile drawer, or detail sheet behavior",
-        "deciding which canonical information and actions belong on a surface",
-        "changing route hierarchy, back behavior, deep links, or state preservation"
-      ],
-      "summary": "Product interaction guide for NEvo surfaces: purpose, entry points, canonical information, actions, drill-down, state preservation, and desktop versus mobile presentation.",
-      "related": [
-        "development.ui-ux-guidelines",
-        "development.nevo-ai-ux-guidelines",
-        "development.react-component-guidelines",
-        "development.ai-sessions"
-      ]
-    },
-    {
-      "file": "docs/development/node-tooling-guidelines.md",
-      "id": "development.node-tooling-guidelines",
-      "type": "development",
-      "title": "Node tooling guidelines",
-      "status": "current",
-      "read_when": [
-        "creating or restructuring Node CLI commands",
-        "changing Node-based developer tooling",
-        "changing dashboard server code",
-        "running Git, filesystem, or child-process operations from Node",
-        "adding long-running operations, progress, streaming, or cancellation",
-        "refactoring Node modules under tools",
-        "Node tooling or server changes"
-      ],
-      "summary": "Practical architecture guidelines for Node-based developer tooling, CLI commands, and long-lived dashboard server code. Covers module boundaries, capability-oriented ownership, thin external boundaries, pure decision logic vs IO, async process execution, lifecycle and cancellation, dependency injection, error mapping, testing boundaries, and anti-overengineering rules.",
-      "related": [
-        "development.coding-conventions",
-        "development.architecture-overview",
-        "development.react-component-guidelines"
-      ]
-    },
-    {
-      "file": "docs/development/orchestration.md",
       "id": "development.orchestration",
-      "type": "development",
+      "type": "architecture",
       "title": "Orchestration",
-      "status": "experimental",
+      "status": "current",
+      "file": "docs/development/orchestration.md",
       "read_when": [
         "working on NEvo.Orchestrating"
       ],
       "summary": "Experimental saga orchestration implementation. In progress. Decoupled from messaging. Do not use as basis for refactoring other modules.",
       "related": [
         "development.package-boundaries"
+      ],
+      "tags": [
+        "experimental"
       ]
     },
     {
-      "file": "docs/development/package-boundaries.md",
       "id": "development.package-boundaries",
-      "type": "development",
+      "type": "architecture",
       "title": "Package boundaries",
       "status": "current",
+      "file": "docs/development/package-boundaries.md",
       "read_when": [
         "adding a new project reference",
         "evaluating whether a new package is needed",
@@ -674,27 +188,11 @@
       ]
     },
     {
-      "file": "docs/development/persistence-development.md",
-      "id": "development.persistence-development",
-      "type": "development",
-      "title": "Adding a persistence mechanism",
-      "status": "current",
-      "read_when": [
-        "adding a new persistence mechanism to NEvo itself",
-        "implementing an EF-backed inbox, outbox, or repository"
-      ],
-      "summary": "How to add a new persistence mechanism to NEvo itself, as distinct from a consumer configuring an existing one. Worked example: NEvo.Messaging.EntityFramework.",
-      "related": [
-        "development.transaction-model",
-        "development.extension-points"
-      ]
-    },
-    {
-      "file": "docs/development/processing-model.md",
       "id": "development.processing-model",
-      "type": "development",
+      "type": "architecture",
       "title": "Processing model",
       "status": "current",
+      "file": "docs/development/processing-model.md",
       "read_when": [
         "adding a new message type",
         "changing dispatch strategy",
@@ -706,11 +204,137 @@
       ]
     },
     {
-      "file": "docs/development/pull-requests.md",
+      "id": "development.transaction-model",
+      "type": "architecture",
+      "title": "Transaction model",
+      "status": "current",
+      "file": "docs/development/transaction-model.md",
+      "read_when": [
+        "working with EF DbContext",
+        "modifying persistence behavior",
+        "working on transaction-related code"
+      ],
+      "summary": "Transaction ownership and commit behavior: what is answered by the code today, and what remains genuinely unresolved.",
+      "related": [
+        "development.failure-semantics",
+        "development.package-boundaries"
+      ]
+    },
+    {
+      "id": "adr.0001-conventional-commits",
+      "type": "adr",
+      "title": "Adopt Conventional Commits",
+      "status": "current",
+      "file": "docs/decisions/ADR-0001-conventional-commits.md",
+      "read_when": [],
+      "summary": "",
+      "related": []
+    },
+    {
+      "id": "development.coding-conventions",
+      "type": "engineering",
+      "title": "Coding conventions",
+      "status": "current",
+      "file": "docs/development/coding-conventions.md",
+      "read_when": [
+        "writing new code in any NEvo package",
+        "reviewing a pull request",
+        "deciding how to signal a failure"
+      ],
+      "summary": "Standing rules a contributor follows regardless of what they're building: the Either<Exception, T> error convention, dependency-direction, DI registration shape, and constructor null-checking. Cross-links the extension workflow rather than duplicating it.",
+      "related": [
+        "development.testing"
+      ]
+    },
+    {
+      "id": "development.commit-conventions",
+      "type": "engineering",
+      "title": "Commit conventions",
+      "status": "current",
+      "file": "docs/development/commit-conventions.md",
+      "read_when": [
+        "writing a commit message",
+        "writing a PR title",
+        "reviewing a PR"
+      ],
+      "summary": "Conventional Commits format adopted for this project. PR title is the squash commit message — it must follow this format.",
+      "related": [
+        "development.git-workflow",
+        "development.pull-requests"
+      ]
+    },
+    {
+      "id": "development.contributing",
+      "type": "engineering",
+      "title": "Contributing",
+      "status": "current",
+      "file": "docs/development/contributing.md",
+      "read_when": [
+        "contributing to NEvo for the first time",
+        "looking for the right process document"
+      ],
+      "summary": "Thin entry point linking the process documents a contributor needs: coding conventions, commit conventions, git workflow, local setup, pull requests, and testing strategy.",
+      "related": [
+        "development.testing",
+        "development.local-setup"
+      ]
+    },
+    {
+      "id": "development.git-workflow",
+      "type": "engineering",
+      "title": "Git workflow",
+      "status": "current",
+      "file": "docs/development/git-workflow.md",
+      "read_when": [
+        "creating a branch",
+        "preparing a pull request",
+        "using the specs CLI",
+        "starting a new task"
+      ],
+      "summary": "Branch naming, PR strategy, merge model, and specs CLI integration for branch lifecycle.",
+      "related": [
+        "development.commit-conventions",
+        "development.pull-requests"
+      ]
+    },
+    {
+      "id": "development.local-setup",
+      "type": "engineering",
+      "title": "Local setup",
+      "status": "current",
+      "file": "docs/development/local-setup.md",
+      "read_when": [
+        "setting up the development environment",
+        "running the example applications",
+        "starting Nevo SpecFlow locally"
+      ],
+      "summary": "Prerequisites, .NET build and test commands, running the example applications, and optional Nevo SpecFlow local runtime setup.",
+      "related": [
+        "development.testing"
+      ]
+    },
+    {
+      "id": "development.persistence-development",
+      "type": "engineering",
+      "title": "Adding a persistence mechanism",
+      "status": "current",
+      "file": "docs/development/persistence-development.md",
+      "read_when": [
+        "adding a new persistence mechanism to NEvo itself",
+        "implementing an EF-backed inbox, outbox, or repository"
+      ],
+      "summary": "How to add a new persistence mechanism to NEvo itself, as distinct from a consumer configuring an existing one. Worked example: NEvo.Messaging.EntityFramework.",
+      "related": [
+        "development.transaction-model",
+        "development.extension-points"
+      ]
+    },
+    {
       "id": "development.pull-requests",
-      "type": "development",
+      "type": "engineering",
       "title": "Pull requests",
       "status": "current",
+      "file": "docs/development/pull-requests.md",
       "read_when": [
         "preparing a pull request",
         "reviewing a pull request"
@@ -722,56 +346,11 @@
       ]
     },
     {
-      "file": "docs/development/react-component-guidelines.md",
-      "id": "development.react-component-guidelines",
-      "type": "development",
-      "title": "React component and module guidelines",
-      "status": "current",
-      "read_when": [
-        "creating or restructuring React components",
-        "React or frontend changes",
-        "React component or module refactoring",
-        "changing shared UI, hooks, or feature modules",
-        "introducing dialogs, drawers, menus, tooltips, or other interactive primitives",
-        "extracting reusable components",
-        "changing styling or status/color presentation"
-      ],
-      "summary": "Practical architecture guidelines for React UI code: component composition, module and file boundaries, \"one primary concept per module\", feature-local vertical ownership, token -> primitive -> wrapper -> feature layering, state/effect/context ownership, view-model projections, testing, and anti-mechanical refactoring principles.",
-      "related": [
-        "development.dashboard-frontend-architecture",
-        "development.coding-conventions",
-        "development.architecture-overview",
-        "development.node-tooling-guidelines",
-        "development.ui-ux-guidelines",
-        "development.storybook"
-      ]
-    },
-    {
-      "file": "docs/development/storybook.md",
-      "id": "development.storybook",
-      "type": "development",
-      "title": "Storybook guidelines and workflows",
-      "status": "current",
-      "read_when": [
-        "creating, editing, or inspecting Storybook stories",
-        "verifying UI components visually or running component tests",
-        "working with deterministic UI fixtures or chat surface stories",
-        "changing typography, design tokens, or frontend styling foundations"
-      ],
-      "summary": "Guide to Storybook for the NEvo dashboard: running locally, static builds, story hierarchy and naming conventions, fixture and scenario reuse, state management patterns, Vitest test projects, and the mandatory agent visual verification workflow.",
-      "related": [
-        "development.dashboard-frontend-architecture",
-        "development.react-component-guidelines",
-        "development.ui-ux-guidelines",
-        "development.nevo-ai-ux-guidelines"
-      ]
-    },
-    {
-      "file": "docs/development/testing-strategy.md",
       "id": "development.testing",
-      "type": "development",
+      "type": "engineering",
       "title": "Testing strategy",
       "status": "current",
+      "file": "docs/development/testing-strategy.md",
       "read_when": [
         "writing tests",
         "choosing a test approach",
@@ -785,28 +364,11 @@
       ]
     },
     {
-      "file": "docs/development/transaction-model.md",
-      "id": "development.transaction-model",
-      "type": "development",
-      "title": "Transaction model",
-      "status": "current",
-      "read_when": [
-        "working with EF DbContext",
-        "modifying persistence behavior",
-        "working on transaction-related code"
-      ],
-      "summary": "Transaction ownership and commit behavior: what is answered by the code today, and what remains genuinely unresolved.",
-      "related": [
-        "development.failure-semantics",
-        "development.package-boundaries"
-      ]
-    },
-    {
-      "file": "docs/development/transport-development.md",
       "id": "development.transport-development",
-      "type": "development",
+      "type": "engineering",
       "title": "Adding a transport",
       "status": "current",
+      "file": "docs/development/transport-development.md",
       "read_when": [
         "adding a new transport to NEvo itself",
         "implementing IExternalMessageDispatchStrategy"
@@ -818,235 +380,338 @@
       ]
     },
     {
-      "file": "docs/development/ui-ux-guidelines.md",
-      "id": "development.ui-ux-guidelines",
-      "type": "development",
-      "title": "UI and UX guidelines",
+      "id": "guides.authorization",
+      "type": "product",
+      "title": "Authorization",
       "status": "current",
+      "file": "docs/usage/authorization.md",
       "read_when": [
-        "designing or changing frontend UI",
-        "changing visual hierarchy, typography, spacing, colors, or responsive behavior",
-        "introducing cards, rows, lists, details views, inspectors, drawers, or sheets",
-        "designing loading, active, empty, warning, error, or attention states",
-        "reviewing composed screens or dense repeated content",
-        "defining, auditing, or changing semantic color tokens, status tokens, or presentation tones"
+        "configuring authorization and permissions in NEvo",
+        "using [AllowPermission] on commands, queries, or HTTP endpoints"
       ],
-      "summary": "Portable UI/UX rules for information hierarchy, visual weight, typography, semantic color, progressive disclosure, discovery, interaction hierarchy, responsive behavior, dense content, visual patterns, and composed-screen verification.",
-      "related": [
-        "development.dashboard-frontend-architecture",
-        "development.react-component-guidelines",
-        "development.nevo-ai-ux-guidelines",
-        "development.nevo-interaction-model"
+      "summary": "Configuring [AllowPermission] end-to-end given there is no DI registration helper spanning the whole chain, and what to expect when a check fails.",
+      "related": []
+    },
+    {
+      "id": "guides.choosing-packages",
+      "type": "product",
+      "title": "Choosing packages",
+      "status": "current",
+      "file": "docs/usage/choosing-packages.md",
+      "read_when": [
+        "deciding which NEvo NuGet packages to install for a service"
+      ],
+      "summary": "Which NEvo packages to reference for a given use case, grounded in the package classification groupings.",
+      "related": []
+    },
+    {
+      "id": "guides.commands",
+      "type": "product",
+      "title": "Commands",
+      "status": "current",
+      "file": "docs/usage/commands.md",
+      "read_when": [
+        "defining and dispatching commands with NEvo.Messaging.Cqrs"
+      ],
+      "summary": "Dispatching a command via ICommandDispatcher and writing a command handler, using existing NEvo.Messaging.Cqrs extension points.",
+      "related": []
+    },
+    {
+      "id": "guides.cross-service-messaging",
+      "type": "product",
+      "title": "Cross-service messaging",
+      "status": "current",
+      "file": "docs/usage/cross-service-messaging.md",
+      "read_when": [
+        "sending messages across services over HTTP with NEvo.Messaging.Web"
+      ],
+      "summary": "Dispatching a command from one service to another over REST, generalized from the example app's cross-service scenario.",
+      "related": []
+    },
+    {
+      "id": "guides.event-sourcing",
+      "type": "product",
+      "title": "Event Sourcing",
+      "status": "current",
+      "file": "docs/usage/event-sourcing.md",
+      "read_when": [
+        "building event-sourced aggregates with NEvo.Ddd.EventSourcing"
+      ],
+      "summary": "Modeling an aggregate, choosing a command-handling level, authorization, optimistic concurrency, and reading state back through Query — using NEvo.Ddd.EventSourcing's aggregate-method convention, decision-method parameter injection, and MapQueryEndpoint.",
+      "related": []
+    },
+    {
+      "id": "guides.events",
+      "type": "product",
+      "title": "Events",
+      "status": "current",
+      "file": "docs/usage/events.md",
+      "read_when": [
+        "publishing and handling events with NEvo.Messaging"
+      ],
+      "summary": "Publishing and handling events, and choosing sequential vs. parallel processing for multiple handlers of the same event.",
+      "related": []
+    },
+    {
+      "id": "guides.example-app-walkthrough",
+      "type": "product",
+      "title": "ExampleApp walkthrough",
+      "status": "current",
+      "file": "docs/usage/example-app-walkthrough.md",
+      "read_when": [
+        "running or exploring the NEvo ExampleApp end-to-end scenarios"
+      ],
+      "summary": "End-to-end guide to examples/ExampleApp's 5 projects: auth, a permission-checked command that also publishes an event to two independent handlers, the Document event-sourcing flow (and why it doesn't actually persist anything by default), and cross-service dispatch.",
+      "related": []
+    },
+    {
+      "id": "guides.inbox-outbox",
+      "type": "product",
+      "title": "Inbox/outbox",
+      "status": "current",
+      "file": "docs/usage/inbox-outbox.md",
+      "read_when": [
+        "enabling transactional outbox or idempotent inbox in a service"
+      ],
+      "summary": "Enabling idempotent message processing and transactional publish in your own handler, including the manual outbox DI wiring step NEvo doesn't automate.",
+      "related": []
+    },
+    {
+      "id": "guides.installation",
+      "type": "product",
+      "title": "Installation",
+      "status": "current",
+      "file": "docs/usage/installation.md",
+      "read_when": [
+        "installing NEvo packages and registering core services in DI"
+      ],
+      "summary": "How to reference NEvo packages in a new project today, and the open question around NuGet publishing this guide does not paper over.",
+      "related": []
+    },
+    {
+      "id": "guides.queries",
+      "type": "product",
+      "title": "Queries",
+      "status": "current",
+      "file": "docs/usage/queries.md",
+      "read_when": [
+        "defining and dispatching queries with NEvo.Messaging.Cqrs"
+      ],
+      "summary": "Dispatching a query via IQueryDispatcher and writing a typed query handler, using NEvo.Messaging.Cqrs's Query support.",
+      "related": []
+    },
+    {
+      "id": "guides.quick-start",
+      "type": "product",
+      "title": "Quick start",
+      "status": "current",
+      "file": "docs/usage/quick-start.md",
+      "read_when": [
+        "getting started with NEvo for the first time"
+      ],
+      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape examples/ExampleApp runs for real.",
+      "related": []
+    },
+    {
+      "id": "guides.troubleshooting",
+      "type": "product",
+      "title": "Troubleshooting",
+      "status": "current",
+      "file": "docs/usage/troubleshooting.md",
+      "read_when": [
+        "diagnosing common NEvo runtime, DI, or messaging errors"
+      ],
+      "summary": "Common failure patterns when working with NEvo, generalized beyond any single example app, cross-linking the relevant known-issues entries.",
+      "related": []
+    },
+    {
+      "id": "packages.classification",
+      "type": "reference",
+      "title": "Package classification",
+      "status": "current",
+      "file": "docs/reference/packages/classification.md",
+      "read_when": [
+        "checking package groups, maturity, and responsibilities across NEvo"
+      ],
+      "summary": "Groups all 13 real src/ packages into functional categories, as the entry point for the per-package documentation under docs/reference/packages/.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-authorization",
+      "type": "reference",
+      "title": "NEvo.Authorization",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Authorization.md",
+      "read_when": [
+        "inspecting NEvo.Authorization public contracts and DI registration"
+      ],
+      "summary": "Core authorization abstractions: user/role/permission provider contracts and a data-scope-aware role/permission model. Transport-agnostic — consumed by both NEvo.Messaging.Authorization and NEvo.Web.Authorization.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-core",
+      "type": "reference",
+      "title": "NEvo.Core",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Core.md",
+      "read_when": [
+        "inspecting NEvo.Core primitives, Either/Option patterns, and pipeline abstractions"
+      ],
+      "summary": "Root of the dependency graph: functional primitives (Either-based error handling, argument checks) and the generic middleware-pipeline abstraction every processing pipeline in NEvo (messaging, and by extension its extensions) is built on.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-ddd-eventsourcing",
+      "type": "reference",
+      "title": "NEvo.Ddd.EventSourcing",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Ddd.EventSourcing.md",
+      "read_when": [
+        "inspecting NEvo.Ddd.EventSourcing types, handlers, and limitations"
+      ],
+      "summary": "Event-sourced aggregates: decide (command -> events) and evolve (events -> state) building blocks, wired into the NEvo.Messaging.Cqrs command pipeline. The registered default IEventStreamStore (FakeEventStore) is a real, working in-memory store with correct optimistic-concurrency semantics — not a production-durable one. See Limitations.",
+      "related": [],
+      "tags": [
+        "experimental"
       ]
     },
     {
-      "file": "docs/development/workflow-engine.md",
-      "id": "development.workflow-engine",
-      "type": "development",
-      "title": "Deterministic workflow engine",
+      "id": "packages.nevo-entityframework",
+      "type": "reference",
+      "title": "NEvo.EntityFramework",
       "status": "current",
+      "file": "docs/reference/packages/NEvo.EntityFramework.md",
       "read_when": [
-        "implementing a new workflow action or gate",
-        "wiring a new `workflow` CLI command",
-        "debugging a step start/finish call or an interrupted finish operation",
-        "deciding whether new work should use the deterministic engine or the legacy lifecycle"
+        "inspecting NEvo.EntityFramework shared persistence infrastructure"
       ],
-      "summary": "The deterministic workflow engine under tools/specs/workflow/: composable action/gate contracts, the compiled StepContext, non-mutating finish planning, the durable/resumable finish operation, the source-control capability boundary, the agent-facing vs. operator-facing CLI surface, and the legacy/deterministic migration map.",
-      "related": [
-        "development.node-tooling-guidelines",
-        "development.git-workflow"
+      "summary": "Shared EF Core infrastructure: startup migrations with retry, and a telemetry activity-source name. Not a dependency of NEvo.Messaging.EntityFramework or NEvo.Orchestrating.EntityFramework — see Related packages.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-messaging",
+      "type": "reference",
+      "title": "NEvo.Messaging",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.md",
+      "read_when": [
+        "inspecting NEvo.Messaging pipeline, middleware, and context contracts"
+      ],
+      "summary": "Message processing pipeline: dispatch, middleware chain, handler resolution, context propagation, and opt-in inbox/outbox abstractions. The foundation every NEvo.Messaging.* extension package builds on.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-messaging-authorization",
+      "type": "reference",
+      "title": "NEvo.Messaging.Authorization",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.Authorization.md",
+      "read_when": [
+        "inspecting NEvo.Messaging.Authorization middleware and contracts"
+      ],
+      "summary": "Auth hooks for the message pipeline: populates a per-request UserContext from NEvo.Authorization providers and validates per-handler permissions via an attribute. No DI registration helper exists yet — see Configuration.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-messaging-cqrs",
+      "type": "reference",
+      "title": "NEvo.Messaging.Cqrs",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.Cqrs.md",
+      "read_when": [
+        "inspecting NEvo.Messaging.Cqrs command and query dispatchers and handlers"
+      ],
+      "summary": "CQRS command and query sides on top of NEvo.Messaging: Command/Query base types, ICommandHandler/IQueryHandler, ICommandDispatcher/IQueryDispatcher.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-messaging-entityframework",
+      "type": "reference",
+      "title": "NEvo.Messaging.EntityFramework",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.EntityFramework.md",
+      "read_when": [
+        "inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation"
+      ],
+      "summary": "EF Core-backed implementations of NEvo.Messaging's inbox (idempotency) and outbox (transactional publishing) abstractions. Only inbox has a DI registration helper — see Limitations.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-messaging-web",
+      "type": "reference",
+      "title": "NEvo.Messaging.Web",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.Web.md",
+      "read_when": [
+        "inspecting NEvo.Messaging.Web HTTP transport and REST dispatch contracts"
+      ],
+      "summary": "HTTP transport for messaging: REST dispatch to external services and ASP.NET Core route mapping for commands and generic message envelopes.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-orchestrating",
+      "type": "reference",
+      "title": "NEvo.Orchestrating",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Orchestrating.md",
+      "read_when": [
+        "inspecting NEvo.Orchestrating saga and process orchestration contracts"
+      ],
+      "summary": "Saga-style orchestration: sequential step execution with automatic reverse-order compensation on failure. Experimental and in progress — deliberately decoupled from the messaging pipeline (depends only on NEvo.Core).",
+      "related": [],
+      "tags": [
+        "experimental"
       ]
     },
     {
-      "file": "docs/decisions/ADR-0001-conventional-commits.md",
-      "id": "adr.0001-conventional-commits",
-      "type": "adr",
-      "title": "Adopt Conventional Commits",
-      "status": "accepted",
-      "date": "2026-08-01",
-      "supersedes": null,
-      "superseded_by": null
-    },
-    {
-      "file": "docs/decisions/ADR-0002-lightweight-markdown-workflow.md",
-      "id": "adr.0002-lightweight-markdown-workflow",
-      "type": "adr",
-      "title": "Use lightweight custom Markdown workflow for AI-assisted SDLC",
-      "status": "accepted",
-      "date": "2026-08-01",
-      "supersedes": null,
-      "superseded_by": null
-    },
-    {
-      "file": "docs/decisions/ADR-0003-technical-decision-triage-and-option-analysis.md",
-      "id": "adr.0003-technical-decision-triage-and-option-analysis",
-      "type": "adr",
-      "title": "Adopt signal-based triage and mandatory solution-option analysis, without DDD apparatus",
-      "status": "accepted",
-      "date": "2026-08-01",
-      "supersedes": null,
-      "superseded_by": null
-    },
-    {
-      "file": "docs/decisions/ADR-0004-review-artifacts-and-handoff.md",
-      "id": "adr.0004-review-artifacts-and-handoff",
-      "type": "adr",
-      "title": "Persist review output as an artifact with actor-classified findings and a fixed closing shape",
-      "status": "accepted",
-      "date": "2026-08-02",
-      "supersedes": null,
-      "superseded_by": null
-    },
-    {
-      "file": "docs/decisions/ADR-0005-deterministic-approval-and-hardened-guard.md",
-      "id": "adr.0005-deterministic-approval-and-hardened-guard",
-      "type": "adr",
-      "title": "Make task approval deterministic and CLI-enforced; replace the Bash guard's regex allowlist with an explicit, whitelist-only validator",
-      "status": "accepted",
-      "date": "2026-08-02",
-      "supersedes": null,
-      "superseded_by": null
-    },
-    {
-      "file": "docs/decisions/ADR-0006-process-continuity-and-hardening.md",
-      "id": "adr.0006-process-continuity-and-hardening",
-      "type": "adr",
-      "title": "Process continuity and hardening — suspension-based recovery, derived batch state, tiered fingerprints, and verify-before-destructive-cleanup finalization",
-      "status": "accepted",
-      "date": "2026-08-05",
-      "supersedes": null,
-      "superseded_by": null
-    },
-    {
-      "file": "docs/decisions/ADR-0007-provider-neutral-ai-sessions.md",
-      "id": "adr.0007-provider-neutral-ai-sessions",
-      "type": "adr",
-      "title": "Use provider-neutral local AI sessions in the specification dashboard",
-      "status": "superseded",
-      "date": "2026-08-15",
-      "supersedes": null,
-      "superseded_by": "adr.0008-canonical-ai-session-chat-and-turn-model"
-    },
-    {
-      "file": "docs/decisions/ADR-0008-canonical-ai-session-chat-and-turn-model.md",
-      "id": "adr.0008-canonical-ai-session-chat-and-turn-model",
-      "type": "adr",
-      "title": "Canonical AI session chat and turn model in the specification dashboard",
-      "status": "accepted",
-      "date": "2026-09-06",
-      "supersedes": "adr.0007-provider-neutral-ai-sessions",
-      "superseded_by": null
-    },
-    {
-      "file": "docs/decisions/ADR-0009-agent-admission-and-execution-ownership-model.md",
-      "id": "adr.0009-agent-admission-and-execution-ownership-model",
-      "type": "adr",
-      "title": "Agent admission, execution ownership, and terminal classification model",
-      "status": "accepted",
-      "date": "2026-09-30",
-      "supersedes": null,
-      "superseded_by": null
-    },
-    {
-      "file": "docs/ai/change-impact-map.md",
-      "id": "ai.change-impact-map",
-      "type": "ai",
-      "title": "Change impact map",
+      "id": "packages.nevo-orchestrating-entityframework",
+      "type": "reference",
+      "title": "NEvo.Orchestrating.EntityFramework",
       "status": "current",
+      "file": "docs/reference/packages/NEvo.Orchestrating.EntityFramework.md",
       "read_when": [
-        "mapping src/ packages to reference and maintainer documentation",
-        "determining doc impact for package changes across src/",
-        "checking package boundaries and known issues before code modification"
+        "inspecting NEvo.Orchestrating.EntityFramework persistence status"
       ],
-      "summary": "Maps src/<Package>/ directories to the documentation that describes them, so an agent can find the minimum relevant doc set for a given source change.",
-      "related": [
-        "ai.task-routing"
+      "summary": "EF entity shape and table configuration for orchestrator state. Does not itself implement IOrchestratorStateRepository — see Limitations.",
+      "related": [],
+      "tags": [
+        "experimental"
       ]
     },
     {
-      "file": "docs/ai/how-to-navigate.md",
-      "id": "ai.how-to-navigate",
-      "type": "ai",
-      "title": "How to navigate NEvo artifacts",
+      "id": "packages.nevo-web",
+      "type": "reference",
+      "title": "NEvo.Web",
       "status": "current",
+      "file": "docs/reference/packages/NEvo.Web.md",
       "read_when": [
-        "starting any task in this repository"
+        "inspecting NEvo.Web outbound HTTP client and auth strategies"
       ],
-      "summary": "Step-by-step guide for agents to find the right context for a task. Always start with the specs CLI, not by scanning all files.",
-      "related": [
-        "ai.task-execution-policy"
-      ]
+      "summary": "HTTP client wrapper: named/configured HttpClient instances with pluggable authentication (OAuth client-credentials or none) and a REST client base. Not ASP.NET Core middleware or routing, despite the name.",
+      "related": []
     },
     {
-      "file": "docs/ai/specification-workflow.md",
-      "id": "ai.specification-workflow",
-      "type": "ai",
-      "title": "NEvo specification workflow",
+      "id": "packages.nevo-web-authorization",
+      "type": "reference",
+      "title": "NEvo.Web.Authorization",
       "status": "current",
+      "file": "docs/reference/packages/NEvo.Web.Authorization.md",
       "read_when": [
-        "starting a new change",
-        "deciding how much specification a change needs",
-        "unsure whether a decision needs owner approval",
-        "presenting an architectural, public-API, or package-boundary decision to the owner"
+        "inspecting NEvo.Web.Authorization claims middleware and policies"
       ],
-      "summary": "Vendor-neutral description of NEvo's human-led, spec-anchored development process: how changes are classified, discovered, specified, decomposed into tasks, and implemented, and how tools/docs.mjs and tools/specs.mjs enforce it.",
-      "related": [
-        "ai.how-to-navigate",
-        "ai.task-execution-policy",
-        "adr.0002-lightweight-markdown-workflow",
-        "adr.0003-technical-decision-triage-and-option-analysis",
-        "adr.0004-review-artifacts-and-handoff",
-        "adr.0005-deterministic-approval-and-hardened-guard",
-        "adr.0006-process-continuity-and-hardening"
-      ]
+      "summary": "Adapts ASP.NET Core's ClaimsPrincipal into NEvo.Authorization's IUserProvider/ IRoleProvider abstractions. Despite the name, does not depend on NEvo.Web.",
+      "related": []
     },
     {
-      "file": "docs/ai/task-execution-policy.md",
-      "id": "ai.task-execution-policy",
-      "type": "ai",
-      "title": "Task execution policy",
+      "id": "project.known-issues",
+      "type": "reference",
+      "title": "Known issues",
       "status": "current",
+      "file": "docs/project/known-issues.md",
       "read_when": [
-        "starting implementation of a task",
-        "deciding whether to proceed or stop"
+        "checking known defects, gaps, and limitations across NEvo packages"
       ],
-      "summary": "Rules for how agents execute tasks: what they may decide independently, what requires owner approval, and when to stop — for a standalone task and for an owner-authorized batch alike.",
-      "related": [
-        "ai.how-to-navigate"
-      ]
-    },
-    {
-      "file": "docs/ai/task-routing.md",
-      "id": "ai.task-routing",
-      "type": "ai",
-      "title": "Framework task routing",
-      "status": "current",
-      "read_when": [
-        "routing framework, tooling, or dashboard tasks to relevant documentation",
-        "determining which architectural invariants to preserve and tests to run",
-        "updating documentation routing rules for repository paths"
-      ],
-      "summary": "For a given kind of framework or tooling change, which documents to read, which invariants to preserve, and which tests to run. Distinct from how-to-navigate.md, which routes the spec/task workflow itself, not framework knowledge.",
-      "related": [
-        "ai.how-to-navigate",
-        "ai.change-impact-map"
-      ]
-    },
-    {
-      "file": "docs/ai/workflow-overview.md",
-      "id": "ai.workflow-overview",
-      "type": "ai",
-      "title": "NEvo AI workflow — end-to-end flow",
-      "status": "current",
-      "read_when": [
-        "orienting to the full spec-to-merge flow for the first time",
-        "unsure which /nevo-ai:* command comes next"
-      ],
-      "summary": "The full chain of /nevo-ai:* commands from a new idea to an archived change, in order, with what each step actually gates. Companion to docs/ai/specification-workflow.md (the detailed policy) — this page is the map, that page is the rulebook.",
-      "related": [
-        "ai.specification-workflow",
-        "ai.how-to-navigate"
-      ]
+      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages. Every entry was previously documented only inside an individual package doc's Limitations section; this document consolidates them into one place.",
+      "related": []
     }
   ]
 }

@@ -1,0 +1,125 @@
+kind: specification-archetype
+schemaVersion: 1
+id: architecture
+version: 1
+title: Architecture (Deep)
+description: "Major framework or structural change: multi-model option analysis (cost, quality, coupling), independent model review, human architecture gate, public .NET API draft, and design review."
+useWhen: The change reshapes NEvo package boundaries, public APIs, transaction/persistence ownership, messaging semantics, or introduces a new framework capability with meaningful architectural trade-offs.
+instructions: Start with overview.md, run deep multi-model analysis in solution-options.md without premature C# signatures, get independent review and owner approval at the architecture gate (recording the decision in decisions.md), and only then draft api-draft.md and finalize architecture.md.
+requirements:
+  - documentType: overview
+    minCount: 1
+templates:
+  - id: overview
+    documentType: overview
+    filename: overview.md
+    include: always
+    instructions: Fill Context, Goal, confirmed vs draft AC, open questions, and existing NEvo package impact first.
+    contentFile: templates/overview.md
+  - id: solution-options
+    documentType: solution-options
+    filename: solution-options.md
+    include: optional
+    preselected: true
+    instructions: Compare at least 2-3 distinct models with Model Intent, AC coverage, cost/quality/DX/reversibility trade-offs, and package coupling checks. No exact C# method signatures before the architecture gate.
+    content: |
+      # Solution options
+
+      ## Architectural concerns & constraints
+
+      ## Candidate models
+
+      ### Model 1 — Minimal change
+
+      ### Model 2 — Incremental framework evolution
+
+      ### Model 3 — Target architecture
+
+      ## Acceptance criteria coverage
+
+      ## Cost, quality & trade-off matrix
+
+      ## Package boundary & coupling checks
+
+      ## Direction questions for owner
+
+      ## Recommendation
+  - id: decisions
+    documentType: decisions
+    filename: decisions.md
+    include: optional
+    preselected: true
+    instructions: Record the owner-approved model, decision basis, rejected alternatives, accepted trade-offs, and deferred decisions. Do not include C# method signatures here.
+    content: |
+      # Decisions
+
+      ## Context
+
+      ## Options considered
+
+      ## Approved decision & basis
+
+      ## Accepted trade-offs & deferred decisions
+
+      ## Consequences
+  - id: api-draft
+    documentType: api-draft
+    filename: api-draft.md
+    include: optional
+    preselected: true
+    instructions: Produce only after the architecture gate approves a model. Show proposed public C# types, interfaces, DI registration, Either<Exception, T> error contracts, consumer usage examples, and breaking-change/migration notes.
+    content: |
+      # Public API draft
+
+      ## Package placement & dependencies
+
+      ## Public types and interfaces
+
+      ## DI registration & configuration
+
+      ## Error & cancellation contracts
+
+      ## Consumer usage examples
+
+      ## Compatibility & migration notes
+  - id: architecture
+    documentType: architecture
+    filename: architecture.md
+    include: optional
+    preselected: true
+    instructions: Describe the chosen structure, package boundaries, runtime flow, transaction/persistence ownership, failure semantics, and verification strategy reconciled with decisions.md.
+    content: |
+      # Architecture
+
+      ## Chosen structure
+
+      ## Package boundaries & dependencies
+
+      ## Runtime flow & invariants
+
+      ## Failure & transaction semantics
+
+      ## Verification strategy
+  - id: research
+    documentType: research
+    filename: research.md
+    include: optional
+    instructions: List the questions first; every finding cites code, benchmarks, or external sources.
+    content: |
+      # Research
+
+      ## Questions
+
+      ## Sources
+
+      ## Findings
+  - id: note
+    documentType: note
+    filename: note.md
+    include: optional
+    instructions: State why this note belongs here.
+    content: |
+      # Note
+execution:
+  workflow: specification-architecture-deep
+  taskTypes: [implementation, documentation]

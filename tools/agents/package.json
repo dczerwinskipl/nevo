@@ -1,0 +1,19 @@
+{
+  "name": "nevo-repo-agents-local",
+  "private": true,
+  "type": "module",
+  "description": "Temporary local copy of nevo-specflow tools/agents until shipped in @nevo/specflow (dczerwinskipl/nevo-specflow#299).",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "agents:build": "npm run build && node dist/bin.js build",
+    "agents:check": "npm run build && node dist/bin.js check"
+  },
+  "dependencies": {
+    "commander": "^15.0.0",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

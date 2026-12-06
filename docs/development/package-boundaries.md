@@ -1,6 +1,6 @@
 ---
 id: development.package-boundaries
-type: development
+type: architecture
 title: Package boundaries
 status: current
 read_when:

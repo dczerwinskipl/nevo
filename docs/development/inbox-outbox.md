@@ -1,6 +1,6 @@
 ---
 id: development.inbox-outbox
-type: development
+type: architecture
 title: Inbox and outbox
 status: current
 read_when:

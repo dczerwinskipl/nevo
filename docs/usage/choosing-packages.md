@@ -1,11 +1,13 @@
 ---
 id: guides.choosing-packages
-type: guide
+type: product
 title: Choosing packages
 status: current
 summary: >
   Which NEvo packages to reference for a given use case, grounded in the package
   classification groupings.
+read_when:
+  - deciding which NEvo NuGet packages to install for a service
 ---
 
 # Choosing packages

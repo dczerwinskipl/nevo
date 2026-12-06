@@ -1,0 +1,44 @@
+version: 1
+id: nevo-agents:solution-designer
+name: Solution Designer
+description: Evaluates multiple architectural models (cost, quality, coupling) and drafts public .NET APIs and designs after owner approval.
+selection:
+  modes:
+    - explicit
+    - automatic
+knowledge:
+  required:
+    - development.architecture-overview
+    - development.package-boundaries
+    - development.coding-conventions
+instructions:
+  - id: role
+    title: Solution designer role
+    source: ../instructions/solution-designer.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: option-analysis
+    title: Multi-model option analysis & API draft rules
+    source: ../instructions/solution-option-analysis.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: analysis-standards
+    title: Analysis standards & coupling checklist
+    source: ../instructions/analysis-standards.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: dotnet-conventions
+    title: NEvo .NET conventions
+    source: ../instructions/dotnet-conventions.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: repository-knowledge
+    title: Repository documentation discovery
+    source: ../instructions/repository-knowledge.md
+    required: true
+    applies: always
+    delivery: auto

@@ -1,6 +1,6 @@
 ---
 id: packages.nevo-web-authorization
-type: package
+type: reference
 title: NEvo.Web.Authorization
 status: current
 dependencies:
@@ -8,6 +8,8 @@ dependencies:
 summary: >
   Adapts ASP.NET Core's ClaimsPrincipal into NEvo.Authorization's IUserProvider/
   IRoleProvider abstractions. Despite the name, does not depend on NEvo.Web.
+read_when:
+  - inspecting NEvo.Web.Authorization claims middleware and policies
 ---
 
 # NEvo.Web.Authorization

@@ -1,6 +1,6 @@
 ---
 id: development.coding-conventions
-type: development
+type: engineering
 title: Coding conventions
 status: current
 read_when:

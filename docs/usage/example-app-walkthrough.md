@@ -1,6 +1,6 @@
 ---
 id: guides.example-app-walkthrough
-type: guide
+type: product
 title: ExampleApp walkthrough
 status: current
 summary: >
@@ -8,6 +8,8 @@ summary: >
   command that also publishes an event to two independent handlers, the Document
   event-sourcing flow (and why it doesn't actually persist anything by default), and
   cross-service dispatch.
+read_when:
+  - running or exploring the NEvo ExampleApp end-to-end scenarios
 ---
 
 # ExampleApp walkthrough
@@ -139,7 +141,7 @@ other). Watch the console for both `HandlerA:`/`HandlerB:` lines after a success
 `/api/hello` call — this is the exact "command handler publishes an event, independent
 handlers react" shape walked through from scratch, on a smaller illustrative example,
 in [Quick start § 6. Publish an event, and react to it
-independently](quick-start.md#6-publish-an-event-and-react-to-it-independently).
+independently](quick-start.md).
 
 ## Scenario 3: the Document event-sourcing flow
 
