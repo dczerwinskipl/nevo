@@ -7,7 +7,7 @@ docs:
     semantic: true
 runtime:
   server:
-    host: 127.0.0.1
+    host: 100.117.54.81
     port: 4319
     tls:
       enabled: false
