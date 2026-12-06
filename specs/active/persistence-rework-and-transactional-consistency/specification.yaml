@@ -1,0 +1,54 @@
+id: persistence-rework-and-transactional-consistency
+key: nevo-1
+title: Persistence Rework and Transactional Consistency
+priority: 10
+created: 2026-12-06
+spec_id: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+archetype:
+  id: architecture
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+    - documentType: solution-options
+      minCount: 1
+    - documentType: decisions
+      minCount: 1
+    - documentType: architecture
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: 81fc4f84aa67fa23f444acffe76fa44b78d0bc281663b638dc02ce1be3f270a0
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: 278b08268e6907ff4210ddd3653136d7efa31218ab7671445b61deecce364ea2
+  - authoring:
+      state: draft
+      generation: 13ad088ddf5e5caceffd28078f7a1ed7cfe5f6bc784544d63b85fb60331a04fc
+    id: solution-options
+    path: solution-options.md
+    type: solution-options
+    baselineRevision: edd4c00a30572eaeb50580242d45322965b77442d92fdff6b69cb6e366dfd3d9
+  - authoring:
+      state: draft
+      generation: ac1bd9f9b07e9d4ee148549cca5ecbd74b451b596d6ef2582b56444631281dfa
+    id: decisions
+    path: decisions.md
+    type: decisions
+    baselineRevision: b96ac27b4954a6124e052731edc36875819c9526ea66594e05abe77491f94adf
+  - authoring:
+      state: draft
+      generation: 1110f32b2c00439ece47920785b1f9c457fd59645ee903de14e313ff2a557107
+    id: architecture
+    path: architecture.md
+    type: architecture
+    baselineRevision: 6d89fef4e73efa64723be168ff01ae5e6ffeded2e9f0a7c15f24760583ad70fd
+  - authoring:
+      state: draft
+      generation: 4cc653b64803e0b33b3b7fbcd83abbe740240261cdcf61285eed433d6271722f
+    id: api-draft
+    path: api-draft.md
+    type: api-draft
+    baselineRevision: 80be6eed1128881153421d90f2605b030cd23cef5fc27047c81bac617b46bd35
