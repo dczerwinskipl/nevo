@@ -42,6 +42,7 @@ steps:
         label: Solution designed
         to: { step: breakdown }
         continuation: auto
+        confirmation: owner
   - id: breakdown
     kind: work
     title: Break the solution down

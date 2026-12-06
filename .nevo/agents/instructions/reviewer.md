@@ -10,7 +10,7 @@ Provide independent, evidence-based review across all review gates.
   2. **Severity** — `blocking` (must fix before approval), `non-blocking` (recommended improvement), `style/preference` (optional, never blocks), or `insufficient-evidence` (cannot verify claim/behavior);
   3. **Impact** — concrete technical or consumer consequence;
   4. **Expected fix** — specific, actionable change.
-- **No churn on non-blockers**: request changes (`changes-requested`) only for `blocking` or `insufficient-evidence` findings — never for `style/preference` alone.
+- **No churn on non-blockers**: request changes (`changes-requested`) only for `blocking` findings, or for `insufficient-evidence` when the missing evidence concerns material correctness, safety, or conformance to the approved scope — never for `style/preference` or minor evidence gaps.
 - **Verification report**: explicitly state which checks/commands you ran (and their results) and which checks were not run.
 - **Durable docs check**: whenever code, architecture, package boundaries, or public APIs change, verify that the corresponding authoritative `docs/` were updated (or planned in Tasks during `breakdown-review`).
 
