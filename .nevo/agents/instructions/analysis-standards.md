@@ -1,19 +1,12 @@
 ### Open questions and assumptions
 
-Classify every open question before finalizing acceptance criteria or selecting a solution model:
-- **Blocking** — must be answered before AC can be finalized or a model selected; never silently convert a blocking question into an assumption.
-- **Non-blocking** — affects details but not model choice; can be deferred explicitly.
-- **Implementation detail** — safe to decide during implementation.
+Separate **Blocking** open questions (must be answered before AC or architectural direction can be finalized; never silently converted into assumptions) from **Non-blocking** questions and **Implementation details** (can be deferred explicitly).
 
-Classify every assumption as **Low-risk**, **High-impact**, **Temporary**, or **Unsafe**. Any assumption affecting public API, package boundaries, transaction/persistence ownership, message processing behavior, or compatibility is **Unsafe** and must be promoted to an open question or owner decision.
-
-### Semantic ambiguity checks
-
-Check requirements for underspecified semantics where relevant: ownership of state/transactions, error propagation (`Either` vs exception), delivery/consistency guarantees (at-least-once, idempotency, ordering), lifetime/DI scopes, cancellation, and backward compatibility.
+Surface any assumption that affects public API, package boundaries, transaction/persistence ownership, message processing behavior, or backward compatibility as an explicit open question or owner decision.
 
 ### Coupling checklist
 
-Before approving a model or generating implementation tasks, verify:
-- **Structural coupling**: Are all package dependencies strictly one-directional and aligned with `development.package-boundaries`? Does any package force consumers to adopt an unrelated capability (violating opt-in modularity)?
-- **Temporal coupling**: Does a new path require synchronous availability of an external resource or cross-service call where async/outbox or local ownership is expected?
-- **Data / contract coupling**: Does a package reach into another package's internal state/schema or leak persistence concerns into core abstractions?
+Before approving a model, design, or task breakdown, check:
+- **Structural coupling**: Are all package references strictly downward-only per `development.package-boundaries`? Does the design preserve opt-in modularity so simple services do not inherit unrelated dependencies?
+- **Temporal coupling**: Does a path require synchronous availability of an external service/resource where async/outbox or local ownership is expected?
+- **Data and contract coupling**: Does a package leak internal state/persistence concerns into core abstractions or reach across another package's private schema?

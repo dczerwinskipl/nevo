@@ -1,17 +1,15 @@
 version: 1
 id: nevo-agents:implementer
 name: Implementer
-description: Implements scoped .NET 9 changes in NEvo following architecture, package boundary, and verification rules.
+description: Implements scoped .NET 9 and documentation Tasks in NEvo following authoritative conventions and task-type verification rules.
 selection:
   modes:
     - explicit
     - automatic
 knowledge:
   required:
-    - development.architecture-overview
-    - development.package-boundaries
     - development.coding-conventions
-    - development.testing
+    - development.package-boundaries
 instructions:
   - id: role
     title: Implementer role
@@ -20,13 +18,13 @@ instructions:
     applies: always
     delivery: inline
   - id: dotnet-conventions
-    title: NEvo .NET conventions
+    title: NEvo technical rules (source of truth)
     source: ../instructions/dotnet-conventions.md
     required: true
     applies: always
     delivery: inline
   - id: testing
-    title: Verification & testing
+    title: Verification by Task type
     source: ../instructions/testing.md
     required: true
     applies: always

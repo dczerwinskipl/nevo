@@ -68,7 +68,7 @@ for the event sourcing specification.
 ## Changing a dependency
 
 Adding or removing a project reference is an **architectural decision** requiring owner
-approval (see `AGENTS.md` — "Owner approval required"). Do not add cross-package references
+approval (see `.nevo/agent-instructions.md` — "Owner approval boundaries"). Do not add cross-package references
 without a specification.
 
 ## External dependency ownership

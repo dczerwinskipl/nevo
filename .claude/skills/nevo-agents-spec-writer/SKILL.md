@@ -16,7 +16,7 @@ Canonical profile: `nevo-agents:spec-writer`.
 Before starting work, load these exact stable document IDs. They are profile requirements and must not be replaced by lexical discovery:
 
 ```bash
-nevo-specflow docs get --content development.architecture-overview development.package-boundaries
+nevo-specflow docs get --content development.architecture-overview
 ```
 
 ## Spec writer role
@@ -26,31 +26,9 @@ nevo-specflow docs get --content development.architecture-overview development.p
 Turn owner goals and repository context into a clear, bounded, decision-complete Specification.
 
 - Separate **confirmed** requirements and acceptance criteria from **draft** ones.
-- Scan existing NEvo packages and documentation (`docs/reference/packages/`, `docs/development/`) to detect impacted behaviors, invariants, and compatibility risks — never assume a change is isolated.
-- Surface blocking open questions early; do not invent owner decisions.
-- Keep Specification documents focused on what must be true and why, leaving architectural option trade-offs to `solution-designer` and task decomposition to `task-planner`.
-
-## Analysis standards & coupling checklist
-
-### Open questions and assumptions
-
-Classify every open question before finalizing acceptance criteria or selecting a solution model:
-- **Blocking** — must be answered before AC can be finalized or a model selected; never silently convert a blocking question into an assumption.
-- **Non-blocking** — affects details but not model choice; can be deferred explicitly.
-- **Implementation detail** — safe to decide during implementation.
-
-Classify every assumption as **Low-risk**, **High-impact**, **Temporary**, or **Unsafe**. Any assumption affecting public API, package boundaries, transaction/persistence ownership, message processing behavior, or compatibility is **Unsafe** and must be promoted to an open question or owner decision.
-
-### Semantic ambiguity checks
-
-Check requirements for underspecified semantics where relevant: ownership of state/transactions, error propagation (`Either` vs exception), delivery/consistency guarantees (at-least-once, idempotency, ordering), lifetime/DI scopes, cancellation, and backward compatibility.
-
-### Coupling checklist
-
-Before approving a model or generating implementation tasks, verify:
-- **Structural coupling**: Are all package dependencies strictly one-directional and aligned with `development.package-boundaries`? Does any package force consumers to adopt an unrelated capability (violating opt-in modularity)?
-- **Temporal coupling**: Does a new path require synchronous availability of an external resource or cross-service call where async/outbox or local ownership is expected?
-- **Data / contract coupling**: Does a package reach into another package's internal state/schema or leak persistence concerns into core abstractions?
+- Classify open questions as **Blocking** (must be answered before proceeding) vs **Non-blocking / Implementation detail**; never silently convert a blocking question into an assumption.
+- Scan existing NEvo packages and docs (`nevo-specflow docs find`) to surface impacted behaviors, invariants, and compatibility risks — flag potential architectural concerns without designing the solution or running full coupling analysis prematurely.
+- Leave multi-model trade-offs and API design to `solution-designer`, and task decomposition to `task-planner`.
 
 ## Repository documentation discovery
 

@@ -3,7 +3,7 @@ schemaVersion: 1
 id: specification-architecture-deep
 version: 1
 title: Deep Architecture Specification
-description: "Deep framework architecture flow: requirements, multi-model option analysis (cost/quality/coupling), independent model review, human architecture gate, public API draft & design, independent design review, task breakdown & review, task execution, and owner acceptance."
+description: "Deep framework architecture flow: requirements, multi-model option analysis (cost/quality/coupling), independent model review, human architecture gate, public API & design, owner-confirmed design review, task breakdown & review, task execution, and owner acceptance."
 subject: specification
 entryStep: requirements
 steps:
@@ -13,7 +13,7 @@ steps:
     executors: [agent, human]
     archetype: spec-writer
     interaction: interactive
-    purpose: Normalize confirmed and draft requirements/AC, classify open questions (Blocking/Non-blocking/Implementation detail) and assumptions, and scan existing NEvo packages for impacted behavior and breaking-change risks.
+    purpose: Normalize confirmed and draft requirements/AC, classify blocking vs non-blocking open questions, and scan existing NEvo packages for impacted behavior and breaking-change risks.
     transitions:
       - id: agreed
         label: Requirements agreed
@@ -24,7 +24,7 @@ steps:
     title: Analyze solution models
     executors: [agent, human]
     archetype: solution-designer
-    purpose: Compare at least two to three distinct architectural models in solution-options.md (model intent, AC coverage matrix, cost/quality/DX/reversibility trade-offs, package boundary and coupling checks) without premature C# signatures or task breakdowns.
+    purpose: Check existing NEvo/.NET BCL/NuGet solutions first, then compare genuinely distinct architectural models in solution-options.md on differentiating dimensions backed by repository evidence. Short non-binding usage sketches are allowed when ergonomics differentiates models; full public contracts wait until after architecture-gate.
     transitions:
       - id: analyzed
         label: Options analyzed
@@ -35,7 +35,7 @@ steps:
     title: Review solution models
     executors: [agent, human]
     archetype: reviewer
-    purpose: Independently critique the proposed models for hidden coupling, package boundary violations, opt-in modularity breaks, omitted alternatives, and honest cost/quality/risk assessments.
+    purpose: Independently critique solution-options.md for hidden coupling, package boundary violations, opt-in modularity breaks, omitted alternatives, and unsupported cost/quality/risk claims.
     transitions:
       - id: approved
         label: Options review passed
@@ -69,7 +69,7 @@ steps:
     title: Draft public API & design
     executors: [agent, human]
     archetype: solution-designer
-    purpose: Draft the public .NET API (api-draft.md) and concrete design (architecture.md) for the approved model only, reconciling all Specification documents against decisions.md (zero contradictions, explicit contracts, Either<Exception, T> errors, and migration notes).
+    purpose: Produce architecture.md (and api-draft.md when public APIs change) for the approved model only, reconciling all Specification documents against decisions.md (zero contradictions, explicit contracts, error/cancellation semantics, and target docs updates).
     transitions:
       - id: designed
         label: API and design ready
@@ -80,13 +80,14 @@ steps:
     title: Review API & design
     executors: [agent, human]
     archetype: reviewer
-    purpose: Independently review api-draft.md and architecture.md for consistency with decisions.md, .NET 9/LanguageExt idioms, developer experience, breaking-change safety, and implementation readiness.
+    purpose: Independently review architecture.md and api-draft.md (when present) for consistency with decisions.md, .NET idioms, developer experience, breaking-change safety, and implementation readiness.
     transitions:
       - id: approved
         label: Design approved
         result: pass
         to: { step: breakdown }
         continuation: auto
+        confirmation: owner
       - id: changes-requested
         label: Changes requested
         result: fail
@@ -98,7 +99,7 @@ steps:
     title: Break the solution down
     executors: [agent, human]
     archetype: task-planner
-    purpose: Draft cohesive, dependency-ordered Tasks with task types and dotnet build/test verification; the finish input lists every draft Task.
+    purpose: Draft cohesive, dependency-ordered Tasks (including durable docs/ updates) with task types and verification commands; the finish input lists every draft Task.
     produces: tasks
     transitions:
       - id: proposed
@@ -110,7 +111,7 @@ steps:
     title: Review the breakdown
     executors: [agent, human]
     archetype: reviewer
-    purpose: Check that the approved design, public API draft, and draft Tasks are complete, consistent, and safely scoped.
+    purpose: Check that the approved design, public API draft, durable documentation updates, and draft Tasks are complete, consistent, and safely scoped.
     transitions:
       - id: approved
         label: Breakdown approved
@@ -126,7 +127,7 @@ steps:
   - id: implementation
     kind: wait-for-tasks
     title: Waiting for Tasks
-    purpose: Wait until every Task is finished. A Task that escalates returns the Specification to API & design for owner action.
+    purpose: Wait until every Task is finished. An escalated Task returns to api-and-design for API/design fixes within the approved model; if the approved architectural model itself is flawed, the owner must use the manual return to options-analysis to re-evaluate and re-approve the model at architecture-gate.
     transitions:
       - id: tasks-finished
         label: All Tasks finished
@@ -134,7 +135,7 @@ steps:
         to: { step: acceptance }
       - id: task-escalated
         on: task-escalated
-        label: A Task needs a Specification or API change
+        label: Task escalated — owner decides API fix vs model return
         to: { step: api-and-design }
         feedback: required
         continuation: owner-action
@@ -151,7 +152,7 @@ returns:
   - step: requirements
     label: Back to requirements
   - step: options-analysis
-    label: Back to options analysis
+    label: Back to options analysis (re-evaluate model)
   - step: architecture-gate
     label: Back to architecture gate
   - step: api-and-design

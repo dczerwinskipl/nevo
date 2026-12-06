@@ -1,6 +1,9 @@
-### Verification and testing
+### Verification by Task type
 
-- Run `dotnet build` and `dotnet test` synchronously and verify a clean pass before finishing implementation or documentation-adjacent code tasks.
-- Use the repository test stack: xUnit, FluentAssertions, and Moq.
-- When refactoring or changing existing subsystem behavior, add characterization tests first to capture existing behavior before changing it.
-- Keep tests focused on observable contracts and failure semantics (`Either<Exception, T>` left/right paths, cancellation, middleware ordering).
+Match verification to what the Task actually changes:
+- **`implementation` Tasks (production or test .NET code)**: run `dotnet build` and `dotnet test` synchronously and confirm a clean pass. If durable `docs/` were also updated, run `nevo-specflow docs check`.
+- **`documentation` Tasks (docs-only, no `.cs`/`.csproj` changes)**: run `nevo-specflow docs check` (and `--write` if indexes need updating). Full `dotnet build` / `dotnet test` is not required unless code examples or projects changed.
+
+### Testing discipline
+
+Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it.

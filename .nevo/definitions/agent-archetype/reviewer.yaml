@@ -5,7 +5,7 @@ title: Reviewer
 description: Independent, evidence-based review of a scoped change, preferably by another provider than the author.
 profile: .agents/skills/nevo-agents-reviewer/SKILL.md
 independent: true
-preferredProvider: claude
+preferredProvider: codex
 providers:
   - provider: codex
   - provider: claude

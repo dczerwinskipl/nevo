@@ -3,11 +3,17 @@ schemaVersion: 1
 id: architecture
 version: 1
 title: Architecture (Deep)
-description: "Major framework or structural change: multi-model option analysis (cost, quality, coupling), independent model review, human architecture gate, public .NET API draft, and design review."
+description: "Major framework or structural change: multi-model option analysis (cost, quality, coupling), independent model review, human architecture gate, optional public .NET API draft, and owner-confirmed design review."
 useWhen: The change reshapes NEvo package boundaries, public APIs, transaction/persistence ownership, messaging semantics, or introduces a new framework capability with meaningful architectural trade-offs.
-instructions: Start with overview.md, run deep multi-model analysis in solution-options.md without premature C# signatures, get independent review and owner approval at the architecture gate (recording the decision in decisions.md), and only then draft api-draft.md and finalize architecture.md.
+instructions: Start with overview.md, run genuinely distinct multi-model analysis in solution-options.md (short non-binding usage sketches allowed where API ergonomics differentiates models), get independent review and owner approval at architecture-gate (recording the decision in decisions.md), and then finalize architecture.md (plus api-draft.md whenever public APIs change).
 requirements:
   - documentType: overview
+    minCount: 1
+  - documentType: solution-options
+    minCount: 1
+  - documentType: decisions
+    minCount: 1
+  - documentType: architecture
     minCount: 1
 templates:
   - id: overview
@@ -19,27 +25,20 @@ templates:
   - id: solution-options
     documentType: solution-options
     filename: solution-options.md
-    include: optional
-    preselected: true
-    instructions: Compare at least 2-3 distinct models with Model Intent, AC coverage, cost/quality/DX/reversibility trade-offs, and package coupling checks. No exact C# method signatures before the architecture gate.
+    include: always
+    instructions: Check existing NEvo/.NET BCL/NuGet solutions first, then compare genuinely distinct models on differentiating dimensions with repository evidence. Short non-binding usage sketches are allowed when ergonomics is a decision factor; full contracts wait until after architecture-gate.
     content: |
       # Solution options
 
-      ## Architectural concerns & constraints
+      ## Existing solutions & framework constraints
 
       ## Candidate models
 
-      ### Model 1 — Minimal change
-
-      ### Model 2 — Incremental framework evolution
-
-      ### Model 3 — Target architecture
-
       ## Acceptance criteria coverage
 
-      ## Cost, quality & trade-off matrix
+      ## Differentiating trade-offs (cost, quality, coupling, DX)
 
-      ## Package boundary & coupling checks
+      ## Evidence & open risks
 
       ## Direction questions for owner
 
@@ -47,9 +46,8 @@ templates:
   - id: decisions
     documentType: decisions
     filename: decisions.md
-    include: optional
-    preselected: true
-    instructions: Record the owner-approved model, decision basis, rejected alternatives, accepted trade-offs, and deferred decisions. Do not include C# method signatures here.
+    include: always
+    instructions: Record the owner-approved model, decision basis, rejected alternatives, accepted trade-offs, and deferred decisions. Do not include full C# interface definitions or task lists here.
     content: |
       # Decisions
 
@@ -62,12 +60,29 @@ templates:
       ## Accepted trade-offs & deferred decisions
 
       ## Consequences
+  - id: architecture
+    documentType: architecture
+    filename: architecture.md
+    include: always
+    instructions: Describe the chosen structure, package boundaries, runtime flow, transaction/persistence ownership, failure semantics, and documentation/verification impact reconciled with decisions.md.
+    content: |
+      # Architecture
+
+      ## Chosen structure
+
+      ## Package boundaries & dependencies
+
+      ## Runtime flow & invariants
+
+      ## Failure & transaction semantics
+
+      ## Documentation & verification impact
   - id: api-draft
     documentType: api-draft
     filename: api-draft.md
     include: optional
     preselected: true
-    instructions: Produce only after the architecture gate approves a model. Show proposed public C# types, interfaces, DI registration, Either<Exception, T> error contracts, consumer usage examples, and breaking-change/migration notes.
+    instructions: "Include when the change introduces or modifies public .NET APIs. Produce after architecture-gate approves the model: public types, DI registration, Either<Exception, T> error contracts, consumer usage examples, and compatibility notes."
     content: |
       # Public API draft
 
@@ -82,24 +97,6 @@ templates:
       ## Consumer usage examples
 
       ## Compatibility & migration notes
-  - id: architecture
-    documentType: architecture
-    filename: architecture.md
-    include: optional
-    preselected: true
-    instructions: Describe the chosen structure, package boundaries, runtime flow, transaction/persistence ownership, failure semantics, and verification strategy reconciled with decisions.md.
-    content: |
-      # Architecture
-
-      ## Chosen structure
-
-      ## Package boundaries & dependencies
-
-      ## Runtime flow & invariants
-
-      ## Failure & transaction semantics
-
-      ## Verification strategy
   - id: research
     documentType: research
     filename: research.md

@@ -108,7 +108,7 @@ confirmed to remain genuinely open (never invented).
 **Do not modify transaction, session, or DbContext lifetime behavior without a
 specification and owner approval** (per `docs/development/package-boundaries.md`'s
 "Changing a dependency" — the same owner-approval bar applies to transaction semantics
-changes, see `AGENTS.md`).
+changes, see `.nevo/agent-instructions.md`).
 
 ## Migration strategy
 

@@ -9,17 +9,10 @@ selection:
 knowledge:
   required:
     - development.architecture-overview
-    - development.package-boundaries
 instructions:
   - id: role
     title: Spec writer role
     source: ../instructions/spec-writer.md
-    required: true
-    applies: always
-    delivery: inline
-  - id: analysis-standards
-    title: Analysis standards & coupling checklist
-    source: ../instructions/analysis-standards.md
     required: true
     applies: always
     delivery: inline

@@ -1,15 +1,13 @@
 version: 1
 id: nevo-agents:task-planner
 name: Task Planner
-description: Decomposes an approved NEvo Specification and design into cohesive, dependency-ordered .NET Tasks.
+description: Decomposes an approved NEvo Specification and design into cohesive, dependency-ordered .NET and documentation Tasks.
 selection:
   modes:
     - explicit
 knowledge:
   required:
     - development.architecture-overview
-    - development.package-boundaries
-    - development.testing
 instructions:
   - id: role
     title: Task planner role
@@ -24,7 +22,7 @@ instructions:
     applies: always
     delivery: auto
   - id: testing
-    title: Verification & testing
+    title: Verification by Task type
     source: ../instructions/testing.md
     required: true
     applies: always

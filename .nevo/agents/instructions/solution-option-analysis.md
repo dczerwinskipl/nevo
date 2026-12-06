@@ -1,26 +1,19 @@
-### Multi-model option analysis (`solution-options.md`)
+### Multi-model option analysis (`options-analysis` in Deep Architecture)
 
-When a change affects NEvo architecture, package boundaries, public APIs, transactions, persistence, or messaging semantics, compare at least two — typically three — genuinely distinct models:
-1. **Minimal Change Model** — smallest safe change within existing structure; explicitly documents long-term maintenance or API debt risks.
-2. **Incremental Framework Model** — improves the key abstraction or package boundary without full restructuring.
-3. **Target Architecture Model** — cleanest long-term framework design; must justify its migration, complexity, and regression cost rather than winning on purity alone.
-4. **Advanced Paradigm Model (optional)** — include only when a genuinely new paradigm (e.g., source generation, new persistence/transport abstraction, new pipeline execution model) solves a real requirement that current models handle poorly; flag paradigm adoption separately from library choice.
+Before proposing candidate models, check existing solutions in NEvo, .NET BCL, and current NuGet dependencies (`Directory.Packages.props`).
 
-For every model, document:
-- **Model intent**: proposed because, starting assumption, optimizes for, protects, sacrifices, keeps open, makes harder, good fit when, bad fit when.
-- **AC coverage**: `Full`, `Partial`, `No`, or `Unknown` against every confirmed and draft acceptance criterion.
-- **Cost & quality trade-offs**: complexity sizing (`XS`–`XXL`), coupling & package boundaries, opt-in modularity, reversibility, developer experience (DX), performance/allocation impact, testability/regression risk, and backward compatibility.
-- **Agent-introduced concerns**: explicitly list any new coupling, circular dependency risk, leaky abstraction, or DI complexity introduced by the model.
+Propose **genuinely distinct architectural models** whose core mechanism and trade-offs differ (for example, for an Outbox: Middleware-based vs Unit of Work vs EF Core Interceptor vs Explicit Transactional API). Do not force three artificial variants that differ only by refactoring size; labels like Minimal / Incremental / Target / Advanced are optional framing examples, not a required template.
 
-### Hard boundary before the architecture gate
+Keep the document deep in reasoning and concise in output:
+- Compare models on **differentiating dimensions only** (e.g., AC coverage, implementation/migration cost, package coupling and opt-in modularity, API ergonomics/DX, reversibility, transaction/failure semantics, performance/allocations, compatibility). Omit dimensions that do not materially separate the models.
+- Back every material claim with concrete repository evidence (file, type, or mechanism), marking hypotheses explicitly.
+- **Non-binding API usage sketches are allowed**: when consumer ergonomics is a real differentiator between models, include short, clearly labeled non-binding C# usage snippets (e.g., comparing DI registration or call shapes). Defer exhaustive public interface definitions, full contracts, and implementation plans until `api-and-design` after `architecture-gate`.
+- List agent-introduced concerns (new coupling, circularity risk, leaky abstractions, opt-in violations) explicitly.
+- Ask targeted direction questions when the choice depends on owner priorities, then recommend one model with an explicit decision basis and rejection rationale for the others.
 
-Before the owner approves a model at `architecture-gate`:
-- Describe capabilities, boundaries, and trade-offs — **do not** write concrete C# method signatures, interface definitions, DI call chains, or implementation task breakdowns inside `solution-options.md` or `decisions.md`.
-- Ask targeted, decision-oriented direction questions when the choice depends on owner priorities (e.g. delivery cost vs API cleanliness vs extensibility vs breaking-change tolerance).
-- Recommend one model with an explicit decision basis and rejection rationale for every non-selected model, then stop for owner approval.
+### Post-gate API & design (`api-and-design` in Deep Architecture)
 
-### Post-gate public API draft and reconciliation
-
-Only after `architecture-gate` approves a model and `decisions.md` records the decision:
-- Draft `api-draft.md` for the **approved model only**: package placement, public C# types/interfaces, DI registration extensions, `Either<Exception, T>` error and `CancellationToken` contracts, realistic consumer usage snippets, and breaking-change/migration notes.
-- Finalize `architecture.md` and reconcile all Specification documents against `decisions.md` so no document carries unselected model assumptions or contradictions.
+Run this only after `architecture-gate` approves a model and `decisions.md` records the decision:
+- Produce `architecture.md` (and `api-draft.md` whenever the change introduces or modifies public .NET APIs) strictly for the **approved model**.
+- Reconcile all Specification documents against `decisions.md` so no document carries unselected model assumptions or contradictions.
+- **Escalation rule**: if implementation feedback reveals that the **approved architectural model itself** is flawed (not merely an API detail within it), do not silently patch around it in `api-and-design` — report the flaw to the owner so they can trigger the manual return to `options-analysis` and re-approve at `architecture-gate`.

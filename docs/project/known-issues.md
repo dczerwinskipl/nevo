@@ -16,9 +16,7 @@ read_when:
 Each entry: affected feature, current behavior, practical consequence, intended
 behavior (if known), severity/usage recommendation, source location, and related
 spec/task where applicable. This is a documentation-accuracy list, not a
-code-fix backlog — fixing any of these is out of scope for the change that created this
-document (see `specs/active/nevo-documentation-architecture/overview.md` § "Out of
-scope").
+code-fix backlog.
 
 ## Authorization surfaces a generic HTTP 500, not 403
 
