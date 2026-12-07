@@ -11,7 +11,7 @@ run:
     revision: 168de732e13716bb16aee1a1b067358a852f4f427dc3c581211e60542c3ba6bb
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -259,6 +259,42 @@ run:
           - decisions.md
           - architecture.md
           - api-draft.md
+    - step: design-review
+      attempt: 1
+      sequence: 10
+      startedAt: 2026-12-07T20:06:38.811Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: fdda67eb-e3f0-4d05-8cb0-3f467a717d6e
+      hostData:
+        kind: agent-attempt
+        attemptId: 72d608b7-c68a-4453-b572-210aebb3f632
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-07T20:12:14.355Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: fdda67eb-e3f0-4d05-8cb0-3f467a717d6e
+      requestDigest: 20971a1bebe3f57284aa8313e22150f3dc348b0a51a0e7b353255c9762f18145
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Design review found 3 blocking API/architecture defects to fix before breakdown: (1) api-draft.md ITransactionBoundary exposes CommitAsync, RollbackAsync, and IAsyncDisposable, which conflicts with IEfTransaction lexical ownership in IEfTransactionCoordinator.ExecuteInTransactionAsync (making EfMessagingTransactionProvider unable to implement them cleanly) and leaks parent-transaction commit/rollback/dispose to nested handlers via ITransactionContext.CurrentTransaction. Remove CommitAsync, RollbackAsync, and IAsyncDisposable from ITransactionBoundary so ITransactionProvider.ExecuteInTransactionAsync lexically owns commit/rollback/disposal. (2) api-draft.md TransactionalAttribute defines IsolationLevel as Nullable<IsolationLevel> with init plus a separate Isolation property, while architecture.md documents [Transactional(IsolationLevel = ...)] which fails to compile in C# (CS0655). Replace the dual properties with a single attribute-legal public IsolationLevel IsolationLevel { get; set; } = IsolationLevel.Unspecified; (plus a helper returning IsolationLevel?). (3) api-draft.md TransactionalMessagingOptionsCqrsExtensions.ConfigureCqrs(this TransactionalMessagingOptions, Action<CqrsTransactionPolicyOptions>) has no storage/extension hook on sealed TransactionalMessagingOptions for NEvo.Messaging.Cqrs policy contributors to read. Add a typed extension-options hook on TransactionalMessagingOptions (e.g., GetOrAddExtension<TOptions>()) or move CQRS policy configuration to IServiceCollection, and document AddCommands/AddQueries registering IMessageTransactionPolicyContributor. Non-blocking improvements to fold in: add GetTransactionContext(this IMessageContext) to api-draft.md; clarify in architecture.md that EntityFrameworkMessageInbox.RegisterProcessedAsync flushes via SaveChangesAsync inside an active transaction to catch and wrap inbox DbUpdateException into DuplicateMessageProcessingException; clarify InboxOptions.RequireTransaction enforces pipeline ordering without blocking explicit Suppress; and note IMessageContextAccessor.BeginScope(childContext) for all isolated scopes (RequiresNew, Suppress, retry) in architecture.md."
+        artifacts: []
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
