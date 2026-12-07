@@ -52,3 +52,11 @@ documents:
     path: api-draft.md
     type: api-draft
     baselineRevision: 80be6eed1128881153421d90f2605b030cd23cef5fc27047c81bac617b46bd35
+  - authoring:
+      state: ready
+      generation: a1020056895c0fd721c1e0e579ba1a04512688cece7deb47c2526e993c8b106c
+    id: note
+    path: reviews/persistence-review-feedback.md
+    type: note
+folders:
+  - reviews
