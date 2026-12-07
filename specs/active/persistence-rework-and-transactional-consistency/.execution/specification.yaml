@@ -11,7 +11,7 @@ run:
     revision: 168de732e13716bb16aee1a1b067358a852f4f427dc3c581211e60542c3ba6bb
   position:
     state: ready
-    step: architecture-gate
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -162,6 +162,63 @@ run:
         kind: transition
         transition: approved
         result: pass
+        artifacts:
+          - reviews/persistence-review-feedback.md
+    - step: architecture-gate
+      attempt: 1
+      sequence: 8
+      startedAt: 2026-12-07T15:39:09.828Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-07T15:44:14.456Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: 6330fd867af6b9565c6b8332b584318a316ddfa65f3c11e682fa4756c5e3f4cf
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: |-
+          Architecture decision
+
+          Approved model
+
+          Model C: Policy-Driven Local Transaction Boundary with Shared-Connection EF Core Coordination.
+
+          Decision basis
+
+          Model C preserves NEvo's modular-monolith architecture, independent module DbContexts, opt-in persistence, and provider-independent messaging without relying on distributed transactions.
+
+          Models A and B are rejected for the reasons documented in solution-options.md and the preceding solution models review.
+
+          Approved constraints
+
+          - Minimal transaction boundary abstraction in NEvo.Messaging.
+          - Reusable EF transaction coordination in NEvo.EntityFramework.
+          - Integration adapter in NEvo.Messaging.EntityFramework.
+          - Strict AbortOnly semantics for failed operations sharing a transaction.
+          - Explicit transaction propagation and configurable defaults.
+          - Independent scopes for parallel handlers.
+          - Automatic persistence checkpoints within managed transactions, with documented limitations.
+          - Explicit opt-in for full transaction retries.
+          - Atomicity limited to compatible enlisted participants.
+          - Aspire 9.0.0 alignment and SQLite for relational tests.
+
+          Public savepoints, distributed transactions, generic repositories, and speculative persistence abstractions remain out of scope.
+
+          The full solution models review attached to the preceding workflow step is an integral part of this decision and must be considered during architecture and API design.
+
+          Next step
+
+          Design the concrete architecture and consumer-facing API for Model C. Resolve the findings and open design questions from the full review before implementation.
+
+          Approval of Model C does not constitute approval of the final API or implementation design.
         artifacts:
           - reviews/persistence-review-feedback.md
   returns:
