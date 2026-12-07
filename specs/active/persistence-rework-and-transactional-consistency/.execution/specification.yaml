@@ -11,7 +11,7 @@ run:
     revision: 168de732e13716bb16aee1a1b067358a852f4f427dc3c581211e60542c3ba6bb
   position:
     state: ready
-    step: options-review
+    step: architecture-gate
   attempts:
     - step: requirements
       attempt: 1
@@ -142,6 +142,28 @@ run:
         transition: analyzed
         feedback: "Completed solution-options.md comparing three genuinely distinct architectural models (Model A: Policy-Driven Ambient TransactionScope; Model B: Single-DbContext EF Core Unit of Work; Model C: Policy-Driven Local Transaction Boundary SPI + Shared-Connection EF Core Coordinator with Persistence Checkpoints) backed by codebase evidence. Recommended Model C and surfaced blocking owner decisions (model choice, NEvo.Messaging.EntityFramework -> NEvo.EntityFramework edge, nested Required doom vs savepoints, SQLite test-only NuGet approval) plus non-blocking design choices for review."
         artifacts: []
+    - step: options-review
+      attempt: 1
+      sequence: 7
+      startedAt: 2026-12-07T15:25:58.677Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-07T15:38:28.850Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: 4097a87f38ebd6de6f5cd79787d517160e8ef7b2e17771ef1dc0b0bbb2a39de4
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        artifacts:
+          - reviews/persistence-review-feedback.md
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
