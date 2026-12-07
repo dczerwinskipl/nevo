@@ -11,7 +11,7 @@ run:
     revision: 168de732e13716bb16aee1a1b067358a852f4f427dc3c581211e60542c3ba6bb
   position:
     state: ready
-    step: options-analysis
+    step: requirements
   attempts:
     - step: requirements
       attempt: 1
@@ -60,4 +60,21 @@ run:
         transition: agreed
         feedback: Requirements and impact scan confirmed with owner and saved to overview.md (ready). Ready for solution-designer to evaluate architectural models (transaction mechanism including non-SQL/event-sourcing compatibility, SaveChanges/UoW ownership, EF package topology, policy/override/ordering model, and outbox context-header serialization).
         artifacts: []
-  returns: []
+  returns:
+    - sequence: 3
+      at: 2026-12-07T12:58:41.615Z
+      from:
+        state: ready
+        step: options-analysis
+      to: requirements
+      feedback: |-
+        Requirements are generally accepted. Continue with solution options analysis, taking the following points into account:
+
+        - Explicitly define the limits of transactional guarantees. Unsupported atomicity requirements must fail explicitly rather than silently degrade.
+        - Treat execution parallelism and transaction boundaries as separate concerns. Evaluate independent per-handler transactions and dependency scope isolation.
+        - Address failure propagation, commit failures, cancellation, inbox/outbox persistence failures, and nested transaction failures.
+        - Evaluate read-your-own-writes guarantees together with SaveChanges ownership and persistence checkpoints.
+        - Do not let SQLite testing limitations dictate the production architecture.
+        - Avoid introducing generic persistence abstractions or distributed transaction coordination unless justified by concrete NEvo use cases.
+
+        Keep the existing scope and non-goals. Do not select an architectural model before comparing the alternatives and obtaining owner approval.
