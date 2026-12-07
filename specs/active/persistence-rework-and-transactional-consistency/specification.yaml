@@ -32,22 +32,22 @@ documents:
     type: solution-options
     baselineRevision: edd4c00a30572eaeb50580242d45322965b77442d92fdff6b69cb6e366dfd3d9
   - authoring:
-      state: draft
-      generation: ac1bd9f9b07e9d4ee148549cca5ecbd74b451b596d6ef2582b56444631281dfa
+      state: ready
+      generation: 14f1da43d082993c2cc29569ea068596fb4fb4d9d72995ccd178f2c5af41fc17
     id: decisions
     path: decisions.md
     type: decisions
     baselineRevision: b96ac27b4954a6124e052731edc36875819c9526ea66594e05abe77491f94adf
   - authoring:
-      state: draft
-      generation: 1110f32b2c00439ece47920785b1f9c457fd59645ee903de14e313ff2a557107
+      state: ready
+      generation: 6d050d34f5696fe408c57be56207e57cf95ab7be743f0d20860c1c13ca7a351c
     id: architecture
     path: architecture.md
     type: architecture
     baselineRevision: 6d89fef4e73efa64723be168ff01ae5e6ffeded2e9f0a7c15f24760583ad70fd
   - authoring:
-      state: draft
-      generation: 4cc653b64803e0b33b3b7fbcd83abbe740240261cdcf61285eed433d6271722f
+      state: ready
+      generation: c5a20c862d056bfadc1d96918b3fd7dbad1a5978b08f4e688c8e30cf511ccd66
     id: api-draft
     path: api-draft.md
     type: api-draft
