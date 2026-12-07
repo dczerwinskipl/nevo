@@ -10,20 +10,115 @@ change: persistence-rework-and-transactional-consistency
 
 ## Context
 
+NEvo's persistence and transaction handling evolved organically across three parallel Entity Framework packages (`NEvo.EntityFramework`, `NEvo.Messaging.EntityFramework`, `NEvo.Orchestrating.EntityFramework`) and the messaging pipeline (`NEvo.Messaging`, `NEvo.Messaging.Cqrs`). A scan of the repository and authoritative documentation (`docs/development/transaction-model.md`, `docs/development/failure-semantics.md`, `docs/project/known-issues.md`) surfaces several structural inconsistencies:
+
+- **Fragmented packages & provider coupling:** `NEvo.EntityFramework` depends on `Microsoft.EntityFrameworkCore.Relational` (provider-agnostic), whereas `NEvo.Messaging.EntityFramework` and `NEvo.Orchestrating.EntityFramework` hardcode `Microsoft.EntityFrameworkCore.SqlServer` and do not reference `NEvo.EntityFramework`. In `Directory.Packages.props`, `Aspire.Microsoft.EntityFrameworkCore.SqlServer` (`8.0.1`) lags behind EF Core and Aspire Hosting (`9.0.0`).
+- **Inconsistent abstractions & conventions:** `IDbContext` lives inside `NEvo.Messaging.EntityFramework` rather than a shared persistence package. `AddEntityFrameworkInbox<TDbContext>()` uses `AddScoped` instead of `TryAddScoped`, and no `AddEntityFrameworkOutbox<TDbContext>()` DI helper exists. `IMessageInbox` and `IMessageOutbox` omit `CancellationToken`, do not return `Either<Exception, T>`, and `IMessageInbox.IsAlreadyProcessed` performs synchronous database I/O.
+- **Incomplete outbox persistence:** `EntityFrameworkMessageOutbox` discards `MessageContextHeaders` on save (`string.Empty`) and returns empty headers on read, preventing full message and context round-trip deserialization.
+- **Hardcoded, ad-hoc transaction boundaries:** `TransactionScopeMessageProcessingMiddleware` unconditionally opens a `TransactionScope` and calls `context.GetThreadingOptions().ForceSingleThread()` for every message — including read-only `Query<TResult>` messages. Middleware registration order is not enforced, inbox/outbox call `SaveChangesAsync()` immediately inline relying on ambient enlistment, and nested modular-monolith chains (`command -> event -> command -> event -> query`) lack explicit transaction propagation rules.
+- **No automated persistence or transaction tests:** None of the EF packages or transactional rollback / inbox / outbox flows have automated test coverage; behavior is currently verified only manually via `examples/ExampleApp/`.
+
 ## Goal
 
-<!-- Initial goal captured when this specification was created; refine or rewrite it freely. -->
+Unify the persistence layer across the NEvo .NET Framework by aligning dependency versions, architectural concepts, abstractions, and implementation patterns.
 
-Unify the persistence layer across the Nevo .NET Framework by aligning dependency versions, architectural concepts, abstractions, and implementation patterns.
+Ensure correct, consistent, and predictable transactional behavior with explicitly defined, policy-driven transaction boundaries and propagation guarantees. Preserve transactional integrity where required (including read-your-own-writes and modular-monolith message chains) and deliberately avoid transactions where they are unnecessary or inappropriate (such as standalone non-transactional reads or parallel event execution).
 
-Ensure correct, consistent, and predictable transactional behavior, with explicitly defined transaction boundaries and guarantees. Preserve transactional integrity where required and deliberately avoid transactions where they are unnecessary or inappropriate.
+Eliminate inconsistencies and accidental differences between persistence implementations while keeping intentional differences explicit, justified, and documented, and preserving forward compatibility with future persistence work for experimental modules (`NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating.EntityFramework`).
 
-Eliminate inconsistencies and accidental differences between persistence implementations while keeping intentional differences explicit, justified, and documented.
+## Requirements
+
+### Confirmed Requirements
+
+- **R1 — Dependency & provider alignment:**
+  - Align persistence-related package versions in `Directory.Packages.props` (including `Aspire.Microsoft.EntityFrameworkCore.SqlServer` with EF Core / Aspire 9.x).
+  - Make framework EF persistence packages (`NEvo.EntityFramework`, `NEvo.Messaging.EntityFramework`) database-provider-agnostic (targeting `Microsoft.EntityFrameworkCore.Relational` rather than hardcoding SQL Server), keeping provider-specific packages in consumers, examples, or test projects unless an intentional provider-specific extension is explicitly justified and documented.
+- **R2 — Unified persistence abstractions & NEvo convention alignment:**
+  - Consolidate shared persistence abstractions (such as `IDbContext` or its replacement) and implementation patterns across `NEvo.EntityFramework` and `NEvo.Messaging.EntityFramework`.
+  - Align DI registration helpers with `docs/development/coding-conventions.md` (`Microsoft.Extensions.DependencyInjection` namespace, `TryAdd*` defaults so consumers can override), including providing a first-class DI helper for EF outbox alongside EF inbox.
+  - Align persistence contracts (`IMessageInbox`, `IMessageOutbox`, and any new/revised persistence abstractions) with NEvo's standing conventions: async-first (eliminating synchronous DB I/O such as `IsAlreadyProcessed`), `CancellationToken` on all async methods, and `Either<Exception, T>` error handling.
+- **R3 — Full outbox message & context persistence:**
+  - Persist all message envelope data — including `IMessageContext` headers — to the database in the outbox and accurately deserialize the message and its context headers when reading from the outbox.
+- **R4 — Policy-driven transaction boundaries & propagation:**
+  - Replace unconditional hardcoded transaction wrapping with a **configurable, policy-driven** model:
+    - **Commands:** transactional by default when transactional processing is enabled.
+    - **Queries:** able to participate in a transaction when appropriate (for example, internal queries sharing the same database to guarantee read-your-own-writes consistency) while supporting deliberate avoidance of transactions when unnecessary or inappropriate.
+    - **Events & execution mode:** make the interaction between event execution mode and transactions explicit — **parallel event execution excludes a shared transaction**; replace the current ad-hoc `ForceSingleThread()` propagation mechanism with a clean, explicit policy/propagation design.
+  - Support declarative handler- or message-level overrides (e.g., `[Transactional]` annotation/attribute or metadata with scope/propagation options such as joining ambient, forcing a new transaction, or suppressing/opting out).
+  - Define clear, predictable transaction propagation rules for nested/chained modular-monolith flows (`command -> event -> command -> event -> query`), including when an ambient transaction is reused, when a new boundary starts, and when the boundary ends (e.g., outbox/async handoff vs. keeping the transaction open).
+- **R5 — Transactional integrity & ordering guarantees:**
+  - Guarantee that when a transactional boundary is active, handler state changes, inbox idempotency registration, and in-band outbox message persistence commit or roll back atomically.
+  - Prevent silent transactional misconfiguration caused by accidental middleware registration ordering or unclear `SaveChangesAsync` ownership.
+- **R6 — Forward compatibility with experimental modules & non-SQL storage:**
+  - Design the persistence and transaction abstractions so they remain compatible with future follow-up specifications for `NEvo.Ddd.EventSourcing` (including potential non-SQL event stores participating in or coordinating with transactions) and `NEvo.Orchestrating.EntityFramework`.
+
+### Draft Requirements
+
+- None. All requirements above are confirmed with the owner.
 
 ## Non-goals
 
+- **Experimental module persistence implementations:** Implementing a real `IEventStore` for `NEvo.Ddd.EventSourcing` or fixing/implementing `IOrchestratorStateRepository` in `NEvo.Orchestrating.EntityFramework` is out of scope for this specification (kept in context for forward compatibility only).
+- **Outbox runtime scaling features:** Concurrent-reader locking, outbox partition-assignment strategy, and a background outbox publisher worker are deferred to a dedicated follow-up specification.
+- **Container-based CI/CD test infrastructure:** Adding Docker/Testcontainers SQL Server integration tests and CI/CD pipeline improvements is deferred to a separate follow-up story.
+- **Production database migration deployment strategy:** Deciding whether production services run migrations on startup vs. deployment pipelines remains out of scope beyond keeping `NEvo.EntityFramework` consistent.
+
 ## Constraints
+
+- **Opt-in modularity (`docs/development/architecture-overview.md`, `docs/development/package-boundaries.md`):** A service using `NEvo.Core`, `NEvo.Messaging`, or `NEvo.Messaging.Cqrs` must not be forced to depend on Entity Framework Core or any database provider.
+- **Downward-only package dependencies:** `NEvo.Core` must remain free of NEvo project dependencies; all package dependency changes must preserve a clean DAG and be approved in the Architecture / Decisions steps.
+- **Standing NEvo conventions (`docs/development/coding-conventions.md`):** `Either<Exception, T>` for fallible operations, `Check.Null` constructor guards, async-first with `CancellationToken`, `TryAdd*` DI registration in `Microsoft.Extensions.DependencyInjection`, central package version management via `Directory.Packages.props`.
+- **Breaking changes permitted:** Breaking public API and behavioral changes are explicitly allowed across both Pre-alpha (`NEvo.EntityFramework`, `NEvo.Messaging.EntityFramework`) and Stable (`NEvo.Messaging`, `NEvo.Messaging.Cqrs`) packages, provided they are explicit, justified, and documented.
+- **Provider-agnostic framework libraries:** Framework persistence libraries must not hardcode SQL Server; relational EF Core abstractions should be used unless an intentional provider-specific split is explicitly justified.
+- **Testable without containers:** Automated tests added in this specification must run reliably under `dotnet test` without requiring Docker or an external SQL Server instance.
 
 ## Affected Areas
 
+### Packages & Files
+
+- `Directory.Packages.props` — align EF Core / Aspire persistence dependency versions and add any approved relational test provider (e.g., SQLite) if selected during design.
+- `src/NEvo.EntityFramework/` — shared EF Core persistence foundation, abstractions, migration worker alignment.
+- `src/NEvo.Messaging/` — transaction policy, propagation, and middleware abstractions; `IMessageInbox`, `IMessageOutbox`, `InboxMessageProcessingMiddleware`, `OutboxMessagePublishStrategy`, threading/context options.
+- `src/NEvo.Messaging.Cqrs/` — integration of `Command` and `Query<TResult>` with the transaction policy defaults/overrides.
+- `src/NEvo.Messaging.EntityFramework/` — provider-agnostic EF inbox/outbox implementations, outbox context-header serialization/deserialization, DI registration helpers (`AddEntityFrameworkInbox` / `AddEntityFrameworkOutbox`), alignment with `NEvo.EntityFramework`.
+- `examples/ExampleApp/` — update consumer registration and usage to match the reworked persistence and transaction APIs.
+- `tests/` — add automated unit and relational EF Core tests (e.g., `NEvo.EntityFramework.Tests`, `NEvo.Messaging.EntityFramework.Tests`, and updates to `NEvo.Messaging.Tests` / `NEvo.Messaging.Cqrs.Tests`).
+- `docs/` — update `docs/development/transaction-model.md`, `docs/development/inbox-outbox.md`, `docs/development/failure-semantics.md`, `docs/development/persistence-development.md`, `docs/project/known-issues.md`, package reference docs, and `docs/usage/inbox-outbox.md`.
+
+### Breaking-Change Risks (Approved in Principle)
+
+- Changing `IMessageInbox` and `IMessageOutbox` method signatures (async `IsAlreadyProcessedAsync`, `CancellationToken`, `Either<Exception, T>` return types).
+- Moving, renaming, or replacing `IDbContext`, `IInboxDbContext`, `IOutboxDbContext`, or EF model/schema configurations (e.g., outbox headers storage).
+- Changing or replacing `TransactionScopeMessageProcessingMiddleware`, middleware registration order/mechanics, and `ThreadingOptions.ForceSingleThread()` propagation behavior.
+- Changing DI registration helpers (`AddEntityFrameworkInbox`, new `AddEntityFrameworkOutbox`, transaction middleware/policy registration).
+- Adding or changing `ProjectReference` edges between `NEvo.Messaging.EntityFramework` and `NEvo.EntityFramework` (subject to architectural decision).
+
+## Open Questions
+
+### Blocking
+
+None. All scope, policy, provider, compatibility, and verification questions have been resolved with the owner.
+
+### Non-blocking / Deferred to Solution Design
+
+These design questions are explicitly handed off to `solution-designer` for the **Analyze solution models** and **Design architecture & API** steps:
+
+1. **Transaction mechanism:** Evaluate `System.Transactions.TransactionScope` vs. EF Core `IDbContextTransaction` / explicit Unit of Work vs. hybrid/extensible transaction coordinator — explicitly weighing non-SQL storage compatibility (future event sourcing), EF Core execution strategy / retry compatibility, and ambient vs. explicit enlistment.
+2. **Unit-of-Work & `SaveChangesAsync` ownership:** Decide whether inbox, outbox, and handler writes continue to call `SaveChangesAsync()` individually inside a shared transaction or coordinate through an explicit Unit of Work / checkpoint abstraction.
+3. **Package topology:** Decide the exact dependency relationship between `NEvo.EntityFramework` and `NEvo.Messaging.EntityFramework` (and where shared abstractions such as `IDbContext` or transaction primitives live) while preserving opt-in modularity.
+4. **Policy, override & middleware ordering API:** Design the concrete API for default transaction policies, handler/message annotations (`[Transactional]` / scope flags), nested chain propagation, and protection against middleware misordering.
+5. **Outbox context-header serialization:** Choose the serialization format and EF column/entity mapping for persisting and restoring `IMessageContext` headers.
+6. **Migration worker configurability:** Determine whether `MigrationBackgroundService<TDbContext>` retry/failure behavior should be made configurable or kept minimal during this rework.
+
 ## Acceptance Criteria & Verification
+
+1. **Dependency & provider alignment:** `Directory.Packages.props` has aligned EF/Aspire versions, and `NEvo.EntityFramework` / `NEvo.Messaging.EntityFramework` build without referencing `Microsoft.EntityFrameworkCore.SqlServer`.
+2. **Unified abstractions & DI conventions:** Shared persistence abstractions and conventions are consistent across `NEvo.EntityFramework` and `NEvo.Messaging.EntityFramework`; both EF inbox and EF outbox provide `TryAdd*`-based DI registration helpers in `Microsoft.Extensions.DependencyInjection`; persistence contracts are async-first with `CancellationToken` and return `Either<Exception, T>`.
+3. **Outbox full round-trip:** Saving a message with populated `IMessageContext` headers to the EF outbox and reading it back preserves both the message payload/metadata and the deserialized context headers.
+4. **Policy-driven transaction boundaries & propagation:**
+   - Default policies behave as configured (commands transactional by default; queries participate or opt out according to policy; parallel event execution excludes shared transactions).
+   - Declarative handler/message overrides (join ambient, force new transaction, suppress/non-transactional) behave predictably, including across nested modular-monolith chains (`command -> event -> command -> query`).
+   - Middleware ordering cannot silently invalidate transactional guarantees.
+5. **Transactional atomicity:** Automated relational EF Core tests prove that on handler success, handler state, inbox record, and outbox message commit atomically; on handler failure, all enlisted writes roll back cleanly.
+6. **Opt-in modularity preserved:** Consuming `NEvo.Messaging` or `NEvo.Messaging.Cqrs` without persistence packages continues to work with zero EF Core dependency.
+7. **Verification & documentation:** `dotnet build` and `dotnet test` pass cleanly without requiring Docker/containers; `examples/ExampleApp` compiles against the updated APIs; and repository documentation (`docs/development/`, `docs/reference/packages/`, `docs/usage/`, `docs/project/known-issues.md`) is updated to reflect the new design, intentional differences, and breaking changes.

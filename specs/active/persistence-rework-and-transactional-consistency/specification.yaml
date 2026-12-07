@@ -18,8 +18,8 @@ archetype:
       minCount: 1
 documents:
   - authoring:
-      state: draft
-      generation: 81fc4f84aa67fa23f444acffe76fa44b78d0bc281663b638dc02ce1be3f270a0
+      state: ready
+      generation: 6ad81a82e4a808de3d7d537e0bb40b33b4ebe9d8ad843afdbf3a041c85751038
     id: overview
     path: overview.md
     type: overview
