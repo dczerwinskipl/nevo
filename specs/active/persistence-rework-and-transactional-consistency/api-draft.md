@@ -11,8 +11,8 @@ All conventions follow `docs/development/coding-conventions.md`: `Either<Excepti
 | Package | New / updated public surface | Dependencies |
 |---|---|---|
 | `NEvo.Core` | Optional `Order` on `MiddlewareConfig<TInput, TResult>` | Unchanged (zero NEvo deps) |
-| `NEvo.Messaging` | Minimal local tx SPI (`NEvo.Messaging.Transactions`), `[Transactional]`, `[EventExecution]`, `EventProcessingOptions`, `InboxOptions`, pipeline stages, async `IMessageInbox` & `IMessageOutbox`, `IMessageContextAccessor.BeginScope`, `IMessageContext.CreateChildContext` | Unchanged (`NEvo.Core`, zero EF deps) |
-| `NEvo.Messaging.Cqrs` | Marker `IQuery`, `CqrsTransactionPolicyOptions`, `ConfigureCqrs(...)` extension on `TransactionalMessagingOptions` | Unchanged (`NEvo.Messaging`, zero EF deps) |
+| `NEvo.Messaging` | Minimal local tx SPI (`NEvo.Messaging.Transactions`), `[Transactional]`, `[EventExecution]`, `EventProcessingOptions`, `InboxOptions`, pipeline stages, async `IMessageInbox` & `IMessageOutbox`, `IMessageContextAccessor.BeginScope`, `IMessageContext.CreateChildContext`, `MessageContextExtensions.GetTransactionContext` | Unchanged (`NEvo.Core`, zero EF deps) |
+| `NEvo.Messaging.Cqrs` | Marker `IQuery`, `CqrsTransactionPolicyOptions`, `ConfigureCqrs(...)` extension on `TransactionalMessagingOptions`, `IMessageTransactionPolicyContributor` registrations in `AddCommands()` / `AddQueries()` | Unchanged (`NEvo.Messaging`, zero EF deps) |
 | `NEvo.EntityFramework` | `IDbContext` (moved here), `IEfTransactionCoordinator`, `IEfTransaction`, `IEfConnectionScope`, `EfTransactionOptions`, EF tx exceptions, `AddEntityFrameworkTransactions`, `AddEntityFrameworkSharedConnection`, `AddTransactionalDbContext` | Unchanged (`NEvo.Core`, `Microsoft.EntityFrameworkCore.Relational`, zero Messaging deps) |
 | `NEvo.Messaging.EntityFramework` | `EfMessagingTransactionProvider` (adapter), async `EntityFrameworkMessageInbox` & `EntityFrameworkMessageOutbox`, provider-agnostic EF configurations, `AddEntityFrameworkMessageTransactions`, `AddEntityFrameworkInbox`, `AddEntityFrameworkOutbox` | `NEvo.Messaging`, **`NEvo.EntityFramework`**; removes `Microsoft.EntityFrameworkCore.SqlServer` |
 
@@ -79,6 +79,8 @@ public class MessageProcessingHandlerMiddlewareConfig(
 ```
 
 ```csharp
+using NEvo.Messaging.Transactions;
+
 namespace NEvo.Messaging.Context;
 
 public interface IMessageContext
@@ -107,6 +109,15 @@ public interface IMessageContextAccessor
     /// any parent or sibling AsyncLocal holder, restoring the previous context on Dispose.
     /// </summary>
     IDisposable BeginScope(IMessageContext context);
+}
+
+public static class MessageContextExtensions
+{
+    /// <summary>
+    /// Returns the transaction context for the current message execution scope.
+    /// When no transaction is active, returns a non-null context with IsActive == false.
+    /// </summary>
+    public static ITransactionContext GetTransactionContext(this IMessageContext context);
 }
 ```
 
@@ -141,6 +152,7 @@ public sealed class EventProcessingOptions
 
 ```csharp
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
 
 namespace NEvo.Messaging.Transactions;
 
@@ -177,20 +189,18 @@ public sealed class TransactionalAttribute : Attribute
 
     public TransactionPropagation Propagation { get; }
 
-    /// <summary>Optional isolation level. Null inherits provider default or active outer transaction.</summary>
-    public IsolationLevel? IsolationLevel
-    {
-        get => _isolationLevel;
-        init => _isolationLevel = value;
-    }
-    private IsolationLevel? _isolationLevel;
+    /// <summary>
+    /// Optional isolation level. <see cref="System.Data.IsolationLevel.Unspecified"/> (default)
+    /// inherits the configured default or active outer transaction's isolation level.
+    /// </summary>
+    public IsolationLevel IsolationLevel { get; set; } = IsolationLevel.Unspecified;
 
-    /// <summary>Attribute-friendly property for specifying IsolationLevel in C# attributes.</summary>
-    public IsolationLevel Isolation
-    {
-        get => _isolationLevel ?? System.Data.IsolationLevel.Unspecified;
-        set => _isolationLevel = value == System.Data.IsolationLevel.Unspecified ? null : value;
-    }
+    /// <summary>
+    /// Returns <see langword="null"/> when <see cref="IsolationLevel"/> is <see cref="System.Data.IsolationLevel.Unspecified"/>,
+    /// otherwise the explicitly requested <see cref="System.Data.IsolationLevel"/>.
+    /// </summary>
+    public IsolationLevel? GetEffectiveIsolationLevel() =>
+        IsolationLevel == IsolationLevel.Unspecified ? null : IsolationLevel;
 
     public string? StoreKey { get; set; }
     public TransactionRetryMode Retry { get; set; } = TransactionRetryMode.Default;
@@ -207,7 +217,12 @@ public sealed record ResolvedTransactionPolicy(
     string? StoreKey = null,
     TransactionRetryMode RetryMode = TransactionRetryMode.Disabled);
 
-public interface ITransactionBoundary : IAsyncDisposable
+/// <summary>
+/// Active local transaction handle exposed to nested middleware and handlers.
+/// Commit, rollback, and disposal are lexically owned by <see cref="ITransactionProvider.ExecuteInTransactionAsync{TResult}"/>
+/// so nested participants cannot prematurely commit, roll back, or dispose an outer transaction.
+/// </summary>
+public interface ITransactionBoundary
 {
     Guid TransactionId { get; }
     string? StoreKey { get; }
@@ -218,12 +233,16 @@ public interface ITransactionBoundary : IAsyncDisposable
 
     void MarkRollbackOnly(Exception? reason = null);
     Task<Either<Exception, Unit>> CheckpointAsync(CancellationToken cancellationToken = default);
-    Task<Either<Exception, Unit>> CommitAsync(CancellationToken cancellationToken = default);
-    Task<Either<Exception, Unit>> RollbackAsync(CancellationToken cancellationToken = default);
 }
 
 public interface ITransactionProvider
 {
+    /// <summary>
+    /// Lexically owns the local transaction lifecycle: opens the transaction, runs <paramref name="action"/>,
+    /// executes pre-commit checkpoint and commits on <c>Right &amp;&amp; !IsRollbackOnly</c>, or rolls back
+    /// with <see cref="CancellationToken.None"/> on failure/cancellation/<c>IsRollbackOnly</c>, and disposes
+    /// all transaction resources before returning.
+    /// </summary>
     Task<Either<Exception, TResult>> ExecuteInTransactionAsync<TResult>(
         TransactionOptions options,
         Func<ITransactionBoundary, CancellationToken, Task<Either<Exception, TResult>>> action,
@@ -277,6 +296,19 @@ public sealed class TransactionalMessagingOptions
         IsolationLevel? isolationLevel = null,
         string? storeKey = null,
         TransactionRetryMode retryMode = TransactionRetryMode.Default);
+
+    /// <summary>
+    /// Gets or creates a typed extension-options instance stored on this options object,
+    /// allowing extension packages (such as NEvo.Messaging.Cqrs) to attach and read policy
+    /// configuration without adding upward dependencies to NEvo.Messaging.
+    /// </summary>
+    public TOptions GetOrAddExtension<TOptions>() where TOptions : class, new();
+
+    /// <summary>
+    /// Attempts to retrieve a previously attached typed extension-options instance.
+    /// </summary>
+    public bool TryGetExtension<TOptions>([NotNullWhen(true)] out TOptions? extension)
+        where TOptions : class;
 }
 ```
 
@@ -332,7 +364,15 @@ public sealed class InboxOptions
 {
     public bool EnableMessageLevel { get; set; } = true;
     public bool EnableHandlerLevel { get; set; } = true;
+
+    /// <summary>
+    /// Enforces pipeline ordering so InboxMessageProcessingMiddleware runs strictly inside
+    /// TransactionMessageProcessingMiddleware when transactional messaging is registered.
+    /// Does not block explicit <see cref="TransactionPropagation.Suppress"/> or standalone
+    /// <see cref="TransactionPropagation.Supports"/> operations from executing non-transactionally.
+    /// </summary>
     public bool RequireTransaction { get; set; } = true;
+
     public ParallelEventInboxMode ParallelEventMode { get; set; } = ParallelEventInboxMode.HandlerLevelOnly;
 }
 ```
@@ -403,6 +443,11 @@ public sealed class CqrsTransactionPolicyOptions
 
 public static class TransactionalMessagingOptionsCqrsExtensions
 {
+    /// <summary>
+    /// Configures CQRS default transaction policies by mutating the
+    /// <see cref="CqrsTransactionPolicyOptions"/> attached via
+    /// <see cref="TransactionalMessagingOptions.GetOrAddExtension{TOptions}"/>.
+    /// </summary>
     public static TransactionalMessagingOptions ConfigureCqrs(
         this TransactionalMessagingOptions options,
         Action<CqrsTransactionPolicyOptions> configure);
@@ -621,6 +666,22 @@ public static partial class ServiceCollectionExtensions
 
     // Registers OutboxMessagePublishStrategy as IExternalMessagePublishStrategy
     public static IServiceCollection AddOutbox(this IServiceCollection services);
+}
+```
+
+### `NEvo.Messaging.Cqrs`
+
+```csharp
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static partial class ServiceCollectionExtensions
+{
+    // Existing entry points — updated to also register CQRS IMessageTransactionPolicyContributor
+    // instances via TryAddEnumerable (Command -> Required, IQuery -> Supports, reading optional
+    // CqrsTransactionPolicyOptions attached to TransactionalMessagingOptions via ConfigureCqrs).
+    // Harmless when AddTransactionalMessaging() is not called; preserves zero EF Core dependency.
+    public static IServiceCollection AddCommands(this IServiceCollection services);
+    public static IServiceCollection AddQueries(this IServiceCollection services);
 }
 ```
 
