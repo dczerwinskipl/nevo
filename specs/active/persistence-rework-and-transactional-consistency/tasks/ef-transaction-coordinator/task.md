@@ -13,7 +13,7 @@ Implement reusable, messaging-independent EF Core transaction coordination (D2, 
 
 ## Acceptance criteria
 - `NEvo.EntityFramework` has zero messaging references.
-- Documented SQLite-unverified behaviors listed in test project README/comments for the docs Task.
+- SQLite-unverified behaviors (SQL Server locking/RCSI, deadlock victims, `IDENTITY` for `OutboxMessage.Order`, `"nEvo"` schema enforcement, real `SqlServerRetryingExecutionStrategy` fault injection) are listed in `tests/NEvo.EntityFramework.Tests/README.md` under the heading `## Behaviors not verified by SQLite`; the docs Task references that file.
 
 ## Verification
 - `dotnet build`

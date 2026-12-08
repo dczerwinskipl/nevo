@@ -9,6 +9,7 @@ Update persistence, package and consumer usage documentation (AC7, architecture 
 - `docs/development/package-boundaries.md`: `NEvo.Messaging.EntityFramework → NEvo.EntityFramework` edge; SQLite test-only package.
 - `docs/reference/packages/NEvo.Core.md`, `NEvo.EntityFramework.md`, `NEvo.Messaging.md`, `NEvo.Messaging.Cqrs.md`, `NEvo.Messaging.EntityFramework.md`.
 - `docs/usage/` pages affected (`commands.md`, `queries.md`, `events.md`, `choosing-packages.md`, `example-app-walkthrough.md`, `troubleshooting.md`) with api-draft examples (single and multi-`DbContext` registration) and the breaking-change migration table.
+- Breaking-change migration table (usage + package reference for `NEvo.Messaging.EntityFramework`): consumers must **add an EF migration** for the inbox/outbox schema change (`OutboxMessage.Headers` becomes unbounded; `.IsClustered(...)` removed from base configurations — SQL Server consumers who want to keep their existing non-clustered PK/index layout re-apply `IsClustered(false)` in their own `OnModelCreating` after `ApplyInboxConfiguration()` / `ApplyOutboxConfiguration()`, as the ExampleApp does; otherwise the migration will make those PKs clustered).
 - `docs/project/known-issues.md`: outbox DI helper and header serialization resolved; locking/partitioning/background publisher still deferred; SQL Server container tests deferred.
 
 ## Acceptance criteria

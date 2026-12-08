@@ -12,10 +12,13 @@ Replace `TransactionScopeMessageProcessingMiddleware` with the policy-driven tra
 - `SequentialEventProcessingStrategy`: short-circuit remaining handlers once the shared tx is `RollbackOnly`.
 - Guards: missing provider → `Left(TransactionConfigurationException)`; `[Transactional(Required|RequiresNew)]` without `AddTransactionalMessaging()` → fail fast; `InboxOptions.RequireTransaction` pipeline-ordering validation; parallel + shared tx → `TransactionGuaranteeException`.
 - Remove `TransactionScopeMessageProcessingMiddleware` and its tests; update characterization tests that captured old behavior.
+- **Example compile fix in this Task:** remove the `AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>()` lines in `ServiceA.Api/Program.cs` and `ServiceB.Api/Program.cs` **without** adding `AddTransactionalMessaging()` yet (no `ITransactionProvider` exists until the EF adapter Task, and Required commands would fail fast). Examples run non-transactionally until `migrate-example-app` wires `AddTransactionalMessaging()` + `AddEntityFrameworkMessageTransactions<ExampleDbContext>()`; leave a short `// TODO(migrate-example-app)` comment at that spot.
 
 ## Acceptance criteria
 - Unit tests (fake provider) cover: root Required commit/rollback, nested join (single commit), swallowed nested failure → `TransactionAbortedException`, RequiresNew/Suppress isolation (handler resolved from child scope, including handler-level), no checkpoint before RequiresNew/Suppress, sequential short-circuit, parallel isolation without double scope, Polly zero retries inside active tx, all guards.
 - Messaging without `AddTransactionalMessaging()` and without `[Transactional]` behaves as before (AC6).
+- `CreateChildContext` excludes the **real** transaction execution feature: inside a `RequiresNew`/`Suppress` child scope and inside a parallel handler scope started while an outer transaction is active, `GetTransactionContext().IsActive == false` before the child opens its own transaction.
+- The full solution including `examples/ExampleApp` builds.
 
 ## Verification
 - `dotnet build`

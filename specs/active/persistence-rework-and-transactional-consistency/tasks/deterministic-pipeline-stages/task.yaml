@@ -1,7 +1,7 @@
 schemaVersion: 1
 id: deterministic-pipeline-stages
 title: Deterministic middleware ordering and pipeline stages
-summary: MiddlewareConfig.Order with stable sort, message and handler stage constants, ordered registration overloads.
+summary: MiddlewareConfig.Order with stable sort, stage constants, ordered registration overloads, explicit stages for consumer-registered NEvo middleware incl. examples.
 type: implementation
 status: draft
 dependsOn:
@@ -9,7 +9,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md

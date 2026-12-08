@@ -1,14 +1,19 @@
 # Migrate ExampleApp to the reworked persistence and transaction APIs
 
 ## Goal
-Keep `examples/ExampleApp` compiling and representative (AC7, api-draft "Compatibility & migration notes").
+Bring `examples/ExampleApp` to the final registration experience (AC7, api-draft "Compatibility & migration notes"). Earlier Tasks already kept the examples compiling and startable (stage orders, schema migration, `AddInbox`, temporary removal of `TransactionScope`); this Task restores transactional behavior and finishes the migration.
 
 ## Scope
-- `NEvo.ExampleApp.ServiceA.Api`, `ServiceB.Api`, `Identity.Api` (and any other project using affected APIs): replace `TransactionScopeMessageProcessingMiddleware` / manual inbox middleware registration with `AddTransactionalMessaging()`, `AddEntityFrameworkMessageTransactions<TDbContext>()`, `AddInbox()`, `AddOutbox()`, `AddEntityFrameworkInbox<TDbContext>()`, `AddEntityFrameworkOutbox<TDbContext>()`; remove `settings.DisableRetry = true`; update `IDbContext` imports and any `ForceSingleThread` / threading usage; adopt `[EventExecution]` where parallel was intended.
-- Update the example `DbContext`s for provider-agnostic configurations (apply clustered indexes locally only if needed).
+- `NEvo.ExampleApp.ServiceA.Api` and `ServiceB.Api`: add `AddTransactionalMessaging()` and `AddEntityFrameworkMessageTransactions<ExampleDbContext>()` (replacing the `TODO(migrate-example-app)` left by `transactional-pipeline-middleware`); keep `AddInbox(...)`, `AddEntityFrameworkInbox<ExampleDbContext>()`, `AddEntityFrameworkOutbox<ExampleDbContext>()` (+ `AddOutbox()` where external publishing uses the outbox); remove `settings.DisableRetry = true`.
+- `NEvo.ExampleApp.Identity.Api`: remove `settings.DisableRetry = true`; no transactional messaging unless it already used it.
+- Verify (and fix if missed) that all NEvo-shipped middleware registrations in ServiceA, ServiceB and Documents.Api pass explicit stage constants (Logging `Observability`, UserContext `Authorization`, ValidatePermission handler `Authorization`, Polly handler `Resilience`).
+- Verify the schema state from `align-ef-packages-and-schema`: ServiceA/ServiceB keep local `IsClustered(false)` re-application and their migrations/snapshots have no pending model changes; add a migration if any later Task changed the example model.
+- Adopt `[EventExecution(EventExecutionMode.Parallel)]` only where an example intends parallel fan-out.
 
 ## Acceptance criteria
-- `dotnet build` of the full solution including examples succeeds.
+- The full solution including `examples/ExampleApp` builds.
+- Example commands run inside an EF-managed local transaction again (Aspire SQL Server retrying strategy enabled, no `DisableRetry`).
+- No pending EF model changes for ServiceA/ServiceB `ExampleDbContext`.
 
 ## Verification
 - `dotnet build`

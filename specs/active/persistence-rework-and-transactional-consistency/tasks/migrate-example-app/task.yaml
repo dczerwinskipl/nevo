@@ -1,7 +1,7 @@
 schemaVersion: 1
 id: migrate-example-app
 title: Migrate ExampleApp to the reworked persistence and transaction APIs
-summary: Switch ExampleApp services to AddTransactionalMessaging, EF transaction/inbox/outbox helpers and Aspire 9 without DisableRetry.
+summary: Restore transactional examples via AddTransactionalMessaging + EF provider, drop DisableRetry, verify stage registrations and no pending EF model changes.
 type: implementation
 status: draft
 dependsOn:
@@ -10,7 +10,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md

@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -554,6 +554,42 @@ run:
           N3. ef-transaction-coordinator AC says SQLite-unverified behaviors are listed "in test project README/comments". Name one concrete location so docs-transaction-and-pipeline can reference it reliably.
 
           Checks run: nevo-specflow specs documents validate (Valid, 4/4); repository inspection of examples, src and docs references. Not run: dotnet build/test (no code changed in this review step).
+        artifacts: []
+    - step: breakdown
+      attempt: 2
+      sequence: 17
+      startedAt: 2026-12-08T21:52:14.596Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 1b94c252-be81-4ea9-b371-70ed92d7bc6c
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:54:59.469Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 469ff7aa0e912dbd5436876b50c69b610ae0f755ac39bc57eb36f81ff8ad69e6
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Attempt 2 addresses breakdown-review B1-B3 and N1-N3; same 16 Tasks and dependencies. B1: every Task touching types used by examples now owns the example compile fix and has AC 'full solution including examples builds' (align-ef-packages-and-schema, deterministic-pipeline-stages, event-execution-mode, async-inbox-outbox-contracts switches examples to AddInbox(o => o.EnableHandlerLevel = true), transactional-pipeline-middleware removes the TransactionScope registrations without adding AddTransactionalMessaging until the EF provider exists; migrate-example-app restores transactional behavior). B2: deterministic-pipeline-stages registers Logging/UserContext/ValidatePermission/Polly via the approved order overloads with stage constants (no new Authorization helper) and updates ServiceA, ServiceB, Documents.Api; migrate-example-app re-verifies; docs-transaction-and-pipeline updates docs/usage/authorization.md and NEvo.Messaging.Authorization.md. B3: schema compensation moved into align-ef-packages-and-schema so examples stay startable: example DbContexts re-apply IsClustered(false) locally (keeps SQL Server layout) plus one migration per ServiceA/ServiceB for the Headers column; migrate-example-app checks no pending model changes; docs-persistence-packages-usage migration table tells consumers to add a migration and how to keep non-clustered layout. N1: concurrency/transient classification delegated to ITransactionProvider, mapping test in the EF adapter Task. N2: real transaction-feature exclusion AC in transactional-pipeline-middleware. N3: tests/NEvo.EntityFramework.Tests/README.md section 'Behaviors not verified by SQLite'."
         artifacts: []
   returns:
     - sequence: 3

@@ -14,6 +14,7 @@ Replace `ThreadingOptions` / `ForceSingleThread()` with explicit `EventExecution
 - Default mode is Sequential (matches current `processing-model.md`), parallel only when configured.
 - Parallel handlers get distinct scoped instances (e.g. distinct scoped service / DbContext stand-in), distinct cloned headers with preserved CorrelationId, and the parent accessor context is intact afterwards.
 - No production code references `ThreadingOptions`.
+- The full solution including `examples/ExampleApp` builds (examples do not reference `ThreadingOptions` today; if any example relied on parallel fan-out, it opts in via `[EventExecution(EventExecutionMode.Parallel)]`).
 
 ## Verification
 - `dotnet build`
