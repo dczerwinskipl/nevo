@@ -12,6 +12,7 @@ steps:
     title: Gather requirements & impact
     executors: [agent, human]
     archetype: spec-writer
+    sessionGroup: requirements
     interaction: interactive
     purpose: Normalize confirmed and draft requirements/AC, classify blocking vs non-blocking open questions, and scan existing NEvo packages for impacted behavior and breaking-change risks.
     transitions:
@@ -24,6 +25,7 @@ steps:
     title: Analyze solution models
     executors: [agent, human]
     archetype: solution-designer
+    sessionGroup: options
     purpose: Check existing NEvo/.NET BCL/NuGet solutions first, then compare genuinely distinct architectural models in solution-options.md on differentiating dimensions backed by repository evidence. Short non-binding usage sketches are allowed when ergonomics differentiates models; full public contracts wait until after architecture-gate.
     transitions:
       - id: analyzed
@@ -35,6 +37,7 @@ steps:
     title: Review solution models
     executors: [agent, human]
     archetype: reviewer
+    sessionGroup: options-review
     purpose: Independently critique solution-options.md for hidden coupling, package boundary violations, opt-in modularity breaks, omitted alternatives, and unsupported cost/quality/risk claims.
     transitions:
       - id: approved
@@ -69,6 +72,7 @@ steps:
     title: Draft public API & design
     executors: [agent, human]
     archetype: solution-designer
+    sessionGroup: design
     purpose: Produce architecture.md (and api-draft.md when public APIs change) for the approved model only, reconciling all Specification documents against decisions.md (zero contradictions, explicit contracts, error/cancellation semantics, and target docs updates).
     transitions:
       - id: designed
@@ -80,6 +84,7 @@ steps:
     title: Review API & design
     executors: [agent, human]
     archetype: reviewer
+    sessionGroup: design-review
     purpose: Independently review architecture.md and api-draft.md (when present) for consistency with decisions.md, .NET idioms, developer experience, breaking-change safety, and implementation readiness.
     transitions:
       - id: approved
@@ -99,6 +104,7 @@ steps:
     title: Break the solution down
     executors: [agent, human]
     archetype: task-planner
+    sessionGroup: breakdown
     purpose: Draft cohesive, dependency-ordered Tasks (including durable docs/ updates) with task types and verification commands; the finish input lists every draft Task.
     produces: tasks
     transitions:
@@ -111,6 +117,7 @@ steps:
     title: Review the breakdown
     executors: [agent, human]
     archetype: reviewer
+    sessionGroup: breakdown-review
     purpose: Check that the approved design, public API draft, durable documentation updates, and draft Tasks are complete, consistent, and safely scoped.
     transitions:
       - id: approved

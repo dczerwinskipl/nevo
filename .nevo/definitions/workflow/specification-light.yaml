@@ -24,6 +24,7 @@ steps:
     title: Break down Tasks
     executors: [agent, human]
     archetype: task-planner
+    sessionGroup: breakdown
     purpose: Draft the Tasks with their task type, dependencies, and verification; the finish input lists every draft Task.
     produces: tasks
     transitions:
@@ -36,6 +37,7 @@ steps:
     title: Review the breakdown
     executors: [agent, human]
     archetype: reviewer
+    sessionGroup: breakdown-review
     purpose: Verify that the scope and draft Tasks are complete, safe, and free of hidden coupling or breaking changes.
     transitions:
       - id: approved

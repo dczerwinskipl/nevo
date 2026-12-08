@@ -12,6 +12,7 @@ steps:
     title: Gather requirements
     executors: [agent, human]
     archetype: spec-writer
+    sessionGroup: specification
     interaction: interactive
     purpose: A shared, owner-confirmed picture of the goal, scope and acceptance.
     transitions:
@@ -19,12 +20,12 @@ steps:
         label: Requirements agreed
         to: { step: specification }
         continuation: auto
-        session: reuse
   - id: specification
     kind: work
     title: Write the Specification
     executors: [agent, human]
     archetype: spec-writer
+    sessionGroup: specification
     purpose: Documents that state what to build and how to tell it is done.
     transitions:
       - id: written
