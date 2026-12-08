@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: breakdown-review
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -590,6 +590,53 @@ run:
         kind: transition
         transition: proposed
         feedback: "Attempt 2 addresses breakdown-review B1-B3 and N1-N3; same 16 Tasks and dependencies. B1: every Task touching types used by examples now owns the example compile fix and has AC 'full solution including examples builds' (align-ef-packages-and-schema, deterministic-pipeline-stages, event-execution-mode, async-inbox-outbox-contracts switches examples to AddInbox(o => o.EnableHandlerLevel = true), transactional-pipeline-middleware removes the TransactionScope registrations without adding AddTransactionalMessaging until the EF provider exists; migrate-example-app restores transactional behavior). B2: deterministic-pipeline-stages registers Logging/UserContext/ValidatePermission/Polly via the approved order overloads with stage constants (no new Authorization helper) and updates ServiceA, ServiceB, Documents.Api; migrate-example-app re-verifies; docs-transaction-and-pipeline updates docs/usage/authorization.md and NEvo.Messaging.Authorization.md. B3: schema compensation moved into align-ef-packages-and-schema so examples stay startable: example DbContexts re-apply IsClustered(false) locally (keeps SQL Server layout) plus one migration per ServiceA/ServiceB for the Headers column; migrate-example-app checks no pending model changes; docs-persistence-packages-usage migration table tells consumers to add a migration and how to keep non-clustered layout. N1: concurrency/transient classification delegated to ITransactionProvider, mapping test in the EF adapter Task. N2: real transaction-feature exclusion AC in transactional-pipeline-middleware. N3: tests/NEvo.EntityFramework.Tests/README.md section 'Behaviors not verified by SQLite'."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 2
+      sequence: 18
+      startedAt: 2026-12-08T21:55:12.510Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: dbcb32ec-47fd-4c51-96c4-9c4062d0d79c
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:56:03.613Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: 9a33ed737d435f181f0456f0a1e4b5205f1161000c0507fe362abc82360dbb79
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Breakdown review attempt 2: changes requested (1 blocking, the rest resolved). B1, B2, N1, N2 and N3 are resolved. Each Task now owns its example compile fix and has an AC that the full solution builds. Stage registration for Logging, UserContext, ValidatePermission and Polly uses the approved overloads, plus the authorization docs. Concurrency classification moves to ITransactionProvider with a test. There is a real transaction-feature exclusion AC, and the README location is fixed. B3 is resolved except for the following point.
+
+          BLOCKING
+          B3-rest. The SQL Server layout compensation is incomplete. Location: align-ef-packages-and-schema Scope ("re-apply ... IsClustered(false) on the inbox/outbox keys/indexes that had it"; "remaining model change (Headers)") and docs-persistence-packages-usage migration-table bullet ("re-apply IsClustered(false) ... otherwise the migration will make those PKs clustered"). The base configurations set both non-clustered PKs and clustered secondary indexes:
+          - src/NEvo.Messaging.EntityFramework/Configurations/InboxEntityTypeConfiguration.cs:20 and :28 have HasIndex(x => x.ProcessedAt).IsClustered().
+          - OutboxEntityTypeConfiguration.cs:15 has HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered(), the outbox polling index.
+          - The example snapshots confirm this: ServiceA ExampleDbContextModelSnapshot.cs:44, 64, 114.
+          Impact: re-applying only IsClustered(false) on PKs means the generated example migration drops three clustered indexes, and the tables become heaps. The documented consumer guidance would cause the same silent layout change in consumer databases. That is the regression B3 asked to prevent. Fix: (1) align-ef-packages-and-schema re-applies the full previous layout locally: IsClustered(false) on the InboxProcessedMessage, InboxProcessedHandler and OutboxMessage PKs, and IsClustered() on both ProcessedAt indexes and the (Status, Partition, Order) outbox index. State that the new example migration then contains only the Headers column change, and make that an AC (no index/PK operations in the migration). (2) The docs-persistence-packages-usage migration-table bullet tells SQL Server consumers to re-apply both the non-clustered PKs and the clustered secondary indexes, otherwise the migration changes PK clustering and drops the clustered indexes.
+
+          Checks run: nevo-specflow specs documents validate (Valid); git diff of attempt 2 Task changes; inspected src inbox/outbox configurations and example snapshots/Program.cs. Not run: dotnet build/test (no code in this step).
         artifacts: []
   returns:
     - sequence: 3
