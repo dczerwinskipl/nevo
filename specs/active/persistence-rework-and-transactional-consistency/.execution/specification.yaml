@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: active
-    step: design-review
-    attempt: 2
+    state: ready
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -351,6 +350,32 @@ run:
         launch:
           session: fresh
           effort: medium
+      endedAt: 2026-12-08T21:23:57.672Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 4a8b7908413caaea0a17b8035c14055b6be37b057fa34bc3d45fb601685224b1
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Design review attempt 2. All 3 blocking defects and 4 non-blocking items from attempt 1 are verified fixed (ITransactionBoundary has no Commit/Rollback/Dispose; single attribute-legal IsolationLevel + GetEffectiveIsolationLevel; GetOrAddExtension/TryGetExtension; GetTransactionContext; inbox immediate flush + ex.Entries; RequireTransaction semantics; BeginScope for all isolated scopes). Package DAG, opt-in modularity and D1-D10 alignment otherwise hold. Two NEW blocking defects found by checking the design against current code:
+
+          B1 (blocking) architecture.md section 1 handler-stage table + section 7.B.5 vs decisions D6/D9: PollyPolicyMessageProcessingMiddleware (handler stage 500) sits INSIDE TransactionHandlerMiddleware (300) and message-level Transaction (500). A handler Left inside a joined shared transaction reaches Polly before any transaction middleware marks RollbackOnly, so the IsRollbackOnly guard does not fire; Polly re-invokes the handler in the same scope with the first attempt dirty ChangeTracker / already-flushed partial writes, and if attempt 2 returns Right the shared tx commits both. Violates D6 (any failure in a participating operation irreversibly marks RollbackOnly) and owner feedback section 13. Fix: mark RollbackOnly at the innermost point (e.g. MessageHandlerAdapter or an innermost handler-stage marker after Custom) whenever a handler returns Left/throws while a transaction is joined, and/or make Polly pass-through (no retry) whenever GetTransactionContext().IsActive for a joined (Required/Supports) handler; document the rule and add a test (scenario 15).
+
+          B2 (blocking, implementation readiness + isolation correctness) architecture.md section 3 (line ~196) and section 8 (SequentialEventProcessingStrategy, TransactionHandlerMiddleware 300): the child-scope re-execution mechanism (internal IMessagePipelineExecutor resolved from childScope) is specified only for message-level boundaries. NEvo.Core IMiddleware.ExecuteAsync(input, Func<Task<TResult>> next, ct) gives next() no input, MessageHandlerAdapter creates the handler via context.ServiceProvider, and the handler-stage Inbox (400) instance is resolved from the parent scope. A handler-level [Transactional(RequiresNew|Suppress)] on a sequential event (Example 10) calling next() therefore runs the handler and handler-level inbox in the PARENT scope with the enlisted parent DbContext, silently breaking RequiresNew/Suppress isolation. Fix: specify a handler-level equivalent (internal handler-pipeline executor resolved from childScope.ServiceProvider starting after the Transaction handler stage, invoked with the child context), or explicitly propose a NEvo.Core IMiddleware signature change (owner approval needed). Same section should say how TransactionHandlerMiddleware behaves inside a parallel handler scope that is already isolated (no second scope).
+
+          Non-blocking (fold in): N1 api-draft IEfTransaction still extends IAsyncDisposable and is reachable via public IEfTransactionCoordinator.CurrentTransaction, contradicting the lexical-ownership invariant of the ownership matrix; drop IAsyncDisposable (same rationale as attempt-1 B1). N2 Examples 8/9/10/12/13 use AnalyticsDbContext/TelemetryDbContext/AuditDbContext/BillingDbContext/LedgerDbContext with no transaction registration or StoreKey; an unregistered DbContext inside a managed tx is never checkpointed (silent lost writes for Example 10 RequiresNew). Show registration (AddTransactionalDbContext or builder.AddDbContext<T>(storeKey) + [Transactional(..., StoreKey=...)]) and state the limit in docs. N3 TransactionRetryMode on handler-level [Transactional] (e.g. parallel RequiresNew handler) has no owner: retry stage 400 is message-level only; define handler-level retry or fail fast with TransactionConfigurationException. N4 Precedence list mixes message- and handler-level scopes (ForHandler DI rule ranks below message attribute); describe message-boundary and handler-boundary resolution chains separately. N5 Define message-level policy for a parallel event published inside an active tx (no join/no pre-dispatch checkpoint expected). N6 InboxOptions.EnableHandlerLevel=true default doubles inbox writes for commands, while architecture calls handler-level optional for commands; align default or document. N7 Forward-compat claim that a non-SQL store can implement ITransactionProvider with its own StoreKey needs a note that DI has a single provider (StoreKey routing deferred). Style: Example 13 ternary of Exception/Unit does not compile without explicit Either; Example 15 ReserveInventoryCommand arity differs from Example 6; Example 3 returning null into Either<Exception, CustomerDto?> throws in LanguageExt.
+
+          Checks run: nevo-specflow specs documents validate (Valid); read decisions/overview/owner feedback/architecture/api-draft; compared with src code (MiddlewareHandler/IMiddleware, MessageContext/Accessor/Provider, MessageProcessor, MessageHandlerAdapter, event strategies, dispatchers, Inbox/Polly/TransactionScope middleware). Not run: dotnet build/test (docs-only step, no code changed).
+        artifacts: []
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
