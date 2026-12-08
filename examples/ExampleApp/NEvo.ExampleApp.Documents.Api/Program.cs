@@ -1,5 +1,6 @@
 using NEvo.ExampleApp.Documents.Api;
 using NEvo.ExampleApp.Documents.Api.Domain;
+using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,7 +13,7 @@ builder.Services.AddLogging(logging =>
 });
 
 builder.Services.AddMessages();
-builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>();
+builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>(MessageProcessingStage.Observability);
 builder.Services.AddEvents();
 builder.Services.AddCommands();
 builder.Services.AddQueries();

@@ -6,12 +6,17 @@ using NEvo.Authorization.Roles;
 using NEvo.Authorization.Users;
 using NEvo.Core;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 
 using static LanguageExt.Prelude;
 
 namespace NEvo.Messaging.Authorization;
 
+/// <summary>
+/// Populates the user context of the message. Register it as message middleware at
+/// <see cref="MessageProcessingStage.Authorization"/>.
+/// </summary>
 public class UserContextMiddleware<TId, TUser, TRoleDataScope>(
     IUserProvider<TUser, TId> userProvider,
     IRoleProvider<TRoleDataScope> roleProvider,

@@ -1,0 +1,49 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: deterministic-pipeline-stages
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-08T22:36:32.570Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: ad4d294c-3850-411c-86cb-7f41281a379d
+      hostData:
+        kind: agent-attempt
+        attemptId: e3c32fa2-ecca-4405-8484-4fddfe46d3a5
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 1dcc4cf8524ee665f32b34cc4c4bb799f5594ecd0da0b8cd3af870fb6389bc2b
+        launch:
+          session: fresh
+      endedAt: 2026-12-08T22:39:52.358Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: ad4d294c-3850-411c-86cb-7f41281a379d
+      requestDigest: 60da45bed9d058ea7106de042f2a63a251fb178d56b00cfa91f0d6ccfa2f2d41
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: "Implemented MiddlewareConfig.Order with stable sort, stage constants, order parameter (optional, per api-draft), built-in stage orders, XML docs and example registrations. dotnet build (whole solution) is clean and dotnet test passes. Pipeline stage registration tests are in NEvo.Messaging.Cqrs.Tests because NEvo.Messaging.Tests has no DI container package reference. Behaviour changes: Logging at 200 now wraps Telemetry (210); middleware without an order runs at Custom, inside the built-ins even if registered before AddMessages. docs/ (e.g. failure-semantics on registration order) is left to docs-transaction-and-pipeline. This shell lacked ProgramData and ProgramFiles(x86); set them and use --disable-build-servers if restore fails with a path1 error."
+        artifacts: []
+  returns: []
