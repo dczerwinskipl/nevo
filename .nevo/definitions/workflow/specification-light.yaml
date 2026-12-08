@@ -12,6 +12,7 @@ steps:
     title: Agree on scope
     executors: [agent, human]
     archetype: spec-writer
+    sessionGroup: requirements
     interaction: interactive
     purpose: Confirm scope, acceptance criteria, and that no architectural/public-API trade-off requires a heavier flow.
     transitions:

@@ -25,7 +25,7 @@ steps:
     title: Analyze solution models
     executors: [agent, human]
     archetype: solution-designer
-    sessionGroup: options
+    sessionGroup: design
     purpose: Check existing NEvo/.NET BCL/NuGet solutions first, then compare genuinely distinct architectural models in solution-options.md on differentiating dimensions backed by repository evidence. Short non-binding usage sketches are allowed when ergonomics differentiates models; full public contracts wait until after architecture-gate.
     transitions:
       - id: analyzed
