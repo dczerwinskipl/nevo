@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: breakdown-review
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -502,6 +502,58 @@ run:
         kind: transition
         transition: proposed
         feedback: "16 dependency-ordered draft Tasks (14 implementation, 2 documentation). Order: characterization tests first; EF package/schema alignment in parallel; then pipeline stages and context isolation, event execution mode, async inbox/outbox, messaging transaction SPI, transactional pipeline middleware, retry, CQRS policies, EF coordinator, EF messaging adapter, end-to-end SQLite scenario suite (17 scenarios), ExampleApp migration, two docs Tasks. Design-review notes carried in: additive AddEntityFrameworkMessageTransactions with test (ef-messaging-adapter...), parallel message-level Suppress without extra scope (transactional-pipeline-middleware, scenario 11), EnableHandlerLevel=false consequence and strict AbortOnly for business Lefts documented prominently (both docs Tasks). Kept the approved opt-in handler-level inbox design; auto-enabling it for sequential RequiresNew handlers was not added (owner decision if wanted). Implementation Tasks verify with dotnet build + dotnet test; docs Tasks with nevo-specflow docs check."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 1
+      sequence: 16
+      startedAt: 2026-12-08T21:47:02.249Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: 3ed506f7-1ef7-4952-ba9d-429f55b830eb
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-08T21:49:44.764Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: 50239d3f6ad32c20ea2f87fa39e90ea9382047c54877e3228f4dd361bd2ca00f
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Breakdown review attempt 1: changes requested (3 blocking, 3 non-blocking). Coverage of AC1-AC7, D1-D10, the 17 verification scenarios and the architecture doc list is otherwise complete, dependency order is sound, types and verification commands are correct.
+
+          BLOCKING
+          B1. Task transactional-pipeline-middleware (Scope: "Remove TransactionScopeMessageProcessingMiddleware"). examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/Program.cs:51 and ServiceB.Api/Program.cs:30 register that type, and the examples are part of NEvo.sln. The Task verification (dotnet build) therefore fails, and migrate-example-app runs only after cqrs-transaction-policies and ef-messaging-adapter. Impact: an implementation Task cannot reach a green build; the breakage leaks into later Tasks. Fix: every Task that removes or renames a type used by examples must include the minimal example compile fix in its own Scope (here: replace the explicit TransactionScope registration with AddTransactionalMessaging() or drop it until migration), and state in AC that the full solution including examples builds. Re-check the same for event-execution-mode, async-inbox-outbox-contracts and align-ef-packages-and-schema.
+
+          B2. Stage orders for NEvo-shipped middleware that consumers register themselves are not owned by any Task. architecture.md section 1 puts LoggingMessageProcessingMiddleware at 200, UserContextMiddleware at 300, ValidatePermissionMiddleware at handler 200 and PollyPolicyMessageProcessingMiddleware at handler 500. deterministic-pipeline-stages only covers middleware registered by AddMessages(). Consumers register the others (ServiceA Program.cs:34,48,49; Documents.Api ServiceCollectionExtensions.cs:45-46; ServiceB Program.cs:23; docs/usage/authorization.md:48-49). With the approved overloads they default to Custom (700/600), so authorization and logging run inside the transaction and the inbox. That contradicts the approved stage table. Fix: (a) deterministic-pipeline-stages states how these reach their stage, using the approved AddMessageProcessingMiddleware<T>(order) overloads with stage constants. Adding a new registration helper to NEvo.Messaging.Authorization is a public API change and needs owner approval, so do not add one silently. (b) migrate-example-app passes explicit stages in ServiceA, ServiceB and Documents.Api. (c) docs-persistence-packages-usage (or docs-transaction-and-pipeline) adds docs/usage/authorization.md and docs/reference/packages/NEvo.Messaging.Authorization.md. Their registration-order guidance becomes stale.
+
+          B3. Task migrate-example-app does not handle the schema change. align-ef-packages-and-schema removes .IsClustered(...) and the Headers HasMaxLength(1024). The ServiceA and ServiceB ExampleDbContextModelSnapshot.cs still contain IsClustered(false) on PKs/indexes (lines 40-114) and Headers nvarchar(1024). Both services run AddMigrationWorker at startup (ServiceA Program.cs:29, ServiceB Program.cs:19). EF Core 9 Migrate() throws on pending model changes. Removing IsClustered(false) on SQL Server also makes the PKs clustered. Impact: the examples compile but fail at startup; consumers get no migration guidance. Fix: migrate-example-app adds an EF migration per affected example DbContext. It first decides whether to re-apply IsClustered locally to keep the SQL Server layout, and lists this in AC. The migration table in docs-persistence-packages-usage tells consumers to add a migration for the inbox/outbox schema change (Headers column type, clustering).
+
+          NON-BLOCKING
+          N1. transaction-retry-middleware lists "DbUpdateConcurrencyException-style conflicts only with RetryOnConcurrencyConflict", but NEvo.Messaging has no EF reference. State that concurrency-conflict classification is delegated to ITransactionProvider (the EfMessagingTransactionProvider adapter), and add a mapping test to ef-messaging-adapter-and-transactional-inbox-outbox.
+          N2. message-context-isolation tests transaction-feature exclusion with a marker only. Add an AC to transactional-pipeline-middleware asserting that CreateChildContext excludes the real transaction execution feature (GetTransactionContext().IsActive == false in the child).
+          N3. ef-transaction-coordinator AC says SQLite-unverified behaviors are listed "in test project README/comments". Name one concrete location so docs-transaction-and-pipeline can reference it reliably.
+
+          Checks run: nevo-specflow specs documents validate (Valid, 4/4); repository inspection of examples, src and docs references. Not run: dotnet build/test (no code changed in this review step).
         artifacts: []
   returns:
     - sequence: 3
