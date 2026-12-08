@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: ready
+    state: active
     step: design-review
+    attempt: 2
   attempts:
     - step: requirements
       attempt: 1
@@ -330,6 +331,26 @@ run:
         transition: designed
         feedback: "Addressed all 3 blocking defects and 4 non-blocking improvements from design-review attempt 1 in api-draft.md and architecture.md: (1) Removed CommitAsync, RollbackAsync, and IAsyncDisposable from ITransactionBoundary so ITransactionProvider.ExecuteInTransactionAsync lexically owns commit/rollback/disposal and nested handlers cannot prematurely commit/rollback/dispose an outer transaction; (2) Replaced dual IsolationLevel/Isolation properties on TransactionalAttribute with a single C# attribute-legal IsolationLevel property (default IsolationLevel.Unspecified) plus GetEffectiveIsolationLevel() helper returning IsolationLevel?; (3) Added GetOrAddExtension<TOptions>() and TryGetExtension<TOptions>() typed extension hooks to TransactionalMessagingOptions for ConfigureCqrs and documented AddCommands()/AddQueries() registering IMessageTransactionPolicyContributor via TryAddEnumerable; (4) Added MessageContextExtensions.GetTransactionContext(this IMessageContext) to api-draft.md; (5) Clarified EntityFrameworkMessageInbox.RegisterProcessedAsync flushes immediately via SaveChangesAsync inside an active transaction to catch inbox DbUpdateException (checked via ex.Entries) and wrap into DuplicateMessageProcessingException; (6) Clarified InboxOptions.RequireTransaction enforces pipeline ordering without blocking explicit Suppress or standalone Supports; (7) Documented IMessageContextAccessor.BeginScope(childContext) for all isolated scopes (RequiresNew, Suppress, retry, and parallel handlers)."
         artifacts: []
+    - step: design-review
+      attempt: 2
+      sequence: 12
+      startedAt: 2026-12-08T17:19:04.595Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 3adbc42b-9ed8-4e0b-aabf-5517d8ef7c51
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+          effort: medium
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
