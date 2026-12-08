@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -637,6 +637,42 @@ run:
           Impact: re-applying only IsClustered(false) on PKs means the generated example migration drops three clustered indexes, and the tables become heaps. The documented consumer guidance would cause the same silent layout change in consumer databases. That is the regression B3 asked to prevent. Fix: (1) align-ef-packages-and-schema re-applies the full previous layout locally: IsClustered(false) on the InboxProcessedMessage, InboxProcessedHandler and OutboxMessage PKs, and IsClustered() on both ProcessedAt indexes and the (Status, Partition, Order) outbox index. State that the new example migration then contains only the Headers column change, and make that an AC (no index/PK operations in the migration). (2) The docs-persistence-packages-usage migration-table bullet tells SQL Server consumers to re-apply both the non-clustered PKs and the clustered secondary indexes, otherwise the migration changes PK clustering and drops the clustered indexes.
 
           Checks run: nevo-specflow specs documents validate (Valid); git diff of attempt 2 Task changes; inspected src inbox/outbox configurations and example snapshots/Program.cs. Not run: dotnet build/test (no code in this step).
+        artifacts: []
+    - step: breakdown
+      attempt: 3
+      sequence: 19
+      startedAt: 2026-12-08T21:57:00.759Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 5dfbaf3e-3113-45c7-9d69-dd9b02f570fb
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:57:59.190Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 78e871e5a0349dadcfa8f0b719ffc6d8e570dea6ca13dcca8b8c11f377cad3a5
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Attempt 3 resolves B3-rest; same 16 Tasks and dependencies. align-ef-packages-and-schema now re-applies the full previous SQL Server layout in the ServiceA/ServiceB ExampleDbContexts: non-clustered PKs on InboxProcessedMessage, InboxProcessedHandler and OutboxMessage plus clustered indexes on both ProcessedAt columns and the outbox (Status, Partition, Order) polling index. New AC: the example migrations contain only the Headers column alteration (no PK/index/clustering operations) and snapshots keep the same IsClustered annotations. docs-persistence-packages-usage tells SQL Server consumers to re-apply both the non-clustered PKs and the clustered secondary indexes (with snippet), otherwise the migration changes PK clustering and drops the clustered indexes. migrate-example-app verification wording updated to the full layout."
         artifacts: []
   returns:
     - sequence: 3

@@ -7,7 +7,7 @@ Bring `examples/ExampleApp` to the final registration experience (AC7, api-draft
 - `NEvo.ExampleApp.ServiceA.Api` and `ServiceB.Api`: add `AddTransactionalMessaging()` and `AddEntityFrameworkMessageTransactions<ExampleDbContext>()` (replacing the `TODO(migrate-example-app)` left by `transactional-pipeline-middleware`); keep `AddInbox(...)`, `AddEntityFrameworkInbox<ExampleDbContext>()`, `AddEntityFrameworkOutbox<ExampleDbContext>()` (+ `AddOutbox()` where external publishing uses the outbox); remove `settings.DisableRetry = true`.
 - `NEvo.ExampleApp.Identity.Api`: remove `settings.DisableRetry = true`; no transactional messaging unless it already used it.
 - Verify (and fix if missed) that all NEvo-shipped middleware registrations in ServiceA, ServiceB and Documents.Api pass explicit stage constants (Logging `Observability`, UserContext `Authorization`, ValidatePermission handler `Authorization`, Polly handler `Resilience`).
-- Verify the schema state from `align-ef-packages-and-schema`: ServiceA/ServiceB keep local `IsClustered(false)` re-application and their migrations/snapshots have no pending model changes; add a migration if any later Task changed the example model.
+- Verify the schema state from `align-ef-packages-and-schema`: ServiceA/ServiceB keep the local re-application of the full previous layout (non-clustered PKs + clustered `ProcessedAt` and `(Status, Partition, Order)` indexes) and their migrations/snapshots have no pending model changes; add a migration if any later Task changed the example model.
 - Adopt `[EventExecution(EventExecutionMode.Parallel)]` only where an example intends parallel fan-out.
 
 ## Acceptance criteria
