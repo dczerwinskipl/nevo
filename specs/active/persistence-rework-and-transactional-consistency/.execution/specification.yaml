@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: ready
+    state: awaiting-confirmation
     step: breakdown-review
+    attempt: 3
   attempts:
     - step: requirements
       attempt: 1
@@ -674,6 +675,45 @@ run:
         transition: proposed
         feedback: "Attempt 3 resolves B3-rest; same 16 Tasks and dependencies. align-ef-packages-and-schema now re-applies the full previous SQL Server layout in the ServiceA/ServiceB ExampleDbContexts: non-clustered PKs on InboxProcessedMessage, InboxProcessedHandler and OutboxMessage plus clustered indexes on both ProcessedAt columns and the outbox (Status, Partition, Order) polling index. New AC: the example migrations contain only the Headers column alteration (no PK/index/clustering operations) and snapshots keep the same IsClustered annotations. docs-persistence-packages-usage tells SQL Server consumers to re-apply both the non-clustered PKs and the clustered secondary indexes (with snippet), otherwise the migration changes PK clustering and drops the clustered indexes. migrate-example-app verification wording updated to the full layout."
         artifacts: []
+    - step: breakdown-review
+      attempt: 3
+      sequence: 20
+      startedAt: 2026-12-08T21:58:19.267Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: c5e91e6b-dd74-47c7-ae9d-346fcbb303b9
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:58:46.893Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: d69b8b5ffc6f51e1f6cda8444c0cdf1d754a3f2be4f908073ef2f1331325506c
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Breakdown review attempt 3: approved. B3-rest is resolved. align-ef-packages-and-schema re-applies the full previous SQL Server layout in the ServiceA/ServiceB ExampleDbContexts, matching src InboxEntityTypeConfiguration.cs:18-28 and OutboxEntityTypeConfiguration.cs:13-15: non-clustered PKs plus clustered ProcessedAt and (Status, Partition, Order) indexes. It also has an AC that the new migrations alter only the Headers column. docs-persistence-packages-usage gives consumers the same two-part guidance with a snippet, and migrate-example-app re-verifies it. All earlier findings (B1, B2, B3, N1-N3) are resolved. The 16 Tasks cover AC1-AC7, D1-D10, all 17 verification scenarios and the architecture doc list in sound dependency order. Implementation Tasks verify with dotnet build/test (full solution including examples), and docs Tasks with nevo-specflow docs check. Owner note carried forward (not a blocker): handler-level inbox stays opt-in (EnableHandlerLevel = false), so sequential RequiresNew handlers re-execute on redelivery unless enabled; this is documented in both docs Tasks. Checks run: nevo-specflow specs documents validate (Valid); git diff of attempt 3 Task changes against the source configurations. Not run: dotnet build/test (no code in this step)."
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
