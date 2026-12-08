@@ -3,7 +3,7 @@ id: transaction-retry-middleware
 title: Opt-in full-transaction retry middleware
 summary: Stage-400 retry for root owners with fresh scope per attempt, transient-only on confirmed rollback, never on uncertain commits.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - transactional-pipeline-middleware
 origin:

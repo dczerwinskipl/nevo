@@ -3,7 +3,7 @@ id: async-inbox-outbox-contracts
 title: Async inbox/outbox contracts, inbox options, and EF outbox header round-trip
 summary: Async Either inbox/outbox contracts, InboxOptions, AddInbox/AddOutbox, EF outbox JSON headers and ordering fix, AddEntityFrameworkOutbox.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - align-ef-packages-and-schema
   - deterministic-pipeline-stages

@@ -10,9 +10,9 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: awaiting-confirmation
-    step: breakdown-review
-    attempt: 3
+    state: active
+    step: implementation
+    attempt: 1
   attempts:
     - step: requirements
       attempt: 1
@@ -713,7 +713,18 @@ run:
         feedback: "Breakdown review attempt 3: approved. B3-rest is resolved. align-ef-packages-and-schema re-applies the full previous SQL Server layout in the ServiceA/ServiceB ExampleDbContexts, matching src InboxEntityTypeConfiguration.cs:18-28 and OutboxEntityTypeConfiguration.cs:13-15: non-clustered PKs plus clustered ProcessedAt and (Status, Partition, Order) indexes. It also has an AC that the new migrations alter only the Headers column. docs-persistence-packages-usage gives consumers the same two-part guidance with a snippet, and migrate-example-app re-verifies it. All earlier findings (B1, B2, B3, N1-N3) are resolved. The 16 Tasks cover AC1-AC7, D1-D10, all 17 verification scenarios and the architecture doc list in sound dependency order. Implementation Tasks verify with dotnet build/test (full solution including examples), and docs Tasks with nevo-specflow docs check. Owner note carried forward (not a blocker): handler-level inbox stays opt-in (EnableHandlerLevel = false), so sequential RequiresNew handlers re-execute on redelivery unless enabled; this is documented in both docs Tasks. Checks run: nevo-specflow specs documents validate (Valid); git diff of attempt 3 Task changes against the source configurations. Not run: dotnet build/test (no code in this step)."
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-08T21:59:08.536Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: f4752a4532742cfa53df1218b150547b26e7bd577424616f2c60af0d3f47b051
+    - step: implementation
+      attempt: 1
+      sequence: 21
+      startedAt: 2026-12-08T21:59:08.536Z
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z

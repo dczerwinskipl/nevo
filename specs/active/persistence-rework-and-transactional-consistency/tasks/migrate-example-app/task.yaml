@@ -3,7 +3,7 @@ id: migrate-example-app
 title: Migrate ExampleApp to the reworked persistence and transaction APIs
 summary: Restore transactional examples via AddTransactionalMessaging + EF provider, drop DisableRetry, verify stage registrations and no pending EF model changes.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - cqrs-transaction-policies
   - ef-messaging-adapter-and-transactional-inbox-outbox

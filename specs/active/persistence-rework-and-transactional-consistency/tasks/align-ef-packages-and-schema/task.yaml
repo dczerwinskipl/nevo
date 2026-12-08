@@ -3,7 +3,7 @@ id: align-ef-packages-and-schema
 title: Align EF packages, move IDbContext, and make EF schemas provider-agnostic
 summary: Aspire 9.0.0, SQLite test package, MessagingEF->EF edge, drop SqlServer, IDbContext move, IsClustered/Headers cap removal, ModelBuilderExtensions rename, new EF test projects, example schema compensation and migrations.
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

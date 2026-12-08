@@ -3,7 +3,7 @@ id: ef-messaging-adapter-and-transactional-inbox-outbox
 title: EF messaging transaction adapter and transactional inbox/outbox
 summary: EfMessagingTransactionProvider, additive AddEntityFrameworkMessageTransactions, enlisted inbox/outbox with duplicate-race handling.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - async-inbox-outbox-contracts
   - transactional-pipeline-middleware

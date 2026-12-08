@@ -3,7 +3,7 @@ id: docs-persistence-packages-usage
 title: Document persistence, inbox/outbox, package references, and usage
 summary: Update inbox-outbox dev/usage, persistence-development, package-boundaries, package references, usage pages and known-issues.
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - transactional-scenario-suite
   - migrate-example-app

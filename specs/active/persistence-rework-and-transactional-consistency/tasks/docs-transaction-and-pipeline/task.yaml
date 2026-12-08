@@ -3,7 +3,7 @@ id: docs-transaction-and-pipeline
 title: Document transaction model, failure semantics, and pipeline changes
 summary: Update transaction-model, failure-semantics, messaging-pipeline, processing-model, message-context and testing-strategy docs.
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - transactional-scenario-suite
 origin:

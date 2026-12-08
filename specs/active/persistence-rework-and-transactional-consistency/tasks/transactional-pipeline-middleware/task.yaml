@@ -3,7 +3,7 @@ id: transactional-pipeline-middleware
 title: Transactional message pipeline middleware
 summary: Replace TransactionScope middleware with policy-driven message/handler transaction middleware, child-scope executors, AbortOnly marking, Polly pass-through, guards.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - message-context-isolation
   - event-execution-mode

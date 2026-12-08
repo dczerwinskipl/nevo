@@ -3,7 +3,7 @@ id: message-context-isolation
 title: Scoped message context isolation (BeginScope and CreateChildContext)
 summary: Fix MessageContextAccessor AsyncLocal defect, add BeginScope and isolated child contexts.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - characterize-current-pipeline
 origin:
