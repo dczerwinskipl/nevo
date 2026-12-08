@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 3
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -460,7 +459,14 @@ run:
           Checks run: nevo-specflow specs documents validate (Valid); git diff of architecture.md and api-draft.md since attempt 2 reviewed in full; earlier code comparison (NEvo.Core IMiddleware/MiddlewareHandler, MessageHandlerAdapter, MessageContext/Accessor/Provider, dispatchers, event strategies, Inbox/Polly middleware) still applies. Not run: dotnet build/test (documentation-only step, no code changed).
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-08T21:42:20.579Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 239b4f68020818e124a84ecfb7aee30d2ef1012b9a476f278e0487e6b8128269
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
