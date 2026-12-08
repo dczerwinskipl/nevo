@@ -1,0 +1,49 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: characterize-current-pipeline
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-08T22:29:21.318Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 1ee68a20-42a3-4268-851f-da98075487fe
+      hostData:
+        kind: agent-attempt
+        attemptId: 57fd09fc-851e-42ff-be49-de3cbd83aee8
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 8d00296021618fdf2ded92019071d713e32c79e1019e924f453f79760af8acc4
+        launch:
+          session: fresh
+      endedAt: 2026-12-08T22:31:44.458Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 1ee68a20-42a3-4268-851f-da98075487fe
+      requestDigest: 109e71c8d42dd47b27ef164f7a9470b5fe0a4feb30b0d5afb4b2cb517043ed1b
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: "Tests only. dotnet build: 0 errors, 9 warnings; dotnet test --no-build: all 9 test assemblies pass. The agent shell lacked ProgramData/ALLUSERSPROFILE/ProgramFiles variables (NuGet 'path1' restore error); they were set per command. Tests marked 'CURRENT BEHAVIOR' are the ones later Tasks are expected to update. Middleware order/ShouldApply and dispatcher single-context reuse were already partly covered by existing tests; only the gaps were added."
+        artifacts: []
+  returns: []
