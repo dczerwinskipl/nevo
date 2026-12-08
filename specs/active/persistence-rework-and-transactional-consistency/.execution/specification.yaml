@@ -8,7 +8,7 @@ run:
   workflow:
     id: specification-architecture-deep
     version: 1
-    revision: 168de732e13716bb16aee1a1b067358a852f4f427dc3c581211e60542c3ba6bb
+    revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
     step: design-review
