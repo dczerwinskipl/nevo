@@ -2,10 +2,11 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\NEvo.EntityFramework\NEvo.EntityFramework.csproj" />
     <ProjectReference Include="..\NEvo.Messaging\NEvo.Messaging.csproj" />
   </ItemGroup>
 
