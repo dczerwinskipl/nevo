@@ -362,8 +362,16 @@ public enum ParallelEventInboxMode
 
 public sealed class InboxOptions
 {
+    /// <summary>Enables message-level idempotency for single-handler commands and sequential events.</summary>
     public bool EnableMessageLevel { get; set; } = true;
-    public bool EnableHandlerLevel { get; set; } = true;
+
+    /// <summary>
+    /// Enables handler-level idempotency for non-parallel messages (default <see langword="false"/> to avoid
+    /// duplicate inbox writes on single-handler commands; set <see langword="true"/> when sequential events
+    /// contain <see cref="TransactionPropagation.RequiresNew"/> handlers). Parallel events are governed
+    /// independently by <see cref="ParallelEventMode"/>.
+    /// </summary>
+    public bool EnableHandlerLevel { get; set; } = false;
 
     /// <summary>
     /// Enforces pipeline ordering so InboxMessageProcessingMiddleware runs strictly inside
@@ -373,6 +381,11 @@ public sealed class InboxOptions
     /// </summary>
     public bool RequireTransaction { get; set; } = true;
 
+    /// <summary>
+    /// Controls inbox behavior for parallel events. <see cref="ParallelEventInboxMode.HandlerLevelOnly"/>
+    /// (default) skips message-level inbox and automatically runs handler-level inbox inside each
+    /// parallel handler's isolated scope regardless of <see cref="EnableHandlerLevel"/>.
+    /// </summary>
     public ParallelEventInboxMode ParallelEventMode { get; set; } = ParallelEventInboxMode.HandlerLevelOnly;
 }
 ```
@@ -502,7 +515,12 @@ public sealed record EfTransactionOptions(
     IsolationLevel? IsolationLevel = null,
     string? StoreKey = null);
 
-public interface IEfTransaction : IAsyncDisposable
+/// <summary>
+/// Active EF Core local transaction handle exposed via <see cref="IEfTransactionCoordinator.CurrentTransaction"/>.
+/// Commit, rollback, detachment, and disposal are lexically owned by
+/// <see cref="IEfTransactionCoordinator.ExecuteInTransactionAsync{TResult}"/>.
+/// </summary>
+public interface IEfTransaction
 {
     Guid TransactionId { get; }
     string? StoreKey { get; }
@@ -758,7 +776,7 @@ public static partial class ServiceCollectionExtensions
 
 1. **No runtime exceptions thrown out of `Either`-returning methods:** Every fallible operation (`IMessageProcessor`, `ICommandDispatcher`, `IQueryDispatcher`, `IEventPublisher`, `IMessageInbox`, `IMessageOutbox`, `ITransactionProvider`, `ITransactionBoundary`, `IEfTransactionCoordinator`) returns `Left(Exception)` for runtime failures and cancellation. `throw` is reserved strictly for programmer precondition guards (`Check.Null`, `Check.NullOrEmpty`).
 2. **Typed failure classification:**
-   - `TransactionConfigurationException` — missing `ITransactionProvider`, misordered `Inbox` outside `Transaction`, contradictory message/handler `[Transactional]` attributes, `[Transactional]` used without `AddTransactionalMessaging()`.
+   - `TransactionConfigurationException` — missing `ITransactionProvider`, misordered `Inbox` outside `Transaction`, contradictory message/handler `[Transactional]` attributes, `[Transactional]` used without `AddTransactionalMessaging()`, or `TransactionRetryMode.Enabled` declared on an `IEventHandler<TEvent>` (retry is message-level only).
    - `TransactionGuaranteeException` — incompatible `DbConnection`/`StoreKey` enlistment, parallel event requesting shared transaction, isolation-level mismatch when joining an active transaction.
    - `TransactionAbortedException` — shared transaction marked `RollbackOnly` by a failed nested operation or persistence/inbox/outbox failure (including when the outer handler swallowed the nested `Left`).
    - `TransactionCommitOutcomeUncertainException` — error or cancellation during `CommitAsync` after `COMMIT` was submitted (never retried; original exception preserved in `InnerException`).
@@ -830,11 +848,11 @@ public class CreateCustomerHandler(AppDbContext db) : ICommandHandler<CreateCust
 ### Example 3: Standalone queries without managed transactions
 
 ```csharp
-public record GetCustomerQuery(Guid CustomerId) : Query<CustomerDto?>;
+public record GetCustomerQuery(Guid CustomerId) : Query<Option<CustomerDto>>;
 
-public class GetCustomerHandler(AppDbContext db) : IQueryHandler<GetCustomerQuery, CustomerDto?>
+public class GetCustomerHandler(AppDbContext db) : IQueryHandler<GetCustomerQuery, Option<CustomerDto>>
 {
-    public async Task<Either<Exception, CustomerDto?>> HandleAsync(
+    public async Task<Either<Exception, Option<CustomerDto>>> HandleAsync(
         GetCustomerQuery query, IMessageContext ctx, CancellationToken ct)
     {
         var customer = await db.Customers
@@ -843,7 +861,7 @@ public class GetCustomerHandler(AppDbContext db) : IQueryHandler<GetCustomerQuer
             .Select(c => new CustomerDto(c.Id, c.Name))
             .FirstOrDefaultAsync(ct);
 
-        return customer;
+        return Prelude.Optional(customer);
     }
 }
 // Behavior: Query defaults to Supports. Dispatched standalone via IQueryDispatcher, NO transaction
@@ -976,6 +994,10 @@ builder.Services
 ### Example 8: Parallel event handlers with isolated execution scopes and optional independent transactions
 
 ```csharp
+// Registration: AnalyticsDbContext is enlisted on the "Analytics" store so RequiresNew can checkpoint & commit it
+builder.Services.AddDbContext<AnalyticsDbContext>(opts => opts.UseSqlServer(analyticsConnString));
+builder.Services.AddEntityFrameworkMessageTransactions(ef => ef.AddDbContext<AnalyticsDbContext>("Analytics"));
+
 // Configure parallel execution explicitly (independent of transactions)
 [EventExecution(EventExecutionMode.Parallel)]
 public record OrderShippedEvent(Guid OrderId) : Event;
@@ -991,13 +1013,13 @@ public class SendShippingEmailHandler(IEmailSender email) : IEventHandler<OrderS
 }
 
 // Opt-in independent transaction for a specific parallel handler (isolated DI scope + own DbContext + own tx)
-[Transactional(TransactionPropagation.RequiresNew)]
+[Transactional(TransactionPropagation.RequiresNew, StoreKey = "Analytics")]
 public class UpdateAnalyticsProjectionHandler(AnalyticsDbContext db) : IEventHandler<OrderShippedEvent>
 {
     public Task<Either<Exception, Unit>> HandleAsync(OrderShippedEvent ev, IMessageContext ctx, CancellationToken ct)
     {
         db.ShipmentStats.Add(new ShipmentStat(ev.OrderId, DateTime.UtcNow));
-        return UnitExt.DefaultEitherTask; // Commits in its own independent transaction
+        return UnitExt.DefaultEitherTask; // Flushed at pre-commit checkpoint & committed in its own independent tx
     }
 }
 // Note: Or configure globally: tx.DefaultParallelEventHandlerPropagation = TransactionPropagation.RequiresNew.
@@ -1008,6 +1030,9 @@ public class UpdateAnalyticsProjectionHandler(AnalyticsDbContext db) : IEventHan
 ### Example 9: Explicit transaction suppression
 
 ```csharp
+// Registration: TelemetryDbContext is a normal EF DbContext (not enlisted in managed transactions)
+builder.Services.AddDbContext<TelemetryDbContext>(opts => opts.UseSqlServer(telemetryConnString));
+
 [Transactional(TransactionPropagation.Suppress)]
 public record RecordDiagnosticTelemetryCommand(string EventName) : Command;
 
@@ -1031,14 +1056,19 @@ public class RecordDiagnosticTelemetryHandler(TelemetryDbContext db)
 ### Example 10: Explicit independent transaction creation (`RequiresNew`)
 
 ```csharp
-[Transactional(TransactionPropagation.RequiresNew)]
+// Registration: AuditDbContext registered on the "Audit" store (or as a shared-connection module DbContext
+// via AddTransactionalDbContext<AuditDbContext>(...)) so RequiresNew opens & checkpoints its transaction.
+builder.Services.AddDbContext<AuditDbContext>(opts => opts.UseSqlServer(auditConnString));
+builder.Services.AddEntityFrameworkMessageTransactions(ef => ef.AddDbContext<AuditDbContext>("Audit"));
+
+[Transactional(TransactionPropagation.RequiresNew, StoreKey = "Audit")]
 public class WriteSecurityAuditHandler(AuditDbContext auditDb) : IEventHandler<OrderCreatedEvent>
 {
     public Task<Either<Exception, Unit>> HandleAsync(
         OrderCreatedEvent ev, IMessageContext ctx, CancellationToken ct)
     {
         auditDb.AuditEntries.Add(new AuditEntry("OrderCreated", ev.OrderId));
-        return UnitExt.DefaultEitherTask; // Commits in its own independent DbConnection & DbTransaction
+        return UnitExt.DefaultEitherTask; // Flushed at pre-commit checkpoint & committed in its own independent tx
     }
 }
 // Behavior: Executes in an isolated DI scope with its own DbConnection and DbTransaction.
@@ -1084,6 +1114,7 @@ public class PlaceOrderHandler(OrdersDbContext db, IEventPublisher events)
 ### Example 12: Explicit `SaveChangesAsync` inside a managed transaction
 
 ```csharp
+// Registration: builder.Services.AddEntityFrameworkMessageTransactions<BillingDbContext>(); (or AddTransactionalDbContext)
 public class CreateInvoiceHandler(BillingDbContext db) : ICommandHandler<CreateInvoiceCommand>
 {
     public async Task<Either<Exception, Unit>> HandleAsync(
@@ -1105,6 +1136,7 @@ public class CreateInvoiceHandler(BillingDbContext db) : ICommandHandler<CreateI
 ### Example 13: Automatic persistence checkpoints & explicit read-your-own-writes limits
 
 ```csharp
+// Registration: builder.Services.AddEntityFrameworkMessageTransactions<LedgerDbContext>(); (or AddTransactionalDbContext)
 public class TransferFundsHandler(LedgerDbContext db, IQueryDispatcher queries)
     : ICommandHandler<TransferFundsCommand>
 {
@@ -1119,8 +1151,8 @@ public class TransferFundsHandler(LedgerDbContext db, IQueryDispatcher queries)
 
         return balance.Bind<Unit>(current =>
             current < 0
-                ? new InvalidOperationException("Insufficient funds.") // Rolls back the flushed debit!
-                : Unit.Default);
+                ? Either<Exception, Unit>.Left(new InvalidOperationException("Insufficient funds.")) // Rolls back the flushed debit!
+                : Either<Exception, Unit>.Right(Unit.Default));
     }
 }
 // Documented limit: If a DbContext already tracked an entity before another DbContext updated the same
@@ -1155,22 +1187,25 @@ public record RecalculateStockTotalsCommand(Guid WarehouseId) : Command;
 
 ```csharp
 // Swallowed nested failure still enforces strict AbortOnly:
+public record ProcessOrderCommand(Guid OrderId, Guid ProductId, int Quantity) : Command;
+
 public class OuterOrderHandler(OrdersDbContext db, ICommandDispatcher commands)
     : ICommandHandler<ProcessOrderCommand>
 {
     public async Task<Either<Exception, Unit>> HandleAsync(
         ProcessOrderCommand cmd, IMessageContext ctx, CancellationToken ct)
     {
-        db.Orders.Add(new Order(cmd.OrderId));
+        db.Orders.Add(new Order(cmd.OrderId, cmd.ProductId, cmd.Quantity));
 
-        var innerResult = await commands.DispatchAsync(new ReserveInventoryCommand(cmd.OrderId), ct);
+        var innerResult = await commands.DispatchAsync(
+            new ReserveInventoryCommand(cmd.OrderId, cmd.ProductId, cmd.Quantity), ct);
         // Even if the outer handler ignores innerResult.IsLeft and returns Right:
         return Unit.Default;
     }
 }
 
 // Caller receives Left(TransactionAbortedException) — NOT Right — and OrdersDbContext changes are rolled back!
-var result = await commandDispatcher.DispatchAsync(new ProcessOrderCommand(orderId), ct);
+var result = await commandDispatcher.DispatchAsync(new ProcessOrderCommand(orderId, productId, quantity), ct);
 
 result.Match(
     Right: _ => Results.Ok(),

@@ -124,7 +124,7 @@ flowchart TB
 | `Authorization` | `200` | `ValidatePermissionMiddleware` (200) | Per-handler permission check |
 | `Transaction` | `300` | `TransactionHandlerMiddleware` (300) | Per-handler `[Transactional]` overrides (`RequiresNew`/`Suppress` on sequential events; independent per-handler tx on parallel events) |
 | `Inbox` | `400` | `InboxMessageProcessingMiddleware` (400) | Handler-level idempotency (strictly inside handler's transaction) |
-| `Resilience` | `500` | `PollyPolicyMessageProcessingMiddleware` (500) | Handler-level Polly policy (aborts retries if active tx is `RollbackOnly`) |
+| `Resilience` | `500` | `PollyPolicyMessageProcessingMiddleware` (500) | Handler-level Polly policy (pass-through / never retries when `GetTransactionContext().IsActive == true`; innermost `MessageHandlerAdapter` also marks `RollbackOnly` immediately on handler `Left`/throw) |
 | `Custom` | `600` | Consumer-registered handler middleware (default order) | Custom per-handler logic |
 
 #### Fail-fast pipeline & configuration guards
@@ -138,24 +138,33 @@ flowchart TB
 
 ### 2. Policy resolution, precedence & contradiction detection
 
-#### Precedence (lowest to highest)
+#### Resolution chains (lowest to highest precedence)
 
-1. **Category / global defaults** (`TransactionalMessagingOptions` + `IMessageTransactionPolicyContributor` instances registered via `TryAddEnumerable` by `NEvo.Messaging.Cqrs`'s `AddCommands()` and `AddQueries()`, reading optional `CqrsTransactionPolicyOptions` attached to `TransactionalMessagingOptions` via `GetOrAddExtension<CqrsTransactionPolicyOptions>()` / `ConfigureCqrs(...)`):
-   - `Command` -> `Required`
-   - `Query<TResult>` (via marker interface `IQuery : IMessage`) -> `Supports`
-   - Sequential `Event` -> `Required`
-   - Parallel `Event` handlers -> `Suppress` (configurable to `RequiresNew`)
-   - Other `IMessage` -> `DefaultMessagePropagation` (`Supports`)
-2. **Configured DI rules** (`options.ForMessage<TMessage>(...)`, `options.ForHandler<THandler>(...)`).
-3. **Message-level `[Transactional]` attribute** on the message type.
-4. **Handler-level `[Transactional]` attribute** on the handler class (or `HandleAsync` method).
+1. **Message-boundary resolution** (evaluated by `TransactionMessageProcessingMiddleware`, stage 500):
+   1. **Category / global defaults** (`TransactionalMessagingOptions` + `IMessageTransactionPolicyContributor` instances registered via `TryAddEnumerable` by `NEvo.Messaging.Cqrs`'s `AddCommands()` and `AddQueries()`, reading optional `CqrsTransactionPolicyOptions` attached to `TransactionalMessagingOptions` via `GetOrAddExtension<CqrsTransactionPolicyOptions>()` / `ConfigureCqrs(...)`):
+      - `Command` -> `Required`
+      - `Query<TResult>` (via marker interface `IQuery : IMessage`) -> `Supports`
+      - Sequential `Event` -> `Required`
+      - Parallel `Event` (message-level boundary) -> `Suppress` (does **not** join an active outer transaction, does **not** open a shared transaction, and triggers **no** pre-nested-dispatch checkpoint on an active outer transaction; per-handler boundaries are resolved independently at handler stage 300)
+      - Other `IMessage` -> `DefaultMessagePropagation` (`Supports`)
+   2. **Message DI rule** (`options.ForMessage<TMessage>(...)`).
+   3. **Message-level `[Transactional]` attribute** on the message type.
+   4. *(Single-handler `Command` / `Query<TResult>` only)*: also evaluates the single handler's DI rule (`options.ForHandler<THandler>(...)`) and handler-level `[Transactional]` attribute (contradicting message-level and handler-level `[Transactional]` attributes fail fast).
+
+2. **Handler-boundary resolution** (evaluated by `TransactionHandlerMiddleware`, handler stage 300, for multi-handler `Event` handlers):
+   1. **Inherited / execution-mode baseline:**
+      - Sequential `Event` handler -> participates in the event's active shared transaction (`Required` / `Supports`).
+      - Parallel `Event` handler -> `DefaultParallelEventHandlerPropagation` (`Suppress`, configurable to `RequiresNew`).
+   2. **Handler DI rule** (`options.ForHandler<THandler>(...)`).
+   3. **Handler-level `[Transactional]` attribute** on the handler class (or `HandleAsync` method).
 
 #### Fail-fast contradiction rules
 
 | Condition | Result |
 |---|---|
 | Single-handler message (`Command` / `Query<TResult>`) has **both** message-level and handler-level `[Transactional]` attributes with conflicting `Propagation`, `IsolationLevel`, `StoreKey`, or `Retry` | Fail fast: `Left(TransactionConfigurationException)` |
-| Parallel `Event` declares event-level `Required` or `Supports` joining an active outer transaction, OR a parallel handler declares `Required` or `Supports` | Fail fast: `Left(TransactionGuaranteeException)` (only `Suppress` and `RequiresNew` are valid for parallel event handlers) |
+| An `IEventHandler<TEvent>` (sequential or parallel) declares `Retry = TransactionRetryMode.Enabled` | Fail fast: `Left(TransactionConfigurationException)` (full-transaction retry is owned at message-level stage 400 only) |
+| Parallel `Event` declares event-level `Required` or `Supports`, OR a parallel handler declares `Required` or `Supports` | Fail fast: `Left(TransactionGuaranteeException)` (only `Suppress` and `RequiresNew` are valid for parallel event handlers) |
 | Nested operation joining an active transaction (`Required` / `Supports`) specifies an explicit `IsolationLevel` different from the active transaction's `IsolationLevel` | Fail fast: `Left(TransactionGuaranteeException)` (`null` / `IsolationLevel.Unspecified` inherits active transaction's isolation level) |
 | Nested operation joining an active transaction (`Required` / `Supports`) specifies a `StoreKey` different from the active transaction's `StoreKey` | Fail fast: `Left(TransactionGuaranteeException)` |
 | Sequential `Event` has event-level `Required` while one specific handler declares `[Transactional(RequiresNew)]` or `[Transactional(Suppress)]` | **Valid:** that handler runs in its own isolated scope/boundary while sibling handlers participate in the shared sequential transaction |
@@ -193,7 +202,11 @@ IDisposable BeginScope(IMessageContext context);
 | Every handler in `ParallelEventProcessingStrategy` | **Yes (one per handler)** | Isolates the **entire** handler execution pipeline (handler middleware, handler-level inbox, `DbContext`s, scoped services, mutable `IMessageContext`). |
 | Each attempt of an opt-in full-transaction retry | **Yes (one per attempt)** | Guarantees 100% fresh `DbContext`s, `DbConnection`, `DbTransaction`, handler instances, and scoped state. |
 
-Whenever **any** isolated `AsyncServiceScope` is created — for **`RequiresNew`**, **`Suppress`** (with an active outer transaction), **full-transaction retry attempts**, or **parallel event handlers** — the boundary creates `childContext = context.CreateChildContext(childScope.ServiceProvider)` and binds it via `using var _ = contextAccessor.BeginScope(childContext);` so ambient `IMessageContextAccessor.MessageContext` resolves to `childContext` throughout the isolated scope and cleanly restores the parent context on scope exit without mutating parent or sibling holders. For message-level boundaries (`TransactionMessageProcessingMiddleware` and `TransactionRetryMessageProcessingMiddleware`), execution continues by invoking an internal `IMessagePipelineExecutor` resolved from **`childScope.ServiceProvider`** starting at the next pipeline stage (skipping outer stages already executed, such as Correlation/Causation/Retry), so **every** downstream middleware (especially `InboxMessageProcessingMiddleware`), processing strategy, handler middleware, and handler resolves strictly from `childScope.ServiceProvider`.
+Whenever **any** isolated `AsyncServiceScope` is created — for **`RequiresNew`**, **`Suppress`** (with an active outer transaction), **full-transaction retry attempts**, or **parallel event handlers** — the boundary creates `childContext = context.CreateChildContext(childScope.ServiceProvider)` and binds it via `using var _ = contextAccessor.BeginScope(childContext);` so ambient `IMessageContextAccessor.MessageContext` resolves to `childContext` throughout the isolated scope and cleanly restores the parent context on scope exit without mutating parent or sibling holders. Because `NEvo.Core.IMiddleware<TInput, TResult>.ExecuteAsync(input, Func<Task<TResult>> next, ct)` does not pass a replacement `input` to `next()` (preserving `NEvo.Core` backward compatibility without a breaking signature change), child-scope re-execution uses two internal pipeline-continuation executors resolved from `childScope.ServiceProvider`:
+
+- **Message-level (`IMessagePipelineExecutor`):** Used by `TransactionMessageProcessingMiddleware` (stage 500) and `TransactionRetryMessageProcessingMiddleware` (stage 400). Resolved from `childScope.ServiceProvider`, it invokes the remaining message-level stages strictly after the current stage (skipping outer stages already executed, such as Context/Observability/Authorization/Retry) with `childContext`, so every downstream middleware (especially `InboxMessageProcessingMiddleware`), processing strategy, handler middleware, and handler resolves strictly from `childScope.ServiceProvider`.
+- **Handler-level (`IMessageHandlerPipelineExecutor`):** Used by `TransactionHandlerMiddleware` (handler stage 300) when a **sequential** event handler declares `[Transactional(RequiresNew)]` or `[Transactional(Suppress)]` (while an outer transaction is active). Resolved from `childScope.ServiceProvider`, it invokes the remaining handler-level stages strictly after `MessageProcessingHandlerStage.Transaction` (stage > 300: handler-level `Inbox` (400), `Resilience` (500), `Custom` (600)) and `MessageHandlerAdapter.HandleAsync(message, childContext, ct)` with `childContext`. For `RequiresNew`, `TransactionHandlerMiddleware` executes `handlerPipelineExecutor` inside `childScope.ServiceProvider.GetRequiredService<ITransactionProvider>().ExecuteInTransactionAsync(...)`. Thus handler-level inbox, `DbContext`s, and the handler instance itself never leak from the parent scope.
+- **Already-isolated parallel handler scopes (no double scoping):** `ParallelEventProcessingStrategy` creates one `AsyncServiceScope` + cloned `childContext` (marked with an internal `IsIsolatedHandlerScope = true` flag) per handler *before* entering the handler middleware chain. When `TransactionHandlerMiddleware` (stage 300) runs inside an already-isolated parallel handler scope, it does **not** create a second DI scope: for `Suppress` it calls `next()` directly; for `RequiresNew` it resolves `ITransactionProvider` from the already-isolated `context.ServiceProvider`, opens the independent transaction, attaches the boundary to `context`'s transaction feature, and calls `next()` inside it.
 
 ---
 
@@ -244,6 +257,7 @@ Whenever **any** isolated `AsyncServiceScope` is created — for **`RequiresNew`
    - Single-`DbContext` mode: the registered `TDbContext` is enlisted when `ExecuteInTransactionAsync` begins.
    - Multi-`DbContext` mode: each `TDbContext` registered with `AddTransactionalDbContext<TDbContext>` auto-enlists on DI resolution (pre-resolved or lazily resolved) via `IEfTransactionCoordinator.EnlistDbContext`.
    - Inbox/Outbox `DbContext`s (`IInboxDbContext`, `IOutboxDbContext`): verified via `EnsureEnlisted` whenever an active transaction exists; mismatched connections fail fast with `TransactionGuaranteeException`.
+   - **Unregistered `DbContext` limit:** A `DbContext` registered only via plain `AddDbContext<T>()` (neither registered via `AddEntityFrameworkTransactions<T>` / `AddEntityFrameworkMessageTransactions<T>` / `EfTransactionBuilder.AddDbContext<T>(storeKey)` nor `AddTransactionalDbContext<T>`) is **not** enlisted in managed transactions and is **not** automatically checkpointed. Consumers targeting a separate store inside a managed transaction (including `RequiresNew`) must register that `DbContext` with a `StoreKey` and specify `[Transactional(..., StoreKey = "...")]`, or execute non-transactionally (`Suppress`) with explicit `SaveChangesAsync()`.
 2. **Which `DbContext`s are flushed at each checkpoint:**
    - **Only** `DbContext` instances currently enlisted in the **active transaction** whose `ChangeTracker.HasChanges()` is `true`. Unresolved module `DbContext`s are never instantiated just to run a checkpoint; unrelated or suppressed `DbContext`s are never touched.
 3. **How lazily resolved `DbContext`s are discovered and enlisted:**
@@ -344,7 +358,7 @@ EF Core's `SqlServerRetryingExecutionStrategy` throws `InvalidOperationException
 
 Enabled only when `TransactionRetryMode.Enabled` is explicitly configured (via `[Transactional(Retry = TransactionRetryMode.Enabled)]` or `TransactionalMessagingOptions`):
 
-1. **Ownership:** Executed by `TransactionRetryMessageProcessingMiddleware` (stage 400, outside `Transaction` stage 500) **only** for a root transaction owner (no active outer transaction, OR a `RequiresNew` boundary). Nested `Required`/`Supports` operations never run a local retry loop inside an outer transaction.
+1. **Ownership:** Executed by `TransactionRetryMessageProcessingMiddleware` (stage 400, outside `Transaction` stage 500) **only** for a root transaction owner (no active outer transaction, OR a message-level `RequiresNew` boundary). Nested `Required`/`Supports` operations never run a local retry loop inside an outer transaction. Handler-level `Retry = TransactionRetryMode.Enabled` on multi-handler `IEventHandler<TEvent>` types is rejected with `Left(TransactionConfigurationException)` (for single-handler `Command` / `Query<TResult>`, the message-level stage 400 evaluates the single handler's policy).
 2. **Fresh state per attempt:** Each retry attempt creates a **brand-new `IServiceScopeFactory.CreateAsyncScope()`**, a fresh cloned child `IMessageContext` bound via `IMessageContextAccessor.BeginScope(childContext)`, fresh `DbConnection`, fresh `DbTransaction`, fresh `DbContext` instances, and fresh handler/scoped dependencies. The failed attempt's scope is disposed before backoff delay and the next attempt.
 3. **Bridging `Either.Left` to retries:** Because NEvo returns `Either<Exception, T>` instead of throwing, `TransactionRetryMessageProcessingMiddleware` inspects the returned `Left(exception)` together with the attempt's `TransactionCompletionState` (recorded on the attempt context).
 4. **Transient vs. business failure classification (`ITransactionTransientFailureClassifier`):**
@@ -358,10 +372,10 @@ Enabled only when `TransactionRetryMode.Enabled` is explicitly configured (via `
      - `OperationCanceledException`.
      - `TransactionGuaranteeException`, `TransactionConfigurationException`, `DuplicateMessageProcessingException`.
      - `TransactionCommitOutcomeUncertainException` (`CommitOutcomeUncertain`).
-5. **Interaction with `PollyPolicyMessageProcessingMiddleware`:**
-   - `PollyPolicyMessageProcessingMiddleware` runs at handler stage 500 (inside the transaction).
-   - Before every retry attempt (and in its predicate wrapper), `PollyPolicyMessageProcessingMiddleware` checks `context.GetTransactionContext().IsRollbackOnly`. If `true`, **retry terminates immediately** so a doomed transaction is never re-executed.
-   - Guidance: use `PollyPolicyMessageProcessingMiddleware` for non-transactional handlers (e.g., `Suppress` external HTTP calls or standalone queries); use `TransactionRetryMode.Enabled` for full transactional retries.
+5. **Interaction with `PollyPolicyMessageProcessingMiddleware` & innermost `RollbackOnly` marking:**
+   - `MessageHandlerAdapter.InvokeHandlerAsync` is the innermost handler boundary: whenever a handler returns `Left(ex)` or throws an exception (caught as `Left(ex)`) while `context.GetTransactionContext().IsActive == true`, `MessageHandlerAdapter` **immediately** calls `context.GetTransactionContext().MarkRollbackOnly(ex)` *before* returning `Left(ex)` up through handler middlewares (so `RollbackOnly` is irreversibly set before `Custom` (600) or `Resilience` (500) ever inspect the result).
+   - `PollyPolicyMessageProcessingMiddleware` (handler stage 500, inside the transaction) is **strictly pass-through (zero retries)** whenever `context.GetTransactionContext().IsActive == true` (and additionally guards against `IsRollbackOnly` in its retry predicate as defense-in-depth). This guarantees a handler inside a joined or active local transaction is **never** re-invoked in the same DI scope against a dirty `ChangeTracker` or already-flushed partial writes.
+   - Guidance: use `PollyPolicyMessageProcessingMiddleware` for non-transactional handlers (e.g., `Suppress` external HTTP calls, standalone `Supports` queries, or non-transactional messaging); use `TransactionRetryMode.Enabled` for full transactional retries with fresh DI scopes.
 
 #### C. Three distinct transaction completion outcomes
 
@@ -381,11 +395,11 @@ Enabled only when `TransactionRetryMode.Enabled` is explicitly configured (via `
 - `EventProcessingOptions` controls `DefaultExecutionMode` (default: `EventExecutionMode.Sequential`, matching `docs/development/processing-model.md`) with per-event overrides (`[EventExecution(EventExecutionMode.Parallel)]` or `options.ForEvent<TEvent>(EventExecutionMode.Parallel)`).
 - **`SequentialEventProcessingStrategy`:**
   - Executes handlers in order within the current scope when participating in a shared transaction.
-  - If a handler declares `[Transactional(RequiresNew)]` or `[Transactional(Suppress)]`, `TransactionHandlerMiddleware` executes that specific handler in an isolated child DI scope.
+  - If a handler declares `[Transactional(RequiresNew)]` or `[Transactional(Suppress)]`, `TransactionHandlerMiddleware` (handler stage 300) creates an isolated child `AsyncServiceScope`, clones and binds `childContext` via `IMessageContextAccessor.BeginScope(childContext)`, and executes remaining handler stages (> 300, including handler-level inbox and `MessageHandlerAdapter`) via `IMessageHandlerPipelineExecutor` resolved from `childScope.ServiceProvider`.
   - **Short-circuit on `RollbackOnly`:** When an active shared transaction becomes `RollbackOnly` after a handler failure, remaining sequential handlers are **not invoked** (avoiding wasted DB work or non-transactional side effects against a doomed transaction). When no shared transaction is active, all handlers run and failures aggregate into `Left(AggregateException)` (configurable via `EventProcessingOptions.StopOnFirstFailureWhenNonTransactional`).
 - **`ParallelEventProcessingStrategy`:**
-  - Rejects shared-transaction participation (`Required`/`Supports`) up front with `Left(TransactionGuaranteeException)`.
-  - For each handler, creates an isolated `AsyncServiceScope`, clones a child `IMessageContext` bound via `IMessageContextAccessor.BeginScope(childContext)`, resolves the entire handler-level middleware chain from `handlerScope.ServiceProvider`, and runs all handlers concurrently via `Task.WhenAll`.
+  - At the message boundary (stage 500), a parallel event does **not** join an active outer transaction, does **not** open a shared transaction, and triggers **no** pre-nested-dispatch checkpoint on any active outer transaction. Explicit event-level or handler-level `Required`/`Supports` fails fast with `Left(TransactionGuaranteeException)`.
+  - For each handler, creates an isolated `AsyncServiceScope`, clones a child `IMessageContext` (marked as already isolated so `TransactionHandlerMiddleware` does not create a second scope) bound via `IMessageContextAccessor.BeginScope(childContext)`, resolves the entire handler-level middleware chain from `handlerScope.ServiceProvider`, and runs all handlers concurrently via `Task.WhenAll`.
   - Each handler executes either non-transactionally (`Suppress`, default) or with its own independent transaction (`RequiresNew` via `DefaultParallelEventHandlerPropagation` or `[Transactional(TransactionPropagation.RequiresNew)]`).
   - Partial success is intentional and explicit: if Handler A commits its independent transaction and Handler B fails, Handler A remains committed and the event returns `Left(AggregateException)`.
 
@@ -400,9 +414,9 @@ NEvo's inbox uses a **check -> execute -> register** pattern backed by unique/pr
 
 | Mode | Message-level inbox | Handler-level inbox | Redelivery after partial failure |
 |---|---|---|---|
-| **Single transactional `Command`** | Checks & registers `(MessageId)` in command's transaction (atomic with business state & outbox). | Optional. | Rolled-back command has no inbox row -> cleanly re-executes. |
-| **Sequential `Event` (shared tx)** | Checks `(MessageId)` before handlers, registers `(MessageId)` after all succeed in same tx. | Optional (useful if one handler uses `RequiresNew` so its independent commit is recorded in its own tx). | Failed shared tx rolls back -> re-executes (skipping any `RequiresNew` handler that recorded handler-level inbox). |
-| **Parallel `Event` (independent scopes/txs)** | **Not used to guard partial failure** (by default `InboxOptions.ParallelEventMode = ParallelEventInboxMode.HandlerLevelOnly`, skipping message-level inbox for parallel events so a partial failure never blocks redelivery). | **Primary guarantee:** runs inside each handler's isolated scope & independent transaction (`RequiresNew`), registering `(MessageId, HandlerKey)` atomically with that handler's writes. | **Committed handlers are skipped** (handler inbox row exists); only failed/uncommitted handlers re-execute! |
+| **Single transactional `Command`** | Checks & registers `(MessageId)` in command's transaction (atomic with business state & outbox). | Disabled by default (`InboxOptions.EnableHandlerLevel = false`, avoiding duplicate inbox writes); opt-in if desired. | Rolled-back command has no inbox row -> cleanly re-executes. |
+| **Sequential `Event` (shared tx)** | Checks `(MessageId)` before handlers, registers `(MessageId)` after all succeed in same tx. | Opt-in (`EnableHandlerLevel = true`; useful when a sequential handler uses `RequiresNew` so its independent commit is recorded in its own tx). | Failed shared tx rolls back -> re-executes (skipping any `RequiresNew` handler that recorded handler-level inbox). |
+| **Parallel `Event` (independent scopes/txs)** | **Not used to guard partial failure** (by default `InboxOptions.ParallelEventMode = ParallelEventInboxMode.HandlerLevelOnly`, skipping message-level inbox for parallel events so a partial failure never blocks redelivery). | **Primary guarantee (enabled automatically by `ParallelEventInboxMode.HandlerLevelOnly` even when `EnableHandlerLevel == false`):** runs inside each handler's isolated scope & independent transaction (`RequiresNew`), registering `(MessageId, HandlerKey)` atomically with that handler's writes. | **Committed handlers are skipped** (handler inbox row exists); only failed/uncommitted handlers re-execute! |
 | **Non-transactional (`Suppress` / no tx)** | Checks, executes, flushes immediately (allowed even when `InboxOptions.RequireTransaction == true`, which only guards pipeline ordering). **Not atomic** with handler writes (documented limit). | Same per handler (best-effort deduplication, not atomic). | Best-effort; crash between handler write and inbox write can re-execute. |
 
 *Note:* `InboxMessageProcessingMiddleware` excludes `IQuery` / result-returning messages (`IMessage<TResult>`) so queries never hit inbox tables or cast `Unit.Default` to `TResult`.
@@ -438,7 +452,7 @@ NEvo's inbox uses a **check -> execute -> register** pattern backed by unique/pr
 
 | Resource | Owner | Disposal / cleanup |
 |---|---|---|
-| Local transaction (`ITransactionBoundary` / `IEfTransaction` / `DbTransaction` / `IDbContextTransaction`) | Root `ITransactionProvider.ExecuteInTransactionAsync` / `IEfTransactionCoordinator.ExecuteInTransactionAsync` | Lexically owned (`ITransactionBoundary` does not expose `CommitAsync`, `RollbackAsync`, or `DisposeAsync`). Committed once on root `Right && !IsRollbackOnly`; rolled back with `CancellationToken.None` on any failure/cancellation; always detached (`UseTransaction(null)`) and disposed before `ExecuteInTransactionAsync` returns. |
+| Local transaction (`ITransactionBoundary` / `IEfTransaction` / `DbTransaction` / `IDbContextTransaction`) | Root `ITransactionProvider.ExecuteInTransactionAsync` / `IEfTransactionCoordinator.ExecuteInTransactionAsync` | Lexically owned (neither `ITransactionBoundary` nor `IEfTransaction` exposes `CommitAsync`, `RollbackAsync`, or `DisposeAsync`). Committed once on root `Right && !IsRollbackOnly`; rolled back with `CancellationToken.None` on any failure/cancellation; always detached (`UseTransaction(null)`) and disposed before `ExecuteInTransactionAsync` returns. |
 | Shared `DbConnection` (multi-`DbContext` mode) | Scoped `IEfConnectionScope` | Created lazily on first `DbContext` resolution; disposed when the DI `IServiceScope` disposes; immediately closed and discarded on rollback failure or `CommitOutcomeUncertain` so a broken connection is never reused. |
 | Internal `DbConnection` (single-`DbContext` mode) | `TDbContext` (EF Core) | Managed by EF Core / pool; never disposed separately by NEvo. |
 | `DbContext` instances | DI `IServiceScope` | Disposed by DI scope (or returned to pool in single-`DbContext` pooled mode). Enlisted contexts have `UseTransaction(null)` detached on tx end and `ChangeTracker.Clear()` called on rollback or uncertain commit. |
@@ -459,7 +473,7 @@ NEvo's inbox uses a **check -> execute -> register** pattern backed by unique/pr
 - **Future `NEvo.Orchestrating.EntityFramework`:** Can depend directly on `NEvo.EntityFramework` (`IDbContext`, `IEfTransactionCoordinator`) without pulling in `NEvo.Messaging`, and its `IOrchestratorDbContext` can enlist in the same shared-connection local transaction when running inside a modular monolith.
 - **Future `NEvo.Ddd.EventSourcing`:**
   - A SQL-backed event store can enlist in `IEfTransactionCoordinator`'s shared `DbConnection`/`DbTransaction`.
-  - A non-SQL event store can implement `NEvo.Messaging`'s minimal `ITransactionProvider` for event-sourced commands using its own `StoreKey` — and attempting to mix a non-SQL event store with an EF relational store inside a single atomic transaction cleanly hits the explicit single-store `TransactionGuaranteeException` fail-fast limit.
+  - A non-SQL event store can implement `NEvo.Messaging`'s minimal `ITransactionProvider` for event-sourced commands — note that this specification registers a single `ITransactionProvider` in DI (sufficient for single- and multi-`DbContext` EF stores via `StoreKey` inside `IEfTransactionCoordinator`); multi-provider `StoreKey`-based routing (e.g., an `ITransactionProviderRegistry` dispatching by `StoreKey` between EF and a non-SQL event store) is deferred until a second `ITransactionProvider` implementation exists, and attempting to mix a non-SQL event store with an EF relational store inside one atomic transaction cleanly hits the explicit single-store `TransactionGuaranteeException` fail-fast limit.
 
 ---
 
@@ -483,7 +497,7 @@ New relational test projects (`tests/NEvo.EntityFramework.Tests` and `tests/NEvo
 12. Partial success across independently executed parallel handlers + handler-level inbox preventing re-execution of already-committed handlers on redelivery; sequential event short-circuiting on `RollbackOnly`.
 13. Rejection of incompatible transaction participants (mismatched `StoreKey`/connection, missing `ITransactionProvider`, contradictory `[Transactional]` attributes, isolation-level mismatch, misordered inbox outside transaction).
 14. Failure and cancellation cleanup (cancelled before begin, cancelled mid-handler -> rollback with `CancellationToken.None`, rollback failure preserving original error in `AggregateException`, post-rollback `ChangeTracker` cleared and tx detached).
-15. Explicit opt-in full-transaction retry with fresh DI scope/state per attempt (transient failure retries & succeeds; business failure does NOT retry; `PollyPolicyMessageProcessingMiddleware` stops retrying on `RollbackOnly`; EF Core retrying `IExecutionStrategy` compatibility check with non-retrying transaction executing strictly once).
+15. Explicit opt-in full-transaction retry with fresh DI scope/state per attempt (transient failure retries & succeeds; business failure does NOT retry; handler returning `Left` inside an active/joined transaction with `PollyPolicyMessageProcessingMiddleware` registered is invoked strictly once, immediately marked `RollbackOnly`, and rolled back with zero Polly retries; EF Core retrying `IExecutionStrategy` compatibility check with non-retrying transaction executing strictly once).
 16. Uncertain commit outcome (`CommitAsync` throws `DbException` or `OperationCanceledException` -> `Left(TransactionCommitOutcomeUncertainException)`, never retried, connection discarded).
 17. Opt-in modularity verification (`NEvo.Messaging` + `NEvo.Messaging.Cqrs` tests pass with zero EF references) and `examples/ExampleApp` compilation against reworked APIs.
 

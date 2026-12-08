@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -375,6 +375,41 @@ run:
           Non-blocking (fold in): N1 api-draft IEfTransaction still extends IAsyncDisposable and is reachable via public IEfTransactionCoordinator.CurrentTransaction, contradicting the lexical-ownership invariant of the ownership matrix; drop IAsyncDisposable (same rationale as attempt-1 B1). N2 Examples 8/9/10/12/13 use AnalyticsDbContext/TelemetryDbContext/AuditDbContext/BillingDbContext/LedgerDbContext with no transaction registration or StoreKey; an unregistered DbContext inside a managed tx is never checkpointed (silent lost writes for Example 10 RequiresNew). Show registration (AddTransactionalDbContext or builder.AddDbContext<T>(storeKey) + [Transactional(..., StoreKey=...)]) and state the limit in docs. N3 TransactionRetryMode on handler-level [Transactional] (e.g. parallel RequiresNew handler) has no owner: retry stage 400 is message-level only; define handler-level retry or fail fast with TransactionConfigurationException. N4 Precedence list mixes message- and handler-level scopes (ForHandler DI rule ranks below message attribute); describe message-boundary and handler-boundary resolution chains separately. N5 Define message-level policy for a parallel event published inside an active tx (no join/no pre-dispatch checkpoint expected). N6 InboxOptions.EnableHandlerLevel=true default doubles inbox writes for commands, while architecture calls handler-level optional for commands; align default or document. N7 Forward-compat claim that a non-SQL store can implement ITransactionProvider with its own StoreKey needs a note that DI has a single provider (StoreKey routing deferred). Style: Example 13 ternary of Exception/Unit does not compile without explicit Either; Example 15 ReserveInventoryCommand arity differs from Example 6; Example 3 returning null into Either<Exception, CustomerDto?> throws in LanguageExt.
 
           Checks run: nevo-specflow specs documents validate (Valid); read decisions/overview/owner feedback/architecture/api-draft; compared with src code (MiddlewareHandler/IMiddleware, MessageContext/Accessor/Provider, MessageProcessor, MessageHandlerAdapter, event strategies, dispatchers, Inbox/Polly/TransactionScope middleware). Not run: dotnet build/test (docs-only step, no code changed).
+        artifacts: []
+    - step: api-and-design
+      attempt: 3
+      sequence: 13
+      startedAt: 2026-12-08T21:26:34.152Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: ec6a9d99-bd89-4c0c-8cb6-a130ec47afd7
+      hostData:
+        kind: agent-attempt
+        attemptId: 7f1a063f-0090-450e-b309-7bb21a11383b
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+      endedAt: 2026-12-08T21:31:56.767Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: ec6a9d99-bd89-4c0c-8cb6-a130ec47afd7
+      requestDigest: e89338fc3bf8b6d18a7306bc5c37a775deef06ea6846fc1c301238b85e4a2839
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Addressed both blocking defects (B1, B2), all 7 non-blocking items (N1-N7), and all 3 example style fixes from design-review attempt 2 in architecture.md and api-draft.md: (B1) MessageHandlerAdapter.InvokeHandlerAsync immediately marks RollbackOnly on handler Left/throw when GetTransactionContext().IsActive, AND PollyPolicyMessageProcessingMiddleware is strictly pass-through (zero retries) whenever GetTransactionContext().IsActive (verified in scenario 15); (B2) Specified internal IMessageHandlerPipelineExecutor resolved from childScope.ServiceProvider for handler-level RequiresNew/Suppress on sequential events (executing stages > 300 and MessageHandlerAdapter in childScope without changing NEvo.Core IMiddleware), plus IsIsolatedHandlerScope guard so TransactionHandlerMiddleware does not double-scope parallel handlers; (N1) Removed IAsyncDisposable from IEfTransaction; (N2) Added explicit transaction/StoreKey registrations to Examples 8/9/10/12/13 and documented the unregistered-DbContext limit; (N3) Rejected handler-level Retry=TransactionRetryMode.Enabled on IEventHandler<TEvent> with TransactionConfigurationException (retry is message-level stage 400 only); (N4) Split message-boundary and handler-boundary policy resolution chains; (N5) Defined parallel event message-boundary Suppress behavior (no join, no pre-dispatch checkpoint); (N6) Defaulted InboxOptions.EnableHandlerLevel=false while ParallelEventInboxMode.HandlerLevelOnly automatically enables handler-level inbox for parallel events (preventing command double-writes); (N7) Noted single ITransactionProvider in DI with multi-provider StoreKey routing deferred; (Style) Fixed Example 3 (Option<CustomerDto> via Prelude.Optional), Example 13 (explicit Either<Exception, Unit>), and Example 15 (3-arg ReserveInventoryCommand)."
         artifacts: []
   returns:
     - sequence: 3
