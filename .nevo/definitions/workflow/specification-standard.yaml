@@ -12,6 +12,7 @@ steps:
     title: Gather requirements
     executors: [agent, human]
     archetype: spec-writer
+    sessionGroup: specification
     interaction: interactive
     purpose: A shared, owner-confirmed picture of the goal, scope and acceptance.
     transitions:
@@ -19,12 +20,12 @@ steps:
         label: Requirements agreed
         to: { step: specification }
         continuation: auto
-        session: reuse
   - id: specification
     kind: work
     title: Write the Specification
     executors: [agent, human]
     archetype: spec-writer
+    sessionGroup: specification
     purpose: Documents that state what to build and how to tell it is done.
     transitions:
       - id: written
@@ -36,6 +37,7 @@ steps:
     title: Design the solution
     executors: [agent, human]
     archetype: solution-designer
+    sessionGroup: solution
     purpose: A chosen approach, with its trade-offs and decisions written down.
     transitions:
       - id: designed
@@ -48,6 +50,7 @@ steps:
     title: Break the solution down
     executors: [agent, human]
     archetype: task-planner
+    sessionGroup: breakdown
     purpose: Draft Tasks that together cover the solution, each one verifiable.
     produces: tasks
     transitions:
@@ -60,6 +63,7 @@ steps:
     title: Review the breakdown
     executors: [agent, human]
     archetype: reviewer
+    sessionGroup: breakdown-review
     purpose: No gaps or conflicts between the Specification, solution and Tasks.
     transitions:
       - id: approved
