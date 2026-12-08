@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: event-execution-mode
+title: Explicit event execution mode and isolated parallel handlers
+summary: Replace ThreadingOptions/ForceSingleThread with EventExecutionMode; parallel handlers run in isolated DI scopes with child contexts.
+type: implementation
+status: draft
+dependsOn:
+  - deterministic-pipeline-stages
+  - message-context-isolation
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task

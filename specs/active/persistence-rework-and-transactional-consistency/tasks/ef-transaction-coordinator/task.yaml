@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: ef-transaction-coordinator
+title: EF Core local transaction coordinator in NEvo.EntityFramework
+summary: Messaging-independent coordinator, single and shared-connection modes, checkpoints, execution-strategy compatibility, commit outcome and cleanup semantics.
+type: implementation
+status: draft
+dependsOn:
+  - align-ef-packages-and-schema
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task

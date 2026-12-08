@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: migrate-example-app
+title: Migrate ExampleApp to the reworked persistence and transaction APIs
+summary: Switch ExampleApp services to AddTransactionalMessaging, EF transaction/inbox/outbox helpers and Aspire 9 without DisableRetry.
+type: implementation
+status: draft
+dependsOn:
+  - cqrs-transaction-policies
+  - ef-messaging-adapter-and-transactional-inbox-outbox
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task

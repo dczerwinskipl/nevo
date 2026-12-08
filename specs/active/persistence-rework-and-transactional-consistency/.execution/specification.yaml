@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -467,6 +467,42 @@ run:
             actorId: user:dominikczerwinski
             trust: authenticated
         requestDigest: 239b4f68020818e124a84ecfb7aee30d2ef1012b9a476f278e0487e6b8128269
+    - step: breakdown
+      attempt: 1
+      sequence: 15
+      startedAt: 2026-12-08T21:42:42.496Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 79d590f1-51e2-4f01-8a31-a4e3b47b27db
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:46:29.787Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: dce68063034ed5fac2ab5ff18e2ee1e5408806f548760325bb611c1c135056b7
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "16 dependency-ordered draft Tasks (14 implementation, 2 documentation). Order: characterization tests first; EF package/schema alignment in parallel; then pipeline stages and context isolation, event execution mode, async inbox/outbox, messaging transaction SPI, transactional pipeline middleware, retry, CQRS policies, EF coordinator, EF messaging adapter, end-to-end SQLite scenario suite (17 scenarios), ExampleApp migration, two docs Tasks. Design-review notes carried in: additive AddEntityFrameworkMessageTransactions with test (ef-messaging-adapter...), parallel message-level Suppress without extra scope (transactional-pipeline-middleware, scenario 11), EnableHandlerLevel=false consequence and strict AbortOnly for business Lefts documented prominently (both docs Tasks). Kept the approved opt-in handler-level inbox design; auto-enabling it for sequential RequiresNew handlers was not added (owner decision if wanted). Implementation Tasks verify with dotnet build + dotnet test; docs Tasks with nevo-specflow docs check."
+        artifacts: []
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z

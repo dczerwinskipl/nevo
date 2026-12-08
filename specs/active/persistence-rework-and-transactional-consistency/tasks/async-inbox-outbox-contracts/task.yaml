@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: async-inbox-outbox-contracts
+title: Async inbox/outbox contracts, inbox options, and EF outbox header round-trip
+summary: Async Either inbox/outbox contracts, InboxOptions, AddInbox/AddOutbox, EF outbox JSON headers and ordering fix, AddEntityFrameworkOutbox.
+type: implementation
+status: draft
+dependsOn:
+  - align-ef-packages-and-schema
+  - deterministic-pipeline-stages
+  - event-execution-mode
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task

@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: transactional-scenario-suite
+title: End-to-end relational transaction scenario suite
+summary: SQLite end-to-end tests for the 17 transactional scenarios through the real messaging pipeline, without containers.
+type: implementation
+status: draft
+dependsOn:
+  - transaction-retry-middleware
+  - cqrs-transaction-policies
+  - ef-messaging-adapter-and-transactional-inbox-outbox
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task

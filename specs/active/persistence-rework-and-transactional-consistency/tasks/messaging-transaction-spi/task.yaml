@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: messaging-transaction-spi
+title: Messaging transaction SPI, policies, and policy resolver
+summary: NEvo.Messaging.Transactions types, exceptions, options, GetTransactionContext, and the policy resolver with fail-fast contradiction rules.
+type: implementation
+status: draft
+dependsOn:
+  - deterministic-pipeline-stages
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
