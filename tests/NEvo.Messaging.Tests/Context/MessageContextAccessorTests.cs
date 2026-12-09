@@ -6,6 +6,8 @@ public class MessageContextAccessorTests
 {
     private readonly MessageContextAccessor _sut = new();
 
+    private static MessageContext NewContext() => new(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
+
     [Fact]
     public void MessageContext_ReturnsTheLastSetContext()
     {
@@ -16,13 +18,11 @@ public class MessageContextAccessorTests
         _sut.MessageContext.Should().BeSameAs(context);
     }
 
-    // CURRENT BEHAVIOR (AsyncLocal clearing defect, architecture.md §3).
-    // The Task that introduces scoped context handling is expected to change the tests below.
-
     [Fact]
-    public async Task SettingNewContext_InChildFlow_ClearsContextOfParentFlow()
+    public async Task SettingNewContext_InChildFlow_DoesNotAffectParentFlow()
     {
-        _sut.MessageContext = Mock.Of<IMessageContext>();
+        var parent = Mock.Of<IMessageContext>();
+        _sut.MessageContext = parent;
         var childContext = Mock.Of<IMessageContext>();
 
         async Task SetInChildFlowAsync()
@@ -34,13 +34,14 @@ public class MessageContextAccessorTests
 
         await SetInChildFlowAsync();
 
-        _sut.MessageContext.Should().BeNull();
+        _sut.MessageContext.Should().BeSameAs(parent);
     }
 
     [Fact]
-    public async Task SettingNewContext_ClearsPreviousContext_InAlreadyForkedFlows()
+    public async Task SettingNewContext_DoesNotAffectAlreadyForkedFlows()
     {
-        _sut.MessageContext = Mock.Of<IMessageContext>();
+        var original = Mock.Of<IMessageContext>();
+        _sut.MessageContext = original;
         var contextReplaced = new TaskCompletionSource();
 
         async Task<IMessageContext?> ReadAfterReplacementAsync()
@@ -53,6 +54,87 @@ public class MessageContextAccessorTests
         _sut.MessageContext = Mock.Of<IMessageContext>();
         contextReplaced.SetResult();
 
-        (await forked).Should().BeNull();
+        (await forked).Should().BeSameAs(original);
+    }
+
+    [Fact]
+    public void BeginScope_Dispose_RestoresPreviousContext()
+    {
+        var parent = Mock.Of<IMessageContext>();
+        _sut.MessageContext = parent;
+
+        var scope = _sut.BeginScope(Mock.Of<IMessageContext>());
+        scope.Dispose();
+        scope.Dispose();
+
+        _sut.MessageContext.Should().BeSameAs(parent);
+    }
+
+    [Fact]
+    public async Task ConcurrentScopes_EachSeeOwnContext_AndParentIsIntact()
+    {
+        var parent = Mock.Of<IMessageContext>();
+        _sut.MessageContext = parent;
+
+        async Task<(IMessageContext expected, IMessageContext? seen)> RunAsync()
+        {
+            var own = Mock.Of<IMessageContext>();
+            using (_sut.BeginScope(own))
+            {
+                await Task.Delay(10);
+                await Task.Yield();
+                return (own, _sut.MessageContext);
+            }
+        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(RunAsync)));
+
+        results.Should().OnlyContain(r => ReferenceEquals(r.expected, r.seen));
+        _sut.MessageContext.Should().BeSameAs(parent);
+    }
+
+    [Fact]
+    public void CreateChildContext_CopiesHeaders_AndMutationDoesNotAffectParent()
+    {
+        var parent = NewContext();
+        parent.Headers.CorrelationId = "corr";
+        parent.Headers.CausationId = "cause";
+        parent.Headers["custom"] = "v";
+        var childProvider = Mock.Of<IServiceProvider>();
+
+        var child = parent.CreateChildContext(childProvider);
+        child.Headers["custom"] = "changed";
+        child.Headers["extra"] = "x";
+
+        child.ServiceProvider.Should().BeSameAs(childProvider);
+        child.Headers[MessageContextHeaders.CorrelationIdKey].Should().Be("corr");
+        child.Headers[MessageContextHeaders.CausationIdKey].Should().Be("cause");
+        parent.Headers["custom"].Should().Be("v");
+        parent.Headers.Should().NotContainKey("extra");
+    }
+
+    [Fact]
+    public void CreateChildContext_CopiesInheritableFeatures_AndExcludesNonInheritable()
+    {
+        var parent = NewContext();
+        parent.SetFeature(new InheritableFeature { Value = 5 });
+        parent.SetFeature(new MarkerFeature());
+        parent.MarkAsIsolatedHandlerScope();
+
+        var child = parent.CreateChildContext(Mock.Of<IServiceProvider>());
+
+        child.GetFeature<InheritableFeature>().Value.Should().Be(5);
+        ((MessageContext)child).HasFeature<MarkerFeature>().Should().BeFalse();
+        child.IsIsolatedHandlerScope().Should().BeFalse();
+        parent.IsIsolatedHandlerScope().Should().BeTrue();
+    }
+
+    private sealed class InheritableFeature
+    {
+        public int Value { get; set; }
+    }
+
+    private sealed class MarkerFeature : INonInheritableMessageContextFeature
+    {
     }
 }

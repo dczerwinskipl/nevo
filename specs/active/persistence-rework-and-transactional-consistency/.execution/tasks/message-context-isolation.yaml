@@ -1,0 +1,49 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: message-context-isolation
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-09T12:57:26.108Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 6dad2a13-481f-4a3b-8785-edb653afea81
+      hostData:
+        kind: agent-attempt
+        attemptId: 4fa30c4d-1774-4815-8b3a-f38429718122
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: f151e7ffbbe885c35595bf7aa6e53ddbb27e6323f4a42cf4bd68f848cf2bd048
+        launch:
+          session: fresh
+      endedAt: 2026-12-09T12:59:19.863Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 6dad2a13-481f-4a3b-8785-edb653afea81
+      requestDigest: bbf6955d9bea26925fe83007110433b6ae717b661325fe505ffb536faaa7e1fe
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: "Implemented; tests pass with --no-restore (restore fails in this env: NuGet 'path1' null; Aspire AppHost example can't load for same reason). Added InternalsVisibleTo NEvo.Messaging.Tests."
+        artifacts: []
+  returns: []
