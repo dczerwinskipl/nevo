@@ -49,10 +49,10 @@ builder.Services.AddServiceADomain();
 builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, RoleDataScope>>(MessageProcessingStage.Authorization);
 builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>(MessageProcessingHandlerStage.Authorization);
 
-builder.Services.AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>();
-builder.Services.AddMessageProcessingMiddleware<InboxMessageProcessingMiddleware>();
-builder.Services.AddMessageProcessingHandlerMiddleware<InboxMessageProcessingMiddleware>();
+builder.Services.AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>(MessageProcessingStage.Transaction);
+builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
+builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();
 
 // auth
 builder.Services

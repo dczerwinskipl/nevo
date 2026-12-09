@@ -28,10 +28,10 @@ builder.Services.AddExampleDomain();
 
 // nEvo Inbox, maybe single method + config like UseEntityFramework<TContext>?
 // example api: nEvoBuilder.UseInbox(options => options.UseEntityFramework<ExampleDbContext>());
-builder.Services.AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>();
-builder.Services.AddMessageProcessingMiddleware<InboxMessageProcessingMiddleware>();
-builder.Services.AddMessageProcessingHandlerMiddleware<InboxMessageProcessingMiddleware>();
+builder.Services.AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>(MessageProcessingStage.Transaction);
+builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
+builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();
 
 // swagger
 builder.Services.AddEndpointsApiExplorer();

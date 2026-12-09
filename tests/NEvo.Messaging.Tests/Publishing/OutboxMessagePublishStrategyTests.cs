@@ -18,10 +18,12 @@ public class OutboxMessagePublishStrategyTests
         var dto = new MessageEnvelopeDto(Guid.NewGuid(), "type", "payload", _context.Headers);
         _mapperMock.Setup(m => m.ToMessageEnvelopeDTO(new MessageEnvelope(_message, _context.Headers))).Returns(dto);
 
+        _outboxMock.Setup(o => o.SaveMessageAsync(dto, It.IsAny<CancellationToken>())).ReturnsAsync(Either<Exception, Unit>.Right(Unit.Default));
+
         var result = await Publish();
 
         result.ExpectRight().Should().Be(Unit.Default);
-        _outboxMock.Verify(o => o.SaveMessageAsync(dto), Times.Once);
+        _outboxMock.Verify(o => o.SaveMessageAsync(dto, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -33,7 +35,7 @@ public class OutboxMessagePublishStrategyTests
         var result = await Publish();
 
         result.ExpectLeft().Should().BeSameAs(failure);
-        _outboxMock.Verify(o => o.SaveMessageAsync(It.IsAny<MessageEnvelopeDto>()), Times.Never);
+        _outboxMock.Verify(o => o.SaveMessageAsync(It.IsAny<MessageEnvelopeDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private Task<Either<Exception, Unit>> Publish()
