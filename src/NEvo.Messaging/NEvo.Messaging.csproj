@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="NEvo.Messaging.Tests" />
+    <InternalsVisibleTo Include="NEvo.Messaging.Cqrs.Tests" />
   </ItemGroup>
 
   <ItemGroup>

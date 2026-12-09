@@ -4,4 +4,8 @@
     <ProjectReference Include="..\NEvo.Messaging\NEvo.Messaging.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Messaging.Cqrs.Tests" />
+  </ItemGroup>
+
 </Project>
