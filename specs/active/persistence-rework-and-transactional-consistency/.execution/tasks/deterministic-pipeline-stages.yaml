@@ -7,8 +7,8 @@ run:
     version: 1
     revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
   position:
-    state: ready
-    step: review
+    state: terminal
+    outcome: completed
   attempts:
     - step: implement
       attempt: 1
@@ -45,5 +45,43 @@ run:
         kind: transition
         transition: implemented
         feedback: "Implemented MiddlewareConfig.Order with stable sort, stage constants, order parameter (optional, per api-draft), built-in stage orders, XML docs and example registrations. dotnet build (whole solution) is clean and dotnet test passes. Pipeline stage registration tests are in NEvo.Messaging.Cqrs.Tests because NEvo.Messaging.Tests has no DI container package reference. Behaviour changes: Logging at 200 now wraps Telemetry (210); middleware without an order runs at Custom, inside the built-ins even if registered before AddMessages. docs/ (e.g. failure-semantics on registration order) is left to docs-transaction-and-pipeline. This shell lacked ProgramData and ProgramFiles(x86); set them and use --disable-build-servers if restore fails with a path1 error."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-09T10:17:03.596Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 817668a4-406c-4dae-8d35-da7fb6d6648d
+      hostData:
+        kind: agent-attempt
+        attemptId: bfcf385e-2a49-4bc4-b0d0-29dd36bf0e15
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 1dcc4cf8524ee665f32b34cc4c4bb799f5594ecd0da0b8cd3af870fb6389bc2b
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-09T10:18:35.641Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 817668a4-406c-4dae-8d35-da7fb6d6648d
+      requestDigest: 06fd943470aed3a8b17c5f68ef31f29048ecdaf6b18c049d904b3517f854d09f
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Approved. All public shapes match api-draft §1-2 exactly: MiddlewareConfig.Order (default 0) with Check.Null; MessageProcessingStage/MessageProcessingHandlerStage values; config order defaults to Custom; optional order parameter on AddMessageProcessingMiddleware/AddMessageProcessingHandlerMiddleware. The sort (OrderBy then Reverse) is stable. Built-ins match architecture §1: Correlation 100, Causation 110, Telemetry 210, handler Telemetry 100. XML stage docs are on Logging, UserContext, ValidatePermission and Polly. All 5 example registrations are updated; TransactionScope/Inbox stay at default. Every acceptance criterion has a test, including Logging/UserContext/ValidatePermission vs Custom in both registration orders; existing characterization tests are unchanged and pass. Verified with whole-solution dotnet build (0 errors, only existing warnings) and dotnet test (all 9 test assemblies pass, 0 failures). Durable docs are deferred to docs-transaction-and-pipeline, which covers them. Non-blocking: 12 edited files went from LF to CRLF in the index (raw diff 915+/605- against 330+/20- ignoring CR). Earlier Tasks on this branch show the same pattern, so the commit tooling is the likely cause. Recommend a branch-wide decision by the owner (.gitattributes and git add --renormalize) before merge. Non-blocking: MessageProcessingMiddlewareConfig tuple element names changed to Message/Context as api-draft specifies; this does not break source or binary compatibility."
         artifacts: []
   returns: []
