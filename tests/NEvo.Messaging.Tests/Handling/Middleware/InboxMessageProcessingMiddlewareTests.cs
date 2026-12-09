@@ -16,7 +16,6 @@ public class InboxMessageProcessingMiddlewareTests
     public InboxMessageProcessingMiddlewareTests()
     {
         _nextMock.Setup(n => n.Invoke()).ReturnsAsync(Either<Exception, object>.Right(new object()));
-        _contextMock.Setup(m => m.GetFeature<ThreadingOptions>()).Returns(new ThreadingOptions());
     }
 
     [Fact]
@@ -79,8 +78,8 @@ public class InboxMessageProcessingMiddlewareTests
         _messageInboxMock.Verify(m => m.RegisterProcessedAsync(_messageHandlerMock.Object, _messageMock.Object, _contextMock.Object), Times.Once);
     }
 
-    // CURRENT BEHAVIOR: synchronous check, registration after a successful next(), and forced single thread.
-    // Tasks that rework the inbox contract or replace ForceSingleThread() are expected to update these tests.
+    // CURRENT BEHAVIOR: synchronous check, registration after a successful next(), .
+    // Tasks that rework the inbox contract are expected to update these tests.
 
     [Theory]
     [InlineData(false)]
@@ -117,21 +116,6 @@ public class InboxMessageProcessingMiddlewareTests
         result.ExpectLeft().Should().BeSameAs(failure);
         _messageInboxMock.Verify(m => m.RegisterProcessedAsync(It.IsAny<IMessage>(), It.IsAny<IMessageContext>()), Times.Never);
         _messageInboxMock.Verify(m => m.RegisterProcessedAsync(It.IsAny<IMessageHandler>(), It.IsAny<IMessage>(), It.IsAny<IMessageContext>()), Times.Never);
-    }
-
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task ExecuteAsync_ForcesSingleThread(bool perHandler, bool alreadyProcessed)
-    {
-        _messageInboxMock.Setup(m => m.IsAlreadyProcessed(_messageMock.Object, _contextMock.Object)).Returns(alreadyProcessed);
-        _messageInboxMock.Setup(m => m.IsAlreadyProcessed(_messageHandlerMock.Object, _messageMock.Object, _contextMock.Object)).Returns(alreadyProcessed);
-
-        await Execute(perHandler);
-
-        _contextMock.Object.GetThreadingOptions().SingleThread.Should().BeTrue();
     }
 
     private Task<Either<Exception, object>> Execute(bool perHandler)

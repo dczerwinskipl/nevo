@@ -14,7 +14,6 @@ public class TransactionScopeMessageProcessingMiddlewareTests
     public TransactionScopeMessageProcessingMiddlewareTests()
     {
         _nextMock.Setup(n => n.Invoke()).ReturnsAsync(Either<Exception, object>.Right(new object()));
-        _contextMock.Setup(m => m.GetFeature<ThreadingOptions>()).Returns(new ThreadingOptions());
     }
 
     [Fact]
@@ -65,16 +64,4 @@ public class TransactionScopeMessageProcessingMiddlewareTests
         Transaction.Current.Should().BeNull();
     }
 
-    [Fact]
-    public async Task ExecuteAsync_ForcesSingleThread_BeforeCallingNext()
-    {
-        bool? singleThreadInsideNext = null;
-        _nextMock.Setup(n => n.Invoke())
-            .Callback(() => singleThreadInsideNext = _contextMock.Object.GetThreadingOptions().SingleThread)
-            .ReturnsAsync(Either<Exception, object>.Right(new object()));
-
-        await _middleware.ExecuteAsync(Mock.Of<IMessage>(), _contextMock.Object, _nextMock.Object, CancellationToken.None);
-
-        singleThreadInsideNext.Should().BeTrue();
-    }
 }

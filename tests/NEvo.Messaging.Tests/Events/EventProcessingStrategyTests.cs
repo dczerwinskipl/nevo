@@ -1,100 +1,134 @@
-﻿using LanguageExt;
-using NEvo.Core;
+using LanguageExt;
+using Microsoft.Extensions.DependencyInjection;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Handling.Middleware;
 
 namespace NEvo.Messaging.Tests.Events;
 
 public class ParallelEventProcessingStrategyTests
 {
-    private readonly IMessageContext _messageContext;
-    private readonly Mock<IMessageHandlerRegistry> _messageHandlerRegistryMock = new();
-    private readonly Mock<IMiddlewareHandler<(IMessageHandler, IMessage, IMessageContext), Either<Exception, object>>> _middlewareMock = new();
-    private readonly Mock<IServiceProvider> _serviceProciderMock = new();
-    private readonly ParallelEventProcessingStrategy _sut;
+    private readonly Mock<IMessageHandlerRegistry> _registryMock = new();
+    private readonly EventProcessingOptions _options = new() { DefaultExecutionMode = EventExecutionMode.Parallel };
+    private readonly MessageContextAccessor _accessor = new();
 
-    public ParallelEventProcessingStrategyTests()
+    private sealed class ScopedMarker;
+
+    private sealed class RecordingMiddleware(List<object> seen, ScopedMarker marker) : IMessageProcessingHandlerMiddleware
     {
-        var messageContextMock = new Mock<IMessageContext>();
-        messageContextMock.Setup(m => m.GetFeature<ThreadingOptions>()).Returns(new ThreadingOptions());
-        messageContextMock.Setup(m => m.ServiceProvider).Returns(_serviceProciderMock.Object);
-        _messageContext = messageContextMock.Object;
-        _middlewareMock
-            .Setup(m => m.ExecuteAsync(It.IsAny<Func<(IMessageHandler, IMessage, IMessageContext), CancellationToken, Task<Either<Exception, object>>>>(), It.IsAny<(IMessageHandler, IMessage, IMessageContext)>(), It.IsAny<CancellationToken>()))
-            .Returns(
-                (
-                    Func<(IMessageHandler, IMessage, IMessageContext), CancellationToken, Task<Either<Exception, object>>> baseDelegate,
-                    (IMessageHandler, IMessage, IMessageContext) input,
-                    CancellationToken cancellationToken
-                ) => baseDelegate(input, cancellationToken));
-        _sut = new ParallelEventProcessingStrategy(_messageHandlerRegistryMock.Object, _middlewareMock.Object);
+        public Task<Either<Exception, object>> ExecuteAsync(IMessageHandler messageHandler, IMessage message, IMessageContext context, Func<Task<Either<Exception, object>>> next, CancellationToken cancellationToken)
+        {
+            lock (seen)
+            {
+                seen.Add(marker);
+            }
+
+            return next();
+        }
+    }
+
+    private (IServiceProvider Provider, MessageContext Context) CreateContext(Dictionary<Type, Func<IServiceProvider, object>>? extra = null)
+    {
+        var factories = new Dictionary<Type, Func<IServiceProvider, object>> { [typeof(ScopedMarker)] = _ => new ScopedMarker() };
+        foreach (var (type, factory) in extra ?? [])
+        {
+            factories[type] = factory;
+        }
+        var provider = new TestScopedServiceProvider(factories);
+        var headers = new Dictionary<string, string>();
+        var context = new MessageContext(headers, provider);
+        context.Headers.CorrelationId = "corr-1";
+        return (provider, context);
+    }
+
+    private ParallelEventProcessingStrategy Sut() => new(_registryMock.Object, _accessor, _options);
+
+    private static Mock<IMessageHandler> Handler(Func<IMessageContext, Either<Exception, object>> body, Action<IMessageContext>? observe = null)
+    {
+        var handler = new Mock<IMessageHandler>();
+        handler.Setup(h => h.HandleAsync(It.IsAny<IMessage>(), It.IsAny<IMessageContext>(), It.IsAny<CancellationToken>()))
+            .Returns((IMessage _, IMessageContext ctx, CancellationToken _) =>
+            {
+                observe?.Invoke(ctx);
+                return Task.FromResult(body(ctx));
+            });
+        return handler;
     }
 
     [Fact]
-    public void ShouldApply_ReturnsTrue_ForEvent()
+    public void ShouldApply_OnlyForEvent_WhenModeIsParallel()
     {
-        // Arrange
-        var eventMessage = new Event();
+        var (_, context) = CreateContext();
 
-        // Act
-        var shouldApply = _sut.ShouldApply(eventMessage, _messageContext);
-
-        // Assert
-        shouldApply.Should().BeTrue();
-    }
-
-    [Fact]
-    public void ShouldApply_ReturnsFalse_ForNonEvent()
-    {
-        // Arrange
-        var nonEventMessage = Mock.Of<IMessage>();
-
-        // Act
-        var shouldApply = _sut.ShouldApply(nonEventMessage, _messageContext);
-
-        // Assert
-        shouldApply.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task ProcessMessageAsync_ProcessesMessage_WithNoFailures()
-    {
-        // Arrange
-        var eventMessage = new Event();
-        var handlerMock = new Mock<IMessageHandler>();
-        handlerMock.Setup(h => h.HandleAsync(eventMessage, It.IsAny<IMessageContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Either<Exception, object>.Right(Unit.Default));
-
-        _messageHandlerRegistryMock.Setup(registry => registry.GetMessageHandlers(eventMessage))
-            .Returns([handlerMock.Object]);
-
-        // Act
-        var result = await _sut.ProcessMessageAsync(eventMessage, _messageContext, CancellationToken.None);
-
-        // Assert
-        result.ExpectRight().Should().Be(Unit.Default);
-        handlerMock.Verify(h => h.HandleAsync(eventMessage, It.IsAny<IMessageContext>(), It.IsAny<CancellationToken>()), Times.Once);
+        Sut().ShouldApply(new Event(), context).Should().BeTrue();
+        Sut().ShouldApply(Mock.Of<IMessage>(), context).Should().BeFalse();
+        _options.DefaultExecutionMode = EventExecutionMode.Sequential;
+        Sut().ShouldApply(new Event(), context).Should().BeFalse();
     }
 
     [Fact]
     public async Task ProcessMessageAsync_AggregatesFailures_WhenHandlersFail()
     {
-        // Arrange
-        var eventMessage = new Event();
-        var handlerMock = new Mock<IMessageHandler>();
+        var (_, context) = CreateContext();
         var exception = new Exception();
-        handlerMock.Setup(h => h.HandleAsync(eventMessage, It.IsAny<IMessageContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Either<Exception, object>.Left(exception));
+        var evt = new Event();
+        _registryMock.Setup(r => r.GetMessageHandlers(evt)).Returns([Handler(_ => Either<Exception, object>.Left(exception)).Object]);
 
-        _messageHandlerRegistryMock.Setup(registry => registry.GetMessageHandlers(eventMessage))
-            .Returns([handlerMock.Object]);
+        var result = await Sut().ProcessMessageAsync(evt, context, CancellationToken.None);
 
-        // Act
-        var result = await _sut.ProcessMessageAsync(eventMessage, _messageContext, CancellationToken.None);
+        result.ExpectLeft().Should().BeOfType<AggregateException>().Which.InnerException.Should().Be(exception);
+    }
 
-        // Assert
-        result.ExpectLeft().Should().BeOfType<AggregateException>()
-            .Which.InnerException.Should().Be(exception);
+    [Fact]
+    public async Task ProcessMessageAsync_GivesEachHandler_IsolatedScopeAndChildContext()
+    {
+        var (_, context) = CreateContext();
+        var evt = new Event();
+        var markers = new List<ScopedMarker>();
+        var contexts = new List<IMessageContext>();
+        var accessorContexts = new List<IMessageContext?>();
+        void Observe(IMessageContext ctx)
+        {
+            lock (markers)
+            {
+                markers.Add(ctx.ServiceProvider.GetRequiredService<ScopedMarker>());
+                contexts.Add(ctx);
+                accessorContexts.Add(_accessor.MessageContext);
+            }
+        }
+        var handlers = Enumerable.Range(0, 3).Select(_ => Handler(_ => Either<Exception, object>.Right(Unit.Default), Observe).Object).ToArray();
+        _registryMock.Setup(r => r.GetMessageHandlers(evt)).Returns(handlers);
+        var parentMarker = context.ServiceProvider.GetRequiredService<ScopedMarker>();
+        _accessor.MessageContext = context;
+
+        (await Sut().ProcessMessageAsync(evt, context, CancellationToken.None)).ExpectRight();
+
+        markers.Distinct().Should().HaveCount(3).And.NotContain(parentMarker);
+        contexts.Distinct().Should().HaveCount(3).And.NotContain(context);
+        contexts.Select(c => c.Headers).Distinct().Should().HaveCount(3);
+        contexts.Should().OnlyContain(c => c.Headers.CorrelationId == context.Headers.CorrelationId);
+        accessorContexts.Should().BeEquivalentTo(contexts, o => o.WithoutStrictOrdering().Using<IMessageContext>(c => c.Subject.Should().BeSameAs(c.Expectation)).WhenTypeIs<IMessageContext>());
+        _accessor.MessageContext.Should().BeSameAs(context);
+        context.ServiceProvider.GetRequiredService<ScopedMarker>().Should().BeSameAs(parentMarker);
+    }
+
+    [Fact]
+    public async Task ProcessMessageAsync_ResolvesHandlerMiddleware_FromTheHandlerScope()
+    {
+        var seen = new List<object>();
+        var (_, context) = CreateContext(new()
+        {
+            [typeof(IEnumerable<MessageProcessingHandlerMiddlewareConfig>)] = sp =>
+                new[] { new MessageProcessingHandlerMiddlewareConfig(new RecordingMiddleware(seen, sp.GetRequiredService<ScopedMarker>())) },
+        });
+        var evt = new Event();
+        _registryMock.Setup(r => r.GetMessageHandlers(evt)).Returns(
+            [Handler(_ => Either<Exception, object>.Right(Unit.Default)).Object, Handler(_ => Either<Exception, object>.Right(Unit.Default)).Object]);
+
+        (await Sut().ProcessMessageAsync(evt, context, CancellationToken.None)).ExpectRight();
+
+        seen.Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        seen.Should().NotContain(context.ServiceProvider.GetRequiredService<ScopedMarker>());
     }
 }

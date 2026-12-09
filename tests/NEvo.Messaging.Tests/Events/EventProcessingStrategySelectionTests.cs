@@ -1,4 +1,5 @@
 using LanguageExt;
+using Microsoft.Extensions.DependencyInjection;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
@@ -6,23 +7,19 @@ using NEvo.Messaging.Handling.Strategies;
 
 namespace NEvo.Messaging.Tests.Events;
 
-// CURRENT BEHAVIOR: strategy selection is driven by ThreadingOptions.SingleThread.
-// A Task that replaces ForceSingleThread() with an explicit policy is expected to update these tests.
 public class EventProcessingStrategySelectionTests
 {
     private readonly Mock<IMessageHandlerRegistry> _registryMock = new();
-    private readonly MessageContext _context = new(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
+    private readonly MessageContext _context = new(new Dictionary<string, string>(), new TestScopedServiceProvider([]));
     private readonly Event _event = new();
+    private readonly EventProcessingOptions _options = new();
 
     [Theory]
-    [InlineData(false, typeof(ParallelEventProcessingStrategy))]
-    [InlineData(true, typeof(SequentialEventProcessingStrategy))]
-    public void Factory_SelectsStrategy_ByThreadingOptions(bool singleThread, Type expected)
+    [InlineData(EventExecutionMode.Parallel, typeof(ParallelEventProcessingStrategy))]
+    [InlineData(EventExecutionMode.Sequential, typeof(SequentialEventProcessingStrategy))]
+    public void Factory_SelectsStrategy_ByResolvedMode(EventExecutionMode mode, Type expected)
     {
-        if (singleThread)
-        {
-            _context.GetThreadingOptions().ForceSingleThread();
-        }
+        _options.DefaultExecutionMode = mode;
         var factory = new MessageProcessingStrategyFactory([Parallel(), Sequential()], []);
 
         var strategy = factory.CreateForMessage(_event, _context);
@@ -31,18 +28,48 @@ public class EventProcessingStrategySelectionTests
     }
 
     [Fact]
-    public void SequentialStrategy_DoesNotApply_ToNonEvent_EvenWhenSingleThreadIsForced()
+    public void DefaultMode_IsSequential()
     {
-        _context.GetThreadingOptions().ForceSingleThread();
+        Sequential().ShouldApply(_event, _context).Should().BeTrue();
+        Parallel().ShouldApply(_event, _context).Should().BeFalse();
+    }
 
+    [Fact]
+    public void ResolveMode_PrefersOverride_ThenAttribute_ThenDefault()
+    {
+        _options.ForEvent<OverriddenEvent>(EventExecutionMode.Sequential);
+
+        _options.ResolveMode(typeof(AttributedEvent)).Should().Be(EventExecutionMode.Parallel);
+        _options.ResolveMode(typeof(OverriddenEvent)).Should().Be(EventExecutionMode.Sequential);
+        _options.ResolveMode(typeof(Event)).Should().Be(EventExecutionMode.Sequential);
+    }
+
+    [Fact]
+    public async Task SequentialStrategy_StopsOnFirstFailure_WhenConfigured()
+    {
+        _options.StopOnFirstFailureWhenNonTransactional = true;
+        var first = Handler(new Exception("first"));
+        var second = Handler();
+        _registryMock.Setup(r => r.GetMessageHandlers(_event)).Returns([first.Object, second.Object]);
+
+        var result = await Sequential().ProcessMessageAsync(_event, _context, CancellationToken.None);
+
+        result.ExpectLeft();
+        second.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SequentialStrategy_DoesNotApply_ToNonEvent()
+    {
         Sequential().ShouldApply(Mock.Of<IMessage>(), _context).Should().BeFalse();
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ProcessMessageAsync_InvokesAllHandlers_AndAggregatesEveryFailure(bool singleThread)
+    public async Task SequentialAndParallel_InvokeAllHandlers_AndAggregateEveryFailure(bool singleThread)
     {
+        _options.DefaultExecutionMode = EventExecutionMode.Parallel;
         var first = new Exception("first");
         var second = new Exception("second");
         var handlers = new[] { Handler(first), Handler(), Handler(second), Handler() };
@@ -55,7 +82,7 @@ public class EventProcessingStrategySelectionTests
             .Which.InnerExceptions.Should().Equal(first, second);
         foreach (var handler in handlers)
         {
-            handler.Verify(h => h.HandleAsync(_event, _context, CancellationToken.None), Times.Once);
+            handler.Verify(h => h.HandleAsync(_event, It.IsAny<IMessageContext>(), CancellationToken.None), Times.Once);
         }
     }
 
@@ -80,17 +107,27 @@ public class EventProcessingStrategySelectionTests
 
         var processing = Parallel().ProcessMessageAsync(_event, _context, CancellationToken.None);
 
+        await WaitUntilAsync(() => second.Invocations.Count == 1);
         second.Invocations.Should().ContainSingle();
         processing.IsCompleted.Should().BeFalse();
         firstResult.SetResult(Either<Exception, object>.Right(Unit.Default));
         (await processing).ExpectRight();
     }
 
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!condition() && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(5);
+        }
+    }
+
     private (Mock<IMessageHandler>, Mock<IMessageHandler>, TaskCompletionSource<Either<Exception, object>>) SetupBlockedFirstHandler()
     {
         var firstResult = new TaskCompletionSource<Either<Exception, object>>();
         var first = new Mock<IMessageHandler>();
-        first.Setup(h => h.HandleAsync(_event, _context, CancellationToken.None)).Returns(firstResult.Task);
+        first.Setup(h => h.HandleAsync(_event, It.IsAny<IMessageContext>(), CancellationToken.None)).Returns(firstResult.Task);
         var second = Handler();
         _registryMock.Setup(r => r.GetMessageHandlers(_event)).Returns([first.Object, second.Object]);
 
@@ -100,14 +137,19 @@ public class EventProcessingStrategySelectionTests
     private Mock<IMessageHandler> Handler(Exception? failure = null)
     {
         var handler = new Mock<IMessageHandler>();
-        handler.Setup(h => h.HandleAsync(_event, _context, CancellationToken.None))
+        handler.Setup(h => h.HandleAsync(_event, It.IsAny<IMessageContext>(), CancellationToken.None))
             .ReturnsAsync(failure is null ? Either<Exception, object>.Right(Unit.Default) : Either<Exception, object>.Left(failure));
         return handler;
     }
 
     private ParallelEventProcessingStrategy Parallel()
-        => new(_registryMock.Object, Array.Empty<MessageProcessingHandlerMiddlewareConfig>());
+        => new(_registryMock.Object, new MessageContextAccessor(), _options);
 
     private SequentialEventProcessingStrategy Sequential()
-        => new(_registryMock.Object, Array.Empty<MessageProcessingHandlerMiddlewareConfig>());
+        => new(_registryMock.Object, Array.Empty<MessageProcessingHandlerMiddlewareConfig>(), _options);
+
+    private record OverriddenEvent : Event;
+
+    [EventExecution(EventExecutionMode.Parallel)]
+    private record AttributedEvent : Event;
 }

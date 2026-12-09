@@ -45,7 +45,10 @@ The first strategy whose `ShouldApply` returns `true` is used.
 | `SequentialEventProcessingStrategy` | Events (default) | Resolves all handlers, runs them in sequence |
 | `ParallelEventProcessingStrategy` | Events (opt-in) | Resolves all handlers, runs them in parallel |
 
-The parallel vs sequential choice for events is controlled by `ThreadingOptions` registered in DI.
+The parallel vs sequential choice for events is an explicit `EventExecutionMode`, resolved per event type
+from `EventProcessingOptions` (`ForEvent<TEvent>`), then `[EventExecution]` on the event type, then
+`DefaultExecutionMode` (`Sequential`). Parallel handlers each run in their own DI scope with a child
+message context and their own handler middleware chain; the parent context is untouched.
 
 There is no `ICommand`/`ICommand<TResult>` interface in NEvo — commands are modeled as
 the concrete `Command` record type (a `Message` subclass) provided by
