@@ -1,0 +1,49 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: messaging-transaction-spi
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-09T16:32:20.981Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+      hostData:
+        kind: agent-attempt
+        attemptId: 1a4b9337-d249-41d0-85d8-0ec73aea12be
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 78a467a68a1aea69fd44388b6f2bd983cc5bef5333215a2bf81766e60b6a7bb5
+        launch:
+          session: fresh
+      endedAt: 2026-12-09T16:35:16.463Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+      requestDigest: 57d829804f1bf4530317e9dfbf699e7ea5737a950077130843975ad6feb0af89
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: Added NEvo.Messaging.Transactions SPI, exceptions, options, GetTransactionContext, and the internal TransactionPolicyResolver. Messaging tests pass (155). Full dotnet build fails only on the Aspire AppHost example SDK (environment/NuGet settings), unrelated to this change.
+        artifacts: []
+  returns: []

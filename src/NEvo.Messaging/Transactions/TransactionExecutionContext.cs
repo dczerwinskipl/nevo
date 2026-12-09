@@ -1,0 +1,29 @@
+using NEvo.Core;
+using NEvo.Messaging.Context;
+
+namespace NEvo.Messaging.Transactions;
+
+/// <summary>
+/// Per-message-context holder of the active transaction. Never inherited by child contexts,
+/// so isolated scopes cannot observe or join a parent transaction.
+/// </summary>
+public sealed class TransactionExecutionContext : ITransactionContext, INonInheritableMessageContextFeature
+{
+    public ITransactionBoundary? CurrentTransaction { get; private set; }
+
+    internal void Attach(ITransactionBoundary boundary) => CurrentTransaction = Check.Null(boundary);
+
+    internal void Detach() => CurrentTransaction = null;
+
+    public void MarkRollbackOnly(Exception? reason = null) => CurrentTransaction?.MarkRollbackOnly(reason);
+}
+
+public static class MessageContextExtensions
+{
+    /// <summary>
+    /// Returns the transaction context of the current message execution scope.
+    /// Never null; <see cref="ITransactionContext.IsActive"/> is false when no transaction is active.
+    /// </summary>
+    public static ITransactionContext GetTransactionContext(this IMessageContext context)
+        => Check.Null(context).GetFeature<TransactionExecutionContext>();
+}
