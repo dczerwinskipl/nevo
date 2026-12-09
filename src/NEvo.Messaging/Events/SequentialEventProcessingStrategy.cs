@@ -31,7 +31,7 @@ public class SequentialEventProcessingStrategy : EventProcessingStrategyBase
     }
 
     public override bool ShouldApply(IMessage message, IMessageContext context)
-        => message is Event && _options.ResolveMode(message.GetType()) == EventExecutionMode.Sequential;
+        => message is Event @event && _options.ResolveMode(@event) == EventExecutionMode.Sequential;
 
     protected override async Task<IEnumerable<Either<Exception, Unit>>> HandleAsync(IEnumerable<IMessageHandler> messageHandlers, IMessage message, IMessageContext context, CancellationToken cancellationToken)
         => await HandleSequentiallyAsync(messageHandlers, message, context, cancellationToken).ToListAsync(cancellationToken);

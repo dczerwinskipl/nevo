@@ -19,7 +19,7 @@ public class ParallelEventProcessingStrategy(
     private readonly EventProcessingOptions _options = Check.Null(options);
 
     public override bool ShouldApply(IMessage message, IMessageContext context)
-        => message is Event && _options.ResolveMode(message.GetType()) == EventExecutionMode.Parallel;
+        => message is Event @event && _options.ResolveMode(@event) == EventExecutionMode.Parallel;
 
     protected override async Task<IEnumerable<Either<Exception, Unit>>> HandleAsync(IEnumerable<IMessageHandler> messageHandlers, IMessage message, IMessageContext context, CancellationToken cancellationToken)
     {
@@ -32,14 +32,21 @@ public class ParallelEventProcessingStrategy(
         // Yield first so the scope and AsyncLocal binding are created on the task's own flow, never on the caller's.
         await Task.Yield();
 
-        await using var scope = parentContext.ServiceProvider.CreateAsyncScope();
-        var childContext = parentContext.CreateChildContext(scope.ServiceProvider);
-        childContext.MarkAsIsolatedHandlerScope();
-        using var binding = _messageContextAccessor.BeginScope(childContext);
+        try
+        {
+            await using var scope = parentContext.ServiceProvider.CreateAsyncScope();
+            var childContext = parentContext.CreateChildContext(scope.ServiceProvider);
+            childContext.MarkAsIsolatedHandlerScope();
+            using var binding = _messageContextAccessor.BeginScope(childContext);
 
-        var middleware = new MiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(
-            scope.ServiceProvider.GetServices<MessageProcessingHandlerMiddlewareConfig>());
+            var middleware = new MiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(
+                scope.ServiceProvider.GetServices<MessageProcessingHandlerMiddlewareConfig>());
 
-        return await HandleAsync(middleware, handler, message, childContext, cancellationToken);
+            return await HandleAsync(middleware, handler, message, childContext, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            return exception;
+        }
     }
 }

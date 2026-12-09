@@ -8,7 +8,7 @@ run:
     revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -82,5 +82,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Changes requested. Functionally sound (isolated AsyncServiceScope + child context + BeginScope + per-scope middleware chain; default Sequential; no ThreadingOptions left; docs updated; tests cover distinct scoped instances, cloned headers with CorrelationId, parent accessor intact). Verified: dotnet build --no-restore -> all projects incl. ExampleApp service APIs build; only Orchestration.AppHost fails on Aspire.AppHost.Sdk resolution (environmental NuGet settings, path1 null). dotnet test --no-build -> 300/300 pass. nevo-specflow docs check not run (not permitted in this Turn). BLOCKING (public API differs from the approved api-draft 'Explicit event execution mode' section; owner approval is required for public API shape changes): (1) src/NEvo.Messaging/Events/EventProcessingOptions.cs: ResolveMode(Type eventType) must be ResolveMode(Event @event) as approved (a private/internal Type-based helper is fine; strategies call ResolveMode((Event)message)). (2) src/NEvo.Messaging/Events/EventExecutionAttribute.cs: approved is [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]; impl uses Inherited = true and GetCustomAttribute<EventExecutionAttribute>(true), so derived event types silently inherit Parallel. Use Inherited = false and look up with inherit: false; add a test that a derived event without the attribute resolves to DefaultExecutionMode. (3) EventProcessingOptions must be 'public sealed class' as approved. If you believe any of these deviations is better, escalate to the owner instead of keeping it. NON-BLOCKING: (a) docs/usage/events.md (and likely docs/development/processing-model.md) were converted LF->CRLF in full, inflating the diff (~177 lines vs 17 real); restore original line endings. (b) ServiceCollectionExtensions.AddEvents finds existing options only via ImplementationInstance; acceptable, but a factory-registered EventProcessingOptions would be duplicated - consider documenting. (c) Exceptions thrown before the middleware in HandleIsolatedAsync (scope creation/disposal) escape Task.WhenAll instead of becoming Left; consider wrapping into Either."
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-09T14:20:35.176Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cbbe5621-b04a-4479-899d-f809347a0765
+      hostData:
+        kind: agent-attempt
+        attemptId: e8c54f14-4601-48db-a459-e27cb26b55b5
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 71a072bfd8eced1411bc3dd814ff849937f3d254d6e36104837e316e89ba76b4
+        launch:
+          session: reuse
+      endedAt: 2026-12-09T14:21:34.847Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cbbe5621-b04a-4479-899d-f809347a0765
+      requestDigest: 27d11c982ceecacf030bc14235368fcec7d07de936132f585e9d8b94a26be0a5
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: "Fixed: ResolveMode(Event) public + private Type helper; EventProcessingOptions sealed; attribute Inherited=false with non-inherited lookup + test; docs and selection tests restored to LF; scope creation errors now become Left. Not changed: AddEvents detects existing options only via ImplementationInstance."
         artifacts: []
   returns: []

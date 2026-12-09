@@ -1,10 +1,11 @@
 using System.Collections.Concurrent;
+using NEvo.Core;
 using System.Reflection;
 
 namespace NEvo.Messaging.Events;
 
 /// <summary>Configures event handler execution. Resolution order: <see cref="ForEvent{TEvent}"/>, <see cref="EventExecutionAttribute"/>, <see cref="DefaultExecutionMode"/>.</summary>
-public class EventProcessingOptions
+public sealed class EventProcessingOptions
 {
     private readonly ConcurrentDictionary<Type, EventExecutionMode> _overrides = new();
 
@@ -20,14 +21,16 @@ public class EventProcessingOptions
         return this;
     }
 
-    public EventExecutionMode ResolveMode(Type eventType)
+    public EventExecutionMode ResolveMode(Event @event) => ResolveMode(Check.Null(@event).GetType());
+
+    private EventExecutionMode ResolveMode(Type eventType)
     {
         if (_overrides.TryGetValue(eventType, out var configured))
         {
             return configured;
         }
 
-        var attribute = eventType.GetCustomAttribute<EventExecutionAttribute>(true);
+        var attribute = eventType.GetCustomAttribute<EventExecutionAttribute>(false);
         return attribute?.Mode ?? DefaultExecutionMode;
     }
 }

@@ -39,9 +39,15 @@ public class EventProcessingStrategySelectionTests
     {
         _options.ForEvent<OverriddenEvent>(EventExecutionMode.Sequential);
 
-        _options.ResolveMode(typeof(AttributedEvent)).Should().Be(EventExecutionMode.Parallel);
-        _options.ResolveMode(typeof(OverriddenEvent)).Should().Be(EventExecutionMode.Sequential);
-        _options.ResolveMode(typeof(Event)).Should().Be(EventExecutionMode.Sequential);
+        _options.ResolveMode(new AttributedEvent()).Should().Be(EventExecutionMode.Parallel);
+        _options.ResolveMode(new OverriddenEvent()).Should().Be(EventExecutionMode.Sequential);
+        _options.ResolveMode(new Event()).Should().Be(EventExecutionMode.Sequential);
+    }
+
+    [Fact]
+    public void ResolveMode_DoesNotInheritAttribute_FromBaseEvent()
+    {
+        _options.ResolveMode(new DerivedFromAttributedEvent()).Should().Be(_options.DefaultExecutionMode);
     }
 
     [Fact]
@@ -152,4 +158,6 @@ public class EventProcessingStrategySelectionTests
 
     [EventExecution(EventExecutionMode.Parallel)]
     private record AttributedEvent : Event;
+
+    private record DerivedFromAttributedEvent : AttributedEvent;
 }
