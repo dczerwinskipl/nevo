@@ -8,7 +8,7 @@ run:
     revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -99,5 +99,41 @@ run:
           VERIFIED OK: SPI types, enums, attribute, options (ForMessage/ForHandler/GetOrAddExtension/TryGetExtension) and the 5 exceptions match the api-draft; GetTransactionContext is non-null and inactive by default and is not inherited by child contexts; precedence chains match architecture section 2; NEvo.Messaging has no EF Core reference.
 
           CHECKS: dotnet build --no-restore (solution) succeeds except examples Orchestration.AppHost (Aspire SDK cannot be resolved; NuGet settings fail with path1 null in this environment, unrelated). dotnet test --no-build: all pass (Core 21, Messaging 155, Cqrs 37, Messaging.Authorization 17, Web.Authorization 13, EventSourcing 73, Orchestrating 5, EntityFramework 24, Messaging.EntityFramework 11). NuGet restore could not run here (same environment error). docs check not run (no docs changes).
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-09T16:41:28.478Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+      hostData:
+        kind: agent-attempt
+        attemptId: ea44d42c-2dc9-4d3e-94a6-03ab02762e10
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 78a467a68a1aea69fd44388b6f2bd983cc5bef5333215a2bf81766e60b6a7bb5
+        launch:
+          session: reuse
+      endedAt: 2026-12-09T16:42:00.920Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+      requestDigest: 8bf268cd94d1a2c7b4e9d677708e5ce4bd095efea245eae457749bd84941dc9c
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: "Fixed both blocking items: isolation mismatch now fails when active level is null; handler DI rule Retry=Enabled rejected for event handlers (multi- and single-handler paths). Also handler boundary retry always Disabled; documented FindConflict semantics. Messaging tests: 159 pass."
         artifacts: []
   returns: []

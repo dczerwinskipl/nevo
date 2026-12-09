@@ -66,7 +66,7 @@ internal sealed class TransactionPolicyResolver(
                 }
             }
 
-            if (RejectEventHandlerRetry(singleHandlerType, handlerAttribute) is { } retryError)
+            if (RejectEventHandlerRetry(singleHandlerType, handlerAttribute, _options) is { } retryError)
             {
                 return Left(retryError);
             }
@@ -131,7 +131,7 @@ internal sealed class TransactionPolicyResolver(
 
         var attribute = TransactionalMetadata.Get(handlerType, handlerMethod);
 
-        if (RejectEventHandlerRetry(handlerType, attribute, forceEventHandler: true) is { } retryError)
+        if (RejectEventHandlerRetry(handlerType, attribute, _options, forceEventHandler: true) is { } retryError)
         {
             return Left(retryError);
         }
@@ -152,7 +152,8 @@ internal sealed class TransactionPolicyResolver(
             return Guarantee($"Parallel event handler '{handlerType.Name}' cannot use {propagation}; only Suppress and RequiresNew are valid.");
         }
 
-        return Finish(propagation, isolation, storeKey, retry, explicitIsolation, explicitStoreKey, activeTransaction, handlerType.Name, isParallel);
+        // Retry is owned by the message boundary; handler boundaries never retry.
+        return Finish(propagation, isolation, storeKey, TransactionRetryMode.Disabled, explicitIsolation, explicitStoreKey, activeTransaction, handlerType.Name, isParallel);
 
         void Apply(TransactionRule r)
         {
@@ -213,9 +214,9 @@ internal sealed class TransactionPolicyResolver(
         var joins = !isParallel && active is not null && propagation is TransactionPropagation.Required or TransactionPropagation.Supports;
         if (joins)
         {
-            if (explicitIsolation is { } requested && active!.IsolationLevel is { } activeLevel && requested != activeLevel)
+            if (explicitIsolation is { } requested && active!.IsolationLevel != requested)
             {
-                return Guarantee($"'{subject}' requests isolation level {requested} but joins an active transaction with {activeLevel}.");
+                return Guarantee($"'{subject}' requests isolation level {requested} but joins an active transaction with {active.IsolationLevel?.ToString() ?? "provider default"}.");
             }
 
             if (explicitStoreKey is not null && explicitStoreKey != active!.StoreKey)
@@ -240,9 +241,11 @@ internal sealed class TransactionPolicyResolver(
     private static Either<Exception, ResolvedTransactionPolicy> Left(Exception e)
         => Either<Exception, ResolvedTransactionPolicy>.Left(e);
 
-    private static Exception? RejectEventHandlerRetry(Type handlerType, TransactionalAttribute? attribute, bool forceEventHandler = false)
+    private static Exception? RejectEventHandlerRetry(Type handlerType, TransactionalAttribute? attribute, TransactionalMessagingOptions options, bool forceEventHandler = false)
     {
-        if (attribute is { Retry: TransactionRetryMode.Enabled } && (forceEventHandler || TransactionalMetadata.IsEventHandler(handlerType)))
+        var retryEnabled = attribute is { Retry: TransactionRetryMode.Enabled }
+            || (options.TryGetHandlerRule(handlerType, out var rule) && rule.RetryMode == TransactionRetryMode.Enabled);
+        if (retryEnabled && (forceEventHandler || TransactionalMetadata.IsEventHandler(handlerType)))
         {
             return new TransactionConfigurationException($"Event handler '{handlerType.Name}' declares Retry = Enabled; full-transaction retry is owned by the message boundary.");
         }
@@ -250,6 +253,7 @@ internal sealed class TransactionPolicyResolver(
         return null;
     }
 
+    // Raw attribute values are compared: any difference (including Unspecified vs explicit) counts as a conflict.
     private static string? FindConflict(TransactionalAttribute message, TransactionalAttribute handler)
     {
         var conflicts = new List<string>();

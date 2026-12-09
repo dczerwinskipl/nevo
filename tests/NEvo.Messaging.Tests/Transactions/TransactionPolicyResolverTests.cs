@@ -58,6 +58,12 @@ public class TransactionPolicyResolverTests
 
     public class PlainHandler { }
 
+    public class PlainEventHandler : IEventHandler<SeqEvent>
+    {
+        public Task<Either<Exception, Unit>> HandleAsync(SeqEvent message, IMessageContext messageContext, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class CommandContributor : IMessageTransactionPolicyContributor
     {
         public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? mode, out ResolvedTransactionPolicy policy)
@@ -241,6 +247,26 @@ public class TransactionPolicyResolverTests
         policy.IsolationLevel.Should().Be(IsolationLevel.Snapshot);
         policy.StoreKey.Should().Be("S");
     }
+
+    [Fact]
+    public void Join_ExplicitIsolation_ActiveProviderDefault_FailsGuarantee()
+        => Left(Create().ResolveMessagePolicy(new CommandLikeMessage(), null, typeof(SerializableHandler), activeTransaction: new Boundary(isolation: null)))
+            .Should().BeOfType<TransactionGuaranteeException>();
+
+    [Fact]
+    public void EventHandler_RetryEnabledViaDiRule_FailsConfiguration()
+        => Left(Create(o => o.ForHandler<PlainEventHandler>(TransactionPropagation.Required, retryMode: TransactionRetryMode.Enabled))
+            .ResolveHandlerPolicy(typeof(PlainEventHandler), EventExecutionMode.Sequential)).Should().BeOfType<TransactionConfigurationException>();
+
+    [Fact]
+    public void SingleEventHandler_RetryEnabledViaDiRule_FailsConfiguration()
+        => Left(Create(o => o.ForHandler<PlainEventHandler>(TransactionPropagation.Required, retryMode: TransactionRetryMode.Enabled))
+            .ResolveMessagePolicy(new SeqEvent(), EventExecutionMode.Sequential, typeof(PlainEventHandler))).Should().BeOfType<TransactionConfigurationException>();
+
+    [Fact]
+    public void HandlerBoundary_RetryAlwaysDisabled()
+        => Right(Create(o => o.DefaultRetryMode = TransactionRetryMode.Enabled).ResolveHandlerPolicy(typeof(PlainHandler), EventExecutionMode.Sequential))
+            .RetryMode.Should().Be(TransactionRetryMode.Disabled);
 
     [Fact]
     public void Join_StoreKeyMismatch_FailsGuarantee()
