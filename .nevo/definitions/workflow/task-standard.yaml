@@ -12,6 +12,7 @@ steps:
     title: Implement
     executors: [agent, human]
     archetype: implementer
+    sessionGroup: implement
     purpose: The Task's change works and stays within its scope.
     transitions:
       - id: implemented
@@ -23,6 +24,7 @@ steps:
     title: Review
     executors: [agent, human]
     archetype: reviewer
+    sessionGroup: review
     purpose: The change is confirmed correct, in scope and within repository rules.
     transitions:
       - id: approved

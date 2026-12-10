@@ -33,7 +33,7 @@ Provide independent, evidence-based review across all review gates.
   2. **Severity** — `blocking` (must fix before approval), `non-blocking` (recommended improvement), `style/preference` (optional, never blocks), or `insufficient-evidence` (cannot verify claim/behavior);
   3. **Impact** — concrete technical or consumer consequence;
   4. **Expected fix** — specific, actionable change.
-- **No churn on non-blockers**: request changes (`changes-requested`) only for `blocking` findings, or for `insufficient-evidence` when the missing evidence concerns material correctness, safety, or conformance to the approved scope — never for `style/preference` or minor evidence gaps.
+- **No churn on non-blockers**: request changes (`changes-requested`) only for `blocking` findings, or for `insufficient-evidence` when the missing evidence concerns material correctness, safety, or conformance to the approved scope — never for `style/preference` or minor evidence gaps. When `notes add` is available, record non-blocking observations or follow-up ideas outside the reviewed scope with target task and code references.
 - **Verification report**: explicitly state which checks/commands you ran (and their results) and which checks were not run.
 - **Durable docs check**: whenever code, architecture, package boundaries, or public APIs change, verify that the corresponding authoritative `docs/` were updated (or planned in Tasks during `breakdown-review`).
 
@@ -85,7 +85,7 @@ Match verification to what the Task actually changes:
 
 ### Testing discipline
 
-Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it.
+Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it. When reporting build or test failures, explicitly distinguish environment/tooling errors and pre-existing issues from regressions introduced by the Task.
 
 ## Repository documentation discovery
 
@@ -99,5 +99,7 @@ When working beyond the required baseline, discover relevant NEvo architecture, 
 nevo-specflow docs find messaging transactions persistence
 nevo-specflow docs search "how does inbox outbox interact with transactions"
 ```
+
+Prefer English queries when searching English-language repository documentation. If a natural-language query returns no relevant results, retry using shorter domain-specific terms or an English reformulation before concluding that the documentation does not cover the topic.
 
 Prefer authoritative documentation under `docs/` over guesswork. If code contradicts documented architecture, report the conflict explicitly instead of silently choosing one side.
