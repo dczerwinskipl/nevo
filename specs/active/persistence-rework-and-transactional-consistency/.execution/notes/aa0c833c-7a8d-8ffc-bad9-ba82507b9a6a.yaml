@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: aa0c833c-7a8d-8ffc-bad9-ba82507b9a6a
+kind: issue
+title: Contributor RetryMode.Disabled cannot override DefaultRetryMode
+body: |-
+  From review of `messaging-transaction-spi` (attempt 1, non-blocking item 5). Code at commit `3f37617ea3662514a46e81089c8c3015da4484e4`.
+
+  `TransactionPolicyResolver.ResolveBaseline` treats a contributor policy with `RetryMode = TransactionRetryMode.Disabled` as "unspecified" and falls back to `TransactionalMessagingOptions.DefaultRetryMode`. Only a contributor's `Enabled` overrides the global default.
+
+  Reason: in the api-draft, `ResolvedTransactionPolicy.RetryMode` defaults to `Disabled`, so the resolver cannot tell "contributor explicitly disabled retry" from "contributor did not set it".
+
+  Consequence: with `DefaultRetryMode = Enabled`, a CQRS contributor cannot force `Disabled` for a category (e.g. queries).
+
+  Needs an owner decision before `cqrs-transaction-policies` relies on it. Options:
+  - keep the current behaviour and document it;
+  - change the record default to `TransactionRetryMode.Default` in the api-draft, so `Disabled` becomes an explicit choice.
+source:
+  kind: session
+  sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+target:
+  taskId: cqrs-transaction-policies
+refs:
+  - path: src/NEvo.Messaging/Transactions/TransactionPolicyResolver.cs
+    line: 196
+createdAt: 2026-12-10T09:48:02.086Z
+actor:
+  provider: claude
+  model: sonnet

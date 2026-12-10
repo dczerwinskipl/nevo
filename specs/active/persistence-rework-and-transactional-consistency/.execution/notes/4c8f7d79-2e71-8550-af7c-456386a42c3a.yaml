@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 4c8f7d79-2e71-8550-af7c-456386a42c3a
+kind: issue
+title: TransactionExecutionContext is public but not in the api-draft
+body: |-
+  From review of `messaging-transaction-spi` (attempt 1, non-blocking item 7). Code at commit `3f37617ea3662514a46e81089c8c3015da4484e4`.
+
+  `TransactionExecutionContext` (the `IMessageContext` feature that holds the active transaction) is `public`, but the api-draft does not list it. Architecture §3 names it only as an excluded feature for child contexts.
+
+  Its `Attach`/`Detach` members are `internal`, so consumers can only read it; `GetTransactionContext()` already exposes the same data through `ITransactionContext`.
+
+  Owner decision: make it `internal`, or add it to the api-draft as public surface.
+source:
+  kind: session
+  sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+target: {}
+refs:
+  - path: src/NEvo.Messaging/Transactions/TransactionExecutionContext.cs
+    line: 10
+createdAt: 2026-12-10T09:48:03.624Z
+actor:
+  provider: claude
+  model: sonnet
