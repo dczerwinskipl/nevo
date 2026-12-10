@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -729,6 +729,42 @@ run:
         kind: returned
         to: breakdown
         feedback: Verify notes if we need any follow up tasks.
+    - step: breakdown
+      attempt: 4
+      sequence: 22
+      startedAt: 2026-12-10T09:54:03.986Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 7003423f-9ee7-4dab-8230-25e4dd4eb181
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-10T09:56:19.376Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 78efce2a78d7b90cbfc43cea734bbbbbb3211a918c179c915ffb3eb94256ef36
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Attempt 4 (owner return: verify notes for follow-up Tasks). notes.md has one open item: api-draft section 5 promises an optional schema parameter (default nEvo) on ApplyInboxConfiguration/ApplyOutboxConfiguration, but no Task covered it and the completed align-ef-packages-and-schema code keeps nEvo hard-coded. Owner chose to keep the parameter, so I drafted one follow-up implementation Task, configurable-inbox-outbox-schema (depends on ef-messaging-adapter-and-transactional-inbox-outbox to avoid overlapping edits in NEvo.Messaging.EntityFramework): optional schema parameter on both extensions and entity configurations, default unchanged (no example migration), model-metadata tests (SQLite ignores schemas), and its own package-reference/usage doc lines. The 16 approved Tasks are unchanged; I could not edit them. Note for the owner: docs-persistence-packages-usage does not depend on the new Task; consider adding that dependency so the docs Task runs after it and keeps the schema docs."
+        artifacts: []
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z

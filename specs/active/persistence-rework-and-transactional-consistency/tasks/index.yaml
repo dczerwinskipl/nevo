@@ -16,3 +16,4 @@ tasks:
   - id: migrate-example-app
   - id: docs-transaction-and-pipeline
   - id: docs-persistence-packages-usage
+  - id: configurable-inbox-outbox-schema
