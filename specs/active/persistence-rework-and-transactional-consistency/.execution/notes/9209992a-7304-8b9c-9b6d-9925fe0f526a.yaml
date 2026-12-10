@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: 9209992a-7304-8b9c-9b6d-9925fe0f526a
+kind: issue
+title: docs-persistence-packages-usage should depend on configurable-inbox-outbox-schema
+body: |-
+  **Severity:** non-blocking (from breakdown-review attempt 4)
+
+  **Location:** `tasks/docs-persistence-packages-usage/task.yaml` (dependsOn) and `tasks/configurable-inbox-outbox-schema/task.md` (Scope, "Docs").
+
+  **Problem:** `configurable-inbox-outbox-schema` writes the `schema` parameter docs into `docs/reference/packages/NEvo.Messaging.EntityFramework.md` and `docs/usage/inbox-outbox.md`. `docs-persistence-packages-usage` rewrites both pages, but it does not depend on the new Task, and its own scope does not mention the `schema` parameter. Either Task can run first.
+
+  **Impact:** If the docs Task runs after the schema Task and rewrites those pages, the schema documentation can be lost.
+
+  **Suggested fix (owner):** add `configurable-inbox-outbox-schema` to the `dependsOn` of `docs-persistence-packages-usage`. Alternatively, have the reviewer of the docs Task check that the `schema` parameter (default `"nEvo"`; changing it on an existing database needs a migration) is still documented.
+
+  **Minor follow-ups:**
+  - `notes.md` still marks the schema item as "Open", although `configurable-inbox-outbox-schema` now resolves it. Consider marking it resolved.
+  - `Check.NullOrEmpty` (`src/NEvo.Core/Check.cs:33`) may not reject whitespace-only values. The Task allows "or equivalent", so the implementer should choose a guard that matches the Task's null/whitespace wording.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 4
+  attemptId: 6ac31c76-aa7a-44ab-bba1-16fbd1e94b03
+  sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+target:
+  taskId: docs-persistence-packages-usage
+refs:
+  - path: specs/active/persistence-rework-and-transactional-consistency/tasks/configurable-inbox-outbox-schema/task.md
+  - path: src/NEvo.Core/Check.cs
+    line: 33
+createdAt: 2026-12-10T09:57:55.935Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

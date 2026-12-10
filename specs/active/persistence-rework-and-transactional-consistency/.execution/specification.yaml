@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: ready
+    state: awaiting-confirmation
     step: breakdown-review
+    attempt: 4
   attempts:
     - step: requirements
       attempt: 1
@@ -765,6 +766,45 @@ run:
         transition: proposed
         feedback: "Attempt 4 (owner return: verify notes for follow-up Tasks). notes.md has one open item: api-draft section 5 promises an optional schema parameter (default nEvo) on ApplyInboxConfiguration/ApplyOutboxConfiguration, but no Task covered it and the completed align-ef-packages-and-schema code keeps nEvo hard-coded. Owner chose to keep the parameter, so I drafted one follow-up implementation Task, configurable-inbox-outbox-schema (depends on ef-messaging-adapter-and-transactional-inbox-outbox to avoid overlapping edits in NEvo.Messaging.EntityFramework): optional schema parameter on both extensions and entity configurations, default unchanged (no example migration), model-metadata tests (SQLite ignores schemas), and its own package-reference/usage doc lines. The 16 approved Tasks are unchanged; I could not edit them. Note for the owner: docs-persistence-packages-usage does not depend on the new Task; consider adding that dependency so the docs Task runs after it and keeps the schema docs."
         artifacts: []
+    - step: breakdown-review
+      attempt: 4
+      sequence: 23
+      startedAt: 2026-12-10T09:57:09.006Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: 6ac31c76-aa7a-44ab-bba1-16fbd1e94b03
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-10T09:58:08.635Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: 26733874f4ca27df10465a9705918d8f80d2176c1d44bed7fc1d362f25537dee
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: 'Breakdown review attempt 4: approved. The new Task configurable-inbox-outbox-schema closes the notes.md gap. It matches the api-draft section 5 signatures: ApplyInboxConfiguration/ApplyOutboxConfiguration(this ModelBuilder, string schema = "nEvo"), the owner-approved surface. It is source-compatible, keeps the default (no example migration; AC: no pending model changes), and tests via model metadata because SQLite ignores schemas. It covers its own docs lines and verifies with dotnet build/test plus docs check. It depends on ef-messaging-adapter-and-transactional-inbox-outbox, which avoids overlapping edits in NEvo.Messaging.EntityFramework. Its scope is consistent with the current code: Configurations/ModelBuilderExtensions.cs has parameterless methods, the entity configurations already use a _schema field, and Check.NullOrEmpty exists in src/NEvo.Core/Check.cs:33. The 16 approved Tasks are unchanged. Non-blocking, recorded as a note for the owner: docs-persistence-packages-usage does not depend on the new Task and may rewrite the schema docs lines. Suggested fix: add that dependency. Also, notes.md still marks the item Open. Checks run: specs documents validate (Valid); read the new Task, notes.md, api-draft section 5 and the current configuration code. Not run: dotnet build/test (no code in this step).'
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
