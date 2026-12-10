@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Messaging.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Transporting\Exceptions\" />
   </ItemGroup>
 

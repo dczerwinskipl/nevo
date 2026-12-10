@@ -2,7 +2,7 @@
 
 namespace NEvo.Messaging.EntityFramework.Configurations;
 
-public static class ServiceCollectionExtensions
+public static class ModelBuilderExtensions
 {
     public static ModelBuilder ApplyInboxConfiguration(this ModelBuilder modelBuilder)
     {

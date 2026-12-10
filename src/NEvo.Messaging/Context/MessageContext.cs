@@ -25,4 +25,20 @@ public class MessageContext(IDictionary<string, string> headers, IServiceProvide
     {
         _featureCollection[typeof(T)] = feature!;
     }
+
+    internal bool HasFeature<T>() => _featureCollection.ContainsKey(typeof(T));
+
+    public IMessageContext CreateChildContext(IServiceProvider serviceProvider)
+    {
+        var child = new MessageContext(new Dictionary<string, string>(Headers), serviceProvider);
+        foreach (var (type, feature) in _featureCollection)
+        {
+            if (feature is not INonInheritableMessageContextFeature)
+            {
+                child._featureCollection[type] = feature;
+            }
+        }
+
+        return child;
+    }
 }

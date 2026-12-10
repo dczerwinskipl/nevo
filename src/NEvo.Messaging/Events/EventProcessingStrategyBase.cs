@@ -39,9 +39,14 @@ public abstract class EventProcessingStrategyBase(
 
     protected abstract Task<IEnumerable<Either<Exception, Unit>>> HandleAsync(IEnumerable<IMessageHandler> messageHandlers, IMessage message, IMessageContext context, CancellationToken cancellationToken);
 
-    protected async Task<Either<Exception, Unit>> HandleAsync(IMessageHandler handler, IMessage message, IMessageContext context, CancellationToken cancellationToken)
+    protected Task<Either<Exception, Unit>> HandleAsync(IMessageHandler handler, IMessage message, IMessageContext context, CancellationToken cancellationToken)
+        => HandleAsync(_messageProcessingMiddleware, handler, message, context, cancellationToken);
+
+    protected static async Task<Either<Exception, Unit>> HandleAsync(
+        IMiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>> middleware,
+        IMessageHandler handler, IMessage message, IMessageContext context, CancellationToken cancellationToken)
     {
-        var result = await _messageProcessingMiddleware.ExecuteAsync(
+        var result = await middleware.ExecuteAsync(
             async (input, cancellationToken) => await handler.HandleAsync(message, context, cancellationToken),
             (handler, message, context),
             cancellationToken

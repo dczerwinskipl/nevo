@@ -9,4 +9,10 @@ public interface IMessageContext
 
     T GetFeature<T>() where T : new();
     void SetFeature<T>(T feature) where T : new();
+
+    /// <summary>
+    /// Creates an isolated child context: copied headers, bound to <paramref name="serviceProvider"/>,
+    /// inheritable features copied (features implementing <see cref="INonInheritableMessageContextFeature"/> are excluded).
+    /// </summary>
+    IMessageContext CreateChildContext(IServiceProvider serviceProvider);
 }

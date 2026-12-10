@@ -2,35 +2,44 @@ namespace NEvo.Messaging.Context;
 
 public class MessageContextAccessor : IMessageContextAccessor
 {
-    private static readonly AsyncLocal<MessageContextHolder> _httpContextCurrent = new AsyncLocal<MessageContextHolder>();
+    private static readonly AsyncLocal<MessageContextHolder?> _current = new();
 
     /// <inheritdoc/>
     public IMessageContext? MessageContext
     {
-        get
-        {
-            return _httpContextCurrent.Value?.Context;
-        }
+        get => _current.Value?.Context;
         set
         {
-            var holder = _httpContextCurrent.Value;
-            if (holder != null)
-            {
-                // Clear current HttpContext trapped in the AsyncLocals, as its done.
-                holder.Context = null;
-            }
-
-            if (value != null)
-            {
-                // Use an object indirection to hold the HttpContext in the AsyncLocal,
-                // so it can be cleared in all ExecutionContexts when its cleared.
-                _httpContextCurrent.Value = new MessageContextHolder { Context = value };
-            }
+            // Never mutate an existing holder: it may be shared with parent, sibling or already forked flows.
+            _current.Value = value is null ? null : new MessageContextHolder(value);
         }
     }
 
-    private sealed class MessageContextHolder
+    /// <inheritdoc/>
+    public IDisposable BeginScope(IMessageContext context)
     {
-        public IMessageContext? Context;
+        NEvo.Core.Check.Null(context);
+
+        var previous = _current.Value;
+        _current.Value = new MessageContextHolder(context);
+        return new Scope(previous);
+    }
+
+    private sealed class MessageContextHolder(IMessageContext context)
+    {
+        public IMessageContext Context { get; } = context;
+    }
+
+    private sealed class Scope(MessageContextHolder? previous) : IDisposable
+    {
+        private int _disposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                _current.Value = previous;
+            }
+        }
     }
 }

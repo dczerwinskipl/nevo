@@ -1,0 +1,49 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: event-execution-mode
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-09T13:31:09.403Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cbbe5621-b04a-4479-899d-f809347a0765
+      hostData:
+        kind: agent-attempt
+        attemptId: 16a2acfb-fb89-4189-9ab2-4e5325afe4d8
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 71a072bfd8eced1411bc3dd814ff849937f3d254d6e36104837e316e89ba76b4
+        launch:
+          session: fresh
+      endedAt: 2026-12-09T13:36:09.000Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cbbe5621-b04a-4479-899d-f809347a0765
+      requestDigest: 29540be268305413a85beab1fc4e91b9333a997117bb0eab47b70c7fc8c24da7
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: ThreadingOptions removed; EventExecutionMode/[EventExecution]/EventProcessingOptions added; parallel strategy isolates scope+child context+middleware chain. All test projects pass; examples AppHost could not be built here (NuGet settings fail to load in this shell, environmental). NEvo.Messaging.Tests.csproj shows a line-ending-only change.
+        artifacts: []
+  returns: []

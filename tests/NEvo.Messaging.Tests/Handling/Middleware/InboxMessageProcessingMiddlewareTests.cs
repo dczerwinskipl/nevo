@@ -16,7 +16,6 @@ public class InboxMessageProcessingMiddlewareTests
     public InboxMessageProcessingMiddlewareTests()
     {
         _nextMock.Setup(n => n.Invoke()).ReturnsAsync(Either<Exception, object>.Right(new object()));
-        _contextMock.Setup(m => m.GetFeature<ThreadingOptions>()).Returns(new ThreadingOptions());
     }
 
     [Fact]
@@ -77,5 +76,54 @@ public class InboxMessageProcessingMiddlewareTests
         // Assert
         _nextMock.Verify(n => n.Invoke(), Times.Once);
         _messageInboxMock.Verify(m => m.RegisterProcessedAsync(_messageHandlerMock.Object, _messageMock.Object, _contextMock.Object), Times.Once);
+    }
+
+    // CURRENT BEHAVIOR: synchronous check, registration after a successful next(), .
+    // Tasks that rework the inbox contract are expected to update these tests.
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_ChecksInbox_ThenExecutes_ThenRegisters(bool perHandler)
+    {
+        var calls = new List<string>();
+        _messageInboxMock.Setup(m => m.IsAlreadyProcessed(_messageMock.Object, _contextMock.Object))
+            .Callback(() => calls.Add("check")).Returns(false);
+        _messageInboxMock.Setup(m => m.IsAlreadyProcessed(_messageHandlerMock.Object, _messageMock.Object, _contextMock.Object))
+            .Callback(() => calls.Add("check")).Returns(false);
+        _messageInboxMock.Setup(m => m.RegisterProcessedAsync(_messageMock.Object, _contextMock.Object))
+            .Callback(() => calls.Add("register")).ReturnsAsync(Unit.Default);
+        _messageInboxMock.Setup(m => m.RegisterProcessedAsync(_messageHandlerMock.Object, _messageMock.Object, _contextMock.Object))
+            .Callback(() => calls.Add("register")).ReturnsAsync(Unit.Default);
+        _nextMock.Setup(n => n.Invoke())
+            .Callback(() => calls.Add("execute")).ReturnsAsync(Either<Exception, object>.Right(new object()));
+
+        await Execute(perHandler);
+
+        calls.Should().Equal("check", "execute", "register");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_DoesNotRegister_WhenNextFails(bool perHandler)
+    {
+        var failure = new Exception();
+        _nextMock.Setup(n => n.Invoke()).ReturnsAsync(Either<Exception, object>.Left(failure));
+
+        var result = await Execute(perHandler);
+
+        result.ExpectLeft().Should().BeSameAs(failure);
+        _messageInboxMock.Verify(m => m.RegisterProcessedAsync(It.IsAny<IMessage>(), It.IsAny<IMessageContext>()), Times.Never);
+        _messageInboxMock.Verify(m => m.RegisterProcessedAsync(It.IsAny<IMessageHandler>(), It.IsAny<IMessage>(), It.IsAny<IMessageContext>()), Times.Never);
+    }
+
+    private Task<Either<Exception, object>> Execute(bool perHandler)
+    {
+        var middleware = new InboxMessageProcessingMiddleware(_messageInboxMock.Object);
+
+        return perHandler
+            ? middleware.ExecuteAsync(_messageHandlerMock.Object, _messageMock.Object, _contextMock.Object, _nextMock.Object, CancellationToken.None)
+            : middleware.ExecuteAsync(_messageMock.Object, _contextMock.Object, _nextMock.Object, CancellationToken.None);
     }
 }

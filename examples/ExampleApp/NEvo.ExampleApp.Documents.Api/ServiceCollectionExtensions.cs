@@ -42,8 +42,8 @@ public static class ServiceCollectionExtensions
         serviceCollection.AddSingleton<IPermissionMapper<DocumentDataScope>, ApproverPermissionMapper>();
         serviceCollection.AddCurrentUser<Guid, DemoUser>();
 
-        serviceCollection.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, DemoUser, DocumentDataScope>>();
-        serviceCollection.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, DemoUser>>();
+        serviceCollection.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, DemoUser, DocumentDataScope>>(MessageProcessingStage.Authorization);
+        serviceCollection.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, DemoUser>>(MessageProcessingHandlerStage.Authorization);
 
         return serviceCollection;
     }

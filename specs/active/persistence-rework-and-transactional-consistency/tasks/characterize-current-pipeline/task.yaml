@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: characterize-current-pipeline
+title: Characterize current messaging pipeline behavior
+summary: Characterization tests for middleware order, context accessor, event strategies, inbox/transaction middleware and dispatcher context reuse before any change.
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

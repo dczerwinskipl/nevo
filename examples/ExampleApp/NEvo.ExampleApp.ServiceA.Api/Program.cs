@@ -9,6 +9,7 @@ using NEvo.ExampleApp.ServiceA.Api.Database;
 using NEvo.ExampleApp.ServiceA.Api.ExampleDomain;
 using NEvo.ExampleApp.ServiceB.Api.ExampleDomain;
 using NEvo.Messaging.Authorization;
+using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 using NEvo.Web.Authorization.Users;
 
@@ -31,7 +32,7 @@ builder.Services.AddMigrationWorker<ExampleDbContext>();
 // nEvo (TODO: presets)
 
 builder.Services.AddMessages();
-builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>();
+builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>(MessageProcessingStage.Observability);
 builder.Services.AddEvents();
 builder.Services.AddCommands();
 builder.Services.AddQueries();
@@ -45,8 +46,8 @@ builder.Services.AddServiceADomain();
 
 // nEvo Inbox, maybe single method + config like UseEntityFramework<TContext>?
 // example api: nEvoBuilder.UseInbox(options => options.UseEntityFramework<ExampleDbContext>());
-builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, RoleDataScope>>();
-builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>();
+builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, RoleDataScope>>(MessageProcessingStage.Authorization);
+builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>(MessageProcessingHandlerStage.Authorization);
 
 builder.Services.AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>();
 builder.Services.AddMessageProcessingMiddleware<InboxMessageProcessingMiddleware>();

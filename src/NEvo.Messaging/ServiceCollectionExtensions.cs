@@ -21,11 +21,11 @@ public static partial class ServiceCollectionExtensions
         services.TryAddSingleton<IMessageContextAccessor, MessageContextAccessor>();
 
         // default middlesares
-        services.AddMessageProcessingMiddleware<CorrelationIdMessageProcessingMiddleware>();
-        services.AddMessageProcessingMiddleware<CausationIdMessageProcessingMiddleware>();
+        services.AddMessageProcessingMiddleware<CorrelationIdMessageProcessingMiddleware>(MessageProcessingStage.Context);
+        services.AddMessageProcessingMiddleware<CausationIdMessageProcessingMiddleware>(MessageProcessingStage.Context + 10);
         // TOOD: optional?
-        services.AddMessageProcessingMiddleware<TelemetryMessageProcessingMiddleware>();
-        services.AddMessageProcessingHandlerMiddleware<TelemetryMessageProcessingMiddleware>();
+        services.AddMessageProcessingMiddleware<TelemetryMessageProcessingMiddleware>(MessageProcessingStage.Observability + 10);
+        services.AddMessageProcessingHandlerMiddleware<TelemetryMessageProcessingMiddleware>(MessageProcessingHandlerStage.Observability);
 
         // processing
         services.AddScoped<IMessageProcessingStrategyFactory, MessageProcessingStrategyFactory>();
@@ -48,19 +48,26 @@ public static partial class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddMessageProcessingMiddleware<TMiddleware>(this IServiceCollection services) where TMiddleware : class, IMessageProcessingMiddleware
+    /// <summary>Registers a message-level middleware.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="order">Pipeline position, see <see cref="MessageProcessingStage"/>; lower values run further out.</param>
+    public static IServiceCollection AddMessageProcessingMiddleware<TMiddleware>(this IServiceCollection services, int order = MessageProcessingStage.Custom) where TMiddleware : class, IMessageProcessingMiddleware
     {
         // TODO: different scopes?
         services.TryAddScoped<TMiddleware>();
-        services.AddScoped(sp => new MessageProcessingMiddlewareConfig(sp.GetRequiredService<TMiddleware>()));
+        services.AddScoped(sp => new MessageProcessingMiddlewareConfig(sp.GetRequiredService<TMiddleware>(), order: order));
 
         return services;
     }
-    public static IServiceCollection AddMessageProcessingHandlerMiddleware<TMiddleware>(this IServiceCollection services) where TMiddleware : class, IMessageProcessingHandlerMiddleware
+
+    /// <summary>Registers a handler-level middleware.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="order">Pipeline position, see <see cref="MessageProcessingHandlerStage"/>; lower values run further out.</param>
+    public static IServiceCollection AddMessageProcessingHandlerMiddleware<TMiddleware>(this IServiceCollection services, int order = MessageProcessingHandlerStage.Custom) where TMiddleware : class, IMessageProcessingHandlerMiddleware
     {
         // TODO: different scopes?
         services.TryAddScoped<TMiddleware>();
-        services.AddScoped(sp => new MessageProcessingHandlerMiddlewareConfig(sp.GetRequiredService<TMiddleware>()));
+        services.AddScoped(sp => new MessageProcessingHandlerMiddlewareConfig(sp.GetRequiredService<TMiddleware>(), order: order));
 
         return services;
     }

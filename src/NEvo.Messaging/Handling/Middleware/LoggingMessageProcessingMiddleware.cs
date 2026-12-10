@@ -4,6 +4,10 @@ using System.Diagnostics;
 
 namespace NEvo.Messaging.Handling.Middleware;
 
+/// <summary>
+/// Logs the start, outcome and duration of processing. Register the message-level middleware at
+/// <see cref="MessageProcessingStage.Observability"/>.
+/// </summary>
 public class LoggingMessageProcessingMiddleware(ILogger<LoggingMessageProcessingMiddleware> logger) : IMessageProcessingMiddleware, IMessageProcessingHandlerMiddleware
 {
     public async Task<Either<Exception, object>> ExecuteAsync(IMessage message, IMessageContext context, Func<Task<Either<Exception, object>>> next, CancellationToken cancellationToken)

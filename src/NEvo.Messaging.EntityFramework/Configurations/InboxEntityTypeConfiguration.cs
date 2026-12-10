@@ -15,16 +15,16 @@ public class InboxEntityTypeConfiguration : IEntityTypeConfiguration<InboxProces
     public void Configure(EntityTypeBuilder<InboxProcessedMessage> builder)
     {
         builder.ToTable("InboxProcessedMessages", _schema);
-        builder.HasKey(x => x.MessageId).IsClustered(false);
+        builder.HasKey(x => x.MessageId);
         builder.Property(x => x.ProcessedAt).IsRequired();
-        builder.HasIndex(x => x.ProcessedAt).IsClustered();
+        builder.HasIndex(x => x.ProcessedAt);
     }
 
     public void Configure(EntityTypeBuilder<InboxProcessedHandler> builder)
     {
         builder.ToTable("InboxProcessedHandlers", _schema);
-        builder.HasKey(x => new { x.MessageId, x.HandlerKey }).IsClustered(false);
+        builder.HasKey(x => new { x.MessageId, x.HandlerKey });
         builder.Property(x => x.ProcessedAt).IsRequired();
-        builder.HasIndex(x => x.ProcessedAt).IsClustered();
+        builder.HasIndex(x => x.ProcessedAt);
     }
 }
