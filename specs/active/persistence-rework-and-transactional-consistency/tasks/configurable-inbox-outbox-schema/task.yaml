@@ -3,7 +3,7 @@ id: configurable-inbox-outbox-schema
 title: Configurable inbox/outbox schema on ApplyInboxConfiguration / ApplyOutboxConfiguration
 summary: Add the api-draft optional schema parameter (default nEvo) to both ModelBuilder extensions and entity configurations, with metadata tests and package/usage docs.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - ef-messaging-adapter-and-transactional-inbox-outbox
 origin:

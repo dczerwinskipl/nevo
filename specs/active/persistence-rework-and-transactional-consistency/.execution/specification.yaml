@@ -10,9 +10,9 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: awaiting-confirmation
-    step: breakdown-review
-    attempt: 4
+    state: active
+    step: implementation
+    attempt: 2
   attempts:
     - step: requirements
       attempt: 1
@@ -804,7 +804,18 @@ run:
         feedback: 'Breakdown review attempt 4: approved. The new Task configurable-inbox-outbox-schema closes the notes.md gap. It matches the api-draft section 5 signatures: ApplyInboxConfiguration/ApplyOutboxConfiguration(this ModelBuilder, string schema = "nEvo"), the owner-approved surface. It is source-compatible, keeps the default (no example migration; AC: no pending model changes), and tests via model metadata because SQLite ignores schemas. It covers its own docs lines and verifies with dotnet build/test plus docs check. It depends on ef-messaging-adapter-and-transactional-inbox-outbox, which avoids overlapping edits in NEvo.Messaging.EntityFramework. Its scope is consistent with the current code: Configurations/ModelBuilderExtensions.cs has parameterless methods, the entity configurations already use a _schema field, and Check.NullOrEmpty exists in src/NEvo.Core/Check.cs:33. The 16 approved Tasks are unchanged. Non-blocking, recorded as a note for the owner: docs-persistence-packages-usage does not depend on the new Task and may rewrite the schema docs lines. Suggested fix: add that dependency. Also, notes.md still marks the item Open. Checks run: specs documents validate (Valid); read the new Task, notes.md, api-draft section 5 and the current configuration code. Not run: dotnet build/test (no code in this step).'
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-10T09:59:34.214Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 1603f6eea596ec54e19df010cd9d308d0ac328f997afa899e419f11574f3f3a6
+    - step: implementation
+      attempt: 2
+      sequence: 24
+      startedAt: 2026-12-10T09:59:34.214Z
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
