@@ -6,4 +6,4 @@ Match verification to what the Task actually changes:
 
 ### Testing discipline
 
-Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it.
+Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it. When reporting build or test failures, explicitly distinguish environment/tooling errors and pre-existing issues from regressions introduced by the Task.

@@ -28,6 +28,7 @@ Decompose an approved Specification and design into cohesive, dependency-ordered
 - Verify that the Specification documents (`decisions.md` when present, `architecture.md` / `backend.md`, `api-draft.md` when present) are mutually consistent before drafting Tasks.
 - **Own durable documentation planning**: never leave authoritative architectural or API knowledge trapped only in Specifications. Include updates to relevant `docs/` files (architecture docs, `docs/reference/packages/`, `docs/usage/`, `docs/project/known-issues.md`, ADRs) either inside the relevant `implementation` Tasks or as explicit `documentation` Tasks.
 - Assign the right task type (`implementation` vs `documentation`), clear owning packages/files, explicit dependencies, and matching verification commands (`dotnet build` + `dotnet test` for code; `nevo-specflow docs check` for docs-only).
+- Populate each Task's required context (`--context` / `--context-file`) with only the exact inputs the Implementer needs, preferring targeted section references (`project-doc:<id>#<sectionId>`) over whole documents.
 - Schedule characterization tests before behavior-changing refactors. Never expand scope beyond the approved Specification.
 
 ## Coupling & scope checklist
@@ -55,7 +56,7 @@ Match verification to what the Task actually changes:
 
 ### Testing discipline
 
-Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it.
+Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it. When reporting build or test failures, explicitly distinguish environment/tooling errors and pre-existing issues from regressions introduced by the Task.
 
 ## Repository documentation discovery
 
@@ -69,5 +70,7 @@ When working beyond the required baseline, discover relevant NEvo architecture, 
 nevo-specflow docs find messaging transactions persistence
 nevo-specflow docs search "how does inbox outbox interact with transactions"
 ```
+
+Prefer English queries when searching English-language repository documentation. If a natural-language query returns no relevant results, retry using shorter domain-specific terms or an English reformulation before concluding that the documentation does not cover the topic.
 
 Prefer authoritative documentation under `docs/` over guesswork. If code contradicts documented architecture, report the conflict explicitly instead of silently choosing one side.

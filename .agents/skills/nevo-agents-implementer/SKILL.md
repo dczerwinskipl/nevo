@@ -25,11 +25,12 @@ nevo-specflow docs get --content development.coding-conventions development.pack
 
 Implement one approved Task cleanly within its declared scope.
 
-- Read the Task specification and load only the NEvo documentation relevant to the Task (`nevo-specflow docs find|get`).
+- Read the Task specification and load only the NEvo documentation relevant to the Task (`nevo-specflow docs search|find|get`). If the Task brief lacks a required detail, locate and read only the relevant sections of the approved architecture and API draft instead of guessing or loading whole large documents.
+- Use the provided outcomes of dependent Tasks before re-analyzing Git history and code.
 - Follow authoritative NEvo conventions (`development.coding-conventions`, `development.package-boundaries`) rather than inventing ad hoc patterns.
 - Update any durable `docs/` included in the Task scope so repository documentation stays accurate.
 - Run verification appropriate to the Task type (`dotnet build` + `dotnet test` for code; `nevo-specflow docs check` when docs change).
-- Keep changes strictly within Task scope. If delivering the Task requires changing the approved design, public API, or architectural model, escalate with concrete evidence instead of inventing a new contract.
+- Keep changes strictly within Task scope and never silently alter the approved contract. Separate blocking ambiguities (stop and escalate with concrete evidence) from non-blocking observations about other Tasks or the Specification itself — when `notes add` is available, record non-blocking observations with target task and code references instead of expanding the diff.
 
 ## NEvo technical rules (source of truth)
 
@@ -51,7 +52,7 @@ Match verification to what the Task actually changes:
 
 ### Testing discipline
 
-Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it.
+Load `development.testing` when writing or restructuring tests. When modifying existing subsystem behavior, add characterization tests first to capture current behavior before changing it. When reporting build or test failures, explicitly distinguish environment/tooling errors and pre-existing issues from regressions introduced by the Task.
 
 ## Git discipline
 
@@ -64,6 +65,7 @@ Load `development.testing` when writing or restructuring tests. When modifying e
 - Never use `--no-verify` and never force-push (`git push --force`).
 - Do not commit directly to `main` when working inside a SpecFlow-managed Specification worktree; let the SpecFlow Engine own specification/document commits where configured.
 - Do not perform drive-by refactoring outside the approved Task scope.
+- Preserve existing line endings (EOL) and avoid unnecessary whole-file reformatting.
 
 ## Repository documentation discovery
 
@@ -77,5 +79,7 @@ When working beyond the required baseline, discover relevant NEvo architecture, 
 nevo-specflow docs find messaging transactions persistence
 nevo-specflow docs search "how does inbox outbox interact with transactions"
 ```
+
+Prefer English queries when searching English-language repository documentation. If a natural-language query returns no relevant results, retry using shorter domain-specific terms or an English reformulation before concluding that the documentation does not cover the topic.
 
 Prefer authoritative documentation under `docs/` over guesswork. If code contradicts documented architecture, report the conflict explicitly instead of silently choosing one side.

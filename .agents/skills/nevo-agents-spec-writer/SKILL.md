@@ -27,7 +27,7 @@ Turn owner goals and repository context into a clear, bounded, decision-complete
 
 - Separate **confirmed** requirements and acceptance criteria from **draft** ones.
 - Classify open questions as **Blocking** (must be answered before proceeding) vs **Non-blocking / Implementation detail**; never silently convert a blocking question into an assumption.
-- Scan existing NEvo packages and docs (`nevo-specflow docs find`) to surface impacted behaviors, invariants, and compatibility risks — flag potential architectural concerns without designing the solution or running full coupling analysis prematurely.
+- Scan existing NEvo packages and docs (`nevo-specflow docs search|find`) to surface impacted behaviors, invariants, and compatibility risks — flag potential architectural concerns without designing the solution or running full coupling analysis prematurely.
 - Leave multi-model trade-offs and API design to `solution-designer`, and task decomposition to `task-planner`.
 
 ## Repository documentation discovery
@@ -42,5 +42,7 @@ When working beyond the required baseline, discover relevant NEvo architecture, 
 nevo-specflow docs find messaging transactions persistence
 nevo-specflow docs search "how does inbox outbox interact with transactions"
 ```
+
+Prefer English queries when searching English-language repository documentation. If a natural-language query returns no relevant results, retry using shorter domain-specific terms or an English reformulation before concluding that the documentation does not cover the topic.
 
 Prefer authoritative documentation under `docs/` over guesswork. If code contradicts documented architecture, report the conflict explicitly instead of silently choosing one side.
