@@ -293,6 +293,10 @@ internal static class TransactionalMetadata
         return TypeCache.GetOrAdd(type, static t => t.GetCustomAttribute<TransactionalAttribute>(false));
     }
 
+    /// <summary>True when the declared <see cref="TransactionalAttribute"/> demands a transaction (Required or RequiresNew).</summary>
+    public static bool RequiresTransaction(Type type, MethodInfo? method = null)
+        => Get(type, method) is { Propagation: TransactionPropagation.Required or TransactionPropagation.RequiresNew };
+
     public static bool IsEventHandler(Type type)
         => EventHandlerCache.GetOrAdd(type, static t => t.GetInterfaces()
             .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEventHandler<>)));

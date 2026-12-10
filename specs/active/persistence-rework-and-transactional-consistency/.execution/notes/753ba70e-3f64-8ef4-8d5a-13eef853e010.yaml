@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 753ba70e-3f64-8ef4-8d5a-13eef853e010
+kind: issue
+title: RequiresNew event handler failure still dooms the outer transaction (api-draft Example 10)
+body: |-
+  api-draft Example 10 says that when a sequential event handler with `[Transactional(RequiresNew)]` fails, "only its inner tx rolls back; it does NOT automatically mark the outer tx RollbackOnly".
+
+  As implemented (and as the Task scope requires), the handler's failure does not mark the outer transaction directly: `TransactionHandlerMiddleware` runs it in a child scope and its own transaction. But `SequentialEventProcessingStrategy` still aggregates every handler failure into `Left(AggregateException)` for the event. The event joined the outer transaction at the message boundary, and the rule "nested `Left` in a joined transaction marks `RollbackOnly`" then dooms the outer transaction anyway.
+
+  So in practice a failing `RequiresNew` event handler still rolls back the publishing command. To get the Example 10 behavior, failures of isolated (`RequiresNew`/`Suppress`) handlers would have to be left out of the event's joined result, or reported in some other way. That is a semantics decision for the owner. Until it is made, the docs Tasks should describe the current behavior.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 9ecd347c-bb12-44dc-95e6-40c866d3806e
+  sessionId: abdb0afe-ee65-449a-8dc5-3e3aaa2921e6
+  taskId: transactional-pipeline-middleware
+target:
+  taskId: transactional-pipeline-middleware
+refs:
+  - path: src/NEvo.Messaging/Events/EventProcessingStrategyBase.cs
+  - path: src/NEvo.Messaging/Transactions/TransactionBoundaryRunner.cs
+createdAt: 2026-12-10T10:36:48.068Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

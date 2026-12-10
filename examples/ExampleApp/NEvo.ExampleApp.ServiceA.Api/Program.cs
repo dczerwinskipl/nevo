@@ -49,7 +49,7 @@ builder.Services.AddServiceADomain();
 builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, RoleDataScope>>(MessageProcessingStage.Authorization);
 builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>(MessageProcessingHandlerStage.Authorization);
 
-builder.Services.AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>(MessageProcessingStage.Transaction);
+// TODO(migrate-example-app): wire AddTransactionalMessaging() + AddEntityFrameworkMessageTransactions<ExampleDbContext>(); runs non-transactionally until then.
 builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
 builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();

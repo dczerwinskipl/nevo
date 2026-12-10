@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Transactions;
 
 namespace NEvo.Messaging.Tests.Handling;
 
@@ -25,6 +26,63 @@ public class MessageHandlerAdapterTests
         result.ExpectLeft().Should().BeOfType<InvalidOperationException>();
     }
 
+    [Fact]
+    public async Task HandleAsync_MarksActiveTransactionRollbackOnly_WhenHandlerThrows()
+    {
+        var (context, boundary) = ContextWithTransaction();
+
+        var result = await CreateAdapter<ThrowingHandler>().HandleAsync(new Event(), context, CancellationToken.None);
+
+        var error = result.ExpectLeft();
+        boundary.Verify(b => b.MarkRollbackOnly(error), Times.Once);
+    }
+
+    [Fact]
+    public async Task HandleAsync_MarksActiveTransactionRollbackOnly_WhenHandlerReturnsLeft()
+    {
+        var (context, boundary) = ContextWithTransaction();
+
+        var result = await CreateAdapter<LeftHandler>().HandleAsync(new Event(), context, CancellationToken.None);
+
+        result.ExpectLeft().Message.Should().Be("left");
+        boundary.Verify(b => b.MarkRollbackOnly(It.Is<Exception>(e => e.Message == "left")), Times.Once);
+    }
+
+    [Fact]
+    public async Task HandleAsync_DoesNotTouchTransaction_WhenHandlerSucceeds()
+    {
+        var (context, boundary) = ContextWithTransaction();
+
+        var result = await CreateAdapter<RightHandler>().HandleAsync(new Event(), context, CancellationToken.None);
+
+        result.ExpectRight();
+        boundary.Verify(b => b.MarkRollbackOnly(It.IsAny<Exception?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleAsync_FailsFast_WhenHandlerRequiresTransaction_WithoutTransactionalMessaging()
+    {
+        var context = new MessageContext(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
+
+        var result = await CreateAdapter<TransactionalRightHandler>().HandleAsync(new Event(), context, CancellationToken.None);
+
+        result.ExpectLeft().Should().BeOfType<TransactionConfigurationException>();
+    }
+
+    private static (MessageContext Context, Mock<ITransactionBoundary> Boundary) ContextWithTransaction()
+    {
+        var context = new MessageContext(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
+        var boundary = new Mock<ITransactionBoundary>();
+        context.GetFeature<TransactionExecutionContext>().Attach(boundary.Object);
+        return (context, boundary);
+    }
+
+    private static MessageHandlerAdapter CreateAdapter<THandler>()
+        => new(
+            new MessageHandlerDescription("Key", typeof(THandler), typeof(Event), typeof(IEventHandler<>), ReturnType: typeof(Unit),
+                Method: typeof(THandler).GetMethod(nameof(ThrowingHandler.HandleAsync))),
+            Mock.Of<ILogger<MessageHandlerAdapter>>());
+
     private static Task<Either<Exception, object>> HandleWith<THandler>()
     {
         var description = new MessageHandlerDescription(
@@ -45,6 +103,25 @@ public class MessageHandlerAdapterTests
     {
         public Task<Either<Exception, Unit>> HandleAsync(Event message, IMessageContext messageContext, CancellationToken cancellationToken)
             => throw new InvalidOperationException("sync failure");
+    }
+
+    private sealed class LeftHandler : IEventHandler<Event>
+    {
+        public Task<Either<Exception, Unit>> HandleAsync(Event message, IMessageContext messageContext, CancellationToken cancellationToken)
+            => Task.FromResult(Either<Exception, Unit>.Left(new InvalidOperationException("left")));
+    }
+
+    private sealed class RightHandler : IEventHandler<Event>
+    {
+        public Task<Either<Exception, Unit>> HandleAsync(Event message, IMessageContext messageContext, CancellationToken cancellationToken)
+            => Task.FromResult(Either<Exception, Unit>.Right(Unit.Default));
+    }
+
+    [Transactional(TransactionPropagation.RequiresNew)]
+    private sealed class TransactionalRightHandler : IEventHandler<Event>
+    {
+        public Task<Either<Exception, Unit>> HandleAsync(Event message, IMessageContext messageContext, CancellationToken cancellationToken)
+            => Task.FromResult(Either<Exception, Unit>.Right(Unit.Default));
     }
 
     private sealed class UnresolvableHandler(IDisposable dependency) : IEventHandler<Event>

@@ -1,0 +1,49 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: transactional-pipeline-middleware
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-10T10:27:19.767Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: abdb0afe-ee65-449a-8dc5-3e3aaa2921e6
+      hostData:
+        kind: agent-attempt
+        attemptId: 9ecd347c-bb12-44dc-95e6-40c866d3806e
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 55f6cae3bf1bbfb8c3e2b751cfc4fd69051b168fa37f7c5a19e41cc9855bb1d9
+        launch:
+          session: fresh
+      endedAt: 2026-12-10T10:37:06.045Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: abdb0afe-ee65-449a-8dc5-3e3aaa2921e6
+      requestDigest: 0d85e5adcfe47efad419238b3ad363287a02a3c138116a088fca20ca677e7cd1
+      outcome:
+        kind: transition
+        transition: implemented
+        feedback: "Implemented: AddTransactionalMessaging (options singleton, marker, resolver, internal executors, stage 500/300 middleware; idempotent); TransactionMessageProcessingMiddleware (join + pre-dispatch checkpoint, root tx, RequiresNew/Suppress child scope + CreateChildContext + BeginScope via IMessagePipelineExecutor only when an outer tx is active, parallel event = no join/no scope); TransactionHandlerMiddleware + IMessageHandlerPipelineExecutor (sequential handlers without explicit rule/attribute take part in the event boundary; no double scope in parallel scopes); strict AbortOnly (Right on rollback-only -> TransactionAbortedException); adapter marks RollbackOnly; Polly pass-through inside tx; sequential short-circuit; guards (missing provider, unwired [Transactional] on message/handler, inbox ordering validated lazily per scope, parallel guarantee). TransactionScope middleware and its tests removed; examples get TODO(migrate-example-app). Policy-resolution failure inside an active tx also marks it RollbackOnly. Verified: dotnet build --no-restore of the full solution incl. AppHost: 0 errors (6 old warnings); dotnet test: all 9 projects pass (Messaging 162, Cqrs 92 incl. 34 new e2e). Docs not touched (docs tasks). Note filed: RequiresNew event handler failure vs api-draft Example 10."
+        artifacts: []
+  returns: []

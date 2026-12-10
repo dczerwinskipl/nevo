@@ -26,4 +26,11 @@ public static class MessageContextExtensions
     /// </summary>
     public static ITransactionContext GetTransactionContext(this IMessageContext context)
         => Check.Null(context).GetFeature<TransactionExecutionContext>();
+
+    /// <summary>
+    /// The active transaction of <paramref name="context"/>, or null. Tolerates contexts that return no feature
+    /// (e.g. test doubles), so callers on the non-transactional path never fail.
+    /// </summary>
+    internal static ITransactionBoundary? GetActiveTransaction(this IMessageContext context)
+        => context.GetFeature<TransactionExecutionContext>()?.CurrentTransaction;
 }

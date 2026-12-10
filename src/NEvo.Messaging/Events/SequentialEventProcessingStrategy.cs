@@ -1,6 +1,7 @@
 ﻿using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Transactions;
 using System.Runtime.CompilerServices;
 
 namespace NEvo.Messaging.Events;
@@ -42,6 +43,12 @@ public class SequentialEventProcessingStrategy : EventProcessingStrategyBase
         {
             var result = await HandleAsync(handler, message, context, cancellationToken);
             yield return result;
+
+            // A doomed shared transaction cannot commit anyway: skip the remaining handlers.
+            if (context.GetActiveTransaction() is { IsRollbackOnly: true })
+            {
+                yield break;
+            }
 
             if (_options.StopOnFirstFailureWhenNonTransactional && result.IsLeft)
             {

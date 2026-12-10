@@ -1,6 +1,7 @@
 ﻿using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling.Strategies;
+using NEvo.Messaging.Transactions;
 
 namespace NEvo.Messaging.Handling;
 
@@ -24,6 +25,11 @@ public class MessageProcessor(
 
     public async Task<Either<Exception, Unit>> ProcessMessageAsync(IMessage message, IMessageContext context, CancellationToken cancellationToken)
     {
+        if (UnwiredTransactionalMessage(message, context) is { } configurationError)
+        {
+            return configurationError;
+        }
+
         var result = await _messageProcessingMiddleware.ExecuteAsync(
             async (input, cancellationToken) => (await _messageProcessingStrategyFactory
                                                             .CreateForMessage(message, context)
@@ -37,6 +43,11 @@ public class MessageProcessor(
 
     public async Task<Either<Exception, TResult>> ProcessMessageAsync<TResult>(IMessage<TResult> message, IMessageContext context, CancellationToken cancellationToken)
     {
+        if (UnwiredTransactionalMessage(message, context) is { } configurationError)
+        {
+            return configurationError;
+        }
+
         var result = await _messageProcessingMiddleware.ExecuteAsync(
             async (input, cancellationToken) => (await _messageProcessingStrategyFactory
                                                             .CreateForMessageWithResult(message, context)
@@ -47,4 +58,12 @@ public class MessageProcessor(
         );
         return result.Map(o => (TResult)o);
     }
+
+    // A message demanding a transaction must not silently run without one when AddTransactionalMessaging() was omitted.
+    private static TransactionConfigurationException? UnwiredTransactionalMessage(IMessage message, IMessageContext context)
+        => TransactionalMetadata.RequiresTransaction(message.GetType())
+           && context.ServiceProvider?.GetService(typeof(TransactionalMessagingMarker)) is null
+            ? new TransactionConfigurationException(
+                $"Message '{message.GetType().Name}' declares [Transactional] requiring a transaction, but transactional messaging is not registered (AddTransactionalMessaging()).")
+            : null;
 }
