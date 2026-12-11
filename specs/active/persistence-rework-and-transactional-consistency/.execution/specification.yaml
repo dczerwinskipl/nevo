@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: active
-    step: implementation
-    attempt: 2
+    state: ready
+    step: requirements
   attempts:
     - step: requirements
       attempt: 1
@@ -816,6 +815,11 @@ run:
       attempt: 2
       sequence: 24
       startedAt: 2026-12-10T09:59:34.214Z
+      endedAt: 2026-12-11T08:51:50.003Z
+      outcome:
+        kind: returned
+        to: requirements
+        feedback: New notes from implementer
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
