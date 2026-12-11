@@ -3,7 +3,7 @@ id: r7-relational-scenarios
 title: Relational scenarios for the R7 clarifications
 summary: SQLite end-to-end cases for R7.1 isolated handler failures and R7.2/R7.4/R7.5 policy rules through the EF provider.
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - transactional-scenario-suite
   - policy-resolution-r7-fixes

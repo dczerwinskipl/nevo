@@ -3,7 +3,7 @@ id: docs-r7-clarifications
 title: Document the R7 clarifications and verify schema docs
 summary: Failure-semantics, transaction-model, inbox usage and package reference updates for R7.1-R7.5; confirm the schema parameter docs survived.
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - docs-transaction-and-pipeline
   - docs-persistence-packages-usage
