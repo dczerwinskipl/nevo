@@ -271,7 +271,35 @@ Delivering the selected design will require updating:
 
 ---
 
+## Re-check after implementation feedback (requirements R7, 2026-12-11)
+
+Implementation of the approved Model C (`decisions.md` D1) produced agent notes. The owner answered them as requirements R7.1–R7.5 (`overview.md`). This section checks whether any of them changes the model comparison. **Result: none of them is model-differentiating, and none shows a flaw in Model C.** Each one refines policy resolution or failure propagation inside the existing SPI. So there is no return to Model A or B, and no new model is proposed.
+
+| Requirement | Observed code (current branch) | Within Model C | Would Model A / B behave differently? |
+|---|---|---|---|
+| **R7.1** A failing isolated sequential handler does not doom the shared tx | `EventProcessingStrategyBase.ProcessMessageAsync` (`src/NEvo.Messaging/Events/EventProcessingStrategyBase.cs:30-37`) merges **all** handler failures into one `AggregateException`. `TransactionBoundaryRunner.JoinAsync` (`src/NEvo.Messaging/Transactions/TransactionBoundaryRunner.cs:69-74`) then marks the joined tx `RollbackOnly` on **any** `Left`. Together they doom the publisher even when only an isolated handler failed. | Local fix in the event-strategy / join path. Handlers that join the shared tx already mark `RollbackOnly` at handler stage 300 (D6). So the message-level join of an event must not mark it again for failures that came only from isolated (`RequiresNew` / `Suppress`) handler boundaries. The event still returns `Left` (the publisher sees the error). The mechanism is decided in `api-and-design` (see the non-blocking question below). | No. Model A (`TransactionScope` + `RequiresNew`) would need the same aggregation fix. Model B has no per-handler independent transactions. |
+| **R7.2** `ResolvedTransactionPolicy.RetryMode` defaults to `Default` | `TransactionPolicyResolver.ResolveBaseline` treats `Disabled` as "not set" because the record defaults to `Disabled` (`src/NEvo.Messaging/Transactions/TransactionPolicyResolver.cs`, note `aa0c833c`). | Change of the record default in the api-draft plus resolver precedence. Retry stays explicit opt-in at stage 400 (D9 unchanged). | No. This is an API value detail. |
+| **R7.3** `TransactionExecutionContext` becomes internal | `src/NEvo.Messaging/Transactions/TransactionExecutionContext.cs:10` is `public`, and its `Attach`/`Detach` members are `internal`. | Smaller public surface. `GetTransactionContext()` / `ITransactionContext` stay the read-only consumer API. | No. |
+| **R7.4** Unspecified attribute values do not conflict | `FindConflict` (`TransactionPolicyResolver.cs:257`) treats any raw difference as a conflict. | Change to the conflict rule: only two explicit, different values conflict, and an unspecified value takes the explicit one. The fail-fast philosophy (D8) is unchanged. | No. |
+| **R7.5** Sequential handlers inherit the event-level propagation | `ResolveHandlerPolicy` uses `DefaultSequentialEventPropagation` as the baseline (`TransactionPolicyResolver.cs:115-125`). | Brings the code in line with the existing architecture §2 "Inherited / execution-mode baseline". The event-level resolved policy is passed to handler-stage resolution. | No. |
+
+Also not model-differentiating (implementation/planning notes): `TransactionalMessagingOptions` must be registered as one singleton instance shared by `TransactionPolicyResolver` and the CQRS contributors (note `ddcdd3e6`). The docs Task also needs to depend on `configurable-inbox-outbox-schema` (note `9209992a`).
+
+**Coupling check of the refinements:** no new package references and no new NuGet dependencies. The public surface shrinks (R7.3). No persistence concern leaks into `NEvo.Messaging` (all changes are in policy resolution and event strategies). Opt-in modularity is unchanged.
+
+**Documents to reconcile in `api-and-design`:** architecture §2 (baseline wording, fail-fast contradiction table, test scenario 9), decisions D6 (add the isolated-handler aggregation rule) and D4/D9 (retry default), and api-draft (`ResolvedTransactionPolicy` default, Example 10 comment, remove `TransactionExecutionContext` from the public types).
+
 ## Direction questions for owner
+
+> **Status (2026-12-11):** The blocking questions below were answered at `architecture-gate` and recorded in `decisions.md`: Model C (D1), the `NEvo.Messaging.EntityFramework -> NEvo.EntityFramework` edge (D2), strict `AbortOnly` with public savepoints deferred (D6), and the NuGet alignment and SQLite for tests only (D10). The non-blocking questions were resolved in D9/D10. They are kept for traceability.
+
+### Non-blocking — new from the R7 re-check (resolve in `api-and-design`)
+
+1. **How the event result tells isolated failures from shared failures (R7.1):**
+   - (a) Recommended: wrap failures of isolated handler boundaries in a typed exception (for example an internal `IsolatedHandlerFailureException`, or a flag on the aggregate). The event-level join then skips `MarkRollbackOnly` when every failure is isolated.
+   - (b) The message-level join for events never marks `RollbackOnly` for aggregated handler failures, relying on stage-300 joins having already marked shared failures. This is simpler, but it depends on every shared-path failure passing through a stage-300 join.
+
+   Either option keeps the event `Left` and D6.
 
 ### Blocking (required at `architecture-gate`)
 
@@ -296,6 +324,8 @@ Delivering the selected design will require updating:
 
 1. **Directly satisfies every requirement (`R1`–`R6`) and owner guardrail:** Model C is the only model that simultaneously preserves opt-in modularity (`AC6`), supports NEvo's documented multi-`DbContext` modular-monolith architecture without MSDTC, provides deterministic read-your-own-writes via idempotent persistence checkpoints, enforces explicit single-store fail-fast guarantee limits, separates execution parallelism from transaction boundaries via isolated DI scopes, eliminates the `DisableRetry = true` hack, and remains cleanly extensible for future SQL or non-SQL `NEvo.Ddd.EventSourcing` / `NEvo.Orchestrating.EntityFramework` follow-ups — all without introducing a generic repository abstraction or distributed 2PC coordination.
 2. **Testable without containers and without distorting production:** Model C uses standard EF Core Relational transaction APIs (`DbConnection`, `IDbContextTransaction`, `Database.UseTransactionAsync`) that execute real transactional rollbacks and multi-`DbContext` atomicity under `dotnet test` with SQLite in-memory while keeping SQLite quirks strictly confined to test fixtures.
+
+3. **Still holds after the R7 implementation feedback:** All five refinements (R7.1–R7.5) are local changes to policy resolution or failure propagation inside Model C's SPI, and none favours Model A or B (see "Re-check after implementation feedback"). So the recommendation and D1 stand.
 
 ### Rejection rationale for alternatives
 
