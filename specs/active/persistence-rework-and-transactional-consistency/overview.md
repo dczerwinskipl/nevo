@@ -54,6 +54,13 @@ Eliminate inconsistencies and accidental differences between persistence impleme
 - **R6 — Forward compatibility with experimental modules & non-SQL storage:**
   - Design the persistence and transaction abstractions so they remain compatible with future follow-up specifications for `NEvo.Ddd.EventSourcing` (including potential non-SQL event stores participating in or coordinating with transactions) and `NEvo.Orchestrating.EntityFramework`, without introducing speculative generic persistence abstractions or distributed transaction coordination unless justified by concrete NEvo use cases.
 
+- **R7 — Clarifications confirmed from implementation feedback (2026-12-11, owner-approved):** These refine R4/R5 and the approved architecture/api-draft. Each item names the agent note it answers.
+  - **R7.1 — Isolated sequential-handler failures do not doom the shared transaction** (note `753ba70e`): When a sequential event handler running in an isolated boundary (`[Transactional(RequiresNew)]`, or `[Transactional(Suppress)]` while an outer transaction is active) fails, its failure is still reported: the event's result is `Left`, so the publisher sees the error. But a failure that comes **only** from isolated handlers must **not** mark the shared outer transaction `RollbackOnly`. The publisher/caller decides whether to fail, which matches D6 and api-draft Example 10. A failure of a handler that joins the shared transaction (or a shared checkpoint/inbox/outbox failure) still marks it `RollbackOnly` (D6 unchanged).
+  - **R7.2 — Explicit `Disabled` retry overrides the global default** (note `aa0c833c`): `ResolvedTransactionPolicy.RetryMode` defaults to `TransactionRetryMode.Default` (not `Disabled`). An explicit `Disabled` from a policy contributor, DI rule or attribute is an explicit choice: it overrides `TransactionalMessagingOptions.DefaultRetryMode`. Only `Default` falls back to the global default. Update the api-draft to match.
+  - **R7.3 — `TransactionExecutionContext` is internal** (note `4c8f7d79`): The `IMessageContext` feature that holds the active transaction is not public API. Consumers read the active transaction only through `GetTransactionContext()` / `ITransactionContext`.
+  - **R7.4 — Unspecified attribute values do not conflict** (note `73227b47`): For a single-handler `Command` / `Query<TResult>` with `[Transactional]` on both the message and the handler, only two **explicit, different** values conflict (`Left(TransactionConfigurationException)`). An unspecified value (`IsolationLevel` null/`Unspecified`, `StoreKey` null, `Retry = Default`) on one side takes the explicit value from the other side. Explicit `Propagation` values that differ still conflict. Tests pin these rules and the transaction docs describe them.
+  - **R7.5 — Sequential handlers inherit the event-level resolved propagation** (note `fb46d166`; already intended by architecture §2 "Inherited / execution-mode baseline"): The baseline for a sequential event handler is the propagation resolved for the event at the message boundary, not `DefaultSequentialEventPropagation`. For example, handlers of an event resolved to `Suppress` run non-transactionally unless the handler explicitly overrides it.
+
 ### Draft Requirements
 
 - None. All requirements above are confirmed with the owner.
@@ -100,7 +107,15 @@ Eliminate inconsistencies and accidental differences between persistence impleme
 
 ### Blocking
 
-None. All scope, policy, provider, compatibility, and verification questions have been resolved with the owner.
+None. All scope, policy, provider, compatibility, and verification questions have been resolved with the owner. The owner answered the four semantic questions raised by implementer notes on 2026-12-11 (R7.1–R7.4).
+
+### Non-blocking — implementation feedback to carry into design and planning
+
+Open agent notes that need no owner decision. They need follow-up in architecture/api-draft or in the Tasks:
+
+1. **Documents to update in design:** api-draft Example 10 and architecture item 9 (R7.1), the `ResolvedTransactionPolicy` record default (R7.2), the list of public types (R7.3), the fail-fast contradiction table in architecture §2 (R7.4), and the sequential-handler baseline wording (R7.5).
+2. **Task updates for planning:** `transactional-pipeline-middleware` must apply R7.1 and R7.5, and register `TransactionalMessagingOptions` as a singleton instance shared by `TransactionPolicyResolver` and the CQRS policy contributors, so that `ConfigureCqrs(...)` is not silently ignored (note `ddcdd3e6`). That Task also needs an end-to-end CQRS-override test through the real middleware. `messaging-transaction-spi` / `cqrs-transaction-policies` must cover R7.2–R7.4 (these Tasks are already implemented, so this means follow-up changes).
+3. **Docs Task ordering:** `docs-persistence-packages-usage` should depend on `configurable-inbox-outbox-schema` so that the `schema` parameter docs are not overwritten (note `9209992a`).
 
 ### Non-blocking / Deferred to Solution Design
 
@@ -126,5 +141,12 @@ These design questions are explicitly handed off to `solution-designer` for the 
    - Declarative handler/message overrides (join ambient, force new transaction, suppress/non-transactional) behave predictably, including across nested modular-monolith chains (`command -> event -> command -> query`).
    - Transactional guarantee limits are explicit, and unsupported atomicity requirements or middleware ordering conflicts fail explicitly rather than silently degrading.
 5. **Transactional atomicity & failure semantics:** Automated relational EF Core tests prove that on handler success, handler state, inbox record, and outbox message commit atomically (with read-your-own-writes behavior matching the chosen persistence checkpoint model); and that failure propagation, commit failures, cancellation, inbox/outbox persistence failures, and nested transaction failures behave deterministically and roll back cleanly.
+5a. **Implementation-feedback clarifications (R7):** Automated tests prove that:
+   - a failing isolated (`RequiresNew` / `Suppress`) sequential event handler yields an event `Left` while the publishing command's shared transaction is not marked `RollbackOnly` and can commit if the publisher returns `Right`;
+   - an explicit `Disabled` retry from a contributor overrides `DefaultRetryMode = Enabled`;
+   - `TransactionExecutionContext` is not part of the public API;
+   - unspecified attribute values do not conflict with explicit ones, while two different explicit values do;
+   - sequential handlers of an event resolved to `Suppress` run non-transactionally by default;
+   - `AddTransactionalMessaging(o => o.ConfigureCqrs(...))` changes the propagation that the real middleware resolves for commands and queries.
 6. **Opt-in modularity preserved:** Consuming `NEvo.Messaging` or `NEvo.Messaging.Cqrs` without persistence packages continues to work with zero EF Core dependency.
 7. **Verification & documentation:** `dotnet build` and `dotnet test` pass cleanly without requiring Docker/containers (without letting test-provider limitations distort production architecture); `examples/ExampleApp` compiles against the updated APIs; and repository documentation (`docs/development/`, `docs/reference/packages/`, `docs/usage/`, `docs/project/known-issues.md`) is updated to reflect the new design, guarantee limits, intentional differences, and breaking changes.
