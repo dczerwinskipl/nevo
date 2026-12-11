@@ -17,3 +17,7 @@ tasks:
   - id: docs-transaction-and-pipeline
   - id: docs-persistence-packages-usage
   - id: configurable-inbox-outbox-schema
+  - id: policy-resolution-r7-fixes
+  - id: isolated-handler-failures-r7
+  - id: r7-relational-scenarios
+  - id: docs-r7-clarifications

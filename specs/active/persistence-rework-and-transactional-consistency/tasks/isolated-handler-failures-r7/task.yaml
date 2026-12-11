@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: isolated-handler-failures-r7
+title: Isolated sequential handler failures (R7.1)
+summary: IsolatedHandlerException wrapping, isolated-only failures do not doom a joined tx, no short-circuit, StopOnFirstFailure only without active tx.
+type: implementation
+status: draft
+dependsOn:
+  - policy-resolution-r7-fixes
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: task-document
+    id: task
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Transactions/TransactionBoundaryRunner.cs
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Events
+    required: true

@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: r7-relational-scenarios
+title: Relational scenarios for the R7 clarifications
+summary: SQLite end-to-end cases for R7.1 isolated handler failures and R7.2/R7.4/R7.5 policy rules through the EF provider.
+type: implementation
+status: draft
+dependsOn:
+  - transactional-scenario-suite
+  - policy-resolution-r7-fixes
+  - isolated-handler-failures-r7
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: task-document
+    id: task
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true

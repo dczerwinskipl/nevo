@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 43352048-cb57-83ab-9457-f504422e32d0
+noteId: 753ba70e-3f64-8ef4-8d5a-13eef853e010
+previous: null
+at: 2026-12-11T10:52:40.608Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: e2a62cc9-8c13-48f2-8b5a-acd12c018f2b
+  sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Owner decided R7.1 (D11): IsolatedHandlerException; isolated-only failures do not doom a joined tx. Implemented by the follow-up Task, relational coverage in r7-relational-scenarios, docs in docs-r7-clarifications."
+  taskId: isolated-handler-failures-r7
+  taskTitle: Isolated sequential handler failures (R7.1)

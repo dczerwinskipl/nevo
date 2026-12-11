@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: ead0831c-26db-85d8-8ad4-e048f0cf9144
+noteId: 4c8f7d79-2e71-8550-af7c-456386a42c3a
+previous: 2f797506-e501-85f8-839e-ee066180bc7a
+at: 2026-12-11T10:52:36.174Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: e2a62cc9-8c13-48f2-8b5a-acd12c018f2b
+  sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "R7.3: TransactionExecutionContext becomes internal, with a public-API test, in the follow-up Task (messaging-transaction-spi is completed)."
+  taskId: policy-resolution-r7-fixes
+  taskTitle: Apply R7.2-R7.5 policy-resolution clarifications
