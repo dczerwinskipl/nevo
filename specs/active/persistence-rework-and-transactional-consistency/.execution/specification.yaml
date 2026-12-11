@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: ready
+    state: active
     step: design-review
+    attempt: 5
   attempts:
     - step: requirements
       attempt: 1
@@ -1072,6 +1073,37 @@ run:
         transition: designed
         feedback: "Reconciled architecture, api-draft and decisions with R7.1-R7.5. Owner decisions this turn: R7.1 uses a public IsolatedHandlerException(HandlerType, Propagation, inner) wrapper, and a root event (owning its tx) still rolls back on Left. Design: R7.1 - TransactionHandlerMiddleware wraps Left of sequential RequiresNew/Suppress handlers (OperationCanceledException is not wrapped); the stage-500 JoinAsync skips MarkRollbackOnly only when every aggregated failure is IsolatedHandlerException. JoinAsync stays the authoritative marker for shared-path failures, because shared handlers without an explicit policy pass stage 300 via next() without a join, so option (b) was rejected on code evidence. No short-circuit on isolated failures. Architecture §8 + failure semantics item 7 + test scenario 9; D6; api-draft exceptions, error contracts and Example 10 with a publisher sketch. R7.2 - ResolvedTransactionPolicy.RetryMode defaults to Default; the highest-precedence explicit value wins; the resolver never returns Default (D4, arch §2, api-draft + migration row). R7.3 - TransactionExecutionContext internal (arch §3, api-draft note + migration row). R7.4 - conflict only between two explicit, different values; Propagation is always explicit; merge example (arch §2 table, D8). R7.5 - the sequential handler baseline is Supports relative to the event's boundary; DefaultSequentialEventPropagation is message-boundary only (arch §2, D4, Example 7). D11 summarises R7. Notes 4c8f7d79 and 73227b47 were retargeted to messaging-transaction-spi; the R7 notes and 9209992a stay open for breakdown/implementation. Validate: Valid. No code or tests run."
         artifacts: []
+    - step: design-review
+      attempt: 4
+      sequence: 33
+      startedAt: 2026-12-11T10:38:30.697Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: 2431d6eb-625b-4546-8da5-dc85579ce4c4
+      hostData:
+        kind: agent-attempt
+        attemptId: 4c68d12d-2adf-40c7-8ae4-a9fccc74e32d
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-11T10:38:58.726Z
+      outcome:
+        kind: taken-over
+    - step: design-review
+      attempt: 5
+      sequence: 34
+      startedAt: 2026-12-11T10:38:58.726Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
