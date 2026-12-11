@@ -2,16 +2,41 @@ using LanguageExt;
 using System.Text.Json;
 using NEvo.Core;
 using NEvo.Messaging.Context;
+using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.EntityFramework.Models;
+using NEvo.Messaging.EntityFramework.Transactions;
 using NEvo.Messaging.Transporting;
 
 namespace NEvo.Messaging.EntityFramework;
 
-public class EntityFrameworkMessageOutbox(IOutboxDbContext dbContext) : IMessageOutbox
+/// <summary>
+/// EF Core outbox. When an EF transaction is active in the scope, the outbox context must be enlisted in it and saved
+/// messages are only staged (flushed at the next checkpoint, atomically with the business writes); otherwise they are
+/// flushed immediately. Any failure inside an active transaction marks it rollback-only.
+/// </summary>
+public sealed class EntityFrameworkMessageOutbox(
+    IOutboxDbContext dbContext,
+    IEfTransactionCoordinator? transactionCoordinator = null) : IMessageOutbox
 {
     private readonly IOutboxDbContext _dbContext = Check.Null(dbContext);
 
-    public async Task<Either<Exception, IReadOnlyList<MessageEnvelopeDto>>> GetMessagesToPublishAsync(int count, int? partition = null, CancellationToken cancellationToken = default)
+    public Task<Either<Exception, IReadOnlyList<MessageEnvelopeDto>>> GetMessagesToPublishAsync(int count, int? partition = null, CancellationToken cancellationToken = default) =>
+        EfTransactionParticipation.EnsureEnlisted(transactionCoordinator, _dbContext)
+            .Match(
+                Right: transaction => GetMessagesToPublishAsync(count, partition, transaction.ToNullable(), cancellationToken),
+                Left: ex => Task.FromResult(Either<Exception, IReadOnlyList<MessageEnvelopeDto>>.Left(ex)));
+
+    public Task<Either<Exception, Unit>> SaveMessageAsync(MessageEnvelopeDto message, CancellationToken cancellationToken = default)
+    {
+        Check.Null(message);
+        return EfTransactionParticipation.EnsureEnlisted(transactionCoordinator, _dbContext)
+            .Match(
+                Right: transaction => SaveMessageAsync(message, transaction.ToNullable(), cancellationToken),
+                Left: ex => Task.FromResult(Either<Exception, Unit>.Left(ex)));
+    }
+
+    private async Task<Either<Exception, IReadOnlyList<MessageEnvelopeDto>>> GetMessagesToPublishAsync(
+        int count, int? partition, IEfTransaction? transaction, CancellationToken cancellationToken)
     {
         try
         {
@@ -38,7 +63,9 @@ public class EntityFrameworkMessageOutbox(IOutboxDbContext dbContext) : IMessage
                 var headers = DeserializeHeaders(row.Headers);
                 if (headers.IsLeft)
                 {
-                    return headers.Map(_ => (IReadOnlyList<MessageEnvelopeDto>)result);
+                    return headers
+                        .MapLeft(ex => EfTransactionParticipation.Fail(transaction, ex))
+                        .Map(_ => (IReadOnlyList<MessageEnvelopeDto>)result);
                 }
 
                 headers.IfRight(h => result.Add(new MessageEnvelopeDto(row.MessageId, row.MessageType, row.Payload, h, row.PartitionKey)));
@@ -48,11 +75,11 @@ public class EntityFrameworkMessageOutbox(IOutboxDbContext dbContext) : IMessage
         }
         catch (Exception ex)
         {
-            return ex;
+            return EfTransactionParticipation.Fail(transaction, ex);
         }
     }
 
-    public async Task<Either<Exception, Unit>> SaveMessageAsync(MessageEnvelopeDto message, CancellationToken cancellationToken = default)
+    private async Task<Either<Exception, Unit>> SaveMessageAsync(MessageEnvelopeDto message, IEfTransaction? transaction, CancellationToken cancellationToken)
     {
         try
         {
@@ -60,12 +87,17 @@ public class EntityFrameworkMessageOutbox(IOutboxDbContext dbContext) : IMessage
 
             //TODO partitioning
             await _dbContext.OutboxMessages.AddAsync(new OutboxMessage(message.MessageId, message.Payload, message.MessageType, headers, message.PartitionKey, 0), cancellationToken);
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (transaction is null)
+            {
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            // Inside an active transaction the row stays staged: the next checkpoint flushes it with the business writes.
             return Unit.Default;
         }
         catch (Exception ex)
         {
-            return ex;
+            return EfTransactionParticipation.Fail(transaction, ex);
         }
     }
 
