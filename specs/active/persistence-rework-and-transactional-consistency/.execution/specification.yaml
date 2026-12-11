@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: ready
+    state: awaiting-confirmation
     step: breakdown-review
+    attempt: 5
   attempts:
     - step: requirements
       attempt: 1
@@ -1200,6 +1201,45 @@ run:
         transition: proposed
         feedback: "Attempt 5: follow-up Tasks for the D11/R7 clarifications approved in design-review attempt 6. All 17 earlier Tasks are approved or completed and cannot be edited, so the R7 work lands in 4 new drafts: (1) policy-resolution-r7-fixes after transactional-pipeline-middleware: R7.2 retry Default semantics, R7.3 internal TransactionExecutionContext, R7.4 explicit-only conflicts, R7.5 Supports handler baseline, with pinning tests; (2) isolated-handler-failures-r7: IsolatedHandlerException, JoinAsync does not doom on isolated-only failures, no short-circuit, StopOnFirstFailureWhenNonTransactional only without an active tx; unit tests for all scenario-9 R7.1 cases; (3) r7-relational-scenarios after transactional-scenario-suite: SQLite cases for scenarios 9 and 13 R7 additions, including redelivery with and without handler-level inbox; (4) docs-r7-clarifications after both docs Tasks, configurable-inbox-outbox-schema and (3): failure-semantics, transaction-model, inbox usage (prominent EnableHandlerLevel note), NEvo.Messaging reference (AggregateException note for single-handler events) and a check that the schema parameter docs survived. All 7 open notes resolved as task-created. Owner option: adding policy-resolution-r7-fixes and isolated-handler-failures-r7 as dependencies of ef-messaging-adapter-and-transactional-inbox-outbox / transactional-scenario-suite would stop those Tasks from building against the interim behaviour."
         artifacts: []
+    - step: breakdown-review
+      attempt: 5
+      sequence: 37
+      startedAt: 2026-12-11T16:12:59.080Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: 2026e361-7192-4841-bb5d-a7b360119a25
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-11T16:14:10.080Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: 5ffd22f9bcf1af81ec666805d383f962773d845a875555ab78ab2528cd48db76
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Breakdown review attempt 5: approved. The four new draft Tasks cover D11 R7.1-R7.5 completely and match architecture sections 2, 3 and 8, the verification-plan additions to scenarios 9 and 13, and the api-draft (IsolatedHandlerException, R7.3 note, migration rows). policy-resolution-r7-fixes covers R7.2-R7.5 with pinning unit tests, including the R7.3 public-API check. isolated-handler-failures-r7 covers R7.1: wrapping without OperationCanceledException, JoinAsync not dooming on isolated-only failures, no short-circuit, StopOnFirstFailure only without a tx, root event still rolls back, and all scenario-9 unit cases. r7-relational-scenarios covers the SQLite cases, including redelivery with and without EnableHandlerLevel. docs-r7-clarifications covers the failure-semantics, transaction-model, inbox-usage and NEvo.Messaging reference updates, and runs after both docs Tasks, so the schema docs check also resolves the earlier ordering note. Dependencies are acyclic and correctly ordered; types and verification commands are appropriate. The code locations named in the Tasks exist (TransactionPolicyResolver.cs, TransactionBoundaryRunner.cs:69-74, EventProcessingStrategyBase.cs, SequentialEventProcessingStrategy.cs, InternalsVisibleTo for both test projects). All 9 notes are done. Non-blocking, recorded as a note for the owner: transaction-retry-middleware, ef-messaging-adapter-and-transactional-inbox-outbox and transactional-scenario-suite can still run before the R7 fixes and pin interim behaviour. Suggested fix: add policy-resolution-r7-fixes and isolated-handler-failures-r7 to their dependsOn (no cycle). Checks run: specs documents validate (Valid); notes list; read the four Tasks, D11, the R7 sections of architecture/api-draft and the referenced code. Not run: dotnet build/test (no code in this step)."
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
