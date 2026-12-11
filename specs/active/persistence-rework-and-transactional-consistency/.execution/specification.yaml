@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 6
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -1157,7 +1156,14 @@ run:
           Checks run: specs documents validate (Valid); full diff of ff7f1aaf; code reading of TransactionBoundaryRunner, TransactionHandlerMiddleware, TransactionMessageProcessingMiddleware, MessageHandlerAdapter, EventProcessingStrategyBase, SequentialEventProcessingStrategy and TransactionPolicyResolver; a search for exception wrapping in NEvo.Messaging. Not run: dotnet build/test (a documentation-only step; no code changed).
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-11T10:50:07.254Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: d587c032bc8a309b99d5c953689928afb123b54f07bc95d05ba75839058dc1db
   returns:
     - sequence: 3
       at: 2026-12-07T12:58:41.615Z
