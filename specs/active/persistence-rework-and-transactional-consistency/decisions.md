@@ -52,6 +52,8 @@ The architecture and public API keep five concerns explicitly separate:
   - `Query<TResult>`: `Supports` (participates in an active outer transaction; creates no transaction when standalone)
   - Sequential `Event`: `Required`
   - Parallel `Event` handlers: independent execution without a shared transaction (`Suppress` by default, configurable to `RequiresNew` for independent per-handler transactions; requesting shared-transaction participation in parallel fan-out fails fast)
+- **Sequential event handler baseline (R7.5):** `DefaultSequentialEventPropagation` applies only at the event's message boundary. A sequential handler's baseline is `Supports` relative to the boundary the event resolved: the handler joins the transaction the event left active, and runs non-transactionally when the event resolved to `Suppress`, or to `Supports` without a transaction. Handler DI rules and handler `[Transactional]` still override it.
+- **Retry mode resolution (R7.2):** `TransactionRetryMode.Default` means "not specified" at every precedence level (contributor policy, DI rule, attribute), so `ResolvedTransactionPolicy.RetryMode` defaults to `Default`. The highest-precedence explicit value (`Enabled` or `Disabled`) wins. Only if none is explicit does `TransactionalMessagingOptions.DefaultRetryMode` apply. The policy returned by the resolver always carries `Enabled` or `Disabled`.
 - Messaging without `AddTransactionalMessaging()` and without `[Transactional]` requirements continues to work with zero transaction provider and zero EF Core dependency.
 - Explicitly requesting a transaction (`Required` / `RequiresNew`) when no `ITransactionProvider` is configured fails fast with `TransactionConfigurationException` rather than silently running non-transactionally.
 
@@ -71,6 +73,12 @@ The architecture and public API keep five concerns explicitly separate:
 - Even if an outer handler catches or handles the nested `Left` and returns `Right`, the transaction coordinator refuses to commit, rolls back the shared transaction, and returns `Left(TransactionAbortedException)`.
 - In `SequentialEventProcessingStrategy`, once an active shared transaction becomes `RollbackOnly`, subsequent handlers are short-circuited to avoid unnecessary work against a doomed transaction.
 - Independent `RequiresNew` and `Suppress` operations do **not** automatically mark an unrelated outer transaction as `RollbackOnly` (their `Left` still flows through normal error propagation to the caller).
+- **Isolated sequential event handlers (R7.1, owner-approved 2026-12-11):** This applies to a sequential event handler that runs in an isolated handler boundary (`RequiresNew`, or `Suppress`).
+  - Its failure is wrapped in the public `IsolatedHandlerException` and still makes the event return `Left`.
+  - **Isolated-only failure:** if every failure of an event is an `IsolatedHandlerException`, the event's join into an active shared transaction does **not** mark that transaction `RollbackOnly`. The publisher decides whether to fail.
+  - **Mixed failure:** if any failure belongs to the shared path (a handler that joined the transaction, handler-level inbox on the shared path, a checkpoint, inbox or outbox write, or cancellation), the shared transaction is marked `RollbackOnly` as above.
+  - Siblings are not short-circuited by an isolated failure, because the shared transaction is not doomed.
+  - **Event owns its transaction:** when the sequential event is itself the root transaction owner (no outer transaction), the normal owner rule applies. An isolated-only failure still yields `Left`, so the event's shared transaction rolls back (owner-approved).
 - **Public savepoints are deferred** (EF Core's own internal savepoint usage is unaffected).
 
 ### D7 — Scope isolation for parallel events, `RequiresNew`, `Suppress`, and retries
@@ -83,7 +91,7 @@ The architecture and public API keep five concerns explicitly separate:
 
 - **Guarantee:** NEvo guarantees atomicity **only** for compatible resources explicitly enlisted in the same managed local transaction (e.g., 1..N EF `DbContext`s sharing one `DbConnection`/`DbTransaction`, including domain writes, inbox, and in-band outbox).
 - **Non-guarantee:** NEvo does not guarantee atomicity for arbitrary side effects (independent unregistered databases, outbound HTTP calls, external brokers, non-enlisted stores).
-- **Fail-fast:** Known incompatible participants (mismatched `DbConnection`/store, parallel + shared-transaction conflict, missing `ITransactionProvider`, contradictory `[Transactional]` overrides, isolation-level mismatch when joining an active transaction, misordered inbox outside transaction) fail explicitly with typed exceptions via `Either.Left`.
+- **Fail-fast:** Known incompatible participants (mismatched `DbConnection`/store, parallel + shared-transaction conflict, missing `ITransactionProvider`, contradictory `[Transactional]` overrides (R7.4: on a single-handler `Command` / `Query<TResult>`, message and handler attributes conflict only when both set an explicit, different value. An unspecified `IsolationLevel` / `StoreKey` / `Retry` takes the other side's explicit value. `Propagation` is always explicit, because the constructor default `Required` counts as set), isolation-level mismatch when joining an active transaction, misordered inbox outside transaction) fail explicitly with typed exceptions via `Either.Left`.
 
 ### D9 — EF Core `IExecutionStrategy` compatibility, explicit opt-in retries, and uncertain commit outcomes
 
@@ -101,6 +109,16 @@ The architecture and public API keep five concerns explicitly separate:
   - Add `Microsoft.EntityFrameworkCore.Sqlite` `9.0.0` strictly for automated relational tests.
   - Remove `Microsoft.EntityFrameworkCore.SqlServer` from `NEvo.Messaging.EntityFramework`.
   - Keep production EF schemas (`OutboxMessage.Order` value generation, `"nEvo"` schema) intact; confine SQLite test nuances strictly to test fixtures.
+
+### D11 — Clarifications from implementation feedback (R7, owner-approved 2026-12-11)
+
+| Item | Decision | Recorded in |
+|---|---|---|
+| R7.1 isolated handler failures | Do not doom a joined shared transaction. Public `IsolatedHandlerException` wrapper. A root event still rolls back on `Left`. | D6 |
+| R7.2 retry resolution | `ResolvedTransactionPolicy.RetryMode` defaults to `Default`, and an explicit `Disabled` overrides `DefaultRetryMode`. | D4 |
+| R7.3 `TransactionExecutionContext` | `internal`. Consumers use `GetTransactionContext()` / `ITransactionContext`. | this table |
+| R7.4 attribute conflicts | Only two explicit, different values conflict. | D8 |
+| R7.5 sequential handler baseline | `Supports` relative to the event's resolved boundary. | D4 |
 
 ## Accepted trade-offs & deferred decisions
 

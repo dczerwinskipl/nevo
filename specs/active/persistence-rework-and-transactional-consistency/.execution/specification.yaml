@@ -11,7 +11,7 @@ run:
     revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1035,6 +1035,42 @@ run:
         kind: transition
         transition: approved
         result: pass
+        artifacts: []
+    - step: api-and-design
+      attempt: 4
+      sequence: 32
+      startedAt: 2026-12-11T09:11:41.101Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: d7fe5982-0728-45bb-831c-be1495515b05
+      hostData:
+        kind: agent-attempt
+        attemptId: f9939f32-9205-4dd5-a1e3-d468442dafde
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-11T09:16:58.954Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: d7fe5982-0728-45bb-831c-be1495515b05
+      requestDigest: 17d284683dc94c7e0407fd64c0c8c72004712d42e20903931aa545cc588d9d79
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Reconciled architecture, api-draft and decisions with R7.1-R7.5. Owner decisions this turn: R7.1 uses a public IsolatedHandlerException(HandlerType, Propagation, inner) wrapper, and a root event (owning its tx) still rolls back on Left. Design: R7.1 - TransactionHandlerMiddleware wraps Left of sequential RequiresNew/Suppress handlers (OperationCanceledException is not wrapped); the stage-500 JoinAsync skips MarkRollbackOnly only when every aggregated failure is IsolatedHandlerException. JoinAsync stays the authoritative marker for shared-path failures, because shared handlers without an explicit policy pass stage 300 via next() without a join, so option (b) was rejected on code evidence. No short-circuit on isolated failures. Architecture §8 + failure semantics item 7 + test scenario 9; D6; api-draft exceptions, error contracts and Example 10 with a publisher sketch. R7.2 - ResolvedTransactionPolicy.RetryMode defaults to Default; the highest-precedence explicit value wins; the resolver never returns Default (D4, arch §2, api-draft + migration row). R7.3 - TransactionExecutionContext internal (arch §3, api-draft note + migration row). R7.4 - conflict only between two explicit, different values; Propagation is always explicit; merge example (arch §2 table, D8). R7.5 - the sequential handler baseline is Supports relative to the event's boundary; DefaultSequentialEventPropagation is message-boundary only (arch §2, D4, Example 7). D11 summarises R7. Notes 4c8f7d79 and 73227b47 were retargeted to messaging-transaction-spi; the R7 notes and 9209992a stay open for breakdown/implementation. Validate: Valid. No code or tests run."
         artifacts: []
   returns:
     - sequence: 3

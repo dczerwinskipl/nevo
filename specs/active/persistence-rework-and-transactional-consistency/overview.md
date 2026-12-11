@@ -113,7 +113,7 @@ None. All scope, policy, provider, compatibility, and verification questions hav
 
 Open agent notes that need no owner decision. They need follow-up in architecture/api-draft or in the Tasks:
 
-1. **Documents to update in design:** api-draft Example 10 and architecture item 9 (R7.1), the `ResolvedTransactionPolicy` record default (R7.2), the list of public types (R7.3), the fail-fast contradiction table in architecture §2 (R7.4), and the sequential-handler baseline wording (R7.5).
+1. **Documents to update in design (done in `api-and-design` attempt 4; the owner chose a public `IsolatedHandlerException` wrapper and rollback of a root event's shared transaction):** api-draft Example 10 and architecture item 9 (R7.1), the `ResolvedTransactionPolicy` record default (R7.2), the list of public types (R7.3), the fail-fast contradiction table in architecture §2 (R7.4), and the sequential-handler baseline wording (R7.5).
 2. **Task updates for planning:** `transactional-pipeline-middleware` must apply R7.1 and R7.5. `messaging-transaction-spi` / `cqrs-transaction-policies` must cover R7.2–R7.4 (these Tasks are already implemented, so this means follow-up changes). Note `ddcdd3e6` (one singleton `TransactionalMessagingOptions` instance + an end-to-end CQRS-override test) is already done in code and was closed on 2026-12-11.
 3. **Docs Task ordering:** `docs-persistence-packages-usage` should depend on `configurable-inbox-outbox-schema` so that the `schema` parameter docs are not overwritten (note `9209992a`).
 

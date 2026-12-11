@@ -121,6 +121,8 @@ public static class MessageContextExtensions
 }
 ```
 
+> **Not public (R7.3):** `TransactionExecutionContext`, the `IMessageContext` feature that holds the active transaction, is `internal`. `GetTransactionContext()` / `ITransactionContext` is the only consumer-facing way to read or doom the active transaction.
+
 #### Explicit event execution mode (replaces `ThreadingOptions.ForceSingleThread()`)
 
 ```csharp
@@ -211,11 +213,17 @@ public sealed record TransactionOptions(
     string? StoreKey = null,
     TransactionRetryMode RetryMode = TransactionRetryMode.Default);
 
+/// <summary>
+/// Policy produced by contributors and by the resolver. <see cref="TransactionRetryMode.Default"/> means
+/// "not specified": an explicit <c>Disabled</c> or <c>Enabled</c> overrides
+/// <see cref="TransactionalMessagingOptions.DefaultRetryMode"/>. The policy returned by the resolver
+/// always carries <c>Enabled</c> or <c>Disabled</c>.
+/// </summary>
 public sealed record ResolvedTransactionPolicy(
     TransactionPropagation Propagation,
     IsolationLevel? IsolationLevel = null,
     string? StoreKey = null,
-    TransactionRetryMode RetryMode = TransactionRetryMode.Disabled);
+    TransactionRetryMode RetryMode = TransactionRetryMode.Default);
 
 /// <summary>
 /// Active local transaction handle exposed to nested middleware and handlers.
@@ -416,6 +424,24 @@ public class TransactionCommitOutcomeUncertainException(
 {
     public Guid TransactionId { get; } = transactionId;
     public Exception? CleanupException { get; } = cleanupException;
+}
+
+/// <summary>
+/// Wraps the failure of a sequential event handler that ran in an isolated boundary
+/// (<see cref="TransactionPropagation.RequiresNew"/> or <see cref="TransactionPropagation.Suppress"/>).
+/// It appears inside the event's <see cref="AggregateException"/>. When every failure of an event is an
+/// <see cref="IsolatedHandlerException"/>, a joined outer transaction is NOT marked rollback-only,
+/// so the publisher decides. The original failure is <see cref="Exception.InnerException"/>.
+/// Cancellation (<see cref="OperationCanceledException"/>) is never wrapped.
+/// </summary>
+public sealed class IsolatedHandlerException(
+    Type handlerType,
+    TransactionPropagation propagation,
+    Exception innerException)
+    : Exception($"Isolated event handler '{handlerType.Name}' ({propagation}) failed.", innerException)
+{
+    public Type HandlerType { get; } = handlerType;
+    public TransactionPropagation Propagation { get; } = propagation;
 }
 
 public class DuplicateMessageProcessingException(
@@ -776,11 +802,12 @@ public static partial class ServiceCollectionExtensions
 
 1. **No runtime exceptions thrown out of `Either`-returning methods:** Every fallible operation (`IMessageProcessor`, `ICommandDispatcher`, `IQueryDispatcher`, `IEventPublisher`, `IMessageInbox`, `IMessageOutbox`, `ITransactionProvider`, `ITransactionBoundary`, `IEfTransactionCoordinator`) returns `Left(Exception)` for runtime failures and cancellation. `throw` is reserved strictly for programmer precondition guards (`Check.Null`, `Check.NullOrEmpty`).
 2. **Typed failure classification:**
-   - `TransactionConfigurationException` — missing `ITransactionProvider`, misordered `Inbox` outside `Transaction`, contradictory message/handler `[Transactional]` attributes, `[Transactional]` used without `AddTransactionalMessaging()`, or `TransactionRetryMode.Enabled` declared on an `IEventHandler<TEvent>` (retry is message-level only).
+   - `TransactionConfigurationException` — missing `ITransactionProvider`, misordered `Inbox` outside `Transaction`, contradictory message/handler `[Transactional]` attributes (only two explicit, different values conflict; unspecified `IsolationLevel` / `StoreKey` / `Retry` take the other side's value), `[Transactional]` used without `AddTransactionalMessaging()`, or `TransactionRetryMode.Enabled` declared on an `IEventHandler<TEvent>` (retry is message-level only).
    - `TransactionGuaranteeException` — incompatible `DbConnection`/`StoreKey` enlistment, parallel event requesting shared transaction, isolation-level mismatch when joining an active transaction.
    - `TransactionAbortedException` — shared transaction marked `RollbackOnly` by a failed nested operation or persistence/inbox/outbox failure (including when the outer handler swallowed the nested `Left`).
    - `TransactionCommitOutcomeUncertainException` — error or cancellation during `CommitAsync` after `COMMIT` was submitted (never retried; original exception preserved in `InnerException`).
    - `DuplicateMessageProcessingException` — concurrent inbox PK/unique constraint conflict during `RegisterProcessedAsync` (rolls back duplicate business writes inside an active transaction).
+   - `IsolatedHandlerException` — failure of a sequential event handler running as `RequiresNew` / `Suppress`, inside the event's `AggregateException`. An isolated-only failure does not doom a joined outer transaction; a mixed failure does. A root event (owning its own transaction) still rolls back on `Left`.
 3. **Cancellation contract:**
    - Pre-commit cancellation (before `BeginTransactionAsync`, during handler/checkpoint/inbox/outbox, or `ct.IsCancellationRequested` immediately before `CommitAsync`): transaction rolls back with `CancellationToken.None`, enlisted change trackers are cleared, transaction is detached (`UseTransaction(null)`), and `Left(OperationCanceledException)` is returned (`ConfirmedRolledBack`).
    - Mid-commit cancellation (thrown by `CommitAsync(ct)`): treated as `CommitOutcomeUncertain` (`Left(TransactionCommitOutcomeUncertainException)` with `InnerException = oce`), connection discarded, never retried.
@@ -989,6 +1016,9 @@ builder.Services
 
 // Both handlers share the active transaction in order. If Handler 1 fails, the shared transaction
 // becomes RollbackOnly and Handler 2 is short-circuited (never invoked against the doomed transaction).
+// DefaultSequentialEventPropagation applies to the event's message boundary only. Handlers without an explicit
+// policy use the baseline Supports: they join whatever the event left active, and run non-transactionally
+// when the event is [Transactional(TransactionPropagation.Suppress)].
 ```
 
 ### Example 8: Parallel event handlers with isolated execution scopes and optional independent transactions
@@ -1073,8 +1103,19 @@ public class WriteSecurityAuditHandler(AuditDbContext auditDb) : IEventHandler<O
 }
 // Behavior: Executes in an isolated DI scope with its own DbConnection and DbTransaction.
 // - If WriteSecurityAuditHandler commits and the outer CreateOrderCommand later fails, the audit entry REMAINS committed.
-// - If WriteSecurityAuditHandler fails, only its inner tx rolls back; it does NOT automatically mark the outer tx RollbackOnly.
+// - If WriteSecurityAuditHandler fails, only its inner tx rolls back. Its failure reaches the publisher as
+//   IsolatedHandlerException inside the event's AggregateException and does NOT mark the outer tx RollbackOnly;
+//   sibling handlers still run. If a shared sibling handler also fails, the outer tx IS marked RollbackOnly.
+// - If OrderCreatedEvent is the root (no outer transaction), its own shared transaction still rolls back on Left.
 // - No pre-dispatch checkpoint runs on the outer transaction before dispatching RequiresNew.
+
+// The publisher decides (non-binding sketch):
+var published = await publisher.PublishAsync(new OrderCreatedEvent(order.Id), ct);
+return published.Match(
+    Right: _ => Either<Exception, Unit>.Right(Unit.Default),
+    Left: ex => ex is AggregateException agg && agg.InnerExceptions.All(e => e is IsolatedHandlerException)
+        ? Either<Exception, Unit>.Right(Unit.Default) // tolerate audit failure: the order commits
+        : Either<Exception, Unit>.Left(ex));  // anything else fails the command
 ```
 
 ### Example 11: Atomic business-state, inbox, and outbox persistence
@@ -1243,4 +1284,6 @@ All breaking changes below are explicitly approved in principle by `overview.md`
 | `IMessageOutbox` (`IAsyncEnumerable<MessageEnvelopeDto>`, `Task<Unit>`) | `Task<Either<Exception, IReadOnlyList<MessageEnvelopeDto>>> GetMessagesToPublishAsync(int, int?, CancellationToken)` and `Task<Either<Exception, Unit>> SaveMessageAsync(MessageEnvelopeDto, CancellationToken)` | Update custom `IMessageOutbox` implementations and callers. Add `AddEntityFrameworkOutbox<TDbContext>()` where previously registered manually. |
 | `NEvo.Messaging.EntityFramework.Configurations.ServiceCollectionExtensions` | `NEvo.Messaging.EntityFramework.Configurations.ModelBuilderExtensions` (same extension method names `ApplyInboxConfiguration` / `ApplyOutboxConfiguration`) | No source change needed for standard extension method call sites; update only if invoked statically by class name. |
 | SQL Server `.IsClustered(...)` in `InboxEntityTypeConfiguration` / `OutboxEntityTypeConfiguration` & `Headers` max length `1024` | Provider-agnostic relational mappings; unbounded `Headers` | Existing SQL Server apps wanting custom clustered indexes can configure them in their own `DbContext.OnModelCreating` after calling `ApplyInboxConfiguration()` / `ApplyOutboxConfiguration()`. |
+| `TransactionExecutionContext` public (interim implementation) | `internal` (R7.3) | Read the active transaction via `context.GetTransactionContext()`. |
+| `ResolvedTransactionPolicy.RetryMode` default `Disabled` (interim implementation) | Default `Default`; explicit `Disabled` overrides `DefaultRetryMode` (R7.2) | Custom `IMessageTransactionPolicyContributor` implementations that meant "not specified" should leave `RetryMode` at its default. |
 | `examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/Program.cs` & `ServiceB.Api/Program.cs` | Reworked registration (`AddTransactionalMessaging()`, `AddEntityFrameworkMessageTransactions<ExampleDbContext>()`, `AddInbox()`, `AddEntityFrameworkInbox<ExampleDbContext>()`, `AddEntityFrameworkOutbox<ExampleDbContext>()`, Aspire 9.0.0 without `DisableRetry = true`) | Updated as part of delivery tasks. |
