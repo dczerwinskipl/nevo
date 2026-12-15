@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Implemented; tests pass with --no-restore (restore fails in this env: NuGet 'path1' null; Aspire AppHost example can't load for same reason). Added InternalsVisibleTo NEvo.Messaging.Tests."
         artifacts: []
     - step: review

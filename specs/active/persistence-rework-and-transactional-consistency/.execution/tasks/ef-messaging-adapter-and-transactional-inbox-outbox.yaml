@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
     step: review
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Implemented EfMessagingTransactionProvider (public ctor(IEfTransactionCoordinator) per api-draft plus internal ctor taking TransactionRetryOptions; wraps IEfTransaction as ITransactionBoundary; maps EfTransaction* exceptions (also inside AggregateException and CleanupException) and completion states to messaging ones; IsTransientFailure: only RolledBack, never OCE/Guarantee/Configuration/Duplicate/Uncertain, DbUpdateConcurrencyException only with Retry.RetryOnConcurrencyConflict, otherwise delegates to coordinator (DbException.IsTransient/Timeout)). AddEntityFrameworkMessageTransactions(builder) and <TDbContext>(storeKey) are additive via AddEntityFrameworkTransactions; TryAddScoped ITransactionProvider reads TransactionalMessagingOptions.Retry when registered. EntityFrameworkMessageInbox/Outbox are sealed with optional IEfTransactionCoordinator (api-draft s5); AddEntityFrameworkInbox/Outbox pass it in. With an active tx both EnsureEnlisted (with the active tx's StoreKey; the connection check rejects mismatched contexts as TransactionGuaranteeException) for reads and writes; failures mark RollbackOnly with the mapped exception. Inbox register flushes pending changes first, then the inbox row alone, so a DbUpdateException whose Entries contain the inbox row is a confirmed duplicate -> RollbackOnly + Left(DuplicateMessageProcessingException) (also returned without a tx; the row is detached). Outbox stages inside a tx (flushed at checkpoint), flushes immediately without one. Tests: 28 new (mapping, states, checkpoint mapping, concurrency flag on/off, classification, SQLite atomic commit/rollback, staging vs immediate flush, duplicate race message+handler level incl. swallowed Left -> TransactionAbortedException, mismatched inbox/outbox, additive registration, custom provider kept, unknown store). Verified: dotnet build NEvo.sln --no-restore 0 errors (only pre-existing CS8618/CS8625/NU190x warnings); dotnet test all 9 projects pass (Messaging.EF 39, others unchanged). No csproj/package changes; DAG unchanged. Docs not touched (docs Tasks)."
         artifacts: []
   returns: []

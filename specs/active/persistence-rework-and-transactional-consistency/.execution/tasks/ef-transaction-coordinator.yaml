@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Coordinator, DI, tests (24 passing) and README added. Env: plain restore fails (NuGet path1 null), so built with --no-restore; the solution-wide build also fails on the Aspire AppHost SDK resolution (environment). All test projects pass."
         artifacts: []
     - step: review

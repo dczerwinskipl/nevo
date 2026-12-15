@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Implemented: AddTransactionalMessaging (options singleton, marker, resolver, internal executors, stage 500/300 middleware; idempotent); TransactionMessageProcessingMiddleware (join + pre-dispatch checkpoint, root tx, RequiresNew/Suppress child scope + CreateChildContext + BeginScope via IMessagePipelineExecutor only when an outer tx is active, parallel event = no join/no scope); TransactionHandlerMiddleware + IMessageHandlerPipelineExecutor (sequential handlers without explicit rule/attribute take part in the event boundary; no double scope in parallel scopes); strict AbortOnly (Right on rollback-only -> TransactionAbortedException); adapter marks RollbackOnly; Polly pass-through inside tx; sequential short-circuit; guards (missing provider, unwired [Transactional] on message/handler, inbox ordering validated lazily per scope, parallel guarantee). TransactionScope middleware and its tests removed; examples get TODO(migrate-example-app). Policy-resolution failure inside an active tx also marks it RollbackOnly. Verified: dotnet build --no-restore of the full solution incl. AppHost: 0 errors (6 old warnings); dotnet test: all 9 projects pass (Messaging 162, Cqrs 92 incl. 34 new e2e). Docs not touched (docs tasks). Note filed: RequiresNew event handler failure vs api-draft Example 10."
         artifacts: []
     - step: review

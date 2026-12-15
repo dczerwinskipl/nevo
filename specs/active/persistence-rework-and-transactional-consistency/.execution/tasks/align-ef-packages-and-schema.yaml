@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Implemented. Build 0 errors; all tests pass (incl. 6 new); has-pending-model-changes clean for ServiceA/B; migrations only alter Headers. Owner approved OpenTelemetry.Extensions.Hosting 1.8.1->1.9.0 (forced by Aspire 9.0.0, NU1605). No explicit SqlServer refs or Program.cs changes needed in examples. Not done: api-draft section 5 shows a 'string schema' parameter on ApplyInbox/OutboxConfiguration; this Task does not ask for it and I saw no Task that does. Package docs are left to the docs Tasks. Restore shows NU1903/NU1904 advisories for Aspire AppHost 9.0.0 (package version not changed here)."
         artifacts: []
     - step: review

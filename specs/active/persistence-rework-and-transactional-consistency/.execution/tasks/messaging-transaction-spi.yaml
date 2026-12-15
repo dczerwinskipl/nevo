@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: Added NEvo.Messaging.Transactions SPI, exceptions, options, GetTransactionContext, and the internal TransactionPolicyResolver. Messaging tests pass (155). Full dotnet build fails only on the Aspire AppHost example SDK (environment/NuGet settings), unrelated to this change.
         artifacts: []
     - step: review
@@ -134,6 +135,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Fixed both blocking items: isolation mismatch now fails when active level is null; handler DI rule Retry=Enabled rejected for event handlers (multi- and single-handler paths). Also handler boundary retry always Disabled; documented FindConflict semantics. Messaging tests: 159 pass."
         artifacts: []
     - step: review

@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Implemented MiddlewareConfig.Order with stable sort, stage constants, order parameter (optional, per api-draft), built-in stage orders, XML docs and example registrations. dotnet build (whole solution) is clean and dotnet test passes. Pipeline stage registration tests are in NEvo.Messaging.Cqrs.Tests because NEvo.Messaging.Tests has no DI container package reference. Behaviour changes: Logging at 200 now wraps Telemetry (210); middleware without an order runs at Custom, inside the built-ins even if registered before AddMessages. docs/ (e.g. failure-semantics on registration order) is left to docs-transaction-and-pipeline. This shell lacked ProgramData and ProgramFiles(x86); set them and use --disable-build-servers if restore fails with a path1 error."
         artifacts: []
     - step: review

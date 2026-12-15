@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Implemented IQuery marker (Query<TResult> implements it), CqrsTransactionPolicyOptions + ConfigureCqrs (via GetOrAddExtension), internal Command/Query IMessageTransactionPolicyContributor (singletons, TryAddEnumerable in AddCommands/AddQueries). Contributors take an optional TransactionalMessagingOptions ctor dependency (default null => built-in Required/Supports), so they resolve without AddTransactionalMessaging; they read the CQRS extension on every call. CONTRACT FOR transactional-pipeline-middleware: AddTransactionalMessaging must register TransactionalMessagingOptions itself as a singleton instance (matches TransactionPolicyResolver ctor), otherwise ConfigureCqrs is not seen by the contributors. Added InternalsVisibleTo NEvo.Messaging.Cqrs.Tests on NEvo.Messaging and NEvo.Messaging.Cqrs (test-only) to exercise TransactionPolicyResolver and internal contributors. Propagation-outcome tests (standalone query no tx, nested query joins, command opens one tx) use a test-only harness over a fake ITransactionProvider, since the real transaction middleware does not exist yet. dotnet build: 0 errors; dotnet test: all suites pass (Cqrs 58)."
         artifacts: []
     - step: review

@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Tests only. dotnet build: 0 errors, 9 warnings; dotnet test --no-build: all 9 test assemblies pass. The agent shell lacked ProgramData/ALLUSERSPROFILE/ProgramFiles variables (NuGet 'path1' restore error); they were set per command. Tests marked 'CURRENT BEHAVIOR' are the ones later Tasks are expected to update. Middleware order/ShouldApply and dispatcher single-context reuse were already partly covered by existing tests; only the gaps were added."
         artifacts: []
     - step: review

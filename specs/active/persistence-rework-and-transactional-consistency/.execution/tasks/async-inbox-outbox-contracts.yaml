@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: Implemented async Either inbox/outbox contracts, InboxOptions, AddInbox/AddOutbox, EF inbox/outbox (JSON headers, ordering fix), AddEntityFrameworkOutbox, example updates and tests. Messaging, Messaging.EntityFramework, Cqrs and Authorization test projects pass. ServiceA/ServiceB build; full-solution build is blocked locally only by the Aspire AppHost SDK not resolving. Did not update docs/.
         artifacts: []
     - step: review

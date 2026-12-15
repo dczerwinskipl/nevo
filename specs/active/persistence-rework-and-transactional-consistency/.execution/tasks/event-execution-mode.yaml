@@ -5,7 +5,7 @@ run:
   workflow:
     id: task-standard
     version: 1
-    revision: 5c924f70550cf80cf1f397f90dae4bd5bd36b676f9229985db74a380e9fa104c
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: terminal
     outcome: completed
@@ -44,6 +44,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: ThreadingOptions removed; EventExecutionMode/[EventExecution]/EventProcessingOptions added; parallel strategy isolates scope+child context+middleware chain. All test projects pass; examples AppHost could not be built here (NuGet settings fail to load in this shell, environmental). NEvo.Messaging.Tests.csproj shows a line-ending-only change.
         artifacts: []
     - step: review
@@ -117,6 +118,7 @@ run:
       outcome:
         kind: transition
         transition: implemented
+        result: done
         feedback: "Fixed: ResolveMode(Event) public + private Type helper; EventProcessingOptions sealed; attribute Inherited=false with non-inherited lookup + test; docs and selection tests restored to LF; scope creation errors now become Left. Not changed: AddEvents detects existing options only via ImplementationInstance."
         artifacts: []
     - step: review
