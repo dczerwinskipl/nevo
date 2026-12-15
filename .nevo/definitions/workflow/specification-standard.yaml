@@ -53,6 +53,10 @@ steps:
     sessionGroup: breakdown
     purpose: Draft Tasks that together cover the solution, each one verifiable.
     produces: tasks
+    exitGates:
+      - id: specification-notes
+        type: notes
+        scope: specification
     transitions:
       - id: proposed
         label: Breakdown proposed
@@ -97,6 +101,10 @@ steps:
     title: Acceptance
     executors: [human]
     purpose: Confirmation that the delivered work does what the owner asked for.
+    exitGates:
+      - id: all-notes
+        type: notes
+        scope: all
     transitions:
       - id: accepted
         label: Specification accepted

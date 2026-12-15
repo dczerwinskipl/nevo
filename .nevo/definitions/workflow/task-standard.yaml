@@ -17,8 +17,15 @@ steps:
     transitions:
       - id: implemented
         label: Implemented
+        result: done
         to: { step: review }
         continuation: auto
+      - id: blocked-by-specification
+        result: needs-spec-change
+        label: The Specification needs a change
+        to: { step: implement }
+        feedback: required
+        escalate: true
   - id: review
     kind: work
     title: Review
