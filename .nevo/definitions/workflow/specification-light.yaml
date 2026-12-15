@@ -28,6 +28,10 @@ steps:
     sessionGroup: breakdown
     purpose: Draft the Tasks with their task type, dependencies, and verification; the finish input lists every draft Task.
     produces: tasks
+    exitGates:
+      - id: specification-notes
+        type: notes
+        scope: specification
     transitions:
       - id: proposed
         label: Breakdown proposed
@@ -72,6 +76,10 @@ steps:
     title: Acceptance
     executors: [human]
     purpose: The owner accepts the implemented Specification.
+    exitGates:
+      - id: all-notes
+        type: notes
+        scope: all
     transitions:
       - id: accepted
         label: Specification accepted
