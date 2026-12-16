@@ -27,6 +27,3 @@ context:
   - kind: path
     path: src/NEvo.Messaging.EntityFramework/Configurations
     required: true
-  - kind: path
-    path: tests/NEvo.Messaging.EntityFramework.Tests
-    required: true
