@@ -87,7 +87,7 @@ internal sealed class TransactionPolicyResolver(
             return Guarantee($"Parallel event '{messageType.Name}' cannot use {propagation}; only Suppress and RequiresNew are valid.");
         }
 
-        return Finish(propagation, isolation, storeKey, retry, explicitIsolation, explicitStoreKey, activeTransaction, messageType.Name, isParallelEvent);
+        return Finish(propagation, isolation, storeKey, retry == TransactionRetryMode.Default ? _options.DefaultRetryMode : retry, explicitIsolation, explicitStoreKey, activeTransaction, messageType.Name, isParallelEvent);
 
         void Apply(TransactionRule rule)
         {
@@ -122,10 +122,11 @@ internal sealed class TransactionPolicyResolver(
         var isParallel = eventExecutionMode == EventExecutionMode.Parallel;
 
         // 1. execution-mode baseline
-        var propagation = isParallel ? _options.DefaultParallelEventHandlerPropagation : _options.DefaultSequentialEventPropagation;
+        // Sequential baseline is Supports relative to the boundary the event resolved; DefaultSequentialEventPropagation applies only at the message boundary.
+        var propagation = isParallel ? _options.DefaultParallelEventHandlerPropagation : TransactionPropagation.Supports;
         var isolation = _options.DefaultIsolationLevel;
         var storeKey = _options.DefaultStoreKey;
-        var retry = _options.DefaultRetryMode;
+        var retry = TransactionRetryMode.Default;
         var explicitIsolation = default(IsolationLevel?);
         var explicitStoreKey = default(string?);
 
@@ -180,7 +181,7 @@ internal sealed class TransactionPolicyResolver(
         TransactionPropagation propagation;
         var isolation = _options.DefaultIsolationLevel;
         var storeKey = _options.DefaultStoreKey;
-        var retry = _options.DefaultRetryMode;
+        var retry = TransactionRetryMode.Default;
 
         if (message is Event)
         {
@@ -192,8 +193,7 @@ internal sealed class TransactionPolicyResolver(
         {
             if (contributor.TryGetDefaultPolicy(message, mode, out var policy))
             {
-                return (policy.Propagation, policy.IsolationLevel ?? isolation, policy.StoreKey ?? storeKey,
-                    policy.RetryMode == TransactionRetryMode.Enabled ? policy.RetryMode : retry); // Disabled is the record default, i.e. "unspecified"
+                return (policy.Propagation, policy.IsolationLevel ?? isolation, policy.StoreKey ?? storeKey, policy.RetryMode); // Default = unspecified
             }
         }
 
@@ -232,7 +232,7 @@ internal sealed class TransactionPolicyResolver(
             propagation,
             isolation,
             storeKey,
-            retry == TransactionRetryMode.Default ? TransactionRetryMode.Disabled : retry);
+            retry == TransactionRetryMode.Default ? TransactionRetryMode.Disabled : retry); // never Default
     }
 
     private static TransactionRule ToRule(TransactionalAttribute a)
@@ -253,14 +253,17 @@ internal sealed class TransactionPolicyResolver(
         return null;
     }
 
-    // Raw attribute values are compared: any difference (including Unspecified vs explicit) counts as a conflict.
+    // Only two explicit, different values conflict. Unspecified isolation, null store key and Default retry
+    // take the other side's explicit value; Propagation always counts as explicit.
     private static string? FindConflict(TransactionalAttribute message, TransactionalAttribute handler)
     {
         var conflicts = new List<string>();
         if (message.Propagation != handler.Propagation) conflicts.Add("Propagation");
-        if (message.IsolationLevel != handler.IsolationLevel) conflicts.Add("IsolationLevel");
-        if (message.StoreKey != handler.StoreKey) conflicts.Add("StoreKey");
-        if (message.Retry != handler.Retry) conflicts.Add("Retry");
+        if (message.IsolationLevel != IsolationLevel.Unspecified && handler.IsolationLevel != IsolationLevel.Unspecified
+            && message.IsolationLevel != handler.IsolationLevel) conflicts.Add("IsolationLevel");
+        if (message.StoreKey is not null && handler.StoreKey is not null && message.StoreKey != handler.StoreKey) conflicts.Add("StoreKey");
+        if (message.Retry != TransactionRetryMode.Default && handler.Retry != TransactionRetryMode.Default
+            && message.Retry != handler.Retry) conflicts.Add("Retry");
         return conflicts.Count == 0 ? null : string.Join(", ", conflicts);
     }
 

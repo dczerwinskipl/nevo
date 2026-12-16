@@ -105,7 +105,7 @@ public class CqrsTransactionPolicyTests
     {
         new CommandTransactionPolicyContributor().TryGetDefaultPolicy(new SampleCommand(), null, out var policy).Should().BeTrue();
 
-        policy.Should().Be(new ResolvedTransactionPolicy(TransactionPropagation.Required));
+        policy.Should().Be(new ResolvedTransactionPolicy(TransactionPropagation.Required)); // RetryMode stays Default (unspecified)
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class CqrsTransactionPolicyTests
         var policy = CreateResolver(options).ResolveMessagePolicy(new SampleCommand(), null);
 
         policy.Should().BeRight().Which.Should().Be(
-            new ResolvedTransactionPolicy(TransactionPropagation.Required, IsolationLevel.ReadCommitted, "main"));
+            new ResolvedTransactionPolicy(TransactionPropagation.Required, IsolationLevel.ReadCommitted, "main", TransactionRetryMode.Disabled));
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public class CqrsTransactionPolicyTests
         var policy = CreateResolver(new TransactionalMessagingOptions()).ResolveMessagePolicy(new SampleQuery(), null, activeTransaction: active);
 
         policy.Should().BeRight().Which.Should().Be(
-            new ResolvedTransactionPolicy(TransactionPropagation.Supports, IsolationLevel.Serializable, "ledger"));
+            new ResolvedTransactionPolicy(TransactionPropagation.Supports, IsolationLevel.Serializable, "ledger", TransactionRetryMode.Disabled));
     }
 
     [Fact]

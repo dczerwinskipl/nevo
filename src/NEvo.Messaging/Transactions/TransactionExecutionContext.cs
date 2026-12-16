@@ -7,7 +7,7 @@ namespace NEvo.Messaging.Transactions;
 /// Per-message-context holder of the active transaction. Never inherited by child contexts,
 /// so isolated scopes cannot observe or join a parent transaction.
 /// </summary>
-public sealed class TransactionExecutionContext : ITransactionContext, INonInheritableMessageContextFeature
+internal sealed class TransactionExecutionContext : ITransactionContext, INonInheritableMessageContextFeature
 {
     public ITransactionBoundary? CurrentTransaction { get; private set; }
 

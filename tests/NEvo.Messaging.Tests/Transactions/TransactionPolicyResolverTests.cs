@@ -58,6 +58,33 @@ public class TransactionPolicyResolverTests
 
     public class PlainHandler { }
 
+    [Transactional(TransactionPropagation.Required, IsolationLevel = IsolationLevel.ReadCommitted)]
+    public class ReadCommittedHandler { }
+
+    [Transactional(TransactionPropagation.Required, StoreKey = "C")]
+    public class StoreCHandler { }
+
+    [Transactional(TransactionPropagation.Required, Retry = TransactionRetryMode.Disabled)]
+    public class RetryDisabledCommandHandler { }
+
+    [Transactional(TransactionPropagation.Required, IsolationLevel = IsolationLevel.Serializable, StoreKey = "A", Retry = TransactionRetryMode.Enabled)]
+    public record FullyExplicitAttrMessage : Message;
+
+    [Transactional(TransactionPropagation.Required, Retry = TransactionRetryMode.Disabled)]
+    public record RetryDisabledAttrMessage : Message;
+
+    [Transactional(TransactionPropagation.Required, Retry = TransactionRetryMode.Enabled)]
+    public record RetryEnabledAttrMessage : Message;
+
+    private sealed class RetryContributor(TransactionRetryMode mode) : IMessageTransactionPolicyContributor
+    {
+        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? m, out ResolvedTransactionPolicy policy)
+        {
+            policy = new ResolvedTransactionPolicy(TransactionPropagation.Required, RetryMode: mode);
+            return message is CommandLikeMessage or RetryEnabledAttrMessage;
+        }
+    }
+
     public class PlainEventHandler : IEventHandler<SeqEvent>
     {
         public Task<Either<Exception, Unit>> HandleAsync(SeqEvent message, IMessageContext messageContext, CancellationToken cancellationToken)
@@ -86,11 +113,11 @@ public class TransactionPolicyResolverTests
             => Task.FromResult<Either<Exception, Unit>>(Unit.Default);
     }
 
-    private static TransactionPolicyResolver Create(Action<TransactionalMessagingOptions>? configure = null)
+    private static TransactionPolicyResolver Create(Action<TransactionalMessagingOptions>? configure = null, IMessageTransactionPolicyContributor? contributor = null)
     {
         var options = new TransactionalMessagingOptions();
         configure?.Invoke(options);
-        return new TransactionPolicyResolver(options, [new CommandContributor()]);
+        return new TransactionPolicyResolver(options, [contributor ?? new CommandContributor()]);
     }
 
     private static ResolvedTransactionPolicy Right(Either<Exception, ResolvedTransactionPolicy> result)
@@ -163,16 +190,87 @@ public class TransactionPolicyResolverTests
         => Left(Create().ResolveMessagePolicy(new RequiredAttrMessage(), null, typeof(SupportsHandler))).Should().BeOfType<TransactionConfigurationException>();
 
     [Fact]
-    public void Conflict_MessageAndHandlerAttributes_IsolationLevel_FailsConfiguration()
-        => Left(Create().ResolveMessagePolicy(new RequiredAttrMessage(), null, typeof(SerializableHandler))).Should().BeOfType<TransactionConfigurationException>();
+    public void Conflict_MessageAndHandlerAttributes_IsolationLevel_BothExplicitDifferent_NamesProperty()
+        => Left(Create().ResolveMessagePolicy(new FullyExplicitAttrMessage(), null, typeof(ReadCommittedHandler)))
+            .Should().BeOfType<TransactionConfigurationException>().Which.Message.Should().Contain("IsolationLevel");
 
     [Fact]
-    public void Conflict_MessageAndHandlerAttributes_StoreKey_FailsConfiguration()
-        => Left(Create().ResolveMessagePolicy(new RequiredAttrMessage(), null, typeof(StoreBHandler))).Should().BeOfType<TransactionConfigurationException>();
+    public void Conflict_MessageAndHandlerAttributes_StoreKey_BothExplicitDifferent_NamesProperty()
+        => Left(Create().ResolveMessagePolicy(new FullyExplicitAttrMessage(), null, typeof(StoreCHandler)))
+            .Should().BeOfType<TransactionConfigurationException>().Which.Message.Should().Contain("StoreKey");
 
     [Fact]
-    public void Conflict_MessageAndHandlerAttributes_Retry_FailsConfiguration()
-        => Left(Create().ResolveMessagePolicy(new RequiredAttrMessage(), null, typeof(RetryCommandHandler))).Should().BeOfType<TransactionConfigurationException>();
+    public void Conflict_MessageAndHandlerAttributes_Retry_BothExplicitDifferent_NamesProperty()
+        => Left(Create().ResolveMessagePolicy(new FullyExplicitAttrMessage(), null, typeof(RetryDisabledCommandHandler)))
+            .Should().BeOfType<TransactionConfigurationException>().Which.Message.Should().Contain("Retry");
+
+    [Fact]
+    public void Merge_UnspecifiedIsolation_TakesExplicitSide()
+        => Right(Create().ResolveMessagePolicy(new RequiredAttrMessage(), null, typeof(SerializableHandler))).IsolationLevel.Should().Be(IsolationLevel.Serializable);
+
+    [Fact]
+    public void Merge_NullStoreKey_TakesExplicitSide()
+        => Right(Create().ResolveMessagePolicy(new RequiredAttrMessage(), null, typeof(StoreBHandler))).StoreKey.Should().Be("B");
+
+    [Fact]
+    public void Merge_DefaultRetry_TakesExplicitSide()
+        => Right(Create().ResolveMessagePolicy(new RequiredAttrMessage(), null, typeof(RetryCommandHandler))).RetryMode.Should().Be(TransactionRetryMode.Enabled);
+
+    [Fact]
+    public void Merge_MessageExplicit_HandlerUnspecified_KeepsMessageValues()
+    {
+        var policy = Right(Create().ResolveMessagePolicy(new FullyExplicitAttrMessage(), null, typeof(RequiredHandler)));
+        policy.Should().Be(new ResolvedTransactionPolicy(TransactionPropagation.Required, IsolationLevel.Serializable, "A", TransactionRetryMode.Enabled));
+    }
+
+    [Fact]
+    public void Retry_ContributorExplicitDisabled_OverridesDefaultRetryModeEnabled()
+        => Right(Create(o => o.DefaultRetryMode = TransactionRetryMode.Enabled, new RetryContributor(TransactionRetryMode.Disabled))
+            .ResolveMessagePolicy(new CommandLikeMessage(), null)).RetryMode.Should().Be(TransactionRetryMode.Disabled);
+
+    [Fact]
+    public void Retry_AttributeEnabled_OverridesContributorDisabled()
+        => Right(Create(null, new RetryContributor(TransactionRetryMode.Disabled)).ResolveMessagePolicy(new RetryEnabledAttrMessage(), null))
+            .RetryMode.Should().Be(TransactionRetryMode.Enabled);
+
+    [Fact]
+    public void Retry_AttributeDisabled_OverridesDefaultRetryModeEnabled()
+        => Right(Create(o => o.DefaultRetryMode = TransactionRetryMode.Enabled).ResolveMessagePolicy(new RetryDisabledAttrMessage(), null))
+            .RetryMode.Should().Be(TransactionRetryMode.Disabled);
+
+    [Fact]
+    public void Retry_AllUnspecified_FallsBackToDefaultRetryMode()
+    {
+        Right(Create(o => o.DefaultRetryMode = TransactionRetryMode.Enabled, new RetryContributor(TransactionRetryMode.Default))
+            .ResolveMessagePolicy(new CommandLikeMessage(), null)).RetryMode.Should().Be(TransactionRetryMode.Enabled);
+        Right(Create().ResolveMessagePolicy(new CommandLikeMessage(), null)).RetryMode.Should().Be(TransactionRetryMode.Disabled);
+    }
+
+    [Fact]
+    public void ResolvedPolicy_NeverCarriesDefaultRetry()
+    {
+        Right(Create().ResolveMessagePolicy(new PlainMessage(), null)).RetryMode.Should().NotBe(TransactionRetryMode.Default);
+        Right(Create().ResolveHandlerPolicy(typeof(PlainHandler), EventExecutionMode.Sequential)).RetryMode.Should().NotBe(TransactionRetryMode.Default);
+    }
+
+    [Fact]
+    public void TransactionExecutionContext_IsNotPublic()
+        => typeof(TransactionalAttribute).Assembly.GetType("NEvo.Messaging.Transactions.TransactionExecutionContext")!.IsPublic.Should().BeFalse();
+
+    [Fact]
+    public void SequentialHandler_Baseline_IsSupports_EvenWhenDefaultSequentialEventPropagationIsRequired()
+        => Right(Create(o => o.DefaultSequentialEventPropagation = TransactionPropagation.Required).ResolveHandlerPolicy(typeof(PlainHandler), EventExecutionMode.Sequential))
+            .Propagation.Should().Be(TransactionPropagation.Supports);
+
+    [Fact]
+    public void SequentialHandler_Baseline_JoinsActiveEventTransaction()
+        => Right(Create().ResolveHandlerPolicy(typeof(PlainHandler), EventExecutionMode.Sequential, activeTransaction: new Boundary()))
+            .Propagation.Should().Be(TransactionPropagation.Supports);
+
+    [Fact]
+    public void SequentialHandler_DiRuleSuppress_OverridesBaseline()
+        => Right(Create(o => o.ForHandler<PlainHandler>(TransactionPropagation.Suppress)).ResolveHandlerPolicy(typeof(PlainHandler), EventExecutionMode.Sequential))
+            .Propagation.Should().Be(TransactionPropagation.Suppress);
 
     [Fact]
     public void NoConflict_WhenAttributesIdentical()
@@ -218,8 +316,8 @@ public class TransactionPolicyResolverTests
             .Should().BeOfType<TransactionGuaranteeException>();
 
     [Fact]
-    public void SequentialHandler_Default_ParticipatesRequired()
-        => Right(Create().ResolveHandlerPolicy(typeof(PlainHandler), EventExecutionMode.Sequential)).Propagation.Should().Be(TransactionPropagation.Required);
+    public void SequentialHandler_Default_IsSupports()
+        => Right(Create().ResolveHandlerPolicy(typeof(PlainHandler), EventExecutionMode.Sequential)).Propagation.Should().Be(TransactionPropagation.Supports);
 
     [Fact]
     public void SequentialHandler_RequiresNewAttribute_IsValid()
