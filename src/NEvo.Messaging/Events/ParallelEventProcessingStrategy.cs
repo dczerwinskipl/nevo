@@ -1,34 +1,45 @@
-﻿using NEvo.Core;
+using Microsoft.Extensions.DependencyInjection;
+using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
 
 namespace NEvo.Messaging.Events;
 
-public class ParallelEventProcessingStrategy : EventProcessingStrategyBase
+/// <summary>
+/// Runs every handler concurrently. Each handler gets its own <see cref="AsyncServiceScope"/>, a child message context bound
+/// to that scope, and its own handler middleware chain resolved from that scope.
+/// </summary>
+public class ParallelEventProcessingStrategy(
+    IMessageHandlerRegistry messageHandlerRegistry,
+    IMessageContextAccessor messageContextAccessor,
+    EventProcessingOptions options
+) : EventProcessingStrategyBase(messageHandlerRegistry, Array.Empty<MessageProcessingHandlerMiddlewareConfig>())
 {
-    public ParallelEventProcessingStrategy(
-        IMessageHandlerRegistry messageHandlerRegistry,
-        IMiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>> messageProcessingMiddleware
-    ) : base(messageHandlerRegistry, messageProcessingMiddleware)
-    {
-    }
-
-    public ParallelEventProcessingStrategy(
-       IMessageHandlerRegistry messageHandlerRegistry,
-       IEnumerable<MessageProcessingHandlerMiddlewareConfig> messageProcessingHandlerMiddlewares
-    ) : base(
-        messageHandlerRegistry,
-        new MiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(messageProcessingHandlerMiddlewares)
-    )
-    {
-    }
+    private readonly IMessageContextAccessor _messageContextAccessor = Check.Null(messageContextAccessor);
+    private readonly EventProcessingOptions _options = Check.Null(options);
 
     public override bool ShouldApply(IMessage message, IMessageContext context)
-        => message is Event && !context.GetThreadingOptions().SingleThread;
+        => message is Event && _options.ResolveMode(message.GetType()) == EventExecutionMode.Parallel;
 
     protected override async Task<IEnumerable<Either<Exception, Unit>>> HandleAsync(IEnumerable<IMessageHandler> messageHandlers, IMessage message, IMessageContext context, CancellationToken cancellationToken)
     {
-        var tasks = messageHandlers.Select(handler => HandleAsync(handler, message, context, cancellationToken)).ToArray();
+        var tasks = messageHandlers.Select(handler => HandleIsolatedAsync(handler, message, context, cancellationToken)).ToArray();
         return await Task.WhenAll(tasks);
+    }
+
+    private async Task<Either<Exception, Unit>> HandleIsolatedAsync(IMessageHandler handler, IMessage message, IMessageContext parentContext, CancellationToken cancellationToken)
+    {
+        // Yield first so the scope and AsyncLocal binding are created on the task's own flow, never on the caller's.
+        await Task.Yield();
+
+        await using var scope = parentContext.ServiceProvider.CreateAsyncScope();
+        var childContext = parentContext.CreateChildContext(scope.ServiceProvider);
+        childContext.MarkAsIsolatedHandlerScope();
+        using var binding = _messageContextAccessor.BeginScope(childContext);
+
+        var middleware = new MiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(
+            scope.ServiceProvider.GetServices<MessageProcessingHandlerMiddlewareConfig>());
+
+        return await HandleAsync(middleware, handler, message, childContext, cancellationToken);
     }
 }

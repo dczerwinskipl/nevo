@@ -2,7 +2,7 @@
 
 public class MiddlewareHandler<TInput, TResult>(IEnumerable<MiddlewareConfig<TInput, TResult>>? middlewareConfigs) : IMiddlewareHandler<TInput, TResult>
 {
-    private readonly IEnumerable<MiddlewareConfig<TInput, TResult>> _middlewareConfigs = middlewareConfigs?.Reverse() ?? [];
+    private readonly IEnumerable<MiddlewareConfig<TInput, TResult>> _middlewareConfigs = middlewareConfigs?.OrderBy(config => config.Order).Reverse() ?? [];
 
     public MiddlewareHandler(IEnumerable<IMiddleware<TInput, TResult>> middlewares)
        : this(middlewares.Select(middleware => new MiddlewareConfig<TInput, TResult>(middleware)))
@@ -28,8 +28,14 @@ public class MiddlewareHandler<TInput, TResult>(IEnumerable<MiddlewareConfig<TIn
 
 
 // TODO: better naming, maybe just options or something like that?
-public class MiddlewareConfig<TInput, TResult>(IMiddleware<TInput, TResult> middleware, Func<TInput, bool>? shouldApply = null)
+public class MiddlewareConfig<TInput, TResult>(IMiddleware<TInput, TResult> middleware, Func<TInput, bool>? shouldApply = null, int order = 0)
 {
-    public IMiddleware<TInput, TResult> Middleware { get; } = middleware;
+    public IMiddleware<TInput, TResult> Middleware { get; } = Check.Null(middleware);
     public Func<TInput, bool>? ShouldApply { get; } = shouldApply;
+
+    /// <summary>
+    /// Position in the pipeline: lower values run further out. Middleware with equal values
+    /// keeps its registration order.
+    /// </summary>
+    public int Order { get; } = order;
 }

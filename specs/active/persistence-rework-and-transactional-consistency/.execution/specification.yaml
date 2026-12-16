@@ -1,0 +1,745 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+archetype: architecture
+taskTypes:
+  - implementation
+  - documentation
+run:
+  workflow:
+    id: specification-architecture-deep
+    version: 1
+    revision: 81467c9ff65296f57b88b66789a5c2a492a8b36c49f1ff8b29877c08e3f2b4ab
+  position:
+    state: active
+    step: implementation
+    attempt: 1
+  attempts:
+    - step: requirements
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-06T19:19:09.049Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-06T20:23:48.631Z
+      outcome:
+        kind: taken-over
+    - step: requirements
+      attempt: 2
+      sequence: 2
+      startedAt: 2026-12-06T20:23:48.631Z
+      actor:
+        class: agent
+        details:
+          archetype: spec-writer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: df582a82-4082-4cbd-8d69-f3c45aa45162
+      hostData:
+        kind: agent-attempt
+        attemptId: b1d30913-0af2-4351-9a14-4a63c16f1a7d
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-07T07:43:42.454Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: spec-writer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: df582a82-4082-4cbd-8d69-f3c45aa45162
+      requestDigest: 2dd3aae7487e5a6668e06219d02823a36a6053274123a50ccd23c401c276357d
+      outcome:
+        kind: transition
+        transition: agreed
+        feedback: Requirements and impact scan confirmed with owner and saved to overview.md (ready). Ready for solution-designer to evaluate architectural models (transaction mechanism including non-SQL/event-sourcing compatibility, SaveChanges/UoW ownership, EF package topology, policy/override/ordering model, and outbox context-header serialization).
+        artifacts: []
+    - step: requirements
+      attempt: 3
+      sequence: 4
+      startedAt: 2026-12-07T12:59:12.348Z
+      actor:
+        class: agent
+        details:
+          archetype: spec-writer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: d3705ac3-90b5-45d1-8726-e3e207a7b122
+      hostData:
+        kind: agent-attempt
+        attemptId: 31eef6e0-1b87-4046-a57c-9374a4c50b10
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-07T13:13:40.586Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: spec-writer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: d3705ac3-90b5-45d1-8726-e3e207a7b122
+      requestDigest: 07823d635a5256308f9d9c4438200e1dab477ea7f4c89859e9e632fb2f7d4652
+      outcome:
+        kind: transition
+        transition: agreed
+        feedback: Updated overview.md with all owner guardrails. Proceed to solution options analysis covering explicit transactional guarantee limits with fail-fast behavior for unsupported atomicity requirements, separation of execution parallelism from transaction boundaries with independent per-handler transactions and DI scope isolation, explicit failure semantics for failure propagation, commit failures, cancellation, inbox and outbox persistence failures, and nested transaction failures, read-your-own-writes guarantees with SaveChangesAsync ownership and persistence checkpoints, keeping production architecture independent of SQLite testing limitations, and avoiding generic persistence abstractions or distributed transaction coordination unless justified by concrete NEvo use cases. Keep existing scope and non-goals and compare alternatives before obtaining owner approval.
+        artifacts: []
+    - step: options-analysis
+      attempt: 1
+      sequence: 5
+      startedAt: 2026-12-07T13:14:16.694Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-07T13:14:33.504Z
+      outcome:
+        kind: taken-over
+    - step: options-analysis
+      attempt: 2
+      sequence: 6
+      startedAt: 2026-12-07T13:14:33.504Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-high
+          modelTitle: Gemini 4 Neon (High)
+          sessionId: da9fa6fb-c039-44d2-8fa0-6f57215d6b98
+      hostData:
+        kind: agent-attempt
+        attemptId: 1542199d-6c11-4932-9635-4bf623ca23f6
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-07T15:14:15.970Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-high
+          modelTitle: Gemini 4 Neon (High)
+          sessionId: da9fa6fb-c039-44d2-8fa0-6f57215d6b98
+      requestDigest: 6ef70f92931f91ce6d81b9157dd6a3a2ab545bb15ee5de5ec4e3a1e520930997
+      outcome:
+        kind: transition
+        transition: analyzed
+        feedback: "Completed solution-options.md comparing three genuinely distinct architectural models (Model A: Policy-Driven Ambient TransactionScope; Model B: Single-DbContext EF Core Unit of Work; Model C: Policy-Driven Local Transaction Boundary SPI + Shared-Connection EF Core Coordinator with Persistence Checkpoints) backed by codebase evidence. Recommended Model C and surfaced blocking owner decisions (model choice, NEvo.Messaging.EntityFramework -> NEvo.EntityFramework edge, nested Required doom vs savepoints, SQLite test-only NuGet approval) plus non-blocking design choices for review."
+        artifacts: []
+    - step: options-review
+      attempt: 1
+      sequence: 7
+      startedAt: 2026-12-07T15:25:58.677Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-07T15:38:28.850Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: 4097a87f38ebd6de6f5cd79787d517160e8ef7b2e17771ef1dc0b0bbb2a39de4
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        artifacts:
+          - reviews/persistence-review-feedback.md
+    - step: architecture-gate
+      attempt: 1
+      sequence: 8
+      startedAt: 2026-12-07T15:39:09.828Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-07T15:44:14.456Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: 6330fd867af6b9565c6b8332b584318a316ddfa65f3c11e682fa4756c5e3f4cf
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: |-
+          Architecture decision
+
+          Approved model
+
+          Model C: Policy-Driven Local Transaction Boundary with Shared-Connection EF Core Coordination.
+
+          Decision basis
+
+          Model C preserves NEvo's modular-monolith architecture, independent module DbContexts, opt-in persistence, and provider-independent messaging without relying on distributed transactions.
+
+          Models A and B are rejected for the reasons documented in solution-options.md and the preceding solution models review.
+
+          Approved constraints
+
+          - Minimal transaction boundary abstraction in NEvo.Messaging.
+          - Reusable EF transaction coordination in NEvo.EntityFramework.
+          - Integration adapter in NEvo.Messaging.EntityFramework.
+          - Strict AbortOnly semantics for failed operations sharing a transaction.
+          - Explicit transaction propagation and configurable defaults.
+          - Independent scopes for parallel handlers.
+          - Automatic persistence checkpoints within managed transactions, with documented limitations.
+          - Explicit opt-in for full transaction retries.
+          - Atomicity limited to compatible enlisted participants.
+          - Aspire 9.0.0 alignment and SQLite for relational tests.
+
+          Public savepoints, distributed transactions, generic repositories, and speculative persistence abstractions remain out of scope.
+
+          The full solution models review attached to the preceding workflow step is an integral part of this decision and must be considered during architecture and API design.
+
+          Next step
+
+          Design the concrete architecture and consumer-facing API for Model C. Resolve the findings and open design questions from the full review before implementation.
+
+          Approval of Model C does not constitute approval of the final API or implementation design.
+        artifacts:
+          - reviews/persistence-review-feedback.md
+    - step: api-and-design
+      attempt: 1
+      sequence: 9
+      startedAt: 2026-12-07T15:56:58.687Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-high
+          modelTitle: Gemini 4 Neon (High)
+          sessionId: 25439174-f213-43ad-8b66-0561f5070bd6
+      hostData:
+        kind: agent-attempt
+        attemptId: acc2834e-17a8-4e08-bc93-00deef331ad7
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-07T16:18:20.615Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-high
+          modelTitle: Gemini 4 Neon (High)
+          sessionId: 25439174-f213-43ad-8b66-0561f5070bd6
+      requestDigest: 8b5f5eb56aa37a357b3914720b4e941612dcbf2c33946f086b18d6f5ec24bbb2
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: Model C decisions, concrete architecture, and public API draft (including all 15 consumer examples and full resolution of owner review feedback) are authored, marked ready, and validated.
+        artifacts:
+          - decisions.md
+          - architecture.md
+          - api-draft.md
+    - step: design-review
+      attempt: 1
+      sequence: 10
+      startedAt: 2026-12-07T20:06:38.811Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: fdda67eb-e3f0-4d05-8cb0-3f467a717d6e
+      hostData:
+        kind: agent-attempt
+        attemptId: 72d608b7-c68a-4453-b572-210aebb3f632
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-07T20:12:14.355Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: fdda67eb-e3f0-4d05-8cb0-3f467a717d6e
+      requestDigest: 20971a1bebe3f57284aa8313e22150f3dc348b0a51a0e7b353255c9762f18145
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Design review found 3 blocking API/architecture defects to fix before breakdown: (1) api-draft.md ITransactionBoundary exposes CommitAsync, RollbackAsync, and IAsyncDisposable, which conflicts with IEfTransaction lexical ownership in IEfTransactionCoordinator.ExecuteInTransactionAsync (making EfMessagingTransactionProvider unable to implement them cleanly) and leaks parent-transaction commit/rollback/dispose to nested handlers via ITransactionContext.CurrentTransaction. Remove CommitAsync, RollbackAsync, and IAsyncDisposable from ITransactionBoundary so ITransactionProvider.ExecuteInTransactionAsync lexically owns commit/rollback/disposal. (2) api-draft.md TransactionalAttribute defines IsolationLevel as Nullable<IsolationLevel> with init plus a separate Isolation property, while architecture.md documents [Transactional(IsolationLevel = ...)] which fails to compile in C# (CS0655). Replace the dual properties with a single attribute-legal public IsolationLevel IsolationLevel { get; set; } = IsolationLevel.Unspecified; (plus a helper returning IsolationLevel?). (3) api-draft.md TransactionalMessagingOptionsCqrsExtensions.ConfigureCqrs(this TransactionalMessagingOptions, Action<CqrsTransactionPolicyOptions>) has no storage/extension hook on sealed TransactionalMessagingOptions for NEvo.Messaging.Cqrs policy contributors to read. Add a typed extension-options hook on TransactionalMessagingOptions (e.g., GetOrAddExtension<TOptions>()) or move CQRS policy configuration to IServiceCollection, and document AddCommands/AddQueries registering IMessageTransactionPolicyContributor. Non-blocking improvements to fold in: add GetTransactionContext(this IMessageContext) to api-draft.md; clarify in architecture.md that EntityFrameworkMessageInbox.RegisterProcessedAsync flushes via SaveChangesAsync inside an active transaction to catch and wrap inbox DbUpdateException into DuplicateMessageProcessingException; clarify InboxOptions.RequireTransaction enforces pipeline ordering without blocking explicit Suppress; and note IMessageContextAccessor.BeginScope(childContext) for all isolated scopes (RequiresNew, Suppress, retry) in architecture.md."
+        artifacts: []
+    - step: api-and-design
+      attempt: 2
+      sequence: 11
+      startedAt: 2026-12-07T22:57:38.041Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: ec6a9d99-bd89-4c0c-8cb6-a130ec47afd7
+      hostData:
+        kind: agent-attempt
+        attemptId: 3e59e61b-a21c-46c9-8e6f-12f6acf9c187
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+      endedAt: 2026-12-07T23:09:39.044Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: ec6a9d99-bd89-4c0c-8cb6-a130ec47afd7
+      requestDigest: 22ca29caef003f4aad33701dbecce16f556e7e37192fa8c8795137d5a33430e1
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Addressed all 3 blocking defects and 4 non-blocking improvements from design-review attempt 1 in api-draft.md and architecture.md: (1) Removed CommitAsync, RollbackAsync, and IAsyncDisposable from ITransactionBoundary so ITransactionProvider.ExecuteInTransactionAsync lexically owns commit/rollback/disposal and nested handlers cannot prematurely commit/rollback/dispose an outer transaction; (2) Replaced dual IsolationLevel/Isolation properties on TransactionalAttribute with a single C# attribute-legal IsolationLevel property (default IsolationLevel.Unspecified) plus GetEffectiveIsolationLevel() helper returning IsolationLevel?; (3) Added GetOrAddExtension<TOptions>() and TryGetExtension<TOptions>() typed extension hooks to TransactionalMessagingOptions for ConfigureCqrs and documented AddCommands()/AddQueries() registering IMessageTransactionPolicyContributor via TryAddEnumerable; (4) Added MessageContextExtensions.GetTransactionContext(this IMessageContext) to api-draft.md; (5) Clarified EntityFrameworkMessageInbox.RegisterProcessedAsync flushes immediately via SaveChangesAsync inside an active transaction to catch inbox DbUpdateException (checked via ex.Entries) and wrap into DuplicateMessageProcessingException; (6) Clarified InboxOptions.RequireTransaction enforces pipeline ordering without blocking explicit Suppress or standalone Supports; (7) Documented IMessageContextAccessor.BeginScope(childContext) for all isolated scopes (RequiresNew, Suppress, retry, and parallel handlers)."
+        artifacts: []
+    - step: design-review
+      attempt: 2
+      sequence: 12
+      startedAt: 2026-12-08T17:19:04.595Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 3adbc42b-9ed8-4e0b-aabf-5517d8ef7c51
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-08T21:23:57.672Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 4a8b7908413caaea0a17b8035c14055b6be37b057fa34bc3d45fb601685224b1
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Design review attempt 2. All 3 blocking defects and 4 non-blocking items from attempt 1 are verified fixed (ITransactionBoundary has no Commit/Rollback/Dispose; single attribute-legal IsolationLevel + GetEffectiveIsolationLevel; GetOrAddExtension/TryGetExtension; GetTransactionContext; inbox immediate flush + ex.Entries; RequireTransaction semantics; BeginScope for all isolated scopes). Package DAG, opt-in modularity and D1-D10 alignment otherwise hold. Two NEW blocking defects found by checking the design against current code:
+
+          B1 (blocking) architecture.md section 1 handler-stage table + section 7.B.5 vs decisions D6/D9: PollyPolicyMessageProcessingMiddleware (handler stage 500) sits INSIDE TransactionHandlerMiddleware (300) and message-level Transaction (500). A handler Left inside a joined shared transaction reaches Polly before any transaction middleware marks RollbackOnly, so the IsRollbackOnly guard does not fire; Polly re-invokes the handler in the same scope with the first attempt dirty ChangeTracker / already-flushed partial writes, and if attempt 2 returns Right the shared tx commits both. Violates D6 (any failure in a participating operation irreversibly marks RollbackOnly) and owner feedback section 13. Fix: mark RollbackOnly at the innermost point (e.g. MessageHandlerAdapter or an innermost handler-stage marker after Custom) whenever a handler returns Left/throws while a transaction is joined, and/or make Polly pass-through (no retry) whenever GetTransactionContext().IsActive for a joined (Required/Supports) handler; document the rule and add a test (scenario 15).
+
+          B2 (blocking, implementation readiness + isolation correctness) architecture.md section 3 (line ~196) and section 8 (SequentialEventProcessingStrategy, TransactionHandlerMiddleware 300): the child-scope re-execution mechanism (internal IMessagePipelineExecutor resolved from childScope) is specified only for message-level boundaries. NEvo.Core IMiddleware.ExecuteAsync(input, Func<Task<TResult>> next, ct) gives next() no input, MessageHandlerAdapter creates the handler via context.ServiceProvider, and the handler-stage Inbox (400) instance is resolved from the parent scope. A handler-level [Transactional(RequiresNew|Suppress)] on a sequential event (Example 10) calling next() therefore runs the handler and handler-level inbox in the PARENT scope with the enlisted parent DbContext, silently breaking RequiresNew/Suppress isolation. Fix: specify a handler-level equivalent (internal handler-pipeline executor resolved from childScope.ServiceProvider starting after the Transaction handler stage, invoked with the child context), or explicitly propose a NEvo.Core IMiddleware signature change (owner approval needed). Same section should say how TransactionHandlerMiddleware behaves inside a parallel handler scope that is already isolated (no second scope).
+
+          Non-blocking (fold in): N1 api-draft IEfTransaction still extends IAsyncDisposable and is reachable via public IEfTransactionCoordinator.CurrentTransaction, contradicting the lexical-ownership invariant of the ownership matrix; drop IAsyncDisposable (same rationale as attempt-1 B1). N2 Examples 8/9/10/12/13 use AnalyticsDbContext/TelemetryDbContext/AuditDbContext/BillingDbContext/LedgerDbContext with no transaction registration or StoreKey; an unregistered DbContext inside a managed tx is never checkpointed (silent lost writes for Example 10 RequiresNew). Show registration (AddTransactionalDbContext or builder.AddDbContext<T>(storeKey) + [Transactional(..., StoreKey=...)]) and state the limit in docs. N3 TransactionRetryMode on handler-level [Transactional] (e.g. parallel RequiresNew handler) has no owner: retry stage 400 is message-level only; define handler-level retry or fail fast with TransactionConfigurationException. N4 Precedence list mixes message- and handler-level scopes (ForHandler DI rule ranks below message attribute); describe message-boundary and handler-boundary resolution chains separately. N5 Define message-level policy for a parallel event published inside an active tx (no join/no pre-dispatch checkpoint expected). N6 InboxOptions.EnableHandlerLevel=true default doubles inbox writes for commands, while architecture calls handler-level optional for commands; align default or document. N7 Forward-compat claim that a non-SQL store can implement ITransactionProvider with its own StoreKey needs a note that DI has a single provider (StoreKey routing deferred). Style: Example 13 ternary of Exception/Unit does not compile without explicit Either; Example 15 ReserveInventoryCommand arity differs from Example 6; Example 3 returning null into Either<Exception, CustomerDto?> throws in LanguageExt.
+
+          Checks run: nevo-specflow specs documents validate (Valid); read decisions/overview/owner feedback/architecture/api-draft; compared with src code (MiddlewareHandler/IMiddleware, MessageContext/Accessor/Provider, MessageProcessor, MessageHandlerAdapter, event strategies, dispatchers, Inbox/Polly/TransactionScope middleware). Not run: dotnet build/test (docs-only step, no code changed).
+        artifacts: []
+    - step: api-and-design
+      attempt: 3
+      sequence: 13
+      startedAt: 2026-12-08T21:26:34.152Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: ec6a9d99-bd89-4c0c-8cb6-a130ec47afd7
+      hostData:
+        kind: agent-attempt
+        attemptId: 7f1a063f-0090-450e-b309-7bb21a11383b
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+      endedAt: 2026-12-08T21:31:56.767Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-neon-medium
+          modelTitle: Gemini 4 Neon (Medium)
+          sessionId: ec6a9d99-bd89-4c0c-8cb6-a130ec47afd7
+      requestDigest: e89338fc3bf8b6d18a7306bc5c37a775deef06ea6846fc1c301238b85e4a2839
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Addressed both blocking defects (B1, B2), all 7 non-blocking items (N1-N7), and all 3 example style fixes from design-review attempt 2 in architecture.md and api-draft.md: (B1) MessageHandlerAdapter.InvokeHandlerAsync immediately marks RollbackOnly on handler Left/throw when GetTransactionContext().IsActive, AND PollyPolicyMessageProcessingMiddleware is strictly pass-through (zero retries) whenever GetTransactionContext().IsActive (verified in scenario 15); (B2) Specified internal IMessageHandlerPipelineExecutor resolved from childScope.ServiceProvider for handler-level RequiresNew/Suppress on sequential events (executing stages > 300 and MessageHandlerAdapter in childScope without changing NEvo.Core IMiddleware), plus IsIsolatedHandlerScope guard so TransactionHandlerMiddleware does not double-scope parallel handlers; (N1) Removed IAsyncDisposable from IEfTransaction; (N2) Added explicit transaction/StoreKey registrations to Examples 8/9/10/12/13 and documented the unregistered-DbContext limit; (N3) Rejected handler-level Retry=TransactionRetryMode.Enabled on IEventHandler<TEvent> with TransactionConfigurationException (retry is message-level stage 400 only); (N4) Split message-boundary and handler-boundary policy resolution chains; (N5) Defined parallel event message-boundary Suppress behavior (no join, no pre-dispatch checkpoint); (N6) Defaulted InboxOptions.EnableHandlerLevel=false while ParallelEventInboxMode.HandlerLevelOnly automatically enables handler-level inbox for parallel events (preventing command double-writes); (N7) Noted single ITransactionProvider in DI with multi-provider StoreKey routing deferred; (Style) Fixed Example 3 (Option<CustomerDto> via Prelude.Optional), Example 13 (explicit Either<Exception, Unit>), and Example 15 (3-arg ReserveInventoryCommand)."
+        artifacts: []
+    - step: design-review
+      attempt: 3
+      sequence: 14
+      startedAt: 2026-12-08T21:38:47.413Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 8d0c28bf-afc0-4160-94ea-df8ef09bbf08
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:39:35.363Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 4b8768b4160b72764c0227dde045be8c939c052d11fbaef0d8a4dafa61fdd51b
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: |-
+          Design approved (attempt 3). Verified against the attempt-2 findings: B1 fixed (architecture.md 7.B.5: MessageHandlerAdapter marks RollbackOnly on handler Left/throw when a transaction is active, Polly is pass-through while GetTransactionContext().IsActive, scenario 15 updated); B2 fixed (architecture.md section 3: internal IMessageHandlerPipelineExecutor resolved from childScope runs handler stages > 300 and MessageHandlerAdapter with childContext, no NEvo.Core IMiddleware change; IsIsolatedHandlerScope prevents double scoping in parallel handlers); N1-N7 and the example style fixes are all present. architecture.md and api-draft.md are consistent with decisions D1-D10; package DAG stays downward-only; NEvo.Messaging/Cqrs stay EF-free.
+
+          Non-blocking notes to carry into the breakdown (no design rework needed):
+          1. Examples 8 and 10 each call AddEntityFrameworkMessageTransactions(ef => ef.AddDbContext<T>(storeKey)); the Task implementing this DI helper must make repeated calls additive (accumulate store registrations, TryAdd the ITransactionProvider adapter and coordinator) and test it.
+          2. InboxOptions.EnableHandlerLevel now defaults to false; a sequential event with a RequiresNew handler re-executes that already-committed handler on redelivery unless the consumer opts in. Make this prominent in docs/usage/inbox-outbox.md and failure-semantics.md (or consider auto-enabling handler-level inbox for isolated RequiresNew handlers, as for parallel events).
+          3. A parallel event published while an outer tx is active resolves to message-level Suppress, which per the isolation table creates a message-level child scope in addition to per-handler scopes; the implementation may skip the extra scope since every handler is isolated anyway; cover with the parallel isolation test.
+          4. MessageHandlerAdapter marking RollbackOnly on any handler Left inside an active tx also applies to expected business Lefts from nested Supports queries (e.g. not-found); this matches D6 strict AbortOnly but should be called out explicitly in docs/development/failure-semantics.md.
+          5. Breakdown must include the durable docs listed in architecture.md (transaction-model, failure-semantics, inbox-outbox dev+usage, persistence-development, package-boundaries, messaging-pipeline, processing-model, package references, known-issues) and ExampleApp migration.
+
+          Checks run: nevo-specflow specs documents validate (Valid); git diff of architecture.md and api-draft.md since attempt 2 reviewed in full; earlier code comparison (NEvo.Core IMiddleware/MiddlewareHandler, MessageHandlerAdapter, MessageContext/Accessor/Provider, dispatchers, event strategies, Inbox/Polly middleware) still applies. Not run: dotnet build/test (documentation-only step, no code changed).
+        artifacts: []
+      confirmation:
+        state: confirmed
+        at: 2026-12-08T21:42:20.579Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 239b4f68020818e124a84ecfb7aee30d2ef1012b9a476f278e0487e6b8128269
+    - step: breakdown
+      attempt: 1
+      sequence: 15
+      startedAt: 2026-12-08T21:42:42.496Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 79d590f1-51e2-4f01-8a31-a4e3b47b27db
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:46:29.787Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: dce68063034ed5fac2ab5ff18e2ee1e5408806f548760325bb611c1c135056b7
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "16 dependency-ordered draft Tasks (14 implementation, 2 documentation). Order: characterization tests first; EF package/schema alignment in parallel; then pipeline stages and context isolation, event execution mode, async inbox/outbox, messaging transaction SPI, transactional pipeline middleware, retry, CQRS policies, EF coordinator, EF messaging adapter, end-to-end SQLite scenario suite (17 scenarios), ExampleApp migration, two docs Tasks. Design-review notes carried in: additive AddEntityFrameworkMessageTransactions with test (ef-messaging-adapter...), parallel message-level Suppress without extra scope (transactional-pipeline-middleware, scenario 11), EnableHandlerLevel=false consequence and strict AbortOnly for business Lefts documented prominently (both docs Tasks). Kept the approved opt-in handler-level inbox design; auto-enabling it for sequential RequiresNew handlers was not added (owner decision if wanted). Implementation Tasks verify with dotnet build + dotnet test; docs Tasks with nevo-specflow docs check."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 1
+      sequence: 16
+      startedAt: 2026-12-08T21:47:02.249Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: 3ed506f7-1ef7-4952-ba9d-429f55b830eb
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-08T21:49:44.764Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: 50239d3f6ad32c20ea2f87fa39e90ea9382047c54877e3228f4dd361bd2ca00f
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Breakdown review attempt 1: changes requested (3 blocking, 3 non-blocking). Coverage of AC1-AC7, D1-D10, the 17 verification scenarios and the architecture doc list is otherwise complete, dependency order is sound, types and verification commands are correct.
+
+          BLOCKING
+          B1. Task transactional-pipeline-middleware (Scope: "Remove TransactionScopeMessageProcessingMiddleware"). examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/Program.cs:51 and ServiceB.Api/Program.cs:30 register that type, and the examples are part of NEvo.sln. The Task verification (dotnet build) therefore fails, and migrate-example-app runs only after cqrs-transaction-policies and ef-messaging-adapter. Impact: an implementation Task cannot reach a green build; the breakage leaks into later Tasks. Fix: every Task that removes or renames a type used by examples must include the minimal example compile fix in its own Scope (here: replace the explicit TransactionScope registration with AddTransactionalMessaging() or drop it until migration), and state in AC that the full solution including examples builds. Re-check the same for event-execution-mode, async-inbox-outbox-contracts and align-ef-packages-and-schema.
+
+          B2. Stage orders for NEvo-shipped middleware that consumers register themselves are not owned by any Task. architecture.md section 1 puts LoggingMessageProcessingMiddleware at 200, UserContextMiddleware at 300, ValidatePermissionMiddleware at handler 200 and PollyPolicyMessageProcessingMiddleware at handler 500. deterministic-pipeline-stages only covers middleware registered by AddMessages(). Consumers register the others (ServiceA Program.cs:34,48,49; Documents.Api ServiceCollectionExtensions.cs:45-46; ServiceB Program.cs:23; docs/usage/authorization.md:48-49). With the approved overloads they default to Custom (700/600), so authorization and logging run inside the transaction and the inbox. That contradicts the approved stage table. Fix: (a) deterministic-pipeline-stages states how these reach their stage, using the approved AddMessageProcessingMiddleware<T>(order) overloads with stage constants. Adding a new registration helper to NEvo.Messaging.Authorization is a public API change and needs owner approval, so do not add one silently. (b) migrate-example-app passes explicit stages in ServiceA, ServiceB and Documents.Api. (c) docs-persistence-packages-usage (or docs-transaction-and-pipeline) adds docs/usage/authorization.md and docs/reference/packages/NEvo.Messaging.Authorization.md. Their registration-order guidance becomes stale.
+
+          B3. Task migrate-example-app does not handle the schema change. align-ef-packages-and-schema removes .IsClustered(...) and the Headers HasMaxLength(1024). The ServiceA and ServiceB ExampleDbContextModelSnapshot.cs still contain IsClustered(false) on PKs/indexes (lines 40-114) and Headers nvarchar(1024). Both services run AddMigrationWorker at startup (ServiceA Program.cs:29, ServiceB Program.cs:19). EF Core 9 Migrate() throws on pending model changes. Removing IsClustered(false) on SQL Server also makes the PKs clustered. Impact: the examples compile but fail at startup; consumers get no migration guidance. Fix: migrate-example-app adds an EF migration per affected example DbContext. It first decides whether to re-apply IsClustered locally to keep the SQL Server layout, and lists this in AC. The migration table in docs-persistence-packages-usage tells consumers to add a migration for the inbox/outbox schema change (Headers column type, clustering).
+
+          NON-BLOCKING
+          N1. transaction-retry-middleware lists "DbUpdateConcurrencyException-style conflicts only with RetryOnConcurrencyConflict", but NEvo.Messaging has no EF reference. State that concurrency-conflict classification is delegated to ITransactionProvider (the EfMessagingTransactionProvider adapter), and add a mapping test to ef-messaging-adapter-and-transactional-inbox-outbox.
+          N2. message-context-isolation tests transaction-feature exclusion with a marker only. Add an AC to transactional-pipeline-middleware asserting that CreateChildContext excludes the real transaction execution feature (GetTransactionContext().IsActive == false in the child).
+          N3. ef-transaction-coordinator AC says SQLite-unverified behaviors are listed "in test project README/comments". Name one concrete location so docs-transaction-and-pipeline can reference it reliably.
+
+          Checks run: nevo-specflow specs documents validate (Valid, 4/4); repository inspection of examples, src and docs references. Not run: dotnet build/test (no code changed in this review step).
+        artifacts: []
+    - step: breakdown
+      attempt: 2
+      sequence: 17
+      startedAt: 2026-12-08T21:52:14.596Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 1b94c252-be81-4ea9-b371-70ed92d7bc6c
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:54:59.469Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 469ff7aa0e912dbd5436876b50c69b610ae0f755ac39bc57eb36f81ff8ad69e6
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Attempt 2 addresses breakdown-review B1-B3 and N1-N3; same 16 Tasks and dependencies. B1: every Task touching types used by examples now owns the example compile fix and has AC 'full solution including examples builds' (align-ef-packages-and-schema, deterministic-pipeline-stages, event-execution-mode, async-inbox-outbox-contracts switches examples to AddInbox(o => o.EnableHandlerLevel = true), transactional-pipeline-middleware removes the TransactionScope registrations without adding AddTransactionalMessaging until the EF provider exists; migrate-example-app restores transactional behavior). B2: deterministic-pipeline-stages registers Logging/UserContext/ValidatePermission/Polly via the approved order overloads with stage constants (no new Authorization helper) and updates ServiceA, ServiceB, Documents.Api; migrate-example-app re-verifies; docs-transaction-and-pipeline updates docs/usage/authorization.md and NEvo.Messaging.Authorization.md. B3: schema compensation moved into align-ef-packages-and-schema so examples stay startable: example DbContexts re-apply IsClustered(false) locally (keeps SQL Server layout) plus one migration per ServiceA/ServiceB for the Headers column; migrate-example-app checks no pending model changes; docs-persistence-packages-usage migration table tells consumers to add a migration and how to keep non-clustered layout. N1: concurrency/transient classification delegated to ITransactionProvider, mapping test in the EF adapter Task. N2: real transaction-feature exclusion AC in transactional-pipeline-middleware. N3: tests/NEvo.EntityFramework.Tests/README.md section 'Behaviors not verified by SQLite'."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 2
+      sequence: 18
+      startedAt: 2026-12-08T21:55:12.510Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: dbcb32ec-47fd-4c51-96c4-9c4062d0d79c
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:56:03.613Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: 9a33ed737d435f181f0456f0a1e4b5205f1161000c0507fe362abc82360dbb79
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Breakdown review attempt 2: changes requested (1 blocking, the rest resolved). B1, B2, N1, N2 and N3 are resolved. Each Task now owns its example compile fix and has an AC that the full solution builds. Stage registration for Logging, UserContext, ValidatePermission and Polly uses the approved overloads, plus the authorization docs. Concurrency classification moves to ITransactionProvider with a test. There is a real transaction-feature exclusion AC, and the README location is fixed. B3 is resolved except for the following point.
+
+          BLOCKING
+          B3-rest. The SQL Server layout compensation is incomplete. Location: align-ef-packages-and-schema Scope ("re-apply ... IsClustered(false) on the inbox/outbox keys/indexes that had it"; "remaining model change (Headers)") and docs-persistence-packages-usage migration-table bullet ("re-apply IsClustered(false) ... otherwise the migration will make those PKs clustered"). The base configurations set both non-clustered PKs and clustered secondary indexes:
+          - src/NEvo.Messaging.EntityFramework/Configurations/InboxEntityTypeConfiguration.cs:20 and :28 have HasIndex(x => x.ProcessedAt).IsClustered().
+          - OutboxEntityTypeConfiguration.cs:15 has HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered(), the outbox polling index.
+          - The example snapshots confirm this: ServiceA ExampleDbContextModelSnapshot.cs:44, 64, 114.
+          Impact: re-applying only IsClustered(false) on PKs means the generated example migration drops three clustered indexes, and the tables become heaps. The documented consumer guidance would cause the same silent layout change in consumer databases. That is the regression B3 asked to prevent. Fix: (1) align-ef-packages-and-schema re-applies the full previous layout locally: IsClustered(false) on the InboxProcessedMessage, InboxProcessedHandler and OutboxMessage PKs, and IsClustered() on both ProcessedAt indexes and the (Status, Partition, Order) outbox index. State that the new example migration then contains only the Headers column change, and make that an AC (no index/PK operations in the migration). (2) The docs-persistence-packages-usage migration-table bullet tells SQL Server consumers to re-apply both the non-clustered PKs and the clustered secondary indexes, otherwise the migration changes PK clustering and drops the clustered indexes.
+
+          Checks run: nevo-specflow specs documents validate (Valid); git diff of attempt 2 Task changes; inspected src inbox/outbox configurations and example snapshots/Program.cs. Not run: dotnet build/test (no code in this step).
+        artifacts: []
+    - step: breakdown
+      attempt: 3
+      sequence: 19
+      startedAt: 2026-12-08T21:57:00.759Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      hostData:
+        kind: agent-attempt
+        attemptId: 5dfbaf3e-3113-45c7-9d69-dd9b02f570fb
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:57:59.190Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+      requestDigest: 78e871e5a0349dadcfa8f0b719ffc6d8e570dea6ca13dcca8b8c11f377cad3a5
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Attempt 3 resolves B3-rest; same 16 Tasks and dependencies. align-ef-packages-and-schema now re-applies the full previous SQL Server layout in the ServiceA/ServiceB ExampleDbContexts: non-clustered PKs on InboxProcessedMessage, InboxProcessedHandler and OutboxMessage plus clustered indexes on both ProcessedAt columns and the outbox (Status, Partition, Order) polling index. New AC: the example migrations contain only the Headers column alteration (no PK/index/clustering operations) and snapshots keep the same IsClustered annotations. docs-persistence-packages-usage tells SQL Server consumers to re-apply both the non-clustered PKs and the clustered secondary indexes (with snippet), otherwise the migration changes PK clustering and drops the clustered indexes. migrate-example-app verification wording updated to the full layout."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 3
+      sequence: 20
+      startedAt: 2026-12-08T21:58:19.267Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      hostData:
+        kind: agent-attempt
+        attemptId: c5e91e6b-dd74-47c7-ae9d-346fcbb303b9
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-08T21:58:46.893Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+      requestDigest: d69b8b5ffc6f51e1f6cda8444c0cdf1d754a3f2be4f908073ef2f1331325506c
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Breakdown review attempt 3: approved. B3-rest is resolved. align-ef-packages-and-schema re-applies the full previous SQL Server layout in the ServiceA/ServiceB ExampleDbContexts, matching src InboxEntityTypeConfiguration.cs:18-28 and OutboxEntityTypeConfiguration.cs:13-15: non-clustered PKs plus clustered ProcessedAt and (Status, Partition, Order) indexes. It also has an AC that the new migrations alter only the Headers column. docs-persistence-packages-usage gives consumers the same two-part guidance with a snippet, and migrate-example-app re-verifies it. All earlier findings (B1, B2, B3, N1-N3) are resolved. The 16 Tasks cover AC1-AC7, D1-D10, all 17 verification scenarios and the architecture doc list in sound dependency order. Implementation Tasks verify with dotnet build/test (full solution including examples), and docs Tasks with nevo-specflow docs check. Owner note carried forward (not a blocker): handler-level inbox stays opt-in (EnableHandlerLevel = false), so sequential RequiresNew handlers re-execute on redelivery unless enabled; this is documented in both docs Tasks. Checks run: nevo-specflow specs documents validate (Valid); git diff of attempt 3 Task changes against the source configurations. Not run: dotnet build/test (no code in this step)."
+        artifacts: []
+      confirmation:
+        state: confirmed
+        at: 2026-12-08T21:59:08.536Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: f4752a4532742cfa53df1218b150547b26e7bd577424616f2c60af0d3f47b051
+    - step: implementation
+      attempt: 1
+      sequence: 21
+      startedAt: 2026-12-08T21:59:08.536Z
+  returns:
+    - sequence: 3
+      at: 2026-12-07T12:58:41.615Z
+      from:
+        state: ready
+        step: options-analysis
+      to: requirements
+      feedback: |-
+        Requirements are generally accepted. Continue with solution options analysis, taking the following points into account:
+
+        - Explicitly define the limits of transactional guarantees. Unsupported atomicity requirements must fail explicitly rather than silently degrade.
+        - Treat execution parallelism and transaction boundaries as separate concerns. Evaluate independent per-handler transactions and dependency scope isolation.
+        - Address failure propagation, commit failures, cancellation, inbox/outbox persistence failures, and nested transaction failures.
+        - Evaluate read-your-own-writes guarantees together with SaveChanges ownership and persistence checkpoints.
+        - Do not let SQLite testing limitations dictate the production architecture.
+        - Avoid introducing generic persistence abstractions or distributed transaction coordination unless justified by concrete NEvo use cases.
+
+        Keep the existing scope and non-goals. Do not select an architectural model before comparing the alternatives and obtaining owner approval.

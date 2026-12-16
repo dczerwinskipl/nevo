@@ -6,6 +6,6 @@ using System.Diagnostics.CodeAnalysis;
 namespace NEvo.Messaging.Handling;
 
 [ExcludeFromCodeCoverage]
-public class MessageProcessingHandlerMiddlewareConfig(IMessageProcessingHandlerMiddleware middleware, Func<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), bool>? shouldApply = null) : MiddlewareConfig<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(middleware, shouldApply)
+public class MessageProcessingHandlerMiddlewareConfig(IMessageProcessingHandlerMiddleware middleware, Func<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), bool>? shouldApply = null, int order = MessageProcessingHandlerStage.Custom) : MiddlewareConfig<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(middleware, shouldApply, order)
 {
 }

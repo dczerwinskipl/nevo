@@ -1,0 +1,18 @@
+schemaVersion: 1
+tasks:
+  - id: characterize-current-pipeline
+  - id: align-ef-packages-and-schema
+  - id: deterministic-pipeline-stages
+  - id: message-context-isolation
+  - id: event-execution-mode
+  - id: async-inbox-outbox-contracts
+  - id: messaging-transaction-spi
+  - id: transactional-pipeline-middleware
+  - id: transaction-retry-middleware
+  - id: cqrs-transaction-policies
+  - id: ef-transaction-coordinator
+  - id: ef-messaging-adapter-and-transactional-inbox-outbox
+  - id: transactional-scenario-suite
+  - id: migrate-example-app
+  - id: docs-transaction-and-pipeline
+  - id: docs-persistence-packages-usage

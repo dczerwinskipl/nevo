@@ -1,9 +1,16 @@
-﻿using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
-namespace NEvo.Messaging.EntityFramework;
+namespace NEvo.EntityFramework;
 
+/// <summary>
+/// Minimal DbContext contract. Every EF Core <see cref="DbContext"/> subclass satisfies it without boilerplate.
+/// </summary>
 public interface IDbContext
 {
+    DatabaseFacade Database { get; }
+    ChangeTracker ChangeTracker { get; }
     DbSet<TEntity> Set<TEntity>() where TEntity : class;
 
     int SaveChanges();

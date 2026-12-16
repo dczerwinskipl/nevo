@@ -26,13 +26,13 @@ public class MigrationBackgroundService<TDbContext>(ILogger<MigrationBackgroundS
                     logger.LogWarning("Exception: {Message}", exception.Message);
                 });
 
-        await retryPolicy.ExecuteAsync(async () =>
+        await retryPolicy.ExecuteAsync(async _ =>
         {
             using var activity = ActivitySource.StartActivity("Migrating database attempt", ActivityKind.Client);
 
             using var scope = serviceProvider.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<TDbContext>();
-            await dbContext.Database.MigrateAsync();
-        });
+            await dbContext.Database.MigrateAsync(stoppingToken);
+        }, stoppingToken);
     }
 }

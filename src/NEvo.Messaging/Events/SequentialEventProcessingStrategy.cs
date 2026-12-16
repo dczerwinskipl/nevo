@@ -7,25 +7,31 @@ namespace NEvo.Messaging.Events;
 
 public class SequentialEventProcessingStrategy : EventProcessingStrategyBase
 {
+    private readonly EventProcessingOptions _options;
+
     public SequentialEventProcessingStrategy(
         IMessageHandlerRegistry messageHandlerRegistry,
-        IMiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>> messageProcessingMiddleware
+        IMiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>> messageProcessingMiddleware,
+        EventProcessingOptions options
     ) : base(messageHandlerRegistry, messageProcessingMiddleware)
     {
+        _options = Check.Null(options);
     }
 
     public SequentialEventProcessingStrategy(
        IMessageHandlerRegistry messageHandlerRegistry,
-       IEnumerable<MessageProcessingHandlerMiddlewareConfig> messageProcessingHandlerMiddlewares
-    ) : base(
+       IEnumerable<MessageProcessingHandlerMiddlewareConfig> messageProcessingHandlerMiddlewares,
+       EventProcessingOptions options
+    ) : this(
         messageHandlerRegistry,
-        new MiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(messageProcessingHandlerMiddlewares)
+        new MiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(messageProcessingHandlerMiddlewares),
+        options
     )
     {
     }
 
     public override bool ShouldApply(IMessage message, IMessageContext context)
-        => message is Event && context.GetThreadingOptions().SingleThread;
+        => message is Event && _options.ResolveMode(message.GetType()) == EventExecutionMode.Sequential;
 
     protected override async Task<IEnumerable<Either<Exception, Unit>>> HandleAsync(IEnumerable<IMessageHandler> messageHandlers, IMessage message, IMessageContext context, CancellationToken cancellationToken)
         => await HandleSequentiallyAsync(messageHandlers, message, context, cancellationToken).ToListAsync(cancellationToken);
@@ -34,7 +40,13 @@ public class SequentialEventProcessingStrategy : EventProcessingStrategyBase
     {
         foreach (var handler in messageHandlers)
         {
-            yield return await HandleAsync(handler, message, context, cancellationToken);
+            var result = await HandleAsync(handler, message, context, cancellationToken);
+            yield return result;
+
+            if (_options.StopOnFirstFailureWhenNonTransactional && result.IsLeft)
+            {
+                yield break;
+            }
         }
     }
 }

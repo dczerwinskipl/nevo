@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.RenderTree;
 using NEvo.ExampleApp.ServiceB.Api.Database;
+using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 
 const string AppName = "NEvo.ExampleApp.ServiceB.Api";
@@ -20,7 +21,7 @@ builder.Services.AddMigrationWorker<ExampleDbContext>();
 
 // nEvo (TODO: presets)
 builder.Services.AddMessages();
-builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>();
+builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>(MessageProcessingStage.Observability);
 builder.Services.AddEvents();
 builder.Services.AddCommands();
 builder.Services.AddExampleDomain();

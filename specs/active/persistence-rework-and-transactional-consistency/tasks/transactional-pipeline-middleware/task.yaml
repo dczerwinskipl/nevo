@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: transactional-pipeline-middleware
+title: Transactional message pipeline middleware
+summary: Replace TransactionScope middleware with policy-driven message/handler transaction middleware, child-scope executors, AbortOnly marking, Polly pass-through, guards.
+type: implementation
+status: ready
+dependsOn:
+  - message-context-isolation
+  - event-execution-mode
+  - async-inbox-outbox-contracts
+  - messaging-transaction-spi
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

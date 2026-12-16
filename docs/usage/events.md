@@ -56,9 +56,20 @@ await eventPublisher.PublishAsync(new OrderCreated(orderId), cancellationToken);
 ### 4. Choose sequential or parallel processing
 
 Which strategy handles a given event — `SequentialEventProcessingStrategy` (default) or
-`ParallelEventProcessingStrategy` (opt-in) — is controlled by `ThreadingOptions`
-registered in DI. Both are registered by `AddEvents()`; you select between them via
-`ThreadingOptions`, not by choosing a different publish call.
+`ParallelEventProcessingStrategy` (opt-in) — is selected by `EventExecutionMode`
+(default `Sequential`). Both strategies are registered by `AddEvents()`; you select between them per event:
+
+```csharp
+[EventExecution(EventExecutionMode.Parallel)]
+public record OrderCreated(Guid OrderId) : Event;
+
+// or centrally
+services.AddEvents(o => o.ForEvent<OrderCreated>(EventExecutionMode.Parallel));
+```
+
+Parallel handlers each get an isolated DI scope (distinct scoped services, e.g. a `DbContext`), a child
+message context with cloned headers (`CorrelationId` preserved), and their own handler middleware chain.
+`EventProcessingOptions.StopOnFirstFailureWhenNonTransactional` makes sequential execution stop after the first failing handler.
 
 ## Constraints and failure modes
 
