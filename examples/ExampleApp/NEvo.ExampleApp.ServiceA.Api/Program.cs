@@ -26,7 +26,7 @@ builder.Services.AddLogging(logging =>
 });
 
 // database
-builder.AddSqlServerDbContext<ExampleDbContext>("ServiceASql", settings => settings.DisableRetry = true);
+builder.AddSqlServerDbContext<ExampleDbContext>("ServiceASql");
 builder.Services.AddMigrationWorker<ExampleDbContext>();
 
 // nEvo (TODO: presets)
@@ -49,7 +49,8 @@ builder.Services.AddServiceADomain();
 builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, RoleDataScope>>(MessageProcessingStage.Authorization);
 builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>(MessageProcessingHandlerStage.Authorization);
 
-// TODO(migrate-example-app): wire AddTransactionalMessaging() + AddEntityFrameworkMessageTransactions<ExampleDbContext>(); runs non-transactionally until then.
+builder.Services.AddTransactionalMessaging();
+builder.Services.AddEntityFrameworkMessageTransactions<ExampleDbContext>();
 builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
 builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();

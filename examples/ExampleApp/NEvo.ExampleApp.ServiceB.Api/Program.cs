@@ -16,7 +16,7 @@ builder.Services.AddLogging(logging =>
 });
 
 // database
-builder.AddSqlServerDbContext<ExampleDbContext>("ServiceBSql", settings => settings.DisableRetry = true);
+builder.AddSqlServerDbContext<ExampleDbContext>("ServiceBSql");
 builder.Services.AddMigrationWorker<ExampleDbContext>();
 
 // nEvo (TODO: presets)
@@ -28,7 +28,8 @@ builder.Services.AddExampleDomain();
 
 // nEvo Inbox, maybe single method + config like UseEntityFramework<TContext>?
 // example api: nEvoBuilder.UseInbox(options => options.UseEntityFramework<ExampleDbContext>());
-// TODO(migrate-example-app): wire AddTransactionalMessaging() + AddEntityFrameworkMessageTransactions<ExampleDbContext>(); runs non-transactionally until then.
+builder.Services.AddTransactionalMessaging();
+builder.Services.AddEntityFrameworkMessageTransactions<ExampleDbContext>();
 builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
 builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();
