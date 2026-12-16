@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: b191de32-23b9-8137-b2dd-54e8478c30f5
+kind: issue
+title: Unapproved public DefaultSchema constants on inbox/outbox entity configurations
+body: |-
+  `configurable-inbox-outbox-schema` added `public const string DefaultSchema = "nEvo";` to both
+  `InboxEntityTypeConfiguration` and `OutboxEntityTypeConfiguration`. These constants are not in api-draft §5
+  (which lists only the two `ModelBuilderExtensions` signatures; task.md asks only for the schema constructor plus a parameterless one).
+
+  Impact: a small extra public surface, defined twice (and the `"nEvo"` literal is repeated a third time in the
+  extension defaults). It is harmless, but it is public API the owner did not approve.
+
+  Options: keep it (and record it in api-draft), or make the constants `internal`/move them to a single place.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: d4044fa9-7ab5-4055-ad0a-34f0f4816518
+  sessionId: 0f88e3fd-be07-4332-8aa7-27e017d6d449
+  taskId: configurable-inbox-outbox-schema
+target: {}
+refs:
+  - path: src/NEvo.Messaging.EntityFramework/Configurations/InboxEntityTypeConfiguration.cs
+    line: 8
+  - path: src/NEvo.Messaging.EntityFramework/Configurations/OutboxEntityTypeConfiguration.cs
+    line: 8
+createdAt: 2026-12-16T19:22:09.348Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: default
