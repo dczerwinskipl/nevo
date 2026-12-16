@@ -67,8 +67,8 @@ public interface IOutboxDbContext : IDbContext
 ```csharp
 public static class ModelBuilderExtensions // in Configurations namespace
 {
-    public static ModelBuilder ApplyInboxConfiguration(this ModelBuilder modelBuilder);
-    public static ModelBuilder ApplyOutboxConfiguration(this ModelBuilder modelBuilder);
+    public static ModelBuilder ApplyInboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo");
+    public static ModelBuilder ApplyOutboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo");
 }
 ```
 
@@ -86,6 +86,11 @@ services.AddEntityFrameworkInbox<MyDbContext>(); // requires MyDbContext : IInbo
 "Limitations" and `docs/usage/inbox-outbox.md` for the manual registration steps.
 `ApplyInboxConfiguration`/`ApplyOutboxConfiguration` are called from your
 `DbContext.OnModelCreating(ModelBuilder)`, independent of the DI registration above.
+
+Both methods take an optional `schema` parameter (default `"nEvo"`; null, empty or whitespace
+throws `ArgumentException`) that sets the schema of the inbox and outbox tables, e.g.
+`modelBuilder.ApplyInboxConfiguration("messaging")`. Changing it on an existing database requires
+a migration that moves the tables to the new schema.
 
 ```csharp
 public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxDbContext, IOutboxDbContext

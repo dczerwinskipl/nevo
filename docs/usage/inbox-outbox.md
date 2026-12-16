@@ -41,6 +41,10 @@ public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxD
 }
 ```
 
+By default the inbox and outbox tables live in the `nEvo` schema. Pass a different one with
+`ApplyInboxConfiguration("messaging")` / `ApplyOutboxConfiguration("messaging")`. Changing the schema on an
+existing database requires a migration that moves the tables.
+
 ### 2. Register the inbox
 
 ```csharp

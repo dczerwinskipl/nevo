@@ -5,11 +5,17 @@ namespace NEvo.Messaging.EntityFramework.Configurations;
 
 public class InboxEntityTypeConfiguration : IEntityTypeConfiguration<InboxProcessedMessage>, IEntityTypeConfiguration<InboxProcessedHandler>
 {
+    public const string DefaultSchema = "nEvo";
+
     private readonly string _schema;
 
-    public InboxEntityTypeConfiguration()
+    public InboxEntityTypeConfiguration() : this(DefaultSchema)
     {
-        _schema = "nEvo";
+    }
+
+    public InboxEntityTypeConfiguration(string schema)
+    {
+        _schema = ModelBuilderExtensions.ValidateSchema(schema);
     }
 
     public void Configure(EntityTypeBuilder<InboxProcessedMessage> builder)
