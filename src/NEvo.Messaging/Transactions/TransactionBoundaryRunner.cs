@@ -69,9 +69,20 @@ internal static class TransactionBoundaryRunner
     public static async Task<Either<Exception, object>> JoinAsync(ITransactionBoundary active, Func<Task<Either<Exception, object>>> body)
     {
         var result = await body();
-        result.IfLeft(exception => active.MarkRollbackOnly(exception));
+        result.IfLeft(exception =>
+        {
+            // Isolated-only failures of sequential event handlers do not doom the shared transaction.
+            if (!IsIsolatedOnlyFailure(exception))
+            {
+                active.MarkRollbackOnly(exception);
+            }
+        });
         return result;
     }
+
+    private static bool IsIsolatedOnlyFailure(Exception exception)
+        => exception is AggregateException { InnerExceptions.Count: > 0 } aggregate
+           && aggregate.InnerExceptions.All(e => e is IsolatedHandlerException);
 
     /// <summary>
     /// <see cref="InboxOptions.RequireTransaction"/> guard: every inbox middleware that requires a transaction must be ordered

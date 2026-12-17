@@ -290,6 +290,79 @@ public class TransactionalPipelineTests
         recorder.Single("seq-c").IsActive.Should().BeTrue();
     }
 
+    // ---- isolated handler failures (R7.1) ------------------------------------------------------------
+
+    [Theory]
+    [InlineData(TransactionPropagation.RequiresNew, false)]
+    [InlineData(TransactionPropagation.Suppress, false)]
+    [InlineData(TransactionPropagation.RequiresNew, true)]
+    [InlineData(TransactionPropagation.Suppress, true)]
+    public async Task SequentialEvent_IsolatedOnlyFailure_DoesNotDoomJoinedTransaction_AndSiblingsRun(TransactionPropagation propagation, bool stopOnFirstFailure)
+    {
+        var (provider, recorder) = Build(
+            configure: o => o.ForHandler<SequentialHandlerB>(propagation),
+            configureEvents: o => o.StopOnFirstFailureWhenNonTransactional = stopOnFirstFailure);
+        recorder.FailSequentialB = true;
+
+        var result = await DispatchAsync(provider, new RootCommand(Scenario.SequentialEventTolerated));
+
+        result.Should().BeRight();
+        var aggregate = recorder.LastEventResult!.Value.Should().BeLeft().Which.Should().BeOfType<AggregateException>().Subject;
+        var isolated = aggregate.InnerExceptions.Should().ContainSingle().Which.Should().BeOfType<IsolatedHandlerException>().Subject;
+        isolated.Propagation.Should().Be(propagation);
+        isolated.HandlerType.Should().Be(typeof(SequentialHandlerB));
+        isolated.InnerException.Should().BeOfType<InvalidOperationException>().Which.Message.Should().Be("seq-b failed");
+        recorder.Observations.Select(o => o.Name).Should().Contain("seq-a").And.Contain("seq-b").And.Contain("seq-c");
+        var outer = recorder.Transactions[0];
+        outer.IsRollbackOnly.Should().BeFalse();
+        outer.State.Should().Be(TransactionCompletionState.Committed);
+    }
+
+    [Fact]
+    public async Task SequentialEvent_MixedIsolatedAndSharedFailure_DoomsTransaction()
+    {
+        var (provider, recorder) = Build(configure: o => o.ForHandler<SequentialHandlerB>(TransactionPropagation.RequiresNew));
+        recorder.FailSequentialB = true;
+        recorder.FailSequentialC = true;
+
+        var result = await DispatchAsync(provider, new RootCommand(Scenario.SequentialEventTolerated));
+
+        result.Should().BeLeft();
+        recorder.LastEventResult!.Value.Should().BeLeft().Which.Should().BeOfType<AggregateException>()
+            .Which.InnerExceptions.Should().HaveCount(2);
+        var outer = recorder.Transactions[0];
+        outer.IsRollbackOnly.Should().BeTrue();
+        outer.State.Should().Be(TransactionCompletionState.RolledBack);
+    }
+
+    [Fact]
+    public async Task SequentialEvent_CancellationInIsolatedHandler_IsNotWrapped_AndRollsBack()
+    {
+        var (provider, recorder) = Build(configure: o => o.ForHandler<SequentialHandlerB>(TransactionPropagation.RequiresNew));
+        recorder.CancelSequentialB = true;
+
+        var result = await DispatchAsync(provider, new RootCommand(Scenario.SequentialEventTolerated));
+
+        result.Should().BeLeft();
+        recorder.LastEventResult!.Value.Should().BeLeft().Which.Should().BeOfType<AggregateException>()
+            .Which.InnerExceptions.Should().ContainSingle().Which.Should().BeOfType<OperationCanceledException>();
+        recorder.Transactions[0].State.Should().Be(TransactionCompletionState.RolledBack);
+    }
+
+    [Fact]
+    public async Task RootSequentialEvent_IsolatedOnlyFailure_RollsBackItsOwnTransaction()
+    {
+        var (provider, recorder) = Build(configure: o => o.ForHandler<SequentialHandlerB>(TransactionPropagation.RequiresNew));
+        recorder.FailSequentialB = true;
+        using var scope = provider.CreateScope();
+
+        var result = await scope.ServiceProvider.GetRequiredService<IEventPublisher>().PublishAsync(new SequentialEvent(), CancellationToken.None);
+
+        result.Should().BeLeft().Which.Should().BeOfType<AggregateException>()
+            .Which.InnerExceptions.Should().ContainSingle().Which.Should().BeOfType<IsolatedHandlerException>();
+        recorder.Transactions[0].State.Should().Be(TransactionCompletionState.RolledBack);
+    }
+
     // ---- parallel events -----------------------------------------------------------------------------
 
     [Fact]
@@ -487,7 +560,8 @@ public class TransactionalPipelineTests
         bool customMiddleware = false,
         bool inbox = false,
         bool misplacedInbox = false,
-        bool inboxRequiresTransaction = true)
+        bool inboxRequiresTransaction = true,
+        Action<EventProcessingOptions>? configureEvents = null)
     {
         var recorder = new Recorder();
         var services = new ServiceCollection();
@@ -513,7 +587,11 @@ public class TransactionalPipelineTests
             services.AddTransactionalMessaging(configure);
         }
 
-        services.AddEvents(o => o.ForEvent<ParallelEvent>(EventExecutionMode.Parallel));
+        services.AddEvents(o =>
+        {
+            o.ForEvent<ParallelEvent>(EventExecutionMode.Parallel);
+            configureEvents?.Invoke(o);
+        });
 
         if (registerProvider)
         {
@@ -554,7 +632,7 @@ public class TransactionalPipelineTests
         return await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(command, CancellationToken.None);
     }
 
-    internal enum Scenario { None, Fail, Throw, Nested, NestedFailSwallowed, Query, RequiresNew, Suppress, SequentialEvent, ParallelEvent }
+    internal enum Scenario { None, Fail, Throw, Nested, NestedFailSwallowed, Query, RequiresNew, Suppress, SequentialEvent, SequentialEventTolerated, ParallelEvent }
 
     internal sealed record Observation(string Name, Guid ScopeId, bool IsActive, Guid? TransactionId, bool IsIsolated, IMessageContext Context);
 
@@ -568,6 +646,8 @@ public class TransactionalPipelineTests
         public Either<Exception, Unit>? LastEventResult { get; set; }
         public bool FailNested { get; set; }
         public bool FailRequiresNew { get; set; }
+        public bool FailSequentialC { get; set; }
+        public bool CancelSequentialB { get; set; }
         public bool FailSequentialB { get; set; }
         public bool FailCheckpoint { get; set; }
 
@@ -730,6 +810,9 @@ public class TransactionalPipelineTests
                 case Scenario.SequentialEvent:
                     outcome = await events.PublishAsync(new SequentialEvent(), cancellationToken);
                     break;
+                case Scenario.SequentialEventTolerated:
+                    recorder.LastEventResult = await events.PublishAsync(new SequentialEvent(), cancellationToken); // publisher tolerates the outcome
+                    break;
                 case Scenario.ParallelEvent:
                     outcome = await events.PublishAsync(new ParallelEvent(), cancellationToken);
                     recorder.LastEventResult = outcome;
@@ -805,7 +888,9 @@ public class TransactionalPipelineTests
         public Task<Either<Exception, Unit>> HandleAsync(SequentialEvent message, IMessageContext context, CancellationToken cancellationToken)
         {
             recorder.Record("seq-b", probe, context);
-            return Task.FromResult(recorder.FailSequentialB
+            return Task.FromResult(recorder.CancelSequentialB
+                ? Either<Exception, Unit>.Left(new OperationCanceledException())
+                : recorder.FailSequentialB
                 ? Either<Exception, Unit>.Left(new InvalidOperationException("seq-b failed"))
                 : Either<Exception, Unit>.Right(Unit.Default));
         }
@@ -816,7 +901,9 @@ public class TransactionalPipelineTests
         public Task<Either<Exception, Unit>> HandleAsync(SequentialEvent message, IMessageContext context, CancellationToken cancellationToken)
         {
             recorder.Record("seq-c", probe, context);
-            return Task.FromResult(Either<Exception, Unit>.Right(Unit.Default));
+            return Task.FromResult(recorder.FailSequentialC
+                ? Either<Exception, Unit>.Left(new InvalidOperationException("seq-c failed"))
+                : Either<Exception, Unit>.Right(Unit.Default));
         }
     }
 

@@ -50,7 +50,7 @@ public class SequentialEventProcessingStrategy : EventProcessingStrategyBase
                 yield break;
             }
 
-            if (_options.StopOnFirstFailureWhenNonTransactional && result.IsLeft)
+            if (_options.StopOnFirstFailureWhenNonTransactional && result.IsLeft && context.GetActiveTransaction() is null)
             {
                 yield break;
             }

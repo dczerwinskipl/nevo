@@ -63,7 +63,16 @@ public sealed class TransactionHandlerMiddleware : IMessageProcessingHandlerMidd
         var policy = _resolver.ResolveHandlerPolicy(handlerType, mode, handlerMethod, active);
 
         return await policy.MatchAsync(
-            RightAsync: resolved => ExecuteAsync(resolved, messageHandler, message, context, active, next, cancellationToken),
+            RightAsync: async resolved =>
+            {
+                var result = await ExecuteAsync(resolved, messageHandler, message, context, active, next, cancellationToken);
+                return mode == EventExecutionMode.Sequential
+                       && resolved.Propagation is TransactionPropagation.RequiresNew or TransactionPropagation.Suppress
+                    ? result.MapLeft(ex => ex is OperationCanceledException or IsolatedHandlerException
+                        ? ex
+                        : new IsolatedHandlerException(handlerType, resolved.Propagation, ex))
+                    : result;
+            },
             Left: exception =>
             {
                 // A nested operation that cannot even resolve its policy is a failure inside the active transaction.
