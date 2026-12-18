@@ -1,7 +1,6 @@
 schemaVersion: 1
 id: cqrs-transaction-policies
 title: CQRS transaction policy defaults
-summary: IQuery marker, CqrsTransactionPolicyOptions, ConfigureCqrs, policy contributors registered by AddCommands/AddQueries.
 type: implementation
 status: ready
 dependsOn:

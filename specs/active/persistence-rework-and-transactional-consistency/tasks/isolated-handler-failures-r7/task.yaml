@@ -1,7 +1,6 @@
 schemaVersion: 1
 id: isolated-handler-failures-r7
 title: Isolated sequential handler failures (R7.1)
-summary: IsolatedHandlerException wrapping, isolated-only failures do not doom a joined tx, no short-circuit, StopOnFirstFailure only without active tx.
 type: implementation
 status: ready
 dependsOn:

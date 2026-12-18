@@ -1,10 +1,7 @@
 schemaVersion: 1
 id: configurable-inbox-outbox-schema
-title: Configurable inbox/outbox schema on ApplyInboxConfiguration / ApplyOutboxConfiguration
-summary: |-
-  Add the api-draft optional schema parameter (default nEvo) to both ModelBuilder extensions and entity configurations, with metadata tests and package/usage docs.
-
-  Created based on note 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+title: Configurable inbox/outbox schema on ApplyInboxConfiguration /
+  ApplyOutboxConfiguration
 type: implementation
 status: ready
 dependsOn:
