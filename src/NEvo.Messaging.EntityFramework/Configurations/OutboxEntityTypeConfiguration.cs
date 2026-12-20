@@ -5,11 +5,9 @@ namespace NEvo.Messaging.EntityFramework.Configurations;
 
 public class OutboxEntityTypeConfiguration : IEntityTypeConfiguration<OutboxMessage>
 {
-    public const string DefaultSchema = "nEvo";
-
     private readonly string _schema;
 
-    public OutboxEntityTypeConfiguration() : this(DefaultSchema)
+    public OutboxEntityTypeConfiguration() : this(ModelBuilderExtensions.DefaultSchema)
     {
     }
 

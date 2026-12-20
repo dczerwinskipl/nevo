@@ -4,7 +4,9 @@ namespace NEvo.Messaging.EntityFramework.Configurations;
 
 public static class ModelBuilderExtensions
 {
-    public static ModelBuilder ApplyInboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo")
+    internal const string DefaultSchema = "nEvo";
+
+    public static ModelBuilder ApplyInboxConfiguration(this ModelBuilder modelBuilder, string schema = DefaultSchema)
     {
         var configuration = new InboxEntityTypeConfiguration(schema);
         modelBuilder.ApplyConfiguration<InboxProcessedMessage>(configuration);
@@ -12,7 +14,7 @@ public static class ModelBuilderExtensions
         return modelBuilder;
     }
 
-    public static ModelBuilder ApplyOutboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo")
+    public static ModelBuilder ApplyOutboxConfiguration(this ModelBuilder modelBuilder, string schema = DefaultSchema)
     {
         var configuration = new OutboxEntityTypeConfiguration(schema);
         modelBuilder.ApplyConfiguration(configuration);

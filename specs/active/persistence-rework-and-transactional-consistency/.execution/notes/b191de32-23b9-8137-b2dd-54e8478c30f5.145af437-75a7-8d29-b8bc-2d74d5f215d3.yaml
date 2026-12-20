@@ -1,0 +1,19 @@
+schemaVersion: 2
+id: 145af437-75a7-8d29-b8bc-2d74d5f215d3
+noteId: b191de32-23b9-8137-b2dd-54e8478c30f5
+previous: aa28052d-e87b-8551-a45c-9cb59ac4c6c7
+at: 2026-12-20T18:33:44.412Z
+author:
+  kind: session
+  sessionId: 5820a97f-8671-42d3-a930-c5270a802dad
+actor:
+  provider: codex
+  model: gpt-6.2-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Both configuration constructors and both extension defaults use one internal DefaultSchema constant. The build and EF messaging test suite pass.
+  refs:
+    - path: src/NEvo.Messaging.EntityFramework/Configurations/ModelBuilderExtensions.cs
+      line: 7
+  decision: aa28052d-e87b-8551-a45c-9cb59ac4c6c7

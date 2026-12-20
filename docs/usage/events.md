@@ -69,13 +69,13 @@ services.AddEvents(o => o.ForEvent<OrderCreated>(EventExecutionMode.Parallel));
 
 Parallel handlers each get an isolated DI scope (distinct scoped services, e.g. a `DbContext`), a child
 message context with cloned headers (`CorrelationId` preserved), and their own handler middleware chain.
-`EventProcessingOptions.StopOnFirstFailureWhenNonTransactional` makes sequential execution stop after the first failing handler.
+`EventProcessingOptions.StopOnFirstFailureWhenNonTransactional` stops sequential execution after the first failing handler only when there is no active transaction.
 
 ## Constraints and failure modes
 
 With transactional messaging, sequential events default to `Required`. A shared
 failure marks the transaction rollback-only and stops later handlers. An isolated
-`RequiresNew` or `Suppress` handler failure still yields an event `Left`. If only
+`RequiresNew` or `Suppress` handler failure allows later handlers to run in an active shared transaction and still yields an event `Left`. If only
 isolated handlers fail, a publishing command can handle that result and commit.
 A root event returning `Left` rolls back its own transaction.
 
