@@ -51,6 +51,11 @@ public static partial class ServiceCollectionExtensions
             sp,
             sp.GetService<EventProcessingOptions>()));
 
+        services.TryAddScoped(sp => new TransactionRetryMessageProcessingMiddleware(
+            sp.GetRequiredService<TransactionMessageProcessingMiddleware>(),
+            sp.GetRequiredService<IMessageContextAccessor>(),
+            sp.GetRequiredService<TransactionalMessagingOptions>()));
+        services.AddMessageProcessingMiddleware<TransactionRetryMessageProcessingMiddleware>(MessageProcessingStage.TransactionRetry);
         services.AddMessageProcessingMiddleware<TransactionMessageProcessingMiddleware>(MessageProcessingStage.Transaction);
         services.AddMessageProcessingHandlerMiddleware<TransactionHandlerMiddleware>(MessageProcessingHandlerStage.Transaction);
 

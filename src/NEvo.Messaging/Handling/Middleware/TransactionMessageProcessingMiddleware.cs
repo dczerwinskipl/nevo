@@ -44,11 +44,14 @@ public sealed class TransactionMessageProcessingMiddleware : IMessageProcessingM
         }
 
         var active = context.GetActiveTransaction();
-        var mode = message is Event @event ? _eventOptions?.ResolveMode(@event) ?? EventExecutionMode.Sequential : (EventExecutionMode?)null;
-        var isParallelEvent = mode == EventExecutionMode.Parallel;
-        var (handlerType, handlerMethod) = message is Event ? default : SingleHandler(message);
+        var feature = context.GetFeature<TransactionExecutionContext>();
+        if (feature.PendingPolicy is { } pending && ReferenceEquals(pending.Message, message))
+        {
+            feature.PendingPolicy = null;
+            return await ExecuteAsync(pending.Policy, message, context, active, pending.Parallel, next, cancellationToken);
+        }
 
-        var policy = _resolver.ResolveMessagePolicy(message, mode, handlerType, handlerMethod, active);
+        var policy = ResolvePolicy(message, active, out var isParallelEvent);
 
         return await policy.MatchAsync(
             RightAsync: resolved => ExecuteAsync(resolved, message, context, active, isParallelEvent, next, cancellationToken),
@@ -58,6 +61,14 @@ public sealed class TransactionMessageProcessingMiddleware : IMessageProcessingM
                 active?.MarkRollbackOnly(exception);
                 return Either<Exception, object>.Left(exception);
             });
+    }
+
+    internal Either<Exception, ResolvedTransactionPolicy> ResolvePolicy(IMessage message, ITransactionBoundary? active, out bool parallel)
+    {
+        var mode = message is Event @event ? _eventOptions?.ResolveMode(@event) ?? EventExecutionMode.Sequential : (EventExecutionMode?)null;
+        parallel = mode == EventExecutionMode.Parallel;
+        var (handlerType, handlerMethod) = message is Event ? default : SingleHandler(message);
+        return _resolver.ResolveMessagePolicy(message, mode, handlerType, handlerMethod, active);
     }
 
     private async Task<Either<Exception, object>> ExecuteAsync(

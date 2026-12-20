@@ -28,12 +28,14 @@ internal static class TransactionBoundaryRunner
         }
 
         var feature = context.GetFeature<TransactionExecutionContext>();
+        ITransactionBoundary? attempt = null;
         try
         {
-            return await provider.ExecuteInTransactionAsync(
+            var result = await provider.ExecuteInTransactionAsync(
                 new TransactionOptions(policy.IsolationLevel, policy.StoreKey, policy.RetryMode),
                 async (boundary, _) =>
                 {
+                    attempt = boundary;
                     var previous = feature.CurrentTransaction;
                     feature.Attach(boundary);
                     try
@@ -58,6 +60,9 @@ internal static class TransactionBoundaryRunner
                     }
                 },
                 cancellationToken);
+            // Only the provider knows the final outcome, after the action has returned.
+            feature.CompletionState = attempt?.State;
+            return result;
         }
         catch (Exception exception)
         {

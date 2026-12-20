@@ -23,6 +23,18 @@ public class TransactionalPipelineTests
     // ---- root boundary ------------------------------------------------------------------------------
 
     [Fact]
+    public async Task TransientFailureDoesNotRetryByDefault()
+    {
+        var (provider, recorder) = Build();
+        recorder.FirstFailure = new TimeoutException();
+
+        var result = await DispatchAsync(provider, new RootCommand(Scenario.None));
+
+        result.Should().BeLeft().Which.Should().BeSameAs(recorder.FirstFailure);
+        recorder.Transactions.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task RootCommand_Required_OpensAndCommitsOneTransaction()
     {
         var (provider, recorder) = Build();
@@ -546,8 +558,101 @@ public class TransactionalPipelineTests
         var options = (TransactionalMessagingOptions)services.Single(d => d.ServiceType == typeof(TransactionalMessagingOptions)).ImplementationInstance!;
         options.DefaultStoreKey.Should().Be("a");
         options.DefaultIsolationLevel.Should().Be(IsolationLevel.Serializable);
-        services.Count(d => d.ServiceType == typeof(MessageProcessingMiddlewareConfig)).Should().Be(1);
+        services.Count(d => d.ServiceType == typeof(MessageProcessingMiddlewareConfig)).Should().Be(2);
         services.Count(d => d.ServiceType == typeof(MessageProcessingHandlerMiddlewareConfig)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RetryUsesFreshScopesAndReplaysOnlyTheRoot()
+    {
+        var (provider, recorder) = Build(configure: EnableRetries);
+        recorder.NestedTimeout = true;
+
+        var result = await DispatchAsync(provider, new RootCommand(Scenario.Nested));
+
+        result.Should().BeRight();
+        recorder.Transactions.Select(t => t.State).Should().Equal(TransactionCompletionState.RolledBack, TransactionCompletionState.Committed);
+        var roots = recorder.Observations.Where(o => o.Name == "root").ToArray();
+        roots.Select(o => o.ScopeId).Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        roots[0].Context.Should().NotBeSameAs(roots[1].Context);
+        recorder.Observations.Where(o => o.Name == "nested").Select(o => o.ScopeId).Should().Equal(roots.Select(o => o.ScopeId));
+        recorder.ActiveWhenOpening.Should().Equal(false, false);
+    }
+
+    [Fact]
+    public async Task BusinessFailureIsNeverRetried()
+    {
+        var (provider, recorder) = Build(configure: o =>
+        {
+            EnableRetries(o);
+            o.Retry.ShouldRetry = (_, _) => true;
+        });
+
+        (await DispatchAsync(provider, new RootCommand(Scenario.Fail))).Should().BeLeft();
+        recorder.Transactions.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task UncertainOutcomePreventsRetryEvenForTimeout()
+    {
+        var (provider, recorder) = Build(configure: EnableRetries);
+        recorder.Uncertain = true;
+        recorder.FirstFailure = new TimeoutException();
+
+        (await DispatchAsync(provider, new RootCommand(Scenario.None))).Should().BeLeft().Which.Should().BeSameAs(recorder.FirstFailure);
+        recorder.Transactions.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task CancellationStopsBackoff()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var (provider, recorder) = Build(configure: o =>
+        {
+            EnableRetries(o);
+            o.Retry.BaseDelay = TimeSpan.FromSeconds(1);
+            o.Retry.ShouldRetry = (_, _) =>
+            {
+                cancellation.Cancel();
+                return true;
+            };
+        });
+        recorder.FirstFailure = new IOException();
+        using var scope = provider.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>()
+            .DispatchAsync(new RootCommand(Scenario.None), cancellation.Token);
+
+        result.Should().BeLeft().Which.Should().BeAssignableTo<OperationCanceledException>();
+        recorder.Transactions.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 3)]
+    public async Task RequiresNewHonorsProviderConcurrencyClassificationAndRetryLimit(bool retryConflicts, int attempts)
+    {
+        var (provider, recorder) = Build(configure: o =>
+        {
+            EnableRetries(o);
+            o.Retry.MaxRetryAttempts = 2;
+            o.Retry.RetryOnConcurrencyConflict = retryConflicts;
+        });
+        recorder.Conflict = true;
+
+        (await DispatchAsync(provider, new RootCommand(Scenario.RequiresNew))).Should().BeRight();
+
+        recorder.Single("root-after").TransactionId.Should().Be(recorder.Single("root").TransactionId);
+        recorder.Transactions.First().State.Should().Be(TransactionCompletionState.Committed);
+        recorder.Transactions.Skip(1).Should().HaveCount(attempts).And.OnlyContain(t => t.State == TransactionCompletionState.RolledBack);
+        recorder.Observations.Where(o => o.Name == "requires-new").Select(o => o.ScopeId)
+            .Should().HaveCount(attempts).And.OnlyHaveUniqueItems();
+    }
+
+    private static void EnableRetries(TransactionalMessagingOptions options)
+    {
+        options.DefaultRetryMode = TransactionRetryMode.Enabled;
+        options.Retry.BaseDelay = TimeSpan.Zero;
+        options.Retry.UseJitter = false;
     }
 
     // ---- harness -------------------------------------------------------------------------------------
@@ -650,6 +755,10 @@ public class TransactionalPipelineTests
         public bool CancelSequentialB { get; set; }
         public bool FailSequentialB { get; set; }
         public bool FailCheckpoint { get; set; }
+        public Exception? FirstFailure { get; set; }
+        public bool NestedTimeout { get; set; }
+        public bool Uncertain { get; set; }
+        public bool Conflict { get; set; }
 
         public void Record(string name, ScopeProbe probe, IMessageContext context)
         {
@@ -713,7 +822,7 @@ public class TransactionalPipelineTests
     }
 
     /// <summary>Commits on <c>Right</c> and a clean transaction, otherwise rolls back; no AbortOnly translation of its own.</summary>
-    internal sealed class FakeTransactionProvider(Recorder recorder, IMessageContextAccessor accessor) : ITransactionProvider
+    internal sealed class FakeTransactionProvider(Recorder recorder, IMessageContextAccessor accessor, TransactionalMessagingOptions? settings = null) : ITransactionProvider
     {
         public async Task<Either<Exception, TResult>> ExecuteInTransactionAsync<TResult>(
             TransactionOptions options,
@@ -722,11 +831,18 @@ public class TransactionalPipelineTests
         {
             var tx = recorder.Open(accessor.MessageContext?.GetTransactionContext().IsActive ?? false);
             var result = await action(tx, cancellationToken);
+            if (recorder.Uncertain)
+            {
+                tx.State = TransactionCompletionState.CommitOutcomeUncertain;
+                return result;
+            }
             tx.State = result.IsRight && !tx.IsRollbackOnly ? TransactionCompletionState.Committed : TransactionCompletionState.RolledBack;
             return result;
         }
 
-        public bool IsTransientFailure(Exception exception, TransactionCompletionState completionState) => false;
+        public bool IsTransientFailure(Exception exception, TransactionCompletionState completionState)
+            => completionState == TransactionCompletionState.RolledBack && exception is DBConcurrencyException
+                && settings?.Retry.RetryOnConcurrencyConflict == true;
     }
 
     internal sealed class RetryThreeTimesPolicyProvider : IPollyMessageHandlingPolicyProvider
@@ -783,6 +899,10 @@ public class TransactionalPipelineTests
         {
             context.Headers.CorrelationId = "corr-root";
             recorder.Record("root", probe, context);
+            if (recorder.Transactions.Count == 1 && recorder.FirstFailure is { } failure)
+            {
+                return failure;
+            }
 
             Either<Exception, Unit> outcome = Unit.Default;
             switch (message.Scenario)
@@ -829,6 +949,10 @@ public class TransactionalPipelineTests
         public Task<Either<Exception, Unit>> HandleAsync(NestedCommand message, IMessageContext context, CancellationToken cancellationToken)
         {
             recorder.Record("nested", probe, context);
+            if (recorder.NestedTimeout && recorder.Transactions.Count == 1)
+            {
+                return Task.FromResult(Either<Exception, Unit>.Left(new TimeoutException()));
+            }
             return Task.FromResult(recorder.FailNested
                 ? Either<Exception, Unit>.Left(new InvalidOperationException("nested failed"))
                 : Either<Exception, Unit>.Right(Unit.Default));
@@ -840,6 +964,10 @@ public class TransactionalPipelineTests
         public Task<Either<Exception, Unit>> HandleAsync(RequiresNewCommand message, IMessageContext context, CancellationToken cancellationToken)
         {
             recorder.Record("requires-new", probe, context);
+            if (recorder.Conflict)
+            {
+                return Task.FromResult(Either<Exception, Unit>.Left(new DBConcurrencyException()));
+            }
             return Task.FromResult(recorder.FailRequiresNew
                 ? Either<Exception, Unit>.Left(new InvalidOperationException("requires-new failed"))
                 : Either<Exception, Unit>.Right(Unit.Default));

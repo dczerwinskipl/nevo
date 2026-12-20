@@ -1,0 +1,50 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: transaction-retry-middleware
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-18T17:01:50.319Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: d368771d-4277-4621-8a1f-42dba362fd58
+      hostData:
+        kind: agent-attempt
+        attemptId: d3533e71-90f9-4b0f-aa1b-98e80977590b
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: 2aeed417ffb03ca68a687e289e057782389b0c82d3bdc06f03dc4edb578d3f48
+        launch:
+          session: fresh
+      endedAt: 2026-12-20T11:31:49.559Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: d368771d-4277-4621-8a1f-42dba362fd58
+      requestDigest: bea726f30b1bc3f7cf8e6dab76220b0b344a893b136c794f708a79205956c073
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: Implemented stage 400 opt-in retries for root Required and message RequiresNew. Each attempt resumes through the child scope executor with a bound child context. Only confirmed transient rollbacks qualify. Scopes are disposed before capped cancellation-aware exponential backoff with optional jitter. Provider handles concurrency classification. Fake-provider tests cover defaults, joined replay, fresh state, business failure, uncertain outcome, cancellation, RequiresNew, concurrency and retry limits. dotnet build passed with 8 warnings and 0 errors. All 478 tests across 9 projects passed. git diff --check passed.
+        artifacts: []
+  returns: []

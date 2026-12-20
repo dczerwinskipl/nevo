@@ -10,6 +10,8 @@ namespace NEvo.Messaging.Transactions;
 internal sealed class TransactionExecutionContext : ITransactionContext, INonInheritableMessageContextFeature
 {
     public ITransactionBoundary? CurrentTransaction { get; private set; }
+    internal (IMessage Message, ResolvedTransactionPolicy Policy, bool Parallel)? PendingPolicy { get; set; }
+    internal TransactionCompletionState? CompletionState { get; set; }
 
     internal void Attach(ITransactionBoundary boundary) => CurrentTransaction = Check.Null(boundary);
 
