@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: docs-transaction-and-pipeline
+title: Document transaction model, failure semantics, and pipeline changes
+type: documentation
+status: ready
+dependsOn:
+  - transactional-scenario-suite
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

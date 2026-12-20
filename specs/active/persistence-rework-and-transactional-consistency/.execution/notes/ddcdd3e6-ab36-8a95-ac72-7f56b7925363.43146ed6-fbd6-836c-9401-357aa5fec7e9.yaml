@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 43146ed6-fbd6-836c-9401-357aa5fec7e9
+noteId: ddcdd3e6-ab36-8a95-ac72-7f56b7925363
+previous: null
+at: 2026-12-11T09:06:58.554Z
+author:
+  kind: attempt
+  step: options-analysis
+  stepTitle: Analyze solution models
+  attempt: 4
+  attemptId: 78079fe6-c6c1-41b6-891a-788e8ded3fb9
+  sessionId: d7fe5982-0728-45bb-831c-be1495515b05
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "Already in code: AddTransactionalMessaging registers TransactionalMessagingOptions as one singleton instance shared by TransactionPolicyResolver and the CQRS contributors, and the end-to-end test ConfigureCqrs_OverridesCategoryDefault_ThroughTheRealMiddleware goes through the real middleware."
+  refs:
+    - path: src/NEvo.Messaging/Transactions/TransactionalMessagingServiceCollectionExtensions.cs
+      line: 13
+      endLine: 24
+    - path: tests/NEvo.Messaging.Cqrs.Tests/Transactions/TransactionalPipelineTests.cs
+      line: 75

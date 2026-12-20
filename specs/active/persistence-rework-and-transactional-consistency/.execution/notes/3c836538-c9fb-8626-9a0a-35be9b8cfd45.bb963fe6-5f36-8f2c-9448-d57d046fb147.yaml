@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: bb963fe6-5f36-8f2c-9448-d57d046fb147
+noteId: 3c836538-c9fb-8626-9a0a-35be9b8cfd45
+previous: null
+at: 2026-12-11T08:57:49.999Z
+author:
+  kind: attempt
+  step: requirements
+  stepTitle: Gather requirements & impact
+  attempt: 4
+  attemptId: 16f20cc3-1ce5-4b47-b902-aee7c3eb6f73
+  sessionId: d7fe5982-0728-45bb-831c-be1495515b05
+actor:
+  archetype: spec-writer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The owner kept the schema parameter (api-draft s5). Task configurable-inbox-outbox-schema adds ApplyInboxConfiguration/ApplyOutboxConfiguration(this ModelBuilder, string schema = "nEvo") with tests and docs; breakdown-review attempt 4 approved it.
+  taskId: configurable-inbox-outbox-schema
+  taskTitle: Configurable inbox/outbox schema on ApplyInboxConfiguration / ApplyOutboxConfiguration

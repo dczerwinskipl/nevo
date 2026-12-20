@@ -71,7 +71,7 @@ registration order matters (first matching `ShouldApply` wins).
   writing your own `IOrchestratorStateRepository` implementation will not persist
   anything.
 - **Do not assume `AllowPermissionAttribute.PermissionName` is enforced.**
-  `ValidatePermissionMiddleware<TId>` (`NEvo.Messaging.Authorization`) never compares
+  `ValidatePermissionMiddleware<TId, TUser>` (`NEvo.Messaging.Authorization`) never compares
   `PermissionName` against the current user's permissions — matching is defined entirely
   by whatever `IDataScopeMessageValidator<TDataScope, TMessage>` you supply. Treat
   `PermissionName` as documentation/metadata unless your own validator explicitly checks
@@ -82,11 +82,13 @@ registration order matters (first matching `ShouldApply` wins).
   dependency ownership", and `.nevo/agent-instructions.md`).
 - **Do not modify transaction, session, or `DbContext` lifetime behavior** without a
   specification and owner approval — see `docs/development/transaction-model.md`.
-- **Do not register your own message-processing middleware assuming a fixed pipeline
-  order is guaranteed.** Ordering is an artifact of DI registration call order, not a
-  framework-enforced contract — see `docs/development/failure-semantics.md` § "Is
-  middleware registration order a guaranteed contract?" before relying on where your
-  middleware runs relative to NEvo's own.
+- Choose an explicit `MessageProcessingStage` or `MessageProcessingHandlerStage`
+  for middleware that must wrap another stage. Both registration helpers default
+  to `Custom`. Registration order only resolves ties. See the
+  [pipeline table](messaging-pipeline.md).
+- Use `IMessageTransactionPolicyContributor` for category defaults and
+  `ITransactionProvider` for local transaction ownership. Follow the
+  [transaction model](transaction-model.md) for joins and checkpoints.
 
 ## Required tests
 

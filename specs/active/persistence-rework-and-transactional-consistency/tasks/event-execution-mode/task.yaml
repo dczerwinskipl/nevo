@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: event-execution-mode
+title: Explicit event execution mode and isolated parallel handlers
+type: implementation
+status: ready
+dependsOn:
+  - deterministic-pipeline-stages
+  - message-context-isolation
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

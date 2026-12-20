@@ -17,8 +17,7 @@ builder.Logging.AddConsole();
 
 // Database
 builder.AddSqlServerDbContext<ExampleAppIdentityDbContext>("IdentitySql",
-    settings => settings.DisableRetry = true,
-    options =>
+    configureDbContextOptions: options =>
     {
         options.UseOpenIddict();
     });

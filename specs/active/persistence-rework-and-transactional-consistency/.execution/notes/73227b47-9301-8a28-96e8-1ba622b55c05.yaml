@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 73227b47-9301-8a28-96e8-1ba622b55c05
+kind: idea
+title: Pin FindConflict semantics for unspecified attribute values with tests
+body: |-
+  From review of `messaging-transaction-spi` (attempt 1, non-blocking item 4). Code at commit `3f37617ea3662514a46e81089c8c3015da4484e4`.
+
+  `FindConflict` compares raw `[Transactional]` values of the message and the single handler. Any difference counts as a conflict, including `IsolationLevel.Unspecified` vs an explicit level, and `StoreKey = null` vs `"A"`.
+
+  The semantics are documented only by a code comment. There is no test for the Unspecified-vs-explicit or null-vs-value cases.
+
+  Suggestion: add tests that pin this behaviour (or relax the rule so unspecified values do not conflict, if the owner prefers that), and mention it in the transaction docs task.
+source:
+  kind: session
+  sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+target: {}
+refs:
+  - path: src/NEvo.Messaging/Transactions/TransactionPolicyResolver.cs
+    line: 256
+    endLine: 257
+createdAt: 2026-12-10T09:48:05.332Z
+actor:
+  provider: claude
+  model: sonnet

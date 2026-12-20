@@ -5,7 +5,7 @@ title: Inbox/outbox
 status: current
 summary: >
   Enabling idempotent message processing and transactional publish in your own
-  handler, including the manual outbox DI wiring step NEvo doesn't automate.
+  handler, with EF registration, redelivery behavior and schema migration.
 read_when:
   - enabling transactional outbox or idempotent inbox in a service
 ---
@@ -21,6 +21,7 @@ publish messages transactionally alongside your handler's own state change.
 
 - [`NEvo.Messaging.EntityFramework`](../reference/packages/NEvo.Messaging.EntityFramework.md)
   referenced.
+- `NEvo.Messaging.Cqrs` for `AddCommands()` in this example and a relational EF provider.
 - A `DbContext` you control, to implement `IInboxDbContext`/`IOutboxDbContext` against.
 
 ## Steps
@@ -41,54 +42,136 @@ public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxD
 }
 ```
 
-### 2. Register the inbox
+By default the inbox and outbox tables live in the `nEvo` schema. Pass a different one with
+`ApplyInboxConfiguration("messaging")` / `ApplyOutboxConfiguration("messaging")`. Changing the schema on an
+existing database requires a migration that moves the tables.
+
+### 2. Register the pipeline and EF stores
+
+For one context, start with the application's usual scoped `AddDbContext<MyDbContext>`
+or Aspire registration. Import `Microsoft.Extensions.DependencyInjection`.
 
 ```csharp
+services.AddMessages().AddCommands().AddEvents();
+services.AddTransactionalMessaging();
+services.AddEntityFrameworkMessageTransactions<MyDbContext>();
+services.AddInbox(o => o.EnableHandlerLevel = true);
 services.AddEntityFrameworkInbox<MyDbContext>();
-services.AddMessageProcessingMiddleware<InboxMessageProcessingMiddleware>();
+services.AddEntityFrameworkOutbox<MyDbContext>();
+services.AddOutbox();
 ```
 
-### 3. Register the outbox manually — there is no DI helper
+The EF helpers supply scoped storage. `AddInbox` enables deduplication.
+`AddOutbox` registers the default external publish strategy. Omit that last call
+when using the store directly or providing another external strategy.
 
-**`AddEntityFrameworkOutbox<TDbContext>()` does not exist.** Register it yourself:
+### 3. Choose redelivery behavior
+
+**On root event redelivery, the inbox skips a committed sequential `RequiresNew`
+handler only when `InboxOptions.EnableHandlerLevel = true`.** The default is
+`false`. If a sibling fails, the root event rolls back its message inbox row,
+so the successful handler runs again by default. Enabling handler records saves
+the handler key with its independent commit.
+
+- `EnableMessageLevel = true` checks `MessageId` for commands and sequential events.
+  Success registers the message after processing. Result messages (`IMessage<TResult>`,
+  including queries) bypass the inbox.
+- `ParallelEventMode = ParallelEventInboxMode.HandlerLevelOnly` skips the message
+  check and tracks each handler by `(MessageId, HandlerKey)` even when
+  `EnableHandlerLevel` is false. Redelivery skips recorded successes and retries
+  missing handlers. Use `RequiresNew` for atomic per-handler writes. The default
+  `Suppress` gives only best-effort deduplication. `Disabled` bypasses both checks.
+- `RequireTransaction = true` enforces middleware ordering when transactions are
+  registered. It allows non-transactional processing and does not open a transaction.
+
+### What the inbox guarantees
+
+1. **Detection.** A committed key makes the check succeed as a duplicate. Middleware
+   skips the work and returns success.
+2. **Execution.** Two concurrent deliveries can both pass the check and run the handler.
+3. **Commit.** EF flushes the inbox key immediately inside the enlisted transaction.
+   A competing insert for the same key can return `Left(DuplicateMessageProcessingException)`.
+   The losing transaction rolls back its business changes and outbox rows.
+4. **External effects.** HTTP calls and direct broker sends can happen twice.
+   Use downstream idempotency keys or stage delivery in the outbox.
+
+### Saving and reading envelopes
+
+`SaveMessageAsync` stages the row in an active enlisted EF transaction. The next
+flush (including a nested dispatch checkpoint or the pre-commit checkpoint) writes
+it alongside business changes. Only commit makes it durable. Outside a transaction
+EF saves immediately. A persistence failure marks an active transaction rollback-only.
+
+EF serializes the string header dictionary as JSON using `System.Text.Json`.
+`GetMessagesToPublishAsync` restores `MessageContextHeaders` with the message ID,
+type, payload and partition key. Blank legacy headers become empty headers.
+Malformed JSON fails the batch with `Left`. Reads select `Created` rows by `Order`,
+then `MessageId`, optionally filtering by partition. Writes currently use partition
+zero. Supply your own publisher and coordinate readers to avoid duplicate sends.
+
+Forward the `CancellationToken` to every store call. Both `IMessageInbox` overload
+pairs return `Task<Either<Exception, bool>>` for `IsAlreadyProcessedAsync` and
+`Task<Either<Exception, Unit>>` for `RegisterProcessedAsync`. The middleware handles
+these calls. To save directly, return the write result from a unit handler.
 
 ```csharp
-services.AddScoped<IMessageOutbox, EntityFrameworkMessageOutbox>();
-services.AddScoped<IOutboxDbContext>(sp => sp.GetRequiredService<MyDbContext>());
+return await messageOutbox.SaveMessageAsync(envelope, cancellationToken);
 ```
 
-This is not an oversight to work around — it's the current state of the package (see
-`docs/reference/packages/NEvo.Messaging.EntityFramework.md` § Limitations); the manual
-registration above is the complete workaround.
+For polling, await `GetMessagesToPublishAsync(50, cancellationToken: cancellationToken)`
+and handle `Left` before enumerating the `Right` list of `MessageEnvelopeDto`.
+See the [full contracts](../development/inbox-outbox.md).
 
-### 4. Save to the outbox from your handler
+## Breaking changes and migration
+
+| Previous API or mapping | Upgrade action |
+|---|---|
+| `TransactionScopeMessageProcessingMiddleware` | Use `AddTransactionalMessaging()` and `AddEntityFrameworkMessageTransactions<TDbContext>()`. Remove the Aspire SQL Server `DisableRetry = true` workaround. |
+| `ThreadingOptions` and `ForceSingleThread()` | Sequential events are the default. Opt into parallel execution with `[EventExecution(EventExecutionMode.Parallel)]`. |
+| Manual inbox middleware and outbox store registration | Use `AddInbox()`, `AddEntityFrameworkInbox<TDbContext>()` and `AddEntityFrameworkOutbox<TDbContext>()`. Add `AddOutbox()` for external publishing through the store. |
+| `NEvo.Messaging.EntityFramework.IDbContext` | Import `NEvo.EntityFramework.IDbContext`. Custom implementations must expose `Database` and `ChangeTracker`. |
+| Synchronous inbox checks and bare `Unit` writes | Await `IsAlreadyProcessedAsync` and `RegisterProcessedAsync`. Pass the cancellation token and handle `Either` failures. |
+| Streaming outbox reads and bare `Unit` writes | Await `GetMessagesToPublishAsync` for an `Either` containing a list and `SaveMessageAsync` for an `Either` containing `Unit`. Forward cancellation to both. |
+| Static calls to `Configurations.ServiceCollectionExtensions` | Use `Configurations.ModelBuilderExtensions`. Extension method syntax is unchanged. |
+| Public `TransactionExecutionContext` | Use `context.GetTransactionContext()` to inspect the active transaction. |
+| Custom `ResolvedTransactionPolicy` | Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
+| 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
+
+To retain the previous SQL Server layout, follow ExampleApp in `OnModelCreating`.
+Apply **both** the nonclustered primary keys and the clustered secondary indexes
+after the base mappings, before generating the migration.
 
 ```csharp
-await messageOutbox.SaveMessageAsync(messageEnvelopeDto);
+modelBuilder.ApplyInboxConfiguration();
+modelBuilder.ApplyOutboxConfiguration();
+
+modelBuilder.Entity<InboxProcessedMessage>(builder =>
+{
+    builder.HasKey(x => x.MessageId).IsClustered(false);
+    builder.HasIndex(x => x.ProcessedAt).IsClustered();
+});
+modelBuilder.Entity<InboxProcessedHandler>(builder =>
+{
+    builder.HasKey(x => new { x.MessageId, x.HandlerKey }).IsClustered(false);
+    builder.HasIndex(x => x.ProcessedAt).IsClustered();
+});
+modelBuilder.Entity<OutboxMessage>(builder =>
+{
+    builder.HasKey(x => x.MessageId).IsClustered(false);
+    builder.HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered();
+});
 ```
 
-## Constraints and failure modes
-
-- The inbox check runs inside the ambient transaction opened by
-  `TransactionScopeMessageProcessingMiddleware`, if that middleware is registered
-  before it — see `docs/development/inbox-outbox.md` § "Inbox — idempotency" for the
-  exact ordering requirement, and `docs/development/transaction-model.md` question 3
-  for how much of this is verified by test versus understood from code structure.
-- Outbox partition assignment is not implemented — do not rely on any particular
-  partitioning strategy; see `docs/development/failure-semantics.md` § "Outbox
-  partition-assignment semantics".
-- No locking exists against two concurrent outbox readers processing the same message
-  — see `docs/project/known-issues.md` § "Outbox is missing locking, partitioning, and
-  a DI helper" before running more than one publisher process.
-- A message's context headers are not preserved through an outbox round-trip today —
-  see the same known-issues entry.
+With these overrides and no other model changes, the migration should only alter
+`Headers`. Without them, the generated SQL Server migration makes the primary keys
+clustered and drops the clustered secondary indexes. Inspect the migration before deployment.
 
 ## Verification
 
-Processing the same message twice and observing the handler's side effect happen only
-once confirms inbox idempotency is working. Inspecting the `OutboxMessages` table after
-a handler runs (and before a publisher has polled it) confirms the outbox save
-succeeded within the handler's own transaction.
+Deliver the same message ID twice and verify a single committed change. In a fresh
+scope, read the envelope and compare the payload and headers. Repeat with a new ID
+and a forced failure after staging. Verify that no business, inbox or outbox rows
+for that attempt survived rollback.
 
 ## Next steps
 

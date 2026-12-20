@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: characterize-current-pipeline
+title: Characterize current messaging pipeline behavior
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

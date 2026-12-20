@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: ddcdd3e6-ab36-8a95-ac72-7f56b7925363
+kind: issue
+title: AddTransactionalMessaging must register TransactionalMessagingOptions as a singleton for CQRS contributors
+body: |-
+  The CQRS policy contributors (`CommandTransactionPolicyContributor`, `QueryTransactionPolicyContributor`, delivered by Task `cqrs-transaction-policies`) are singletons. Each one takes an optional `TransactionalMessagingOptions` constructor dependency and reads the `CqrsTransactionPolicyOptions` extension on every call.
+
+  The contract for `AddTransactionalMessaging(Action<TransactionalMessagingOptions>?)`: register `TransactionalMessagingOptions` itself as a singleton instance (the same instance `TransactionPolicyResolver` gets). If it is exposed only through `IOptions<TransactionalMessagingOptions>`, the contributors fall back to the built-in Required/Supports values, and `ConfigureCqrs(...)` is silently ignored.
+
+  Two more items for that Task:
+  - Add an end-to-end test: `AddCommands()` + `AddQueries()` + `AddTransactionalMessaging(o => o.ConfigureCqrs(...))` resolves the overridden propagation through the real middleware.
+  - `CqrsTransactionPolicyTests` currently checks propagation outcomes (standalone query has no transaction, nested query joins, command opens one) with a test-only harness. Once the real middleware exists, replace the harness with it or add those tests against it.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 98a330c0-e383-488f-91ac-47fbf1f61961
+  sessionId: 683ef163-4670-4b5c-857f-a58f35a2d01f
+  taskId: cqrs-transaction-policies
+target:
+  taskId: transactional-pipeline-middleware
+refs:
+  - path: src/NEvo.Messaging.Cqrs/Transactions/CqrsTransactionPolicyContributors.cs
+    line: 13
+    endLine: 35
+createdAt: 2026-12-10T10:25:29.883Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

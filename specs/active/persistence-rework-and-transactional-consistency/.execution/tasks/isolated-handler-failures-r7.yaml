@@ -1,0 +1,87 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: isolated-handler-failures-r7
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: terminal
+    outcome: completed
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-17T09:56:24.800Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: dd51043f-ffb4-4287-8b45-2c9f1427983e
+      hostData:
+        kind: agent-attempt
+        attemptId: 8a2b64c3-e949-4f9d-a77d-1540dfbcabc3
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: a65c77d2a240177c4ff3c0151e23fd3b428a61b8251902cfd08150afe01254d2
+        launch:
+          session: fresh
+      endedAt: 2026-12-17T09:58:32.093Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: dd51043f-ffb4-4287-8b45-2c9f1427983e
+      requestDigest: aeeaa1ca5a214b326dca73f5afd83d3e49cbafecb1b74d91c6aa5e7b41ed3f63
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "R7.1 implemented: public IsolatedHandlerException (TransactionExceptions.cs); TransactionHandlerMiddleware wraps Left of sequential RequiresNew/Suppress handlers (not OperationCanceledException); TransactionBoundaryRunner.JoinAsync skips MarkRollbackOnly for AggregateException of only IsolatedHandlerException; Sequential strategy applies StopOnFirstFailureWhenNonTransactional only without active tx (rollback-only short-circuit kept for shared failures). Added 7 tests in TransactionalPipelineTests (isolated-only x4 theory, mixed, cancellation, root event). Solution builds 0 errors; all tests pass (Cqrs 99)."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-18T16:51:22.521Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-hydrogen-medium
+          modelTitle: Gemini 4 Hydrogen (Medium)
+          sessionId: 78d5ae66-25db-495f-88dc-8b43977ec0dc
+      hostData:
+        kind: agent-attempt
+        attemptId: 641c9e75-a96c-4fdf-80e4-801a74ddc28d
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: a65c77d2a240177c4ff3c0151e23fd3b428a61b8251902cfd08150afe01254d2
+        launch:
+          session: fresh
+      endedAt: 2026-12-18T16:57:11.454Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: antigravity
+          providerTitle: Antigravity
+          model: gemini-4-hydrogen-medium
+          modelTitle: Gemini 4 Hydrogen (Medium)
+          sessionId: 78d5ae66-25db-495f-88dc-8b43977ec0dc
+      requestDigest: 7ade0bd631c43df3f33ab9643414792a11f3e0d083eb01ee9010f134b06ef4df
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Approved. Matches task.md, D6/D11 R7.1, architecture.md s8, and api-draft.md. IsolatedHandlerException signature/properties match api-draft; TransactionHandlerMiddleware wraps Left of sequential RequiresNew/Suppress handlers (never OperationCanceledException or existing IsolatedHandlerException); TransactionBoundaryRunner.JoinAsync skips MarkRollbackOnly only for non-empty AggregateException of all IsolatedHandlerException; SequentialEventProcessingStrategy applies StopOnFirstFailureWhenNonTransactional only when active tx is null. Verified: all 9 test projects pass (471/471: Core 21, Ddd.EventSourcing 73, EntityFramework 24, Messaging.Authorization 17, Messaging.Cqrs 99, Messaging.EntityFramework 44, Messaging 175, Orchestrating 5, Web.Authorization 13); all src/ and ExampleApp API/ServiceDefaults projects build with 0 errors (NEvo.ExampleApp.Orchestration.AppHost failed in this environment on Aspire.RuntimeIdentifier.Tool). Non-blocking: no dedicated unit test for single-handler sequential event or shared handler-level inbox failure on a sequential event (both covered by code inspection of EventProcessingStrategyBase and TransactionHandlerMiddleware/JoinAsync)."
+        artifacts: []
+  returns: []

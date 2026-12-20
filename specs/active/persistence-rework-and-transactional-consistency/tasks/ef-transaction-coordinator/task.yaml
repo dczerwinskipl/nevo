@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: ef-transaction-coordinator
+title: EF Core local transaction coordinator in NEvo.EntityFramework
+type: implementation
+status: ready
+dependsOn:
+  - align-ef-packages-and-schema
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

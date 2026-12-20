@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 3c836538-c9fb-8626-9a0a-35be9b8cfd45
+kind: issue
+title: "api-draft s5: schema parameter on ApplyInbox/OutboxConfiguration is not covered by any Task"
+body: |-
+  Found in the review of `align-ef-packages-and-schema`, attempt 1 (non-blocking).
+
+  **Problem:** `api-draft.md` §5 shows the signatures
+  `ApplyInboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo")` and
+  `ApplyOutboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo")`.
+  No entry in `decisions.md` and no Task covers this parameter. `align-ef-packages-and-schema` only renamed the class to `ModelBuilderExtensions` and kept the method names. The `"nEvo"` schema stays fixed in `InboxEntityTypeConfiguration` / `OutboxEntityTypeConfiguration`.
+
+  **Impact:** api-draft and the implementation disagree. The API draft suggests consumers can set the inbox/outbox schema, but they cannot.
+
+  **Owner decision needed:**
+  1. remove the `schema` parameter from api-draft §5, or
+  2. keep it and add it to a later Task's scope (for example `ef-messaging-adapter-and-transactional-inbox-outbox`), with a test and docs (`docs-persistence-packages-usage`).
+source:
+  kind: session
+  sessionId: f4ca2a20-964c-4986-8841-df1b451ae831
+target:
+  taskId: align-ef-packages-and-schema
+refs:
+  - path: specs/active/persistence-rework-and-transactional-consistency/api-draft.md
+    line: 638
+  - path: src/NEvo.Messaging.EntityFramework/Configurations/ModelBuilderExtensions.cs
+    line: 7
+createdAt: 2026-12-10T10:13:22.865Z
+actor:
+  provider: claude
+  model: opus

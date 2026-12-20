@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: messaging-transaction-spi
+title: Messaging transaction SPI, policies, and policy resolver
+type: implementation
+status: ready
+dependsOn:
+  - deterministic-pipeline-stages
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

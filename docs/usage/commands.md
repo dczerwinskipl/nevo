@@ -63,6 +63,22 @@ await commandDispatcher.DispatchAsync(new CreateOrder("customer-1"), cancellatio
 Or over HTTP, via `NEvo.Messaging.Web`'s `MapCommandEndpoint<TCommand>` — see [Quick
 start](quick-start.md) step 5 for the full example.
 
+### 4. Commit local changes with the command
+
+After registering the context, enable transactions at startup.
+
+```csharp
+services.AddMessages().AddCommands();
+services.AddTransactionalMessaging();
+services.AddEntityFrameworkMessageTransactions<AppDbContext>();
+```
+
+Commands default to `Required` with this setup. Modify the enlisted context and
+return `Right` on success. The coordinator flushes before a joining nested dispatch
+and before commit. Propagate a nested `Left`. A shared failure marks the transaction
+rollback-only even if the outer command returns success. Keep external sends in
+the [outbox](inbox-outbox.md).
+
 ## Constraints and failure modes
 
 Command handler resolution requires exactly one handler for a given command type —

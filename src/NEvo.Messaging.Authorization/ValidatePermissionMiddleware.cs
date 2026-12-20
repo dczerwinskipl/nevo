@@ -8,6 +8,10 @@ using NEvo.Messaging.Handling.Middleware;
 
 namespace NEvo.Messaging.Authorization;
 
+/// <summary>
+/// Validates the permissions required by the message and its handler. Register it as handler
+/// middleware at <see cref="MessageProcessingHandlerStage.Authorization"/>.
+/// </summary>
 public class ValidatePermissionMiddleware<TId, TUser>(IServiceProvider serviceProvider) : IMessageProcessingHandlerMiddleware where TUser : User<TId>
 {
     // TODO: avoid using IServiceProvider?

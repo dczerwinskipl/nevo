@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 2f797506-e501-85f8-839e-ee066180bc7a
+noteId: 4c8f7d79-2e71-8550-af7c-456386a42c3a
+previous: null
+at: 2026-12-11T09:16:48.457Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f9939f32-9205-4dd5-a1e3-d468442dafde
+  sessionId: d7fe5982-0728-45bb-831c-be1495515b05
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: sonnet
+change:
+  kind: retarget
+  targetTaskId: messaging-transaction-spi
+  reason: "Decided (R7.3, api-draft): TransactionExecutionContext becomes internal; code change belongs to messaging-transaction-spi."

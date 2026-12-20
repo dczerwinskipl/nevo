@@ -27,61 +27,87 @@ Both patterns are **opt-in**. Not every message handler requires idempotency or 
 publishing. A service that can tolerate duplicate processing or has no outgoing messages
 does not need either.
 
-## Inbox — idempotency
+## Registration
 
-`IMessageInbox` tracks which messages have already been processed:
+`AddInbox()` installs message and handler middleware inside the corresponding
+transaction stages. `AddOutbox()` selects `OutboxMessagePublishStrategy` as the
+default external strategy. Register storage separately with
+`AddEntityFrameworkInbox<TDbContext>()` and `AddEntityFrameworkOutbox<TDbContext>()`.
+See the [consumer guide](../usage/inbox-outbox.md) for registration and migrations.
+
+## Persistence contracts
+
+Forward the caller's `CancellationToken` and propagate `Left` before processing
+the result. The handler overloads use `handler.HandlerDescription.Key`.
 
 ```csharp
-interface IMessageInbox
+public interface IMessageInbox
 {
-    Task<Unit> RegisterProcessedAsync(IMessage, IMessageContext);
-    Task<Unit> RegisterProcessedAsync(IMessageHandler, IMessage, IMessageContext);
-    bool IsAlreadyProcessed(IMessage, IMessageContext);
-    bool IsAlreadyProcessed(IMessageHandler, IMessage, IMessageContext);
+    Task<Either<Exception, bool>> IsAlreadyProcessedAsync(IMessage message, IMessageContext context, CancellationToken cancellationToken = default);
+
+    Task<Either<Exception, bool>> IsAlreadyProcessedAsync(IMessageHandler handler, IMessage message, IMessageContext context, CancellationToken cancellationToken = default);
+
+    Task<Either<Exception, Unit>> RegisterProcessedAsync(IMessage message, IMessageContext context, CancellationToken cancellationToken = default);
+
+    Task<Either<Exception, Unit>> RegisterProcessedAsync(IMessageHandler handler, IMessage message, IMessageContext context, CancellationToken cancellationToken = default);
+}
+
+public interface IMessageOutbox
+{
+    Task<Either<Exception, IReadOnlyList<MessageEnvelopeDto>>> GetMessagesToPublishAsync(int count, int? partition = null, CancellationToken cancellationToken = default);
+
+    Task<Either<Exception, Unit>> SaveMessageAsync(MessageEnvelopeDto message, CancellationToken cancellationToken = default);
 }
 ```
 
-Idempotency can be tracked at:
-- **Message level** — the entire message was already processed
-- **Handler level** — this specific handler already processed this message (useful when
-  one message triggers multiple handlers and only some need idempotency)
+## Inbox policy and redelivery
 
-`InboxMessageProcessingMiddleware` checks `IsAlreadyProcessed` before dispatching and
-calls `RegisterProcessedAsync` after successful handling. See
-`docs/development/transaction-model.md` question 3 for how this interacts with the
-ambient transaction.
+**`InboxOptions.EnableHandlerLevel = false` by default.** A sequential `RequiresNew`
+handler can commit before a sibling fails. If the event rolls back, redelivery runs
+that successful handler again. Set `EnableHandlerLevel = true` to record its success
+in its independent transaction and skip it on redelivery.
 
-EF implementation: `NEvo.Messaging.EntityFramework` (SQL Server table).
+- `EnableMessageLevel = true` checks `MessageId` for commands and sequential events.
+  Success registers the message after processing. Result messages (`IMessage<TResult>`,
+  including queries) bypass the inbox.
+- `ParallelEventMode = ParallelEventInboxMode.HandlerLevelOnly` skips the message
+  check and tracks each handler by `(MessageId, HandlerKey)` even when
+  `EnableHandlerLevel` is false. Redelivery skips recorded successes and retries
+  missing handlers. Use `RequiresNew` for atomic per-handler writes. The default
+  `Suppress` gives only best-effort deduplication. `Disabled` bypasses both checks.
+- `RequireTransaction = true` enforces middleware ordering when transactions are
+  registered. It allows non-transactional processing and does not open a transaction.
 
-## Outbox — transactional message publishing
+### What the inbox guarantees
 
-`IMessageOutbox` stores messages to be published atomically with the handler's state change:
+1. **Detection.** A committed key makes the check succeed as a duplicate. Middleware
+   skips the work and returns success.
+2. **Execution.** Two concurrent deliveries can both pass the check and run the handler.
+3. **Commit.** EF flushes the inbox key immediately inside the enlisted transaction.
+   A competing insert for the same key can return `Left(DuplicateMessageProcessingException)`.
+   The losing transaction rolls back its business changes and outbox rows.
+4. **External effects.** HTTP calls and direct broker sends can happen twice.
+   Use downstream idempotency keys or stage delivery in the outbox.
 
-```csharp
-interface IMessageOutbox
-{
-    IAsyncEnumerable<MessageEnvelopeDto> GetMessagesToPublishAsync(int count, int? partition);
-    Task<Unit> SaveMessageAsync(MessageEnvelopeDto message);
-}
-```
+### Saving and reading envelopes
 
-The outbox supports **partitioning** via the `partition` parameter on
-`GetMessagesToPublishAsync`. Partition assignment itself is not yet implemented — see
-`docs/development/failure-semantics.md` § "Outbox partition-assignment semantics".
+`SaveMessageAsync` stages the row in an active enlisted EF transaction. The next
+flush (including a nested dispatch checkpoint or the pre-commit checkpoint) writes
+it alongside business changes. Only commit makes it durable. Outside a transaction
+EF saves immediately. A persistence failure marks an active transaction rollback-only.
 
-A background process (not part of this package) is expected to poll the outbox and publish
-messages via the configured transport.
+EF serializes the string header dictionary as JSON using `System.Text.Json`.
+`GetMessagesToPublishAsync` restores `MessageContextHeaders` with the message ID,
+type, payload and partition key. Blank legacy headers become empty headers.
+Malformed JSON fails the batch with `Left`. Reads select `Created` rows by `Order`,
+then `MessageId`, optionally filtering by partition. Writes currently use partition
+zero. Supply your own publisher and coordinate readers to avoid duplicate sends.
 
 ## Wire format
 
 `MessageEnvelopeDto` carries the serialized message, type name, and context headers.
 `IMessageTypeMapper` maps between `Type` and string name. The default implementation
 (`DefaultMessageTypeMapper`) uses the full type name with assembly.
-
-## Ordering constraints
-
-See `docs/development/transaction-model.md` question 4 for whether an outbox save
-shares the handler's transaction — it is conditional on the call site, not guaranteed.
 
 ## When to use
 
@@ -90,4 +116,4 @@ shares the handler's transaction — it is conditional on the call site, not gua
 | External message from another service | Yes — prevent duplicate processing | Yes — publish response atomically |
 | Internal in-process command | No — not needed | No — no external transport |
 | Fire-and-forget event with no state | No | No |
-| Event that must trigger downstream side effects exactly once | Yes | Yes |
+| Event with independently committed handlers | Enable handler records | Stage external sends per transaction |

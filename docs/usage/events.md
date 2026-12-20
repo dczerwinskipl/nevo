@@ -56,19 +56,34 @@ await eventPublisher.PublishAsync(new OrderCreated(orderId), cancellationToken);
 ### 4. Choose sequential or parallel processing
 
 Which strategy handles a given event — `SequentialEventProcessingStrategy` (default) or
-`ParallelEventProcessingStrategy` (opt-in) — is controlled by `ThreadingOptions`
-registered in DI. Both are registered by `AddEvents()`; you select between them via
-`ThreadingOptions`, not by choosing a different publish call.
+`ParallelEventProcessingStrategy` (opt-in) — is selected by `EventExecutionMode`
+(default `Sequential`). Both strategies are registered by `AddEvents()`; you select between them per event:
+
+```csharp
+[EventExecution(EventExecutionMode.Parallel)]
+public record OrderCreated(Guid OrderId) : Event;
+
+// or centrally
+services.AddEvents(o => o.ForEvent<OrderCreated>(EventExecutionMode.Parallel));
+```
+
+Parallel handlers each get an isolated DI scope (distinct scoped services, e.g. a `DbContext`), a child
+message context with cloned headers (`CorrelationId` preserved), and their own handler middleware chain.
+`EventProcessingOptions.StopOnFirstFailureWhenNonTransactional` stops sequential execution after the first failing handler only when there is no active transaction.
 
 ## Constraints and failure modes
 
-Every handler for an event runs regardless of whether an earlier (sequential) or
-concurrently-running (parallel) handler already failed — there is no short-circuit on
-first failure. If any handler fails, the overall dispatch result is a `Left`, which —
-if a transaction-scope middleware is active — can roll back the writes of handlers that
-individually succeeded. See `docs/development/failure-semantics.md` § "Event fan-out
-partial-failure behavior" for the full mechanism before relying on partial success
-being partially persisted.
+With transactional messaging, sequential events default to `Required`. A shared
+failure marks the transaction rollback-only and stops later handlers. An isolated
+`RequiresNew` or `Suppress` handler failure allows later handlers to run in an active shared transaction and still yields an event `Left`. If only
+isolated handlers fail, a publishing command can handle that result and commit.
+A root event returning `Left` rolls back its own transaction.
+
+Parallel handlers cannot share a transaction. They default to `Suppress`.
+Use `[Transactional(TransactionPropagation.RequiresNew)]` on a handler for an
+independent commit. A sibling failure cannot undo that commit. The default
+parallel inbox skips successful recorded handlers on redelivery. For sequential
+`RequiresNew` handlers, explicitly [enable handler records](inbox-outbox.md).
 
 ## Verification
 

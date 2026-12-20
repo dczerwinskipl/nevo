@@ -57,14 +57,38 @@ of these three packages has a DI registration helper covering the whole chain.
 
 ### EF persistence (inbox/outbox)
 
-- [`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md) — shared EF
-  infrastructure (migrations, resilience); independent of the other two EF packages
-  below, not a shared base for them.
-- [`NEvo.Messaging.EntityFramework`](../reference/packages/NEvo.Messaging.EntityFramework.md)
-  — EF-backed inbox (idempotency) and outbox (transactional publish).
+- [NEvo.EntityFramework](../reference/packages/NEvo.EntityFramework.md) provides
+  local EF coordination and optional startup migrations.
+- [NEvo.Messaging.EntityFramework](../reference/packages/NEvo.Messaging.EntityFramework.md)
+  adds the messaging adapter and optional [inbox/outbox stores](inbox-outbox.md).
+  Reference the EF provider in your application.
 
-See [Inbox/outbox](inbox-outbox.md) for the manual outbox wiring step this combination
-requires.
+For one context registered through Aspire or `AddDbContext<AppDbContext>`, use
+the generic adapter. These examples assume `services` is the host's service collection.
+
+```csharp
+services.AddMessages().AddCommands().AddQueries().AddEvents();
+services.AddTransactionalMessaging();
+services.AddEntityFrameworkMessageTransactions<AppDbContext>();
+```
+
+For two modules sharing a SQL Server database, use this setup instead. Import
+`Microsoft.Data.SqlClient` and `Microsoft.EntityFrameworkCore`. Both contexts must
+use the supplied connection instance and the same store key.
+
+```csharp
+services.AddEntityFrameworkSharedConnection(_ => new SqlConnection(connectionString));
+services.AddTransactionalDbContext<OrdersDbContext>((sp, connection, options) =>
+    options.UseSqlServer(connection));
+services.AddTransactionalDbContext<InventoryDbContext>((sp, connection, options) =>
+    options.UseSqlServer(connection));
+services.AddMessages().AddCommands().AddQueries().AddEvents();
+services.AddTransactionalMessaging();
+services.AddEntityFrameworkMessageTransactions();
+```
+
+The local transaction covers enlisted work on that connection. Remote calls
+and separate databases require their own consistency strategy.
 
 ### Orchestration (experimental)
 

@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: c0500443-18f6-8a81-b836-bd655b5eedf8
+noteId: 914ad01b-9d27-827a-9f52-d9ef8f5843c6
+previous: null
+at: 2026-12-20T18:31:36.001Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Verify whether the dependency issue is still relevant after the R7 changes. Correct outstanding dependencies if necessary; otherwise resolve as already addressed.
+  route:
+    kind: in-place

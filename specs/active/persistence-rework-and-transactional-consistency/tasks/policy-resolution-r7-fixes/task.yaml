@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: policy-resolution-r7-fixes
+title: Apply R7.2-R7.5 policy-resolution clarifications
+type: implementation
+status: ready
+dependsOn:
+  - transactional-pipeline-middleware
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: task-document
+    id: task
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Transactions
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Cqrs/Transactions
+    required: true

@@ -3,7 +3,7 @@ using NEvo.EntityFramework.Migrations;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-public static class ServiceCollectionExtensions
+public static partial class ServiceCollectionExtensions
 {
     public static IServiceCollection AddMigrationWorker<TDbContext>(this IServiceCollection serviceCollection) where TDbContext : DbContext
     {

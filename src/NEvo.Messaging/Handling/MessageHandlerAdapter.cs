@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Transactions;
 using System.Reflection;
 
 namespace NEvo.Messaging.Handling;
@@ -18,8 +19,24 @@ public class MessageHandlerAdapter(MessageHandlerDescription messageHandlerDescr
 
     private async Task<Either<Exception, object>> InvokeHandlerAsync<TResult>(IMessage message, IMessageContext context, CancellationToken cancellationToken)
     {
+        var result = await InvokeGuardedAsync<TResult>(message, context, cancellationToken);
+
+        // Innermost boundary: a failing handler dooms the active transaction before any outer middleware sees the result.
+        result.IfLeft(exception => context.GetActiveTransaction()?.MarkRollbackOnly(exception));
+        return result;
+    }
+
+    private async Task<Either<Exception, object>> InvokeGuardedAsync<TResult>(IMessage message, IMessageContext context, CancellationToken cancellationToken)
+    {
         try
         {
+            if (TransactionalMetadata.RequiresTransaction(HandlerDescription.HandlerType, HandlerDescription.Method)
+                && context.ServiceProvider?.GetService(typeof(TransactionalMessagingMarker)) is null)
+            {
+                return new TransactionConfigurationException(
+                    $"Handler '{HandlerDescription.HandlerType.Name}' declares [Transactional] requiring a transaction, but transactional messaging is not registered (AddTransactionalMessaging()).");
+            }
+
             var handler = ActivatorUtilities.CreateInstance(context.ServiceProvider, HandlerDescription.HandlerType);
             var resultTask = (Task<Either<Exception, TResult>>)HandlerDescription.Method!.Invoke(handler, [message, context, cancellationToken])!;
             var result = await resultTask;

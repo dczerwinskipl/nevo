@@ -28,7 +28,7 @@ NEvo.Core                       (no project dependencies)
   │     │     └── NEvo.Ddd.EventSourcing  [experimental]
   │     ├── NEvo.Messaging.Authorization  ──── NEvo.Authorization
   │     ├── NEvo.Messaging.Web            ──── NEvo.Web, NEvo.Messaging.Cqrs
-  │     └── NEvo.Messaging.EntityFramework
+  │     └── NEvo.Messaging.EntityFramework ──── NEvo.EntityFramework
   │
   ├── NEvo.Authorization
   │     ├── NEvo.Messaging.Authorization
@@ -45,6 +45,10 @@ NEvo.Core                       (no project dependencies)
 `NEvo.Messaging.Web` also holds a direct `ProjectReference` to `NEvo.Core` — redundant
 for reachability (already transitively reached via `NEvo.Messaging`), so not drawn as a
 separate edge above.
+
+The `NEvo.Messaging.EntityFramework` → `NEvo.EntityFramework` reference supplies
+`IDbContext` and transaction coordination. The EF foundation remains independent
+of messaging. Neither messaging core nor CQRS references EF.
 
 ## Rules
 
@@ -76,3 +80,7 @@ without a specification.
 All external package versions are centrally managed in `Directory.Packages.props`.
 Do not add `Version` attributes to `PackageReference` elements. New external packages
 require owner approval before being added to `Directory.Packages.props`.
+
+`Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`
+and `NEvo.Messaging.EntityFramework.Tests`. Production EF packages use relational
+APIs and leave the provider to the application.

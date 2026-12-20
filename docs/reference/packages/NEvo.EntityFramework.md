@@ -6,9 +6,7 @@ status: current
 dependencies:
   - NEvo.Core
 summary: >
-  Shared EF Core infrastructure: startup migrations with retry, and a telemetry
-  activity-source name. Not a dependency of NEvo.Messaging.EntityFramework or
-  NEvo.Orchestrating.EntityFramework — see Related packages.
+  Provider-independent EF Core transaction coordination and startup migrations.
 read_when:
   - inspecting NEvo.EntityFramework shared persistence infrastructure
 ---
@@ -17,22 +15,20 @@ read_when:
 
 ## Purpose
 
-`NEvo.EntityFramework` provides small, shared EF Core infrastructure: a generic
-background service that runs pending migrations on startup with retry, and a shared
-telemetry activity-source name. See `docs/development/transaction-model.md` for the
-broader persistence picture, including the transaction-ownership questions.
+Coordinate local relational transactions independently of messaging and optionally
+run migrations on host startup.
 
 ## When to use
 
-Whenever a service wants automatic EF Core migrations on startup with built-in retry.
+Use this package for EF transaction coordination or a migration worker.
 
 ## When not to use
 
-If you manage migrations another way (e.g. a deployment pipeline step), or don't need
-retry behavior, this package's only real feature isn't necessary.
+Services without EF persistence can omit this package.
 
 ## Responsibilities
 
+- Coordinate enlisted contexts on a single connection and local transaction.
 - Run pending EF Core migrations on application startup, with retry
   (`MigrationBackgroundService<TDbContext>`).
 - Provide a DI registration helper for the migration worker
@@ -41,13 +37,17 @@ retry behavior, this package's only real feature isn't necessary.
 
 ## Dependencies
 
-Depends only on `NEvo.Core` — see `src/NEvo.EntityFramework/NEvo.EntityFramework.csproj`'s
-single `ProjectReference`.
+References `NEvo.Core` and uses `Microsoft.EntityFrameworkCore.Relational`. Applications choose the database provider.
 
 ## Public surface
 
-Grounded directly in `src/NEvo.EntityFramework/**/*.cs` — this is the entire package
-(3 files).
+`IDbContext` exposes `Database`, `ChangeTracker`, sets, CRUD and save operations.
+`NEvo.EntityFramework.Transactions` provides `IEfTransactionCoordinator`,
+`IEfTransaction`, `IEfConnectionScope` and `EfTransactionOptions`.
+Use `AddEntityFrameworkTransactions<TDbContext>()` for an existing scoped context
+or `AddEntityFrameworkTransactions(builder => builder.AddDbContext<AppDbContext>())`.
+For multiple participants use `AddEntityFrameworkSharedConnection` and
+`AddTransactionalDbContext<TDbContext>` as in [persistence development](../../development/persistence-development.md).
 
 ```csharp
 public class MigrationBackgroundService<TDbContext>(
@@ -94,16 +94,11 @@ requires editing `MigrationBackgroundService` itself.
 
 ## Related packages
 
-- [`NEvo.Core`](NEvo.Core.md) — the only dependency.
-- **Not** a dependency of `NEvo.Messaging.EntityFramework` or
-  `NEvo.Orchestrating.EntityFramework`, despite the three sharing a persistence theme —
-  neither package's `.csproj` has a `ProjectReference` to this one. The three are
-  **parallel EF integrations** — each owns its own EF configuration and migrations
-  independently, not a dependency chain through this package. See
-  [`NEvo.Messaging.EntityFramework`](NEvo.Messaging.EntityFramework.md) and
-  `NEvo.Orchestrating.EntityFramework`.
+- [NEvo.Core](NEvo.Core.md) supplies shared primitives.
+- [NEvo.Messaging.EntityFramework](NEvo.Messaging.EntityFramework.md) depends on
+  this foundation and adapts it to message transactions.
 
 ## Examples and tests
 
-No dedicated `tests/NEvo.EntityFramework.Tests/` project exists in this repository
-today.
+See `tests/NEvo.EntityFramework.Tests` for relational coordination tests and
+[Choosing packages](../../usage/choosing-packages.md) for registration examples.

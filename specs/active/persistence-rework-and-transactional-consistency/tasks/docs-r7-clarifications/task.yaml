@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: docs-r7-clarifications
+title: Document the R7 clarifications and verify schema docs
+type: documentation
+status: ready
+dependsOn:
+  - docs-transaction-and-pipeline
+  - docs-persistence-packages-usage
+  - configurable-inbox-outbox-schema
+  - r7-relational-scenarios
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: task-document
+    id: task
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true

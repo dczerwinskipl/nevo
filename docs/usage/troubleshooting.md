@@ -70,6 +70,21 @@ today — see `docs/project/known-issues.md` § "No orchestration-state persiste
 implementation exists". This is not a configuration mistake; it requires writing your
 own implementation.
 
+### Transaction fails or work runs twice
+
+- For `TransactionConfigurationException`, check that `AddTransactionalMessaging()`
+  has a provider such as `AddEntityFrameworkMessageTransactions<AppDbContext>()`.
+  Use `AddInbox()` to place checks inside transaction middleware.
+- For `TransactionGuaranteeException`, check the store key and physical connection
+  across contexts. Parallel handlers cannot join a shared transaction.
+- For `TransactionAbortedException`, inspect the first nested failure. Returning
+  `Right` cannot clear a rollback-only transaction.
+- For `TransactionCommitOutcomeUncertainException`, reconcile durable state by
+  message ID before retrying. The database may already have committed.
+- If a sequential `RequiresNew` handler repeats, enable `EnableHandlerLevel`.
+  If polling fails, inspect the returned `Left` for malformed JSON and check that
+  the [headers migration](inbox-outbox.md) was applied.
+
 ## Constraints and failure modes
 
 This guide covers patterns confirmed across the framework's current known gaps — it is

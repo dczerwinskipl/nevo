@@ -1,0 +1,161 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: transactional-scenario-suite
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: terminal
+    outcome: completed
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-20T15:03:17.490Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 27036e86-6f7f-4b75-81e3-31bb5dd23b3b
+      hostData:
+        kind: agent-attempt
+        attemptId: 6164dffe-60ae-4612-9eb3-7828b9de037f
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: b897e2060890df91bbccddc8f6f20dcd80cafb5e112e57ce5886060c3317193a
+        launch:
+          session: fresh
+      endedAt: 2026-12-20T15:12:30.822Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 27036e86-6f7f-4b75-81e3-31bb5dd23b3b
+      requestDigest: a1a8174b84be97de6e6cf516c5f03a6eacacf605d14bf631a7be15b4bd64da1c
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: Added 40 SQLite pipeline cases in the messaging EF test project with a test-only CQRS project reference. Covers shared and isolated transactions, module chain checkpoints and stale tracking, atomic inbox/outbox, competing deliveries, parallel redelivery, guards, cancellation and fault cleanup, retry ownership and uncertain commits. Each case lists SQL Server exclusions via Trait. SQLite deferred transactions allow independent writes and read-uncommitted shared cache permits deterministic overlapping inbox deliveries. No production changes. dotnet build passed with 8 existing advisory warnings, dotnet test passed 518 across 9 projects without Docker. Both messaging and CQRS test assets resolve zero EF libraries. git diff --check passed.
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-20T16:59:49.292Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: e7d52a89-039f-4cab-8a67-17d0eadb91bb
+      hostData:
+        kind: agent-attempt
+        attemptId: 41a5f6dc-661a-4d5f-ae83-e6848e35e54d
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: b897e2060890df91bbccddc8f6f20dcd80cafb5e112e57ce5886060c3317193a
+        launch:
+          session: fresh
+      endedAt: 2026-12-20T17:01:19.886Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: e7d52a89-039f-4cab-8a67-17d0eadb91bb
+      requestDigest: f64452daa880ef63c0fe84bc2c23660b16c71f0e82cffc4e675287ca10a04600
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking AC5 and architecture automated verification scenario 9. In tests/NEvo.Messaging.EntityFramework.Tests/TransactionScenarioTests.Events.cs lines 114-144 the shared handler returns Failure directly. No nested sequential event exercises a shared checkpoint or handler inbox persistence failure swallowed by the publisher. TransactionScenarioTests.cs lines 184-215 rolls back after successful saves and TransactionScenarioTests.Failures.cs lines 67-80 rejects enlistment before outbox persistence. A regression allowing commit after a failed shared flush would escape these tests. Add a SQLite case that forces an enlisted outbox INSERT to fail at a shared sequential handler checkpoint (e.g. SQLite trigger), verifies the event failure, has the publisher return Right, and asserts TransactionAbortedException and no business, inbox or outbox rows from a fresh scope. Exercise handler inbox registration failure similarly. dotnet build -v:q and dotnet test -v:q passed with existing advisory warnings. git diff --check passed for tests. Messaging and CQRS assets show no resolved EF libraries. No docs check because only tests changed.
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-20T17:03:38.353Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 27036e86-6f7f-4b75-81e3-31bb5dd23b3b
+      hostData:
+        kind: agent-attempt
+        attemptId: 340da56c-48bb-4df5-a99c-dcd14fc87f5d
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: b897e2060890df91bbccddc8f6f20dcd80cafb5e112e57ce5886060c3317193a
+        launch:
+          session: reuse
+      endedAt: 2026-12-20T17:05:04.697Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 27036e86-6f7f-4b75-81e3-31bb5dd23b3b
+      requestDigest: 683ec443d8d75423f6bf14290cf8b870de38399f8eab71a82ced86043b9a16de
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: Added two shared sequential event cases with SQLite triggers rejecting the enlisted outbox INSERT at nested dispatch checkpoint and the handler inbox INSERT on registration. Both verify the specific SQLite error inside the event aggregate, skipped siblings, publisher returning Right after removing the trigger, TransactionAbortedException and empty business, message inbox, handler inbox and outbox tables in a fresh scope. dotnet build passed with 10 existing warnings and zero errors. All 520 tests passed across 9 projects. git diff --check -- tests passed.
+        artifacts: []
+    - step: review
+      attempt: 2
+      sequence: 4
+      startedAt: 2026-12-20T17:09:54.240Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: e7d52a89-039f-4cab-8a67-17d0eadb91bb
+      hostData:
+        kind: agent-attempt
+        attemptId: 555ec506-158c-4f88-9152-b18e97e354b5
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: b897e2060890df91bbccddc8f6f20dcd80cafb5e112e57ce5886060c3317193a
+        launch:
+          session: reuse
+      endedAt: 2026-12-20T17:10:35.206Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: e7d52a89-039f-4cab-8a67-17d0eadb91bb
+      requestDigest: b4c7cc9d7cb670c3409763df92c5b263a25813aea67c9834f938bf6457c8bdf2
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Approved. Both SQLite trigger cases close the AC5 and scenario 9 gap. They verify the specific checkpoint and handler inbox errors, skipped siblings, publisher success after trigger removal, TransactionAbortedException and empty business, inbox and outbox tables in a fresh scope. dotnet build -v:q passed with 10 warnings and zero errors. dotnet test -v:q passed all 520 tests across nine projects without Docker. git diff --check passed for the test change. No docs check because only tests changed.
+        artifacts: []
+  returns: []

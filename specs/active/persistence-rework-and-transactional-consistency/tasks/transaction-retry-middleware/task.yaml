@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: transaction-retry-middleware
+title: Opt-in full-transaction retry middleware
+type: implementation
+status: ready
+dependsOn:
+  - transactional-pipeline-middleware
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

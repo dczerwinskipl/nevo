@@ -1,0 +1,88 @@
+version: 3
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: async-inbox-outbox-contracts
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: terminal
+    outcome: completed
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-09T14:44:17.089Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 53995082-c9a3-4743-823e-49ff64b4c36a
+      hostData:
+        kind: agent-attempt
+        attemptId: 74eea271-f245-4916-abe2-e9e56b943f01
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: c94e7066b009b8f74bdec06cc52c0d21f469928db83984acb1ece98955bd03ff
+        launch:
+          session: fresh
+      endedAt: 2026-12-09T14:48:24.876Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 53995082-c9a3-4743-823e-49ff64b4c36a
+      requestDigest: 20ad449f4418b552a97ab62368681c7768301a257a5de9e70b99ee50515e740c
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: Implemented async Either inbox/outbox contracts, InboxOptions, AddInbox/AddOutbox, EF inbox/outbox (JSON headers, ordering fix), AddEntityFrameworkOutbox, example updates and tests. Messaging, Messaging.EntityFramework, Cqrs and Authorization test projects pass. ServiceA/ServiceB build; full-solution build is blocked locally only by the Aspire AppHost SDK not resolving. Did not update docs/.
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-09T16:29:07.289Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: f75fe630-1d26-4092-8204-9ec631d8b1ea
+      hostData:
+        kind: agent-attempt
+        attemptId: e1a44b17-96e7-4fe1-a7c2-ab4b3719fb3b
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: c94e7066b009b8f74bdec06cc52c0d21f469928db83984acb1ece98955bd03ff
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-09T16:31:31.724Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: f75fe630-1d26-4092-8204-9ec631d8b1ea
+      requestDigest: c4f6a5a8ac2aabe8922fe11f090421dd60d02241828e0469b7701eb5ef3a4ab3
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Approved. Contracts match api-draft (async IMessageInbox/IMessageOutbox with CancellationToken + Either), InboxOptions defaults per D10, AddInbox registers at Inbox stages idempotently, AddOutbox/AddEntityFrameworkInbox/AddEntityFrameworkOutbox use TryAddScoped. EF outbox: JSON headers round-trip, blank->empty, malformed->Left, Created(+partition) OrderBy(Order).ThenBy(MessageId).Take(count). Middleware propagates Left, skips IMessage<T>, handler-level off by default for non-parallel messages (no duplicate command writes), parallel events honor ParallelEventMode. Examples moved to AddInbox(o => o.EnableHandlerLevel = true) + AddEntityFrameworkOutbox; TransactionScope middleware explicitly at Transaction stage keeps it outside the Inbox (600), preserving prior order. Verification: every solution project except Aspire AppHost builds with --no-restore (restore and AppHost SDK resolution fail locally because NuGet settings do not load: 'path1' null, an environment issue); all 9 test projects pass (Core 21, EventSourcing 73, EF 24, Msg.Authorization 17, Cqrs 37, Msg.EF 11, Messaging 117, Orchestrating 5, Web.Authorization 13). Non-blocking: (1) InboxMessageProcessingMiddleware.ReturnsResult reflects over interfaces on every call; consider a per-type cache. (2) InboxOptions.RequireTransaction is not enforced yet; expected in transactional-pipeline-middleware. (3) docs/ not updated; covered by the docs-persistence-packages-usage Task."
+        artifacts: []
+  returns: []

@@ -143,6 +143,25 @@ handlers react" shape walked through from scratch, on a smaller illustrative exa
 in [Quick start § 6. Publish an event, and react to it
 independently](quick-start.md).
 
+### Local persistence in ServiceA and ServiceB
+
+Each API registers its own `ExampleDbContext` with Aspire SQL Server and calls
+`AddMigrationWorker<ExampleDbContext>()`. After the messaging registrations,
+both configure the same local transaction and stores.
+
+```csharp
+builder.Services.AddTransactionalMessaging();
+builder.Services.AddEntityFrameworkMessageTransactions<ExampleDbContext>();
+builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
+builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
+builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();
+```
+
+The APIs enable handler records and register outbox storage. They omit `AddOutbox()`.
+Their contexts call `ApplySqlServerClustering` after both base configurations.
+See the [migration guide](inbox-outbox.md) for the corresponding indexes.
+The HTTP dispatch in scenario 4 crosses the local transaction boundary.
+
 ## Scenario 3: the Document event-sourcing flow
 
 The Document event-sourcing example no longer lives in `ServiceA.Api` — it moved to its

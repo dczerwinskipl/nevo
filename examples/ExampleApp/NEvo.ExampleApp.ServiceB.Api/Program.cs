@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.RenderTree;
 using NEvo.ExampleApp.ServiceB.Api.Database;
+using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 
 const string AppName = "NEvo.ExampleApp.ServiceB.Api";
@@ -15,22 +16,23 @@ builder.Services.AddLogging(logging =>
 });
 
 // database
-builder.AddSqlServerDbContext<ExampleDbContext>("ServiceBSql", settings => settings.DisableRetry = true);
+builder.AddSqlServerDbContext<ExampleDbContext>("ServiceBSql");
 builder.Services.AddMigrationWorker<ExampleDbContext>();
 
 // nEvo (TODO: presets)
 builder.Services.AddMessages();
-builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>();
+builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddleware>(MessageProcessingStage.Observability);
 builder.Services.AddEvents();
 builder.Services.AddCommands();
 builder.Services.AddExampleDomain();
 
 // nEvo Inbox, maybe single method + config like UseEntityFramework<TContext>?
 // example api: nEvoBuilder.UseInbox(options => options.UseEntityFramework<ExampleDbContext>());
-builder.Services.AddMessageProcessingMiddleware<TransactionScopeMessageProcessingMiddleware>();
-builder.Services.AddMessageProcessingMiddleware<InboxMessageProcessingMiddleware>();
-builder.Services.AddMessageProcessingHandlerMiddleware<InboxMessageProcessingMiddleware>();
+builder.Services.AddTransactionalMessaging();
+builder.Services.AddEntityFrameworkMessageTransactions<ExampleDbContext>();
+builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
+builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();
 
 // swagger
 builder.Services.AddEndpointsApiExplorer();

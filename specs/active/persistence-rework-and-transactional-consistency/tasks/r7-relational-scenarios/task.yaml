@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: r7-relational-scenarios
+title: Relational scenarios for the R7 clarifications
+type: implementation
+status: ready
+dependsOn:
+  - transactional-scenario-suite
+  - policy-resolution-r7-fixes
+  - isolated-handler-failures-r7
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: task-document
+    id: task
+    required: true
+  - kind: specification-document
+    id: architecture
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true

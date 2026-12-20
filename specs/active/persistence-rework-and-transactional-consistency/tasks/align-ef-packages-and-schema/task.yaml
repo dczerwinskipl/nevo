@@ -1,0 +1,14 @@
+schemaVersion: 1
+id: align-ef-packages-and-schema
+title: Align EF packages, move IDbContext, and make EF schemas provider-agnostic
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

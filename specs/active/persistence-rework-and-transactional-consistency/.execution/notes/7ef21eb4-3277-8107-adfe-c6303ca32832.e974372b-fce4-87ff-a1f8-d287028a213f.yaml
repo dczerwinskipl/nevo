@@ -1,0 +1,19 @@
+schemaVersion: 2
+id: e974372b-fce4-87ff-a1f8-d287028a213f
+noteId: 7ef21eb4-3277-8107-adfe-c6303ca32832
+previous: 3caad2f5-3cbe-8c02-8955-dd7346681ac5
+at: 2026-12-20T18:33:43.726Z
+author:
+  kind: session
+  sessionId: 5820a97f-8671-42d3-a930-c5270a802dad
+actor:
+  provider: codex
+  model: gpt-6.2-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The events guide now limits stop-on-first-failure to execution without an active transaction and explains sibling execution after isolated failures.
+  refs:
+    - path: docs/usage/events.md
+      line: 72
+  decision: 3caad2f5-3cbe-8c02-8955-dd7346681ac5

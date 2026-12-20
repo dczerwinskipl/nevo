@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: d6a4fc4e-499f-80c2-a517-41eb4f28a33d
+noteId: aa0c833c-7a8d-8ffc-bad9-ba82507b9a6a
+previous: null
+at: 2026-12-11T10:52:34.377Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: e2a62cc9-8c13-48f2-8b5a-acd12c018f2b
+  sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Owner decided R7.2 (D11): RetryMode defaults to Default, explicit Disabled wins. The source Tasks are completed, so the follow-up Task implements and tests it."
+  taskId: policy-resolution-r7-fixes
+  taskTitle: Apply R7.2-R7.5 policy-resolution clarifications

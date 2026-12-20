@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: docs-persistence-packages-usage
+title: Document persistence, inbox/outbox, package references, and usage
+type: documentation
+status: ready
+dependsOn:
+  - transactional-scenario-suite
+  - migrate-example-app
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

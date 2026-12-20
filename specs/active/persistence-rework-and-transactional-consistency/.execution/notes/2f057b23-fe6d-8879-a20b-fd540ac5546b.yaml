@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 2f057b23-fe6d-8879-a20b-fd540ac5546b
+kind: issue
+title: StopOnFirstFailureWhenNonTransactional must not stop siblings after an isolated failure inside an active tx (R7.1)
+body: |-
+  Design review attempt 6 (non-blocking).
+
+  R7.1 (architecture.md §8 "Isolated handler failures", item 4) says an isolated `RequiresNew`/`Suppress` failure does not short-circuit sibling handlers, because the shared transaction is not doomed.
+
+  `SequentialEventProcessingStrategy.HandleSequentiallyAsync` (src/NEvo.Messaging/Events/SequentialEventProcessingStrategy.cs:60-63) stops on any `Left` when `EventProcessingOptions.StopOnFirstFailureWhenNonTransactional` is true. It does not check whether a shared transaction is active. With that option on, an isolated failure inside an active transaction would skip siblings. That contradicts R7.1 item 4 and the option's name.
+
+  Expected fix while implementing R7.1: apply `StopOnFirstFailureWhenNonTransactional` only when `context.GetActiveTransaction()` is null. Add a scenario-9 test with the option enabled: an isolated failure inside an active transaction still runs the siblings.
+source:
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 6
+  attemptId: 2a4a4594-371e-4b6f-989d-43ed13a29a2a
+  sessionId: 7f3422b8-96aa-45e1-8f3a-4627bd4c9b7c
+target:
+  taskId: transactional-pipeline-middleware
+refs:
+  - path: src/NEvo.Messaging/Events/SequentialEventProcessingStrategy.cs
+    line: 60
+    endLine: 63
+createdAt: 2026-12-11T10:40:32.257Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: sonnet

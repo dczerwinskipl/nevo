@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: aa28052d-e87b-8551-a45c-9cb59ac4c6c7
+noteId: b191de32-23b9-8137-b2dd-54e8478c30f5
+previous: null
+at: 2026-12-20T18:31:20.527Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Use a single shared internal DefaultSchema constant. Remove unnecessary public constants and preserve the approved API.
+  route:
+    kind: in-place

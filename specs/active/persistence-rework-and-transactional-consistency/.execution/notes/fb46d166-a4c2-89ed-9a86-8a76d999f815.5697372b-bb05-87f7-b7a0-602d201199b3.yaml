@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 5697372b-bb05-87f7-b7a0-602d201199b3
+noteId: fb46d166-a4c2-89ed-9a86-8a76d999f815
+previous: null
+at: 2026-12-11T10:52:39.175Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: e2a62cc9-8c13-48f2-8b5a-acd12c018f2b
+  sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "R7.5: sequential handler baseline becomes Supports relative to the event boundary; implemented and tested in the follow-up Task."
+  taskId: policy-resolution-r7-fixes
+  taskTitle: Apply R7.2-R7.5 policy-resolution clarifications

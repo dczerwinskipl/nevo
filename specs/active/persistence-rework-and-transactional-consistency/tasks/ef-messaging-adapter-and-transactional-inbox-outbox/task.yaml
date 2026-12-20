@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: ef-messaging-adapter-and-transactional-inbox-outbox
+title: EF messaging transaction adapter and transactional inbox/outbox
+type: implementation
+status: ready
+dependsOn:
+  - async-inbox-outbox-contracts
+  - transactional-pipeline-middleware
+  - ef-transaction-coordinator
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

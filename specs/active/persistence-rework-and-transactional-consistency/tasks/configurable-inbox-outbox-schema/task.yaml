@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: configurable-inbox-outbox-schema
+title: Configurable inbox/outbox schema on ApplyInboxConfiguration /
+  ApplyOutboxConfiguration
+type: implementation
+status: ready
+dependsOn:
+  - ef-messaging-adapter-and-transactional-inbox-outbox
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: task-document
+    id: task
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework/Configurations
+    required: true

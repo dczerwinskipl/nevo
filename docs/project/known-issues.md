@@ -114,27 +114,18 @@ code-fix backlog.
 - **Source:** `NEvo.Orchestrating.EntityFramework`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## Outbox is missing locking, partitioning, and a DI helper
+## Outbox publishing and relational test coverage
 
-- **Affected feature:** `NEvo.Messaging.EntityFramework`'s `EntityFrameworkMessageOutbox`.
-- **Current behavior:** No `AddEntityFrameworkOutbox<TDbContext>()` DI helper exists
-  (only inbox has one). `GetMessagesToPublishAsync` and `SaveMessageAsync` both carry
-  `// TODO` comments for locking (concurrent readers could race for the same messages)
-  and partitioning (`SaveMessageAsync` hardcodes partition `0`). Context-header
-  serialization is unimplemented — `GetMessagesToPublishAsync` returns empty headers for
-  every message regardless of what was saved.
-- **Practical consequence:** A consumer must register `IMessageOutbox` manually; a
-  background publisher polling this outbox has no protection against two readers
-  processing the same message concurrently, and cannot rely on partition assignment or
-  on the original message context headers being preserved.
-- **Intended behavior:** A DI helper matching the inbox's, real locking, real partition
-  assignment, and preserved context headers.
-- **Severity / usage recommendation:** Register `IMessageOutbox` manually. Do not run
-  multiple concurrent outbox publishers without your own locking. Do not rely on
-  partition-based ordering guarantees or on context headers surviving an outbox
-  round-trip.
-- **Source:** `NEvo.Messaging.EntityFramework`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
+`AddEntityFrameworkOutbox<TDbContext>()` now registers the EF store and message
+headers survive a JSON round-trip. Three delivery features remain deferred.
+
+- **Locking.** Concurrent readers can select the same row. Coordinate consumers externally.
+- **Partition assignment.** Writes use partition zero even when a partition key is present.
+- **Background publisher.** Supply a worker to poll and deliver stored envelopes.
+  `AddOutbox()` selects the publishing strategy that stores them.
+
+Relational transaction tests run on SQLite. SQL Server container tests remain deferred.
+Review provider-specific migrations and clustered indexes against your target database.
 
 ## `RestClientServiceBase.GetAsync` puts query parameters in the request body
 

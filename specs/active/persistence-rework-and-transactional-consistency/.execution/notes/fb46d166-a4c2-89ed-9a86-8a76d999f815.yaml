@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: fb46d166-a4c2-89ed-9a86-8a76d999f815
+kind: issue
+title: Sequential event handlers do not inherit event-level propagation
+body: |-
+  From review of `messaging-transaction-spi` (attempt 1, non-blocking item 6).
+
+  `TransactionPolicyResolver.ResolveHandlerPolicy` uses `TransactionalMessagingOptions.DefaultSequentialEventPropagation` as the baseline for sequential event handlers. It does **not** inherit the propagation resolved for the event at the message boundary.
+
+  Example: a sequential event with `[Transactional(TransactionPropagation.Suppress)]` resolves to `Suppress` at stage 500, but its handlers still resolve to `Required` at stage 300.
+
+  The stage-300 `TransactionHandlerMiddleware` must handle this: either pass the event-level resolved policy into the handler resolution as the baseline, or treat "no active transaction + Required" for a handler of a suppressed event as non-transactional. Architecture §2 ("Inherited / execution-mode baseline") says the sequential handler participates in the event's active shared transaction, so inheriting the event-level result looks like the intended behaviour.
+source:
+  kind: session
+  sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+target:
+  taskId: transactional-pipeline-middleware
+refs:
+  - path: src/NEvo.Messaging/Transactions/TransactionPolicyResolver.cs
+createdAt: 2026-12-10T09:42:40.400Z
+actor:
+  provider: claude
+  model: sonnet

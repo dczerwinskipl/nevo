@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 5666be6e-70c9-88e0-9c11-a0241a40092d
+noteId: 914ad01b-9d27-827a-9f52-d9ef8f5843c6
+previous: c0500443-18f6-8a81-b836-bd655b5eedf8
+at: 2026-12-20T18:33:26.043Z
+author:
+  kind: session
+  sessionId: 5820a97f-8671-42d3-a930-c5270a802dad
+actor:
+  provider: codex
+  model: gpt-6.2-astra
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: Both R7 fixes, retry middleware, EF adapter, scenario suite and R7 relational scenarios have completed. No pending task can execute against interim behavior. The EF adapter has no references to TransactionExecutionContext.
+  decision: c0500443-18f6-8a81-b836-bd655b5eedf8

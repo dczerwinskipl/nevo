@@ -29,36 +29,34 @@ Task<Either<Exception, TResult>> ProcessMessageAsync<TResult>(IMessage<TResult>,
 
 ## Pipeline execution order
 
-```
-IMessageProcessor.ProcessMessageAsync(message, context, ct)
-  │
-  ├─ MessageProcessingMiddleware chain (predicate-filtered, ordered)
-  │    CorrelationIdMessageProcessingMiddleware   ← adds correlation ID to context
-  │    CausationIdMessageProcessingMiddleware     ← adds causation ID to context
-  │    UserContextMiddleware<TId,TUser,TRoleDataScope> ← optional, if configured (message-level auth)
-  │    TransactionScopeMessageProcessingMiddleware ← optional, opens ambient transaction
-  │    InboxMessageProcessingMiddleware           ← optional, checks idempotency
-  │    LoggingMessageProcessingMiddleware         ← structured logging
-  │    TelemetryMessageProcessingMiddleware       ← OpenTelemetry ActivitySource
-  │
-  ├─ IMessageProcessingStrategyFactory.CreateForMessage(message)
-  │    → CommandProcessingStrategy               ← single-handler, returns result
-  │    → SequentialEventProcessingStrategy       ← multiple handlers, sequential
-  │    → ParallelEventProcessingStrategy         ← multiple handlers, parallel
-  │
-  ├─ IMessageHandlerRegistry.GetMessageHandler(message)
-  │    → Either<Exception, IMessageHandler>      ← single (commands)
-  │    → IEnumerable<IMessageHandler>            ← multiple (events)
-  │
-  ├─ MessageProcessingHandlerMiddleware chain
-  │    ValidatePermissionMiddleware<TId,TUser>     ← per-handler auth, if configured (handler-level only)
-  │
-  └─ IMessageHandler.HandleAsync(message, context, ct)
-       → Either<Exception, Unit / TResult>
-```
+Middleware runs from lower to higher `Order`, outermost first. Registration
+order breaks ties only. Both sets of constants live in `NEvo.Messaging.Handling`.
+The message chain wraps strategy selection and dispatch. Each selected handler
+then runs through its own chain before `HandleAsync`.
 
-For whether this registration order is a guaranteed contract or an artifact of default
-configuration, see `docs/development/failure-semantics.md`.
+| Order | MessageProcessingStage | MessageProcessingHandlerStage |
+|---|---|---|
+| 100 | Context (correlation at 100, causation at 110) | Observability |
+| 200 | Observability (telemetry at 210) | Authorization |
+| 300 | Authorization | Transaction |
+| 400 | TransactionRetry | Inbox |
+| 500 | Transaction | Resilience |
+| 600 | Inbox | Custom |
+| 700 | Custom | — |
+
+`AddMessages()` supplies correlation, causation and telemetry. Register
+[authorization](../usage/authorization.md) at the two Authorization stages.
+`AddTransactionalMessaging()` adds message retry, message transaction and
+handler transaction middleware. With `InboxOptions.RequireTransaction` enabled,
+the transaction middleware rejects an inbox at or before its own order in the
+same chain with `TransactionConfigurationException`. Ordering alone cannot
+create a transaction under a non-transactional policy.
+
+An isolated continuation resolves the remaining stages from its child scope
+and resumes strictly after the current order. Choose distinct orders when
+placement matters. `PollyPolicyMessageProcessingMiddleware` at handler
+Resilience passes through once in an active transaction. Only the outer
+message retry stage can replay a [transaction](transaction-model.md).
 
 ## Middleware pattern
 
@@ -76,13 +74,13 @@ a middleware can declare `ShouldApply(input)` to be conditionally skipped.
 
 There are two middleware chains in the pipeline:
 - **Message-level** (`IMessageProcessingMiddleware`): cross-cutting concerns before strategy selection
-- **Handler-level** (`IMessageProcessingHandlerMiddleware`): per-handler concerns (authorization)
+- **Handler-level** (`IMessageProcessingHandlerMiddleware`): per-handler authorization, transaction, inbox and resilience
 
 ## Handler registration
 
 Handlers are discovered via reflection at startup through `IMessageHandlerRegistry`.
 
-- Commands: one handler expected — `MoreThanOneHandlerFoundException` if multiple found
+- Commands and queries: one handler expected — `MoreThanOneHandlerFoundException` if multiple found
 - Events: multiple handlers allowed — processed sequentially or in parallel per strategy
 
 Handler adapters, built on the shared `MessageHandlerAdapter`

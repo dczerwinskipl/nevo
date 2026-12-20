@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: b8d24cca-cd31-8d2e-8566-305ead90bb65
+noteId: 73227b47-9301-8a28-96e8-1ba622b55c05
+previous: null
+at: 2026-12-11T09:16:49.750Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f9939f32-9205-4dd5-a1e3-d468442dafde
+  sessionId: d7fe5982-0728-45bb-831c-be1495515b05
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: sonnet
+change:
+  kind: retarget
+  targetTaskId: messaging-transaction-spi
+  reason: "Decided (R7.4, architecture §2 contradiction table): only two explicit, different values conflict; FindConflict change and pinning tests belong to messaging-transaction-spi."

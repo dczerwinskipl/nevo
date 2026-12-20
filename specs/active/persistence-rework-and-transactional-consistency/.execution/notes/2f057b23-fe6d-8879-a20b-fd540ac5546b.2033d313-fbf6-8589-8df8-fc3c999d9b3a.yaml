@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 2033d313-fbf6-8589-8df8-fc3c999d9b3a
+noteId: 2f057b23-fe6d-8879-a20b-fd540ac5546b
+previous: null
+at: 2026-12-11T10:52:42.276Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: e2a62cc9-8c13-48f2-8b5a-acd12c018f2b
+  sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The follow-up Task gates StopOnFirstFailureWhenNonTransactional on no active transaction and adds the scenario-9 test with the option enabled.
+  taskId: isolated-handler-failures-r7
+  taskTitle: Isolated sequential handler failures (R7.1)

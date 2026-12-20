@@ -1,0 +1,15 @@
+schemaVersion: 1
+id: cqrs-transaction-policies
+title: CQRS transaction policy defaults
+type: implementation
+status: ready
+dependsOn:
+  - messaging-transaction-spi
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

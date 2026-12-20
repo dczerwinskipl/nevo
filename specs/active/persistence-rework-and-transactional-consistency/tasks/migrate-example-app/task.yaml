@@ -1,0 +1,16 @@
+schemaVersion: 1
+id: migrate-example-app
+title: Migrate ExampleApp to the reworked persistence and transaction APIs
+type: implementation
+status: ready
+dependsOn:
+  - cqrs-transaction-policies
+  - ef-messaging-adapter-and-transactional-inbox-outbox
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task

@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 8146aa27-7791-81cd-b85f-6406a63bf8a8
+noteId: 73227b47-9301-8a28-96e8-1ba622b55c05
+previous: b8d24cca-cd31-8d2e-8566-305ead90bb65
+at: 2026-12-11T10:52:37.690Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: e2a62cc9-8c13-48f2-8b5a-acd12c018f2b
+  sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "R7.4: only two explicit different values conflict; FindConflict change and pinning tests are in the follow-up Task."
+  taskId: policy-resolution-r7-fixes
+  taskTitle: Apply R7.2-R7.5 policy-resolution clarifications

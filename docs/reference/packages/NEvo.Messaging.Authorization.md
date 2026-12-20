@@ -20,8 +20,8 @@ read_when:
 
 `NEvo.Messaging.Authorization` bridges `NEvo.Authorization`'s user/role/permission
 providers into the message pipeline as two opt-in middleware:
-`UserContextMiddleware<TId, TRoleDataScope>` (message-level, populates context) and
-`ValidatePermissionMiddleware<TId>` (handler-level, enforces `[AllowPermission]`).
+`UserContextMiddleware<TId, TUser, TRoleDataScope>` (message-level, populates context) and
+`ValidatePermissionMiddleware<TId, TUser>` (handler-level, enforces `[AllowPermission]`).
 
 ## When to use
 
@@ -36,14 +36,14 @@ authorization concerns — skip this package entirely; `NEvo.Messaging` works wi
 
 ## Responsibilities
 
-- Populate a `UserContext<TId>` message-context feature from either an incoming
+- Populate a `UserContext<TId, TUser>` message-context feature from either an incoming
   `user-context` header (JSON, for propagation across service boundaries) or, if
-  absent, directly from `IUserProvider<TId>`/`IRoleProvider<TRoleDataScope>`/
-  `IPermissionProvider<TRoleDataScope>` (`UserContextMiddleware<TId, TRoleDataScope>`).
+  absent, directly from `IUserProvider<TUser, TId>`/`IRoleProvider<TRoleDataScope>`/
+  `IPermissionProvider<TRoleDataScope>` (`UserContextMiddleware<TId, TUser, TRoleDataScope>`).
 - Enforce permission checks on handler methods annotated with `[AllowPermission(name,
   validatorType)]`, using a per-attribute `IDataScopeMessageValidator`
-  (`ValidatePermissionMiddleware<TId>`).
-- Define `UserContext<TId>` (user, roles, permissions — the last excluded from JSON
+  (`ValidatePermissionMiddleware<TId, TUser>`).
+- Define `UserContext<TId, TUser>` (user, roles, permissions — the last excluded from JSON
   serialization via `[JsonIgnore]`) and the `IDataScopeMessageValidator`/
   `IDataScopeMessageValidator<TDataScope, TMessage>` contract.
 
@@ -57,11 +57,11 @@ Depends on `NEvo.Messaging` and `NEvo.Authorization` — see
 Grounded directly in `src/NEvo.Messaging.Authorization/*.cs`.
 
 ```csharp
-public class UserContextMiddleware<TId, TRoleDataScope>(
-    IUserProvider<TId> userProvider,
+public class UserContextMiddleware<TId, TUser, TRoleDataScope>(
+    IUserProvider<TUser, TId> userProvider,
     IRoleProvider<TRoleDataScope> roleProvider,
     IPermissionProvider<TRoleDataScope> permissionProvider
-) : IMessageProcessingMiddleware where TRoleDataScope : AuthDataScope;
+) : IMessageProcessingMiddleware where TUser : User<TId> where TRoleDataScope : AuthDataScope;
 
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 public class AllowPermissionAttribute(string name, Type validatorType) : Attribute
@@ -70,8 +70,8 @@ public class AllowPermissionAttribute(string name, Type validatorType) : Attribu
     public Type ValidatorType { get; }
 }
 
-public class ValidatePermissionMiddleware<TId>(IServiceProvider serviceProvider)
-    : IMessageProcessingHandlerMiddleware;
+public class ValidatePermissionMiddleware<TId, TUser>(IServiceProvider serviceProvider)
+    : IMessageProcessingHandlerMiddleware where TUser : User<TId>;
 
 public interface IDataScopeMessageValidator<TDataScope, TMessage>
     where TDataScope : AuthDataScope where TMessage : Message
@@ -80,21 +80,21 @@ public interface IDataScopeMessageValidator<TDataScope, TMessage>
 }
 ```
 
-`context.GetUserContext<TId>()` (a `MessageContextExtensions` helper, backed by
+`context.GetUserContext<TId, TUser>()` (a `MessageContextExtensions` helper, backed by
 `IMessageContext`'s feature storage from [`NEvo.Messaging.md`](NEvo.Messaging.md)) is
-how a handler reads the populated `UserContext<TId>` after `UserContextMiddleware` has
+how a handler reads the populated `UserContext<TId, TUser>` after `UserContextMiddleware` has
 run.
 
 ### How permission validation actually works
 
-`ValidatePermissionMiddleware<TId>` runs before the handler (it's an
+`ValidatePermissionMiddleware<TId, TUser>` runs before the handler (it's an
 `IMessageProcessingHandlerMiddleware`). For a handler method with an `[AllowPermission
 (name, validatorType)]` attribute:
 
 1. It instantiates `validatorType` via `ActivatorUtilities.CreateInstance` (DI-resolved
    constructor dependencies are supported).
 2. It iterates **every permission the current user has**
-   (`context.GetUserContext<TId>().UserPermissions`, populated earlier by
+   (`context.GetUserContext<TId, TUser>().UserPermissions`, populated earlier by
    `UserContextMiddleware`) and calls `validator.Validate(permission, message)` for
    each.
 3. Access is granted the moment **any** permission validates successfully; if none do
@@ -120,7 +120,7 @@ generic HTTP 500, not 403" for what a client actually sees.
 **No DI registration helper exists.** `src/NEvo.Messaging.Authorization/
 ServiceCollectionExtensions.cs` is an empty `public static class
 ServiceCollectionExtensions { }` — unlike most other NEvo packages, there is no
-`AddXxx()` convenience method. Full wiring, in order:
+`AddXxx()` convenience method. Register the providers and both middleware stages as follows.
 
 ```csharp
 // 1. NEvo.Messaging + NEvo.Messaging.Cqrs (if you're using commands)
@@ -129,17 +129,21 @@ builder.Services.AddCommands();
 
 // 2. NEvo.Web.Authorization — supplies IUserProvider/IRoleProvider/IPermissionProvider
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddClaimsAuthorization<Guid, MyDataScope>();
+builder.Services.AddClaimsAuthorization<Guid, User<Guid>, DefaultClaimUserProvider<Guid>, MyDataScope>();
 
 // 3. This package — both middleware, registered manually
-builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, MyDataScope>>();
-builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid>>();
+builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, MyDataScope>>(
+    MessageProcessingStage.Authorization);
+builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>(
+    MessageProcessingHandlerStage.Authorization);
 ```
 
-`UserContextMiddleware` must run (as message-level middleware) before
-`ValidatePermissionMiddleware` (handler-level middleware) gets a chance to read
-`UserPermissions` — this is guaranteed by the pipeline's two separate middleware stages,
-not by registration order within either stage.
+The stage constants in `NEvo.Messaging.Handling` place authorization outside
+the transaction and inbox of each respective chain regardless of registration
+order. `UserContextMiddleware` loads permissions before message retry, transaction
+and inbox. `ValidatePermissionMiddleware` checks each handler before its handler
+transaction and inbox. The enclosing message transaction may already be active
+at that point, and a message inbox hit can skip the handler chain entirely.
 
 See `docs/usage/authorization.md` for the full end-to-end walkthrough with a worked
 example.
@@ -171,5 +175,4 @@ example.
 
 ## Examples and tests
 
-No dedicated `tests/NEvo.Messaging.Authorization.Tests/` project exists in this
-repository today.
+`tests/NEvo.Messaging.Authorization.Tests/` covers permission checks and stage ordering.

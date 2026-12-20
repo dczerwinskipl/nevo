@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: 914ad01b-9d27-827a-9f52-d9ef8f5843c6
+kind: issue
+title: Order approved Tasks after the R7 fixes to avoid building on interim behaviour
+body: |-
+  **Severity:** non-blocking (breakdown-review attempt 5). Only the owner can change the dependencies of the already-approved Tasks.
+
+  **Problem:** these approved Tasks can run before the R7 fixes, against the interim behaviour that D11 replaces:
+  - `transaction-retry-middleware` depends only on `transactional-pipeline-middleware`. It reads `ResolvedTransactionPolicy.RetryMode`, which the R7.2 fix changes. Today `TransactionPolicyResolver.cs:156` hard-codes `Disabled` for handlers, and line 196 treats `Disabled` as "unspecified".
+  - `transactional-scenario-suite` covers scenarios 9 (RequiresNew / isolated handler failures) and 13 (policy rules). It does not depend on `policy-resolution-r7-fixes` or `isolated-handler-failures-r7`. Today `TransactionBoundaryRunner.JoinAsync` (lines 69-74) dooms the outer transaction on every `Left`.
+  - `ef-messaging-adapter-and-transactional-inbox-outbox` could also start using the public `TransactionExecutionContext`, which R7.3 makes `internal`.
+
+  **Impact:** tests and code written in between can pin the interim behaviour. The R7 Tasks then have to rewrite them; the full-solution build ACs catch the breakage, but the work is done twice.
+
+  **Suggested fix (owner):**
+  - Add `policy-resolution-r7-fixes` to the `dependsOn` of `transaction-retry-middleware` and `ef-messaging-adapter-and-transactional-inbox-outbox`.
+  - Add `isolated-handler-failures-r7` to the `dependsOn` of `transactional-scenario-suite`.
+
+  `isolated-handler-failures-r7` already depends on `policy-resolution-r7-fixes`, so these edges create no cycle: both R7 Tasks depend only on `transactional-pipeline-middleware` upstream.
+
+  **Also, for the implementer of `policy-resolution-r7-fixes`:** `InternalsVisibleTo` currently covers only `NEvo.Messaging.Tests` and `NEvo.Messaging.Cqrs.Tests` (`src/NEvo.Messaging/NEvo.Messaging.csproj:19-20`). Any `TransactionExecutionContext` use in `NEvo.Messaging.EntityFramework` or its tests must move to `GetTransactionContext()`. Do not add `InternalsVisibleTo` for production assemblies.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 5
+  attemptId: 2026e361-7192-4841-bb5d-a7b360119a25
+  sessionId: 5e717300-e0a9-4765-81ec-0c52a09eafa3
+target: {}
+refs:
+  - path: src/NEvo.Messaging/Transactions/TransactionBoundaryRunner.cs
+    line: 69
+    endLine: 74
+  - path: src/NEvo.Messaging/Transactions/TransactionPolicyResolver.cs
+    line: 156
+  - path: src/NEvo.Messaging/NEvo.Messaging.csproj
+    line: 19
+    endLine: 20
+createdAt: 2026-12-11T16:13:58.395Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
