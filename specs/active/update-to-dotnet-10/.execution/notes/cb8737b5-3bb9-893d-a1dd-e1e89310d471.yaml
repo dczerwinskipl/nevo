@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: cb8737b5-3bb9-893d-a1dd-e1e89310d471
+kind: issue
+title: Align ExampleApp walkthrough prerequisites with verified setup
+body: Non-blocking. The ExampleApp walkthrough prerequisites at lines 30–31 still require the Aspire workload and SQL Server or LocalDB. Readers could follow obsolete installation steps even after local setup is corrected. Include this paragraph when removing stale workload guidance in migration-guide. Link to the verified AppHost container and HTTPS prerequisites and distinguish any standalone setup.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 1
+  attemptId: 58fd9e15-03da-4d9a-ba1e-c4b9bfd914d2
+  sessionId: 255322e5-3bdb-4c63-8e32-8a69fbc18871
+target:
+  taskId: migration-guide
+refs:
+  - path: docs/usage/example-app-walkthrough.md
+    line: 30
+    endLine: 31
+createdAt: 2026-12-20T19:36:09.451Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.3-astra
