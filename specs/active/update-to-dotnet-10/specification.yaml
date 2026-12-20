@@ -12,29 +12,29 @@ archetype:
       minCount: 1
 documents:
   - authoring:
-      state: draft
-      generation: 16fdb7a9b0613c6f761a2225703b2f88bbdba95b5962f855710e3d7f6da1f35e
+      state: ready
+      generation: 9f5a16b899c45c226334c037a620d5b60c189417b6007c89b21fe980fad704bb
     id: overview
     path: overview.md
     type: overview
     baselineRevision: 2ed3c554f2353097f891e12f7f5d5ee619ffe79d4d4699a227cad0bd6e6eac2d
   - authoring:
-      state: draft
-      generation: 7715904b09a649c621121ddbc3925761779bb3383a093759b66c6c212537fbc1
+      state: ready
+      generation: 11e77fad4a81915e6920523467b7a2be7ac25a29253ceb62f194f9db0cb7c651
     id: backend
     path: backend.md
     type: backend
     baselineRevision: 2fcdc05a77a44500e0d327e06651ebb6f4e108dfa4a8a56a1f8f0330983a1130
   - authoring:
-      state: draft
-      generation: 3eb21f687b7c69d9fd19b595d7c4a90dafc507796e4cd1008c94ded9c1d263f4
+      state: ready
+      generation: 9fca812c9df256719b806d95505f2b23e40ee506dd8762d4e649323c94d85b72
     id: decisions
     path: decisions.md
     type: decisions
     baselineRevision: dd02d2d9d47c442b13f3f97e21f0868fb9a1bab40ca9d43b59cce00f4343f7ca
   - authoring:
-      state: draft
-      generation: 070183dab667f3b893a002d6e0ac86a4f25385cdb58d893938b883bd7d1e53d3
+      state: ready
+      generation: b2381c28878d9f46f77da24043f03dbe1db6920cc2dc7003941bc0581ce0e6ed
     id: research
     path: research.md
     type: research
