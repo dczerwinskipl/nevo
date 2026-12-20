@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 7ef21eb4-3277-8107-adfe-c6303ca32832
+kind: issue
+title: Clarify when sequential event processing stops on first failure
+body: Non-blocking. The events guide says the option stops sequential execution on the first failure. Readers could expect an isolated failure to skip later handlers inside an active transaction. Qualify the sentence with “when there is no active transaction” to match SequentialEventProcessingStrategy and the failure semantics guide.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 4d29c184-18d0-4209-92e0-328205f1ff8d
+  sessionId: 1e0995fb-3b0f-4de7-8d8c-6771d78b696c
+  taskId: docs-r7-clarifications
+target: {}
+refs:
+  - path: docs/usage/events.md
+    line: 72
+  - path: src/NEvo.Messaging/Events/SequentialEventProcessingStrategy.cs
+    line: 53
+createdAt: 2026-12-20T18:23:06.236Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.3-astra
