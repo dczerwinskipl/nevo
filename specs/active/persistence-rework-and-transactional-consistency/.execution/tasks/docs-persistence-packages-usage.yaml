@@ -7,8 +7,8 @@ run:
     version: 1
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
-    state: ready
-    step: review
+    state: terminal
+    outcome: completed
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,42 @@ run:
         transition: implemented
         result: done
         feedback: Updated all 16 scoped docs including EF registration, inbox redelivery, outbox contracts and SQL Server migration steps in usage and package reference. Verified against source and ExampleApp. All 16 IDs loaded via docs get, 26 local link targets resolved, code fences balanced and git diff --check passed. The brief excludes docs check from permitted CLI operations, so full index validation remains outstanding. Docs only, no project changes.
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-20T17:17:48.692Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c848bbc9-7fc6-4674-8ca6-949eb4126d55
+      hostData:
+        kind: agent-attempt
+        attemptId: bba8511c-8aa4-4752-96a5-f1935532b057
+        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+        contextDigest: b14a440bbc13031e7dc403d1649b33f8d4a83bd9639b281cf6834886127ee098
+        launch:
+          session: fresh
+      endedAt: 2026-12-20T17:19:23.035Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c848bbc9-7fc6-4674-8ca6-949eb4126d55
+      requestDigest: 383330ee2c4dfcf470c29db423d7c857c9f39fece2bc9185b987e30595223ada
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Reviewed the scoped documentation against the EF and messaging APIs, ExampleApp registrations and SQL Server mappings. Both migration snippets preserve the three primary keys and three secondary indexes. Redelivery guidance covers the sequential RequiresNew default and parallel HandlerLevelOnly. All 16 document IDs and checked local file links resolve. git diff --check passed for the documentation commit. Full docs check was outside the permitted CLI operations. No build or test run for this documentation-only commit.
         artifacts: []
   returns: []
