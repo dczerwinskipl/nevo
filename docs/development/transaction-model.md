@@ -8,8 +8,8 @@ read_when:
   - modifying persistence behavior
   - working on transaction-related code
 summary: >
-  Transaction ownership and commit behavior: what is answered by the code today, and
-  what remains genuinely unresolved.
+  Local transaction ownership, propagation, EF checkpoints, visibility,
+  retry policy and commit outcomes.
 related:
   - development.failure-semantics
   - development.package-boundaries
@@ -17,98 +17,110 @@ related:
 
 # Transaction model
 
-## Current implementation
-
-EF Core 9 with SQL Server is the only persistence backend. No generic repository abstraction
-exists at the framework level — code works directly with `DbContext` subclasses.
-
-`NEvo.EntityFramework` (`src/NEvo.EntityFramework/`) provides:
-- `MigrationBackgroundService` — runs pending migrations on startup via `IHostedService`
-- Polly-based resilience for connection retries
-
-## Package structure
-
-| Package | Role |
-|---|---|
-| `NEvo.EntityFramework` | Shared EF infrastructure (migrations, resilience) |
-| `NEvo.Messaging.EntityFramework` | EF inbox and outbox implementations |
-| `NEvo.Orchestrating.EntityFramework` | No `IOrchestratorStateRepository` implementation — provides only an EF entity shape (`OrchestratorStateEf`) and a (mismatched) table configuration; see `docs/development/orchestration.md` |
-
-Each module owns its own EF configuration and migrations. There is no shared `DbContext`.
-
 ## Transaction ownership
 
-The 5 questions below were entirely unresolved, "currently determined by the example
-application," in this repository's pre-2026-08-03 documentation layout, in a file
-(`docs/architecture/persistence.md`) that no longer exists — its content was split
-between this document and `docs/development/failure-semantics.md`, not renamed 1:1.
-Each of the 5 questions below is now either answered by the code's structure, or
-confirmed to remain genuinely open (never invented).
+Model C separates messaging policy from local storage. `AddTransactionalMessaging()`
+installs the retry and transaction stages. Messaging and CQRS can run without EF.
+When a boundary must open, a missing `ITransactionProvider` yields
+`Left(TransactionConfigurationException)`. Inspect the current boundary through
+`context.GetTransactionContext()` (`ITransactionContext`). The execution feature is internal.
 
-1. **Who is responsible for committing the transaction?** — **Answered.**
-   `TransactionScopeMessageProcessingMiddleware`
-   (`src/NEvo.Messaging/Handling/Middleware/TransactionScopeMessageProcessingMiddleware.cs`)
-   opens a `System.Transactions.TransactionScope` (`TransactionScopeAsyncFlowOption.Enabled`)
-   around the rest of the pipeline, calls `transactionScope.Complete()` only if the
-   downstream result is `Right` (success), and the transaction is actually committed or
-   rolled back when the `using` block disposes the scope. Individual components (inbox,
-   outbox, the handler's own persistence code) each call `SaveChangesAsync()` on their
-   own `DbContext`, which enlists in — but does not itself commit — this ambient
-   transaction.
+With `AddEntityFrameworkMessageTransactions<TDbContext>()`, the messaging adapter
+delegates to `IEfTransactionCoordinator` in `NEvo.EntityFramework`. The coordinator
+begins the local transaction, enlists participants, checkpoints, commits or rolls
+back, and disposes resources. Only the owner completes the transaction. A joined
+handler's success is provisional until the owner commits.
 
-2. **When does `SaveChangesAsync` run — inside the handler, inside middleware, or
-   externally?** — **Answered, for inbox/outbox.** `EntityFrameworkMessageInbox.RegisterProcessedAsync`
-   and `EntityFrameworkMessageOutbox.SaveMessageAsync`
-   (`src/NEvo.Messaging.EntityFramework/`) each call `dbContext.SaveChangesAsync()`
-   immediately, inline, once per call — there is no batched or deferred unit-of-work
-   checkpoint coordinating them with the handler's own persistence code. Whether a
-   handler calls `SaveChangesAsync()` on its own `DbContext` is entirely up to that
-   handler's implementation; NEvo does not impose or coordinate a single save point.
+## Propagation and defaults
 
-3. **How does the inbox check interact with the same transaction that the handler writes
-   to?** — **Answered structurally, not verified by test.** Per the middleware order
-   (`Correlation → Causation → Authorization → TransactionScope → Inbox → ... → handler`,
-   see `docs/development/messaging-pipeline.md`), `InboxMessageProcessingMiddleware`'s
-   check and `RegisterProcessedAsync` call run inside the ambient `TransactionScope`
-   opened earlier in the chain, so its `SaveChangesAsync()` enlists in the same ambient
-   transaction as the handler's own writes — this follows from `TransactionScope`'s
-   async-flow-enabled ambient behavior and the standard EF Core + SQL Server provider's
-   auto-enlistment. No automated integration test in this repository confirms this
-   end-to-end (`docs/development/testing-strategy.md`'s known coverage gap covers inbox
-   idempotency specifically) — treat this as understood from code structure, not proven
-   by test.
+| TransactionPropagation | No active transaction | Active transaction |
+|---|---|---|
+| `Required` | Open one | Join |
+| `Supports` | Run without one | Join |
+| `RequiresNew` | Open one | Open an independent transaction in an isolated scope |
+| `Suppress` | Run without one | Run outside the transaction in an isolated scope |
 
-4. **Is the outbox message saved in the same transaction as the handler's state
-   change?** — **Conditionally answered.** `IMessageOutbox.SaveMessageAsync` is invoked
-   via `OutboxMessagePublishStrategy`
-   (`src/NEvo.Messaging/Publishing/External/OutboxMessagePublishStrategy.cs`), an
-   external publish strategy — it is not a step in the `MessageProcessingMiddleware`
-   chain. It shares the ambient `TransactionScope` only when the publish call happens
-   synchronously inside a handler that is itself running inside the
-   `TransactionScope`-wrapped pipeline (the common case for a handler that publishes as
-   part of its own `HandleAsync`). A message queued for outbox publishing from any other
-   call site would not share that transaction. This is a real conditional answer, not a
-   blanket yes.
+Commands and sequential events default to `Required`. Queries and other messages
+default to `Supports`, so a standalone query avoids a transaction while a query
+inside a command can read its writes. Parallel events default to `Suppress` at
+both levels. Each parallel handler has its own scope. Only `Suppress` and
+`RequiresNew` are supported for parallel execution. No transaction spans parallel
+handlers, even if the message opens a separate boundary.
 
-5. **What happens when multiple handlers process the same event in the same transaction
-   scope?** — **Answered.** `EventProcessingStrategyBase.ProcessMessageAsync`
-   (`src/NEvo.Messaging/Events/EventProcessingStrategyBase.cs`) runs every handler for an
-   event — both `SequentialEventProcessingStrategy` and `ParallelEventProcessingStrategy`
-   invoke all handlers regardless of an earlier handler's failure (no short-circuit).
-   Once every handler has completed, the results are aggregated: if any handler failed,
-   the whole strategy returns `Left(AggregateException(failures))`; only if every handler
-   succeeded does it return `Right`. Because `TransactionScopeMessageProcessingMiddleware`
-   wraps the entire strategy invocation in one ambient transaction and only calls
-   `Complete()` on an overall `Right`, **one failing handler causes the ambient
-   transaction to roll back on dispose — including the database writes of handlers that
-   individually succeeded**, provided those writes went through a connection enlisted in
-   the same ambient transaction. See `docs/development/failure-semantics.md` for the
-   full event fan-out partial-failure discussion this implies.
+### Resolving a policy
 
-**Do not modify transaction, session, or DbContext lifetime behavior without a
-specification and owner approval** (per `docs/development/package-boundaries.md`'s
-"Changing a dependency" — the same owner-approval bar applies to transaction semantics
-changes, see `.nevo/agent-instructions.md`).
+1. For events, use the execution mode and `DefaultSequentialEventPropagation`
+   for sequential dispatch. For other messages use the first matching
+   `IMessageTransactionPolicyContributor` (CQRS defaults are configurable with
+   `ConfigureCqrs`), falling back to `DefaultMessagePropagation`.
+2. Apply `ForMessage<TMessage>`, then the message's `[Transactional]`. For a
+   command or query, apply `ForHandler<THandler>`, then the handler attribute
+   at this same boundary. A method attribute takes precedence over the class.
+3. Resolve each event handler separately. Sequential handlers start with
+   `Supports` relative to the resolved event boundary. A suppressed event thus
+   leaves them outside a transaction. Parallel handlers start with
+   `DefaultParallelEventHandlerPropagation`. Apply the handler rule and then
+   the handler attribute.
+
+Later explicit settings win, with one conflict check. On a command or query,
+two attributes that explicitly disagree on propagation, isolation, store key or
+retry yield `Left(TransactionConfigurationException)`. Attribute propagation
+always counts as explicit (default `Required`). Unspecified isolation, a null
+store key and `Retry = Default` take the other side's value. Only unresolved
+retry falls back to `DefaultRetryMode`. Explicit `Disabled` overrides global
+`Enabled`, including when supplied by a contributor.
+
+Joins inherit the active store and isolation. An explicit mismatch or a parallel
+request for `Required` or `Supports` yields `Left(TransactionGuaranteeException)`.
+
+## Atomicity and checkpoints
+
+Enlisted business writes, inbox registration and in-band outbox storage commit
+together on **one relational connection and local transaction**. Use one registered
+context or [shared connection registration](persistence-development.md) with
+`AddTransactionalDbContext<T>` for several modules. The EF stores check enlistment
+and fail if they cannot participate. A business `DbContext` registered only with
+`AddDbContext<T>` escapes this protection. NEvo cannot detect arbitrary writes
+through it or automatically flush it. Register a separate store by key and select
+it with `StoreKey` on an independent boundary, or save explicitly under `Suppress`.
+
+- Before a synchronous nested message joins, the coordinator calls
+  `SaveChangesAsync` on dirty enlisted contexts. It skips clean contexts and
+  never resolves unused modules. It repeats this checkpoint before commit.
+  `RequiresNew`, `Suppress` and parallel fan-out skip the outer checkpoint.
+- Explicit saves flush within the open transaction. They remain reversible.
+  Inbox registration flushes pending changes on its context and then immediately
+  saves the inbox row to detect races. Enlisted outbox inserts normally wait
+  for a flush. Outside a transaction the stores save directly and handlers
+  manage their own saves.
+- In a command → event → command → query chain using defaults, each joined
+  dispatch flushes before the next operation reads. Database projections and
+  `AsNoTracking()` reads in the same transaction see flushed changes, including
+  across enlisted contexts. EF can still return stale tracked entities. Reload
+  them when needed. A direct mid-handler SQL query can miss unflushed changes.
+
+Independent transactions, external calls, other connections and later delivery
+of an outbox message fall outside the atomic unit. They cannot rely on visibility
+of uncommitted changes. There is no distributed commit or exactly-once delivery.
+
+## Execution strategy and completion
+
+When the primary EF context's execution strategy retries on failure, the
+coordinator runs one attempt inside that strategy and captures failures as
+`Either`. This permits explicit transactions with provider retries configured
+without letting EF replay the handler. For whole-message replay opt into
+`TransactionRetryMode.Enabled` only for replay-safe work. See
+[retry boundaries and cleanup](failure-semantics.md).
+
+| Completion state | Meaning |
+|---|---|
+| `Committed` | Commit succeeded. Later cleanup errors cannot undo it. |
+| `RolledBack` | Failure before commit took the rollback path. Inspect any accompanying rollback or cleanup errors. |
+| `CommitOutcomeUncertain` | Commit threw, including cancellation during commit. Reconcile durable state before considering redelivery. |
+
+SQLite tests leave SQL Server locking and RCSI, deadlocks, identity ordering,
+schema enforcement and real retrying execution strategy faults unverified.
+See [testing strategy](testing-strategy.md).
 
 ## Migration strategy
 

@@ -8,8 +8,8 @@ read_when:
   - adding or reordering middleware
   - working with outbox partitioning
 summary: >
-  Event fan-out partial-failure behavior, whether middleware ordering is a guaranteed
-  contract, and outbox partition-assignment semantics.
+  Shared rollback, isolated handler failures, inbox redelivery, retry boundaries,
+  cancellation and uncertain commits.
 related:
   - development.transaction-model
   - development.messaging-pipeline
@@ -17,60 +17,86 @@ related:
 
 # Failure and partial-failure semantics
 
+## Shared failures and strict AbortOnly
+
+A joined operation's `Left` marks the active transaction rollback-only.
+**Even an expected business `Left`, such as “not found” from a nested joined
+query or command, dooms the shared transaction.** Catching the error or
+returning `Right` cannot clear that flag. If absence is a normal result,
+represent it in the success value, for example with `Option<T>`.
+
+Shared handler exceptions, checkpoint failures and inbox or outbox failures
+also prevent commit. An owner returning `Left` reports its failure. An owner
+returning `Right` after swallowing a shared failure receives
+`Left(TransactionAbortedException)`. Both paths roll back enlisted changes.
+
 ## Event fan-out partial-failure behavior
 
-**Answered**, grounded in `src/NEvo.Messaging/Events/EventProcessingStrategyBase.cs` and
-its two subclasses (`SequentialEventProcessingStrategy`, `ParallelEventProcessingStrategy`):
+Event handler failures are collected in `Left(AggregateException)`.
 
-- Every handler for an event runs, regardless of whether an earlier (sequential) or
-  concurrently-running (parallel) handler already failed — there is no short-circuit on
-  first failure, for either strategy.
-- After all handlers complete, `EventProcessingStrategyBase.ProcessMessageAsync`
-  aggregates the results: if **any** handler returned `Left`, the overall result is
-  `Left(AggregateException(failures))`; only if **every** handler returned `Right` does
-  the overall result become `Right`.
-- Because `TransactionScopeMessageProcessingMiddleware` wraps the whole strategy
-  invocation in one ambient `System.Transactions.TransactionScope` and only calls
-  `Complete()` on an overall `Right`, **one failing handler rolls back the ambient
-  transaction on dispose — including the writes of handlers that individually
-  succeeded**, provided those writes went through a connection enlisted in the same
-  ambient transaction. See `docs/development/transaction-model.md` question 5 for the
-  full trace.
-- What this means in practice: NEvo's event fan-out is "all handlers run, but partial
-  success is not partially persisted" when the transaction-scope middleware is active —
-  a successfully-handled event can still have its side effects rolled back by a sibling
-  handler's failure. This is a structural consequence of the current middleware
-  composition, not a documented design guarantee stated anywhere else in the codebase.
+- **Sequential, shared transaction.** Once the transaction is rollback-only,
+  execution skips remaining siblings. Earlier shared successes roll back.
+  Without a transaction, execution continues by default. Set
+  `StopOnFirstFailureWhenNonTransactional` to stop on the first failure.
+- **Sequential, isolated handler.** A failing `RequiresNew` or `Suppress`
+  handler contributes an `IsolatedHandlerException` carrying the handler type,
+  propagation and cause. Cancellation follows the operation's cancellation
+  path. An aggregate containing only isolated failures leaves a joined
+  publisher free to handle the event error and commit by returning `Right`.
+  A mixed aggregate marks the shared transaction rollback-only. A root event
+  that owns its transaction rolls it back on any event `Left`, including
+  isolated-only failures. Independent commits survive.
+- **Parallel.** Each handler runs in isolation. Siblings can succeed and commit
+  independently while the event reports failure. A publisher cannot roll back
+  those effects by failing its own transaction.
 
-## Is middleware registration order a guaranteed contract?
+## Inbox races and redelivery
 
-**Answered: it is an artifact of registration order, not a framework-enforced
-contract.** `MiddlewareHandler<TInput, TResult>` (`src/NEvo.Core/MiddlewareHandler.cs`)
-builds its execution chain purely from the order of the `MiddlewareConfig` sequence it
-receives — first-registered middleware executes outermost (first), last-registered
-executes innermost (closest to the handler). `AddMessages()`
-(`src/NEvo.Messaging/ServiceCollectionExtensions.cs`) registers
-`CorrelationIdMessageProcessingMiddleware`, `CausationIdMessageProcessingMiddleware`, and
-`TelemetryMessageProcessingMiddleware` via `AddMessageProcessingMiddleware<T>()` calls in
-that literal call order; authorization, transaction-scope, and inbox middleware are
-registered by their own extension methods, wherever the consumer's startup code calls
-them. Nothing in the framework pins or validates a required order — the pipeline order
-described in `docs/development/messaging-pipeline.md` (`Correlation → Causation →
-Authorization → TransactionScope → Inbox → Logging → Telemetry`) reflects NEvo's own
-convention for how it wires itself up, not a guarantee enforced against a consumer who
-registers their own middleware in a different order. A consumer's own
-`AddMessageProcessingMiddleware<T>()` call could register, for example, an authorization
-middleware before `TransactionScopeMessageProcessingMiddleware`, changing which
-operations run inside the ambient transaction — the framework does not detect or prevent
-this.
+A committed inbox key lets a later delivery skip processing successfully.
+Concurrent deliveries can both pass the initial check and execute. The EF
+inbox immediately flushes the registration. A `DbUpdateException` identifying
+the inserted inbox entity maps to `DuplicateMessageProcessingException` and
+marks the transaction rollback-only. Inspect the inner database error when
+diagnosing the cause. Only work enlisted alongside that key rolls back.
+External side effects still need idempotency.
+
+**A successful sequential `RequiresNew` handler can run again on redelivery
+unless `InboxOptions.EnableHandlerLevel = true`.** Its commit survives a
+later sibling failure while the event's message inbox row rolls back. Enable
+the handler inbox so the message ID and handler key commit with that handler.
+Parallel events skip the message inbox and default to `HandlerLevelOnly`
+when inbox processing is configured. Result-bearing messages bypass both checks.
+
+## Retry boundaries and cleanup
+
+[Stage ordering](messaging-pipeline.md) puts transaction retry outside the
+message transaction. Retry defaults to disabled. An enabled root `Required`
+or message-level `RequiresNew` owner may replay after a transient failure
+with completion state `RolledBack`. Each attempt gets a fresh DI scope,
+child context and transaction. Only stages after retry run again. Joined
+operations have no local retry loop. Enabling retry on an event handler
+returns `TransactionConfigurationException`. Handler Polly retries are
+disabled inside an active transaction.
+
+Timeouts, transient database errors, provider classification or `ShouldRetry`
+can qualify. Cancellation, configuration and guarantee failures, validation
+errors, duplicates, aborted transactions and uncertain commits are excluded.
+The default retry budget is three retries with exponential backoff and jitter.
+Design isolated and external effects to tolerate replay.
+
+Cancellation before starting prevents work. During processing or before commit,
+cancellation fails the attempt with `OperationCanceledException`. The EF
+coordinator rolls back with `CancellationToken.None`, clears enlisted trackers,
+disposes the transaction and detaches participants. Rollback and cleanup errors
+are reported alongside the original failure.
+
+Once commit has started, an exception or cancellation yields
+`TransactionCommitOutcomeUncertainException`. The coordinator clears trackers
+and discards the suspect connection. **Never automatically replay this outcome.**
+Check the durable business and inbox records in a fresh scope first. After
+confirmed commit, cleanup trouble does not turn success into a retryable failure.
 
 ## Outbox partition-assignment semantics
 
-**Still open — not yet formally specified**, consistent with
-`docs/development/inbox-outbox.md`'s own framing. `EntityFrameworkMessageOutbox.SaveMessageAsync`
-(`src/NEvo.Messaging.EntityFramework/EntityFrameworkMessageOutbox.cs`) carries a
-`//TODO partitioning` comment and does not assign or use a partition value when saving a
-message; `GetMessagesToPublishAsync`'s `partition` parameter is honored for filtering
-when supplied by the caller, but nothing in the outbox itself decides which partition a
-new message belongs to. Do not assume any partition-assignment strategy (round-robin,
-hash-based, or otherwise) is implemented — none is, as of this change.
+The outbox supports filtering by partition. Automatic partition assignment and
+concurrent relay coordination remain outside the [transaction model](transaction-model.md).

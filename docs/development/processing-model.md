@@ -18,37 +18,29 @@ related:
 
 ## Strategy pattern
 
-NEvo uses a strategy pattern to determine how a message is processed:
-
-```csharp
-interface IMessageProcessingStrategy
-{
-    bool ShouldApply(IMessage message);
-    Task<Either<Exception, Unit>> ProcessAsync(IMessage, IMessageContext, CancellationToken);
-}
-
-interface IMessageProcessingStrategyWithResult<TResult>
-{
-    bool ShouldApply(IMessage<TResult> message);
-    Task<Either<Exception, TResult>> ProcessAsync(IMessage<TResult>, IMessageContext, CancellationToken);
-}
-```
-
-`IMessageProcessingStrategyFactory` is called with the message and returns the matching strategy.
-The first strategy whose `ShouldApply` returns `true` is used.
+The factory selects the first registered strategy whose `ShouldApply` matches
+the message and context. Commands and events use `IMessageProcessingStrategy`.
+Queries use `IMessageProcessingStrategyWithResult` and its generic
+`ProcessMessageWithResultAsync<TResult>` method. Strategy selection order is
+independent of [middleware stage ordering](messaging-pipeline.md).
 
 ## Built-in strategies
 
 | Strategy | Applies to | Behavior |
 |---|---|---|
-| `CommandProcessingStrategy` | `Command` (the CQRS base record, from `NEvo.Messaging.Cqrs`) | Resolves one handler, expects one result |
+| `CommandProcessingStrategy` | `Command` (the CQRS base record, from `NEvo.Messaging.Cqrs`) | Resolves one handler, returns Unit |
+| `QueryProcessingStrategy` | `Query<TResult>` | Resolves one handler and returns its typed result |
 | `SequentialEventProcessingStrategy` | Events (default) | Resolves all handlers, runs them in sequence |
 | `ParallelEventProcessingStrategy` | Events (opt-in) | Resolves all handlers, runs them in parallel |
 
-The parallel vs sequential choice for events is an explicit `EventExecutionMode`, resolved per event type
-from `EventProcessingOptions` (`ForEvent<TEvent>`), then `[EventExecution]` on the event type, then
-`DefaultExecutionMode` (`Sequential`). Parallel handlers each run in their own DI scope with a child
-message context and their own handler middleware chain; the parent context is untouched.
+The old `ForceSingleThread()` switch was removed. NEvo resolves
+`EventExecutionMode` from `EventProcessingOptions.ForEvent<TEvent>`, then
+`[EventExecution]` on the event type, then `DefaultExecutionMode` (`Sequential`).
+
+Each parallel handler gets its own DI scope, child message context and handler
+middleware chain. Parallel handlers use `Suppress` or `RequiresNew`.
+Sequential handlers inherit the event boundary by default. See
+[failure semantics](failure-semantics.md) for short-circuiting and partial success.
 
 There is no `ICommand`/`ICommand<TResult>` interface in NEvo — commands are modeled as
 the concrete `Command` record type (a `Message` subclass) provided by
@@ -69,8 +61,8 @@ Errors:
 
 Handler adapters (`IMessageHandlerFactory`) create typed wrappers from registered DI types,
 normalizing `ICommandHandler<T>`, `IEventHandler<T>` etc. into the common
-`IMessageHandler` interface. There is no `IQueryHandler<T, R>` adapter today — query-side
-dispatch is not implemented (see "Built-in strategies" above).
+`IMessageHandler` interface. `AddQueries()` registers `QueryHandlerAdapterFactory` for
+`IQueryHandler<TQuery, TResult>`.
 
 ## Intended extension points
 

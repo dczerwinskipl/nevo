@@ -33,7 +33,7 @@ handler method.
 
 ```csharp
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddClaimsAuthorization<Guid, MyDataScope>();
+builder.Services.AddClaimsAuthorization<Guid, User<Guid>, DefaultClaimUserProvider<Guid>, MyDataScope>();
 ```
 
 `MyDataScope` is your own `AuthDataScope` subtype carrying whatever scoping data your
@@ -45,14 +45,18 @@ permissions need (e.g. a tenant or company ID).
 `NEvo.Messaging.Authorization` yourself, in the right stage:
 
 ```csharp
-builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, MyDataScope>>();
-builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid>>();
+builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, MyDataScope>>(
+    MessageProcessingStage.Authorization);
+builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>(
+    MessageProcessingHandlerStage.Authorization);
 ```
 
-`UserContextMiddleware` (message-level) must be registered so it runs before
-`ValidatePermissionMiddleware` (handler-level) needs to read the populated permissions
-— this ordering is guaranteed by the pipeline's two separate middleware stages, not by
-registration order within either stage.
+The stage constants in `NEvo.Messaging.Handling` place authorization outside
+the transaction and inbox of each respective chain regardless of registration
+order. `UserContextMiddleware` loads permissions before message retry, transaction
+and inbox. `ValidatePermissionMiddleware` checks each handler before its handler
+transaction and inbox. The enclosing message transaction may already be active
+at that point, and a message inbox hit can skip the handler chain entirely.
 
 ### 3. Define a permission mapper
 

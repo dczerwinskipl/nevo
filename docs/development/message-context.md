@@ -28,6 +28,7 @@ Defined in `src/NEvo.Messaging/Context/`:
 ```csharp
 interface IMessageContext
 {
+    IMessageContext CreateChildContext(IServiceProvider serviceProvider);
     MessageContextHeaders Headers { get; }
     IServiceProvider ServiceProvider { get; }
     Option<string> CorrelationId => Headers.CorrelationId;
@@ -41,19 +42,20 @@ interface IMessageContext
 
 ## Control and data flow
 
-`IMessageContextAccessor` uses `AsyncLocal<IMessageContext>` for thread-safe async propagation:
+The scoped `IMessageContextProvider` caches its context. The accessor uses
+`AsyncLocal` to make the current binding available across awaits.
+`IMessageContextAccessor.BeginScope(context)` returns an `IDisposable`.
+Dispose bindings in reverse order to restore the previous context, including
+on failure. Disposal is idempotent. Setting or clearing the accessor replaces
+the holder so a forked flow can no longer clear its parent's or sibling's binding.
 
-```csharp
-interface IMessageContextAccessor
-{
-    IMessageContext? MessageContext { get; set; }
-}
-```
-
-This means the context is automatically available to all async continuations on the same
-logical call chain without explicit passing.
-
-`IMessageContextProvider` creates new context instances for incoming messages.
+For isolated processing, call `parent.CreateChildContext(childScope.ServiceProvider)`
+and bind the child for the duration of the work. Parallel handlers, retry attempts
+and isolated nested boundaries use this pattern. Each child has a copy of the
+headers and its own feature dictionary. Features implementing
+`INonInheritableMessageContextFeature`, including transaction execution state,
+are excluded. Other feature values are shallow copies. Avoid concurrent mutation
+of shared objects. Read transaction state through `GetTransactionContext()`.
 
 ## Built-in context population
 
@@ -64,7 +66,7 @@ The following middleware populate context automatically (see
 |---|---|
 | `CorrelationIdMessageProcessingMiddleware` | `Headers.CorrelationId` — generated if absent |
 | `CausationIdMessageProcessingMiddleware` | `Headers.CausationId` — set from incoming message |
-| `UserContextMiddleware<TId, TDataScope>` | User identity and data scope as context features |
+| `UserContextMiddleware<TId, TUser, TRoleDataScope>` | User identity and data scope as context features |
 
 ## Feature storage
 

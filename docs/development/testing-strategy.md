@@ -10,8 +10,7 @@ read_when:
   - changing a subsystem and figuring out what to run
 summary: >
   Test stack, project structure, coverage expectations, conventions, and which tests
-  are required when changing each documented subsystem. Integration tests for the
-  messaging pipeline do not yet exist — this is a known gap.
+  are required when changing each documented subsystem. Includes relational scenario tests and SQLite limits.
 related:
   - development.local-setup
   - development.contributing
@@ -36,23 +35,26 @@ tests/
   NEvo.Core.Tests              Middleware ordering, guard clauses, functional extensions
   NEvo.Messaging.Tests         Message processing pipeline mechanics
   NEvo.Messaging.Cqrs.Tests    Command/Query adapter, factory, strategy, dispatcher, and registration behavior
+  NEvo.EntityFramework.Tests   Local transactions, shared connections and migrations
+  NEvo.Messaging.EntityFramework.Tests  Inbox, outbox and transactional dispatch scenarios
+  NEvo.Messaging.Authorization.Tests    Permission checks and middleware stage ordering
   NEvo.Ddd.EventSourcing.Tests Aggregate reconstruction, event folding
   NEvo.Orchestrating.Tests     Step execution, compensation on failure
   NEvo.Web.Authorization.Tests Claims-based auth middleware
 ```
 
-## Known coverage gap
+## Relational coverage and limits
 
-There are **no automated integration tests** for the full message dispatch pipeline:
-- End-to-end with real handlers
-- Inbox idempotency behavior
-- Outbox publishing
-- HTTP transport (`RestExternalMessageDispatchStrategy`)
-- Context propagation across middleware
+Run `dotnet test` without Docker. The SQLite `TransactionScenarioTests` exercise
+real dispatch and handlers. Verify durable rows in a fresh scope after success
+and failure. The suite includes nested reads, shared rollback after swallowed
+checkpoint and handler inbox errors, and isolated event handlers. Outbox
+storage tests do not establish end-to-end external delivery or HTTP behavior.
 
-Current behavior is verified through the example applications (`examples/ExampleApp/`)
-which are run manually. Adding integration tests for the messaging pipeline is the next
-priority after architecture documentation.
+See [Behaviors not verified by SQLite](../../tests/NEvo.EntityFramework.Tests/README.md#behaviors-not-verified-by-sqlite).
+SQL Server locking and RCSI, deadlock victim error 1205, identity-generated
+outbox order, schema enforcement and real provider execution strategy retries
+need separate integration tests.
 
 ## Required tests per subsystem
 
@@ -61,11 +63,11 @@ subsystem documented under `docs/development/`:
 
 | Subsystem | Existing coverage | Notes |
 |---|---|---|
-| Messaging pipeline / dispatch (`docs/development/messaging-pipeline.md`, `processing-model.md`) | `tests/NEvo.Core.Tests` (middleware ordering), `tests/NEvo.Messaging.Tests` (pipeline mechanics) | No integration test exercises the full dispatch pipeline end-to-end — see "Known coverage gap". |
-| CQRS command/query dispatch (`docs/reference/packages/NEvo.Messaging.Cqrs.md`) | `tests/NEvo.Messaging.Cqrs.Tests` — adapter/factory/strategy/dispatcher characterization, Query end-to-end DI resolution, middleware ordering, cancellation propagation, and `AddCommands()`/`AddEvents()`/`AddQueries()` registration idempotency | The one subsystem with real end-to-end dispatch coverage (via a real `ServiceCollection`/`ServiceProvider`), unlike the broader "Known coverage gap" below. |
-| Authorization (`docs/reference/packages/NEvo.Messaging.Authorization.md`, `NEvo.Web.Authorization.md`) | `tests/NEvo.Web.Authorization.Tests` | No dedicated test project for `NEvo.Messaging.Authorization` itself — see that package's own "Examples and tests". |
-| Inbox/outbox (`docs/development/inbox-outbox.md`) | None dedicated | Inbox idempotency and outbox publishing are both untested — part of the known coverage gap above. |
-| Persistence / transactions (`docs/development/transaction-model.md`) | None dedicated | The transaction-ownership answers in `transaction-model.md` are grounded in code structure, not confirmed by an integration test — treat any change here as needing a new characterization test first. |
+| Messaging pipeline / dispatch | `NEvo.Core.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check stage order, context isolation, event fan-out and nested dispatch. |
+| CQRS command/query dispatch | `NEvo.Messaging.Cqrs.Tests` | Cover adapters, strategy selection, registration, cancellation and transaction defaults. |
+| Authorization | `NEvo.Web.Authorization.Tests`, `NEvo.Messaging.Authorization.Tests` | Cover claims, permission checks and stage ordering. |
+| Inbox/outbox | `NEvo.Messaging.EntityFramework.Tests` | Verify duplicate handling, header round trips and atomicity with business writes. |
+| Persistence / transactions | `NEvo.EntityFramework.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check enlistment, checkpoints, visibility, rollback, cancellation, retry and commit outcomes. |
 | Orchestration (`docs/development/orchestration.md`) | `tests/NEvo.Orchestrating.Tests` (full-success and fail-then-compensate scenarios) | No test project for `NEvo.Orchestrating.EntityFramework` (which currently has no real implementation to test — see that doc's "Persistence"). |
 | Event sourcing (`docs/development/event-sourcing.md`) | `tests/NEvo.Ddd.EventSourcing.Tests` (aggregate reconstruction, event folding) | Experimental — protect with characterization tests before any change, per that doc's own guidance. |
 
