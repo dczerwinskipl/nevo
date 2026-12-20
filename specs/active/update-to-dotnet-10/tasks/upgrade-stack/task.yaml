@@ -12,6 +12,9 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: note
+    path: implementation-evidence.md
+    type: note
 context:
   - kind: specification-document
     id: overview

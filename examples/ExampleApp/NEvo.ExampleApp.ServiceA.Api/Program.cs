@@ -1,7 +1,7 @@
 using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using NEvo.Authorization.Permissions;
 using NEvo.Authorization.Users;
 using NEvo.ExampleApp.ServiceA.Api;
@@ -104,15 +104,12 @@ builder.Services.AddSwaggerGen(setup =>
             Type = SecuritySchemeType.OAuth2
         }
     );
-    setup.AddSecurityRequirement(
+    setup.AddSecurityRequirement(document =>
         new OpenApiSecurityRequirement
         {
             {
-                new OpenApiSecurityScheme
-                {
-                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "oauth" },
-                },
-                new[] { "api" }
+                new OpenApiSecuritySchemeReference("oauth", document),
+                ["api"]
             }
         }
     );
