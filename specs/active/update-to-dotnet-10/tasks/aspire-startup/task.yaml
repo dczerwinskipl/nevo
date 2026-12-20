@@ -13,6 +13,9 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: note
+    path: startup-evidence.md
+    type: note
 context:
   - kind: specification-document
     id: overview

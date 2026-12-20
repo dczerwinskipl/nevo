@@ -1,0 +1,50 @@
+version: 3
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+taskId: aspire-startup
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-20T19:47:57.868Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: cfe1933d-6974-4d96-810c-dbde3eb93371
+      hostData:
+        kind: agent-attempt
+        attemptId: 200591fd-b2af-4505-9b44-e6b9aa3bab48
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        contextDigest: 9a7011428406b91235e10bd87e77c7c7e079c5cc43928e0e6912afeea7ff5098
+        launch:
+          session: fresh
+      endedAt: 2026-12-20T19:51:00.413Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: cfe1933d-6974-4d96-810c-dbde3eb93371
+      requestDigest: a01b9e55801d641984ecfe88545130d972404547527963a52b5640e501381669
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: AC3 passed on SDK 10.0.405, Aspire 17.0.2 and Docker Linux with trusted development HTTPS. All seven required resources were Running and Healthy. SQL queries verified three online databases and their migration histories. All API health checks and Identity HTTPS metadata returned HTTP 200, and ServiceA resolved and dispatched to ServiceB. Initial database probes recovered after automatic creation. Root build and all 523 tests passed. No startup code changes were needed. The task startup-evidence.md contains verified launch steps and sanitized evidence for the documentation task.
+        artifacts: []
+  returns: []
