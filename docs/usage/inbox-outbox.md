@@ -67,10 +67,11 @@ when using the store directly or providing another external strategy.
 
 ### 3. Choose redelivery behavior
 
-**`InboxOptions.EnableHandlerLevel = false` by default.** A sequential `RequiresNew`
-handler can commit before a sibling fails. If the event rolls back, redelivery runs
-that successful handler again. Set `EnableHandlerLevel = true` to record its success
-in its independent transaction and skip it on redelivery.
+**On root event redelivery, the inbox skips a committed sequential `RequiresNew`
+handler only when `InboxOptions.EnableHandlerLevel = true`.** The default is
+`false`. If a sibling fails, the root event rolls back its message inbox row,
+so the successful handler runs again by default. Enabling handler records saves
+the handler key with its independent commit.
 
 - `EnableMessageLevel = true` checks `MessageId` for commands and sequential events.
   Success registers the message after processing. Result messages (`IMessage<TResult>`,

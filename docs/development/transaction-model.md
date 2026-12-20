@@ -49,16 +49,17 @@ handlers, even if the message opens a separate boundary.
 
 ### Resolving a policy
 
-1. For events, use the execution mode and `DefaultSequentialEventPropagation`
-   for sequential dispatch. For other messages use the first matching
+1. For events, use the execution mode. `DefaultSequentialEventPropagation`
+   applies only at the sequential event's message boundary. For other messages use the first matching
    `IMessageTransactionPolicyContributor` (CQRS defaults are configurable with
    `ConfigureCqrs`), falling back to `DefaultMessagePropagation`.
 2. Apply `ForMessage<TMessage>`, then the message's `[Transactional]`. For a
    command or query, apply `ForHandler<THandler>`, then the handler attribute
    at this same boundary. A method attribute takes precedence over the class.
 3. Resolve each event handler separately. Sequential handlers start with
-   `Supports` relative to the resolved event boundary. A suppressed event thus
-   leaves them outside a transaction. Parallel handlers start with
+   `Supports` relative to the resolved event boundary. By default they join a
+   `Required` event and run without a transaction for a `Suppress` event.
+   Parallel handlers start with
    `DefaultParallelEventHandlerPropagation`. Apply the handler rule and then
    the handler attribute.
 
@@ -66,9 +67,13 @@ Later explicit settings win, with one conflict check. On a command or query,
 two attributes that explicitly disagree on propagation, isolation, store key or
 retry yield `Left(TransactionConfigurationException)`. Attribute propagation
 always counts as explicit (default `Required`). Unspecified isolation, a null
-store key and `Retry = Default` take the other side's value. Only unresolved
-retry falls back to `DefaultRetryMode`. Explicit `Disabled` overrides global
-`Enabled`, including when supplied by a contributor.
+store key and `Retry = Default` take the other side's value.
+
+`ResolvedTransactionPolicy.RetryMode` starts at `Default`, meaning unspecified.
+The highest-precedence explicit value wins. For example, a contributor's
+`Disabled` overrides global `Enabled`. Only when no source specifies retry
+does the resolver use `TransactionalMessagingOptions.DefaultRetryMode`.
+The resolved mode is always `Enabled` or `Disabled`.
 
 Joins inherit the active store and isolation. An explicit mismatch or a parallel
 request for `Required` or `Supports` yields `Left(TransactionGuaranteeException)`.

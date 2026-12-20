@@ -19,7 +19,7 @@ related:
 
 ## Shared failures and strict AbortOnly
 
-A joined operation's `Left` marks the active transaction rollback-only.
+A failure in work that joins the active transaction marks it rollback-only.
 **Even an expected business `Left`, such as “not found” from a nested joined
 query or command, dooms the shared transaction.** Catching the error or
 returning `Right` cannot clear that flag. If absence is a normal result,
@@ -40,8 +40,10 @@ Event handler failures are collected in `Left(AggregateException)`.
   `StopOnFirstFailureWhenNonTransactional` to stop on the first failure.
 - **Sequential, isolated handler.** A failing `RequiresNew` or `Suppress`
   handler contributes an `IsolatedHandlerException` carrying the handler type,
-  propagation and cause. Cancellation follows the operation's cancellation
-  path. An aggregate containing only isolated failures leaves a joined
+  propagation and cause. Cancellation is never wrapped. With an active
+  transaction, an isolated failure alone never skips later siblings.
+  `StopOnFirstFailureWhenNonTransactional` applies only without an active
+  transaction. An aggregate containing only isolated failures leaves a joined
   publisher free to handle the event error and commit by returning `Right`.
   A mixed aggregate marks the shared transaction rollback-only. A root event
   that owns its transaction rolls it back on any event `Left`, including
@@ -49,6 +51,13 @@ Event handler failures are collected in `Left(AggregateException)`.
 - **Parallel.** Each handler runs in isolation. Siblings can succeed and commit
   independently while the event reports failure. A publisher cannot roll back
   those effects by failing its own transaction.
+
+Even for a single-handler event, the wrapper is an entry in
+`AggregateException.InnerExceptions`. A command that can tolerate isolated
+failures can check its publish error with
+`ex is AggregateException agg && agg.InnerExceptions.All(e => e is IsolatedHandlerException)`.
+If the check passes, the publisher can return `Right` to allow commit or
+propagate `Left` to roll back. Propagate other errors, including mixed failures.
 
 ## Inbox races and redelivery
 
@@ -60,8 +69,9 @@ marks the transaction rollback-only. Inspect the inner database error when
 diagnosing the cause. Only work enlisted alongside that key rolls back.
 External side effects still need idempotency.
 
-**A successful sequential `RequiresNew` handler can run again on redelivery
-unless `InboxOptions.EnableHandlerLevel = true`.** Its commit survives a
+**On root event redelivery, the inbox skips a committed sequential
+`RequiresNew` handler only when `InboxOptions.EnableHandlerLevel = true`
+(default `false`).** Its commit survives a
 later sibling failure while the event's message inbox row rolls back. Enable
 the handler inbox so the message ID and handler key commit with that handler.
 Parallel events skip the message inbox and default to `HandlerLevelOnly`
