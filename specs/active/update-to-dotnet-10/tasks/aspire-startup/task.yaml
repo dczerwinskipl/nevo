@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: aspire-startup
+title: Verify SQL Server and the three hosted APIs under Aspire
+type: implementation
+status: draft
+dependsOn:
+  - upgrade-stack
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    section: local-setup/prerequisites
+    required: true

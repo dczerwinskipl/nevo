@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: upgrade-stack
+title: Centralize the .NET 10 and Aspire migration
+type: implementation
+status: draft
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: research
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: testing-strategy/required-tests-per-subsystem
+    required: true

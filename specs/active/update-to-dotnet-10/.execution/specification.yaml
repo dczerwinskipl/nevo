@@ -11,7 +11,7 @@ run:
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -136,4 +136,39 @@ run:
             actorId: user:dominikczerwinski
             trust: authenticated
         requestDigest: 91a6009fe8337e7a8d5c310fcd75a3e64f988cf8ea60b9effa7f9bd2a29e0ff0
+    - step: breakdown
+      attempt: 1
+      sequence: 4
+      startedAt: 2026-12-20T19:29:07.415Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+      hostData:
+        kind: agent-attempt
+        attemptId: c6827d8d-f7ad-4bf1-94da-4b0c52be84f7
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        launch:
+          session: reuse
+      endedAt: 2026-12-20T19:30:26.324Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+      requestDigest: 64c9c5ae7faff45d8ea99432de20eca01adbeabadc6df1ad174cb3f3d2be9375
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: Four drafts cover AC1–5. Shared migration and central configuration first, independent CI and live AppHost checks next, verified documentation and optional proposal assessment last.
+        artifacts: []
   returns: []

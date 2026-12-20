@@ -1,0 +1,6 @@
+schemaVersion: 1
+tasks:
+  - id: upgrade-stack
+  - id: ci-build
+  - id: aspire-startup
+  - id: migration-guide
