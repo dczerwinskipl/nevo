@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
-    state: ready
+    state: awaiting-confirmation
     step: solution
+    attempt: 1
   attempts:
     - step: requirements
       attempt: 1
@@ -88,4 +89,45 @@ run:
           - backend
           - decisions
           - research
+    - step: solution
+      attempt: 1
+      sequence: 3
+      startedAt: 2026-12-20T19:27:22.751Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+      hostData:
+        kind: agent-attempt
+        attemptId: 23feed01-cdd7-4868-b1fc-b9cb0711fdf3
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        launch:
+          session: reuse
+      endedAt: 2026-12-20T19:28:50.066Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+      requestDigest: 9161e5f542ec34f7d436149d1cd45e460fa82efba0c23ea13118066da5e87266
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: Central configuration is explicit in AC5. Cover all 29 tracked projects, including standalone test project normalization and separate CI build. Use root props and global.json for pins. Preserve dependency boundaries and live AppHost verification. No public API changes. Optional proposals remain separate.
+        artifacts:
+          - backend
+          - overview
+          - decisions
+          - research
+      confirmation:
+        state: pending
   returns: []
