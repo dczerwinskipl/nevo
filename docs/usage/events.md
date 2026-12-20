@@ -73,13 +73,17 @@ message context with cloned headers (`CorrelationId` preserved), and their own h
 
 ## Constraints and failure modes
 
-Every handler for an event runs regardless of whether an earlier (sequential) or
-concurrently-running (parallel) handler already failed — there is no short-circuit on
-first failure. If any handler fails, the overall dispatch result is a `Left`, which —
-if a transaction-scope middleware is active — can roll back the writes of handlers that
-individually succeeded. See `docs/development/failure-semantics.md` § "Event fan-out
-partial-failure behavior" for the full mechanism before relying on partial success
-being partially persisted.
+With transactional messaging, sequential events default to `Required`. A shared
+failure marks the transaction rollback-only and stops later handlers. An isolated
+`RequiresNew` or `Suppress` handler failure still yields an event `Left`. If only
+isolated handlers fail, a publishing command can handle that result and commit.
+A root event returning `Left` rolls back its own transaction.
+
+Parallel handlers cannot share a transaction. They default to `Suppress`.
+Use `[Transactional(TransactionPropagation.RequiresNew)]` on a handler for an
+independent commit. A sibling failure cannot undo that commit. The default
+parallel inbox skips successful recorded handlers on redelivery. For sequential
+`RequiresNew` handlers, explicitly [enable handler records](inbox-outbox.md).
 
 ## Verification
 

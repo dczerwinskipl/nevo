@@ -109,9 +109,10 @@ public interface IMiddlewareHandler<TInput, TResult>
 public class MiddlewareHandler<TInput, TResult> : IMiddlewareHandler<TInput, TResult>;
 ```
 
-`MiddlewareHandler` builds the chain by wrapping `baseDelegate` in each configured
-middleware's `ExecuteAsync`, innermost-first (constructed via `.Reverse()` on the
-supplied middleware list, so the first middleware in the list runs outermost/first).
+`MiddlewareConfig<TInput, TResult>.Order` defaults to zero. `MiddlewareHandler`
+sorts by ascending order, preserving registration order for ties, then wraps
+`baseDelegate` in reverse so the lowest order runs outermost. Messaging defines
+its stage constants separately in `NEvo.Messaging`.
 Each middleware can be paired with a `ShouldApply(TInput) -> bool` predicate
 (`MiddlewareConfig<TInput, TResult>`) to be conditionally skipped per-invocation.
 

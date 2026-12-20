@@ -121,6 +121,23 @@ how the processing strategy is selected per message, and
 `docs/development/failure-semantics.md` for what happens when one of several handlers
 fails.
 
+### Local transactions and persistence
+
+`AddTransactionalMessaging()` installs retry and transaction middleware. Supply an
+`ITransactionProvider` for local boundaries. `TransactionalMessagingOptions` supports
+`ForMessage<TMessage>` and `ForHandler<THandler>` overrides alongside `[Transactional]`.
+`Required` joins or starts, `Supports` joins when available, `RequiresNew` isolates
+a new transaction and `Suppress` runs outside it. Automatic replay defaults to disabled.
+Read `context.GetTransactionContext()` for transaction state. For isolated handlers,
+`IMessageContext.CreateChildContext` copies headers and `IMessageContextAccessor.BeginScope`
+installs the child until the returned scope is disposed.
+
+`AddEvents` defaults to sequential execution. Use `EventProcessingOptions` or
+`[EventExecution]` for parallel handlers. `MessageProcessingStage` and
+`MessageProcessingHandlerStage` order middleware independently of registration order.
+`AddInbox` configures `InboxOptions` and `AddOutbox` supplies an external publish
+strategy. See [async store contracts](../../development/inbox-outbox.md).
+
 ## Configuration
 
 ```csharp

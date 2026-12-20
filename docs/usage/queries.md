@@ -71,6 +71,22 @@ mapping for a complete, runnable example, and
 [Event Sourcing](event-sourcing.md) § "Query and read side" for the full binding
 details (including why `Id`/`CreatedAt` are never required parameters).
 
+### 4. Choose query participation
+
+With `AddQueries()` and [transactional messaging](choosing-packages.md),
+`Query<TResult>` implements `IQuery` and defaults to `Supports`. A standalone
+query opens no transaction. A nested query joins the active transaction and can
+read enlisted changes flushed before dispatch. Queries bypass inbox checks.
+
+To opt all queries out, import `NEvo.Messaging.Cqrs` and `NEvo.Messaging.Transactions`
+and change the existing registration. A suppressed query cannot rely on seeing
+the caller's uncommitted changes.
+
+```csharp
+services.AddTransactionalMessaging(o => o.ConfigureCqrs(c =>
+    c.DefaultQueryPropagation = TransactionPropagation.Suppress));
+```
+
 ## Constraints and failure modes
 
 Query handler resolution requires exactly one handler for a given query type, exactly

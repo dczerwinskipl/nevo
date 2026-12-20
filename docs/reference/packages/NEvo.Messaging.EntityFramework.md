@@ -5,10 +5,9 @@ title: NEvo.Messaging.EntityFramework
 status: current
 dependencies:
   - NEvo.Messaging
+  - NEvo.EntityFramework
 summary: >
-  EF Core-backed implementations of NEvo.Messaging's inbox (idempotency) and outbox
-  (transactional publishing) abstractions. Only inbox has a DI registration helper —
-  see Limitations.
+  EF transaction adapter, inbox and outbox stores, registration and schema migration.
 read_when:
   - inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation
 ---
@@ -23,14 +22,12 @@ patterns described in `docs/development/inbox-outbox.md`.
 
 ## When to use
 
-Whenever you need EF-Core-backed inbox idempotency or outbox transactional publishing.
-See `docs/usage/inbox-outbox.md` for the task-oriented walkthrough, including the
-manual outbox wiring step this package requires.
+Use the adapter for local EF transactions, inbox storage or outbox storage.
+See the [setup guide](../../usage/inbox-outbox.md).
 
 ## When not to use
 
-If your service doesn't need idempotent processing or transactional publish (see
-`docs/development/inbox-outbox.md` § "When to use"), skip this package.
+Skip this package for messaging without EF persistence.
 
 ## Responsibilities
 
@@ -38,14 +35,13 @@ If your service doesn't need idempotent processing or transactional publish (see
   `IInboxDbContext` (`InboxProcessedMessages`, `InboxProcessedHandlers` tables).
 - `EntityFrameworkMessageOutbox` — implements `IMessageOutbox` against
   `IOutboxDbContext` (`OutboxMessages` table), including the partition-filtered query
-  path described in `docs/development/inbox-outbox.md` § "Outbox".
+  path described in `docs/development/inbox-outbox.md` under “Saving and reading envelopes”.
 - EF model configuration helpers (`ApplyInboxConfiguration`, `ApplyOutboxConfiguration`)
   for a consumer's `DbContext.OnModelCreating`.
 
 ## Dependencies
 
-Depends only on `NEvo.Messaging` — see
-`src/NEvo.Messaging.EntityFramework/NEvo.Messaging.EntityFramework.csproj`.
+Depends on `NEvo.Messaging` and `NEvo.EntityFramework`. The application supplies the relational provider.
 
 ## Public surface
 
@@ -72,20 +68,26 @@ public static class ModelBuilderExtensions // in Configurations namespace
 }
 ```
 
-`EntityFrameworkMessageOutbox.GetMessagesToPublishAsync` orders by `Status` then either
-`Partition`+`Order` (when a partition is specified) or just `Order` — matching
-`IMessageOutbox`'s partition parameter from `docs/development/inbox-outbox.md`.
+`GetMessagesToPublishAsync` reads `Created` rows ordered by `Order` then `MessageId`.
+The EF store round-trips JSON headers and stages writes until an enlisted flush.
 
 ## Configuration
 
 ```csharp
-services.AddEntityFrameworkInbox<MyDbContext>(); // requires MyDbContext : IInboxDbContext
+services.AddTransactionalMessaging();
+services.AddEntityFrameworkMessageTransactions<MyDbContext>();
+services.AddInbox(o => o.EnableHandlerLevel = true);
+services.AddEntityFrameworkInbox<MyDbContext>();
+services.AddEntityFrameworkOutbox<MyDbContext>();
+services.AddOutbox();
 ```
 
-**There is no `AddEntityFrameworkOutbox<TDbContext>()` counterpart** — see
-"Limitations" and `docs/usage/inbox-outbox.md` for the manual registration steps.
-`ApplyInboxConfiguration`/`ApplyOutboxConfiguration` are called from your
-`DbContext.OnModelCreating(ModelBuilder)`, independent of the DI registration above.
+The generic transaction helper registers the context for coordination and connects
+`ITransactionProvider` to `IEfTransactionCoordinator` via `EfMessagingTransactionProvider`.
+Use the non-generic overload for [shared connections](../../usage/choosing-packages.md).
+Both EF store helpers use `TryAddScoped` for the store and context interface.
+
+Call the model extensions in `OnModelCreating`.
 
 Both methods take an optional `schema` parameter (default `"nEvo"`; null, empty or whitespace
 throws `ArgumentException`) that sets the schema of the inbox and outbox tables, e.g.
@@ -106,23 +108,62 @@ public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxD
 }
 ```
 
+## Breaking changes and migration
+
+| Previous API or mapping | Upgrade action |
+|---|---|
+| `TransactionScopeMessageProcessingMiddleware` | Use `AddTransactionalMessaging()` and `AddEntityFrameworkMessageTransactions<TDbContext>()`. Remove the Aspire SQL Server `DisableRetry = true` workaround. |
+| `ThreadingOptions` and `ForceSingleThread()` | Sequential events are the default. Opt into parallel execution with `[EventExecution(EventExecutionMode.Parallel)]`. |
+| Manual inbox middleware and outbox store registration | Use `AddInbox()`, `AddEntityFrameworkInbox<TDbContext>()` and `AddEntityFrameworkOutbox<TDbContext>()`. Add `AddOutbox()` for external publishing through the store. |
+| `NEvo.Messaging.EntityFramework.IDbContext` | Import `NEvo.EntityFramework.IDbContext`. Custom implementations must expose `Database` and `ChangeTracker`. |
+| Synchronous inbox checks and bare `Unit` writes | Await `IsAlreadyProcessedAsync` and `RegisterProcessedAsync`. Pass the cancellation token and handle `Either` failures. |
+| Streaming outbox reads and bare `Unit` writes | Await `GetMessagesToPublishAsync` for an `Either` containing a list and `SaveMessageAsync` for an `Either` containing `Unit`. Forward cancellation to both. |
+| Static calls to `Configurations.ServiceCollectionExtensions` | Use `Configurations.ModelBuilderExtensions`. Extension method syntax is unchanged. |
+| Public `TransactionExecutionContext` | Use `context.GetTransactionContext()` to inspect the active transaction. |
+| Custom `ResolvedTransactionPolicy` | Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
+| 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
+
+To retain the previous SQL Server layout, follow ExampleApp in `OnModelCreating`.
+Apply **both** the nonclustered primary keys and the clustered secondary indexes
+after the base mappings, before generating the migration.
+
+```csharp
+modelBuilder.ApplyInboxConfiguration();
+modelBuilder.ApplyOutboxConfiguration();
+
+modelBuilder.Entity<InboxProcessedMessage>(builder =>
+{
+    builder.HasKey(x => x.MessageId).IsClustered(false);
+    builder.HasIndex(x => x.ProcessedAt).IsClustered();
+});
+modelBuilder.Entity<InboxProcessedHandler>(builder =>
+{
+    builder.HasKey(x => new { x.MessageId, x.HandlerKey }).IsClustered(false);
+    builder.HasIndex(x => x.ProcessedAt).IsClustered();
+});
+modelBuilder.Entity<OutboxMessage>(builder =>
+{
+    builder.HasKey(x => x.MessageId).IsClustered(false);
+    builder.HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered();
+});
+```
+
+With these overrides and no other model changes, the migration should only alter
+`Headers`. Without them, the generated SQL Server migration makes the primary keys
+clustered and drops the clustered secondary indexes. Inspect the migration before deployment.
+
 ## Limitations
 
-No `AddEntityFrameworkOutbox<TDbContext>()` DI helper, no locking against concurrent
-outbox readers, no real partition assignment, and no context-header preservation across
-an outbox round-trip — see `docs/project/known-issues.md` § "Outbox is missing locking,
-partitioning, and a DI helper" for the full detail and the manual registration
-workaround.
+Writes use partition zero. Provide a publisher and locking for competing readers.
+See [inbox and outbox guarantees](../../development/inbox-outbox.md).
 
 ## Related packages
 
 - [`NEvo.Messaging`](NEvo.Messaging.md) — the package this one extends; provides the
   `IMessageInbox`/`IMessageOutbox` contracts implemented here.
-- [`NEvo.EntityFramework`](NEvo.EntityFramework.md) — the shared EF base package
-  (migrations, resilience). Not a direct dependency of this package (not present in its
-  `.csproj`), but thematically related.
+- [NEvo.EntityFramework](NEvo.EntityFramework.md) supplies the EF coordinator and `IDbContext`.
 
 ## Examples and tests
 
-No dedicated `tests/NEvo.Messaging.EntityFramework.Tests/` project exists in this
-repository today.
+See `tests/NEvo.Messaging.EntityFramework.Tests/TransactionScenarioTests.Events.cs`
+and the ExampleApp ServiceA and ServiceB API projects.

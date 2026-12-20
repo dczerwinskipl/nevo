@@ -42,16 +42,39 @@ implementation), if you want a concrete example of what to avoid leaving half-fi
    `InboxEntityTypeConfiguration`/`OutboxEntityTypeConfiguration`) and expose an
    `ApplyXxxConfiguration(this ModelBuilder)` extension so a consumer wires it into
    their own `DbContext.OnModelCreating`.
-4. Register via `AddXxx<TDbContext>()` following the DI shape in
-   `docs/development/coding-conventions.md` — note that `NEvo.Messaging.EntityFramework`
-   itself only did this for inbox, not outbox (see that package's own doc); don't repeat
-   that gap in something new.
+4. Expose `AddXxx<TDbContext>()` in `Microsoft.Extensions.DependencyInjection`.
+   Follow `AddEntityFrameworkInbox` and `AddEntityFrameworkOutbox` by using
+   `TryAddScoped` for the store and the interface resolving the existing context.
 
 ## Transaction ownership
 
-Before writing a new persistence mechanism for transactional behavior, read
-`docs/development/transaction-model.md` — several of its answers (who commits, when
-`SaveChangesAsync` runs) are load-bearing assumptions your implementation would inherit.
+Keep relational infrastructure in `NEvo.EntityFramework`. Derive store interfaces
+from `NEvo.EntityFramework.IDbContext` to expose `Database`, `ChangeTracker`,
+sets and persistence operations. Keep SQL Server clustering and provider selection
+in the application. Base mappings use relational EF Core and unbounded JSON headers.
+
+For one context registered with `AddDbContext` or Aspire, call
+`services.AddEntityFrameworkTransactions<AppDbContext>()`. The scoped
+`IEfTransactionCoordinator.ExecuteInTransactionAsync` owns the local transaction,
+flushes enlisted work before commit and rolls back on failure. Pass `EfTransactionOptions`,
+a callback returning `Task<Either<Exception, T>>` and the cancellation token.
+Check participation with `EnsureEnlisted` before accessing an active store.
+
+For multiple contexts, share one physical `DbConnection` per scope and store key.
+Here the application supplies Microsoft.Data.SqlClient and the SQL Server EF provider.
+
+```csharp
+services.AddEntityFrameworkSharedConnection(_ => new SqlConnection(connectionString));
+services.AddTransactionalDbContext<OrdersDbContext>((sp, connection, options) =>
+    options.UseSqlServer(connection));
+services.AddTransactionalDbContext<InventoryDbContext>((sp, connection, options) =>
+    options.UseSqlServer(connection));
+```
+
+`IEfConnectionScope` owns the connection. `AddTransactionalDbContext` registers
+each context and enlists it on resolution. Identical connection strings alone
+cannot share a local transaction. Use the [messaging adapter](../usage/choosing-packages.md)
+when dispatch owns the boundary.
 
 ## Required tests
 

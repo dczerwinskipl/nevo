@@ -76,7 +76,7 @@ public interface ICommandDispatcher
     Task<Either<Exception, Unit>> DispatchAsync(Command command, CancellationToken cancellationToken);
 }
 
-public abstract record Query<TResult> : Message<TResult>
+public abstract record Query<TResult> : Message<TResult>, IQuery
 {
     public Query();
     public Query(Guid id, DateTime createdAt);
@@ -120,6 +120,18 @@ serves every `Query<TResult>` regardless of `TResult`), and `IQueryDispatcher` â
 `QueryDispatcher`. Both `AddCommands()` and `AddQueries()` are idempotent
 (`TryAdd*`/`TryAddEnumerable`-based) â€” a repeated call is a no-op, not a crash or a
 duplicate registration.
+
+Both helpers register `IMessageTransactionPolicyContributor` implementations.
+With `AddTransactionalMessaging`, commands default to `Required` and `IQuery`
+to `Supports`. To customize `CqrsTransactionPolicyOptions`, import `NEvo.Messaging.Cqrs`
+and `NEvo.Messaging.Transactions` and configure the transaction registration.
+
+```csharp
+services.AddTransactionalMessaging(o => o.ConfigureCqrs(c =>
+    c.DefaultQueryPropagation = TransactionPropagation.Suppress));
+```
+
+The contributors alone enable no transactions and introduce no EF dependency.
 
 ## Limitations
 
