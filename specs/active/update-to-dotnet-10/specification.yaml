@@ -1,0 +1,41 @@
+id: update-to-dotnet-10
+key: nevo-2
+title: Update to dotnet 10
+priority: 10
+created: 2026-12-20
+spec_id: 22688660-33f1-407d-9286-24eaaadc940d
+archetype:
+  id: feature
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: 16fdb7a9b0613c6f761a2225703b2f88bbdba95b5962f855710e3d7f6da1f35e
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: 2ed3c554f2353097f891e12f7f5d5ee619ffe79d4d4699a227cad0bd6e6eac2d
+  - authoring:
+      state: draft
+      generation: 7715904b09a649c621121ddbc3925761779bb3383a093759b66c6c212537fbc1
+    id: backend
+    path: backend.md
+    type: backend
+    baselineRevision: 2fcdc05a77a44500e0d327e06651ebb6f4e108dfa4a8a56a1f8f0330983a1130
+  - authoring:
+      state: draft
+      generation: 3eb21f687b7c69d9fd19b595d7c4a90dafc507796e4cd1008c94ded9c1d263f4
+    id: decisions
+    path: decisions.md
+    type: decisions
+    baselineRevision: dd02d2d9d47c442b13f3f97e21f0868fb9a1bab40ca9d43b59cce00f4343f7ca
+  - authoring:
+      state: draft
+      generation: 070183dab667f3b893a002d6e0ac86a4f25385cdb58d893938b883bd7d1e53d3
+    id: research
+    path: research.md
+    type: research
+    baselineRevision: 4217cc766205b2879a9154f6c012f9d2c92346c2923f3e556b68a12e17fb1102
