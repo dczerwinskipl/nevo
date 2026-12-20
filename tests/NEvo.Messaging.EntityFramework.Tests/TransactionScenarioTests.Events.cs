@@ -1,4 +1,5 @@
 using FluentAssertions.LanguageExt;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
@@ -33,6 +34,66 @@ public sealed partial class TransactionScenarioTests
 
     private static Task<Outcome> Publish(IServiceProvider sp, Event message)
         => sp.GetRequiredService<IEventPublisher>().PublishAsync(message, default);
+
+    [Theory, Trait("SQLite limitations", Limits)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SwallowedSequentialPersistenceFailureAbortsPublisher(bool failHandlerInbox)
+    {
+        _services.AddInbox(o => o.EnableHandlerLevel = failHandlerInbox);
+        var root = Start(inbox: true);
+        await using var scope = root.CreateAsyncScope();
+        var siblings = 0;
+        Task<Outcome> Sibling(OrdersMessagingDbContext db, IServiceProvider sp, IMessageContext context)
+        {
+            siblings++;
+            return Task.FromResult(Success);
+        }
+
+        var result = await Run(scope.ServiceProvider, async (db, sp, _) =>
+        {
+            // Persist real business and inbox rows before the failing event.
+            (await Run(sp, (orders, _, _) =>
+            {
+                Write(orders);
+                return Task.FromResult(Success);
+            })).Should().BeRight();
+            db.InboxProcessedMessages.Count().Should().Be(1);
+            db.Orders.Count().Should().Be(1);
+            await db.Database.ExecuteSqlRawAsync(failHandlerInbox
+                ? "CREATE TRIGGER reject_insert BEFORE INSERT ON InboxProcessedHandlers BEGIN SELECT RAISE(ABORT, 'handler inbox failed'); END"
+                : "CREATE TRIGGER reject_insert BEFORE INSERT ON OutboxMessages BEGIN SELECT RAISE(ABORT, 'outbox failed'); END");
+
+            var outcome = await Publish(sp, new Sequence(async (shared, services, _) =>
+            {
+                shared.Should().BeSameAs(db);
+                (await services.GetRequiredService<IMessageOutbox>().SaveMessageAsync(
+                    new(Guid.NewGuid(), "event", "payload", new()))).Should().BeRight();
+                if (failHandlerInbox)
+                    return Success; // Registration flushes the outbox before inserting the handler row.
+
+                // Joined dispatch checkpoints the staged outbox before invoking the command.
+                return await Run(services, (_, _, _) => throw new InvalidOperationException("Checkpoint was skipped"));
+            }, Sibling, Sibling));
+
+            var error = outcome.Should().BeLeft().Which.Should().BeOfType<AggregateException>()
+                .Which.InnerExceptions.Should().ContainSingle().Which;
+            error.GetBaseException().Should().BeOfType<SqliteException>().Which.Message
+                .Should().Contain(failHandlerInbox ? "handler inbox failed" : "outbox failed");
+            // Allow subsequent publisher inbox writes. Only rollback-only state should prevent commit.
+            await db.Database.ExecuteSqlRawAsync("DROP TRIGGER reject_insert");
+            return Success;
+        });
+
+        result.Should().BeLeft().Which.Should().BeOfType<TransactionAbortedException>();
+        siblings.Should().Be(0);
+        await using var fresh = root.CreateAsyncScope();
+        var read = fresh.ServiceProvider.GetRequiredService<OrdersMessagingDbContext>();
+        read.Orders.Should().BeEmpty();
+        read.InboxProcessedMessages.Should().BeEmpty();
+        read.InboxProcessedHandlers.Should().BeEmpty();
+        read.OutboxMessages.Should().BeEmpty();
+    }
 
     [Fact, Trait("SQLite limitations", Limits)]
     public async Task ParallelHandlersHaveSeparateContextsAndRestorePublisher()
