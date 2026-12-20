@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 3caad2f5-3cbe-8c02-8955-dd7346681ac5
+noteId: 7ef21eb4-3277-8107-adfe-c6303ca32832
+previous: null
+at: 2026-12-20T18:31:02.010Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Clarify the documentation to match the implemented transaction and isolated handler failure semantics. Do not change runtime behaviour.
+  route:
+    kind: in-place
