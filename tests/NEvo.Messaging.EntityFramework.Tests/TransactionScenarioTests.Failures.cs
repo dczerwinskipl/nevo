@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
+using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 using NEvo.Messaging.Transactions;
@@ -86,6 +87,46 @@ public sealed partial class TransactionScenarioTests
         protected override bool ShouldRetryOn(Exception exception) => true;
     }
 
+    [Transactional(StoreKey = "A")]
+    private sealed record Merged : Command;
+
+    [Transactional(IsolationLevel = IsolationLevel.Serializable, Retry = TransactionRetryMode.Enabled)]
+    private sealed class MergedHandler(OrdersMessagingDbContext db) : ICommandHandler<Merged>
+    {
+        public Task<Outcome> HandleAsync(Merged message, IMessageContext context, CancellationToken token)
+        {
+            var boundary = context.GetTransactionContext().CurrentTransaction!;
+            boundary.StoreKey.Should().Be("A");
+            boundary.IsolationLevel.Should().Be(IsolationLevel.Serializable);
+            db.Database.CurrentTransaction!.GetDbTransaction().IsolationLevel.Should().Be(IsolationLevel.Serializable);
+            Write(db);
+            return Task.FromResult(Success);
+        }
+    }
+
+    [Fact, Trait("SQLite limitations", Limits)]
+    public async Task ComplementaryAttributesOpenNamedStoreWithHandlerIsolation()
+    {
+        _services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(MergedHandler)));
+        _services.AddEntityFrameworkMessageTransactions<OrdersMessagingDbContext>("A");
+        await using var scope = Start(o => o.DefaultIsolationLevel = IsolationLevel.ReadUncommitted,
+            provider: false).CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>()
+            .DispatchAsync(new Merged(), default);
+        result.Should().BeRight();
+        using var read = Read();
+        read.Orders.Should().ContainSingle();
+    }
+
+    private sealed class DisableRetries : IMessageTransactionPolicyContributor
+    {
+        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? mode, out ResolvedTransactionPolicy policy)
+        {
+            policy = new(TransactionPropagation.Required, RetryMode: TransactionRetryMode.Disabled);
+            return message is Work;
+        }
+    }
+
     private static void EnableRetries(TransactionalMessagingOptions options)
     {
         options.DefaultRetryMode = TransactionRetryMode.Enabled;
@@ -96,8 +137,11 @@ public sealed partial class TransactionScenarioTests
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task OnlyOptedInTransientRollbackReplaysWithFreshState(bool enabled, bool transient)
+    [InlineData(true, true, true)]
+    public async Task OnlyOptedInTransientRollbackReplaysWithFreshState(bool enabled, bool transient, bool contributorDisables = false)
     {
+        if (contributorDisables)
+            _services.Insert(0, ServiceDescriptor.Singleton<IMessageTransactionPolicyContributor, DisableRetries>());
         await using var scope = Start(enabled ? EnableRetries : null, retryStrategy: true).CreateAsyncScope();
         var attempts = new List<(Guid Db, IServiceProvider Scope)>();
         var result = await Run(scope.ServiceProvider, async (db, sp, _) =>
@@ -111,7 +155,7 @@ public sealed partial class TransactionScenarioTests
             return transient ? new TimeoutException() : Failure;
         });
         using var read = Read();
-        if (enabled && transient)
+        if (enabled && transient && !contributorDisables)
         {
             result.Should().BeRight();
             attempts.Should().HaveCount(2);
@@ -121,7 +165,9 @@ public sealed partial class TransactionScenarioTests
         }
         else
         {
-            result.Should().BeLeft();
+            var error = result.Should().BeLeft().Which;
+            if (transient)
+                error.Should().BeOfType<TimeoutException>();
             attempts.Should().ContainSingle();
             read.Orders.Should().BeEmpty();
         }

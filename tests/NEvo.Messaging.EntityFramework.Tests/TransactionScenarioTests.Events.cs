@@ -172,37 +172,54 @@ public sealed partial class TransactionScenarioTests
     [InlineData(TransactionPropagation.Suppress, false)]
     [InlineData(TransactionPropagation.RequiresNew, false)]
     [InlineData(TransactionPropagation.Suppress, true)]
-    public async Task IsolatedFailureAllowsSiblingsUntilSharedFailure(TransactionPropagation mode, bool mixed)
+    [InlineData(TransactionPropagation.RequiresNew, true)]
+    [InlineData(TransactionPropagation.RequiresNew, false, true)]
+    public async Task IsolatedFailureAllowsSiblingsUntilSharedFailure(TransactionPropagation mode, bool mixed, bool cancel = false)
     {
         await using var scope = Start(o => o.ForHandler<First>(mode), interceptor: new DeferredBegin()).CreateAsyncScope();
         var calls = new List<int>();
-        var result = await Run(scope.ServiceProvider, async (db, sp, _) =>
+        var result = await Run(scope.ServiceProvider, async (db, sp, context) =>
         {
-            var outcome = await Publish(sp, new Sequence((_, _, _) =>
+            var outcome = await Publish(sp, new Sequence(async (isolated, _, _) =>
             {
                 calls.Add(1);
-                return Task.FromResult(Failure);
+                if (mode == TransactionPropagation.RequiresNew)
+                {
+                    Write(isolated, "isolated");
+                    await isolated.SaveChangesAsync();
+                    isolated.Orders.Single().Name.Should().Be("isolated");
+                }
+                return cancel ? new OperationCanceledException() : Failure;
             }, (shared, _, _) =>
             {
                 calls.Add(2);
-                Write(shared);
+                Write(shared, "shared");
                 return Task.FromResult(mixed ? Failure : Success);
             }, (_, _, _) =>
             {
                 calls.Add(3);
                 return Task.FromResult(Success);
             }));
-            outcome.Should().BeLeft().Which.Should().BeOfType<AggregateException>().Which.InnerExceptions
-                .Should().Contain(e => e is IsolatedHandlerException);
+            var errors = outcome.Should().BeLeft().Which.Should().BeOfType<AggregateException>().Which.InnerExceptions;
+            errors.Should().HaveCount(mixed ? 2 : 1);
+            if (cancel)
+                errors[0].Should().BeOfType<OperationCanceledException>();
+            else
+                errors[0].Should().BeOfType<IsolatedHandlerException>().Which.InnerException
+                    .Should().BeOfType<InvalidOperationException>().Which.Message.Should().Be("Rejected");
+            context.GetTransactionContext().IsRollbackOnly.Should().Be(mixed || cancel);
+            Write(db, "command");
+            await db.SaveChangesAsync();
             return Success;
         });
-        if (mixed)
+        if (mixed || cancel)
             result.Should().BeLeft().Which.Should().BeOfType<TransactionAbortedException>();
         else
             result.Should().BeRight();
         calls.Should().Equal(mixed ? new[] { 1, 2 } : new[] { 1, 2, 3 });
         using var read = Read();
-        read.Orders.Count().Should().Be(mixed ? 0 : 1);
+        read.Orders.Select(o => o.Name).ToArray().Should().BeEquivalentTo(
+            mixed || cancel ? Array.Empty<string>() : new[] { "command", "shared" });
     }
 
     [Fact, Trait("SQLite limitations", Limits)]
@@ -238,18 +255,84 @@ public sealed partial class TransactionScenarioTests
         read.Orders.Should().BeEmpty();
     }
 
-    [Fact, Trait("SQLite limitations", Limits)]
-    public async Task SuppressedSequentialEventRunsAllHandlersOutsideTransaction()
+    [Theory, Trait("SQLite limitations", Limits)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RootRedeliverySkipsCommittedRequiresNewOnlyWithHandlerInbox(bool handlerInbox)
     {
-        await using var scope = Start(o => o.ForMessage<Sequence>(TransactionPropagation.Suppress)).CreateAsyncScope();
-        var count = 0;
-        Task<Outcome> Observe(OrdersMessagingDbContext db, IServiceProvider sp, IMessageContext context)
+        _services.AddInbox(o => o.EnableHandlerLevel = handlerInbox);
+        var root = Start(o =>
         {
-            db.Database.CurrentTransaction.Should().BeNull();
-            count++;
+            o.ForHandler<First>(TransactionPropagation.RequiresNew);
+            o.ForHandler<Second>(TransactionPropagation.Suppress);
+        }, inbox: true, interceptor: new DeferredBegin(System.Data.IsolationLevel.ReadUncommitted));
+        // Complete independent inbox writes before the shared handler takes SQLite's writer lock.
+        int committed = 0, shared = 0, suppressed = 0;
+        var message = new Sequence((db, _, _) =>
+        {
+            Write(db, $"independent-{++committed}");
             return Task.FromResult(Success);
+        }, (_, _, _) => Task.FromResult(++suppressed == 1 ? Failure : Success), async (db, _, _) =>
+        {
+            Write(db, $"shared-{++shared}");
+            await db.SaveChangesAsync();
+            return Success;
+        });
+
+        await using (var initial = root.CreateAsyncScope())
+        {
+            (await Publish(initial.ServiceProvider, message)).Should().BeLeft().Which.Should().BeOfType<AggregateException>()
+                .Which.InnerExceptions.Should().ContainSingle().Which.Should().BeOfType<IsolatedHandlerException>()
+                .Which.HandlerType.Should().Be(typeof(Second));
         }
-        (await Publish(scope.ServiceProvider, new Sequence(Observe, Observe, Observe))).Should().BeRight();
+        using (var first = Read())
+        {
+            first.Orders.Single().Name.Should().Be("independent-1");
+            first.InboxProcessedMessages.Count().Should().Be(0);
+            first.InboxProcessedHandlers.Count().Should().Be(handlerInbox ? 1 : 0);
+        }
+
+        await using var next = root.CreateAsyncScope();
+        // A redelivery starts a new root pipeline without the first delivery's ambient context.
+        Task<Outcome> redelivery;
+        using (ExecutionContext.SuppressFlow())
+            redelivery = Task.Run(() => Publish(next.ServiceProvider, message));
+        (await redelivery).Should().BeRight();
+        (committed, shared, suppressed).Should().Be((handlerInbox ? 1 : 2, 2, 2));
+        using var read = Read();
+        read.Orders.Select(o => o.Name).ToArray().Should().BeEquivalentTo(handlerInbox
+            ? new[] { "independent-1", "shared-2" }
+            : new[] { "independent-1", "independent-2", "shared-2" });
+    }
+
+    [Theory, Trait("SQLite limitations", Limits)]
+    [InlineData(TransactionPropagation.Suppress)]
+    [InlineData(TransactionPropagation.Required)]
+    public async Task SequentialWritesFollowEventTransaction(TransactionPropagation mode)
+    {
+        await using var scope = Start(o => o.ForMessage<Sequence>(mode)).CreateAsyncScope();
+        var count = 0;
+        Guid? transaction = null;
+        async Task<Outcome> Observe(OrdersMessagingDbContext db, IServiceProvider sp, IMessageContext context)
+        {
+            var current = db.Database.CurrentTransaction;
+            if (mode == TransactionPropagation.Suppress)
+                current.Should().BeNull();
+            else
+            {
+                current.Should().NotBeNull();
+                transaction ??= current!.TransactionId;
+                current!.TransactionId.Should().Be(transaction.Value);
+            }
+            Write(db, (++count).ToString());
+            await db.SaveChangesAsync();
+            return count == 3 ? Failure : Success;
+        }
+        (await Publish(scope.ServiceProvider, new Sequence(Observe, Observe, Observe))).Should().BeLeft()
+            .Which.Should().BeOfType<AggregateException>().Which.InnerExceptions.Should().ContainSingle()
+            .Which.Message.Should().Be("Rejected");
         count.Should().Be(3);
+        using var read = Read();
+        read.Orders.Count().Should().Be(mode == TransactionPropagation.Suppress ? 3 : 0);
     }
 }
