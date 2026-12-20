@@ -2,7 +2,7 @@ schemaVersion: 1
 id: aspire-startup
 title: Verify SQL Server and the three hosted APIs under Aspire
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - upgrade-stack
 origin:

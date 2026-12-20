@@ -10,8 +10,8 @@ run:
     version: 1
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
-    state: awaiting-confirmation
-    step: breakdown-review
+    state: active
+    step: implementation
     attempt: 1
   attempts:
     - step: requirements
@@ -209,5 +209,16 @@ run:
         feedback: All five criteria have ordered tasks and verification steps. Confirmed 29 tracked projects, nine solution test suites, the separate test project and AppHost topology. Document validation passed. Include walkthrough prerequisites in migration-guide per the non-blocking note. Build, tests and live startup belong to implementation.
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-20T19:36:35.072Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 78cf155d7a9218692becaf76e36c57c105a84affb5555c6b05eb56035e7cae30
+    - step: implementation
+      attempt: 1
+      sequence: 6
+      startedAt: 2026-12-20T19:36:35.072Z
   returns: []

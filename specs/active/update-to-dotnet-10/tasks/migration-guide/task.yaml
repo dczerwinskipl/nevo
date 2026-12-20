@@ -2,7 +2,7 @@ schemaVersion: 1
 id: migration-guide
 title: Document verified setup and assess optional simplifications
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - ci-build
   - aspire-startup

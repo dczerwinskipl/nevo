@@ -2,7 +2,7 @@ schemaVersion: 1
 id: upgrade-stack
 title: Centralize the .NET 10 and Aspire migration
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

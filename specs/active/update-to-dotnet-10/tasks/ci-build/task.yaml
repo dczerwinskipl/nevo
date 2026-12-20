@@ -2,7 +2,7 @@ schemaVersion: 1
 id: ci-build
 title: Use the shared SDK and build the standalone project in CI
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - upgrade-stack
 origin:
