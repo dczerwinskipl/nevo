@@ -16,6 +16,9 @@ documents:
   - id: note
     path: review-attempt-1.md
     type: note
+  - id: note-6p4fog
+    path: review-attempt-2.md
+    type: note
 context:
   - kind: specification-document
     id: architecture

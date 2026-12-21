@@ -1,0 +1,7 @@
+# Permission model review, attempt 2
+
+**Blocking** at `src/NEvo.Authorization/Definitions/ScopeDimension.cs:22`. The new internal base implementation of `IsValidWireValue` returns `true` for every value. `ScopeDimension` remains publicly derivable, and `PermissionDescriptor` accepts any `ScopeDimension`, so a consumer-defined subclass can declare a value type while silently skipping validation. Invalid constraints can then survive normalization, contrary to the approved wire-value contract. Preserve the approved public surface and fail closed for dimensions that have no supported parser. Add a regression test that covers an unsupported dimension without relying on the generic type's parser.
+
+The changes cover keyed provider counting, strict claim-role diagnostics, internal definition discovery, and the package documentation corrections. The new null-value tests confirm rejection for `ScopeDimension<T>`. The claim-assignment wording ambiguity is recorded in existing note `2bc8ff99-db06-86ec-9364-2f16a869c4e4`.
+
+`nevo-specflow docs check` passed for all 51 documents. `dotnet test NEvo.sln --no-restore` passed 615 tests, including 86 authorization foundation tests, using the existing scratch selection for SDK `10.0.201`. The root `dotnet build NEvo.sln` could not start because SDK `10.0.405` is unavailable. The build with `10.0.201` again failed in the unchanged Aspire example with MSB3030 for its ServiceDefaults output. Tests and the full build with the pinned SDK remain unverified.
