@@ -51,6 +51,8 @@ internal sealed class ControlledProvider : IAccessProvider
 
     public Task? Gate { get; set; }
 
+    public bool IgnoreCancellation { get; set; }
+
     public Action? OnCancel { get; set; }
 
     public async Task<Either<Exception, AccessSource>> ResolveAsync(AccessRequest request, CancellationToken cancellationToken)
@@ -59,8 +61,9 @@ internal sealed class ControlledProvider : IAccessProvider
         if (OnCancel is { } onCancel)
             cancellationToken.Register(onCancel);
         if (Gate is { } gate)
-            await gate.WaitAsync(cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
+            await (IgnoreCancellation ? gate : gate.WaitAsync(cancellationToken));
+        if (!IgnoreCancellation)
+            cancellationToken.ThrowIfCancellationRequested();
         if (Throws)
             throw new InvalidOperationException("boom");
         if (Down)

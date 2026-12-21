@@ -117,9 +117,12 @@ public sealed class AccessSnapshotMemo
         result.TryGetLeft(out _, out var snapshot);
         lock (_gate)
         {
-            if (ReferenceEquals(_flight, flight))
+            // Only the flight that still owns the memo may publish: an abandoned (detached) flight never does,
+            // even when it completes before its cancellation is signalled or ignores cancellation.
+            var owned = ReferenceEquals(_flight, flight);
+            if (owned)
                 _flight = null;
-            if (result.IsRight && snapshot is not null && !flight.Cts.IsCancellationRequested)
+            if (owned && result.IsRight && snapshot is not null)
                 _current = snapshot;
         }
 

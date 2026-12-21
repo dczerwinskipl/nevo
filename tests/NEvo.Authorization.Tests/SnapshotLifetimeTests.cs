@@ -117,6 +117,35 @@ public class SnapshotLifetimeTests
     }
 
     [Fact]
+    public async Task Abandoned_flight_completing_during_a_retry_never_publishes()
+    {
+        using var h = new Harness();
+        var release = new TaskCompletionSource();
+        h.Provider.IgnoreCancellation = true;
+        h.Provider.Gate = release.Task;
+        h.Provider.Grants = _ => [GrantFor<UpdateInvoices>(CompanyB)];
+        using var frame = h.Frames.Begin(Identity(Anna));
+        using var cts = new CancellationTokenSource();
+
+        var abandoned = h.Authorizer.For<UpdateInvoices>().EnsureGrantedAsync(cts.Token);
+        await Task.Delay(50);
+        await cts.CancelAsync();
+        (await abandoned).Left().Should().BeAssignableTo<OperationCanceledException>();
+
+        // Retry resolves its own flight with company B.
+        h.Provider.Gate = null;
+        var access = (await h.Authorizer.For<UpdateInvoices>().GetAccessAsync(default)).Right();
+
+        // The abandoned flight now completes with different grants and must not overwrite the snapshot.
+        h.Provider.Grants = _ => [GrantFor<UpdateInvoices>(CompanyA)];
+        release.SetResult();
+        await Task.Delay(100);
+
+        (await access.EnsureAsync(new Invoice(CompanyB, 1), default)).Right();
+        h.Provider.Calls.Should().Be(2);
+    }
+
+    [Fact]
     public async Task Already_cancelled_token_does_not_call_the_provider()
     {
         using var h = new Harness();
