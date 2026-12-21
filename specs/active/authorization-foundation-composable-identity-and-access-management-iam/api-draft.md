@@ -215,7 +215,7 @@ public sealed class ResourceBindingBuilder<T>
     public ResourceBindingBuilder<T> Condition<TPermission>(Expression<Func<T, ConditionContext, bool>> condition)
         where TPermission : IPermissionDefinition;
 
-    // kind-3: point-only; Filter for TPermission on T throws
+    // kind-3: point-only; QueryAsync/FilterAsync/IsAllowedAsync for TPermission on T throw (use EnsureAsync)
     public ResourceBindingBuilder<T> PointOnlyCondition<TPermission, TCondition>()
         where TPermission : IPermissionDefinition
         where TCondition : class, IPointCondition<T>;
@@ -277,18 +277,29 @@ public readonly struct PermissionRequest
     public Task<Either<Exception, Unit>> EnsureAsync<TResource>(TResource resource, CancellationToken cancellationToken);
 }
 
-/// Built from, and bound to, ONE AccessSnapshot: grant values and actor constants are embedded in its
-/// Filter expressions and compiled IsAllowed delegates (cached on the snapshot). After a refresh, obtain a
-/// new PermissionAccess; an existing instance keeps evaluating its own snapshot. Use per operation.
+/// Handle bound to (frame, permission) — NOT to a snapshot. Every operation obtains the frame's snapshot
+/// fresh at the operation's start (refreshing an expired one; DEC-09) and fails closed if that fails.
+/// No synchronous checks exist. Using a handle after its frame ended throws AuthorizationConfigurationException.
 public sealed class PermissionAccess
 {
     public PermissionDescriptor Permission { get; }
     public ExecutionIdentity Identity { get; }
-    public bool IsGranted { get; }                                   // ≥1 applicable grant
-    public IReadOnlyList<Grant> Grants { get; }                      // correlated, per-grant (inspection)
-    public IQueryable<T> Filter<T>(IQueryable<T> source);            // throws AuthorizationConfigurationException (see contracts)
-    public bool IsAllowed<T>(T resource);                            // scope + kind-2 only; throws if kind-3 exists for T
-    public Task<Either<Exception, Unit>> EnsureAsync<T>(T resource, CancellationToken cancellationToken); // + kind-3
+
+    public Task<Either<Exception, bool>> IsGrantedAsync(CancellationToken cancellationToken);                 // ≥1 applicable grant
+    public Task<Either<Exception, IReadOnlyList<Grant>>> GetGrantsAsync(CancellationToken cancellationToken); // inspection
+
+    /// Recommended collection API: fresh snapshot at start, Where(P), materialize inside the call.
+    public Task<Either<Exception, TResult>> QueryAsync<T, TResult>(
+        IQueryable<T> source,
+        Func<IQueryable<T>, CancellationToken, Task<TResult>> execute,
+        CancellationToken cancellationToken);
+
+    /// Deferred composition: fresh snapshot at start; predicate also carries a lease guard re-checked at
+    /// execution time — executed after expiry the query yields no rows (fail closed).
+    public Task<Either<Exception, IQueryable<T>>> FilterAsync<T>(IQueryable<T> source, CancellationToken cancellationToken);
+
+    public Task<Either<Exception, bool>> IsAllowedAsync<T>(T resource, CancellationToken cancellationToken); // scope + kind-2
+    public Task<Either<Exception, Unit>> EnsureAsync<T>(T resource, CancellationToken cancellationToken);    // + kind-3
 }
 ```
 
@@ -484,7 +495,7 @@ public sealed class NevoAuthorizationBuilder
 }
 public sealed class NevoAuthorizationOptions
 {
-    public TimeSpan AccessSnapshotMaxAge { get; set; } = TimeSpan.FromMinutes(5);
+    public TimeSpan AccessSnapshotMaxAge { get; set; } = TimeSpan.FromMinutes(5);   // freshness measured with TimeProvider from DI (TryAddSingleton(TimeProvider.System)); tests inject a fake
     public bool StrictGrantDiagnostics { get; set; }   // local roles: diagnostics fail startup
 }
 
@@ -522,12 +533,13 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 
 | API | Success | Runtime failure (`Left`) | Throws (programmer error) |
 |---|---|---|---|
-| `PermissionRequest.GetAccessAsync` | `PermissionAccess` (possibly `IsGranted = false`) | `IdentityUnavailableException`, `AccessResolutionException`, `OperationCanceledException` | `AuthorizationConfigurationException` if the permission is not registered |
+| `PermissionRequest.GetAccessAsync` | a `PermissionAccess` handle (resolves or refreshes the frame snapshot; the handle stays usable for the frame's lifetime) | `IdentityUnavailableException`, `AccessResolutionException`, `OperationCanceledException` | `AuthorizationConfigurationException` if the permission is not registered |
 | `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
-| `PermissionAccess.Filter<T>` | a restricted or empty `IQueryable<T>` | none | a missing binding, or a kind-3 condition for `(p, T)` |
-| `PermissionAccess.IsAllowed<T>` | `bool` (scope plus kind-2 conditions, also for unscoped permissions) | none | same as `Filter` (kind-3 requires `EnsureAsync`) |
-| Any authorization operation when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
+| `PermissionAccess.QueryAsync<T,TResult>` | the materialized result over `Where(P)` on a snapshot fresh at the call's start | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed), `OperationCanceledException`, plus any `Left` captured from `execute` exceptions | a missing binding, a kind-3 condition for `(p, T)`, or the handle used outside its frame |
+| `PermissionAccess.FilterAsync<T>` | a restricted or empty `IQueryable<T>`. Its lease guard yields no rows if executed after the snapshot expired. | the same as `QueryAsync` (resolution or refresh) | the same as `QueryAsync` |
+| `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as `QueryAsync` | `IsAllowedAsync`: the same as `QueryAsync` (kind-3 requires `EnsureAsync`) |
+| Any authorization operation, **including repeated operations on a retained handle**, when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
 | `ICurrentIdentity` (DI resolution) | an instance with `Identity` | n/a | `IdentityUnavailableException` at construction |
 | Middlewares | `next()` | `IdentityUnavailableException`, `PermissionDeniedException`, `AccessResolutionException`, `DelegationRejectedException`, `ScopedAccessNotEnforcedException` | none |
@@ -582,18 +594,21 @@ public sealed class InvoiceBindings : IScopeBindingProvider
 // --- List (filter before paging) ---
 public async Task<Either<Exception, IReadOnlyList<InvoiceDto>>> HandleAsync(GetInvoices q, IMessageContext ctx, CancellationToken ct)
     => await authorizer.For<ReadInvoices>().GetAccessAsync(ct)
-        .MapAsync(async access => (IReadOnlyList<InvoiceDto>)await access.Filter(db.Invoices)
-            .OrderBy(i => i.Number).Skip(q.Skip).Take(q.Take)
-            .Select(i => new InvoiceDto(i.Id, i.Number)).ToListAsync(ct));
+        .BindAsync(access => access.QueryAsync(db.Invoices, async (invoices, token) =>
+            (IReadOnlyList<InvoiceDto>)await invoices
+                .OrderBy(i => i.Number).Skip(q.Skip).Take(q.Take)
+                .Select(i => new InvoiceDto(i.Id, i.Number)).ToListAsync(token), ct));
 
 // --- Update with destination check (inside handler transaction) ---
 public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext ctx, CancellationToken ct)
     => authorizer.For<UpdateInvoices>().GetAccessAsync(ct)
-        .BindAsync(async access =>
-            await access.Filter(db.Invoices).SingleOrDefaultAsync(i => i.Id == c.InvoiceId, ct) is { } invoice
-                ? await access.EnsureAsync(new InvoiceTarget(c.NewCompanyId), ct)
-                      .MapAsync(_ => { invoice.ChangeCompany(c.NewCompanyId); return Unit.Default; })
-                : Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId)));   // absent OR inaccessible → 404
+        .BindAsync(access => access
+            .QueryAsync(db.Invoices, (invoices, token) => invoices.SingleOrDefaultAsync(i => i.Id == c.InvoiceId, token), ct)
+            .BindAsync(async invoice => invoice is null
+                ? Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId))   // absent OR inaccessible → 404
+                // second operation on the SAME handle: re-checks freshness (refresh on expiry, fail closed)
+                : await access.EnsureAsync(new InvoiceTarget(c.NewCompanyId), ct)
+                    .MapAsync(_ => { invoice.ChangeCompany(c.NewCompanyId); return Unit.Default; })));
 
 public sealed class InvoiceNotFoundException(Guid id) : ResourceNotFoundException($"Invoice {id} not found.");
 // NEvo.Messaging.Web mapping (all endpoints incl. /dispatch):
