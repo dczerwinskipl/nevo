@@ -1,0 +1,35 @@
+schemaVersion: 2
+id: 831a81ab-fda2-47b7-8522-f401e5d59b86
+noteId: 488b8193-2bbd-8b9a-a19a-691dffd6a431
+previous: null
+at: 2026-12-21T22:40:56.353Z
+author:
+  kind: session
+  sessionId: 0803489b-ea39-4bb5-8eb9-e584c902716b
+actor:
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    Owner review of iam-persistence-boundary found that NEvo.Iam reimplements generic messaging/transaction infrastructure, about 400 lines in total. This happened because the framework lacks public extension points and the brief forbade changing coordinator semantics. None of this is IAM-specific.
+
+    Duplicated pieces:
+    1. Join-or-start transaction in IamOperations.RunAsync (src/NEvo.Iam/Operations/IamOperations.cs). It reimplements TransactionBoundaryRunner.JoinAsync/RunInNewTransactionAsync, which are internal to NEvo.Messaging and bound to IMessageContext, because IEfTransactionCoordinator.ExecuteInTransactionAsync rejects nesting. The copy is weaker: it lacks strict AbortOnly (a Right result on a rollback-only transaction should become TransactionAbortedException).
+    2. Retry-attempt tracking. IamOutcomeCollector with its own AsyncLocal node stack, IamAttemptMiddleware (message stage 410) and IamAttemptTransactionMiddleware (510) reconstruct knowledge that TransactionRetryMessageProcessingMiddleware already has: attempt boundaries, the last attempt, and the attempt's TransactionCompletionState. The framework does not expose it.
+    3. "After final outcome" hook. IamOperationOutcomeMiddleware (stage 350) plus the owner logic in IamRuntime.FinishOwnerAsync exist because the pipeline has no hook that runs after all retries and the commit or rollback of a message boundary.
+
+    IAM-specific parts, which stay in NEvo.Iam: the operation entry and its metadata, the execution scope with flush at push/pop and change attribution, the completeness check, the outcome classifier (rules 1-8), the audit writers and the guards.
+
+    Options:
+    1. (Recommended) Move the generic mechanics into the framework, as a separate framework Task before the IAM Tasks rely on them:
+       - a public join-or-start API with Required propagation and strict AbortOnly (NEvo.EntityFramework coordinator or the NEvo.Messaging transaction provider);
+       - a retry-attempt feature on the message context, exposing the attempt number, whether it is the last attempt and its CompletionState;
+       - a boundary "final outcome" hook or observer that runs after retries and completion.
+       NEvo.Iam then consumes these: IamOperations shrinks to a thin wrapper, and IamOutcomeCollector and the 410/510 middlewares disappear or become small adapters.
+    2. Drop IIamOperations. Interactive flows (sign-in, password/MFA self-service) and hosted operations become CQRS commands dispatched locally, so stages 150/460 cover them and there is no parallel path. Cost: the identity flows must be modelled as commands, which changes the api-draft and several downstream Tasks.
+    3. Keep the current design and only add the missing strict AbortOnly to RunAsync.
+
+    Recommended return: api-and-design. The approved architectural model is unchanged; only package placement and the public API change. Affected Tasks: iam-persistence-boundary (rework) and everything that uses IIamOperations (identity sign-in, account management, management and bootstrap, store catalog).
+  recommendedReturn: api-and-design
+  stepTitle: Draft public API & design
