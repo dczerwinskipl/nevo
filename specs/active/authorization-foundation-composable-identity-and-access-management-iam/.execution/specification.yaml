@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: options-review
+    step: options-analysis
   attempts:
     - step: requirements
       attempt: 1
@@ -153,5 +153,41 @@ run:
         kind: transition
         transition: analyzed
         feedback: "Revised solution-options.md per review: M1 re-evaluated with shared binding (same grant/scope semantics as M2; differs in evaluator placement — violates AC11 as written — carrier and DX; no repeated-I/O claim); reranked M2 > M1 > M3 on dependencies/costs; corrected dependency claims (NEvo.Authorization -> NEvo.Core). Added scope-equivalence vs condition kinds (grant scope / expressible conditions combined into filter / point-only conditions -> Filter fails closed). B2 now compares B-a assignment-only (A,B expansion hazard), B-b split, B-c intersection-before-union with narrowing overrides; covers declared-missing and undeclared dimensions, deny, inheritance, provider capability. B4 now separates actor and subject, compares D1/D2 per provider (claims providers fail closed on delegated subjects), places trust hooks at ingress (RoutesExtensions.cs:30-35), child contexts (MessageContext.cs:33-38) and egress (OutboxMessagePublishStrategy / EntityFrameworkMessageOutbox.cs:86, RestExternalMessageDispatchStrategy), shows composition via neutral hooks in NEvo.Messaging with no new project references, and exposes retry snapshot lifetime L1/L2/L3 as an owner decision. Eleven direction questions listed."
+        artifacts: []
+    - step: options-review
+      attempt: 2
+      sequence: 5
+      startedAt: 2026-12-21T10:24:59.793Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+      hostData:
+        kind: agent-attempt
+        attemptId: c455f0c6-659d-4b6f-9c9e-9dc3486b0b86
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T10:26:30.471Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+      requestDigest: 3123d3b4fab135b4105207a9a36da1b5802221b2cf7779b9fb3180a59f9fdd4e
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking — solution-options.md B4, ingress/egress and pass-through default, direction question 8 (R-S3, AC2). Trusting a row because it is in the local database assumes every writer always ran the new hook. RoutesExtensions.cs:30-35 copies client headers, OutboxMessagePublishStrategy.PublishAsync forwards context headers, and EntityFrameworkMessageOutbox.cs:63-71,86 persists and restores them. A pre-upgrade row or a pass-through deployment can therefore carry a client-supplied subject. An application publisher sending it as an allow-listed service makes it authoritative downstream. Service authentication alone cannot establish that the writer validated delegation. Specify the trust precondition for D2 across deployments. Restrict delegation to explicitly designated senders with sanitized writes and publishers, exclude pass-through relays, and strip or reject delegation from legacy or unverifiable rows before authenticated replay. Include a mixed-deployment and legacy-row regression scenario and expose this rollout cost alongside D1. No scope change required. Prior grant algebra, provider capability, retry and model comparison findings are addressed. Verified via specs documents read and validate (valid), docs find/get development.inbox-outbox and source inspection. No build, tests or docs check for this options-only review.
         artifacts: []
   returns: []
