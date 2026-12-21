@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: b28797b5-9527-8e31-b399-886571c504fa
+kind: issue
+title: ExampleApp gains a high-severity transitive NuGet advisory
+body: |-
+  Severity: non-blocking for the local migration gate. Restore of the ExampleApp projects introduces NU1903 for the transitively resolved Microsoft.Bcl.Cryptography 10.0.15. The warning was reproduced during review with SDK 10.0.405. ExampleApp now carries a dependency with a high-severity advisory.
+
+  Evaluate a patched compatible resolution and obtain owner approval if it requires a new direct reference or a change to the approved version policy. Verify that restore clears this advisory and rerun the ExampleApp build and startup checks if the graph changes.
+
+  [NuGet advisory](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 3091a439-020e-41a2-a591-c3d466c82c4f
+  sessionId: f40f1385-9738-4af4-890f-603209f8f932
+  taskId: upgrade-stack
+target: {}
+refs:
+  - path: Directory.Packages.props
+    line: 47
+  - path: specs/active/update-to-dotnet-10/tasks/upgrade-stack/implementation-evidence.md
+createdAt: 2026-12-20T19:46:45.218Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

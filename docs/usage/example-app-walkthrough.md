@@ -27,8 +27,10 @@ cross-service message dispatch.
 
 ## Prerequisites
 
-See `docs/development/local-setup.md` — SQL Server (or LocalDB) and the .NET Aspire
-workload are both required; this guide doesn't repeat those steps.
+Follow [Local setup](../development/local-setup.md#example-applications) to start
+Docker with Linux containers and trust the local HTTPS certificate. AppHost supplies
+SQL Server in a container. If you run the APIs independently, provide your own SQL
+Server connection strings and configure the service endpoints.
 
 ## The 5 projects
 

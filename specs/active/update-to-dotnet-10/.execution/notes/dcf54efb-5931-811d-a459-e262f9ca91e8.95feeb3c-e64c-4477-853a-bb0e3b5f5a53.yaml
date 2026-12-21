@@ -1,0 +1,20 @@
+schemaVersion: 2
+id: 95feeb3c-e64c-4477-853a-bb0e3b5f5a53
+noteId: dcf54efb-5931-811d-a459-e262f9ca91e8
+previous: null
+at: 2026-12-21T08:27:34.659Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: aee3597f-1250-4dc7-a17c-f5d15729f170
+  sessionId: 9e825aec-c498-4756-8029-d30453e622eb
+  taskId: migration-guide
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: escalate
+  reason: The approved migration-guide task explicitly requires updating .nevo/agent-instructions.md to .NET 10. SpecFlow refused workflow finish with WORKFLOW_ENGINE_FILE_EDITED for that exact file. The permitted task document operations cannot save this repository bootstrap file, and the brief forbids reverting work. Please provide a supported way to retain the baseline correction or move that edit to an owner-managed step and authorize restoring the file. The task also requires docs check, which the attempt's product command list excludes. Please enable validation or arrange it separately.

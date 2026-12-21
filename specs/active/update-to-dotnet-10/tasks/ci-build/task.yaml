@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: ci-build
+title: Use the shared SDK and build the standalone project in CI
+type: implementation
+status: ready
+dependsOn:
+  - upgrade-stack
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    section: aspire-and-developer-environment
+    required: true
+  - kind: path
+    path: .github/workflows/dotnet.yml
+    required: true
+  - kind: path
+    path: global.json
+    required: true

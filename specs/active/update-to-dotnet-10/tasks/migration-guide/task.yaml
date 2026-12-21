@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: migration-guide
+title: Document verified setup and assess optional simplifications
+type: documentation
+status: ready
+dependsOn:
+  - ci-build
+  - aspire-startup
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: backend
+    section: aspire-and-developer-environment
+    required: true
+  - kind: specification-document
+    id: research
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true
+  - kind: project-document
+    id: guides.installation
+    section: installation/prerequisites
+    required: true

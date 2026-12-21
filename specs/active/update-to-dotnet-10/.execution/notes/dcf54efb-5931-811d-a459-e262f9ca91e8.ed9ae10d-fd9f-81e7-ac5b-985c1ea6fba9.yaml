@@ -1,0 +1,12 @@
+schemaVersion: 1
+id: ed9ae10d-fd9f-81e7-ac5b-985c1ea6fba9
+noteId: dcf54efb-5931-811d-a459-e262f9ca91e8
+previous: 95feeb3c-e64c-4477-853a-bb0e3b5f5a53
+at: 2026-12-21T09:16:02.679Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: reject
+  reason: Should be resolve in nevo spec flow, not here. Issue added

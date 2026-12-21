@@ -1,0 +1,87 @@
+version: 3
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+taskId: upgrade-stack
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: terminal
+    outcome: completed
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-20T19:36:48.527Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 49d2c0ad-d95b-4f2e-8771-4998a3994f0f
+      hostData:
+        kind: agent-attempt
+        attemptId: 97cc49ce-ec0d-4a9f-b600-d4583b2933f3
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        contextDigest: 236609d21f1c93377c9a89de82d3700e06cfc841649b6c66866e05e73a71ffb8
+        launch:
+          session: fresh
+      endedAt: 2026-12-20T19:42:18.824Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 49d2c0ad-d95b-4f2e-8771-4998a3994f0f
+      requestDigest: 486d359432c6e493ea90bb67cd86e35d321029f1f1bc2207f56ddba6b9d405a1
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: Clean-tree restore, build and test succeeded on SDK 10.0.405. All 523 baseline tests passed across nine suites, with zero skips. Standalone restore and build succeeded. Audited all 29 projects and 70 unchanged project edges. See implementation-evidence.md for version choices, compatibility fixes, and remaining Aspire and NuGet warnings.
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-20T19:45:08.776Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: f40f1385-9738-4af4-890f-603209f8f932
+      hostData:
+        kind: agent-attempt
+        attemptId: 3091a439-020e-41a2-a591-c3d466c82c4f
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        contextDigest: 236609d21f1c93377c9a89de82d3700e06cfc841649b6c66866e05e73a71ffb8
+        launch:
+          session: fresh
+      endedAt: 2026-12-20T19:47:15.712Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: f40f1385-9738-4af4-890f-603209f8f932
+      requestDigest: e9a7745f1422bc6498c145fd87cb76f3a57378df91034687529bf5370547d894
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Independently reviewed commit 04cbd5f2. Verified declarations, evaluated MSBuild settings and resolved explicit pins across all 29 projects, and confirmed 70 unchanged project edges. Using the worktree-local SDK 10.0.405, root restore, build and test passed in sequence. All nine suites passed with 523 passes, zero failures and zero skips, including both relational suites. Standalone restore and build passed. Build warnings include Aspire staged-SDK deprecations, the baseline OpenTelemetry advisory and a newly introduced transitive NuGet advisory tracked in note b28797b5-9527-8e31-b399-886571c504fa. Live startup, CI execution and documentation verification are covered by the planned follow-up tasks.
+        artifacts: []
+  returns: []

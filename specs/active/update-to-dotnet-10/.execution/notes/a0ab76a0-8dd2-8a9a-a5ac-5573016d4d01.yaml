@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: a0ab76a0-8dd2-8a9a-a5ac-5573016d4d01
+kind: idea
+title: AC4 migration assessment and verification handoff
+body: |-
+  ## Optional C# 14 change pending approval
+
+  At tests/NEvo.Ddd.EventSourcing.Tests/Deciding/AggregateDeciderParameterInjectionTests.cs:208 replace only the diagnostic assertion's `nameof(ICurrentUser<Guid, User<Guid>>)` with `nameof(ICurrentUser<,>)`. Both yield ICurrentUser. This removes irrelevant type arguments but could obscure which constructed service failed. Keep the DI registration closed. After approval run `dotnet test tests/NEvo.Ddd.EventSourcing.Tests` and verify the missing capability and method names, inner exception, zero invocations and no events.
+
+  ## Required migration fixes
+
+  At src/NEvo.Messaging/Events/SequentialEventProcessingStrategy.cs:38 the iterator still uses ToListAsync(cancellationToken). The upgrade already removed System.Linq.Async 6.0.1 from Core because the overlapping framework overload caused CS0121. All 29 restored assets omit the package. The other production call in EntityFrameworkMessageOutbox materializes an EF query. The migration build and 175 messaging tests passed according to upgrade evidence. Reject a further iterator rewrite because there is no remaining dependency benefit and it risks changing handler order, cancellation, rollback-only exit and configured nontransactional first-failure exit. Verify those cases explicitly if revisiting the strategy. ServiceA's document-bound Swagger OAuth reference was also a required OpenAPI compatibility change.
+
+  Compared setup with f70750a9 and 8b6a5487, checked tracked paths, links and current target statements, read back setup and installation with docs get and passed git diff --check. The brief excludes docs check and index refresh. No production or test edits.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: aee3597f-1250-4dc7-a17c-f5d15729f170
+  sessionId: 9e825aec-c498-4756-8029-d30453e622eb
+  taskId: migration-guide
+target:
+  taskId: migration-guide
+refs: []
+createdAt: 2026-12-21T08:27:48.628Z
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra

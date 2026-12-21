@@ -17,7 +17,7 @@ related:
 
 # NEvo architecture overview
 
-NEvo is an experimental modular .NET 9 framework designed around one principle: **a simple
+NEvo is an experimental modular .NET 10 framework designed around one principle: **a simple
 web service must not require the full messaging, persistence, inbox, outbox, event sourcing,
 or orchestration stack**. Capabilities are opt-in and independently composable.
 

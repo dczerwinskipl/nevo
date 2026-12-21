@@ -19,8 +19,22 @@ commands, and running the example applications, which this guide does not repeat
 
 ## Prerequisites
 
-See `docs/development/local-setup.md` § Prerequisites for the .NET SDK version (pinned
-in `global.json`) you need installed — not duplicated here.
+NEvo targets only `net10.0`. Consumers need **.NET 10 or later**. Retarget earlier
+applications and every library that references NEvo, update the deployment runtime,
+and align any direct ASP.NET Core, EF Core and database provider references with
+.NET 10. See [Local setup](../development/local-setup.md#prerequisites) for SDK selection.
+
+When migrating existing code, check these two dependency changes.
+
+- NEvo.Core no longer brings in `System.Linq.Async` 6.0.1. Use .NET 10's built-in
+  async LINQ for overlapping operators such as `ToListAsync`. Check for package-only
+  operators before removing a direct reference. Keeping both implementations can
+  cause ambiguous calls (CS0121).
+- If you copied ServiceA's Swagger OAuth setup, its Swashbuckle 10 and
+  Microsoft.OpenApi 2.x combination uses `Microsoft.OpenApi` in place of
+  `Microsoft.OpenApi.Models`. Pass a document callback to `AddSecurityRequirement`
+  and use `new OpenApiSecuritySchemeReference("oauth", document)` for the existing
+  scheme. Preserve the `api` scope and token URL.
 
 ## Constraints and failure modes
 
