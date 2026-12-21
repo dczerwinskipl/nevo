@@ -358,6 +358,51 @@ public class AuthorizedQueryTests
     }
 
     [Fact]
+    public async Task Shape_validation_and_selectors_never_invoke_property_getters()
+    {
+        var executor = new RecordingExecutor();
+        using var h = new Harness(b => b.Services.AddSingleton<IAuthorizedQueryExecutor>(executor));
+        GrantA(h);
+        using var frame = h.Frames.Begin(Identity(Anna));
+        var r = (await UpdateAccess(h)).Query(new SpyQueryable<Invoice>(Rows()));
+        var holder = new ProtectedPathTests.Holder();
+
+        r.Invoking(x => x.Then(q => q.Select(i => holder.Id))).Should().NotThrow();
+        r.Invoking(x => { _ = x.SumAsync(i => i.Amount, default); }).Should().NotThrow();
+        r.Invoking(x => x.Then(q => q.Select(i => holder.Items.Count()))).Should().Throw<AuthorizationConfigurationException>();
+
+        holder.Invoked.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task An_unbound_nested_lambda_prevents_execution_even_when_the_executor_reports_proven()
+    {
+        var executor = new RecordingExecutor();
+        using var h = new Harness(b =>
+        {
+            b.AddScopeBindings<UnboundBindings>();
+            b.Services.AddSingleton<IAuthorizedQueryExecutor>(executor);
+        });
+        h.Provider.Grants = _ => [GrantFor<UpdateInvoices>(CompanyA)];
+        using var frame = h.Frames.Begin(Identity(Anna));
+        var r = (await UpdateAccess(h)).Query(new SpyQueryable<Unbound>([new Unbound(CompanyA, "n")]));
+
+        r.Invoking(x => { _ = x.ExecuteUpdateAsync(s => s.SetProperty(w => w.Note, "z"), default); })
+            .Should().Throw<AuthorizationConfigurationException>().WithMessage("*unanalyzable*");
+        executor.Updates.Should().BeEmpty();
+    }
+
+    public sealed class UnboundBindings : IScopeBindingProvider
+    {
+        private static readonly Guid[] Known = [CompanyA];
+
+        public void Configure(ScopeBindingBuilder bindings)
+            => bindings.For<Unbound>().Dimension(InvoiceScopes.Company, w => Known.Any(k => k == w.CompanyId) ? w.CompanyId : Guid.Empty);
+    }
+
+    public sealed record Unbound(Guid CompanyId, string Note);
+
+    [Fact]
     public async Task Protected_paths_of_a_permission_cover_bindings_and_kind_2_conditions()
     {
         var executor = new RecordingExecutor();

@@ -70,10 +70,22 @@ internal static class QueryRootScanner
                 return node;
             }
 
-            if (node is MemberExpression member && !IsParameterRooted(member) && TryEvaluateCaptured(member, out var value) && value is IQueryable query)
+            if (node is MemberExpression member && !IsParameterRooted(member) && IsCapturedChain(member))
             {
-                Found = $"a captured {query.GetType().Name} in '{member}'";
-                return node;
+                // Only fields are read; a property getter is never invoked (it could run application code or I/O).
+                if (TryReadFields(member, out var value))
+                {
+                    if (value is IQueryable query)
+                    {
+                        Found = $"a captured {query.GetType().Name} in '{member}'";
+                        return node;
+                    }
+                }
+                else if (CouldHoldQuery(member.Type))
+                {
+                    Found = $"'{member}' of type {member.Type.Name} cannot be classified without invoking a property getter";
+                    return node;
+                }
             }
 
             return base.Visit(node);
@@ -81,34 +93,43 @@ internal static class QueryRootScanner
 
         private static string Describe(Expression node) => $"'{node}' of type {node.Type.Name}";
 
-        private static bool TryEvaluateCaptured(MemberExpression member, out object? value)
+        private static bool CouldHoldQuery(Type type)
+            => type == typeof(object) || typeof(IQueryable).IsAssignableFrom(type)
+               || (type.IsInterface && (type == typeof(System.Collections.IEnumerable)
+                   || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IEnumerable<>))));
+
+        private static bool IsCapturedChain(MemberExpression member)
+        {
+            Expression? current = member;
+            while (current is MemberExpression m)
+                current = m.Expression;
+            return current is null or ConstantExpression;
+        }
+
+        private static bool TryReadFields(MemberExpression member, out object? value)
         {
             value = null;
+            object? target;
+            switch (member.Expression)
+            {
+                case ConstantExpression constant:
+                    target = constant.Value;
+                    break;
+                case MemberExpression inner when TryReadFields(inner, out var innerValue):
+                    target = innerValue;
+                    break;
+                case null:
+                    target = null;
+                    break;
+                default:
+                    return false;
+            }
+
+            if (member.Member is not FieldInfo field)
+                return false;
             try
             {
-                object? target;
-                switch (member.Expression)
-                {
-                    case ConstantExpression constant:
-                        target = constant.Value;
-                        break;
-                    case MemberExpression inner when TryEvaluateCaptured(inner, out var innerValue):
-                        target = innerValue;
-                        break;
-                    case null:
-                        target = null;
-                        break;
-                    default:
-                        return false;
-                }
-
-                value = member.Member switch
-                {
-                    FieldInfo field => field.GetValue(target),
-                    PropertyInfo { GetMethod.IsStatic: true } property => property.GetValue(null),
-                    PropertyInfo property when target is not null => property.GetValue(target),
-                    _ => null
-                };
+                value = field.GetValue(target);
                 return true;
             }
             catch (Exception)

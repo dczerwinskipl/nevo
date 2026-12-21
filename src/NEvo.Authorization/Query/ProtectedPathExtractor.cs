@@ -106,7 +106,7 @@ internal static class ProtectedPathExtractor
             var binding = Resolve(source);
             if (binding is null)
             {
-                if (References(source))
+                if (lambdas.Any(a => ((LambdaExpression)Unquote(a)).Parameters.Count > 0))
                 {
                     Reason ??= "a nested lambda's parameter is not bound to a member chain of the resource";
                     return node;

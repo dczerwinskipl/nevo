@@ -96,13 +96,29 @@ public class ProtectedPathTests
     }
 
     [Fact]
-    public void A_captured_list_is_not_a_resource_navigation()
+    public void A_nested_lambda_over_an_unrelated_source_is_unanalyzable()
     {
         var ids = new[] { Guid.NewGuid() };
         var paths = Analyze((d, _) => ids.Any(x => x == d.CompanyId));
 
-        paths.Should().ContainSingle();
-        Segments(paths[0]).Should().Equal("d.CompanyId");
+        paths.Should().ContainSingle().Which.IsUnanalyzable.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Analysis_never_invokes_property_getters()
+    {
+        var holder = new Holder();
+        Analyze((d, _) => holder.Items.Contains(d.CompanyId));
+        Analyze((d, _) => d.CompanyId == holder.Id);
+
+        holder.Invoked.Should().Be(0);
+    }
+
+    public sealed class Holder
+    {
+        public int Invoked;
+        public IEnumerable<Guid> Items { get { Invoked++; return []; } }
+        public Guid Id { get { Invoked++; return Guid.Empty; } }
     }
 
     [Fact]
