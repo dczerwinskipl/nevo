@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
-    state: active
-    step: implementation
-    attempt: 3
+    state: ready
+    step: acceptance
   attempts:
     - step: requirements
       attempt: 1
@@ -436,6 +435,11 @@ run:
       attempt: 3
       sequence: 16
       startedAt: 2026-12-21T09:33:02.678Z
+      endedAt: 2026-12-21T09:37:30.816Z
+      outcome:
+        kind: transition
+        transition: tasks-finished
+        artifacts: []
   returns:
     - sequence: 7
       at: 2026-12-21T09:09:32.555Z
