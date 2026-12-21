@@ -11,7 +11,7 @@ run:
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -374,6 +374,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: Blocking workflow state on fix-exampleapp-advisory. SpecFlow refused pass with WORKFLOW_INPUT_INVALID because this task remains escalated and on hold, preventing entry to Waiting for Tasks. Resume the existing task through an authorized task action before resubmitting. Review cannot resume it. No content changes or new drafts needed. Verified decision 76884b84-270f-8f92-826b-920d18742576 in required context, both SQL dependency paths and verification coverage. Specification validation passed.
+        artifacts: []
+    - step: breakdown
+      attempt: 4
+      sequence: 14
+      startedAt: 2026-12-21T09:28:48.771Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+      hostData:
+        kind: agent-attempt
+        attemptId: 5fbd91a3-c54a-4744-a332-26cf13cb0efb
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T09:31:02.925Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+      requestDigest: 96ae69f5303cddeb4cddca6b8c6010bf50b6ee75cca7306114da238e0eace2ac
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: Verified fix-exampleapp-advisory is ready and can start implementation. The other four tasks are complete. No new drafts or content changes. Validation passed and no specification notes remain open.
         artifacts: []
   returns:
     - sequence: 7
