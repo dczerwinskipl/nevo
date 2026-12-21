@@ -215,7 +215,7 @@ public sealed class ResourceBindingBuilder<T>
     public ResourceBindingBuilder<T> Condition<TPermission>(Expression<Func<T, ConditionContext, bool>> condition)
         where TPermission : IPermissionDefinition;
 
-    // kind-3: point-only; QueryAsync/FilterAsync/IsAllowedAsync for TPermission on T throw (use EnsureAsync)
+    // kind-3: point-only; QueryAsync/ExecuteAsync/IsAllowedAsync for TPermission on T throw (use EnsureAsync)
     public ResourceBindingBuilder<T> PointOnlyCondition<TPermission, TCondition>()
         where TPermission : IPermissionDefinition
         where TCondition : class, IPointCondition<T>;
@@ -288,19 +288,36 @@ public sealed class PermissionAccess
     public Task<Either<Exception, bool>> IsGrantedAsync(CancellationToken cancellationToken);                 // ≥1 applicable grant
     public Task<Either<Exception, IReadOnlyList<Grant>>> GetGrantsAsync(CancellationToken cancellationToken); // inspection
 
-    /// Recommended collection API: fresh snapshot at start, Where(P), materialize inside the call.
+    /// One authorization operation: check frame, fresh snapshot (refresh on expiry), source.Where(P),
+    /// then run `terminal` inside an execution scope. The query passed to `terminal` throws
+    /// AuthorizationScopeClosedException if executed after `terminal` returns (leaked IQueryable/IAsyncEnumerable).
     public Task<Either<Exception, TResult>> QueryAsync<T, TResult>(
         IQueryable<T> source,
-        Func<IQueryable<T>, CancellationToken, Task<TResult>> execute,
+        Func<IQueryable<T>, CancellationToken, Task<TResult>> terminal,
         CancellationToken cancellationToken);
 
-    /// Deferred composition: fresh snapshot at start; predicate also carries a lease guard re-checked at
-    /// execution time — executed after expiry the query yields no rows (fail closed).
-    public Task<Either<Exception, IQueryable<T>>> FilterAsync<T>(IQueryable<T> source, CancellationToken cancellationToken);
+    /// Deferred composition without grants: returns a recipe; nothing is authorized or executed here.
+    public AuthorizedQuery<T> Defer<T>(IQueryable<T> source);
 
     public Task<Either<Exception, bool>> IsAllowedAsync<T>(T resource, CancellationToken cancellationToken); // scope + kind-2
     public Task<Either<Exception, Unit>> EnsureAsync<T>(T resource, CancellationToken cancellationToken);    // + kind-3
 }
+
+/// Immutable, grant-free query recipe. Not enumerable; exposes no IQueryable.
+public sealed class AuthorizedQuery<T>
+{
+    /// Adds a server-side shaping step applied AFTER the authorization Where (ordering, paging, projection, grouping).
+    public AuthorizedQuery<TOut> Then<TOut>(Func<IQueryable<T>, IQueryable<TOut>> shape);
+
+    /// Each call is a separate authorization operation (frame check, fresh snapshot, Where(P) on the root source,
+    /// shaping steps, scoped terminal). Repeated calls re-authorize.
+    public Task<Either<Exception, TResult>> ExecuteAsync<TResult>(
+        Func<IQueryable<T>, CancellationToken, Task<TResult>> terminal,
+        CancellationToken cancellationToken);
+}
+
+public sealed class AuthorizationScopeClosedException()
+    : InvalidOperationException("An authorized query was executed outside its authorization scope.");
 ```
 
 ### NEvo.Authorization: local roles
@@ -536,8 +553,9 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 | `PermissionRequest.GetAccessAsync` | a `PermissionAccess` handle (resolves or refreshes the frame snapshot; the handle stays usable for the frame's lifetime) | `IdentityUnavailableException`, `AccessResolutionException`, `OperationCanceledException` | `AuthorizationConfigurationException` if the permission is not registered |
 | `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
-| `PermissionAccess.QueryAsync<T,TResult>` | the materialized result over `Where(P)` on a snapshot fresh at the call's start | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed), `OperationCanceledException`, plus any `Left` captured from `execute` exceptions | a missing binding, a kind-3 condition for `(p, T)`, or the handle used outside its frame |
-| `PermissionAccess.FilterAsync<T>` | a restricted or empty `IQueryable<T>`. Its lease guard yields no rows if executed after the snapshot expired. | the same as `QueryAsync` (resolution or refresh) | the same as `QueryAsync` |
+| `PermissionAccess.QueryAsync<T,TResult>` / `AuthorizedQuery<T>.ExecuteAsync<TResult>` | the terminal's result over `source.Where(P)` (then the shaping steps) on a snapshot fresh at the call's start | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException`, plus exceptions thrown by `terminal` captured as `Left` | a missing binding, a kind-3 condition for `(p, T)`, or the handle's frame not current (`AuthorizationConfigurationException`) |
+| `PermissionAccess.Defer<T>` / `AuthorizedQuery.Then` | a grant-free recipe; no I/O | none | none |
+| Executing a leaked query or sequence after its terminal returned | n/a | n/a | throws `AuthorizationScopeClosedException` (wrapped by EF as `InvalidOperationException`) at execution or enumeration |
 | `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as `QueryAsync` | `IsAllowedAsync`: the same as `QueryAsync` (kind-3 requires `EnsureAsync`) |
 | Any authorization operation, **including repeated operations on a retained handle**, when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
@@ -598,6 +616,14 @@ public async Task<Either<Exception, IReadOnlyList<InvoiceDto>>> HandleAsync(GetI
             (IReadOnlyList<InvoiceDto>)await invoices
                 .OrderBy(i => i.Number).Skip(q.Skip).Take(q.Take)
                 .Select(i => new InvoiceDto(i.Id, i.Number)).ToListAsync(token), ct));
+
+// --- Deferred composition: page + total count, each execution re-authorized ---
+var page = access.Defer(db.Invoices).Then(i => i.OrderBy(x => x.Number));      // recipe only; no grants, no I/O
+var items = await page.Then(i => i.Skip(q.Skip).Take(q.Take))
+    .ExecuteAsync((i, token) => i.ToListAsync(token), ct);                     // WHERE(P) → ORDER BY → OFFSET/LIMIT
+var total = await page.ExecuteAsync((i, token) => i.CountAsync(token), ct);    // COUNT over WHERE(P); fresh check again
+// Anti-pattern, fails loudly: ExecuteAsync((i, _) => Task.FromResult(i.AsAsyncEnumerable()), ct)
+//   enumerating the leaked sequence later throws AuthorizationScopeClosedException (EF-wrapped); it never yields rows.
 
 // --- Update with destination check (inside handler transaction) ---
 public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext ctx, CancellationToken ct)
