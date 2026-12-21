@@ -14,7 +14,7 @@ Edge (HTTP request / message ingress / background job)
                                         sources: HTTP principal | message feature (in-process) | explicit job scope
   2. Resolve access (lazy, memoized)   IAccessProvider → AccessSnapshot (normalized grants)
   3. Requirement enforcement           [RequirePermission<T>] on message + handler method (AND)
-  4. Resource/collection enforcement   PermissionAccess.QueryAsync / Defer…ExecuteAsync / IsAllowedAsync / EnsureAsync (one binding)
+  4. Resource/collection enforcement   PermissionAccess.Query(…).Then(…).ToListAsync/CountAsync/… / IsAllowedAsync / EnsureAsync (one binding)
 ```
 
 **Core concepts** (all in `NEvo.Authorization`):
@@ -44,7 +44,7 @@ Edge (HTTP request / message ingress / background job)
   1. scope membership, generated from the bindings;
   2. expressible conditions: `Expression<Func<T, ConditionContext, bool>>`, where the
      context values are inlined as constants before composition;
-  3. point-only conditions: async and non-translatable. `QueryAsync`/`ExecuteAsync`/`IsAllowedAsync` throw for such
+  3. point-only conditions: async and non-translatable. `Query`/`IsAllowedAsync` throw for such
      permissions.
 - **Permission access.** The per-permission view of the snapshot. It builds one predicate
   per `(permission, T)`:
@@ -58,7 +58,7 @@ Edge (HTTP request / message ingress / background job)
   no grants → false
   ```
 
-  `QueryAsync`/`ExecuteAsync` apply this as `IQueryable.Where` at execution (§3b). `IsAllowedAsync` evaluates
+  `AuthorizedQuery` terminals apply this as `IQueryable.Where` at execution (§3b). `IsAllowedAsync` evaluates
   the compiled form, cached on the snapshot per `(p, T)`. `EnsureAsync` evaluates it plus
   any kind-3 conditions. Every operation first obtains a fresh snapshot (§3b).
 
@@ -88,6 +88,7 @@ NEvo.Core
  ├─ NEvo.Authorization                 (refs: NEvo.Core)            BCL incl. System.Security.Claims; no ASP.NET, no EF
  │    ├─ NEvo.Messaging.Authorization  (refs: NEvo.Authorization, NEvo.Messaging)
  │    ├─ NEvo.Web.Authorization        (refs: NEvo.Authorization; FrameworkReference Microsoft.AspNetCore.App)
+ │    ├─ NEvo.Authorization.EntityFramework (refs: NEvo.Authorization; Microsoft.EntityFrameworkCore)   NEW (EF executor, §3b)
  │    └─ NEvo.Iam                      (refs: NEvo.Authorization, NEvo.Messaging.Cqrs, NEvo.EntityFramework)   NEW
  │         ├─ NEvo.Iam.Web             (refs: NEvo.Iam, NEvo.Messaging.Web, NEvo.Web.Authorization)           NEW
  │         └─ NEvo.Iam.Identity        (refs: NEvo.Iam, NEvo.Web.Authorization; OpenIddict.AspNetCore,
@@ -99,7 +100,8 @@ NEvo.Core
 
 Rules checked against `development.package-boundaries`:
 - **Downward only.** No package references `NEvo.Iam*` except `NEvo.Iam*` itself.
-- **Opt-in.** `NEvo.Authorization` takes no new external package. AC11 holds: ASP.NET
+- **Opt-in.** `NEvo.Authorization` takes no new external package. EF Core enters only
+  through `NEvo.Authorization.EntityFramework` (owner decision, this step; DEC-10). AC11 holds: ASP.NET
   appears only in `NEvo.Web.Authorization`, `NEvo.Iam.Web` and `NEvo.Iam.Identity`.
 - **No new edges among existing packages.** `NEvo.Messaging.Web` and
   `NEvo.Messaging.EntityFramework` do not reference authorization. `NEvo.Web.Authorization`
@@ -107,7 +109,7 @@ Rules checked against `development.package-boundaries`:
 - **Composition is done by the application.** `NEvo.Messaging.Authorization` registers its
   `IInboundHeaderPolicy`, and `NEvo.Web.Authorization` registers the HTTP identity source.
 - **Package docs and the dependency graph** in `docs/development/package-boundaries.md` are
-  updated, with three new nodes.
+  updated, with four new nodes.
 
 ## Runtime flow & invariants
 
@@ -233,7 +235,7 @@ each attempt.**
   - sequential siblings, nested same-context messages and retry attempts each get their
     own tracker;
   - parallel handlers have isolated contexts.
-- `IAuthorizer` and `PermissionAccess` record `GetAccessAsync`, `QueryAsync`, `ExecuteAsync`,
+- `IAuthorizer` and `PermissionAccess` record `GetAccessAsync`, every `AuthorizedQuery` terminal call,
   `IsAllowedAsync` and `EnsureAsync` usage for a
   permission into the current top tracker through the seam (§2a).
 
@@ -323,71 +325,105 @@ measured with the injected `TimeProvider`.
 - **All operations are asynchronous.** There is **no synchronous point check**, because a
   sync call could not refresh an expired snapshot. `IsAllowed` and `IsGranted` exist only
   as `IsAllowedAsync` and `IsGrantedAsync`.
-- **Collections: grants are applied only at execution, inside an execution scope.**
-  There is **no API that returns an authorized `IQueryable` to the caller**.
-  - **`access.QueryAsync(source, terminal, ct)`** and
-    **`access.Defer(source).Then(shape)…ExecuteAsync(terminal, ct)`** are the only
-    collection operations.
-  - `AuthorizedQuery<T>` (returned by `Defer`) is an immutable recipe: the *unfiltered*
-    source plus shaping steps (`Then(Func<IQueryable<TIn>, IQueryable<TOut>>)`). It holds
-    **no grants**, and it cannot be enumerated or executed. It exposes no `IQueryable`.
-  - **Every** `QueryAsync`/`ExecuteAsync` call is one authorization operation:
+- **Collections: framework-owned execution; the authorized query never reaches user code.**
+  - **`access.Query(source)`** returns an `AuthorizedQuery<T>`: an immutable, grant-free
+    *recipe* made of the unfiltered source and quoted shaping steps. It exposes no
+    `IQueryable`, `IEnumerable`, `IAsyncEnumerable` or enumerator, and has no I/O.
+  - **Shaping:** `Then<TOut>(Expression<Func<IQueryable<T>, IQueryable<TOut>>> shape)`.
+    The shape is an **expression tree that the framework never invokes**. At execution, its
+    parameter is replaced by the authorized query expression. User code therefore never
+    holds an authorized `IQueryable` instance, not even inside a callback.
+  - **Shape validation** happens in `Then`, before any I/O, and is grant-independent. The
+    body must be a chain of `System.Linq.Queryable` method calls whose innermost source is
+    the parameter. The parameter must occur **exactly once**, at that position. A shape
+    that references the parameter anywhere else (a nested lambda, a projection such as
+    `i => new Holder(q)`, or a closure) or that is not a `Queryable` chain throws
+    `AuthorizationConfigurationException`. Other sources referenced inside the shape
+    (joins with another `DbSet`) are the application's own, unauthorized data, which is
+    the same as without this API.
+  - **Terminals are framework-owned and closed.** Each returns a **materialized** result:
+    - `ToListAsync` returns `IReadOnlyList<T>`, a fully buffered `List<T>`;
+    - `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync` and
+      `AnyAsync` return scalars;
+    - `SumAsync`, `MinAsync`, `MaxAsync` and `AverageAsync` take an element selector
+      `Expression<Func<T, TValue>>`. A selector that references a query throws (validated
+      like a shape);
+    - `ExecuteDeleteAsync` and `ExecuteUpdateAsync(setters)` return the affected row count
+      (EF executor only).
+    There is **no generic terminal callback** and no `TResult` chosen by the caller.
+    Grouped aggregates are written as a shape (`GroupBy(...).Select(g => new { g.Key,
+    Total = g.Sum(...) })`) followed by `ToListAsync`.
+  - **Every terminal call is one authorization operation:**
     1. **Check the frame.** The handle's frame must be the current innermost frame.
-       Otherwise it throws `AuthorizationConfigurationException` (programmer error). This
-       covers a handle from frame A used under `Begin(B)`, and a handle used after its
+       Otherwise the call throws `AuthorizationConfigurationException` (programmer error).
+       This covers a handle from frame A used under `Begin(B)`, and a handle used after its
        frame ended.
     2. **Get a fresh snapshot.** Refresh if expired (DEC-09). On failure or cancellation,
-       return `Left(AccessResolutionException / OperationCanceledException)`. This is
+       return `Left(AccessResolutionException / OperationCanceledException)`, which is
        distinguishable from an empty result.
-    3. **Build the query.** Apply `Where(P)` from that snapshot to the source **first**,
-       then the shaping steps, so authorization precedes paging, ordering, projection,
-       aggregation and bulk operations.
-    4. **Open an execution scope** and run `terminal(query, ct)`, then **close the scope in
-       `finally`**.
-  - Repeated execution of the same `AuthorizedQuery` re-runs steps 1–4: it is refreshed
-    and re-evaluated each time. Expiry alone therefore never hides authorized rows
-    (unchanged grants → the same rows after refresh), and a revocation is seen on the next
-    execution.
-- **Scope guard: the query cannot execute outside its terminal callback.**
-  - The predicate applied in step 3 is `P(x) AND scope.EnsureOpen()`. `scope` is a
-    captured per-execution object. `EnsureOpen()` returns `true` while the terminal runs
-    and **throws `AuthorizationScopeClosedException`** after the scope closes.
-  - A result the terminal leaks fails loudly on later use, instead of returning rows or an
-    empty set. This covers the `IQueryable` itself, an `IAsyncEnumerable`, `AsEnumerable()`
-    and a lazily evaluated LINQ chain.
-  - **EF Core:** captured closure members are evaluated client-side as query parameters on
-    every execution. A closed scope therefore makes the query execution throw: EF reports
-    parameter-evaluation failures as an `InvalidOperationException` whose inner exception
-    is `AuthorizationScopeClosedException`.
-  - **LINQ-to-objects:** the predicate is evaluated per element and throws.
-  - The terminal itself is unconstrained (`TResult`), but whatever it returns can only
-    *execute* inside the scope. Materialized results (lists, scalars, entities,
-    bulk-operation counts) are plain data.
-  - **[hyp, verified first in the foundation Task]** EF Core 10 evaluates the captured
-    `EnsureOpen()` call per execution and propagates its exception (SQLite). If EF
-    instead translates or caches the value, the guard moves to an EF
-    `IQueryExpressionInterceptor`. That requires an EF-aware adapter, and is escalated to
-    the owner as a package and API change; it is never silently patched.
-- **Guard bookkeeping.** Every handle operation, including each execution, records usage
-  for the guard (§2).
+    3. **Build the expression.** Apply `Where(P)` from that snapshot to the root source
+       **first**, then splice in the shaping steps, then the terminal operator
+       (`Queryable.Count`, `Take(1)`, and so on). Authorization therefore precedes ordering,
+       paging, projection, aggregation and bulk operations, and is translated server-side.
+    4. **Run the provider's executor.** It **owns enumeration and reader disposal to
+       completion**: the returned `Task` completes only after every row is buffered, or the
+       scalar or row count is read, **and** the reader or command is disposed. The
+       executor uses `await using` on the enumerator, so disposal also happens on an
+       exception or on cancellation.
+  - **Consequence: nothing deferred survives the call.** No reader, enumerator,
+    `IQueryable` or lazy sequence over authorized rows is reachable after (or during) the
+    terminal call, so there is nothing left to guard. Earlier designs relied on a
+    `scope.EnsureOpen()` predicate guard. It is **not** used: it could not stop an
+    already-open reader, and is never evaluated on an empty source.
+  - **Repeated execution** of the same recipe re-runs steps 1–4, refreshing and
+    re-evaluating each time. Expiry alone never hides authorized rows (unchanged grants
+    give the same rows after a refresh), and a revocation is seen on the next execution.
+  - **Materialized data stays usable** after the call. Entities may be tracked by the
+    `DbContext` (for example, an update saved by the handler transaction). Lazy-loading
+    navigation proxies are outside the contract: they load related data with no
+    authorization filter, exactly like any other navigation. The documentation states
+    this, and the reference scenario uses explicit `Include`/projection.
+- **Executors: one per supported query provider.**
+  `IAuthorizedQueryExecutor` (public, in `NEvo.Authorization`) is selected by the
+  source's `IQueryProvider`. **The supported providers are**:
+  | Provider | Executor | Package | Lists and scalars | Bulk |
+  |---|---|---|---|---|
+  | LINQ-to-objects (`EnumerableQuery<T>`, `AsQueryable()`) | `EnumerableQueryExecutor` | `NEvo.Authorization` (built in) | synchronous `Queryable` execution into a `List<T>` or scalar, inside the call | `AuthorizationConfigurationException` |
+  | EF Core (`IAsyncQueryProvider` of `Microsoft.EntityFrameworkCore`) | `EntityFrameworkQueryExecutor` | **`NEvo.Authorization.EntityFramework`** (new, DEC-10) | `IAsyncQueryProvider.ExecuteAsync` / `AsAsyncEnumerable` with `await using`, buffered into a `List<T>` | `EntityFrameworkQueryableExtensions.ExecuteDeleteAsync` / `ExecuteUpdateAsync` |
+  - A source whose provider has no registered executor throws
+    `AuthorizationConfigurationException` at the terminal call, naming the provider type.
+    Startup validation cannot see sources, so this is covered by tests.
+  - **Executor contract** (documented on the interface): complete materialization and
+    disposal before the returned task completes; never return a lazy sequence; never
+    retain the expression. Third-party executors are trusted code, like a query provider.
+  - `ExecuteUpdateAsync` takes NEvo's provider-neutral `AuthorizedUpdateSetters<T>`
+    (`SetProperty(member, value | valueExpression)`). The EF executor translates it to EF
+    Core's update-setter builder, so the core never references EF.
+  - Provider translation and database errors raised during execution are returned as
+    `Left(exception)`, after the reader is disposed.
+- **Guard bookkeeping.** Every handle operation, including each terminal call, records
+  usage for the guard (§2).
 
-**Clock-controlled verification** (one handle `h` and one deferred recipe
-`r = h.Defer(Invoices).Then(q => q.OrderBy(i => i.Number))`; an injected test
-`TimeProvider`; `MaxAge` = 5 min):
+**Clock-controlled verification** (one handle `h` and one recipe
+`r = h.Query(Invoices).Then(q => q.OrderBy(i => i.Number))`; an injected test
+`TimeProvider`; `MaxAge` = 5 min; EF Core on SQLite unless stated):
 
 | Step | Clock | Provider state | Expected |
 |---|---|---|---|
-| 1 | t0 | `update@{A}` | `h.EnsureAsync(A)` → `Right`. `r.ExecuteAsync(ToListAsync)` → A rows. |
+| 1 | t0 | `update@{A}` | `h.EnsureAsync(A)` → `Right`. `r.ToListAsync()` → A rows. |
 | 2 | t0+4m59s | A revoked | `h.EnsureAsync(A)` → `Right` (within the bound, per DEC-09). `r` → A rows. |
-| 3 | t0+5m01s | `update@{A}` **unchanged** | `r` → refresh → **A rows** (expiry alone hides nothing) |
-| 4 | t0+10m02s | A revoked | `h.EnsureAsync(A)` → refresh → `Left(PermissionDenied)`. `h.IsAllowedAsync(invoiceA)` → `Right(false)`. `r` → no rows. `h.QueryAsync(CountAsync)` → 0. |
-| 5 | t0+15m03s | provider down | `h.EnsureAsync`, `h.IsAllowedAsync`, `r.ExecuteAsync` and `h.QueryAsync` → `Left(AccessResolutionException)`, never an empty `Right` and never old grants |
+| 3 | t0+5m01s | `update@{A}` **unchanged** | `r.ToListAsync()` → refresh → **A rows** (expiry alone hides nothing) |
+| 4 | t0+10m02s | A revoked | `h.EnsureAsync(A)` → refresh → `Left(PermissionDenied)`. `h.IsAllowedAsync(invoiceA)` → `Right(false)`. `r.ToListAsync()` → empty. `r.CountAsync()` → 0. |
+| 5 | t0+15m03s | provider down | `h.EnsureAsync`, `h.IsAllowedAsync`, `r.ToListAsync`, `r.CountAsync` and `r.ExecuteDeleteAsync` → `Left(AccessResolutionException)`, never an empty `Right` and never old grants. No SQL is sent. |
 | 6 | t0+20m04s | up, `update@{A}` restored | Every operation → refresh → `Right` with A |
 | 7 | any | any | **Repeated execution:** `r` executed twice across a revocation boundary reflects each refresh |
-| 8 | any | any | **Frame switch:** `h.EnsureAsync` and `r.ExecuteAsync` inside `Begin(B)` → `AuthorizationConfigurationException`. After B is disposed, they work again under A. |
-| 9 | any | any | **Leaked results:** a terminal returning the `IQueryable`, an `IAsyncEnumerable` or `AsEnumerable()`, then enumerated after `ExecuteAsync` returns → throws (`AuthorizationScopeClosedException`, EF-wrapped). Never rows. |
-| 10 | any | any | **Server-side composition:** inside the terminal, `ToQueryString()` shows the authorization `WHERE` before `ORDER BY`/`OFFSET`/`LIMIT` and inside `COUNT`. `ExecuteDeleteAsync` deletes only authorized rows. |
-| 11 | t0+4m59s → 5m01s | A revoked after lookup | `MoveInvoice`: the lookup via `QueryAsync` finds the invoice. The destination `EnsureAsync` refreshes and denies. The transaction rolls back. |
+| 8 | any | any | **Frame switch:** `h.EnsureAsync` and `r.ToListAsync` inside `Begin(B)` → `AuthorizationConfigurationException`. After B is disposed, they work again under A. |
+| 9 | any | `update@{A}`, 3 rows | **Reader lifetime:** a `DbDataReader`/`DbCommand` interceptor records open and dispose. For `ToListAsync`, `FirstOrDefaultAsync`, `CountAsync` and `SumAsync`, every reader is disposed **before** the returned task completes. The returned list is a `List<T>` whose rows stay readable after the call while the connection is closed. A cancellation after the first row (via a slow interceptor) → `Left(OperationCanceledException)`, and the reader is disposed. |
+| 10 | any | any | **No deferred escape:** a reflection test asserts that no public member of `PermissionAccess`/`AuthorizedQuery<T>` returns or accepts a delegate receiving `IQueryable`, `IEnumerable<T>` (other than `IReadOnlyList<T>` backed by `List<T>`), `IAsyncEnumerable<T>` or an enumerator. Shapes that reference the parameter twice, inside a nested lambda, or in a projection (`q => q.Select(i => q.Count())`, `q => q.Select(i => new Holder(q))`) → `AuthorizationConfigurationException` from `Then`. |
+| 11 | any | empty table | **Empty source:** `r.ToListAsync()` → `Right(empty)`. After revocation → `Right(empty)` without leaking. With the provider down → `Left(AccessResolutionException)`, not `Right(empty)`. Executing the same recipe again after rows are inserted (still granted) → the rows. No path depends on a predicate being evaluated per element. |
+| 12 | any | any | **Server-side composition:** a command interceptor captures the SQL. `r.Then(Skip(10).Take(5)).ToListAsync` has the authorization `WHERE` before `ORDER BY`/`LIMIT`/`OFFSET`. `CountAsync` and `SumAsync` are `COUNT`/`SUM` over the filtered set. `ExecuteDeleteAsync` and `ExecuteUpdateAsync` are single `DELETE`/`UPDATE … WHERE` statements affecting only authorized rows. A grouped aggregate shape runs as one `GROUP BY`. |
+| 13 | any | LINQ-to-objects source | Steps 3–8 and 11 pass with `EnumerableQueryExecutor`. A bulk call → `AuthorizationConfigurationException`. An unregistered provider (a test `IQueryProvider`) → `AuthorizationConfigurationException`. |
+| 14 | t0+4m59s → 5m01s | A revoked after lookup | `MoveInvoice`: the lookup via `SingleOrDefaultAsync` finds the invoice. The destination `EnsureAsync` refreshes and denies. The transaction rolls back. |
 
 ### 3a. Separate concern: provider calls, transaction placement and snapshot consistency
 
@@ -476,8 +512,8 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 
   For an **unscoped** p, the dimension part is empty (true). `P(x)` is then
   `anyGrant AND kind-2 conditions`, so **conditions still apply per resource**.
-- **`QueryAsync` / `AuthorizedQuery.ExecuteAsync`** apply `Where(P)` from a fresh snapshot,
-  then the shaping steps, inside an execution scope with the scope guard (§3b). They throw
+- **`AuthorizedQuery` terminals** apply `Where(P)` from a fresh snapshot, then the shaping
+  steps, through the provider's executor, which owns reader lifetime (§3b). `Query` throws
   `AuthorizationConfigurationException` in two cases:
   - a declared dimension has no binding for T;
   - kind-3 conditions exist for (p, T).
@@ -491,24 +527,24 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   result gives `Left(PermissionDeniedException)`.
 - **Message-level checks always use `EnsureAsync`** (§2). Kind-3 conditions on message
   types are therefore supported, and a false kind-2 or kind-3 condition denies both on the
-  message path and through `QueryAsync`, `ExecuteAsync` and `EnsureAsync`.
+  message path and through `AuthorizedQuery` terminals and `EnsureAsync`.
 - **Verification:** for kind-2 and kind-3 conditions on scoped and unscoped permissions, a
   false condition denies on the message path, through `EnsureAsync`, and (kind-2) yields
-  no rows through `QueryAsync` and `ExecuteAsync`.
-- **Read by id:** `access.QueryAsync(db.Invoices, (q, ct) => q.SingleOrDefaultAsync(x => x.Id == id, ct), ct)`. A
+  no rows through `AuthorizedQuery` terminals.
+- **Read by id:** `access.Query(db.Invoices).Then(q => q.Where(x => x.Id == id)).SingleOrDefaultAsync(ct)`. A
   missing row and an inaccessible row are indistinguishable. In both cases the handler
   returns `Left(new XxxNotFoundException(...))`, where the exception derives from
   `NEvo.Messaging.ResourceNotFoundException` (a new public type in `NEvo.Messaging`). It
   maps to **404** (§6), so there is no existence leak (N6 default). Only an explicit authorization failure (a missing grant, or a failed
   destination `Ensure`) yields 403.
 - **Create:** `Ensure` on a target built from **trusted** data. A related entity is loaded
-  through `QueryAsync` of its own permission.
-- **Update:** load through `QueryAsync` of the update permission, then `EnsureAsync` (same handle, freshness re-checked) on the
+  through `Query` of its own permission.
+- **Update:** load through `Query` of the update permission, then `EnsureAsync` (same handle, freshness re-checked) on the
   destination when scope-bearing fields change. Both happen inside the handler
   transaction.
-- **Delete:** load through `QueryAsync` of the delete permission.
-- **Bulk operations** (`ExecuteUpdate`/`ExecuteDelete`) must be composed on a filtered
-  query. Raw SQL is outside authorization and is documented as such.
+- **Delete:** load through `Query` of the delete permission, or `ExecuteDeleteAsync` on it.
+- **Bulk operations** are `AuthorizedQuery.ExecuteDeleteAsync`/`ExecuteUpdateAsync` (EF
+  executor), always over the filtered query. Raw SQL is outside authorization and is documented as such.
 
 ### 6. HTTP edge
 
@@ -645,10 +681,10 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 | Provider failure or unavailable, subject unsupported, on first resolution **or on refresh of an expired snapshot** | `Left(AccessResolutionException)` at the authorization operation that needed it (lazy). Not memoized, expired grants never used, never allow. Rolls back any open transaction (§3a). | 500 |
 | Snapshot older than `AccessSnapshotMaxAge` | No failure by itself: refreshed on next use, and the operation is evaluated with the refreshed data | n/a |
 | Authenticated message without requirements while the provider is down | Runs normally, with no provider call | n/a |
-| Absent row, or row inaccessible through `QueryAsync` | Application `Left(ResourceNotFoundException-derived)` | 404 |
+| Absent row, or row inaccessible through `AuthorizedQuery` | Application `Left(ResourceNotFoundException-derived)` | 404 |
 | `KeyNotFoundException` or any other non-authorization `Left` | Unchanged generic handling | 500 |
 | Inbound `nevo-auth-*` header with authorization installed | `Left(DelegationRejectedException)` before processing | 403 |
-| Missing binding, `QueryAsync`/`ExecuteAsync`/`IsAllowedAsync` on a point-only permission, a handle used when its frame is not the current frame (ended or switched), unregistered permission used | **throws** `AuthorizationConfigurationException` (programmer error, per coding conventions) | 500 |
+| Missing binding, `Query`/`IsAllowedAsync` on a point-only permission, an invalid shape or selector (§3b), a query provider without an executor, a bulk call on LINQ-to-objects, a handle used when its frame is not the current frame (ended or switched), unregistered permission used | **throws** `AuthorizationConfigurationException` (programmer error, per coding conventions) | 500 |
 | Registry duplicates or invalid ids, an attribute referencing an unregistered permission, local-RBAC diagnostics in strict mode | Startup failure (options validation on start) | n/a |
 | Guard violation (actual invocation only; the guard sits inside the handler inbox) | `Left(ScopedAccessNotEnforcedException)`. Rolls back the handler transaction and a joined message transaction. The handler inbox is not registered. | 500 |
 | Cancellation | `OperationCanceledException` propagates unwrapped as `Left` (consistent with `TransactionExceptions.cs:12`) and is not memoized | n/a |
@@ -667,7 +703,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   - A denial is not transient, so it is not retried.
 - The full nesting, retry and denial table is in §2.
 - Resource checks run inside the handler transaction. **TOCTOU guarantee:** the resource
-  is loaded through `QueryAsync` within the transaction, and the entity's optimistic
+  is loaded through an `AuthorizedQuery` terminal within the transaction, and the entity's optimistic
   concurrency token (when configured) detects concurrent scope changes at save time.
   Without a concurrency token the guarantee is the database isolation level. This is
   documented.
@@ -681,7 +717,8 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 | Document | Change |
 |---|---|
 | `docs/development/architecture-overview.md` | Module map: authorization maturity, the three `NEvo.Iam*` packages |
-| `docs/development/package-boundaries.md` | New graph and nodes. OpenIddict and Identity are allowed only in `NEvo.Iam.Identity`. |
+| `docs/development/package-boundaries.md` | New graph and nodes. OpenIddict and Identity are allowed only in `NEvo.Iam.Identity`. Among the authorization packages, EF Core is allowed only in `NEvo.Authorization.EntityFramework` and `NEvo.Iam*`. |
+| Authorization collection docs | `Query`/`Then`/terminals, shape rules, supported providers and executor contract, why no `IQueryable` is returned, lazy-loading caveat (§3b) |
 | `docs/development/message-context.md`, `messaging-pipeline.md` | `AuthorizationFeature`, reserved headers, stripping, the inbound policy, stage placement |
 | `docs/development/extension-points.md` | `IAccessProvider`, `IExecutionIdentitySource`, `IInboundHeaderPolicy`, scope bindings and conditions |
 | `docs/usage/authorization.md` | Rewritten: definitions, registration, message, handler and direct checks, the Invoice scenarios, local roles, IAM |
@@ -697,7 +734,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 |---|---|
 | Defect regression | AC1. AC2 via R1, R2, R3, R4, R5 and R8. R6–R7 are not applicable under D1. |
 | Normalizer property and table tests | AC4: correlated dimensions, narrowing, undeclared and missing dimensions, empty sets, `Unrestricted` |
-| Dual-path test matrix (SQLite) | AC5: the same data through `QueryAsync`/`ExecuteAsync` (EF) and `IsAllowedAsync` (compiled), including nulls and nested navigation |
+| Dual-path test matrix (SQLite) | AC5: the same data through `AuthorizedQuery` terminals (EF executor) and `IsAllowedAsync` (compiled), including nulls and nested navigation |
 | Invoice reference scenario | AC5, AC6: the same handlers under claims roles, subject-keyed local roles and embedded IAM |
 | Startup validation | AC7 |
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
@@ -706,9 +743,8 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |
-| Freshness boundary and collection scope (§3b) | The clock-controlled table, steps 1–11: unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, leaked deferred results, server-side composition (paging, count, bulk), `MoveInvoice`. The EF scope-guard check runs first. |
-| Leaked query results | A query executed after the scope closes throws `AuthorizationScopeClosedException`. |
-| Conditions | A false kind-2 or kind-3 condition denies on the message path, on `EnsureAsync`, and (kind-2) on `QueryAsync`/`ExecuteAsync`, for scoped and unscoped permissions |
+| Freshness boundary and collection execution (§3b) | The clock-controlled table, steps 1–14: unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, reader lifetime and cancellation, no deferred escape, empty source, server-side composition (paging, count, sum, grouped aggregate, bulk delete/update), LINQ-to-objects and unsupported providers, `MoveInvoice` |
+| Conditions | A false kind-2 or kind-3 condition denies on the message path, on `EnsureAsync`, and (kind-2) on `AuthorizedQuery` terminals, for scoped and unscoped permissions |
 | HTTP kind resolution | §1a rules, including RFC 9068 client-credentials tokens |
 | Identity setup | AC10: flows enabled and disabled, key requirement outside Development, token claim content |
 | Package-reference check | AC11: test or CI script over csproj references |

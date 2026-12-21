@@ -22,7 +22,8 @@ Every current public type of `NEvo.Authorization`, `NEvo.Messaging.Authorization
 
 | Package | Public surface | New references |
 |---|---|---|
-| `NEvo.Authorization` | Identity, permissions, registry, scopes, grants, normalizer, bindings, `IAuthorizer`, providers, local roles, exceptions, `AddNevoAuthorization` | none |
+| `NEvo.Authorization` | Identity, permissions, registry, scopes, grants, normalizer, bindings, `IAuthorizer`, providers, local roles, exceptions, `AuthorizedQuery<T>`, `IAuthorizedQueryExecutor` (built-in LINQ-to-objects executor), `AddNevoAuthorization` | none |
+| `NEvo.Authorization.EntityFramework` (new) | `AddEntityFrameworkQueries` (EF Core `IAuthorizedQueryExecutor`: lists, scalars, bulk delete/update) | `NEvo.Authorization`, `Microsoft.EntityFrameworkCore` (latest 10.0.x, DEC-13) |
 | `NEvo.Messaging` | `ReservedHeaders`, `IInboundHeaderPolicy` | none |
 | `NEvo.Messaging.Authorization` | `AuthorizationFeature`, middlewares, `AddMessageAuthorization` builder extension | none |
 | `NEvo.Web.Authorization` | HTTP identity source, policy adapter, `RequirePermission<T>()` endpoint extension, `AddHttpIdentity` | none |
@@ -215,7 +216,7 @@ public sealed class ResourceBindingBuilder<T>
     public ResourceBindingBuilder<T> Condition<TPermission>(Expression<Func<T, ConditionContext, bool>> condition)
         where TPermission : IPermissionDefinition;
 
-    // kind-3: point-only; QueryAsync/ExecuteAsync/IsAllowedAsync for TPermission on T throw (use EnsureAsync)
+    // kind-3: point-only; Query/IsAllowedAsync for TPermission on T throw (use EnsureAsync)
     public ResourceBindingBuilder<T> PointOnlyCondition<TPermission, TCondition>()
         where TPermission : IPermissionDefinition
         where TCondition : class, IPointCondition<T>;
@@ -288,36 +289,79 @@ public sealed class PermissionAccess
     public Task<Either<Exception, bool>> IsGrantedAsync(CancellationToken cancellationToken);                 // ≥1 applicable grant
     public Task<Either<Exception, IReadOnlyList<Grant>>> GetGrantsAsync(CancellationToken cancellationToken); // inspection
 
-    /// One authorization operation: check frame, fresh snapshot (refresh on expiry), source.Where(P),
-    /// then run `terminal` inside an execution scope. The query passed to `terminal` throws
-    /// AuthorizationScopeClosedException if executed after `terminal` returns (leaked IQueryable/IAsyncEnumerable).
-    public Task<Either<Exception, TResult>> QueryAsync<T, TResult>(
-        IQueryable<T> source,
-        Func<IQueryable<T>, CancellationToken, Task<TResult>> terminal,
-        CancellationToken cancellationToken);
-
-    /// Deferred composition without grants: returns a recipe; nothing is authorized or executed here.
-    public AuthorizedQuery<T> Defer<T>(IQueryable<T> source);
+    /// Grant-free recipe over `source`; no I/O, nothing authorized yet. Throws AuthorizationConfigurationException
+    /// for a missing binding or a kind-3 condition for (Permission, T).
+    public AuthorizedQuery<T> Query<T>(IQueryable<T> source);
 
     public Task<Either<Exception, bool>> IsAllowedAsync<T>(T resource, CancellationToken cancellationToken); // scope + kind-2
     public Task<Either<Exception, Unit>> EnsureAsync<T>(T resource, CancellationToken cancellationToken);    // + kind-3
 }
 
-/// Immutable, grant-free query recipe. Not enumerable; exposes no IQueryable.
+/// Immutable, grant-free query recipe. Exposes no IQueryable/IEnumerable/IAsyncEnumerable/enumerator.
+/// Every terminal is ONE authorization operation: frame check → fresh snapshot (refresh on expiry; DEC-09)
+/// → source.Where(P) → spliced shapes → terminal operator → provider executor that buffers/reads and DISPOSES
+/// the reader before the task completes. Repeated calls re-authorize. Results are materialized data.
 public sealed class AuthorizedQuery<T>
 {
-    /// Adds a server-side shaping step applied AFTER the authorization Where (ordering, paging, projection, grouping).
-    public AuthorizedQuery<TOut> Then<TOut>(Func<IQueryable<T>, IQueryable<TOut>> shape);
+    /// Quoted shaping step, applied AFTER Where(P) (ordering, paging, projection, grouping). Never invoked:
+    /// its parameter is replaced by the authorized expression at execution. Validated here: the body must be a
+    /// System.Linq.Queryable call chain whose innermost source is the parameter, used exactly once; otherwise
+    /// AuthorizationConfigurationException.
+    public AuthorizedQuery<TOut> Then<TOut>(Expression<Func<IQueryable<T>, IQueryable<TOut>>> shape);
 
-    /// Each call is a separate authorization operation (frame check, fresh snapshot, Where(P) on the root source,
-    /// shaping steps, scoped terminal). Repeated calls re-authorize.
-    public Task<Either<Exception, TResult>> ExecuteAsync<TResult>(
-        Func<IQueryable<T>, CancellationToken, Task<TResult>> terminal,
-        CancellationToken cancellationToken);
+    public Task<Either<Exception, IReadOnlyList<T>>> ToListAsync(CancellationToken cancellationToken);   // List<T>
+    public Task<Either<Exception, T?>> FirstOrDefaultAsync(CancellationToken cancellationToken);
+    public Task<Either<Exception, T?>> SingleOrDefaultAsync(CancellationToken cancellationToken);        // >1 row → Left(InvalidOperationException)
+    public Task<Either<Exception, int>> CountAsync(CancellationToken cancellationToken);
+    public Task<Either<Exception, long>> LongCountAsync(CancellationToken cancellationToken);
+    public Task<Either<Exception, bool>> AnyAsync(CancellationToken cancellationToken);
+
+    // Element selectors are validated like shapes: they must not reference a query.
+    public Task<Either<Exception, TValue>> SumAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
+        where TValue : struct, INumber<TValue>;
+    public Task<Either<Exception, TValue?>> MinAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken);
+    public Task<Either<Exception, TValue?>> MaxAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken);
+    public Task<Either<Exception, double?>> AverageAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
+        where TValue : struct, INumber<TValue>;
+
+    // Bulk (EF executor only; LINQ-to-objects → AuthorizationConfigurationException). Affected row count.
+    public Task<Either<Exception, int>> ExecuteDeleteAsync(CancellationToken cancellationToken);
+    public Task<Either<Exception, int>> ExecuteUpdateAsync(Action<AuthorizedUpdateSetters<T>> setters, CancellationToken cancellationToken);
 }
 
-public sealed class AuthorizationScopeClosedException()
-    : InvalidOperationException("An authorized query was executed outside its authorization scope.");
+/// Provider-neutral update setters; the EF executor translates them to EF Core's update-setter builder.
+public sealed class AuthorizedUpdateSetters<T>
+{
+    public AuthorizedUpdateSetters<T> SetProperty<TProperty>(Expression<Func<T, TProperty>> property, TProperty value);
+    public AuthorizedUpdateSetters<T> SetProperty<TProperty>(Expression<Func<T, TProperty>> property, Expression<Func<T, TProperty>> value);
+}
+
+/// Extension point: one executor per query provider, selected by source.Provider. CONTRACT: the returned task
+/// completes only after full materialization (rows buffered into List<T>, scalar or row count read) AND
+/// disposal of every reader/command/enumerator, including on exception and cancellation; never returns a lazy
+/// sequence; never retains the expression. Provider/database errors → returned as Left by AuthorizedQuery.
+public interface IAuthorizedQueryExecutor
+{
+    bool CanExecute(IQueryProvider provider);
+    Task<List<TElement>> ToListAsync<TElement>(IQueryable<TElement> query, CancellationToken cancellationToken);
+    Task<TResult> ExecuteScalarAsync<TResult>(IQueryProvider provider, Expression scalarExpression, CancellationToken cancellationToken);
+    bool SupportsBulk { get; }
+    Task<int> ExecuteDeleteAsync<TElement>(IQueryable<TElement> query, CancellationToken cancellationToken);
+    Task<int> ExecuteUpdateAsync<TElement>(IQueryable<TElement> query, AuthorizedUpdateSetters<TElement> setters, CancellationToken cancellationToken);
+}
+// Built in (NEvo.Authorization): EnumerableQueryExecutor (EnumerableQuery<T> / AsQueryable(); synchronous, no bulk).
+```
+
+### NEvo.Authorization.EntityFramework (new)
+
+```csharp
+public static class AuthorizationEntityFrameworkBuilderExtensions
+{
+    /// Registers EntityFrameworkQueryExecutor for EF Core IAsyncQueryProvider sources:
+    /// lists via AsAsyncEnumerable with `await using` into List<T>; scalars via IAsyncQueryProvider.ExecuteAsync;
+    /// bulk via ExecuteDeleteAsync / ExecuteUpdateAsync.
+    public static NevoAuthorizationBuilder AddEntityFrameworkQueries(this NevoAuthorizationBuilder builder);
+}
 ```
 
 ### NEvo.Authorization: local roles
@@ -553,10 +597,9 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 | `PermissionRequest.GetAccessAsync` | a `PermissionAccess` handle (resolves or refreshes the frame snapshot; the handle stays usable for the frame's lifetime) | `IdentityUnavailableException`, `AccessResolutionException`, `OperationCanceledException` | `AuthorizationConfigurationException` if the permission is not registered |
 | `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
-| `PermissionAccess.QueryAsync<T,TResult>` / `AuthorizedQuery<T>.ExecuteAsync<TResult>` | the terminal's result over `source.Where(P)` (then the shaping steps) on a snapshot fresh at the call's start | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException`, plus exceptions thrown by `terminal` captured as `Left` | a missing binding, a kind-3 condition for `(p, T)`, or the handle's frame not current (`AuthorizationConfigurationException`) |
-| `PermissionAccess.Defer<T>` / `AuthorizedQuery.Then` | a grant-free recipe; no I/O | none | none |
-| Executing a leaked query or sequence after its terminal returned | n/a | n/a | throws `AuthorizationScopeClosedException` (wrapped by EF as `InvalidOperationException`) at execution or enumeration |
-| `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as `QueryAsync` | `IsAllowedAsync`: the same as `QueryAsync` (kind-3 requires `EnsureAsync`) |
+| `PermissionAccess.Query<T>` / `AuthorizedQuery.Then` | a grant-free recipe; no I/O | none | a missing binding or a kind-3 condition for `(p, T)` (`Query`); an invalid shape (`Then`): `AuthorizationConfigurationException` |
+| `AuthorizedQuery` terminals (`ToListAsync`, `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`, `Sum/Min/Max/AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`) | a materialized value over `source.Where(P)` then the shapes, on a snapshot fresh at the call's start; the reader is disposed before completion | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException` (the reader is disposed), provider or database errors, `InvalidOperationException` for >1 row in `SingleOrDefaultAsync` | the handle's frame not current, an invalid selector, no executor for the source's provider, a bulk call on LINQ-to-objects: `AuthorizationConfigurationException` |
+| `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as the terminals, without provider errors | a frame not current; `IsAllowedAsync`: also a kind-3 condition (use `EnsureAsync`) |
 | Any authorization operation, **including repeated operations on a retained handle**, when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
 | `ICurrentIdentity` (DI resolution) | an instance with `Identity` | n/a | `IdentityUnavailableException` at construction |
@@ -612,24 +655,25 @@ public sealed class InvoiceBindings : IScopeBindingProvider
 // --- List (filter before paging) ---
 public async Task<Either<Exception, IReadOnlyList<InvoiceDto>>> HandleAsync(GetInvoices q, IMessageContext ctx, CancellationToken ct)
     => await authorizer.For<ReadInvoices>().GetAccessAsync(ct)
-        .BindAsync(access => access.QueryAsync(db.Invoices, async (invoices, token) =>
-            (IReadOnlyList<InvoiceDto>)await invoices
-                .OrderBy(i => i.Number).Skip(q.Skip).Take(q.Take)
-                .Select(i => new InvoiceDto(i.Id, i.Number)).ToListAsync(token), ct));
+        .BindAsync(access => access.Query(db.Invoices)
+            .Then(i => i.OrderBy(x => x.Number).Skip(q.Skip).Take(q.Take).Select(x => new InvoiceDto(x.Id, x.Number)))
+            .ToListAsync(ct));                                                   // WHERE(P) → ORDER BY → LIMIT/OFFSET; reader disposed
 
-// --- Deferred composition: page + total count, each execution re-authorized ---
-var page = access.Defer(db.Invoices).Then(i => i.OrderBy(x => x.Number));      // recipe only; no grants, no I/O
-var items = await page.Then(i => i.Skip(q.Skip).Take(q.Take))
-    .ExecuteAsync((i, token) => i.ToListAsync(token), ct);                     // WHERE(P) → ORDER BY → OFFSET/LIMIT
-var total = await page.ExecuteAsync((i, token) => i.CountAsync(token), ct);    // COUNT over WHERE(P); fresh check again
-// Anti-pattern, fails loudly: ExecuteAsync((i, _) => Task.FromResult(i.AsAsyncEnumerable()), ct)
-//   enumerating the leaked sequence later throws AuthorizationScopeClosedException (EF-wrapped); it never yields rows.
+// --- Reusable recipe: page + total + bulk, each terminal call re-authorized ---
+var invoices = access.Query(db.Invoices);                                 // recipe only; no grants, no I/O
+var page  = await invoices.Then(i => i.OrderBy(x => x.Number).Skip(20).Take(10)).ToListAsync(ct);
+var total = await invoices.CountAsync(ct);                                 // COUNT over WHERE(P); fresh check again
+var sum   = await invoices.SumAsync(x => x.Amount, ct);
+var byCo  = await invoices.Then(i => i.GroupBy(x => x.CompanyId).Select(g => new { g.Key, Total = g.Sum(x => x.Amount) }))
+                          .ToListAsync(ct);                                // one GROUP BY over the authorized rows
+var gone  = await invoices.Then(i => i.Where(x => x.Status == InvoiceStatus.Draft)).ExecuteDeleteAsync(ct);
+// Rejected by Then (AuthorizationConfigurationException): i => i.Select(x => new Holder(i))  — parameter escapes
 
 // --- Update with destination check (inside handler transaction) ---
 public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext ctx, CancellationToken ct)
     => authorizer.For<UpdateInvoices>().GetAccessAsync(ct)
         .BindAsync(access => access
-            .QueryAsync(db.Invoices, (invoices, token) => invoices.SingleOrDefaultAsync(i => i.Id == c.InvoiceId, token), ct)
+            .Query(db.Invoices).Then(i => i.Where(x => x.Id == c.InvoiceId)).SingleOrDefaultAsync(ct)
             .BindAsync(async invoice => invoice is null
                 ? Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId))   // absent OR inaccessible → 404
                 // second operation on the SAME handle: re-checks freshness (refresh on expiry, fail closed)
@@ -647,6 +691,7 @@ public sealed class InvoiceNotFoundException(Guid id) : ResourceNotFoundExceptio
 builder.Services.AddNevoAuthorization(auth => auth
     .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
     .AddScopeBindings<InvoiceBindings>()
+    .AddEntityFrameworkQueries()                       // NEvo.Authorization.EntityFramework
     .AddMessageAuthorization(o => o.EnableScopedAccessGuard = builder.Environment.IsDevelopment())
     .AddHttpIdentity()
     .UseLocalRoles(roles =>
@@ -663,6 +708,7 @@ builder.Services.AddNevoAuthorization(auth => auth
 builder.Services.AddNevoAuthorization(auth => auth
     .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
     .AddScopeBindings<InvoiceBindings>()
+    .AddEntityFrameworkQueries()                       // NEvo.Authorization.EntityFramework
     .AddMessageAuthorization()
     .AddHttpIdentity()
     .UseNevoIam());
