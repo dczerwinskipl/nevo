@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -600,6 +600,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Attempt 5: removed FilterAsync and the lease guard. Collections now use QueryAsync(source, terminal) or Defer(source).Then(shape).ExecuteAsync(terminal): a grant-free immutable AuthorizedQuery<T> recipe that exposes no IQueryable. Each execution checks that the handle's frame is the current frame (otherwise AuthorizationConfigurationException), gets a fresh snapshot (refresh on expiry; failure returns Left(AccessResolutionException), distinct from an empty result), applies Where(P) to the root before shaping (WHERE precedes ORDER/OFFSET/LIMIT/COUNT/bulk), and runs the terminal in an execution scope. The predicate includes the captured scope.EnsureOpen(), which throws AuthorizationScopeClosedException after the scope closes, so a leaked IQueryable, IAsyncEnumerable or AsEnumerable fails loudly and never yields rows. EF per-execution evaluation is [hyp] verified first with SQLite; fallback via IQueryExpressionInterceptor is escalated to the owner. The clock table, steps 1-11, covers unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, leaked results, server-side composition and MoveInvoice. DEC-07 and the api error table were updated, and a deferred paging/count example was added. DEC-09 is unchanged."
+        artifacts: []
+    - step: design-review
+      attempt: 5
+      sequence: 19
+      startedAt: 2026-12-21T12:18:43.929Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 9b1941e9-a730-415e-b77e-d913a5e50b9e
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T12:19:14.215Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: f4ac61fda8e1236eb80c8ab8a3f6aea0ce57c5a87f74faaede02bac34871cfc3
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking: architecture section 3b scope guard and verification step 9, api-draft QueryAsync/ExecuteAsync generic terminal. The revised recipe correctly checks the current frame and refreshes on every execution. Its per-execution SQL parameter can reject a NEW execution after closure but cannot stop a reader already opened inside the callback from yielding further rows after return. TResult may be an active enumerator. A query-compilation interceptor likewise does not own reader lifetime. The proposed LINQ-to-objects guarantee of throwing on every later enumeration is also false for an empty source, where the predicate is never called. Define collection terminals that own enumeration and reader disposal to completion (e.g. framework-owned list, scalar and bulk operations with composable shaping), or specify enforceable reader lifetime handling across all supported providers. Include a verification case where enumeration starts in the callback and consumption resumes after scope closure, as well as deferred enumeration of an empty source. Keep materialized data usable and preserve the new refresh/frame behavior. Reviewed the diff from attempt 4 and the revised verification matrix. SpecFlow document validation passed; no build or runtime tests run."
         artifacts: []
   returns:
     - sequence: 13
