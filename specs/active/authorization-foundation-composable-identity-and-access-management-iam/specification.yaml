@@ -1,0 +1,54 @@
+id: authorization-foundation-composable-identity-and-access-management-iam
+key: nevo-3
+title: Authorization Foundation & Composable Identity and Access Management (IAM)
+priority: 10
+created: 2026-12-21
+spec_id: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+archetype:
+  id: architecture
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+    - documentType: solution-options
+      minCount: 1
+    - documentType: decisions
+      minCount: 1
+    - documentType: architecture
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: b725c9e2f3f045af55c92ba8ea9ecdc9a256fe341f4564d9cfbf2b13b1c27c27
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: 1a4def28a8de05833dacfa82cba29aa24bdfcf1f7df1c30e7f2b28c82c176d65
+  - authoring:
+      state: draft
+      generation: cfaeeca7d31c99a081daa012ee461b1be54bcafb0d1a5fc9fc298ec77d8a1777
+    id: solution-options
+    path: solution-options.md
+    type: solution-options
+    baselineRevision: edd4c00a30572eaeb50580242d45322965b77442d92fdff6b69cb6e366dfd3d9
+  - authoring:
+      state: draft
+      generation: c77d5e79c3efaf8d1b270bebe1a70f3b8eec8ff2a11ebe948687a985eaa8802a
+    id: decisions
+    path: decisions.md
+    type: decisions
+    baselineRevision: b96ac27b4954a6124e052731edc36875819c9526ea66594e05abe77491f94adf
+  - authoring:
+      state: draft
+      generation: 84b3e9156577603dc2953a9810517ee29198501c3d6fe2f4a349de2e1e1e7e0c
+    id: architecture
+    path: architecture.md
+    type: architecture
+    baselineRevision: 6d89fef4e73efa64723be168ff01ae5e6ffeded2e9f0a7c15f24760583ad70fd
+  - authoring:
+      state: draft
+      generation: 4b84ef3d7ccd477fc5b25667c7e996fb94397069fcd2ee49ffd3f813a943f87b
+    id: api-draft
+    path: api-draft.md
+    type: api-draft
+    baselineRevision: 80be6eed1128881153421d90f2605b030cd23cef5fc27047c81bac617b46bd35
