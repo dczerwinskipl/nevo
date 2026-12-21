@@ -35,6 +35,26 @@ Every current public type of `NEvo.Authorization`, `NEvo.Messaging.Authorization
 
 ## Public types and interfaces
 
+### API audiences (design-review 16, DEC-21)
+
+Application code needs only the **application-facing** namespaces. Extension points live in
+`*.Extensibility` namespaces, so ordinary development never sees execution scopes, snapshot
+management, transaction coordination or lifecycle observers.
+
+| Audience | Namespace | Types |
+|---|---|---|
+| Application | `NEvo.Authorization` | permission definitions (`IPermissionDefinition`, `Permission.Define`, `ScopeDimension<T>`, `PermissionId`, `PermissionDescriptor`), `RequirePermissionAttribute<T>`, bindings (`IScopeBindingProvider`, `ScopeBindingBuilder`, `ConditionContext`, `IPointCondition<T>`), `IAuthorizer`, `PermissionRequest`, `AuthorizedQuery<T>`, `AuthorizedOrderedQuery<T>`, `AuthorizedUpdateSetters<T>`, `Principal`, `ExecutionIdentity`, `ICurrentIdentity`, `IExecutionIdentityScope` (trusted jobs), `Grant`, the exceptions, `NevoAuthorizationBuilder`, `NevoAuthorizationOptions`, the local-roles builders |
+| Application (advanced) | `NEvo.Authorization` | `PermissionAccess`: an explicit handle for early failure, grant inspection and frame pinning |
+| Application | `NEvo.Authorization.EntityFramework` | `AsNoTracking()` and `Include(...)` on recipes; `AddEntityFrameworkQueries()` |
+| Application | `NEvo.Transactions` | `ITransactionalExecutor`, `TransactionPolicy`, `TransactionPropagation`, `TransactionRetryMode`, `TransactionalOptions`, `TransactionRetryOptions`, the transaction exceptions, `AddTransactionalExecution()` |
+| Application | `NEvo.Messaging.Transactions` | `[Transactional]`, `TransactionalMessagingOptions` (unchanged) |
+| Application | `NEvo.Core` | `RequireSome` (existing helper; one overload added) |
+| Extension point | `NEvo.Authorization.Extensibility` | `IAccessProvider`, `AccessRequest`, `AccessSource`, `RoleDefinition`, `RoleAssignment`, `AccessProviderCapabilities`, `GrantNormalizer` and its results, `AccessSnapshot`, `AccessSnapshotMemo`, `IAuthorizationExecutionState(Provider)`, `IExecutionIdentitySource`, `IExecutionIdentityAccessor`, `IPermissionRegistry`, `ScopeConstraint`, `GrantProvenance`, `IAuthorizedQueryExecutor`, `AuthorizedUpdatePlan<T>`, `AuthorizedAssignment<T>`, `IAuthorizedAssignmentVisitor<T, TResult>`, `ProtectedPath`, `UpdateDisjointness` |
+| Extension point | `NEvo.Transactions.Extensibility` | `ITransactionProvider`, `ITransactionBoundary`, `ITransactionContext`, `TransactionOptions`, `TransactionCompletionState`, `IExecutionScope`, `IExecutionScopeAccessor`, `ExecutionItems`, `IExecutionLifecycleObserver` and its records, `ExecutionOutcomeTree` |
+
+Every snippet under "Consumer usage examples" uses application namespaces only.
+
+
 ### NEvo.Authorization: identity
 
 ```csharp
@@ -140,12 +160,15 @@ public interface IPermissionRegistry
 ### NEvo.Authorization: grants, snapshot, providers
 
 ```csharp
+namespace NEvo.Authorization.Extensibility;   // extension points (Grant stays in NEvo.Authorization)
+
 public abstract record ScopeConstraint
 {
     public sealed record Values(IReadOnlySet<string> Items) : ScopeConstraint;   // empty = no access
     public sealed record Unrestricted() : ScopeConstraint;                        // explicit only
 }
 
+// Grant itself is declared in NEvo.Authorization (application data returned by GetGrantsAsync):
 public sealed record Grant(
     PermissionId Permission,
     IReadOnlyDictionary<string, ScopeConstraint> Constraints,   // key = ScopeDimension.Id
@@ -235,6 +258,8 @@ public interface IPointCondition<in T>
 ### NEvo.Authorization: execution-state seam (no messaging reference)
 
 ```csharp
+namespace NEvo.Authorization.Extensibility;   // extension points (Grant stays in NEvo.Authorization)
+
 /// Thread-safe holder of ONE frame's snapshot (DEC-09: lazy, refresh on expiry, fail closed).
 /// - Resolves only when called (never on frame creation).
 /// - If missing, or older than maxAge: resolves/refreshes; concurrent callers share one in-flight call.
@@ -266,23 +291,35 @@ public interface IAuthorizationExecutionStateProvider   // default: AsyncLocal f
 ### NEvo.Authorization: authorizer and access
 
 ```csharp
+namespace NEvo.Authorization;
+
 public interface IAuthorizer   // scoped
 {
     PermissionRequest For<TPermission>() where TPermission : IPermissionDefinition;
-    PermissionRequest For(PermissionDescriptor permission);
+    PermissionRequest For(PermissionDescriptor permission);   // throws AuthorizationConfigurationException if not registered
 }
 
+/// The common path. Every operation uses the CURRENT frame and a snapshot fresh at the operation's start (DEC-09).
 public readonly struct PermissionRequest
 {
     public PermissionDescriptor Permission { get; }
+
+    /// Grant-free recipe over `source`; synchronous, no I/O. Bound to the frame current at this call (like a handle).
+    /// Throws AuthorizationConfigurationException for a missing binding, a kind-3 condition for (Permission, T) or a source
+    /// whose provider has no executor. Without an established identity every terminal returns Left(IdentityUnavailableException).
+    public AuthorizedQuery<T> Query<T>(IQueryable<T> source);
+
+    public Task<Either<Exception, Unit>> EnsureGrantedAsync(CancellationToken cancellationToken);                 // presence
+    public Task<Either<Exception, Unit>> EnsureAsync<TResource>(TResource resource, CancellationToken cancellationToken);   // scope + kind-2 + kind-3
+    public Task<Either<Exception, bool>> IsAllowedAsync<TResource>(TResource resource, CancellationToken cancellationToken); // scope + kind-2
+
+    /// Advanced: an explicit handle (early identity/resolution failure, grant inspection, frame pinning).
     public Task<Either<Exception, PermissionAccess>> GetAccessAsync(CancellationToken cancellationToken);
-    public Task<Either<Exception, Unit>> EnsureGrantedAsync(CancellationToken cancellationToken);           // presence
-    public Task<Either<Exception, Unit>> EnsureAsync<TResource>(TResource resource, CancellationToken cancellationToken);
 }
 
-/// Handle bound to (frame, permission) — NOT to a snapshot. Every operation obtains the frame's snapshot
+/// Advanced handle bound to (frame, permission) — NOT to a snapshot. Every operation obtains the frame's snapshot
 /// fresh at the operation's start (refreshing an expired one; DEC-09) and fails closed if that fails.
-/// No synchronous checks exist. Using a handle after its frame ended throws AuthorizationConfigurationException.
+/// No synchronous checks exist. Using a handle under another frame throws AuthorizationConfigurationException.
 public sealed class PermissionAccess
 {
     public PermissionDescriptor Permission { get; }
@@ -290,11 +327,7 @@ public sealed class PermissionAccess
 
     public Task<Either<Exception, bool>> IsGrantedAsync(CancellationToken cancellationToken);                 // ≥1 applicable grant
     public Task<Either<Exception, IReadOnlyList<Grant>>> GetGrantsAsync(CancellationToken cancellationToken); // inspection
-
-    /// Grant-free recipe over `source`; no I/O, nothing authorized yet. Throws AuthorizationConfigurationException
-    /// for a missing binding or a kind-3 condition for (Permission, T).
-    public AuthorizedQuery<T> Query<T>(IQueryable<T> source);
-
+    public AuthorizedQuery<T> Query<T>(IQueryable<T> source);                                                  // same recipe as PermissionRequest.Query
     public Task<Either<Exception, bool>> IsAllowedAsync<T>(T resource, CancellationToken cancellationToken); // scope + kind-2
     public Task<Either<Exception, Unit>> EnsureAsync<T>(T resource, CancellationToken cancellationToken);    // + kind-3
 }
@@ -303,42 +336,56 @@ public sealed class PermissionAccess
 /// Every terminal is ONE authorization operation: frame check → fresh snapshot (refresh on expiry; DEC-09)
 /// → source.Where(P) → spliced shapes → terminal operator → provider executor that buffers/reads and DISPOSES
 /// the reader before the task completes. Repeated calls re-authorize. Results are materialized data.
-public sealed class AuthorizedQuery<T>
+public class AuthorizedQuery<T>       // constructor internal; only NEvo.Authorization creates recipes
 {
-    /// Quoted shaping step, applied AFTER Where(P). Never invoked: its parameter is replaced by the authorized
-    /// expression at execution. Validated here, before any snapshot or I/O (architecture §3b):
-    ///  - a call chain whose innermost source is the parameter, used exactly once;
-    ///  - only allowlisted, membership-preserving operators (narrowing, ordering, per-row Select/Cast, GroupBy,
-    ///    navigation SelectMany, executor pass-throughs); Concat/Union/Intersect/Except/Join/GroupJoin/Zip/
-    ///    Append/Prepend/DefaultIfEmpty/IgnoreQueryFilters/FromSql are rejected;
-    ///  - additional IQueryable roots only inside Where/SkipWhile/TakeWhile predicates.
-    /// Violations throw AuthorizationConfigurationException. A step other than Where/TagWith/AsTracking clears
-    /// the mutation-safe flag required by ExecuteDeleteAsync/ExecuteUpdateAsync.
+    // ---- Typed shaping: each operator IS a quoted Then step (same allowlist validation, same mutation-safe flag:
+    //      Where keeps it, every other operator clears it). Rejected operators have no method.
+    public AuthorizedQuery<T> Where(Expression<Func<T, bool>> predicate);           // extra IQueryable roots allowed only here
+    public AuthorizedOrderedQuery<T> OrderBy<TKey>(Expression<Func<T, TKey>> key);
+    public AuthorizedOrderedQuery<T> OrderByDescending<TKey>(Expression<Func<T, TKey>> key);
+    public AuthorizedQuery<T> Skip(int count);
+    public AuthorizedQuery<T> Take(int count);
+    public AuthorizedQuery<T> Distinct();
+    public AuthorizedQuery<TOut> Select<TOut>(Expression<Func<T, TOut>> selector);
+    public AuthorizedQuery<IGrouping<TKey, T>> GroupBy<TKey>(Expression<Func<T, TKey>> key);
+    public AuthorizedQuery<TOut> SelectMany<TOut>(Expression<Func<T, IEnumerable<TOut>>> navigation);   // navigation of the element only
+
+    /// Escape hatch for the remaining allowlisted operators (SkipWhile, TakeWhile, TakeLast, DistinctBy, ThenInclude, ...).
+    /// Quoted, never invoked; validated here before any snapshot or I/O (architecture §3b rules 1–5). Violations throw
+    /// AuthorizationConfigurationException.
     public AuthorizedQuery<TOut> Then<TOut>(Expression<Func<IQueryable<T>, IQueryable<TOut>>> shape);
 
+    // ---- Terminals (materialized; absence is Option, never a nullable default)
     public Task<Either<Exception, IReadOnlyList<T>>> ToListAsync(CancellationToken cancellationToken);   // List<T>
-    public Task<Either<Exception, T?>> FirstOrDefaultAsync(CancellationToken cancellationToken);
-    public Task<Either<Exception, T?>> SingleOrDefaultAsync(CancellationToken cancellationToken);        // >1 row → Left(InvalidOperationException)
+    public Task<Either<Exception, Option<T>>> FirstOrNoneAsync(CancellationToken cancellationToken);
+    public Task<Either<Exception, Option<T>>> SingleOrNoneAsync(CancellationToken cancellationToken);    // >1 row → Left(InvalidOperationException)
     public Task<Either<Exception, int>> CountAsync(CancellationToken cancellationToken);
     public Task<Either<Exception, long>> LongCountAsync(CancellationToken cancellationToken);
     public Task<Either<Exception, bool>> AnyAsync(CancellationToken cancellationToken);
 
     // Element selectors are validated like shapes: they must not reference a query.
     public Task<Either<Exception, TValue>> SumAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
+        where TValue : struct, INumber<TValue>;                                                         // empty → 0
+    public Task<Either<Exception, Option<TValue>>> MinAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken);
+    public Task<Either<Exception, Option<TValue>>> MaxAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken);
+    public Task<Either<Exception, Option<double>>> AverageAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
         where TValue : struct, INumber<TValue>;
-    public Task<Either<Exception, TValue?>> MinAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken);
-    public Task<Either<Exception, TValue?>> MaxAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken);
-    public Task<Either<Exception, double?>> AverageAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
-        where TValue : struct, INumber<TValue>;
+    public Task<Either<Exception, Option<decimal>>> AverageAsync(Expression<Func<T, decimal>> selector, CancellationToken cancellationToken);
 
     // Bulk: EF executor only; mutation-safe (Where-only) recipes only; affected row count. Otherwise
     // AuthorizationConfigurationException before any I/O. ExecuteUpdateAsync additionally enforces the
     // bulk-setter policy: the executor must PROVE (on the source's actual mapping) that no setter target can change
     // a path read by a dimension binding of T or a kind-2 condition of (Permission, T); Overlap or Unprovable
     // throws AuthorizationConfigurationException before any I/O (both overloads; values are irrelevant).
-    // Scope-changing updates use Query(..).SingleOrDefaultAsync + EnsureAsync(destination) + save.
+    // Scope-changing updates use Query(..).SingleOrNoneAsync + EnsureAsync(destination) + save.
     public Task<Either<Exception, int>> ExecuteDeleteAsync(CancellationToken cancellationToken);
     public Task<Either<Exception, int>> ExecuteUpdateAsync(Action<AuthorizedUpdateSetters<T>> setters, CancellationToken cancellationToken);
+}
+
+public sealed class AuthorizedOrderedQuery<T> : AuthorizedQuery<T>
+{
+    public AuthorizedOrderedQuery<T> ThenBy<TKey>(Expression<Func<T, TKey>> key);
+    public AuthorizedOrderedQuery<T> ThenByDescending<TKey>(Expression<Func<T, TKey>> key);
 }
 
 /// User-facing, write-only builder. Its content becomes an immutable AuthorizedUpdatePlan<T>.
@@ -347,6 +394,16 @@ public sealed class AuthorizedUpdateSetters<T>
     public AuthorizedUpdateSetters<T> SetProperty<TProperty>(Expression<Func<T, TProperty>> property, TProperty value);
     public AuthorizedUpdateSetters<T> SetProperty<TProperty>(Expression<Func<T, TProperty>> property, Expression<Func<T, TProperty>> value);
 }
+```
+
+```csharp
+namespace NEvo.Core;   // existing class EitherAsyncExtensions; one overload added (same semantics as the EitherAsync one)
+
+public static Task<Either<TLeft, TRight>> RequireSome<TLeft, TRight>(this Task<Either<TLeft, Option<TRight>>> source, Func<TLeft> onNone);
+```
+
+```csharp
+namespace NEvo.Authorization.Extensibility;   // query-executor extension point; not needed by application code
 
 /// Immutable, validated plan handed to executors. Created only by NEvo.Authorization (internal constructor):
 /// non-empty, unique targets, value expressions validated (no additional roots).
@@ -427,6 +484,14 @@ public static class AuthorizationEntityFrameworkBuilderExtensions
     /// lists via AsAsyncEnumerable with `await using` into List<T>; scalars via IAsyncQueryProvider.ExecuteAsync;
     /// bulk via ExecuteDeleteAsync / ExecuteUpdateAsync.
     public static NevoAuthorizationBuilder AddEntityFrameworkQueries(this NevoAuthorizationBuilder builder);
+}
+
+namespace NEvo.Authorization.EntityFramework;
+/// EF pass-through shaping on recipes; each is a validated Then step (executor pass-through operators).
+public static class AuthorizedQueryEntityFrameworkExtensions
+{
+    public static AuthorizedQuery<T> AsNoTracking<T>(this AuthorizedQuery<T> query) where T : class;
+    public static AuthorizedQuery<T> Include<T, TProperty>(this AuthorizedQuery<T> query, Expression<Func<T, TProperty>> navigation) where T : class;
 }
 ```
 
@@ -559,10 +624,12 @@ public static class PermissionEndpointExtensions
 namespace NEvo.Transactions;
 
 // Moved unchanged from NEvo.Messaging.Transactions (namespace change only):
-//   ITransactionProvider, ITransactionBoundary, ITransactionContext, TransactionOptions (provider input), TransactionPropagation,
-//   TransactionCompletionState, TransactionRetryMode, TransactionRetryOptions, TransactionConfigurationException,
-//   TransactionGuaranteeException, TransactionAbortedException, TransactionCommitOutcomeUncertainException.
-// ITransactionContext is now also injectable; it and Messaging's context.GetTransactionContext() view the single ambient transaction.
+//   NEvo.Transactions (application): TransactionPropagation, TransactionRetryMode, TransactionRetryOptions,
+//     TransactionConfigurationException, TransactionGuaranteeException, TransactionAbortedException,
+//     TransactionCommitOutcomeUncertainException.
+//   NEvo.Transactions.Extensibility: ITransactionProvider, ITransactionBoundary, ITransactionContext, TransactionOptions
+//     (provider input), TransactionCompletionState. ITransactionContext is injectable; it and Messaging's
+//     context.GetTransactionContext() view the single ambient transaction.
 
 // ================================ Application surface ================================
 
@@ -585,6 +652,8 @@ public sealed class TransactionalOptions
 {
     public IsolationLevel? DefaultIsolationLevel { get; set; }
     public string? DefaultStoreKey { get; set; }
+    /// Applies to RE-EXECUTABLE units only: message handlers and service-resolved work. Closures are never retried, so
+    /// changing this default never makes a closure call fail.
     public TransactionRetryMode DefaultRetryMode { get; set; } = TransactionRetryMode.Disabled;
     public TransactionRetryOptions Retry { get; } = new();
 }
@@ -595,17 +664,19 @@ public sealed class TransactionalOptions
 /// semantics: architecture §2b.
 public interface ITransactionalExecutor
 {
-    /// Default policy (Required + TransactionalOptions defaults). Work runs in the caller's DI scope.
+    /// CLOSURE: a transactional block in the caller's DI scope. Default policy: Required + store/isolation defaults.
+    /// Single attempt (never retried). Joins only a transaction owned by the same DI scope, else Left(TransactionGuaranteeException).
     Task<Either<Exception, T>> ExecuteAsync<T>(
         Func<CancellationToken, Task<Either<Exception, T>>> work, CancellationToken cancellationToken = default);
 
-    /// Explicit policy. Left(TransactionConfigurationException) before any work when the policy needs a fresh scope
-    /// (isolation under an active transaction, or retry on an owned transaction): use the TService overload.
+    /// CLOSURE with an explicit policy: Propagation Required|Supports and RetryMode Default|Disabled only; RequiresNew,
+    /// Suppress or Enabled throw ArgumentException at the call (any context) — use the service-resolved overload.
     Task<Either<Exception, T>> ExecuteAsync<T>(TransactionPolicy policy,
         Func<CancellationToken, Task<Either<Exception, T>>> work, CancellationToken cancellationToken = default);
 
-    /// TService is resolved from the scope the engine chose (caller's, isolated or per-attempt): the direct analogue of a
-    /// handler. TService = IServiceProvider gives the scope itself.
+    /// SERVICE-RESOLVED: a re-executable unit, like a handler. TService is resolved from the scope the engine chose (the
+    /// owner's scope when joining/opening in place, an isolated scope, or a fresh scope per retry attempt). Any policy;
+    /// global retry defaults apply. TService = IServiceProvider gives the scope itself.
     Task<Either<Exception, T>> ExecuteAsync<TService, T>(
         Func<TService, CancellationToken, Task<Either<Exception, T>>> work, CancellationToken cancellationToken = default)
         where TService : notnull;
@@ -623,7 +694,7 @@ public static class TransactionalExecutionServiceCollectionExtensions
 }
 
 // ============================ Library extension points ============================
-// Not needed by application code. NEvo.Iam uses them for its outcome audit.
+namespace NEvo.Transactions.Extensibility;   // not needed by application code; NEvo.Iam uses them for its outcome audit
 
 public enum ExecutionScopeKind { Operation, Attempt }
 public interface IExecutionScope
@@ -923,10 +994,12 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 | `PermissionRequest.GetAccessAsync` | a `PermissionAccess` handle (resolves or refreshes the frame snapshot; the handle stays usable for the frame's lifetime) | `IdentityUnavailableException`, `AccessResolutionException`, `OperationCanceledException` | `AuthorizationConfigurationException` if the permission is not registered |
 | `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
-| `PermissionAccess.Query<T>` / `AuthorizedQuery.Then` | a grant-free recipe; no I/O | none | a missing binding, a kind-3 condition for `(p, T)` or no executor for the source's provider (`Query`); a non-allowlisted operator or an additional root outside a predicate (`Then`): `AuthorizationConfigurationException` |
-| `AuthorizedQuery` terminals (`ToListAsync`, `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`, `Sum/Min/Max/AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`) | a materialized value over `source.Where(P)` then the shapes, on a snapshot fresh at the call's start; the reader is disposed before completion | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException` (the reader is disposed), provider or database errors, `InvalidOperationException` for >1 row in `SingleOrDefaultAsync` | the handle's frame not current; an invalid selector; a bulk call on LINQ-to-objects or on a non-mutation-safe recipe; a bulk update whose disjointness proof is `Overlap` or `Unprovable` (including an empty plan or duplicate targets): `AuthorizationConfigurationException`, before any I/O |
-| `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as the terminals, without provider errors | a frame not current; `IsAllowedAsync`: also a kind-3 condition (use `EnsureAsync`) |
+| `PermissionRequest.Query<T>` / `PermissionAccess.Query<T>` / typed operators / `AuthorizedQuery.Then` | a grant-free recipe; no I/O (a request-created recipe is bound to the current frame) | none (missing identity surfaces at the terminal) | a missing binding, a kind-3 condition for `(p, T)` or no executor for the source's provider (`Query`); a non-allowlisted operator or an additional root outside a predicate (`Then`): `AuthorizationConfigurationException` |
+| `AuthorizedQuery` terminals (`ToListAsync`, `FirstOrNoneAsync`, `SingleOrNoneAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`, `Sum/Min/Max/AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`) | a materialized value over `source.Where(P)` then the shapes, on a snapshot fresh at the call's start; the reader is disposed before completion | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException` (the reader is disposed), provider or database errors, `InvalidOperationException` for >1 row in `SingleOrNoneAsync`; `IdentityUnavailableException` for a recipe created without identity; absence is `Right(None)`, never `Left` | the handle's frame not current; an invalid selector; a bulk call on LINQ-to-objects or on a non-mutation-safe recipe; a bulk update whose disjointness proof is `Overlap` or `Unprovable` (including an empty plan or duplicate targets): `AuthorizationConfigurationException`, before any I/O |
+| `PermissionRequest.IsAllowedAsync<T>` / `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as the terminals, without provider errors | a frame not current; `IsAllowedAsync`: also a kind-3 condition (use `EnsureAsync`) |
 | Any authorization operation, **including repeated operations on a retained handle**, when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
+| `ITransactionalExecutor.ExecuteAsync` (closure) | the work's `Right`, committed if this call owns the transaction | the work's `Left` (rolled back, or the joined transaction marked rollback-only); `TransactionAbortedException`; `TransactionGuaranteeException` (store/isolation mismatch, or a transaction owned by another DI scope); `TransactionConfigurationException` (no provider); `TransactionCommitOutcomeUncertainException`; `OperationCanceledException`; an exception thrown by the work | `ArgumentException` for an explicit `RequiresNew`, `Suppress` or `RetryMode.Enabled` policy |
+| `ITransactionalExecutor.ExecuteAsync<TService, T>` | the same | the same, after the last attempt when retried | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
 | `ICurrentIdentity` (DI resolution) | an instance with `Identity` | n/a | `IdentityUnavailableException` at construction |
 | Middlewares | `next()` | `IdentityUnavailableException`, `PermissionDeniedException`, `AccessResolutionException`, `DelegationRejectedException`, `ScopedAccessNotEnforcedException` | none |
@@ -943,12 +1016,63 @@ Thread safety: the snapshot memo is safe for concurrent use by parallel event ha
 
 ## Consumer usage examples
 
+These examples are one compilation unit. They were compiled (`net10.0`, nullable enabled,
+warnings as errors) against the application-facing signatures of this draft, the existing
+NEvo messaging signatures, LanguageExt.Core 4.4.8 and EF Core 10.0.16. The framework Task
+keeps them compiling as a samples project (architecture F11).
+- They use **application namespaces only**.
+- The common path needs no handle, no transaction API inside handlers, and no knowledge of
+  scopes, snapshots or observers.
+- The same handler code runs under local roles and under embedded IAM (§7).
+
 ```csharp
-// --- Definitions (Invoice module) ---
-public static class InvoiceScopes
+using LanguageExt;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NEvo.Authorization;
+using NEvo.Authorization.EntityFramework;
+using NEvo.Core;
+using NEvo.Messaging;
+using NEvo.Messaging.Context;
+using NEvo.Messaging.Cqrs.Commands;
+using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Messaging.Events;
+using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
+using static LanguageExt.Prelude;
+
+namespace Shop.Invoicing;
+
+// ===================================================================================================================
+// 0. Domain, permissions and bindings (shared by every example)
+// ===================================================================================================================
+public enum InvoiceStatus { Draft, Issued, Paid, Archived }
+
+public sealed class Invoice
 {
-    public static readonly ScopeDimension<Guid> Company = new("company");
+    public Guid Id { get; private set; } = Guid.NewGuid();
+    public string Number { get; private set; } = "";
+    public Guid CompanyId { get; private set; }
+    public decimal Amount { get; private set; }
+    public InvoiceStatus Status { get; private set; }
+    public List<InvoiceLine> Lines { get; } = [];
+
+    public static Invoice Create(Guid companyId, string number, decimal amount) =>
+        new() { CompanyId = companyId, Number = number, Amount = amount };
+    public void ChangeAmount(decimal amount) => Amount = amount;
+    public void ChangeCompany(Guid companyId) => CompanyId = companyId;
 }
+public sealed class InvoiceLine { public Guid Id { get; set; } public string Product { get; set; } = ""; public decimal Amount { get; set; } }
+
+public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbContext(options)
+{
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+}
+
+public static class InvoiceScopes { public static readonly ScopeDimension<Guid> Company = new("company"); }
+
 public sealed class ReadInvoices : IPermissionDefinition
 { public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.read", "Read invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
 public sealed class CreateInvoices : IPermissionDefinition
@@ -957,108 +1081,347 @@ public sealed class UpdateInvoices : IPermissionDefinition
 { public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.update", "Update invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
 public sealed class DeleteInvoices : IPermissionDefinition
 { public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.delete", "Delete invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
-public sealed class ApproveInvoices : IPermissionDefinition
-{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.approve", "Approve invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
 public sealed class ExportReports : IPermissionDefinition   // unscoped
 { public static PermissionDescriptor Descriptor { get; } = Permission.Define("reports.export", "Export reports"); }
+
+public sealed record InvoiceTarget(Guid CompanyId);           // a destination checked with EnsureAsync
 
 public sealed class InvoiceBindings : IScopeBindingProvider
 {
     public void Configure(ScopeBindingBuilder b)
     {
-        b.For<Invoice>().Dimension(InvoiceScopes.Company, i => i.CompanyId)
-                        .Condition<ApproveInvoices>((i, ctx) => i.Amount <= 10_000m);   // kind-2, also filters
-        b.For<CreateInvoice>().Dimension(InvoiceScopes.Company, c => c.CompanyId);      // early message check
+        b.For<Invoice>().Dimension(InvoiceScopes.Company, i => i.CompanyId);
         b.For<InvoiceTarget>().Dimension(InvoiceScopes.Company, t => t.CompanyId);
+        b.For<CreateInvoice>().Dimension(InvoiceScopes.Company, c => c.CompanyId);   // checked on the message, before the handler
     }
 }
 
-// --- Messages ---
-[RequirePermission<ReadInvoices>] public sealed record GetInvoices(int Skip, int Take) : Query<IReadOnlyList<InvoiceDto>>;
-[RequirePermission<CreateInvoices>] public sealed record CreateInvoice(Guid CompanyId, decimal Amount) : Command;
-[RequirePermission<UpdateInvoices>] public sealed record MoveInvoice(Guid InvoiceId, Guid NewCompanyId) : Command;
-
-// --- List (filter before paging) ---
-public async Task<Either<Exception, IReadOnlyList<InvoiceDto>>> HandleAsync(GetInvoices q, IMessageContext ctx, CancellationToken ct)
-    => await authorizer.For<ReadInvoices>().GetAccessAsync(ct)
-        .BindAsync(access => access.Query(db.Invoices)
-            .Then(i => i.OrderBy(x => x.Number).Skip(q.Skip).Take(q.Take).Select(x => new InvoiceDto(x.Id, x.Number)))
-            .ToListAsync(ct));                                                   // WHERE(P) → ORDER BY → LIMIT/OFFSET; reader disposed
-
-// --- Reusable recipe: page + total + bulk, each terminal call re-authorized ---
-var invoices = access.Query(db.Invoices);                                 // recipe only; no grants, no I/O
-var page  = await invoices.Then(i => i.OrderBy(x => x.Number).Skip(20).Take(10)).ToListAsync(ct);
-var total = await invoices.CountAsync(ct);                                 // COUNT over WHERE(P); fresh check again
-var sum   = await invoices.SumAsync(x => x.Amount, ct);
-var byCo  = await invoices.Then(i => i.GroupBy(x => x.CompanyId).Select(g => new { g.Key, Total = g.Sum(x => x.Amount) }))
-                          .ToListAsync(ct);                                // one GROUP BY over the authorized rows
-var gone  = await invoices.Then(i => i.Where(x => x.Status == InvoiceStatus.Draft)).ExecuteDeleteAsync(ct);
-var archived = await invoices.Then(i => i.Where(x => x.Status == InvoiceStatus.Paid))
-                             .ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, InvoiceStatus.Archived), ct);  // allowed
-// Rejected (AuthorizationConfigurationException, no I/O):
-//   invoices.Then(i => i.Concat(db.Invoices))                        — adds unauthorized rows
-//   invoices.Then(i => i.Select(x => db.Invoices.Count()))           — extra root outside a predicate
-//   invoices.Then(i => i.Select(x => new Holder(i)))                 — parameter escapes
-//   invoices.Then(i => i.Take(10)).ExecuteDeleteAsync(ct)           — not mutation-safe
-//   invoices.ExecuteUpdateAsync(u => u.SetProperty(x => x.CompanyId, other), ct)  — protected member; use MoveInvoice path
-
-// --- Update with destination check (inside handler transaction) ---
-public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext ctx, CancellationToken ct)
-    => authorizer.For<UpdateInvoices>().GetAccessAsync(ct)
-        .BindAsync(access => access
-            .Query(db.Invoices).Then(i => i.Where(x => x.Id == c.InvoiceId)).SingleOrDefaultAsync(ct)
-            .BindAsync(async invoice => invoice is null
-                ? Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId))   // absent OR inaccessible → 404
-                // second operation on the SAME handle: re-checks freshness (refresh on expiry, fail closed)
-                : await access.EnsureAsync(new InvoiceTarget(c.NewCompanyId), ct)
-                    .MapAsync(_ => { invoice.ChangeCompany(c.NewCompanyId); return Unit.Default; })));
-
 public sealed class InvoiceNotFoundException(Guid id) : ResourceNotFoundException($"Invoice {id} not found.");
-// NEvo.Messaging.Web mapping (all endpoints incl. /dispatch):
-//   UnauthorizedAccessException (PermissionDenied, e.g. failed destination Ensure) → 403
-//   ResourceNotFoundException (absent row, or row filtered out by access)         → 404
-//   KeyNotFoundException / any other Left                                          → 500 (unchanged)
-//   anything else                                                                  → 500
 
-// --- Composition: level 1–2 (local roles from claims) ---
-builder.Services.AddNevoAuthorization(auth => auth
-    .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
-    .AddScopeBindings<InvoiceBindings>()
-    .AddEntityFrameworkQueries()                       // NEvo.Authorization.EntityFramework
-    .AddMessageAuthorization(o => o.EnableScopedAccessGuard = builder.Environment.IsDevelopment())
-    .AddHttpIdentity()
-    .UseLocalRoles(roles =>
+public sealed record InvoiceDto(Guid Id, string Number, decimal Amount);
+public sealed record InvoicePage(IReadOnlyList<InvoiceDto> Items, int Total);
+public sealed record CompanyTotal(Guid CompanyId, decimal Total);
+
+// ===================================================================================================================
+// 1. Basic unscoped authorization
+// ===================================================================================================================
+public sealed record ReportFile(string Name, byte[] Content);
+public interface IReportGenerator { Task<Either<Exception, ReportFile>> ExportAsync(CancellationToken ct); }
+
+[RequirePermission<ExportReports>]                                     // message level: 403 before the handler runs
+public sealed record ExportReport : Query<ReportFile>;
+
+public sealed class ExportReportHandler(IReportGenerator reports) : IQueryHandler<ExportReport, ReportFile>
+{
+    public Task<Either<Exception, ReportFile>> HandleAsync(ExportReport query, IMessageContext context, CancellationToken ct) =>
+        reports.ExportAsync(ct);                                       // nothing authorization-related left to write
+}
+
+public sealed class ReportService(IAuthorizer authorizer, IReportGenerator reports)   // the same check without Messaging
+{
+    public Task<Either<Exception, ReportFile>> ExportAsync(CancellationToken ct) =>
+        authorizer.For<ExportReports>().EnsureGrantedAsync(ct)
+            .BindAsync(_ => reports.ExportAsync(ct));
+}
+
+// ===================================================================================================================
+// 2. Scoped collection reads: filtering, pagination, aggregation
+// ===================================================================================================================
+[RequirePermission<ReadInvoices>]                                      // no grant at all -> 403; otherwise rows are filtered
+public sealed record GetInvoices(int Skip, int Take) : Query<InvoicePage>;
+
+public sealed class GetInvoicesHandler(IAuthorizer authorizer, ShopDbContext db) : IQueryHandler<GetInvoices, InvoicePage>
+{
+    public Task<Either<Exception, InvoicePage>> HandleAsync(GetInvoices query, IMessageContext context, CancellationToken ct)
     {
-        roles.Role("accountant").Grants<ReadInvoices>().Grants<CreateInvoices>().Grants<UpdateInvoices>().Grants<ApproveInvoices>();
-        roles.Assign(new Principal(PrincipalKind.User, "anna"), "accountant", a => a
-            .Scope(InvoiceScopes.Company, CompanyA, CompanyB)
-            .Restrict<CreateInvoices, Guid>(InvoiceScopes.Company, CompanyA)
-            .Restrict<UpdateInvoices, Guid>(InvoiceScopes.Company, CompanyA)
-            .Restrict<ApproveInvoices, Guid>(InvoiceScopes.Company, CompanyB));
-    }));
+        var issued = authorizer.For<ReadInvoices>()
+            .Query(db.Invoices)                                        // recipe: no I/O, no IQueryable exposed
+            .Where(i => i.Status != InvoiceStatus.Draft);
 
-// --- Composition: level 3 (embedded IAM) — handlers unchanged ---
-builder.Services.AddNevoAuthorization(auth => auth
-    .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
-    .AddScopeBindings<InvoiceBindings>()
-    .AddEntityFrameworkQueries()                       // NEvo.Authorization.EntityFramework
-    .AddMessageAuthorization()
-    .AddHttpIdentity()
-    .UseNevoIam());
-builder.Services.AddNevoIam(builder.Configuration, iam => iam
-    .UseDbContext(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Iam")))
-    .AddRoleTemplate("accountant", "Accountant", r => r.Grants<ReadInvoices>().Grants<CreateInvoices>()));
-builder.Services.AddNevoIamIdentity(builder.Configuration);   // optional: own OAuth/OIDC server
-app.MapNevoIam();
-app.MapNevoIamIdentity();
+        return issued
+            .OrderBy(i => i.Number)
+            .Skip(query.Skip).Take(query.Take)
+            .Select(i => new InvoiceDto(i.Id, i.Number, i.Amount))
+            .ToListAsync(ct)                                           // WHERE(P) AND Status <> Draft ORDER BY .. OFFSET .. LIMIT
+            .BindAsync(items => issued.CountAsync(ct)                  // COUNT over the same authorized filter
+                .MapAsync(total => new InvoicePage(items, total)));
+    }
+}
 
-// --- Background job (trusted code) ---
-using (identityScope.Begin(ExecutionIdentity.System("invoice-reminders")))
-    await commandDispatcher.DispatchAsync(new SendReminders(), ct);
+public sealed class InvoiceStatistics(IAuthorizer authorizer, ShopDbContext db)
+{
+    public Task<Either<Exception, IReadOnlyList<CompanyTotal>>> TotalsByCompanyAsync(CancellationToken ct) =>
+        authorizer.For<ReadInvoices>().Query(db.Invoices)
+            .GroupBy(i => i.CompanyId)
+            .Select(g => new CompanyTotal(g.Key, g.Sum(i => i.Amount)))
+            .ToListAsync(ct);                                          // one GROUP BY over authorized rows only
 
-// --- HTTP endpoint policy (edge, complements message checks) ---
-app.MapGet("/reports/export", Export).RequireAuthorization().RequirePermission<ExportReports>();
+    public Task<Either<Exception, decimal>> OpenAmountAsync(CancellationToken ct) =>
+        authorizer.For<ReadInvoices>().Query(db.Invoices)
+            .Where(i => i.Status == InvoiceStatus.Issued)
+            .SumAsync(i => i.Amount, ct);                              // 0 when nothing is visible
+
+    public Task<Either<Exception, Option<decimal>>> LargestInvoiceAsync(CancellationToken ct) =>
+        authorizer.For<ReadInvoices>().Query(db.Invoices)
+            .MaxAsync(i => i.Amount, ct);                              // None when nothing is visible (value type, still distinguishable)
+}
+
+// ===================================================================================================================
+// 3. Reading a single resource
+// ===================================================================================================================
+[RequirePermission<ReadInvoices>]
+public sealed record GetInvoice(Guid InvoiceId) : Query<InvoiceDto>;
+
+public sealed class GetInvoiceHandler(IAuthorizer authorizer, ShopDbContext db) : IQueryHandler<GetInvoice, InvoiceDto>
+{
+    // Right(dto)                      -> 200
+    // Left(InvoiceNotFoundException)  -> 404: absent OR not visible to this caller (no existence leak)
+    // Left(PermissionDenied / IdentityUnavailable) -> 403;  Left(AccessResolution / database error) -> 500
+    public Task<Either<Exception, InvoiceDto>> HandleAsync(GetInvoice query, IMessageContext context, CancellationToken ct) =>
+        authorizer.For<ReadInvoices>().Query(db.Invoices)
+            .AsNoTracking()
+            .Where(i => i.Id == query.InvoiceId)
+            .Select(i => new InvoiceDto(i.Id, i.Number, i.Amount))
+            .SingleOrNoneAsync(ct)                                     // Either<Exception, Option<InvoiceDto>>
+            .RequireSome(() => new InvoiceNotFoundException(query.InvoiceId));
+}
+
+// ===================================================================================================================
+// 4. Create, update, delete
+// ===================================================================================================================
+[RequirePermission<CreateInvoices>]                                    // scope checked on the message (binding of CreateInvoice)
+public sealed record CreateInvoice(Guid CompanyId, string Number, decimal Amount) : Command;
+
+public sealed class CreateInvoiceHandler(ShopDbContext db) : ICommandHandler<CreateInvoice>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(CreateInvoice command, IMessageContext context, CancellationToken ct)
+    {
+        db.Invoices.Add(Invoice.Create(command.CompanyId, command.Number, command.Amount));
+        return UnitExt.DefaultEitherTask;                              // commands are Required: flushed and committed on Right
+    }
+}
+
+[RequirePermission<UpdateInvoices>]
+public sealed record ChangeInvoiceAmount(Guid InvoiceId, decimal Amount) : Command;
+
+public sealed class ChangeInvoiceAmountHandler(IAuthorizer authorizer, ShopDbContext db) : ICommandHandler<ChangeInvoiceAmount>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(ChangeInvoiceAmount command, IMessageContext context, CancellationToken ct) =>
+        authorizer.For<UpdateInvoices>().Query(db.Invoices)
+            .Where(i => i.Id == command.InvoiceId)
+            .SingleOrNoneAsync(ct)                                     // tracked entity, loaded through the update permission
+            .RequireSome(() => new InvoiceNotFoundException(command.InvoiceId))
+            .MapAsync(invoice => { invoice.ChangeAmount(command.Amount); return unit; });
+}
+
+[RequirePermission<UpdateInvoices>]
+public sealed record MoveInvoice(Guid InvoiceId, Guid NewCompanyId) : Command;
+
+public sealed class MoveInvoiceHandler(IAuthorizer authorizer, ShopDbContext db) : ICommandHandler<MoveInvoice>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice command, IMessageContext context, CancellationToken ct)
+    {
+        var update = authorizer.For<UpdateInvoices>();
+        return update.Query(db.Invoices)
+            .Where(i => i.Id == command.InvoiceId)
+            .SingleOrNoneAsync(ct)
+            .RequireSome(() => new InvoiceNotFoundException(command.InvoiceId))
+            .BindAsync(invoice => update.EnsureAsync(new InvoiceTarget(command.NewCompanyId), ct)   // destination: 403 if not granted
+                .MapAsync(_ => { invoice.ChangeCompany(command.NewCompanyId); return unit; }));
+    }
+}
+
+[RequirePermission<DeleteInvoices>]
+public sealed record DeleteInvoice(Guid InvoiceId) : Command;
+
+public sealed class DeleteInvoiceHandler(IAuthorizer authorizer, ShopDbContext db) : ICommandHandler<DeleteInvoice>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(DeleteInvoice command, IMessageContext context, CancellationToken ct) =>
+        authorizer.For<DeleteInvoices>().Query(db.Invoices)
+            .Where(i => i.Id == command.InvoiceId)
+            .SingleOrNoneAsync(ct)
+            .RequireSome(() => new InvoiceNotFoundException(command.InvoiceId))
+            .MapAsync(invoice => { db.Invoices.Remove(invoice); return unit; });
+}
+
+[RequirePermission<DeleteInvoices>]
+public sealed record PurgeDrafts : Command;
+
+public sealed class PurgeDraftsHandler(IAuthorizer authorizer, ShopDbContext db) : ICommandHandler<PurgeDrafts>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(PurgeDrafts command, IMessageContext context, CancellationToken ct) =>
+        authorizer.For<DeleteInvoices>().Query(db.Invoices)
+            .Where(i => i.Status == InvoiceStatus.Draft)
+            .ExecuteDeleteAsync(ct)                                    // one DELETE ... WHERE P AND Status = Draft
+            .MapAsync(_ => unit);
+}
+
+[RequirePermission<UpdateInvoices>]
+public sealed record ArchivePaid : Command;
+
+public sealed class ArchivePaidHandler(IAuthorizer authorizer, ShopDbContext db) : ICommandHandler<ArchivePaid>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(ArchivePaid command, IMessageContext context, CancellationToken ct) =>
+        authorizer.For<UpdateInvoices>().Query(db.Invoices)
+            .Where(i => i.Status == InvoiceStatus.Paid)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, InvoiceStatus.Archived), ct)   // never a scope-bearing member
+            .MapAsync(_ => unit);
+}
+
+// ===================================================================================================================
+// 5. Direct transactional execution (no Messaging involved)
+// ===================================================================================================================
+public sealed class InvoiceService(ITransactionalExecutor transactions, IAuthorizer authorizer, ShopDbContext db)
+{
+    // The common case: a block in the caller's scope. Joins an active transaction or opens one; Right commits, Left rolls back.
+    public Task<Either<Exception, Guid>> CreateAsync(Guid companyId, string number, decimal amount, CancellationToken ct) =>
+        transactions.ExecuteAsync(token =>
+            authorizer.For<CreateInvoices>().EnsureAsync(new InvoiceTarget(companyId), token)
+                .MapAsync(_ =>
+                {
+                    var invoice = Invoice.Create(companyId, number, amount);
+                    db.Invoices.Add(invoice);
+                    return invoice.Id;
+                }), ct);
+}
+
+// A unit that may need its own transaction or retries: dependencies come from the scope the engine chose.
+public interface IAuditLog { Task<Either<Exception, Unit>> AppendAsync(string entry, CancellationToken ct); }
+
+public sealed class LoginAuditService(ITransactionalExecutor transactions)
+{
+    public Task<Either<Exception, Unit>> RecordFailedLoginAsync(string userName, CancellationToken ct) =>
+        transactions.ExecuteAsync<IAuditLog, Unit>(TransactionPolicy.RequiresNew,       // survives the caller's rollback
+            (audit, token) => audit.AppendAsync($"failed login: {userName}", token), ct);
+}
+
+public sealed class StockReservation(ShopDbContext db)
+{
+    public Task<Either<Exception, Unit>> ReserveAsync(Guid invoiceId, CancellationToken ct)
+    {
+        db.Invoices.Local.FirstOrDefault(i => i.Id == invoiceId);   // placeholder for real reservation work on this scope's context
+        return UnitExt.DefaultEitherTask;
+    }
+}
+
+public sealed class ReservationJob(ITransactionalExecutor transactions)
+{
+    // Retried on transient failures when retry is enabled (globally or here); each attempt gets a fresh scope and StockReservation.
+    public Task<Either<Exception, Unit>> RunAsync(Guid invoiceId, CancellationToken ct) =>
+        transactions.ExecuteAsync<StockReservation, Unit>(
+            (reservation, token) => reservation.ReserveAsync(invoiceId, token), ct);
+}
+
+// ===================================================================================================================
+// 6. Nested Messaging and direct transactional execution (one transaction, either direction)
+// ===================================================================================================================
+public sealed record IssueInvoice(Guid CompanyId, string Number, decimal Amount) : Command;
+public sealed record InvoiceIssued(Guid InvoiceId) : Event;
+
+public sealed class IssueInvoiceHandler(InvoiceService invoices, IEventPublisher events) : ICommandHandler<IssueInvoice>
+{
+    // Direction 1: a direct call inside a handler joins the message transaction.
+    public Task<Either<Exception, Unit>> HandleAsync(IssueInvoice command, IMessageContext context, CancellationToken ct) =>
+        invoices.CreateAsync(command.CompanyId, command.Number, command.Amount, ct)
+            .BindAsync(id => events.PublishAsync(new InvoiceIssued(id), ct));
+}
+
+public sealed record InvoiceImportLine(Guid CompanyId, string Number, decimal Amount);
+
+public sealed class InvoiceImport(ITransactionalExecutor transactions, ICommandDispatcher commands)
+{
+    // Direction 2: commands dispatched inside direct execution join its transaction; any Left rolls back the whole import.
+    public Task<Either<Exception, Unit>> ImportAsync(IReadOnlyList<InvoiceImportLine> lines, CancellationToken ct) =>
+        transactions.ExecuteAsync(token =>
+            lines.Fold(UnitExt.DefaultEitherTask, (previous, line) =>
+                previous.BindAsync(_ => commands.DispatchAsync(new CreateInvoice(line.CompanyId, line.Number, line.Amount), token))), ct);
+}
+
+[Transactional(TransactionPropagation.RequiresNew, Retry = TransactionRetryMode.Enabled)]   // explicit override, same policy model
+public sealed class RecordPaymentHandler(ShopDbContext db) : ICommandHandler<RecordPayment>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(RecordPayment command, IMessageContext context, CancellationToken ct)
+    {
+        db.Invoices.Local.FirstOrDefault(i => i.Id == command.InvoiceId)?.ChangeAmount(0m);   // placeholder
+        return UnitExt.DefaultEitherTask;
+    }
+}
+public sealed record RecordPayment(Guid InvoiceId, decimal Amount) : Command;
+
+// ===================================================================================================================
+// 7. Registration: local roles (levels 1-2) versus embedded IAM (level 3) — application code above is identical
+// ===================================================================================================================
+public static class Registration
+{
+    static readonly Guid CompanyA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
+    static readonly Guid CompanyB = Guid.Parse("00000000-0000-0000-0000-00000000000b");
+
+    public static void Common(WebApplicationBuilder builder)
+    {
+        builder.Services.AddDbContext<ShopDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("Shop")));
+        builder.Services.AddEntityFrameworkTransactions<ShopDbContext>();     // coordinator + provider + ITransactionalExecutor
+        builder.Services.AddTransactionalExecution(o =>                        // optional; defaults shared by both paths
+            o.DefaultRetryMode = TransactionRetryMode.Enabled);               // safe: applies to re-executable units only
+        builder.Services.AddMessages();
+        builder.Services.AddCommands();
+        builder.Services.AddQueries();
+        builder.Services.AddEvents();
+        builder.Services.AddTransactionalMessaging();                         // same engine, same defaults
+    }
+
+    public static void LocalRoles(WebApplicationBuilder builder)
+    {
+        Common(builder);
+        builder.Services.AddNevoAuthorization(auth => auth
+            .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
+            .AddScopeBindings<InvoiceBindings>()
+            .AddEntityFrameworkQueries()
+            .AddMessageAuthorization()
+            .AddHttpIdentity()
+            .UseLocalRoles(roles =>
+            {
+                roles.Role("accountant").Grants<ReadInvoices>().Grants<CreateInvoices>().Grants<UpdateInvoices>();
+                roles.Role("reporter").Grants<ExportReports>();
+                roles.AssignFromClaim("role");                                 // unscoped roles from the token
+                roles.Assign(new Principal(PrincipalKind.User, "anna"), "accountant", a => a
+                    .Scope(InvoiceScopes.Company, CompanyA, CompanyB)
+                    .Restrict<UpdateInvoices, Guid>(InvoiceScopes.Company, CompanyA));
+            }));
+    }
+
+    public static void EmbeddedIam(WebApplicationBuilder builder)
+    {
+        Common(builder);
+        builder.Services.AddNevoAuthorization(auth => auth
+            .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
+            .AddScopeBindings<InvoiceBindings>()
+            .AddEntityFrameworkQueries()
+            .AddMessageAuthorization()
+            .AddHttpIdentity()
+            .UseNevoIam());                                                    // the only line that differs in AddNevoAuthorization
+        builder.Services.AddNevoIam(builder.Configuration, iam => iam
+            .UseDbContext(o => o.UseSqlite(builder.Configuration.GetConnectionString("Iam")))
+            .AddRoleTemplate("accountant", "Accountant", r => r.Grants<ReadInvoices>().Grants<CreateInvoices>().Grants<UpdateInvoices>()));
+    }
+
+    public static void Endpoints(WebApplication app)
+    {
+        app.MapGet("/reports/export", (ReportService reports, CancellationToken ct) => reports.ExportAsync(ct))
+           .RequirePermission<ExportReports>();                                // HTTP edge check, complements message checks
+        app.MapNevoIam();                                                      // embedded IAM only
+    }
+}
 ```
+
+Outcomes of the single-resource read (§3):
+- `Right(dto)` → 200;
+- `Left(InvoiceNotFoundException)` → 404, for a row that is absent or not visible;
+- `Left(PermissionDeniedException)` or `Left(IdentityUnavailableException)` → 403;
+- `Left(AccessResolutionException)` or a database error → 500.
+
+The bulk update in §4 may not write a scope-bearing member (bulk-setter policy). A
+company move uses `MoveInvoiceHandler`. Trusted background code opens its own frame with
+`identityScope.Begin(ExecutionIdentity.System("job"))` before dispatching.
 
 ## Compatibility & migration notes
 

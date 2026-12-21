@@ -360,39 +360,60 @@ experience:
   - the direct host creates a DI scope, and the work's dependencies come from it (the
     `TService` overload below), exactly as a handler is resolved from its scope.
 
-**Public direct API (`NEvo.Transactions`).**
+**Public direct API: two execution models, compared (design-review 16, DEC-21).**
 ```csharp
 Task<Either<Exception, T>> ExecuteAsync<T>(Func<CancellationToken, Task<Either<Exception, T>>> work, CancellationToken ct = default);
 Task<Either<Exception, T>> ExecuteAsync<T>(TransactionPolicy policy, Func<CancellationToken, Task<Either<Exception, T>>> work, CancellationToken ct = default);
 Task<Either<Exception, T>> ExecuteAsync<TService, T>(Func<TService, CancellationToken, Task<Either<Exception, T>>> work, CancellationToken ct = default);
 Task<Either<Exception, T>> ExecuteAsync<TService, T>(TransactionPolicy policy, Func<TService, CancellationToken, Task<Either<Exception, T>>> work, CancellationToken ct = default);
 ```
-- **Without a policy:** `TransactionPolicy.Required`, with store, isolation and retry from
-  `TransactionalOptions`. This is the same as an undecorated command.
-- **Closure overload:** the work runs in the **caller's** DI scope. It covers the common
-  case: join or open, then commit or roll back. If the policy needs a fresh scope (isolation
-  under an active transaction, or retry `Enabled` on an owned transaction), it returns
-  `Left(TransactionConfigurationException)` **before any work**. Otherwise captured
-  dependencies, such as the caller's `DbContext`, would silently write into the wrong
-  transaction. The message tells the caller to use the `TService` overload.
-- **`TService` overload:** `TService` is resolved from the scope the engine chose: the
-  caller's scope, the isolated scope or the attempt scope. That is the direct analogue of a
-  handler. `TService = IServiceProvider` gives the scope itself.
-- **Semantics (shared engine, identical for both paths):**
-  - `Required` or `Supports` with an active transaction **joins**, and a `Left` marks it
-    rollback-only.
-  - `Required` without one, and every `RequiresNew`, **opens** a transaction. Only the
-    opener completes it. **Strict AbortOnly:** a `Right` on a rollback-only transaction
-    becomes `TransactionAbortedException`.
-  - `Supports` without a transaction, and `Suppress`, run without one. `Suppress` runs
-    isolated while a transaction is active.
-  - A store or isolation mismatch on join is `TransactionGuaranteeException`. A missing
-    provider is `TransactionConfigurationException`.
-  - Retry applies only to an **owned** transaction: up to `Retry.MaxRetryAttempts`, only
-    after `RolledBack` with a transient failure. It never applies to a joined call.
-  - Cancellation before `COMMIT` rolls back (`RolledBack`). Cancellation during `COMMIT` is
-    `CommitOutcomeUncertain` (`TransactionCommitOutcomeUncertainException`).
-  - An exception thrown by the work is returned as `Left`, as in a handler.
+
+| | **Closure**: `ExecuteAsync(work)` | **Service-resolved**: `ExecuteAsync<TService, T>(work)` |
+|---|---|---|
+| What it is | A transactional block in the caller's DI scope | A unit of work, like a handler: the engine resolves `TService` |
+| Dependency scope | The caller's. Dependencies are captured (`db`, services) | The scope the engine chose: the transaction owner's scope when it joins or opens in place; an isolated scope for `RequiresNew`/`Suppress` under an active transaction; a fresh scope for each retry attempt |
+| Retry | **Never retried.** Re-running a closure would reuse a `DbContext` whose change tracker still holds the failed attempt, and would repeat the side effects of captured services. The global `DefaultRetryMode` **does not apply** to closures: it applies to re-executable units only | Retried per the explicit policy or the global default. Each attempt gets a fresh scope and fresh dependencies, exactly the Messaging handler model |
+| Propagation | `Required` (default) and `Supports` only. Captured dependencies cannot be isolated | All four |
+| Failure modes | **Deterministic and local.** An explicit policy with `RequiresNew`, `Suppress` or `RetryMode.Enabled` throws `ArgumentException` at the call, in every context (programmer error, found by the first test). **Changing global defaults never makes a closure fail** | Only the shared engine semantics below |
+| Ergonomics | The shortest form, and the natural one inside application services | One type argument. It fits work that is already a service, or that must survive the caller's rollback or be retried |
+
+- **Choice rule (documented):** write a closure for "do this atomically here". Use the
+  service-resolved form when the work needs its own transaction or retries.
+- **A closure joins only a transaction owned in the same DI scope.** The EF coordinator
+  holds one transaction per scope, so a captured `DbContext` from another scope would not
+  be enlisted. Joining from another scope returns `Left(TransactionGuaranteeException)`.
+  The service-resolved form resolves `TService` from the owner's scope and therefore
+  joins correctly.
+- **Alternatives rejected:**
+  - rejecting closures when retry is enabled globally (attempt 16): a change to global
+    configuration would break unchanged callers;
+  - retrying closures in the same scope, as the EF execution strategy does: a stale change
+    tracker and duplicated side effects are an unsafe default;
+  - the service-resolved form only: boilerplate for the most common case;
+  - a closure receiving an `IServiceProvider`: not type-safe, since captured dependencies
+    still compile and silently misbehave.
+- **Messaging is unchanged:** a handler is a re-executable, service-resolved unit, so retry
+  and isolation keep working exactly as today.
+
+**Semantics (shared engine, identical for both paths):**
+- **Without a policy:** `TransactionPolicy.Required`, with store and isolation (and, for
+  re-executable units, retry) from `TransactionalOptions`. This is the same as an
+  undecorated command.
+- `Required` or `Supports` with an active transaction **joins**, and a `Left` marks it
+  rollback-only.
+- `Required` without one, and every `RequiresNew`, **opens** a transaction. Only the opener
+  completes it. **Strict AbortOnly:** a `Right` on a rollback-only transaction becomes
+  `TransactionAbortedException`.
+- `Supports` without a transaction, and `Suppress`, run without one. `Suppress` runs
+  isolated while a transaction is active.
+- A store or isolation mismatch on join is `TransactionGuaranteeException`. A missing
+  provider is `TransactionConfigurationException`.
+- Retry applies only to an **owned** transaction of a re-executable unit: up to
+  `Retry.MaxRetryAttempts`, and only after `RolledBack` with a transient failure. It never
+  applies to a joined call.
+- Cancellation before `COMMIT` rolls back (`RolledBack`). Cancellation during `COMMIT` is
+  `CommitOutcomeUncertain` (`TransactionCommitOutcomeUncertainException`).
+- An exception thrown by the work is returned as `Left`, as in a handler.
 
 **Registration: one engine for both paths.**
 - `AddTransactionalExecution(Action<TransactionalOptions>?)` registers the engine, the
@@ -403,68 +424,14 @@ Task<Either<Exception, T>> ExecuteAsync<TService, T>(TransactionPolicy policy, F
 - `AddTransactionalMessaging(...)` calls `AddTransactionalExecution()` and installs the
   adapters. It does not create a second engine or a second set of defaults.
 
-**Usage examples.**
+**Usage examples.** The compiled consumer examples are in api-draft, "Consumer usage
+examples":
+- §5: direct execution (closure, service-resolved `RequiresNew`, retried unit);
+- §6: nesting in both directions;
+- §7: registration.
 
-```csharp
-// --- Registration ------------------------------------------------------------------------------------------------
-builder.Services.AddDbContext<ShopDbContext>(o => o.UseNpgsql(connectionString));
-builder.Services.AddEntityFrameworkTransactions<ShopDbContext>();   // coordinator + provider + executor; no Messaging needed
-builder.Services.AddTransactionalExecution(o =>                    // optional: defaults shared by BOTH paths
-{
-    o.DefaultRetryMode = TransactionRetryMode.Enabled;
-    o.Retry.MaxRetryAttempts = 5;
-});
-builder.Services.AddTransactionalMessaging();                       // only if you use Messaging: same engine, same defaults
-
-// --- Messaging: unchanged; convention = commands are Required --------------------------------------------------
-public sealed class PlaceOrderHandler(ShopDbContext db, IEventPublisher events) : ICommandHandler<PlaceOrder>
-{
-    public Task<Either<Exception, Unit>> HandleAsync(PlaceOrder command, IMessageContext context, CancellationToken ct)
-    {
-        db.Orders.Add(Order.Place(command.OrderId, command.Lines));
-        return events.PublishAsync(new OrderPlaced(command.OrderId), ct);   // Right -> flush + commit; Left -> rollback
-    }
-}
-
-[Transactional(TransactionPropagation.RequiresNew)]                    // explicit override only where needed
-public sealed class RecordPaymentAttemptHandler(PaymentsDbContext db) : ICommandHandler<RecordPaymentAttempt> { /* ... */ }
-
-// --- Direct: same convention, same shape -------------------------------------------------------------------------
-public sealed class CheckoutService(ShopDbContext db, ITransactionalExecutor transactions)
-{
-    public Task<Either<Exception, Guid>> CheckoutAsync(Cart cart, CancellationToken ct) =>
-        transactions.ExecuteAsync(token =>                                 // Required: joins an active transaction or opens one
-        {
-            var order = Order.FromCart(cart);
-            db.Orders.Add(order);
-            return Task.FromResult(Right<Exception, Guid>(order.Id));  // Right -> flush + commit; Left -> rollback
-        }, ct);
-}
-
-// --- Direct: explicit override with the same policy model; dependencies from the scope the engine chose ----------
-public sealed class LoginAuditService(ITransactionalExecutor transactions)
-{
-    public Task<Either<Exception, Unit>> RecordFailedLoginAsync(string userName, CancellationToken ct) =>
-        transactions.ExecuteAsync<IAuditLog, Unit>(TransactionPolicy.RequiresNew,   // survives the caller's rollback
-            (audit, token) => audit.AppendAsync(new FailedLogin(userName), token), ct);
-}
-
-// --- Composition, direction 1: a direct call inside a handler joins the message transaction ---------------------
-public sealed class CheckoutHandler(CheckoutService checkout) : ICommandHandler<Checkout>
-{
-    public Task<Either<Exception, Unit>> HandleAsync(Checkout command, IMessageContext context, CancellationToken ct) =>
-        checkout.CheckoutAsync(command.Cart, ct).MapAsync(_ => unit);  // one transaction; Left anywhere -> rollback
-}
-
-// --- Composition, direction 2: a command dispatched inside direct execution joins the direct transaction ---------
-public sealed class StockImportJob(ITransactionalExecutor transactions, ICommandDispatcher commands)
-{
-    public Task<Either<Exception, Unit>> ImportAsync(StockFile file, CancellationToken ct) =>
-        transactions.ExecuteAsync(token =>
-            commands.DispatchAsync(new ReplaceStock(file.Lines), token)  // its handler joins this transaction (Required)
-                    .BindAsync(_ => commands.DispatchAsync(new RecalculateAvailability(), token)), ct);
-}
-```
+They are compiled against this draft's signatures. The framework Task turns them into a
+documentation-samples project (see "Documentation & verification impact").
 
 **Execution lifecycle: an internal model with extension points for libraries.** The engine
 maintains the **execution scope tree** (`AsyncLocal`, flowing through awaits, `Task`s and
@@ -516,10 +483,11 @@ after the root's transactions have finished, and receive `CancellationToken.None
 | F3 | Ownership and nesting, both paths: a joined work that returns `Left`; a joined work that returns `Right` after a sibling marked rollback-only | Only the owner commits. A joined `Left` marks rollback-only. **Strict AbortOnly:** the owner's `Right` becomes `TransactionAbortedException`, and the transaction is `RolledBack` |
 | F4 | **Composition in both directions:** (a) a direct `ExecuteAsync` inside a command handler; (b) a command dispatched in-process inside a direct `ExecuteAsync`; (c) as (b), with the inner handler returning `Left` | (a) and (b) use **one** transaction, owned by the outer side, and only it commits. (c) The outer `Right` becomes `TransactionAbortedException`, and nothing is committed |
 | F5 | Rollback and cancellation, both paths: a fault before commit; cancellation before `COMMIT`; cancellation or fault during `COMMIT` | `RolledBack`, `RolledBack`, `CommitOutcomeUncertain` (`TransactionCommitOutcomeUncertainException`) |
-| F6 | Join mismatch (store or isolation), a missing provider, and the closure overload with `RequiresNew` under an active transaction or with retry enabled | `TransactionGuaranteeException`, `TransactionConfigurationException`, and `TransactionConfigurationException` before any work runs |
+| F6 | Join mismatch (store or isolation); a missing provider; the closure overload with an explicit `RequiresNew`, `Suppress` or `RetryMode.Enabled` policy, with and without an active transaction; the closure overload with the global `DefaultRetryMode = Enabled` and a transient failure; a closure joining a transaction owned by another DI scope | `TransactionGuaranteeException`; `TransactionConfigurationException`; `ArgumentException` at the call in every context, before any work; **one** attempt, `Left` with the transient error and no exception about configuration; `Left(TransactionGuaranteeException)`. The service-resolved form with the same global default retries in fresh scopes |
 | F7 | Defaults and policy: `TransactionalOptions` defaults apply to both paths; `[Transactional(...)]` and an equal `TransactionPolicy` argument behave identically | The same store, isolation and retry for both paths |
 | F8 | Lifecycle observation: a message with retry (a transient fault in attempt 1, a commit in attempt 2); the same as a direct call; a `RequiresNew` child inside attempt 1; a parallel event; a direct root | One `TransactionCompleted` per owned transaction. `AttemptCompleted` ×2, with `WillRetry` true and then false, on **both** paths. **Exactly one** `OperationCompleted` per root, after every commit or rollback. Attempt 1 and its subtree are `IsSuperseded`. The `RequiresNew` child's own state is reported. A nested call produces no root event. An observer that throws changes nothing |
 | F9 | Package independence: a test project that references only `NEvo.Transactions` and `NEvo.EntityFramework` (SQLite) | Direct execution, including retry, works with no `NEvo.Messaging` assembly loaded (asserted) |
+| F11 | Compiled samples: the api-draft consumer examples, §1–§7, in a documentation-samples project against the real packages | Build succeeds with warnings as errors; §5–§6 also run on SQLite and assert one transaction in both nesting directions |
 | F10 | No second coordinator and no second engine | A reference check shows that only `EfTransactionCoordinator` begins or commits EF transactions, and that both paths call the single engine |
 
 ### 3. Snapshot lifetime (L1, DEC-09: owner-approved semantics)
@@ -567,8 +535,72 @@ measured with the injected `TimeProvider`.
 - **All operations are asynchronous.** There is **no synchronous point check**, because a
   sync call could not refresh an expired snapshot. `IsAllowed` and `IsGranted` exist only
   as `IsAllowedAsync` and `IsGrantedAsync`.
+- **Common path without a handle (design-review 16, DEC-21).** Query recipes are
+  grant-free and every terminal authorizes itself, so acquiring a handle first adds
+  nothing for ordinary reads and writes:
+  ```csharp
+  authorizer.For<ReadInvoices>().Query(db.Invoices)
+      .Where(i => i.Status != InvoiceStatus.Draft)
+      .OrderBy(i => i.Number).Skip(20).Take(10)
+      .Select(i => new InvoiceDto(i.Id, i.Number, i.Amount))
+      .ToListAsync(ct);
+  ```
+  - **`PermissionRequest.Query(source)`** is synchronous and does no I/O. It returns the
+    same `AuthorizedQuery<T>` as `PermissionAccess.Query`, with the same configuration
+    checks. The recipe is **bound to the frame that is current when `Query` is called**,
+    exactly as a handle is. If no identity is established, the recipe is still created,
+    and each terminal returns `Left(IdentityUnavailableException)`. Every terminal runs
+    the unchanged four steps below: frame check, fresh snapshot, `Where(P)` first, executor.
+  - `PermissionRequest` also gains **`IsAllowedAsync(resource)`**, next to `EnsureAsync`
+    and `EnsureGrantedAsync`. Each operation on a request uses the current frame and a
+    fresh snapshot.
+  - **Typed shaping operators** on `AuthorizedQuery<T>`: `Where`, `OrderBy` and
+    `OrderByDescending` (returning `AuthorizedOrderedQuery<T>`, with `ThenBy` and
+    `ThenByDescending`), `Skip`, `Take`, `Distinct`, `Select`, `GroupBy` and `SelectMany`
+    (navigation). EF adds `AsNoTracking()` and `Include(...)` as extensions in
+    `NEvo.Authorization.EntityFramework`.
+    - Each operator **is** a `Then` step. It is built as the same quoted expression,
+      validated by the same allowlist (rules 1–5 below), and sets the same mutation-safe
+      flag (`Where` keeps it; every other operator clears it). They are typed wrappers,
+      not a second mechanism.
+    - Only membership-preserving operators get a method. The rejected operators
+      (`Concat`, `Join`, …) have none, so the common path cannot even express them.
+    - `Then(shape)` stays for the remaining allowlisted operators (`SkipWhile`,
+      `TakeWhile`, `TakeLast`, `DistinctBy`, `ThenInclude`, …).
+    - The recipe still exposes no `IQueryable`, enumerable or enumerator. There is no
+      `AsQueryable()` and no LINQ provider. Query syntax (`from i in recipe where …
+      select …`) works because the method names match.
+  - **`PermissionAccess` (the handle) stays for what it adds:**
+    - an operation that fails early, on identity or resolution, before any work
+      (`GetAccessAsync`);
+    - grant inspection (`IsGrantedAsync`, `GetGrantsAsync`) and the guaranteed `Identity`;
+    - pinning several operations to one frame explicitly: using the handle under another
+      frame throws, whereas a `PermissionRequest` follows the current frame.
+- **Single results are `Option`, never a nullable default (monadic consistency).**
+  - `FirstOrNoneAsync` and `SingleOrNoneAsync` return `Either<Exception, Option<T>>`.
+    These replace `FirstOrDefaultAsync` and `SingleOrDefaultAsync`, whose `T?` cannot
+    express absence for an unconstrained value type (`T? == T`, so `0` and "no row" look
+    the same).
+  - `MinAsync` and `MaxAsync` return `Option<TValue>`, and `AverageAsync` returns
+    `Option<double>`, or `Option<decimal>` for `decimal` selectors.
+  - `SumAsync` keeps `TValue`, because the sum of nothing is 0, as in LINQ.
+  - A projected `null` element (`Select(i => i.Note)`) becomes `None`. Project into a
+    record to tell a null value apart from no row.
+  - **Three outcomes stay distinct:**
+
+    | Outcome | Value |
+    |---|---|
+    | Absent, or not visible to this caller (no existence leak) | `Right(None)` |
+    | Authorization denial | `Left(PermissionDeniedException)` from `Ensure*`, `[RequirePermission]` or a destination check; `Left(IdentityUnavailableException)` |
+    | Infrastructure failure | `Left(AccessResolutionException)`, `Left(OperationCanceledException)`, or a provider or database error |
+
+  - This is the existing NEvo repository-read shape (`Option` inside `Either`, as in
+    `IAggregateRepository.LoadAggregateAsync`). `NEvo.Core.EitherAsyncExtensions.RequireSome`
+    gains an overload for `Task<Either<L, Option<R>>>`, so "load or 404" is
+    `.SingleOrNoneAsync(ct).RequireSome(() => new InvoiceNotFoundException(id))`. No new
+    abstraction is introduced.
 - **Collections: framework-owned execution; the authorized query never reaches user code.**
-  - **`access.Query(source)`** returns an `AuthorizedQuery<T>`: an immutable, grant-free
+  - **`authorizer.For<P>().Query(source)`** (or `access.Query(source)` on a handle) returns an `AuthorizedQuery<T>`: an immutable, grant-free
     *recipe* made of the unfiltered source and quoted shaping steps. It exposes no
     `IQueryable`, `IEnumerable`, `IAsyncEnumerable` or enumerator, and has no I/O.
   - **Shaping:** `Then<TOut>(Expression<Func<IQueryable<T>, IQueryable<TOut>>> shape)`.
@@ -619,8 +651,8 @@ measured with the injected `TimeProvider`.
        `AuthorizationConfigurationException` before the frame check and before any I/O.
   - **Terminals are framework-owned and closed.** Each returns a **materialized** result:
     - `ToListAsync` returns `IReadOnlyList<T>`, a fully buffered `List<T>`;
-    - `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync` and
-      `AnyAsync` return scalars;
+    - `FirstOrNoneAsync` and `SingleOrNoneAsync` return `Option<T>`; `CountAsync`,
+      `LongCountAsync` and `AnyAsync` return scalars;
     - `SumAsync`, `MinAsync`, `MaxAsync` and `AverageAsync` take an element selector
       `Expression<Func<T, TValue>>`, validated like a non-predicate lambda (rule 3);
     - `ExecuteDeleteAsync` and `ExecuteUpdateAsync(setters)` return the affected row count.
@@ -630,7 +662,9 @@ measured with the injected `TimeProvider`.
     Grouped aggregates are written as a shape (`GroupBy(...).Select(g => new { g.Key,
     Total = g.Sum(...) })`) followed by `ToListAsync`.
   - **Every terminal call is one authorization operation:**
-    1. **Check the frame.** The handle's frame must be the current innermost frame.
+    1. **Check the frame.** The frame the recipe is bound to (the handle's frame, or the frame current at
+       `PermissionRequest.Query`) must be the current innermost frame. Without an identity:
+       `Left(IdentityUnavailableException)`.
        Otherwise the call throws `AuthorizationConfigurationException` (programmer error).
        This covers a handle from frame A used under `Begin(B)`, and a handle used after its
        frame ended.
@@ -783,8 +817,8 @@ measured with the injected `TimeProvider`.
      afterwards, because P reads no stored column the statement writes.
   6. **Scope-changing changes** (move an invoice to another company, change a field a
      condition reads) go through the **checked per-resource path**:
-     - load with `Query(...).SingleOrDefaultAsync`;
-     - `EnsureAsync` on the destination (same handle, fresh snapshot);
+     - load with `Query(...).Where(..).SingleOrNoneAsync` (`RequireSome` → not found);
+     - `EnsureAsync` on the destination (same request or handle, fresh snapshot);
      - mutate the entity;
      - save in the handler transaction (`MoveInvoice`).
      The error message names the protected member and this path.
@@ -805,17 +839,18 @@ measured with the injected `TimeProvider`.
 | 6 | t0+20m04s | up, `update@{A}` restored | Every operation → refresh → `Right` with A |
 | 7 | any | any | **Repeated execution:** `r` executed twice across a revocation boundary reflects each refresh |
 | 8 | any | any | **Frame switch:** `h.EnsureAsync` and `r.ToListAsync` inside `Begin(B)` → `AuthorizationConfigurationException`. After B is disposed, they work again under A. |
-| 9 | any | `update@{A}`, 3 rows | **Reader lifetime:** a `DbDataReader`/`DbCommand` interceptor records open and dispose. For `ToListAsync`, `FirstOrDefaultAsync`, `CountAsync` and `SumAsync`, every reader is disposed **before** the returned task completes. The returned list is a `List<T>` whose rows stay readable after the call while the connection is closed. A cancellation after the first row (via a slow interceptor) → `Left(OperationCanceledException)`, and the reader is disposed. |
+| 9 | any | `update@{A}`, 3 rows | **Reader lifetime:** a `DbDataReader`/`DbCommand` interceptor records open and dispose. For `ToListAsync`, `FirstOrNoneAsync`, `CountAsync` and `SumAsync`, every reader is disposed **before** the returned task completes. The returned list is a `List<T>` whose rows stay readable after the call while the connection is closed. A cancellation after the first row (via a slow interceptor) → `Left(OperationCanceledException)`, and the reader is disposed. |
 | 10 | any | any | **No deferred escape:** a reflection test asserts that no public member of `PermissionAccess`/`AuthorizedQuery<T>` returns or accepts a delegate receiving `IQueryable`, `IEnumerable<T>` (other than `IReadOnlyList<T>` backed by `List<T>`), `IAsyncEnumerable<T>` or an enumerator. Shapes that reference the parameter twice, inside a nested lambda, or in a projection (`q => q.Select(i => q.Count())`, `q => q.Select(i => new Holder(q))`) → `AuthorizationConfigurationException` from `Then`. |
 | 11 | any | empty table | **Empty source:** `r.ToListAsync()` → `Right(empty)`. After revocation → `Right(empty)` without leaking. With the provider down → `Left(AccessResolutionException)`, not `Right(empty)`. Executing the same recipe again after rows are inserted (still granted) → the rows. No path depends on a predicate being evaluated per element. |
 | 12 | any | any | **Server-side composition:** a command interceptor captures the SQL. `r.Then(Skip(10).Take(5)).ToListAsync` has the authorization `WHERE` before `ORDER BY`/`LIMIT`/`OFFSET`. `CountAsync` and `SumAsync` are `COUNT`/`SUM` over the filtered set. `ExecuteDeleteAsync` and `ExecuteUpdateAsync` are single `DELETE`/`UPDATE … WHERE` statements affecting only authorized rows. A grouped aggregate shape runs as one `GROUP BY`. |
 | 13 | any | LINQ-to-objects source | Steps 3–8 and 11 pass with `EnumerableQueryExecutor`. A bulk call → `AuthorizationConfigurationException`. An unregistered provider (a test `IQueryProvider`) → `AuthorizationConfigurationException`. |
-| 14 | t0+4m59s → 5m01s | A revoked after lookup | `MoveInvoice`: the lookup via `SingleOrDefaultAsync` finds the invoice. The destination `EnsureAsync` refreshes and denies. The transaction rolls back. |
+| 14 | t0+4m59s → 5m01s | A revoked after lookup | `MoveInvoice`: the lookup via `SingleOrNoneAsync` finds the invoice. The destination `EnsureAsync` refreshes and denies. The transaction rolls back. |
 | 15 | any | `read@{A}`; table has A and B rows | **Shape allowlist, rejected before execution:** `Then(q => q.Concat(db.Invoices))`, `Union`, `Intersect`, `Except`, `Join`, `Append`, `DefaultIfEmpty`, `IgnoreQueryFilters`, and `Select(x => db.Invoices.Count())` (extra root in a selector) all throw `AuthorizationConfigurationException` from `Then`. The provider spy records **no** snapshot resolution, and the command interceptor records **no** SQL. **Accepted and correct:** paging (`OrderBy.Skip.Take`), `Select` projection, `GroupBy(CompanyId).Select(g => new { g.Key, Total = g.Sum(..) })`, `SelectMany(x => x.Lines)`, `Include`, `Where(x => db.Flags.Any(...))` (extra root in a predicate). Each returns only A-derived elements, and `CountAsync` equals the A row count. |
 | 16 | any | `delete@{A}` | **Mutation shapes:** `ExecuteDeleteAsync` on `Then(Where(..))` deletes only matching A rows. On `Then(OrderBy..Take(1))`, `Then(Select(..))` or `Then(Distinct())` it throws `AuthorizationConfigurationException` before any snapshot or SQL, and the table is unchanged. |
 | 17 | any | `update@{A}`, destination B not granted; invoice `i1` in A | **Bulk-setter policy:** `ExecuteUpdateAsync(s => s.SetProperty(x => x.CompanyId, B))` and the expression form `SetProperty(x => x.CompanyId, x => x.PreviousCompanyId)` both throw `AuthorizationConfigurationException`. No snapshot is resolved and no SQL is sent, and `i1` is unchanged (re-read). Setting `Amount` while a kind-2 condition of `(update, Invoice)` reads `Amount` is rejected. A binding that passes the whole entity to a method (`Unanalyzable`) rejects every update. **Supported:** `SetProperty(x => x.Status, Archived)` and `SetProperty(x => x.Note, x => x.Note + "!")` → `Right(n)`. Only authorized rows change (one `UPDATE … WHERE`). The per-resource `MoveInvoice` to B → `Left(PermissionDenied)`, and `i1` is unchanged. |
 | 18 | any | same CLR `Invoice` in two contexts; binding `i => i.Company.Id` | **Model-aware proof.** `CtxA` maps the FK as the CLR property `CompanyId`. `CtxB` maps it as the shadow property `CompanyKey`, and maps the CLR `CompanyId` as a plain column. The proof uses each source's mapping: <ul><li>`CtxA`: `SetProperty(x => x.CompanyId, ..)` → rejected (overlap).</li><li>`CtxB`: the same setter → proven, and executes.</li><li>`CtxB`: `SetProperty(x => EF.Property<Guid>(x, "CompanyKey"), ..)` → rejected (shadow FK overlap), in both setter forms.</li><li>`CtxC` maps `LegacyCode` and `CompanyId` to the **same column** → setting `LegacyCode` → rejected (column overlap).</li><li>Shared-type entity or keyless source with no entity query root → `Unprovable` → rejected.</li></ul> In every rejected case, no SQL is sent and the row is unchanged. |
 | 19 | any | test executor in a separate test assembly | **Separate-assembly executor.** It references only the public `NEvo.Authorization` API. Through `IAuthorizedAssignmentVisitor<T>` it receives both setter forms (constant and computed) with their typed targets and values, and translates them into a recorded update. It cannot construct or alter a plan. Returning `Unprovable` from its proof rejects the update before its `ExecuteUpdateAsync` is called. An exception thrown by the proof is treated as `Unprovable`. |
+| 21 | any | `read@{A}`; A rows with values 0 and 5 | **Common path and Option.** <ul><li>`For<Read>().Query(src).Where(..).OrderBy(..).Skip(..).Take(..).Select(..)` produces the same SQL as the equivalent `Then` chain, with the authorization `WHERE` first.</li><li>A recipe created by `PermissionRequest.Query` under A and executed inside `Begin(B)` → `AuthorizationConfigurationException`. With no identity → `Left(IdentityUnavailableException)`, and no SQL.</li><li>`Where(..).ExecuteDeleteAsync` is allowed. `OrderBy(..).ExecuteDeleteAsync` is rejected before any I/O.</li><li>`Select(x => x.Value).FirstOrNoneAsync` over a row with value 0 → `Right(Some(0))`; over no visible row → `Right(None)`; with the provider down → `Left(AccessResolutionException)`.</li><li>`MaxAsync` on an empty authorized set → `Right(None)`.</li></ul> |
 | 20 | any | table splitting and self-reference | **Whole-path proof.** <ul><li>**Table split:** `Invoice` and `InvoiceRouting` share the `Invoices` table. The binding is `i => i.Routing.CompanyId`, where `InvoiceRouting.CompanyId` maps to column `Invoices.CompanyId`, and the root also maps `Invoice.OwnerCompanyId` to that same column. `ExecuteUpdateAsync(s => s.SetProperty(x => x.OwnerCompanyId, B))` and the computed form are rejected with `Overlap(column Invoices.CompanyId)` before any snapshot or SQL; the row is unchanged.</li><li>**Self-reference:** the binding is `i => i.Parent.CompanyId` (same table). Setting `CompanyId` → `Overlap`, even though the root-level member read is only the `Parent` FK.</li><li>**Collection segment:** the condition is `i.Lines.Any(l => l.Product.CategoryId == c)`; a setter on an unrelated `Invoices` column → `Proven`.</li><li>Each of these → `Unprovable`: a protected computed column, a declared trigger on `Invoices`, a path entity mapped to a view, a condition with an additional root (`Unanalyzable`), and an InMemory (non-relational) source.</li></ul> |
 
 ### 3a. Separate concern: provider calls, transaction placement and snapshot consistency
@@ -924,7 +959,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 - **Verification:** for kind-2 and kind-3 conditions on scoped and unscoped permissions, a
   false condition denies on the message path, through `EnsureAsync`, and (kind-2) yields
   no rows through `AuthorizedQuery` terminals.
-- **Read by id:** `access.Query(db.Invoices).Then(q => q.Where(x => x.Id == id)).SingleOrDefaultAsync(ct)`. A
+- **Read by id:** `authorizer.For<ReadInvoices>().Query(db.Invoices).Where(x => x.Id == id).SingleOrNoneAsync(ct).RequireSome(() => new InvoiceNotFoundException(id))`. A
   missing row and an inaccessible row are indistinguishable. In both cases the handler
   returns `Left(new XxxNotFoundException(...))`, where the exception derives from
   `NEvo.Messaging.ResourceNotFoundException` (a new public type in `NEvo.Messaging`). It
@@ -932,7 +967,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   destination `Ensure`) yields 403.
 - **Create:** `Ensure` on a target built from **trusted** data. A related entity is loaded
   through `Query` of its own permission.
-- **Update:** load through `Query` of the update permission, then `EnsureAsync` (same handle, freshness re-checked) on the
+- **Update:** load through `Query` of the update permission, then `EnsureAsync` (same request, freshness re-checked) on the
   destination when scope-bearing fields change. Both happen inside the handler
   transaction.
 - **Delete:** load through `Query` of the delete permission, or `ExecuteDeleteAsync` on it.
@@ -1662,7 +1697,18 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   adapters, moves `EfTransactionProvider` to `NEvo.EntityFramework`, adds
   the execution scope tree and the lifecycle observer, updates all repository references
   (including `NEvo.Messaging.Authorization` and the examples), and covers F1–F10. The
-  usage examples of §2b become documentation samples. Docs:
+  usage examples become documentation samples.
+- **Consumer-API refinement (DEC-21), applied by the breakdown step:**
+  - `authorized-query-core`: typed operators as `Then` steps, `AuthorizedOrderedQuery<T>`,
+    `PermissionRequest.Query`/`IsAllowedAsync`, `Option` terminals (`FirstOrNone`,
+    `SingleOrNone`, `Min`/`Max`/`Average`), and §3b step 21;
+  - `authorization-ef-executor`: `AsNoTracking`/`Include` recipe extensions;
+  - `authorization-frames-and-point-checks`: the request-bound frame rule;
+  - `NEvo.Core` `RequireSome` overload (with the first Task that needs it);
+  - `*.Extensibility` namespaces (each owning Task);
+  - the transaction framework Task: the closure and service-resolved rules (F6) and the
+    samples project (F11);
+  - `document-authorization-and-iam`: docs built from the samples. Docs:
   `transaction-model.md`, `package-boundaries.md`, `extension-points.md`, and the new
   `NEvo.Transactions.md`.
 - **`iam-persistence-boundary` (rework):**
@@ -1767,10 +1813,11 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | `docs/development/transaction-model.md` | Rewritten around `NEvo.Transactions`: one engine and one policy model for both paths, convention defaults, direct `ITransactionalExecutor` with the §2b usage examples, composition in both directions, retry in the engine, and the lifecycle observer as a library extension point (§2b) |
 | new `docs/reference/packages/NEvo.Transactions.md`; `NEvo.EntityFramework.md` and `NEvo.Messaging.EntityFramework.md` updated | The package, the provider move and the registration |
 | `docs/development/package-boundaries.md` | New graph and nodes. OpenIddict and Identity are allowed only in `NEvo.Iam.Identity`. Among the authorization packages, EF Core is allowed only in `NEvo.Authorization.EntityFramework` and `NEvo.Iam*`. |
-| Authorization collection docs | `Query`/`Then`/terminals, shape rules, supported providers and executor contract, why no `IQueryable` is returned, lazy-loading caveat (§3b) |
+| Authorization collection docs | The handle-free common path (`For<P>().Query(..).Where(..)…`), typed operators as `Then` steps, `Option` terminals and `RequireSome`, the advanced handle, `Query`/`Then`/terminals, shape rules, supported providers and executor contract, why no `IQueryable` is returned, lazy-loading caveat (§3b) |
 | `docs/development/message-context.md`, `messaging-pipeline.md` | `AuthorizationFeature`, reserved headers, stripping, the inbound policy, stage placement |
 | `docs/development/extension-points.md` | `IExecutionLifecycleObserver`, `ITransactionProvider`, `IAccessProvider`, `IExecutionIdentitySource`, `IInboundHeaderPolicy`, scope bindings and conditions |
-| `docs/usage/authorization.md` | Rewritten: definitions, registration, message, handler and direct checks, the Invoice scenarios, local roles, IAM |
+| `docs/usage/authorization.md` | Rewritten: definitions, registration, message, handler and direct checks, the Invoice scenarios, local roles, IAM. Built from the compiled samples (api-draft examples §1–§7) |
+| new `samples/NEvo.Documentation.Samples` (or a `tests` project) | The api-draft consumer examples as compiled code (F11). Usage docs reference it, so the examples cannot drift |
 | `docs/usage/choosing-packages.md`, `example-app-walkthrough.md` | Rewritten for the new example |
 | `docs/reference/packages/NEvo.{Authorization,Messaging.Authorization,Web.Authorization,Messaging,Messaging.Web,Messaging.EntityFramework}.md` | Updated |
 | new `docs/reference/packages/NEvo.Iam.md`, `NEvo.Iam.Web.md`, `NEvo.Iam.Identity.md` | New. `NEvo.Iam.md` and `NEvo.Iam.Identity.md` document the single `IamDbContext` boundary, the registration, the rejected configurations, the guard, the success and failure audit paths, and that the login UI must use `IIamSignInService`/`IIamAccountSelfService` (§7b) |
@@ -1790,12 +1837,12 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
-| Transactional execution foundation (§2b) | F1–F10: Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
+| Transactional execution foundation (§2b) | F1–F11 (F11: the compiled consumer samples): Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
 | IAM persistence and transaction boundary (§7b) | T1–T31 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance, per-execution DML enforcement with a warm query cache, denial and inbox duplicate under a message transaction, retries with nested operations, uncertain-commit reconciliation by id, MFA two-step session issuance, flush-at-boundary completeness, parallel siblings and RequiresNew outcomes, independent child outcomes preserved across parent retries, protocol DML binding, host UI MFA flow |
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |
-| Freshness boundary and collection execution (§3b) | The clock-controlled table, steps 1–20: unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, reader lifetime and cancellation, no deferred escape, empty source, server-side composition (paging, count, sum, grouped aggregate, bulk delete/update), LINQ-to-objects and unsupported providers, `MoveInvoice`, shape allowlist rejection before execution, mutation shapes, bulk-setter policy, model-aware proof (different mappings, shadow FKs, shared columns), separate-assembly executor translating both setter forms, whole-path column proof (table splitting, self-reference, collection segments, computed columns, triggers, views, non-relational) |
+| Freshness boundary and collection execution (§3b) | The clock-controlled table, steps 1–21: the handle-free common path and `Option` terminals (21), unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, reader lifetime and cancellation, no deferred escape, empty source, server-side composition (paging, count, sum, grouped aggregate, bulk delete/update), LINQ-to-objects and unsupported providers, `MoveInvoice`, shape allowlist rejection before execution, mutation shapes, bulk-setter policy, model-aware proof (different mappings, shadow FKs, shared columns), separate-assembly executor translating both setter forms, whole-path column proof (table splitting, self-reference, collection segments, computed columns, triggers, views, non-relational) |
 | Conditions | A false kind-2 or kind-3 condition denies on the message path, on `EnsureAsync`, and (kind-2) on `AuthorizedQuery` terminals, for scoped and unscoped permissions |
 | HTTP kind resolution | §1a rules, including RFC 9068 client-credentials tokens |
 | Identity setup | AC10: flows enabled and disabled, key requirement outside Development, token claim content |

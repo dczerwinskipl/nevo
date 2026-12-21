@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1845,6 +1845,41 @@ run:
           Separate application-facing APIs from infrastructure extension points. Developers should not need to understand internal execution scopes, snapshot management, transaction coordination or lifecycle observers for ordinary application development.
 
           Do not reopen approved architectural decisions unnecessarily. Evaluate the alternatives, update the architecture and API draft consistently, and ensure the representative examples compile before acceptance.
+        artifacts: []
+    - step: api-and-design
+      attempt: 17
+      sequence: 54
+      startedAt: 2026-12-21T23:14:06.977Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: 5bda6a5a-5286-48c8-b336-32c6271f168d
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T23:23:51.402Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: 485e8027153e34ef73943c774c849aebabc4515eeae2a28ca276d3bad07e10b3
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Addressed design-review 16 with new DEC-21; DEC-20 amended. (1) Transactions: architecture section 2b compares the closure and service-resolved models (dependency scope, retry safety, propagation, failure modes, ergonomics) and lists the rejected alternatives. The closure is a single-attempt block in the caller's scope (Required/Supports): never retried, and the global DefaultRetryMode applies only to re-executable units, so changing global defaults never makes a closure fail. An explicit RequiresNew/Suppress/Enabled on a closure throws ArgumentException at the call in any context; a join from another DI scope returns Left(TransactionGuaranteeException). The service-resolved form is the handler-like unit for isolation and retry. Messaging semantics are unchanged. F6 is updated; F11 adds compiled samples. (2) Authorization: a handle-free common path via PermissionRequest.Query (a synchronous recipe bound to the current frame) and IsAllowedAsync. Typed operators (Where, OrderBy/ThenBy, Skip, Take, Distinct, Select, GroupBy, SelectMany; EF AsNoTracking/Include) are each a validated Then step; rejected operators have no method; no IQueryable is exposed. PermissionAccess stays for early failure, grant inspection and frame pinning. Section 3b gains step 21. (3) Monadic: FirstOrNoneAsync/SingleOrNoneAsync return Either<Exception, Option<T>>, Min/Max/Average return Option; a NEvo.Core RequireSome overload covers Task<Either<L, Option<R>>>. Absence, denial and failure stay distinct, including for value types. (4) API audiences table; extension points move to NEvo.Authorization.Extensibility and NEvo.Transactions.Extensibility. The consumer examples were rewritten as one compilation unit covering unscoped authorization, collections/paging/aggregation, single read, create/update/move/delete/bulk, direct transactions, nesting in both directions, and local roles vs IAM registration. They compiled (net10.0, nullable on, warnings as errors) against stubs of the draft's signatures with LanguageExt 4.4.8 and EF Core 10.0.16 (scratch harness). The error table and Task impact are updated."
         artifacts: []
   returns:
     - sequence: 13
