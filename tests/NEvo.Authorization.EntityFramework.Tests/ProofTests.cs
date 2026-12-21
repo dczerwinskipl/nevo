@@ -178,6 +178,25 @@ public class ProofTests
         (await direct.ExecuteUpdateAsync(s => s.SetProperty(x => x.Label, "l"), default)).Right().Should().Be(0);
     }
 
+    [Fact]
+    public async Task Base_root_casts_resolve_the_actual_derived_column()
+    {
+        using var h = new EfHarness<CtxShapes>(BindingSets.ShapeChildCircleSize, seed: false);
+        h.Grant<UpdateInvoices>(A);
+        var r = (await h.AccessAsync<UpdateInvoices>()).Query(h.Db.Set<Shape>());
+
+        await AssertRejectedFor(h, r, s => s.SetProperty(x => ((Circle)x).Size, 1), "Size");
+        // The sibling's Size is another column: the proof passes (EF itself then refuses a cast target, returned as Left).
+        h.Sql.Reset();
+        (await r.ExecuteUpdateAsync(s => s.SetProperty(x => ((Square)x).Size, 1), default)).Left().Should().BeOfType<ArgumentException>();
+        // A receiver converted twice cannot be established.
+        await AssertRejectedFor(h, r, s => s.SetProperty(x => ((Circle)(Shape)x).Size, 1), "more than once");
+        // A cast to an unmapped type cannot be resolved.
+        await AssertRejectedFor(h, r, s => s.SetProperty(x => ((Unmapped)(object)x).Label, "l"), "Unmapped");
+    }
+
+    public sealed class Unmapped : Shape;
+
     private static async Task AssertRejectedFor<TContext, T>(EfHarness<TContext> h, AuthorizedQuery<T> recipe, Action<AuthorizedUpdateSetters<T>> setters, string messagePart)
         where TContext : DbContext
     {

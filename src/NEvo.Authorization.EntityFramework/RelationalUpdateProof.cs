@@ -164,17 +164,24 @@ internal static class RelationalUpdateProof
             switch (current)
             {
                 case MemberExpression { Expression: not null } member:
-                    names.Add(new Step(member.Member.Name, false));
+                    names.Add(new Step(member.Member.Name, member.Member));
                     current = member.Expression;
                     break;
                 case UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked or ExpressionType.TypeAs } unary:
-                    if (names.Count > 0 && names[^1].Cast is null && !ReferenceEquals(unary, lambda.Body))
-                        names[^1] = names[^1] with { Cast = ReceiverCast(unary, names) };
+                    if (unary.Method is not null)
+                        throw new UnprovableException($"the conversion '{unary}' uses a user-defined operator, so the receiver cannot be established");
+                    if (names.Count > 0)
+                    {
+                        if (names[^1].Cast is not null)
+                            throw new UnprovableException($"the member path '{lambda}' converts one receiver more than once");
+                        names[^1] = names[^1] with { Cast = unary.Type };
+                    }
+
                     current = unary.Operand;
                     break;
                 case MethodCallExpression { Method: { Name: nameof(EF.Property), DeclaringType: { } declaring } } call
                     when declaring == typeof(EF) && call.Arguments is [var owner, ConstantExpression { Value: string name }]:
-                    names.Add(new Step(name, true));
+                    names.Add(new Step(name, null));
                     current = owner;
                     break;
                 case ParameterExpression parameter when parameter == lambda.Parameters[0] && names.Count > 0:
@@ -256,9 +263,8 @@ internal static class RelationalUpdateProof
         return null;
     }
 
-    private readonly record struct Step(string Name, bool ByName, Type? Cast = null);
-
-    private static Type ReceiverCast(UnaryExpression unary, List<Step> names) => unary.Type;
+    /// <summary><c>Member</c> is the CLR member read; <c>null</c> for <c>EF.Property</c>, which resolves by name.</summary>
+    private readonly record struct Step(string Name, System.Reflection.MemberInfo? Member, Type? Cast = null);
 
     /// <summary>A cast to a mapped derived type selects that exact type; an unmapped or unrelated cast is unprovable.</summary>
     private static ITypeBase ApplyCast(ITypeBase current, Step step)
@@ -281,9 +287,15 @@ internal static class RelationalUpdateProof
               ?? (IPropertyBase?)entity.FindSkipNavigation(name) ?? entity.FindComplexProperty(name)
             : (IPropertyBase?)type.FindProperty(name) ?? type.FindComplexProperty(name);
 
-        if (found is IProperty shadow && shadow.IsShadowProperty() && !step.ByName)
-            throw new UnprovableException($"the CLR member '{name}' resolves to a shadow property of '{type.DisplayName()}'");
+        if (found is not null && step.Member is { } member && !IsSameMember(found, member))
+            throw new UnprovableException($"the CLR member '{member.DeclaringType?.Name}.{name}' is not the member '{found.Name}' of '{type.DisplayName()}' maps");
         return found;
+    }
+
+    private static bool IsSameMember(IPropertyBase mapped, System.Reflection.MemberInfo member)
+    {
+        System.Reflection.MemberInfo? candidate = member is System.Reflection.PropertyInfo ? mapped.PropertyInfo : member is System.Reflection.FieldInfo ? mapped.FieldInfo : null;
+        return candidate is not null && candidate.MetadataToken == member.MetadataToken && candidate.Module == member.Module;
     }
 
     private static void RequireTable(IEntityType entity)

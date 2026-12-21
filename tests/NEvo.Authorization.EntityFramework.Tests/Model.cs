@@ -145,6 +145,8 @@ public class Shape
     public Guid Id { get; set; }
     public Guid OwnerId { get; set; }
     public string? Label { get; set; }
+    public Guid? ChildId { get; set; }
+    public Shape? Child { get; set; }
 }
 
 public sealed class Circle : Shape

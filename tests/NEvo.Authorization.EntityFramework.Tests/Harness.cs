@@ -78,6 +78,10 @@ internal static class BindingSets
         .Dimension(Scopes.Company, c => c.OwnerId)
         .Condition<UpdateInvoices>((c, _) => c.Size > 0);
 
+    public static readonly Action<ScopeBindingBuilder> ShapeChildCircleSize = b => b.For<Shape>()
+        .Dimension(Scopes.Company, s => s.OwnerId)
+        .Condition<UpdateInvoices>((s, _) => ((Circle)s.Child!).Size > 0);
+
     public static readonly Action<ScopeBindingBuilder> Whole = b => b.For<Invoice>().Dimension(Scopes.Company, i => Helpers.CompanyOf(i));
 
 }
