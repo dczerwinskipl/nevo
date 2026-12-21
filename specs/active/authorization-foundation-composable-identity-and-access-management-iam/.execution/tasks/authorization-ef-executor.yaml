@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,42 @@ run:
         transition: implemented
         result: done
         feedback: "Added src/NEvo.Authorization.EntityFramework (EntityFrameworkQueryExecutor, RelationalUpdateProof, AddEntityFrameworkQueries; references only NEvo.Authorization + EFCore.Relational) and tests/NEvo.Authorization.EntityFramework.Tests (25 tests on SQLite); both added to NEvo.sln. Solution tests pass. Deviations: (1) docs/index.generated.* are stale after adding the package doc and docs/development/package-boundaries.md edit; 'docs check --write' is refused for agents, so the owner must run it. (2) No InMemory package (not in Directory.Packages.props, would need approval): the non-relational branch is tested via a finalized model without a relational model (RelationalUpdateProof.TryGetRelationalModel). (3) Row 18 CtxC (two properties of one entity sharing a column) cannot be built: EF model validation forbids it; shared-column identity is covered by the table-splitting case (row 20). (4) Row 5 delete uses a Where-only recipe because rule 5 rejects ExecuteDeleteAsync on an OrderBy recipe before the frame check. (5) FromSql* in Then is not tested on EF (FromSqlRaw needs a DbSet); a FromSqlRaw source passed to Query is tested as Unprovable. The proof also rejects any non-plain EntityQueryRootExpression root."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-21T19:20:07.334Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 22a25454-5f85-4819-8410-ccbda29552ca
+      hostData:
+        kind: agent-attempt
+        attemptId: 8b23e051-8676-42dc-8d75-8963cc46233e
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 76b616d113cf6a9d03c3c967390f23bc248d17ff80e1f28e0ebc75713df6df0c
+        launch:
+          session: fresh
+      endedAt: 2026-12-21T19:21:35.037Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 22a25454-5f85-4819-8410-ccbda29552ca
+      requestDigest: 1355971f54c9361fd14894986e559188b986228a4361d69b82e2529c2f1397a7
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking, RelationalUpdateProof.cs:95-110: FindRoot follows argument zero of any call, so a plain root and matching CLR type do not establish that the source still denotes that mapped entity. Reject source shapes unless their preservation of the mapped entity can be established. Add coverage that ambiguous EF sources return Unprovable before snapshot or SQL. Blocking, RelationalUpdateProof.cs:142-164 and 240-249: member chains discard MemberInfo and conversion type, then select the first matching name from the inheritance hierarchy. Sibling mappings can resolve to the wrong column and make the disjointness decision unsound. Resolve exact member and cast metadata, or return Unprovable when resolution is ambiguous. Add inheritance regression coverage. Insufficient evidence, ProofTests.cs:126-135: the non-relational helper test does not exercise rejection at the authorized update entry point. Add entry-point coverage for a non-relational source and obtain dependency approval if needed for InMemory. Row 18 CtxC is absent and the table-split test covers shared-column identity via a different mapping. dotnet test NEvo.sln --no-restore passed 705 tests including 25 EF tests. Solution build reproduced the previously recorded Aspire ServiceDefaults MSB3030. Docs check failed with both generated indexes stale, requiring owner regeneration. Commit diff whitespace check passed. No source changes."
         artifacts: []
   returns: []
