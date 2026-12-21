@@ -1,0 +1,60 @@
+schemaVersion: 1
+id: iam-management-bootstrap
+title: "NEvo.Iam: authorized management commands, anti-escalation, audit queries and bootstrap"
+type: implementation
+status: draft
+dependsOn:
+  - iam-store-and-provider
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7-iam-flows-level-3
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2b-transactional-execution-foundation-owner-decision-0a3e2937-on-488b8193-dec-19
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 4-provider-contract-and-normalization
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: specification-document
+    id: overview
+    section: security-invariants-confirmed-non-negotiable
+    required: true
+  - kind: project-document
+    id: guides.commands
+    required: true
+  - kind: project-document
+    id: guides.queries
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

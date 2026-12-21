@@ -1,0 +1,37 @@
+schemaVersion: 2
+id: 147d65e5-d973-4a8c-8bf0-c922c8f2adb0
+noteId: 4fbdcc15-766f-8f99-bff2-84ce855bd0da
+previous: null
+at: 2026-12-21T23:52:11.646Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 3ddb15c5-13c8-4044-a685-5253514f9143
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    Breakdown attempt 6 carries DEC-19/20/21 and decision 90bf2fef. In this session the owner chose **cancel and redraft**: propose cancelling the approved Tasks that need changes, and draft replacements. The agent finish refuses task decisions (`/operation/taskDecisions: schema is false`), so the cancellations are listed here for the owner to apply.
+
+    To decide: cancel these 10 approved Tasks. Each is replaced by a draft of this attempt.
+
+    | Cancel (approved) | Replaced by (draft) | Why |
+    |---|---|---|
+    | `iam-persistence-boundary` (implemented, review not started) | `iam-boundary-on-transactions` | Rework onto NEvo.Transactions (DEC-19, §7b Task impact). Its code stays in the branch and is adapted there. |
+    | `iam-store-catalog-and-provider` | `iam-store-and-provider` | Depends on the reworked boundary |
+    | `iam-management-and-bootstrap` | `iam-management-bootstrap` | IamOutcomeObserver instead of message stages 350/410/510 |
+    | `iam-web-management-endpoints` | `iam-web-endpoints` | Its dependency is replaced |
+    | `iam-identity-openiddict` | `identity-openiddict-server` | Adds decision 90bf2fef (note 4e72c5c7) |
+    | `iam-identity-sign-in` | `identity-sign-in` | `TransactionPolicy.RequiresNew` interactive operations |
+    | `iam-identity-account-management` | `identity-account-admin` | Its dependencies are replaced |
+    | `legacy-removal-invoice-example` | `legacy-removal-and-invoice` | Written against the DEC-21 consumer API |
+    | `reference-example-embedded-iam` | `reference-example-iam` | Completes the F11 samples |
+    | `document-authorization-and-iam` | `docs-authorization-iam` | Transaction docs; docs built from samples |
+
+    Until they are cancelled, the old and new Tasks coexist, and the old chain can still start: `iam-persistence-boundary` is ready for review, and `legacy-removal-invoice-example` waits only for `web-authorization-http-identity`.

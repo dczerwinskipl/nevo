@@ -18,3 +18,15 @@ tasks:
   - id: iam-identity-account-management
   - id: iam-persistence-boundary
   - id: iam-identity-sign-in
+  - id: transactions-foundation
+  - id: authorization-consumer-api
+  - id: iam-boundary-on-transactions
+  - id: iam-store-and-provider
+  - id: iam-management-bootstrap
+  - id: iam-web-endpoints
+  - id: legacy-removal-and-invoice
+  - id: identity-openiddict-server
+  - id: identity-sign-in
+  - id: identity-account-admin
+  - id: reference-example-iam
+  - id: docs-authorization-iam

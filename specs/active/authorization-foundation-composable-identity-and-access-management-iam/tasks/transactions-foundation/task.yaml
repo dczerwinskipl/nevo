@@ -1,0 +1,68 @@
+schemaVersion: 1
+id: transactions-foundation
+title: "NEvo.Transactions: shared transactional execution foundation"
+type: implementation
+status: draft
+dependsOn:
+  - message-authorization-pipeline
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 2b-transactional-execution-foundation-owner-decision-0a3e2937-on-488b8193-dec-19
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: documentation-verification-impact
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-transactions-new-dec-19-dec-20-architecture-2b
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: api-audiences-design-review-16-dec-21
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Transactions
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Handling/Middleware
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: path
+    path: src/NEvo.EntityFramework/Transactions
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.messaging-pipeline
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

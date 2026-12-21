@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1926,6 +1926,41 @@ run:
             actorId: user:dominikczerwinski
             trust: authenticated
         requestDigest: e1777990717bd02a4587010a7b3c8cd4d3cffd319bd0a96bb9850e84e9d46e52
+    - step: breakdown
+      attempt: 6
+      sequence: 56
+      startedAt: 2026-12-21T23:31:36.816Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      hostData:
+        kind: agent-attempt
+        attemptId: 3ddb15c5-13c8-4044-a685-5253514f9143
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T23:52:31.106Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      requestDigest: ef09ccd298c9ccd072cb7430e3beb3c055471a850dfa4b1fd5d8b8754f5d20af
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Carried DEC-19/20/21 (architecture 2b, 3b, Task impact) and owner decision 90bf2fef into the breakdown. Owner chose: cancel and redraft; one DEC-21 refinement Task. New drafts (12): transactions-foundation (NEvo.Transactions, F1-F10, closure rules F6, samples project F11 part 1: §5-§6 and Common registration), authorization-consumer-api (PermissionRequest.Query/IsAllowedAsync with the request-bound frame rule, typed operators as Then steps, AuthorizedOrderedQuery, Option terminals, AsNoTracking/Include, RequireSome overload, NEvo.Authorization.Extensibility, §3b case 21, samples §0-§4 and local-roles registration), iam-boundary-on-transactions (reworks the implemented, unreviewed iam-persistence-boundary code: thin IIamOperations with optional TransactionPolicy, IamOutcomeObserver instead of stages 350/410/510 and IamOutcomeCollector, T7 rows 3-7, T12-T15, T17 case 1, T18, T21, T24, T25, T27-T29, T31; owns note 17f942a0), then iam-store-and-provider, iam-management-bootstrap, iam-web-endpoints, legacy-removal-and-invoice (on the DEC-21 API, RequireSome for 404), identity-openiddict-server (owns decision 90bf2fef: verify OpenIddict revocation, evaluate tracked SaveChanges, no tag-only security, verify on actual providers, else a new owner decision), identity-sign-in (RequiresNew), identity-account-admin, reference-example-iam (completes F11 with the embedded-IAM registration; AC11 check adds NEvo.Transactions), docs-authorization-iam (transaction docs, docs built from samples). The agent finish refuses task decisions, so the cancellation of the 10 replaced approved Tasks is decision request 4fbdcc15 for the owner. Notes: 4e72c5c7 resolved with decision 90bf2fef (identity-openiddict-server); 17f942a0 resolved to iam-boundary-on-transactions; 6bcab939 and bd478cf3 moved to docs-authorization-iam as owner follow-up; 2bc8ff99 rejected (the declared unscoped AssignFromClaim signature is the contract). Deviation to check: F11 is split across three Tasks because §0-§4 need the DEC-21 API and §7 EmbeddedIam needs IAM."
+        artifacts: []
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z

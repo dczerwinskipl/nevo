@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 6d4dc184-7d5f-8aa7-901a-87a7b8756327
+noteId: 17f942a0-8406-82a7-9feb-724b66538e90
+previous: null
+at: 2026-12-21T23:50:30.235Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 3ddb15c5-13c8-4044-a685-5253514f9143
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "iam-boundary-on-transactions owns it: it uses the NEvo.Transactions ownership information (the engine is the only completer of an owned transaction; OwnedTransaction on the execution scope) to close the commit-ownership gap without changing coordinator semantics, or keeps the documented limitation and records a note with the reason."
+  taskId: iam-boundary-on-transactions
+  taskTitle: "NEvo.Iam: persistence and transaction boundary on NEvo.Transactions"
