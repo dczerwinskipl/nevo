@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,42 @@ run:
         transition: implemented
         result: done
         feedback: Implemented ReservedHeaders, IInboundHeaderPolicy (admit-all TryAdd in AddMessages), ResourceNotFoundException; strip at /dispatch, OutboxMessagePublishStrategy, EF outbox save+restore, REST egress (now context.Headers minus reserved); 403/404/500 mapping on command, query and /dispatch. Tests added in Messaging.Tests, Messaging.EntityFramework.Tests and a new tests/NEvo.Messaging.Web.Tests project (added to NEvo.sln; no new packages; Kestrel on loopback, no TestHost). Added the existing Microsoft.Extensions.DependencyInjection package ref to Messaging.Tests. Docs and known-issues updated. All test projects pass. dotnet build NEvo.sln shows one MSB3030 error in an ExampleApp ServiceDefaults project (obj copy), unrelated to this change. docs check reports only stale docs/index.generated.* (--write is refused to agents; owner must regenerate). I did not write a characterization test against the pre-change REST egress code; the egress test covers ordinary headers being sent unchanged.
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-21T19:54:52.351Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+      hostData:
+        kind: agent-attempt
+        attemptId: 0f1126cc-ab3e-4e9a-ae3a-d2c2fbb9ace8
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 883ae62dde59d0c9d76b85208c6fa545cf1aebf561f24f7e083c115748d0effb
+        launch:
+          session: fresh
+      endedAt: 2026-12-21T19:56:49.621Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+      requestDigest: 3d767f050aca82d326d968663ff3cc0d77cbf9e1398e656b3de3f04fd62fd9d4
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: See note c21ee394-584f-8daa-9d3e-6440f9cb1094. Preserve the existing public REST strategy constructor, capture the required pre-change REST egress baseline, and use an approved test project or record owner approval for the new one. Both generated docs indexes are stale and need owner regeneration. All 747 solution tests passed with --no-restore -m:1. Debug and Release solution builds both hit MSB3030 in the unchanged ExampleApp Orchestration ServiceDefaults project.
         artifacts: []
   returns: []
