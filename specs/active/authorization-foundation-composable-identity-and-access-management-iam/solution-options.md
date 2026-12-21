@@ -28,6 +28,17 @@ Revision 2 addresses the options-review feedback:
 - The trust hook and its package composition are made explicit.
 - The retry snapshot lifetime is now an owner decision.
 
+Revision 3 addresses the second options-review feedback on B4:
+- Trust is no longer inferred from row location or service authentication alone.
+- An explicit trust precondition is added: designated senders, sanitized writers and
+  publishers, a dedicated delegation channel, and core stripping by default instead of
+  pass-through.
+- Unverifiable delegation is handled explicitly: rejected inbound, stripped at our own
+  egress.
+- Mixed-deployment and legacy-row regression scenarios are added.
+- The rollout cost of D2 is shown next to D1 and D3.
+- The B4 recommendation now changes: D1 cross-process for this delivery.
+
 ## Existing solutions & framework constraints
 
 ### What NEvo already provides
@@ -360,8 +371,10 @@ merged.
   may be recorded *for audit only*, marked as non-authoritative.
 - **D2: subject reference from trusted sources.** A reserved subject reference
   (`nevo-auth-*` headers: subject id, and later tenant) is propagated. Grants are **never**
-  propagated. The receiver re-resolves the **subject's** grants, and only if (a) the
-  source is trusted and (b) the provider supports subject resolution.
+  propagated. The receiver re-resolves the **subject's** grants, and only if the trust
+  precondition below holds (a designated sender, a sanitized write channel, core
+  stripping) and the provider supports subject resolution. The variant that meets this
+  precondition is called **D2-designated** below.
 - **D3: a signed delegation token.** JWS or OAuth token exchange (RFC 8693) with a short
   TTL and a defined audience. Designed for level 4.
 
@@ -382,46 +395,116 @@ Rules common to D1 and D2:
   grants.
 - Audit always records both actor and subject.
 
-**Where the trust hook sits.** These are three explicit points in today's code:
+**Why "the row is in our database" and "the caller is an authenticated service" are not
+trust preconditions.** **[fact]**
+- `RoutesExtensions.cs:30-35` copies client headers into the context.
+- `OutboxMessagePublishStrategy.PublishAsync` forwards `messageContext.Headers`.
+- `EntityFrameworkMessageOutbox.cs:86` persists those headers, and `:63-71` restores them
+  verbatim into `MessageEnvelopeDto`.
 
-1. **Ingress:** `RoutesExtensions.cs:30-35`, before headers are copied. A transport-level
-   *inbound header admission* step removes every reserved `nevo-auth-*` header unless the
-   caller is authenticated as an allow-listed service. Admitted values become a trusted
-   **context feature**, never a plain header that later code reads.
-2. **In-process:** `MessageContext.CreateChildContext` (`MessageContext.cs:33-38`). The
-   trusted feature is inherited (it is inheritable). Raw headers are never re-trusted.
-3. **Egress:** `OutboxMessagePublishStrategy` → `EntityFrameworkMessageOutbox.cs:86`, and
-   `RestExternalMessageDispatchStrategy`. An *outbound header propagation* step writes the
-   reserved headers **only from the trusted feature**, and strips any raw reserved headers
-   that are already present. This closes the outbox-laundering path and unifies the two
-   egress paths. The outbox row is then trusted on replay, because only the service's own
-   egress step wrote those headers. The row lives in the service's own database.
+Therefore any of the following writers produces a stored row whose headers may hold a
+*client-supplied* subject:
+- a pre-upgrade row;
+- a deployment without the authorization hooks (pass-through);
+- a relay that only forwards.
+
+The application-supplied outbox publisher then sends that row while authenticated as an
+allow-listed service, which makes the forged subject look authoritative downstream.
+Service authentication proves *who sent* the row. It does **not** prove that the writer
+validated delegation. Location alone and authentication alone are both insufficient.
+
+**Trust precondition for accepting a delegated subject (any D2 variant).** A receiver may
+treat a subject as delegated only if **all** of the following hold:
+
+1. **The sender is designated.** The sending service is explicitly configured on the
+   receiver as a *delegation sender*. This allow-list is separate from, and narrower than,
+   the "authenticated service" allow-list. Designation is an operator assertion that the
+   sender's ingress, writers **and** publishers all run the sanitizing hooks below.
+   **Pass-through relays and forward-only gateways are never designated.**
+2. **The value was written by a sanitizer.** The delegated subject did not travel through
+   the generic header bag. It came from a structurally separate channel that only the
+   authorization egress hook can populate:
+   - *Outbox:* a dedicated outbox field (for example a `Delegation` column) written from the
+     trusted context feature. Pre-upgrade rows have no such field, so they carry no
+     delegation.
+   - *Direct REST dispatch:* the reserved header is emitted from the trusted feature at the
+     moment of sending.
+3. **Core strips reserved headers by default.** In `NEvo.Messaging` the default is **not**
+   pass-through. Core *always* removes reserved `nevo-auth-*` keys:
+   - from inbound envelopes before they are copied (`RoutesExtensions.cs:30-35`);
+   - from the generic header bag before it is persisted (`:86`);
+   - from restored rows before publishing (`:63-71`).
+
+   Only an installed authorization hook may re-add them, and only from the trusted
+   feature or the dedicated field. This means:
+   - a deployment without the authorization packages can never relay delegation;
+   - a legacy row can never be replayed with delegation.
+4. **The receiver can actually resolve the subject.** The provider has the subject
+   capability (see the provider table above). Otherwise resolution fails closed.
+
+**Handling of unverifiable delegation:**
+- *Inbound*, reserved headers from a sender that is not designated: the message is
+  **rejected** (`Left`, auditable) rather than downgraded to actor grants. A silent
+  downgrade would hide misconfiguration and could act with unintended service grants.
+- *Own egress:* reserved keys in the generic bag or in legacy rows are **stripped**. They
+  are untrusted by construction, and the row is sent actor-only.
+
+**The three ingress/in-process/egress points with these rules:**
+1. **Ingress** (`RoutesExtensions.cs:30-35`): core strips reserved keys. The authorization
+   inbound hook admits delegation only when preconditions 1 and 4 hold, and stores it as a
+   trusted **context feature**. Later code never reads it from a raw header.
+2. **In-process** (`MessageContext.CreateChildContext`, `MessageContext.cs:33-38`): the
+   trusted feature is inherited. Raw headers are never re-trusted.
+3. **Egress:**
+   - The outbox (`OutboxMessagePublishStrategy` → `EntityFrameworkMessageOutbox.cs:86`)
+     persists delegation only in the dedicated field.
+   - The restore/publish path (`:63-71`) re-emits the reserved header only from that field,
+     after core stripping.
+   - `RestExternalMessageDispatchStrategy` emits from the trusted feature.
+
+   Both egress paths then produce the same reserved headers.
+
+**Variants and rollout cost (shown next to D1):**
+
+| Variant | Trust basis | Rollout cost | Residual risk |
+|---|---|---|---|
+| **D1: actor only, cross-process** | No delegation crosses processes. Core strips reserved keys everywhere. | Low. Only the core stripping change (a behaviour change in `NEvo.Messaging`). No schema change, no designation configuration. | The on-behalf-of user is lost across services. Downstream acts with service grants, and the user appears in audit as non-authoritative. |
+| **D2-designated** | Preconditions 1–4: designated senders, sanitized writers and publishers, a dedicated outbox field, core stripping | **High.** Outbox schema change and migration (a persistence-ownership change). Every sender must be upgraded *before* receivers designate it. Per-receiver designation configuration. Ordering constraints across a mixed deployment (until a sender is designated, its messages are rejected if they carry delegation, or processed actor-only if they do not). | A compromised designated sender can assert any subject. Trust is transitive through designation. |
+| **D3: signed delegation** (JWS or token exchange, level 4) | Cryptographic: a sanitizer-held key, audience and TTL. Unsigned or legacy values are rejected. | High: key management and rotation, an issuer (IAM). No outbox schema change, because the signed token travels as a header and forging it is useless. | Key compromise. TTL versus outbox delay (a stored row may outlive its token). |
+
+**Regression scenarios required for any variant that accepts delegation (and for D1's
+stripping):**
+
+| # | Scenario | Expected result |
+|---|---|---|
+| R1 | A client posts `nevo-auth-subject` via `/dispatch` to a service **without** the authorization packages | Stripped at ingress. Not persisted to the outbox, not published. |
+| R2 | The same, to a service with authorization, from a caller that is not designated | Rejected (`Left`), audited |
+| R3 | A **pre-upgrade outbox row** whose generic headers contain `nevo-auth-subject` and with no dedicated field | Published actor-only. The reserved key is stripped and the receiver sees no delegation. |
+| R4 | **Mixed deployment:** a sender running the old NEvo version (raw header forwarding) calls an upgraded receiver | Rejected (sender not designated) |
+| R5 | A pass-through relay forwards a message carrying delegation from a designated origin | Rejected: the relay is the authenticated sender and is not designated |
+| R6 | A designated sender, with delegation from the trusted feature, reaches a receiver with embedded IAM | The subject is resolved, and audit shows actor plus subject |
+| R7 | The same as R6, but the receiver is claims-only | Fails closed |
+| R8 | Egress parity | Outbox and REST dispatch emit identical reserved headers for the same context |
 
 **Package composition, with no mandatory cross-references:**
 
 ```
-NEvo.Messaging                (new, neutral hook: inbound-admission / outbound-propagation
-                               interfaces with a pass-through default; transports call them)
-  ├─ NEvo.Messaging.Web       calls the inbound hook in MapMessagesEndpoints and the
-  │                           outbound hook in RestExternalMessageDispatchStrategy
-  │                           (no auth reference)
-  └─ NEvo.Messaging.Authorization  implements both hooks: reserved-header policy and
-                                   trusted actor/subject feature; uses an abstraction
-                                   from NEvo.Authorization
-NEvo.Authorization            "is the current caller a trusted service?" abstraction,
-                               plus the provider capability
+NEvo.Messaging                core: reserved-key stripping at ingress, persist and publish
+                               (default, always on), plus neutral inbound-admission /
+                               outbound-propagation hook interfaces; transports call them
+  ├─ NEvo.Messaging.Web       calls stripping plus the hooks in MapMessagesEndpoints and
+  │                           RestExternalMessageDispatchStrategy (no auth reference)
+  ├─ NEvo.Messaging.EntityFramework  dedicated delegation field (D2-designated only)
+  └─ NEvo.Messaging.Authorization  implements the hooks: designation check, trusted
+                                   actor/subject feature; uses NEvo.Authorization
+NEvo.Authorization            caller-identity / designation abstraction, plus the
+                               provider capability
   └─ NEvo.Web.Authorization   implements that abstraction from the HttpContext principal
-                               (client-credentials claims plus allow-list)
 ```
 
-The application composes them. No new project references are needed:
-`NEvo.Messaging.Web` does not reference authorization, and `NEvo.Web.Authorization` does
-not reference messaging.
-- **Default when `NEvo.Messaging.Authorization` is not installed:** pass-through. There is
-  no authorization, so nothing trusts these headers.
-- **Default when it is installed:** strip-unless-trusted.
-- **Alternative (rejected):** `NEvo.Messaging.Web` → `NEvo.Messaging.Authorization`. It
-  would force auth on every web-messaging user and violates opt-in modularity.
+No new project references are needed. Without `NEvo.Messaging.Authorization` the
+behaviour is **strip**, never pass-through. Making `NEvo.Messaging.Web` reference
+`NEvo.Messaging.Authorization` was rejected because it violates opt-in modularity.
 
 **Retry snapshot lifetime (owner decision):**
 - **L1: one snapshot per message processing.** Resolved at message stage 300, outside
@@ -436,13 +519,19 @@ not reference messaging.
 Recommendation: **L1, with an upper bound** on its age (the retry budget). L2 is
 available if the owner prioritizes freshness.
 
-**Recommendation for B4:**
-- **D2** for providers that support subject resolution (embedded IAM, subject-keyed RBAC).
-- **D1 semantics automatically** for claims-only setups: there is no subject, so access is
-  the actor's.
-- Fail closed whenever a subject is present but cannot be resolved.
+**Recommendation for B4 (levels 1–3):**
+- **In-process:** the actor/subject travels as the trusted context feature (no headers).
+  This covers embedded IAM and modular monoliths.
+- **Cross-process: D1**, with core stripping of reserved keys always on and regression
+  scenarios R1–R5 and R8.
+- **D3** is designed for level 4 as the delegation mechanism.
+- **D2-designated is the alternative** if the owner needs cross-service on-behalf-of
+  authorization in this delivery, and accepts its rollout cost (outbox schema change,
+  sender-first upgrade ordering, designation configuration) and its transitive-trust risk.
+- In every variant, a subject that cannot be resolved fails closed.
 
-This changes message-processing behaviour, so it needs owner approval.
+The core stripping behaviour and the hooks change message-processing behaviour, and
+D2-designated additionally changes persistence. Both need owner approval.
 
 ### B5: Grants vs decisions
 
@@ -503,8 +592,12 @@ Owner approvals needed:
 - **Risk (TOCTOU) for scope-changing updates.** Load through `Filter` inside the handler
   transaction and rely on optimistic concurrency. The architecture must state the
   guarantee.
-- **Risk:** without a subject-capable provider, D2 adds nothing. Claims-only deployments
-  get D1 semantics, which must be clearly documented.
+- **Risk:** core stripping of reserved `nevo-auth-*` keys changes `NEvo.Messaging` behaviour
+  for every deployment, including those without authorization. Any application already
+  using a header with that prefix would lose it. **[hyp]** No such usage exists in the
+  repository.
+- **Risk (D2-designated only):** an outbox schema migration, sender-first upgrade ordering,
+  and transitive trust in designated senders.
 - **Documentation impact:**
   - `docs/development/{architecture-overview,package-boundaries,message-context,extension-points,messaging-pipeline}.md`
   - `docs/usage/authorization.md`
@@ -526,9 +619,15 @@ Owner approvals needed:
 6. **Provider capabilities (E3):** approve the capability model and fail-closed rules
    (recommended)?
 7. **Forgotten filters:** C1 plus the dev/test guard (recommended), or C2 read filters now?
-8. **Cross-hop context:** D2 subject reference with actor/subject separation, where
-   claims-only setups fall back to D1 and unresolvable subjects fail closed (recommended)?
-   Also: approve the new neutral header hooks in `NEvo.Messaging`.
+8. **Cross-hop context:** the choices are:
+   - D1 cross-process plus in-process trusted feature, with D3 designed for level 4
+     (recommended);
+   - D2-designated now, accepting the outbox schema change, sender-first rollout,
+     designation configuration and transitive-trust risk.
+
+   Also: approve core stripping of reserved `nevo-auth-*` keys (on by default, never
+   pass-through), the neutral header hooks in `NEvo.Messaging`, and rejection (not
+   downgrade) of inbound delegation from senders that are not designated.
 9. **Retry snapshot lifetime:** L1 bounded (recommended), L2 or L3?
 10. **IAM packaging:** F2 (recommended), and approval to move OpenIddict and Identity into
     `src` with a version upgrade?
@@ -540,7 +639,7 @@ Owner approvals needed:
 - **A4** permission representation;
 - **B-c (i)** grant algebra, additive, with no deny and no inheritance;
 - **C1** explicit filtering plus the dev/test guard;
-- **D2/D1 by capability**, with fail closed;
+- **in-process trusted actor/subject feature, D1 across processes** (core stripping, R1–R8), with D3 designed for level 4;
 - **L1** bounded snapshot lifetime;
 - **E3** provider capabilities;
 - **F2** packaging;
