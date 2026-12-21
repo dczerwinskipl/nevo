@@ -1,6 +1,6 @@
 # NEvo — Agent bootstrap (Nevo SpecFlow)
 
-NEvo is a modular .NET 9 framework. AI-assisted specifications, tasks, and documentation discovery are driven externally by `nevo-specflow`.
+NEvo is a modular .NET 10 framework. AI-assisted specifications, tasks, and documentation discovery are driven externally by `nevo-specflow`.
 
 ## Agent profiles
 

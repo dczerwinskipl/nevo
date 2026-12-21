@@ -1,0 +1,34 @@
+version: 3
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+taskId: migration-guide
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: active
+    step: implement
+    attempt: 1
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-21T08:25:26.380Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 9e825aec-c498-4756-8029-d30453e622eb
+      hostData:
+        kind: agent-attempt
+        attemptId: aee3597f-1250-4dc7-a17c-f5d15729f170
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        contextDigest: 0468aed3814234e45fd1daff1d5bba953a6e8959950aff66c101324186832100
+        launch:
+          session: fresh
+  returns: []

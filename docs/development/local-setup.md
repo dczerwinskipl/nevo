@@ -18,25 +18,39 @@ related:
 
 ## Prerequisites
 
-- .NET SDK 10.0.201 (pinned in `global.json`)
-- SQL Server or SQL Server LocalDB (for example applications with persistence)
-- .NET Aspire workload (for `examples/ExampleApp/Orchestration/`)
+Install the .NET 10 SDK and run `dotnet --version` from the repository root.
+CI reads [global.json](../../global.json). Its `latestPatch` policy selects the
+highest installed 10.0.4xx patch at or above 10.0.405. The same file pins
+`Aspire.AppHost.Sdk` to 17.0.2. NuGet restore supplies the SDK and its launch
+tooling. No Aspire workload, container engine or SQL Server is needed to build or test.
 
-Install Aspire workload:
-```bash
-dotnet workload install aspire
-```
+All projects inherit `net10.0` from [Directory.Build.props](../../Directory.Build.props).
+Keep package versions in [Directory.Packages.props](../../Directory.Packages.props)
+and SDK versions in `global.json`. Omit local targets, versions and version overrides
+even for projects outside the solution.
 
 ## Build
 
+Run the CI sequence from the repository root for `NEvo.sln`.
+
 ```bash
-dotnet build
+dotnet restore
+dotnet build --no-restore
 ```
 
 ## Test
 
 ```bash
-dotnet test
+dotnet test --no-build --verbosity normal
+```
+
+This runs nine suites, including both SQLite relational suites. The solution uses
+the event-sourcing project in `tests/NEvo.Ddd.EventSourcing.Tests/`. CI also
+restores and builds a separate project with the same filename outside the solution.
+
+```bash
+dotnet restore tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
+dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --no-restore
 ```
 
 ## Nevo SpecFlow (optional AI workflow)
@@ -52,9 +66,25 @@ nevo-specflow start               # start local SpecFlow UI and Runtime API (por
 
 ## Example applications
 
-The example applications require SQL Server and a running Identity service. See
-`examples/ExampleApp/` for service-specific setup. The Aspire host
-(`NEvo.ExampleApp.Orchestration.AppHost`) can orchestrate all services together.
+For live startup, start Docker with Linux containers (verified on Linux/amd64).
+Check engine access and the localhost HTTPS certificate from the repository root.
 
-The examples are the primary way to verify end-to-end behavior until integration tests
-are added.
+```bash
+docker info
+dotnet dev-certs https --check --trust
+```
+
+If needed, run `dotnet dev-certs https --trust` and accept the trust prompt.
+Then launch ExampleApp through Aspire.
+
+```bash
+dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost
+```
+
+Open the dashboard URL printed by AppHost. Wait for all seven resources to show
+**Running** and **Healthy**. AppHost starts SQL Server 2022 (`sql`) with a persistent
+volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`. Initial probes can
+fail while the databases are being created. Use the dashboard endpoints to check
+that `/health` returns HTTP 200 on Identity, ServiceB and ServiceA and that Identity
+serves `/.well-known/openid-configuration` over HTTPS. The solution builds
+Documents.Api, but AppHost does not launch it.
