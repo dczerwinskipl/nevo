@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: architecture-gate
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -260,5 +260,26 @@ run:
         transition: approved
         result: pass
         feedback: No blocking findings. B4 resolves the legacy-row and mixed-deployment issue. D1 keeps cross-process authority with the authenticated actor and strips reserved headers even without authorization packages. D2 explicitly requires sanitized writers, isolated storage, sender-first rollout and designation. Owner question 8 exposes the behavioral and persistence choices. Non-blocking — solution-options.md final Recommendation cites R1–R8 for D1, while B4 correctly assigns R1–R5 and R8. Carry the B4 mapping into design and tests so D1 never requires successful delegation. R6–R7 apply only if delegation is selected. Verified with specs documents read and validate (valid) and source inspection of RoutesExtensions, OutboxMessagePublishStrategy, EntityFrameworkMessageOutbox and both REST dispatch paths. No build, tests or docs check for this options-only review. Architecture choices remain with the owner.
+        artifacts: []
+    - step: architecture-gate
+      attempt: 1
+      sequence: 8
+      startedAt: 2026-12-21T10:45:56.671Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-21T10:46:02.376Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: fa3d122517592953ba843b4ce5ffc33e26024ed4d651bb34239a72b6291091a2
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
         artifacts: []
   returns: []
