@@ -585,7 +585,7 @@ public static class IamPersistence { public const string StoreKey = "nevo-iam"; 
 public sealed class IamDbContext : DbContext { /* model composed from IIamModelContributor; schema "iam"; no public DbSets */ }
 public interface IIamModelContributor { void Configure(ModelBuilder modelBuilder); }   // NEvo.Iam, NEvo.Iam.Identity; not a host extension point
 
-public enum IamAuditOutcome { Succeeded, Denied, Failed }
+public enum IamAuditOutcome { Succeeded, Denied, Failed, OutcomeUnknown }   // describes the security EVENT; OutcomeUnknown = commit outcome uncertain
 public sealed record IamAuditRecord(
     string Operation,                         // e.g. "iam.role.assigned", "identity.password.reset", "oauth.client.secret-rotated"
     IamAuditOutcome Outcome,
@@ -593,14 +593,34 @@ public sealed record IamAuditRecord(
     string? Affected,                         // subject "kind:id" or resource id
     string? ReasonCode,                       // failures: "permission-denied", "validation", "lockout", ...
     IReadOnlyDictionary<string, string>? Details);   // never passwords, tokens, secrets, keys, recovery codes
-// Timestamp, correlation id and application context are added by the writers (TimeProvider, IMessageContext).
+// OperationId, timestamp, correlation id and application context are added by the writers (current IAM operation,
+// TimeProvider, IMessageContext). Success records carry the OperationId of the operation that wrote them.
 
-/// Success audit: adds the record to the CURRENT operation's IamDbContext; committed atomically with the audited change.
-/// Throws IamTransactionRequiredException when no coordinator transaction on IamPersistence.StoreKey is active.
+/// Unit of audit (architecture §7b). Opens a nested IAM operation (OperationId) inside the caller's coordinator transaction on
+/// IamPersistence.StoreKey (or opens one when none is active), attributes every security-managed change (SaveChanges,
+/// ExecuteUpdate/ExecuteDelete) to it, and on Right flushes and requires >= 1 success record with ITS OperationId, else
+/// Left(IamAuditMissingException). Registers the operation's final outcome with the boundary's IamOutcomeCollector.
+public interface IIamOperations
+{
+    Task<Either<Exception, TResult>> RunAsync<TResult>(string operation,
+        Func<IamOperationContext, CancellationToken, Task<Either<Exception, TResult>>> body, CancellationToken cancellationToken);
+}
+public sealed class IamOperationContext
+{
+    public Guid OperationId { get; }
+    public string Operation { get; }
+}
+
+/// Success-path audit: stamps the current OperationId and adds the record to the operation's IamDbContext; committed atomically
+/// with the audited change (records may describe Denied security EVENTS, e.g. authentication.failed, that commit with their
+/// state change). Throws IamTransactionRequiredException without an open IAM operation and coordinator transaction.
 public interface IIamAuditWriter { void Record(IamAuditRecord record); }
 
-/// Failure audit: new DI scope + fresh IamDbContext + own coordinator transaction; never uses the failed operation's
-/// context or tracked state; bounded by IamOptions.FailureAuditTimeout (not the caller's token). A Left is also logged
+/// Failure audit: called ONCE per failed operation by the owner of the boundary (message stage 350 / outermost IIamOperations)
+/// AFTER the final outcome (retries done, committed/rolled back). New DI scope + fresh IamDbContext + own coordinator
+/// transaction in AUDIT-ONLY mode (only Added Denied/Failed/OutcomeUnknown audit rows; no management writes; no recursion);
+/// for OutcomeUnknown first checks for a success record with the OperationId (found → nothing written). Never uses the failed
+/// operation's context or tracked state; bounded by IamOptions.FailureAuditTimeout (not the caller's token). A Left is also logged
 /// (Error), counted (nevo.iam.audit.failure_write_errors) and reflected in the "nevo-iam-audit" health check; callers keep
 /// returning the ORIGINAL failure.
 public interface IIamFailureAuditWriter { Task<Either<Exception, Unit>> RecordAsync(IamAuditRecord record); }
@@ -684,6 +704,10 @@ public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilde
 // NEvo.Iam.Identity: Identity UserOnlyStore<IamUser, IamDbContext, string> and OpenIddict UseDbContext<IamDbContext>() are
 // registered BY AddNevoIamIdentity (the host must not call AddEntityFrameworkStores/UseEntityFrameworkCore for them).
 // Interactive account writes go through these services (coordinator transaction + success audit; failures audited):
+/// Each call = one IAM operation in one coordinator transaction. Failed/LockedOut/NotAllowed are Right results whose counter,
+/// lockout transition and Denied audit events COMMIT atomically; no cookie/session for them. The auth (or 2FA partial) cookie
+/// is written only AFTER the coordinator reports Committed. Any transaction failure (incl. uncertain commit, cancellation)
+/// → Left and no cookie; the UI maps every non-Succeeded outcome to one generic response.
 public interface IIamSignInService
 {
     Task<Either<Exception, IamSignInResult>> PasswordSignInAsync(string userName, string password, bool persistent, CancellationToken cancellationToken);
@@ -699,7 +723,7 @@ public interface IIamAccountSelfService
     Task<Either<Exception, IReadOnlyList<string>>> CompleteMfaEnrollmentAsync(string code, CancellationToken cancellationToken);  // recovery codes, shown once
     Task<Either<Exception, Unit>> RemoveMfaAsync(string code, CancellationToken cancellationToken);
 }
-public enum IamSignInResult { Succeeded, RequiresTwoFactor, LockedOut, NotAllowed, Failed }   // Failed/LockedOut are audited as failures
+public enum IamSignInResult { Succeeded, RequiresTwoFactor, LockedOut, NotAllowed, Failed }   // non-Succeeded: Denied events committed with their state change
 public sealed record MfaEnrollment(string SharedKey, string AuthenticatorUri);
 ```
 

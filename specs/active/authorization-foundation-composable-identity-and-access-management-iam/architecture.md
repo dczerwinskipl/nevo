@@ -1002,12 +1002,13 @@ capabilities stay subject to the approved scope.
   - **Hosted operations** (catalog sync, template and system-role provisioning,
     bootstrap) call `ExecuteInTransactionAsync(new EfTransactionOptions(StoreKey:
     "nevo-iam"), …)`.
-  - **Interactive account flows that `NEvo.Iam.Identity` provides:** password sign-in
-    (lockout counters), self-service password change and reset, and MFA enrollment,
-    removal and recovery. They run through the internal `IamIdentityOperationRunner`,
-    which wraps the same coordinator call. The host's login UI calls these services
-    (`IIamSignInService`, `IIamAccountSelfService`), not raw
-    `SignInManager`/`UserManager` writes. Raw writes are rejected by the guard.
+  - **Interactive account flows that `NEvo.Iam.Identity` provides:** password and
+    two-factor sign-in (failed-login counters, lockout), self-service password change and
+    reset, and MFA enrollment, removal and recovery.
+    - They run through `IIamOperations` (below), which wraps the same coordinator call.
+    - The host's login UI calls `IIamSignInService` and `IIamAccountSelfService`, not
+      raw `SignInManager`/`UserManager` writes. Raw writes are rejected by the guard.
+    - Sign-in has its own commit contract (below).
 - **How Identity and OpenIddict join.**
   - The coordinator begins the `DbTransaction` and attaches it to the scoped
     `IamDbContext` (`Database.UseTransaction`).
@@ -1021,46 +1022,133 @@ capabilities stay subject to the approved scope.
     commits or begins independently, the guard fails it (below). The Task then overrides
     that store method in a NEvo-derived store so that it joins the coordinator
     transaction. The boundary does not change.
-- **Success audit, atomic.** `IIamAuditWriter.Record(IamAuditRecord)` adds the record to
-  the operation's own `IamDbContext`.
-  - It throws `IamTransactionRequiredException` when no coordinator transaction on
-    `"nevo-iam"` is active.
-  - The coordinator's checkpoint flushes the record before `COMMIT`. A failure of the
-    audit insert (constraint, database error, injected fault) is `Left`, and the
-    **whole** operation rolls back: the IAM, Identity or OpenIddict changes together with
-    the audit.
-  - **Completeness check.** Before commit, the operation runner checks that a
-    transaction which changed security-managed entities recorded at least one success
-    audit record. If it did not, the result is `Left(IamAuditMissingException)` and the
-    transaction rolls back.
+- **IAM operations: the unit of audit.** Every state-changing IAM operation runs as an
+  **IAM operation**, opened by `IIamOperations.RunAsync(name, …)`. IAM handlers use it
+  through a handler-chain middleware at **handler stage 350**: inside the handler
+  transaction (300), outside the inbox (400).
+  - **Identity.** Each operation has an `OperationId` (a `Guid`) and a name. Operations
+    nest on an `AsyncLocal` stack: an in-process IAM command, or a hosted step inside
+    another operation, is a **separate** operation with its own id.
+  - **Change tracking per operation.** The guard (below) attributes every change to the
+    innermost open operation:
+    - `SavingChanges`: each added, modified or deleted security-managed entry, including
+      entries saved by Identity's and OpenIddict's internal `SaveChangesAsync` calls;
+    - `IQueryExpressionInterceptor`: each `ExecuteUpdate`/`ExecuteDelete` whose root entity
+      type is security-managed, for example OpenIddict revocation;
+    - raw SQL (`ExecuteSql*`) on `IamDbContext` inside an operation: always rejected with
+      `IamTransactionGuaranteeException`. No IAM, Identity or OpenIddict code path uses it.
+  - **Completeness check.** When the operation body returns `Right`, `RunAsync` flushes
+    pending changes (`SaveChangesAsync`) and checks that the operation recorded **at
+    least one success audit record carrying its own `OperationId`**. Records of other
+    operations, including nested ones, do not count, so an unrelated record cannot mask
+    an unaudited change. Without one, the result is `Left(IamAuditMissingException)` and
+    the enclosing transaction rolls back. The check happens before commit.
+- **Success audit, atomic.** `IIamAuditWriter.Record(IamAuditRecord)` stamps the current
+  operation's `OperationId` and adds the record to the operation's own `IamDbContext`.
+  - It throws `IamTransactionRequiredException` when there is no open operation or no
+    coordinator transaction on `"nevo-iam"`.
+  - The record is flushed before `COMMIT`. A failure of the audit insert (constraint,
+    database error, injected fault) is `Left`, and the **whole** transaction rolls back:
+    the IAM, Identity or OpenIddict changes together with the audit.
+  - **Security events inside a committed operation.** The audit record describes the
+    *security event*, not the transaction. A committed operation may record events such
+    as `authentication.failed` or `account.locked-out` (outcome `Denied`) together with
+    the state changes they cause, as in sign-in below. These are success-path records:
+    they commit atomically with their changes.
   - No distributed transaction, compensation, outbox or asynchronous audit delivery is
     used for success audit.
-- **Failure audit, independent.** `IIamFailureAuditWriter.RecordAsync(IamAuditRecord)`:
-  - **Fresh unit of work.** It creates a **new DI scope** with a **fresh `IamDbContext`**
-    and its own connection, and runs **its own** coordinator transaction on
-    `"nevo-iam"` in that scope. The record is built from an immutable `IamAuditRecord`
-    value. It never touches the failed operation's context, its tracked entities or its
-    transaction, and it does not depend on that transaction's outcome.
-  - **When it runs.** It is invoked **after** the failed operation's boundary has
-    completed:
-    - for IAM and Identity messages, by `IamFailureAuditMiddleware` at handler stage
-      **150**. That is outside Authorization (200), so permission denials are recorded,
-      and outside the handler transaction (300), so the outer transaction has already
-      rolled back. This also avoids writer-lock contention, for example on SQLite;
-    - by the operation runner, for interactive flows;
-    - by the hosted services, for bootstrap and sync.
-  - **What is recorded.** A `Left` from a security-sensitive operation is recorded, with
-    `Outcome = Denied | Failed` and a reason code. `OperationCanceledException` is not a
-    security failure and is not recorded.
-  - **Cancellation.** The writer does not use the request's token. It uses a bounded
-    timeout (`IamOptions.FailureAuditTimeout`, default 10 s), so a disconnected caller
-    cannot suppress the record.
-  - **If the failure audit write fails,** the failure is observable:
-    - an `Error` log with the operation, subject and correlation id;
+- **Final outcome and failure audit.** A failure record is written only from the
+  **final** outcome of the **owning boundary**: after retries, after the message
+  transaction, and after commit or rollback. It is never written from a provisional
+  attempt.
+  - **Where.** `IamOperationOutcomeMiddleware` runs at **message stage 350**
+    (`Authorization + 50`). That is inside the identity context (300), so the actor is
+    known, but **outside** `TransactionRetry` (400), the message transaction (500), the
+    inbox and the whole handler chain. In-process and joined commands reuse the context
+    object, so they reuse its `IamOutcomeCollector` feature:
+    - the **first** stage-350 instance that finds no collector creates it and becomes the
+      **owner**;
+    - nested message chains in the same context only add to it;
+    - retry attempts run in child contexts, which share the collector reference through
+      the shallow feature copy;
+    - interactive flows and hosted services use the same collector through
+      `IIamOperations` at their own outermost call.
+  - **What the collector holds.** One entry per `OperationId`. The **last attempt**
+    overwrites earlier attempts of the same operation, so a failure that a successful
+    retry later supersedes is never recorded. Each entry holds:
+    - name, actor and affected subject;
+    - the operation's own result (`Right` or `Left`);
+    - whether it **owned** its transaction or joined an enclosing one;
+    - the coordinator completion state of the transaction it owned.
+  - **Classification at the owner, after `next()` returns.**
+    | Entry state | Failure record |
+    |---|---|
+    | `Right`, and its transaction committed (owned and `Committed`, or joined and the enclosing transaction `Committed`) | none (the success record committed with it) |
+    | `Left` with `PermissionDeniedException`/`IdentityUnavailableException` (no transaction touched) | `Denied` |
+    | `Left`, or `Right` but joined to an enclosing transaction that rolled back, with **no `COMMIT` submitted** (coordinator state `RolledBack`; this includes a rollback whose `ROLLBACK` call errored, a checkpoint or flush failure, and cancellation before `COMMIT`) | `Failed` with reason (for example `rolled-back-with-enclosing`, `audit-write-failed`, `validation`). The change is confirmed **not** committed. |
+    | Any entry whose owning transaction ended in `CommitOutcomeUncertain` (`EfTransactionCommitOutcomeUncertainException` in the chain; this includes cancellation **during** `COMMIT`) | **`OutcomeUnknown`**, never `Failed`. The writer first looks for a success record with the entry's `OperationId` on its fresh connection. If one exists, the change committed and no record is written. Otherwise it writes `OutcomeUnknown` with the `OperationId` for reconciliation. Nothing claims a rollback. |
+    | `Left` with `OperationCanceledException` before `COMMIT` | none (not a security failure). A debug log only. |
+  - **Writing.** The owner calls `IIamFailureAuditWriter` once per classified entry,
+    after the whole boundary has completed. All IAM transactions of the boundary are
+    finished by then, so no second writer runs while the failed transaction still holds
+    locks, which matters on SQLite.
+- **Failure audit writer: an audit-only unit of work.** `IIamFailureAuditWriter.RecordAsync`:
+  - **Fresh unit of work.** It creates a **new DI scope** with a fresh `IamDbContext`
+    and its own connection, and runs its own coordinator transaction on `"nevo-iam"` in
+    **`IamTransactionMode.AuditOnly`**.
+  - **What audit-only mode allows.** The guard permits **only** `Added` audit entities
+    with outcome `Denied`, `Failed` or `OutcomeUnknown`. Any other entity, any
+    `Modified`/`Deleted` entry, any `ExecuteUpdate`/`ExecuteDelete` or raw SQL throws
+    `IamTransactionGuaranteeException`. Management writes are therefore impossible in
+    this mode.
+  - **No recursion.** Audit-only transactions open no IAM operation, skip the
+    completeness check and are never classified by a collector. Their own failure never
+    triggers another audit record.
+  - **Input.** The record is built from the immutable `IamAuditRecord` value only. It
+    never touches the failed operation's context, tracked entities or transaction.
+  - **Timeout.** It uses a bounded timeout (`IamOptions.FailureAuditTimeout`, default
+    10 s), not the caller's token.
+  - **If the write fails,** the failure is observable:
+    - an `Error` log with the operation, `OperationId`, subject and correlation id;
     - the counter `nevo.iam.audit.failure_write_errors`;
     - the health check `nevo-iam-audit` reports `Degraded`.
-    The caller still receives the **original `Left`, unchanged**, and the HTTP status is
-    unchanged. A failed security operation never becomes a success.
+    The caller still receives the **original `Left`, unchanged**. A failed security
+    operation never becomes a success.
+- **Sign-in commit contract (`IIamSignInService`).** Every sign-in attempt is one IAM
+  operation in one coordinator transaction. Authentication state is changed and audited
+  **inside** the transaction. The cookie or session is issued **only after a confirmed
+  commit**.
+  1. **Wrong password, or a wrong 2FA code.**
+     - In the transaction: increment `AccessFailedCount`. When the threshold is reached,
+       set `LockoutEnd` and reset the counter (Identity's rules).
+     - Record `authentication.failed` (`Denied`), plus `account.locked-out` when the
+       lockout transition happens, both with this `OperationId`.
+     - Commit, then return `Right(Failed)` or `Right(LockedOut)`. **No cookie or
+       session.** Authentication stays denied, while the counter and lockout transition
+       persist with their audit, atomically.
+  2. **Account already locked out, or not allowed (deactivated, unconfirmed).** No account
+     state changes. Record `authentication.rejected` (`Denied`, reason), commit, and
+     return `Right(LockedOut)` or `Right(NotAllowed)`. No cookie.
+  3. **Correct credentials.**
+     - In the transaction: reset `AccessFailedCount`.
+     - Record `authentication.succeeded`, or `authentication.mfa-required` when 2FA is
+       pending.
+     - Commit. **Only when the coordinator reports `Committed`** does the service write
+       the authentication cookie (or the two-factor partial cookie) through
+       `SignInManager.SignInWithClaimsAsync`. It then returns `Right(Succeeded)` or
+       `Right(RequiresTwoFactor)`.
+  4. **Any failure of the transaction** (audit insert, state change, checkpoint,
+     `CommitOutcomeUncertain`, cancellation) returns `Left`. **No cookie or session is
+     written.** For an uncertain commit, a cookie that was never issued means no usable
+     session: at worst a counter reset committed without a session. The stage-350 rules
+     classify the result as `Failed` or `OutcomeUnknown`, and the failure writer records
+     it.
+  5. The host's UI maps `Left` and every non-`Succeeded` result to the same generic
+     "sign-in failed" response, so there is no account enumeration.
+
+  **The same rule applies to every interactive flow that issues or refreshes a session**
+  (2FA completion, a password change that refreshes the sign-in): cookies are written
+  after a confirmed commit, never inside the transaction.
 - **Interaction with business transactions.**
   - An IAM command dispatched in-process while a transaction on another store is active
     cannot join it: the coordinator allows one local transaction per scope and rejects
@@ -1081,6 +1169,12 @@ capabilities stay subject to the approved scope.
     redemption, pruning) are exempt. They are not management operations, and successful
     token processing is not audited record by record (§7a). Administrative revocation is
     a management command and therefore runs inside the coordinator.
+  - **Audit-only mode** (failure writer): only `Added` failure-outcome audit entities;
+    everything else throws `IamTransactionGuaranteeException` (see above).
+  - **Operation attribution:** `SavingChanges` and `IQueryExpressionInterceptor`
+    attribute security-managed changes, including bulk DML, to the innermost open IAM
+    operation. A security-managed change inside a coordinator transaction with no open
+    operation throws `IamTransactionRequiredException`.
   - **`TransactionStarting` / `TransactionCommitting`.** Any begin or commit on
     `IamDbContext` that the coordinator did not issue while it owns a transaction throws
     `IamTransactionGuaranteeException`. The coordinator flags its own commit for the
@@ -1106,16 +1200,19 @@ They may come in a later Specification.
 
 **Failure semantics.**
 
-| Situation | Result |
-|---|---|
-| Identity, OpenIddict or IAM state change fails | `Left`, whole transaction rolled back (including any already-flushed audit); failure audit written independently afterwards |
-| Success audit insert fails | `Left`; the state change rolls back; failure audit written independently |
-| Security-managed changes but no success audit record | `Left(IamAuditMissingException)`, rolled back |
-| Security-managed `SaveChanges` without the coordinator transaction | throws `IamTransactionRequiredException` before SQL (programmer or configuration error) |
-| Store begins or commits on its own | `IamTransactionGuaranteeException`; operation rolled back |
-| IAM command inside another store's transaction | `Left(EfTransactionGuaranteeException)` before any IAM write |
-| Failure audit write fails | Original `Left` returned unchanged, plus Error log, counter and `Degraded` health |
-| Cancellation | `Left(OperationCanceledException)`; rolled back; no failure audit |
+| Situation | Result for the caller | Audit |
+|---|---|---|
+| Identity, OpenIddict or IAM state change fails before `COMMIT` | `Left`; the whole transaction rolled back (including already-flushed rows and success records) | `Failed`, written after the boundary |
+| Success audit insert fails | `Left`; rolled back | `Failed` (`audit-write-failed`) |
+| Changes without a success record of the same `OperationId` | `Left(IamAuditMissingException)`; rolled back | `Failed` (`audit-missing`) |
+| `COMMIT` fails or is cancelled while in flight | `Left(EfTransactionCommitOutcomeUncertainException)`; no cookie or session | `OutcomeUnknown`, unless the success record is found, then none |
+| A retry attempt fails and a later attempt commits | `Right` | none for the superseded attempt |
+| Wrong password or 2FA code, lockout transition | `Right(Failed / LockedOut)`; counter and lockout committed; no cookie | `authentication.failed` / `account.locked-out` (`Denied`), committed with the change |
+| Security-managed `SaveChanges` or bulk DML without an open operation and coordinator transaction | throws `IamTransactionRequiredException` before SQL | none (programmer or configuration error) |
+| A store begins or commits on its own, or raw SQL inside an operation | `IamTransactionGuaranteeException`; rolled back | `Failed` |
+| IAM command inside another store's transaction | `Left(EfTransactionGuaranteeException)` before any IAM write | `Failed` |
+| Failure audit write fails | Original `Left` returned unchanged, plus Error log, counter and `Degraded` health | none (no recursion) |
+| Cancellation before `COMMIT` | `Left(OperationCanceledException)`; rolled back | none |
 
 **Relational verification** uses the supported implementation with real transactions: a
 SQLite **file** database (real connections, locks and transactions; not InMemory) through
@@ -1135,15 +1232,25 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | T10 | The failure audit store is unavailable (its interceptor faults) for a denied command | The caller gets the original `Left(PermissionDenied)` (403). The Error log, the counter and `Degraded` health are observed |
 | T11 | An IAM command dispatched inside a business-store transaction | `Left(EfTransactionGuaranteeException)`, with no IAM row |
 | T12 | A missing success audit (a test handler changes a role without recording) | `Left(IamAuditMissingException)`, with nothing committed |
+| T13 | **Already-flushed write, then failure:** a handler saves a role change (flushed by `SaveChangesAsync`), then its success-audit insert faults | Fresh scope: no role change and no success record. Exactly one `Failed` record (`audit-write-failed`), written after the boundary; an interceptor confirms it was written after the `ROLLBACK` |
+| T14 | **Retry:** the first attempt fails with a transient fault after flushing (`TransactionRetry`), the second commits | `Right`. Fresh scope: the change and one success record. **No** failure record for the first attempt |
+| T15 | **Commit fault:** the `COMMIT` command throws, via a `DbTransactionInterceptor` that commits and then throws, and also via one that throws without committing. A variant cancels the token during `COMMIT` | `Left(EfTransactionCommitOutcomeUncertainException)`. Committed variant: the success record is found and no failure record is written. Not-committed variant: one `OutcomeUnknown` record with the `OperationId`. No record anywhere says `Failed` or "rolled back" |
+| T16 | **Nested and joined:** an IAM command dispatches a second IAM command in-process (joined), and the inner one fails | Exactly one failure record per failed operation, each written once by the stage-350 owner. The outer operation is recorded as `Failed` (`rolled-back-with-enclosing` for a successful inner operation rolled back with it). Each operation's success record carries its own `OperationId`. An outer success record does not satisfy an inner operation's completeness check |
+| T17 | **Unrelated record cannot mask:** an operation records an audit for another `OperationId` only, and an OpenIddict revocation through `ExecuteUpdate` without its own record | Both → `Left(IamAuditMissingException)`, rolled back |
+| T18 | **Failure-only persistence:** the failure writer persists a `Denied` record while the failed operation's transaction was rolled back. In audit-only mode, an attempt to add a role, modify an audit record or run `ExecuteDelete` throws `IamTransactionGuaranteeException`. A faulting audit-only insert produces no second record | Fresh scope: exactly the failure record, and no other change |
+| T19 | **Lockout:** wrong password N times, each in a **new scope** with a new `IamDbContext` and a new HTTP context | Each attempt `Right(Failed)`, with the counter persisted and visible in a fresh scope. The Nth attempt is `Right(LockedOut)` with `LockoutEnd` set, and records `authentication.failed` ×N plus `account.locked-out` ×1. No response carries an authentication cookie. A correct password while locked → `Right(LockedOut)` and `authentication.rejected` |
+| T20 | **Successful sign-in with an audit fault, and with a commit fault (both T15 variants)** | `Left`. No `Set-Cookie` for the auth or 2FA cookie. A follow-up request with the response cookies is unauthenticated. Audit fault: `AccessFailedCount` unchanged in a fresh scope |
 
 **Task impact** (applied by the breakdown step):
 - the store Task: `IamDbContext` composition, registration, guard, audit writers, the
   completeness check, rejected configurations 3–7, and T7 for those rows and T12;
 - the Identity/OpenIddict Task: contributors, store registration against
   `IamDbContext`, the `[hyp]` check, rows 1–2, T2, T4 and T8–T9;
-- the account-management Task: the operation runner and services, T1, T3, T5, T6 and T10;
-- the management and bootstrap Task: the stage-150 failure-audit middleware, the
-  bootstrap failure audit and T11.
+- the account-management Task: the sign-in and self-service contracts, T1, T3, T5, T6, T10, T19 and T20;
+- the management and bootstrap Task: the stage-350 handler operation middleware, the bootstrap
+  failure audit, T11 and T16;
+- the store Task also covers `IIamOperations`, operation attribution, audit-only mode,
+  the stage-350 message outcome middleware and collector, T13–T15, T17 and T18.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X3)
 
@@ -1213,7 +1320,8 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   documented.
 - IAM, Identity and OpenIddict writes and their success audit records commit atomically
   in one coordinator transaction on `IamDbContext` (store `"nevo-iam"`). Failure audit
-  uses an independent unit of work. There is no atomicity with business contexts (§7b,
+  uses an independent, audit-only unit of work, written once from the owning boundary's final
+  outcome; an uncertain commit is recorded as `OutcomeUnknown`, never as rolled back. There is no atomicity with business contexts (§7b,
   DEC-18).
 
 ## Documentation & verification impact
@@ -1247,7 +1355,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
-| IAM persistence and transaction boundary (§7b) | T1–T12 on a SQLite file database with real transactions and fresh-scope checks |
+| IAM persistence and transaction boundary (§7b) | T1–T20 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance |
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |
