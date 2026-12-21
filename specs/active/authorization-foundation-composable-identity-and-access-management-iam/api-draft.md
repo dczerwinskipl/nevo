@@ -729,7 +729,8 @@ public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilde
 /// lockout transition and Denied audit events COMMIT atomically; no cookie/session for them. After Committed: Succeeded →
 /// application cookie (SignInWithClaimsAsync); RequiresTwoFactor → ONLY the short-lived TwoFactorUserIdScheme challenge
 /// (never the application scheme; authenticates nothing). Any transaction failure (incl. uncertain commit, cancellation)
-/// → Left and no cookie; the UI maps every non-Succeeded outcome to one generic response.
+/// → Left and no cookie. UI contract: Succeeded → redirect; RequiresTwoFactor → second-factor page (a challenge transition, not a
+/// failure; only reachable with the correct password); Failed / LockedOut / NotAllowed / Left → one generic failure response.
 public interface IIamSignInService
 {
     Task<Either<Exception, IamSignInResult>> PasswordSignInAsync(string userName, string password, bool persistent, CancellationToken cancellationToken);
@@ -747,7 +748,7 @@ public interface IIamAccountSelfService
     Task<Either<Exception, IReadOnlyList<string>>> CompleteMfaEnrollmentAsync(string code, CancellationToken cancellationToken);  // recovery codes, shown once
     Task<Either<Exception, Unit>> RemoveMfaAsync(string code, CancellationToken cancellationToken);
 }
-public enum IamSignInResult { Succeeded, RequiresTwoFactor, LockedOut, NotAllowed, Failed }   // non-Succeeded: Denied events committed with their state change
+public enum IamSignInResult { Succeeded, RequiresTwoFactor, LockedOut, NotAllowed, Failed }   // Failed/LockedOut/NotAllowed: Denied events committed with their state change; RequiresTwoFactor: challenge
 public sealed record MfaEnrollment(string SharedKey, string AuthenticatorUri);
 public sealed class IamIdentityOptions
 {

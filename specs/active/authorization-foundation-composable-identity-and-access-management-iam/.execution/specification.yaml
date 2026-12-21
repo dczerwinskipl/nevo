@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1390,6 +1390,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Blocking, architecture §7b final view (lines 1128-1131), DEC-18 and T29: discarding a superseded parent attempt together with every descendant also discards a RequiresNew child's final failure or uncertain commit. That child's transaction finished independently. A later successful parent attempt cannot settle its outcome. Committed-child T29 passes even when the collector drops that child because its success audit was already durable. Preserve independently finalized child outcomes when superseding joined work, classify each once using its own transaction/OperationId, and add a parent retry case with an independent failed child whose failure is handled before an unrelated transient parent error; expect exactly one durable child failure record after the parent succeeds. Cover OutcomeUnknown by id as well. Blocking consumer-contract inconsistency: architecture lines 1221 and 1242 and the IIamSignInService comment give RequiresTwoFactor both challenge-page routing and generic failure handling. Keep the explicit challenge transition, reserve the generic failure response for actual failures, align both documents and verify the host UI can complete T26. The scheme separation, tracked-change flush ordering, classification precedence and command-scoped DML permit otherwise address attempt 12. SpecFlow document validation passed; all six owner notes closed. T26-T30 are specified, not executed; no build or runtime tests for this design review."
+        artifacts: []
+    - step: api-and-design
+      attempt: 14
+      sequence: 43
+      startedAt: 2026-12-21T16:39:57.214Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: 74fc1461-89ea-4641-97f3-03a5da06eea5
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T16:41:24.822Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: 72806a42c87850c992bbcb653d296966518ff011e08113bf8ca14abe81a87cc5
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Attempt 14 (architecture 7b, API, DEC-18). (1) Independent child outcomes across parent retries: a new message stage-510 middleware (just inside the message transaction 500) records each attempt's boundary transaction on its attempt node. In the final view the last attempt of every message boundary is kept whole. A superseded attempt discards only entries whose captured transaction IS that boundary transaction (the joined, re-executed work) and entries that never ran in a transaction. Entries whose transaction finished independently (RequiresNew handler boundary or isolated message boundary, any depth; Committed, RolledBack or Uncertain) are preserved and classified exactly once by their own transaction and OperationId. A re-executed child in the next attempt is a new operation with a new id. New T31: parent retry with a RequiresNew child whose audit insert faults once, handled before an unrelated transient parent error; exactly one durable Failed record for attempt 1's child after the parent commits, and none for the joined work. Variant: uncertain child commit, giving OutcomeUnknown by id (or none if its success record exists). (2) RequiresTwoFactor is consistently a challenge transition: architecture sign-in step 3, the new UI contract table in step 5 (Succeeded redirects; RequiresTwoFactor shows the second-factor page; Failed, LockedOut, NotAllowed and Left show one generic failure) and the IIamSignInService/IamSignInResult comments agree. T26 now includes the host-UI end-to-end flow (the reference login UI over WebApplicationFactory: password, then second-factor page, then valid TOTP, then an authenticated request; a wrong password is indistinguishable from an unknown user). The Task-impact list is updated."
         artifacts: []
   returns:
     - sequence: 13

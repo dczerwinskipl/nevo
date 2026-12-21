@@ -1125,10 +1125,29 @@ capabilities stay subject to the approved scope.
         child that committed on its own stays committed even when the outer rolls back;
       - nested in-process commands get their own message-boundary node under the
         parent's attempt.
-    - **Final view.** At the owner, after `next()` returns, the tree is walked keeping
-      **only the last attempt of every message-boundary node**. Superseded attempts are
-      discarded together with everything beneath them. Every sibling and independent
-      boundary in a kept attempt is classified.
+    - **Boundary transaction of an attempt.** `IamAttemptTransactionMiddleware` runs at
+      **message stage 510**, just inside the message transaction (500). It stores the
+      coordinator transaction that stage 500 opened for this attempt
+      (`CurrentTransaction`, or none) on the attempt node. A retry happens only after that
+      transaction rolled back, so it is exactly the work that the retry re-executes.
+    - **Final view: supersede only the joined work.** At the owner, after `next()` returns,
+      the tree is walked. For every message-boundary node, the **last attempt** is kept
+      whole. For each **superseded** attempt, its subtree is split per entry:
+      - **Superseded and discarded:** entries whose captured transaction **is** that
+        attempt's boundary transaction (the joined work that rolled back with it and was
+        re-executed), and entries that never ran in a transaction (denials, duplicates,
+        non-invoked entries, which the retry re-evaluates).
+      - **Preserved:** entries whose captured transaction is a **different** transaction,
+        that is, one that finished independently inside the attempt. Examples are an
+        isolated `RequiresNew` handler boundary and an isolated message boundary, at any
+        depth. That transaction is already final (`Committed`, `RolledBack` or
+        `CommitOutcomeUncertain`). A later successful parent attempt cannot change it, so
+        it is **kept and classified like any kept entry**, by its own transaction and
+        its own `OperationId`.
+      Every entry is classified **exactly once**, because each entry belongs to exactly
+      one attempt node and is either discarded or classified. A re-executed independent
+      child in the next attempt is a **new** operation with a new `OperationId`, and is
+      classified separately.
     - **Ids.** `OperationId`s are per attempt. A success record always carries the id of
       the attempt that wrote it.
   - **What an entry holds** (immutable once finalized):
@@ -1218,7 +1237,10 @@ capabilities stay subject to the approved scope.
          `HttpOnly`, `Secure` and `SameSite=Strict`, and has no application claims;
        - **never** call `SignInWithClaimsAsync` or write the application scheme at this
          step;
-       - return `Right(RequiresTwoFactor)`. The UI routes to the second-factor page.
+       - return `Right(RequiresTwoFactor)`. This is a **challenge transition, not a
+         failure**: the UI shows the second-factor page. It can be returned only after a
+         correct password, so it reveals nothing to a caller who does not know the
+         password.
        Application authentication, the OpenIddict authorize endpoint and every
        `[Authorize]` endpoint ignore the two-factor scheme: it authenticates nothing.
      - **Second step, `TwoFactorSignInAsync(code)`:** a separate IAM operation and
@@ -1239,8 +1261,16 @@ capabilities stay subject to the approved scope.
      session: at worst a counter reset committed without a session. The stage-350 rules
      classify the result as `Failed` or `OutcomeUnknown`, and the failure writer records
      it.
-  5. The host's UI maps `Left` and every non-`Succeeded` result to the same generic
-     "sign-in failed" response, so there is no account enumeration.
+  5. **UI contract for `IamSignInResult`:**
+     | Result | Host UI |
+     |---|---|
+     | `Succeeded` | Redirect to the return URL. The application cookie is set. |
+     | `RequiresTwoFactor` | **Show the second-factor page.** The challenge cookie is set. The page posts the code to `TwoFactorSignInAsync`. |
+     | `Failed`, `LockedOut`, `NotAllowed`, or any `Left` | The same generic "sign-in failed" response, so there is no account enumeration. |
+     On the second-factor page, `TwoFactorSignInAsync` returns `Succeeded` (redirect), or
+     a failure result or `Left` (the same generic failure, on the second-factor page while
+     the challenge is valid, otherwise back to the password page). The reference example's
+     minimal login UI implements exactly this table.
 
   **The same rule applies to every interactive flow that issues or refreshes a session or a challenge**
   (2FA completion, a password change that refreshes the sign-in): cookies are written
@@ -1394,10 +1424,11 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | T23 | **Handler-inbox duplicate with a transaction enabled:** the same IAM command is delivered twice, and the second delivery hits the handler inbox (400) | Second delivery `Right`, without invoking the handler. No completeness failure, no success record and no failure record for the duplicate. Exactly one success record from the first delivery |
 | T24 | **Retry with nested operations:** outer IAM command A dispatches inner B in-process (joined). Attempt 1 fails transiently after both flushed. Attempt 2 commits | `Right`. Fresh scope: A's and B's success records each carry attempt 2's distinct `OperationId`s. **No** failure records from attempt 1 (its collection was discarded). Variant, retries exhausted: exactly one `Failed` record each for A and B from the **last** attempt, with distinct ids and the parent link B → A |
 | T25 | **Uncertain-commit reconciliation by id**, for the T15 variants with nested A and B: the failure writer runs in a **fresh scope** with a new `IamDbContext` and connection | Committed variant: success records with A's and B's `OperationId`s are found, and no failure record is written. Not-committed variant: two `OutcomeUnknown` records, one per id. In both, the persisted ids equal the entries' ids |
-| T26 | **MFA two-step:** an MFA-enabled account signs in with a correct password | `Right(RequiresTwoFactor)`. The response sets **only** the `Identity.TwoFactorUserId` cookie, never `Identity.Application`. A follow-up request with it is **unauthenticated** at an `[Authorize]` endpoint and at the OpenIddict authorize endpoint. Wrong code: `Right(Failed)`, no application cookie, the counter persisted. Expired challenge (fake time after 5 min): `Right(Failed)` with `no-two-factor-challenge`. Valid code with an injected commit fault: `Left`, no application cookie. Valid code with a commit: the application cookie (with `amr=mfa`) is issued and the challenge cookie is cleared |
+| T26 | **MFA two-step:** an MFA-enabled account signs in with a correct password | `Right(RequiresTwoFactor)`. The response sets **only** the `Identity.TwoFactorUserId` cookie, never `Identity.Application`. A follow-up request with it is **unauthenticated** at an `[Authorize]` endpoint and at the OpenIddict authorize endpoint. Wrong code: `Right(Failed)`, no application cookie, the counter persisted. Expired challenge (fake time after 5 min): `Right(Failed)` with `no-two-factor-challenge`. Valid code with an injected commit fault: `Left`, no application cookie. Valid code with a commit: the application cookie (with `amr=mfa`) is issued and the challenge cookie is cleared. **Host UI end-to-end** (the reference example's login UI over `WebApplicationFactory`): posting the correct password renders the second-factor page, not the generic failure. Posting the valid TOTP code (fake `TimeProvider`) redirects to the return URL, and the next request is authenticated. A wrong password renders the generic failure page, the same as an unknown user |
 | T27 | **Tracked mutation without an explicit save:** a handler modifies a tracked role and returns `Right` without calling `SaveChangesAsync`, (a) after recording its audit, (b) without one | (a) Committed. Fresh scope: the change plus one success record with the entry's id. (b) `Left(IamAuditMissingException)`, rolled back. Fresh scope: no change |
 | T28 | **Nested tracked mutations:** outer A modifies a role without saving, then dispatches inner B in-process. B modifies a grant without saving and records its own audit. A records **no** audit. Variant: A audits and B does not | A's change is flushed on B's push and attributed to A, so A fails with `IamAuditMissingException`. B's record does not satisfy A, and everything rolls back. In the variant, B fails (`audit-missing`), and A's record does not mask it |
 | T29 | **Parallel siblings and `RequiresNew`:** an event with two IAM handlers under parallel processing: one succeeds, one fails. Separately, an outer command C runs a `RequiresNew` IAM child R, which commits; then C fails and rolls back | Siblings: the success committed, and exactly one `Failed` record for the failing sibling (the sibling is not dropped). R: its change and success record persist, with **no** failure record for R (rule 4). C gets one `Failed` record. Nothing is superseded. With message retry on C, only C's earlier attempts are discarded; R's committed change from attempt 1 remains |
+| T31 | **Parent retry with an independent failed child:** command P (message transaction on `"nevo-iam"`, retry enabled) runs, in attempt 1, a `RequiresNew` IAM child K whose success-audit insert faults (injected once), so K rolls back. P handles K's `Left` and continues, then fails with an **unrelated transient** error after flushing its own change. Attempt 2 re-runs K (succeeds) and P commits. Variant: in attempt 1, K's `COMMIT` is uncertain (both T15 variants) | `Right`. Fresh scope: exactly **one** `Failed` record for attempt 1's K (`audit-write-failed`, its own `OperationId`), and no record for attempt 1's P or for joined work. Attempt 2's K and P each have their success records with new ids. Variant: one `OutcomeUnknown` record with attempt 1's K id if its success record is absent, none if present. Exactly once in every case |
 | T30 | **Protocol DML binding:** inside one `IamProtocolScope` (a token-endpoint request), the NEvo token-revoke override runs its tagged `ExecuteUpdate`, and a test OpenIddict server event handler then runs an `ExecuteUpdate` on Identity users (and one on `OpenIddictTokens` without the operation scope). Each is executed twice, async, with a warm cache | The tagged token revocation runs once per permit. The user update and the untagged token update are rejected **before SQL** every time: a command spy records none, and the rows are unchanged in a fresh scope. A second command under a used permit is rejected |
 | T20 | **Successful sign-in with an audit fault, and with a commit fault (both T15 variants)** | `Left`. No `Set-Cookie` for the auth or 2FA cookie. A follow-up request with the response cookies is unauthenticated. Audit fault: `AccessFailedCount` unchanged in a fresh scope |
 
@@ -1412,7 +1443,8 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 - the store Task also covers `IIamOperations`, operation attribution, audit-only mode,
   the stage-350 message outcome middleware, the collector and attempt collections, the
   protocol scope, `IamCommandGuard`, the stage-410 attempt middleware and outcome tree,
-  flush-at-boundary attribution, T13–T15, T17, T18, T21, T24, T25 and T27–T29;
+  flush-at-boundary attribution, the stage-510 attempt-transaction middleware, T13–T15, T17,
+  T18, T21, T24, T25, T27–T29 and T31;
 - the Identity/OpenIddict Task also covers the derived OpenIddict stores with tagged bulk
   operations and T30; the account-management Task also covers the MFA two-step and T26.
 
@@ -1519,7 +1551,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
-| IAM persistence and transaction boundary (§7b) | T1–T30 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance, per-execution DML enforcement with a warm query cache, denial and inbox duplicate under a message transaction, retries with nested operations, uncertain-commit reconciliation by id, MFA two-step session issuance, flush-at-boundary completeness, parallel siblings and RequiresNew outcomes, protocol DML binding |
+| IAM persistence and transaction boundary (§7b) | T1–T31 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance, per-execution DML enforcement with a warm query cache, denial and inbox duplicate under a message transaction, retries with nested operations, uncertain-commit reconciliation by id, MFA two-step session issuance, flush-at-boundary completeness, parallel siblings and RequiresNew outcomes, independent child outcomes preserved across parent retries, protocol DML binding, host UI MFA flow |
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |
