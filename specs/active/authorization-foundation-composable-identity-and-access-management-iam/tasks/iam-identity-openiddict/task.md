@@ -1,100 +1,96 @@
-# NEvo.Iam.Identity: accounts, OpenIddict server, account protections and authentication audit
+# NEvo.Iam.Identity: Identity and OpenIddict on the IAM boundary, protocol server and identity host
 
-New project `src/NEvo.Iam.Identity` (DEC-10, DEC-13, DEC-16; R-I5, R-I6, R-I7, R-S8, R-S9;
-architecture §1a, §7 "Identity" and §7a). It references `NEvo.Iam`,
+New project `src/NEvo.Iam.Identity` (DEC-10, DEC-13, DEC-16, DEC-18; R-I5, R-I6, R-S9;
+architecture §1a, §7 "Identity", §7a and §7b). It references `NEvo.Iam`,
 `NEvo.Web.Authorization`, `OpenIddict.AspNetCore`, `OpenIddict.EntityFrameworkCore` and
 `Microsoft.AspNetCore.Identity.EntityFrameworkCore`. Add it to `NEvo.sln` and enable NuGet audit.
 Rate limiting, antiforgery and TOTP come from the ASP.NET Core shared framework and Identity, so
 no further package is added.
 
-**Ordering:** this Task runs after `legacy-removal-invoice-example`, so no
-example consumer still depends on the legacy `Identity.Api` issuer or its role claims when that
-issuer is replaced here.
+**Ordering:** this Task runs after `legacy-removal-invoice-example`, so no example consumer still
+depends on the legacy `Identity.Api` issuer or its role claims when that issuer is replaced here.
+Sign-in, self-service and the login UI are in `iam-identity-sign-in`. Administrative account and
+client management are in `iam-identity-account-management`.
 
 ## Scope
 
 - **Dependencies (DEC-13):**
-  - move every `OpenIddict.*` entry in `Directory.Packages.props` to the latest stable
-    major that supports `net10.0` (confirm the version at implementation; 5.6.0 is not
-    kept);
+  - move every `OpenIddict.*` entry in `Directory.Packages.props` to the latest stable major
+    that supports `net10.0` (confirm the version; 5.6.0 is not kept);
   - move `Microsoft.AspNetCore.Identity.EntityFrameworkCore` to the latest `10.0.x`;
   - migrate the OpenIddict API usage.
-- `AddNevoIamIdentity(configuration, configure)` and `MapNevoIamIdentity()`:
-  - **Flows:** authorization code with mandatory PKCE, client credentials and refresh
-    token. Password and implicit flows are not enabled.
-  - **Keys:** configured signing and encryption certificates are required outside
-    Development, otherwise startup fails. Development uses development certificates.
-  - **Access tokens** carry `sub`, `principal_kind` (`user` / `service`), `name` (users
-    only), `client_id`, `scope`, `aud`, `iss` and `exp`, and no roles or permissions. For
-    client credentials: `sub = client_id` and `principal_kind = service`.
-  - `IdentityRole` is not used for authorization.
-- **Account protections (DEC-16, architecture §7a), as secure defaults validated at
-  startup:**
-  - ASP.NET Core Identity password hashing and an enforced password policy;
-  - failed-login lockout;
-  - rate limiting (ASP.NET Core rate limiter) on login, password-reset and token
-    endpoints;
-  - password reset with single-use, time-limited tokens and responses that do not reveal
-    whether an account exists (enumeration protection);
-  - deactivated accounts cannot sign in or obtain or refresh tokens;
-  - security-stamp validation, so revocation and password changes end existing sessions
-    and refresh tokens;
-  - antiforgery protection and secure cookie settings (`Secure`, `HttpOnly`, `SameSite`)
-    on the interactive flows;
-  - **MFA for privileged human accounts.** Outside Development, an account holding any
-    `iam.*` grant (resolved through `IamAccessProvider`) must have TOTP enrolled and pass
-    it before a session or token is issued. Without MFA, sign-in is refused with an
-    audited outcome. Self-service TOTP enrollment, removal and recovery codes come from
-    ASP.NET Core Identity.
-- **Authentication audit (DEC-16):** written through the NEvo.Iam audit writers.
-  - Record:
-    - successful and failed sign-ins;
-    - lockouts;
-    - password changes and resets;
-    - MFA enrollment, removal and recovery-code use;
-    - refused privileged sign-ins without MFA.
-  - Failures use the failure writer.
-  - Never record passwords, tokens, recovery codes or secrets.
-  - Successful token validations are not recorded individually.
+- **Persistence on `IamDbContext` (DEC-18, §7b):**
+  - an `IIamModelContributor` for the Identity entities (`IamUser`, claims, logins, user
+    tokens; no Identity roles) and for `ModelBuilder.UseOpenIddict<…>()`, all in schema
+    `iam`, with no navigation into IAM management entities;
+  - `AddNevoIamIdentity` registers `UserOnlyStore<IamUser, IamDbContext, string>` and the
+    OpenIddict EF Core stores with `UseDbContext<IamDbContext>()`. The host does not call
+    `AddEntityFrameworkStores` or `UseEntityFrameworkCore`;
+  - **rejected configurations 1–2** (`IamPersistenceConfigurationException`): Identity or
+    OpenIddict stores bound to another context or store, and OpenIddict's Quartz
+    integration.
+- **[hyp] checks first** (§7b), each recorded in the package doc:
+  - OpenIddict EF stores open their own transaction only when `Database.CurrentTransaction`
+    is null. If a store method begins or commits on its own, override it in a NEvo-derived
+    store so that it joins the coordinator transaction;
+  - the list of OpenIddict store methods that issue bulk DML in the pinned version is
+    complete. Run every store operation and protocol flow under the guard; an un-overridden
+    bulk command fails the test.
+- **Protocol scope (§7b):**
+  - `IamOpenIddictTokenStore` and `IamOpenIddictAuthorizationStore` derive from the OpenIddict
+    EF stores and override `PruneAsync` and the bulk revocation methods. Each override runs
+    NEvo's own `ExecuteUpdate`/`ExecuteDelete` query with the constant tag
+    `nevo-iam:protocol:<operation>:<table>`, inside one `IamProtocolOperation` permit;
+  - `MapNevoIamIdentity` wraps the OpenIddict endpoints (authorize, token, logout,
+    introspection, revocation) in `IamProtocolScope`;
+  - NEvo's token-pruning hosted service replaces OpenIddict's Quartz pruning.
+- **OpenIddict server, through `AddNevoIamIdentity(configuration, configure)` and
+  `MapNevoIamIdentity()`:**
+  - **flows:** authorization code with mandatory PKCE, client credentials and refresh token.
+    Password and implicit flows are not enabled;
+  - **keys:** configured signing and encryption certificates are required outside
+    Development (startup fails otherwise); development certificates in Development;
+  - **access tokens** carry `sub`, `principal_kind`, `name` (users only), `client_id`,
+    `scope`, `aud`, `iss` and `exp`, and no roles or permissions. For client credentials:
+    `sub = client_id` and `principal_kind = service`;
+  - the authorize endpoint accepts only the application scheme. The two-factor scheme
+    authenticates nothing;
+  - rate limiting on the token endpoint; secure cookie defaults; deactivated accounts and a
+    changed security stamp cannot obtain or refresh tokens.
+- **Protocol-layer security audit:** client registration and client changes are written
+  through `IIamAuditWriter` inside IAM operations. Use an internal client-registration
+  operation that `iam-identity-account-management` exposes as commands.
 - **Replace** `examples/ExampleApp/NEvo.ExampleApp.Identity.Api` with a host on
-  `NEvo.Iam.Identity`. The version bump would break it otherwise.
-  - Minimal login UI with antiforgery, TOTP and reset pages.
-  - No hardcoded roles, no `ShowPII`, no password flow, no ephemeral keys outside
-    Development.
-  - Regenerate its migrations with the host's provider.
+  `NEvo.Iam.Identity`:
+  - protocol endpoints and keys;
+  - no hardcoded roles, no `ShowPII`, no password flow, no ephemeral keys outside
+    Development;
+  - migrations regenerated with the host's provider.
+  The login pages are added in `iam-identity-sign-in`.
 
-## Tests (new project `tests/NEvo.Iam.Identity.Tests`, test host)
+## Tests (new project `tests/NEvo.Iam.Identity.Tests`, SQLite file database, fresh-scope checks)
 
 - **AC10:**
   - authorization code + PKCE works, and a request without PKCE is rejected;
   - client credentials works;
   - password and implicit grants are rejected;
   - startup fails outside Development without certificates;
-  - token claims are exactly as listed, with no permission graph.
-- Identity resolution: a client-credentials token resolves to `Service(client_id)` through
-  `AddHttpIdentity`, and an authorization-code token resolves to `User(sub)`.
-- **Protections:**
-  - repeated failed logins lock the account and the lockout is audited;
-  - the rate limiter rejects bursts;
-  - a reset for an unknown account gets the same response as for a known one;
-  - a used or expired reset token fails;
-  - a deactivated account cannot sign in or refresh;
-  - after a security-stamp change, the refresh token fails;
-  - a POST without an antiforgery token is rejected;
-  - cookie flags are set.
-- **MFA:** in a Production-environment test host, a privileged account without TOTP is
-  refused (and audited), and with TOTP it succeeds. A non-privileged account needs no MFA.
-- **Audit:** each listed event produces a record with actor, subject, operation, outcome,
-  timestamp and correlation, and no credential material. A failed sign-in record survives
-  without any business transaction.
+  - token claims are exactly as listed.
+- **Identity resolution:** a client-credentials token resolves to `Service(client_id)`
+  through `AddHttpIdentity`; an authorization-code token resolves to `User(sub)`.
+- **§7b:** T2, T4, T7 rows 1–2, T8, T9 and T30.
+- The rate limiter rejects bursts on the token endpoint; a deactivated account or a changed
+  security stamp fails refresh.
 
 ## Docs
 
 - New `docs/reference/packages/NEvo.Iam.Identity.md`:
-  - flows, token contents, protections and their configuration;
-  - MFA rule and audit coverage;
-  - **production deployment obligations of the host**: HTTPS, certificate and secret
-    provisioning and rotation, database-level audit protection, infrastructure audit, and
+  - flows and token contents;
+  - persistence on `IamDbContext` (contributors, store registration, rejected
+    configurations 1–2, the protocol scope and tagged bulk operations, pruning);
+  - the outcomes of both [hyp] checks;
+  - **production deployment obligations of the host:** HTTPS, certificate and secret
+    provisioning and rotation, database-level audit protection, infrastructure audit,
     reverse-proxy and rate-limit settings.
 
 ## Verification

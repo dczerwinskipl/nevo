@@ -1,7 +1,7 @@
 # NEvo.Iam: authorized management commands, anti-escalation, audit queries and bootstrap
 
-The management side of `src/NEvo.Iam` (R-I2, R-I3, R-I7, R-S7, R-S8, DEC-15, DEC-16;
-architecture §7 and §7a).
+The management side of `src/NEvo.Iam` (R-I2, R-I3, R-I7, R-S7, R-S8, DEC-15, DEC-16, DEC-18;
+architecture §7, §7a and §7b). Builds on the persistence boundary of `iam-persistence-boundary`.
 
 **Owner decision DEC-17** (decision f2d1a158 on request 6ac9d05c): explicit bootstrap grants.
 `iam-administrator` holds only the IAM management permissions and never exempts its holder from
@@ -21,6 +21,10 @@ bypass (architecture §7 "Bootstrap grants").
   - Wire types: `SubjectRef`, `ScopeDto`, `ScopeValueDto`, with string ids only.
   - Each message carries `[RequirePermission<…>]` and is authorized by the local provider
     in-process, never over HTTP.
+  - Each command handler carries `[Transactional(StoreKey = IamPersistence.StoreKey)]` and runs
+    under the stage-150 entry and stage-460 execution middlewares (DEC-18, §7b), so denials,
+    duplicates and invocations are classified by the stage-350 owner. Every state change records
+    its success audit through `IIamAuditWriter` with the operation's own `OperationId`.
 - Write validation against the catalog: the permission exists, its dimensions are declared
   (DEC-04), and restrictions are subsets of the assignment scope (DEC-03). One subject can hold
   any number of assignments and grants (DEC-15).
@@ -29,27 +33,34 @@ bypass (architecture §7 "Bootstrap grants").
   - the actor can only grant what they hold: every resulting effective grant must be
     covered by one of the actor's own effective grants;
   - role edits apply the rule to every existing assignee.
-- Audit (DEC-16):
-  - every successful change is recorded through the transactional writer;
-  - every denied or failed management command (authorization denial, validation failure,
-    anti-escalation refusal) is recorded through the failure writer, with outcome and
-    reason;
-  - `GetAuditLog` needs `iam.audit.read`.
+- Audit (DEC-16, DEC-18):
+  - every successful change records a success audit record in the same transaction;
+  - a denied or failed management command (authorization denial, validation failure,
+    anti-escalation refusal) gets **no** direct failure write. It returns its `Left`, and the
+    stage-350 owner classifies it and writes the failure record once, from the final outcome;
+  - `GetAuditLog` needs `iam.audit.read` and reads through the read-only context factory.
 - Anti-escalation applies to **every** management operation, including those of
   `iam-administrator` holders (DEC-17). There is no administrator exemption.
 - Bootstrap hosted service (architecture §7 "Bootstrap"):
   - settings `Iam:Bootstrap:AdministratorSubject`, `Iam:Bootstrap:Nonce` (default `initial`) and
     the optional list `Iam:Bootstrap:Grants` (`IamOptions.BootstrapGrants`, api-draft);
   - it runs after `iam-administrator` is provisioned and after catalog sync;
-  - **validation before any write:** every grant id must be well formed and registered in the
-    catalog (not `Missing`). A failure ends bootstrap with an error and writes nothing (no
-    `BootstrapRuns` row, assignment, grant or audit). The failure is logged, and it is also
-    recorded through the failure audit writer;
+  - **validation before any write:** every grant id must be well formed, registered in the
+    catalog (not `Missing`), and a **business** permission. IAM management permissions (those of
+    `NEvo.Iam` and `NEvo.Iam.Identity`, identified by defining assembly, not by id prefix) are
+    rejected. On failure:
+    - no state and no success audit are written (no `BootstrapRuns` row, assignment or grant);
+    - exactly one `bootstrap.validation-failed` record is written by the independent failure
+      writer, with the offending ids and no secrets;
+    - the host fails to start;
+  - it runs as an IAM operation through `IIamOperations.RunAsync` in one coordinator
+    transaction on `"nevo-iam"`;
   - **one transaction** inserts `BootstrapRuns(nonce)`, assigns `iam-administrator` and writes
     one direct grant per configured permission (`Unrestricted` on each declared dimension,
     provenance `bootstrap:<nonce>`, no tenant or other boundary bypass), plus the audit
     records. All of it commits or none of it does;
-  - the loser of a unique-key race rolls back and treats bootstrap as done;
+  - the loser of a unique-key race rolls back and treats bootstrap as done. A lost race is not a
+    failed security operation: it writes no failure audit, only an Information log;
   - a consumed nonce does nothing: no assignment, no grants, even if the list has changed;
   - it does not restore a revoked assignment or grant (a warning is logged);
   - a new nonce gives exactly one audited recovery run, even for the same subject (no subject
@@ -89,19 +100,34 @@ bypass (architecture §7 "Bootstrap grants").
   - **replay:** a restart with the consumed nonce and a changed grant list adds nothing;
   - **audited recovery:** a new nonce with an extended list grants the new permission once and
     is audited as recovery; a second new nonce for the same subject also runs once;
-  - **atomic failure:** an unknown, `Missing` or malformed permission id → nothing is written
-    (no run row, assignment, grant or audit of a success), and a later valid start with the
-    same nonce succeeds;
+  - **atomic failure:** an unknown, `Missing` or malformed permission id, and a registered IAM
+    management permission (for example `iam.access.manage`), each:
+    - write no run row, assignment, grant or success audit;
+    - leave exactly one `bootstrap.validation-failed` failure record, checked in a fresh
+      scope;
+    - fail host start.
+    A later valid start with the same nonce succeeds;
   - **no automatic grants:** registering a new permission after bootstrap (catalog sync) gives
     nobody a grant: not the bootstrap subject, not `iam-administrator` holders;
   - revoke then restart does not re-assign;
-  - two service providers racing on one SQLite file produce exactly one run, one assignment,
-    one set of grants and one set of audit entries.
+  - two service providers racing on one SQLite file produce one run, one assignment, one grant
+    per configured permission and that run's success audit entries exactly once. The loser
+    leaves no records and no failure audit.
+- §7b tests owned by this Task, on a SQLite file database with fresh-scope checks:
+  - **T11:** an IAM command dispatched inside a business-store transaction →
+    `Left(EfTransactionGuaranteeException)`, with no IAM row;
+  - **T16:** nested and joined IAM commands, with the inner one failing;
+  - **T22:** a stage-200 denial with a message transaction enabled → exactly one `Denied`
+    record after the `ROLLBACK`;
+  - **T23:** a handler-inbox duplicate → no completeness failure and no record for the
+    duplicate.
 
 ## Docs
 
 - `docs/reference/packages/NEvo.Iam.md`: management operations, anti-escalation, audit
-  coverage, and the bootstrap and recovery procedure.
+  coverage, the bootstrap and recovery procedure (bootstrap grants, rejected IAM management
+  permissions, validation failure audit), and dispatching IAM commands as their own messages
+  (no IAM and business atomicity).
 
 ## Verification
 

@@ -4,12 +4,12 @@ title: "NEvo.Iam.Identity: account, session and OAuth client management"
 type: implementation
 status: draft
 dependsOn:
-  - iam-identity-openiddict
+  - iam-identity-sign-in
   - iam-management-and-bootstrap
 origin:
   kind: produced
   step: breakdown
-  attempt: 3
+  attempt: 4
 documents:
   - id: task
     path: task.md
@@ -18,6 +18,10 @@ context:
   - kind: specification-document
     id: architecture
     section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
     required: true
   - kind: specification-document
     id: architecture

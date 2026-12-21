@@ -28,7 +28,8 @@ through normal IAM management commands. Anti-escalation applies to those command
   It also shows that granting `invoices.delete` is refused, because the administrator does
   not hold it.
 - **Trusted issuer for `embedded-iam`:** the NEvo.Iam.Identity host from
-  `iam-identity-openiddict`. Tokens carry `sub` and `principal_kind`, and access comes only from
+  `iam-identity-openiddict`, with the reference login UI of `iam-identity-sign-in`. Its MFA
+  two-step end-to-end test (T26) belongs to that Task. Tokens carry `sub` and `principal_kind`, and access comes only from
   the IAM store. `local-roles` mode may also accept this issuer, configured as an additional
   trusted authority. `claims-roles` keeps its role-claim issuer (the user-jwts key in
   Development, a configured external issuer otherwise), because NEvo.Iam.Identity emits no role
@@ -72,7 +73,9 @@ through normal IAM management commands. Anti-escalation applies to those command
   `invoices.delete` → 403 and audited.
 - ServiceB `/dispatch`: no token → 401, user token without the permission → 403, service
   client-credentials token → success.
-- The package-reference check above.
+- The package-reference check above, plus: no business module or example handler references
+  `IamDbContext`, and the IAM database can be configured as a separate database from the
+  business data (the example uses a separate SQLite file or connection string for IAM).
 
 ## Docs
 

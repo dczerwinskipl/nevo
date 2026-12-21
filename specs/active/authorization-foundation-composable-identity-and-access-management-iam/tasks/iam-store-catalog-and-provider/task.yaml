@@ -1,14 +1,14 @@
 schemaVersion: 1
 id: iam-store-catalog-and-provider
-title: "NEvo.Iam: store, permission catalog, role templates and local access provider"
+title: "NEvo.Iam: catalog, role templates, system role and IAM access provider"
 type: implementation
 status: draft
 dependsOn:
-  - authorization-frames-and-point-checks
+  - iam-persistence-boundary
 origin:
   kind: produced
   step: breakdown
-  attempt: 3
+  attempt: 4
 documents:
   - id: task
     path: task.md
@@ -16,23 +16,23 @@ documents:
 context:
   - kind: specification-document
     id: architecture
-    section: chosen-structure
-    required: true
-  - kind: specification-document
-    id: architecture
-    section: package-boundaries-dependencies
-    required: true
-  - kind: specification-document
-    id: architecture
     section: 7-iam-flows-level-3
     required: true
   - kind: specification-document
     id: architecture
-    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 3a-separate-concern-provider-calls-transaction-placement-and-snapshot-consistency
     required: true
   - kind: specification-document
     id: architecture
     section: 1a-principal-kinds-and-subject-keys
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 4-provider-contract-and-normalization
     required: true
   - kind: specification-document
     id: decisions
@@ -43,24 +43,11 @@ context:
     section: nevo-iam-outline-messages-and-options-entities-stay-internal
     required: true
   - kind: specification-document
-    id: api-draft
-    section: di-registration-configuration
-    required: true
-  - kind: specification-document
     id: overview
     section: embedded-iam-level-3-confirmed-scope-module-boundaries-draft
     required: true
-  - kind: path
-    path: src/NEvo.EntityFramework
-    required: true
   - kind: project-document
     id: development.persistence-development
-    required: true
-  - kind: project-document
-    id: development.transaction-model
-    required: true
-  - kind: project-document
-    id: development.package-boundaries
     required: true
   - kind: project-document
     id: development.testing

@@ -16,3 +16,5 @@ tasks:
   - id: authorization-ef-executor
   - id: legacy-removal-invoice-example
   - id: iam-identity-account-management
+  - id: iam-persistence-boundary
+  - id: iam-identity-sign-in

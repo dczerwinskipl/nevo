@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: iam-identity-sign-in
+title: "NEvo.Iam.Identity: sign-in, MFA two-step, account self-service and the reference login UI"
+type: implementation
+status: draft
+dependsOn:
+  - iam-identity-openiddict
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
