@@ -52,3 +52,15 @@ documents:
     path: api-draft.md
     type: api-draft
     baselineRevision: 80be6eed1128881153421d90f2605b030cd23cef5fc27047c81bac617b46bd35
+  - authoring:
+      state: draft
+      generation: 721e2a12c8b0cc0728e6b336cb988ffe45e617c9d7638849140128bc077ce4af
+    id: note
+    path: nevo-iam-design-context.md
+    type: note
+  - authoring:
+      state: draft
+      generation: 5abd6a8c34f690f0c6dbd5e9ae7f0360ea1abc784609f32e3d5353d641e3c470
+    id: note-dwbt2v
+    path: nevo-iam-developer-experience.md
+    type: note
