@@ -10,8 +10,8 @@ run:
     version: 1
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
-    state: ready
-    step: acceptance
+    state: terminal
+    outcome: completed
   attempts:
     - step: requirements
       attempt: 1
@@ -439,6 +439,26 @@ run:
       outcome:
         kind: transition
         transition: tasks-finished
+        artifacts: []
+    - step: acceptance
+      attempt: 1
+      sequence: 17
+      startedAt: 2026-12-21T09:41:40.500Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-21T09:41:48.373Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: 42e2d80b1a4f684f0c31f031b36f0146d899f22eca6ad663abc6499c280a13d4
+      outcome:
+        kind: transition
+        transition: accepted
         artifacts: []
   returns:
     - sequence: 7
