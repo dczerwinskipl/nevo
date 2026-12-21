@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 14
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -1464,7 +1463,14 @@ run:
         feedback: Design approved for breakdown. Architecture §7b and DEC-18 preserve independently finalized child transactions across a parent retry and reconcile uncertain commits by the child's OperationId. T31 distinguishes an independently failed child from superseded joined work. The sign-in API and host UI now agree that RequiresTwoFactor routes to the second-factor page, with the application session issued only after second-factor success and confirmed commit; T26 covers the full reference UI flow. Carry T26 and T31 into the implementation tasks, alongside §7b's task-impact list. Reviewed the document diff and pipeline placement; SpecFlow document validation passed, all six decision requests are closed. Runtime tests and build were not run at this design gate.
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-21T16:43:42.299Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: ecd19eb67f62a4384d25d4c37f171a13c15740a05f6c532a26116691f4010aaf
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
