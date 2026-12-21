@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -1157,3 +1157,70 @@ run:
         Require integration tests covering successful delegation, rejection of grants not held by the actor, rejection of scope escalation, bootstrap replay, audited recovery, atomic failure on invalid configuration, and the absence of automatic grants when new permissions are registered.
 
         Preserve R-S7 and the existing anti-escalation semantics.
+    - sequence: 34
+      at: 2026-12-21T14:14:59.163Z
+      from:
+        state: ready
+        step: breakdown
+      to: api-and-design
+      feedback: |-
+        Owner decision on note 9ac71b90-2ca2-8b6b-9ec9-bc9fa72df6e8 "Specify the atomic Identity and IAM audit persistence boundary": Owner decision: IAM persistence and transaction boundary
+
+        For the current delivery, embedded and standalone IAM must use a single relational persistence and local transaction boundary for IAM-managed Identity, OpenIddict, access management and transactional success audit operations.
+
+        Use a shared "IamDbContext" as the supported persistence model for the built-in ASP.NET Core Identity and OpenIddict EF stores, IAM management stores and durable IAM audit records.
+
+        Logical module boundaries must remain independent of this shared persistence boundary. A shared DbContext does not imply a shared domain model.
+
+        Transaction ownership
+
+        The NEvo transaction coordinator must own the transaction boundary for transactional IAM management operations.
+
+        Identity and OpenIddict store operations, including their internal "SaveChangesAsync" calls, must participate in the same active database transaction as the success audit write. They must not independently commit the enclosing transaction.
+
+        A successful IAM management operation and its required durable success audit record must commit atomically. If either the state change or the audit write fails, the entire operation must roll back.
+
+        Do not use distributed transactions, compensating operations, asynchronous audit delivery or eventual consistency as substitutes for this atomicity requirement.
+
+        Audit persistence
+
+        The IAM persistence model owns the durable audit records.
+
+        Success audit records must be written within the transaction containing the audited state changes.
+
+        Failure audit records must be persisted through an independent transaction and unit of work that survives rollback of the failed operation, as required by DEC-16. The failure audit path must not reuse failed tracked state or depend on the transaction being rolled back.
+
+        Failure audit persistence errors must be observable and must never turn a failed security operation into a successful one.
+
+        Supported host configuration
+
+        The host may configure the supported relational database provider, connection settings and deployment-specific persistence options.
+
+        IAM persistence may be physically separate from business application persistence. Embedded deployment must not require business modules to use IamDbContext.
+
+        For the built-in IAM persistence integration, registration must reject incompatible configurations, including:
+
+        - Identity or OpenIddict stores independently registered against a different persistence boundary.
+        - Independent connections or transactions that prevent atomic state and success audit commits.
+        - Audit implementations that cannot participate in the IAM transaction.
+        - Non-relational or other persistence configurations that cannot provide the required transaction guarantees.
+        - Conflicting store registrations or transaction ownership configurations.
+
+        Validate incompatible configurations at registration or startup wherever possible. Where a guarantee cannot be validated until execution, reject the operation before committing any security-sensitive state.
+
+        Alternative persistence implementations or multiple DbContexts explicitly sharing a physical connection and transaction may be considered in future specifications. They are not required extension points for the current delivery.
+
+        Verification
+
+        Require relational integration tests using the supported persistence implementation and actual transaction behavior.
+
+        At minimum, verify:
+
+        1. Successful Identity state changes commit together with their success audit records.
+        2. Successful OAuth client state changes commit together with their success audit records.
+        3. An intentionally failed success audit write causes an Identity state change to roll back.
+        4. An intentionally failed success audit write causes an OAuth client state change to roll back.
+        5. A fresh DI scope and fresh DbContext confirm that rolled-back changes did not persist.
+        6. Required failure audit records survive rollback.
+        7. Incompatible host persistence and store registrations are rejected.
+        8. Internal Identity
