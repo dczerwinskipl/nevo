@@ -1022,27 +1022,48 @@ capabilities stay subject to the approved scope.
     commits or begins independently, the guard fails it (below). The Task then overrides
     that store method in a NEvo-derived store so that it joins the coordinator
     transaction. The boundary does not change.
-- **IAM operations: the unit of audit.** Every state-changing IAM operation runs as an
-  **IAM operation**, opened by `IIamOperations.RunAsync(name, …)`. IAM handlers use it
-  through a handler-chain middleware at **handler stage 350**: inside the handler
-  transaction (300), outside the inbox (400).
-  - **Identity.** Each operation has an `OperationId` (a `Guid`) and a name. Operations
-    nest on an `AsyncLocal` stack: an in-process IAM command, or a hosted step inside
-    another operation, is a **separate** operation with its own id.
-  - **Change tracking per operation.** The guard (below) attributes every change to the
-    innermost open operation:
+- **IAM operations: the unit of audit.** Every IAM operation has two parts with different
+  lifetimes:
+  1. **Logical entry, allocated before enforcement.** For IAM handlers,
+     `IamOperationEntryMiddleware` runs at **handler stage 150**, outside
+     `PermissionEnforcement` (200), the handler transaction (300) and the handler inbox
+     (400).
+     - It allocates an `IamOperationEntry` in the current attempt's collection (below),
+       with a fresh `OperationId` (a `Guid`), the operation name, the parent entry (the
+       innermost open entry, for nested in-process commands) and **captured metadata**:
+       actor `SubjectRef` from the authorization frame, message id, correlation and
+       causation ids, the application context, and the start time from `TimeProvider`.
+     - It runs `next()` and stores the **operation's own result** in the entry:
+       - a stage-200 denial becomes `Left(PermissionDenied/IdentityUnavailable)`. This works
+         whether or not a message transaction is active, because the record is written
+         later, outside every transaction;
+       - a handler-inbox duplicate (stage 400 returns `Right` without calling the handler)
+         marks the entry `Duplicate`.
+     - Interactive flows and hosted operations allocate the entry inside
+       `IIamOperations.RunAsync` before their own authorization checks.
+  2. **Execution scope, opened only for an actual invocation.**
+     `IamOperationExecutionMiddleware` runs at handler stage **460**: inside the handler
+     inbox (400) and the guard (450), outside resilience (500). It runs only when the
+     handler is really invoked; a duplicate never reaches it. It marks the entry
+     `Invoked` and pushes it on the `AsyncLocal` stack of open operations, so audit
+     writes and change attribution use the entry's `OperationId`. Nested in-process
+     commands push their own entry.
+  - **Change attribution.** The guard (below) attributes every change to the innermost
+    open execution scope:
     - `SavingChanges`: each added, modified or deleted security-managed entry, including
       entries saved by Identity's and OpenIddict's internal `SaveChangesAsync` calls;
-    - `IQueryExpressionInterceptor`: each `ExecuteUpdate`/`ExecuteDelete` whose root entity
-      type is security-managed, for example OpenIddict revocation;
-    - raw SQL (`ExecuteSql*`) on `IamDbContext` inside an operation: always rejected with
-      `IamTransactionGuaranteeException`. No IAM, Identity or OpenIddict code path uses it.
-  - **Completeness check.** When the operation body returns `Right`, `RunAsync` flushes
-    pending changes (`SaveChangesAsync`) and checks that the operation recorded **at
-    least one success audit record carrying its own `OperationId`**. Records of other
-    operations, including nested ones, do not count, so an unrelated record cannot mask
-    an unaudited change. Without one, the result is `Left(IamAuditMissingException)` and
-    the enclosing transaction rolls back. The check happens before commit.
+    - every executed `ExecuteUpdate`/`ExecuteDelete` command, checked **per execution**
+      by a command interceptor;
+    - raw SQL inside an operation is rejected.
+  - **Completeness check (mutations only).** It runs when the execution scope ends with
+    `Right`, and only for an entry that is `Invoked` **and** has at least one attributed
+    change. `RunAsync`/stage 460 then flushes pending changes and requires **at least one
+    success audit record carrying the entry's own `OperationId`**. Without one, the result
+    is `Left(IamAuditMissingException)` and the enclosing transaction rolls back.
+    - Records of other operations, including nested ones, do not count, so an unrelated
+      record cannot mask an unaudited change.
+    - Duplicates, denials, queries and no-op invocations have no attributed change, so
+      they are never subject to the check.
 - **Success audit, atomic.** `IIamAuditWriter.Record(IamAuditRecord)` stamps the current
   operation's `OperationId` and adds the record to the operation's own `IamDbContext`.
   - It throws `IamTransactionRequiredException` when there is no open operation or no
@@ -1062,24 +1083,32 @@ capabilities stay subject to the approved scope.
   transaction, and after commit or rollback. It is never written from a provisional
   attempt.
   - **Where.** `IamOperationOutcomeMiddleware` runs at **message stage 350**
-    (`Authorization + 50`). That is inside the identity context (300), so the actor is
-    known, but **outside** `TransactionRetry` (400), the message transaction (500), the
-    inbox and the whole handler chain. In-process and joined commands reuse the context
-    object, so they reuse its `IamOutcomeCollector` feature:
-    - the **first** stage-350 instance that finds no collector creates it and becomes the
-      **owner**;
-    - nested message chains in the same context only add to it;
-    - retry attempts run in child contexts, which share the collector reference through
-      the shallow feature copy;
-    - interactive flows and hosted services use the same collector through
-      `IIamOperations` at their own outermost call.
-  - **What the collector holds.** One entry per `OperationId`. The **last attempt**
-    overwrites earlier attempts of the same operation, so a failure that a successful
-    retry later supersedes is never recorded. Each entry holds:
-    - name, actor and affected subject;
-    - the operation's own result (`Right` or `Left`);
-    - whether it **owned** its transaction or joined an enclosing one;
-    - the coordinator completion state of the transaction it owned.
+    (`Authorization + 50`). That is inside the identity context (300), but **outside**
+    `TransactionRetry` (400), the message transaction (500), the inbox and the whole
+    handler chain.
+  - **Collector and attempt collections.**
+    - The first stage-350 instance (or the outermost `IIamOperations.RunAsync`) that finds
+      no `IamOutcomeCollector` in the context creates it and becomes the **owner**.
+      Nested message chains in the same context object reuse it.
+    - Entries live in an **`IamAttemptCollection`**, a **non-inheritable** context feature
+      (`INonInheritableMessageContextFeature`) that stage 150 creates lazily in the
+      current context.
+    - A message retry attempt runs in a fresh child context, so it gets a **new**
+      collection. In-process commands of the same attempt reuse the same context object,
+      so they share the attempt's collection, which records their parent links.
+    - Each new collection registers with the collector, which keeps **only the latest
+      collection** and **discards superseded attempts as a whole**. A failure that a later
+      retry superseded therefore leaves no record, at any nesting depth.
+    - `OperationId`s are per attempt. A success record always carries the id of the
+      attempt that committed it.
+  - **What an entry holds** (immutable once finalized):
+    - `OperationId`, the name and the parent id;
+    - the captured actor, affected subject, message, correlation and causation ids, the
+      application context and the times;
+    - the operation's own result (`Right`, `Left` or `Duplicate`);
+    - whether it was `Invoked`;
+    - whether it **owned** its transaction or joined an enclosing one, and the coordinator
+      completion state of the transaction it owned.
   - **Classification at the owner, after `next()` returns.**
     | Entry state | Failure record |
     |---|---|
@@ -1088,8 +1117,13 @@ capabilities stay subject to the approved scope.
     | `Left`, or `Right` but joined to an enclosing transaction that rolled back, with **no `COMMIT` submitted** (coordinator state `RolledBack`; this includes a rollback whose `ROLLBACK` call errored, a checkpoint or flush failure, and cancellation before `COMMIT`) | `Failed` with reason (for example `rolled-back-with-enclosing`, `audit-write-failed`, `validation`). The change is confirmed **not** committed. |
     | Any entry whose owning transaction ended in `CommitOutcomeUncertain` (`EfTransactionCommitOutcomeUncertainException` in the chain; this includes cancellation **during** `COMMIT`) | **`OutcomeUnknown`**, never `Failed`. The writer first looks for a success record with the entry's `OperationId` on its fresh connection. If one exists, the change committed and no record is written. Otherwise it writes `OutcomeUnknown` with the `OperationId` for reconciliation. Nothing claims a rollback. |
     | `Left` with `OperationCanceledException` before `COMMIT` | none (not a security failure). A debug log only. |
-  - **Writing.** The owner calls `IIamFailureAuditWriter` once per classified entry,
-    after the whole boundary has completed. All IAM transactions of the boundary are
+    | `Duplicate` (handler inbox) | none. The original delivery was already audited. |
+  - **Writing.** The owner converts each classified entry of the latest collection into an
+    immutable **`IamFailureAuditEntry`**. It holds the `OperationId`, the parent id, the
+    name, the outcome, the reason code, all captured metadata and the final time. The
+    owner calls `IIamFailureAuditWriter.RecordAsync(entry)` once per entry, after the
+    whole boundary has completed. The writer persists **that** `OperationId` and uses it
+    for the `OutcomeUnknown` lookup, so several nested entries keep distinct ids. All IAM transactions of the boundary are
     finished by then, so no second writer runs while the failed transaction still holds
     locks, which matters on SQLite.
 - **Failure audit writer: an audit-only unit of work.** `IIamFailureAuditWriter.RecordAsync`:
@@ -1104,7 +1138,8 @@ capabilities stay subject to the approved scope.
   - **No recursion.** Audit-only transactions open no IAM operation, skip the
     completeness check and are never classified by a collector. Their own failure never
     triggers another audit record.
-  - **Input.** The record is built from the immutable `IamAuditRecord` value only. It
+  - **Input.** The record is built only from the finalized `IamFailureAuditEntry`. The
+    writer needs no open operation or ambient context. It
     never touches the failed operation's context, tracked entities or transaction.
   - **Timeout.** It uses a bounded timeout (`IamOptions.FailureAuditTimeout`, default
     10 s), not the caller's token.
@@ -1164,17 +1199,42 @@ capabilities stay subject to the approved scope.
     before any SQL. Security-managed entities are the IAM management, audit and Identity
     user, claim, login and token entities, and the OpenIddict application and scope
     entities.
-  - **Exempt runtime protocol state.** OpenIddict token and authorization rows written by
-    the token and authorization endpoints during normal protocol processing (issuance,
-    redemption, pruning) are exempt. They are not management operations, and successful
-    token processing is not audited record by record (§7a). Administrative revocation is
-    a management command and therefore runs inside the coordinator.
+  - **Protocol scope (exempt runtime protocol state).** `MapNevoIamIdentity` wraps the
+    OpenIddict endpoints (authorize, token, logout, introspection, revocation) and NEvo's
+    token-pruning hosted service in an `IamProtocolScope` (an `AsyncLocal` flag). Inside
+    it, `SaveChanges` may write only OpenIddict token and authorization entities (issuance,
+    redemption, rotation), and `ExecuteUpdate`/`ExecuteDelete` are allowed for OpenIddict's
+    token and authorization maintenance. These writes are not management operations, and
+    successful token processing is not audited record by record (§7a). Administrative
+    revocation is a management command and runs inside an operation. OpenIddict's own
+    Quartz pruning integration is not supported (rejected configuration 2).
   - **Audit-only mode** (failure writer): only `Added` failure-outcome audit entities;
     everything else throws `IamTransactionGuaranteeException` (see above).
-  - **Operation attribution:** `SavingChanges` and `IQueryExpressionInterceptor`
-    attribute security-managed changes, including bulk DML, to the innermost open IAM
-    operation. A security-managed change inside a coordinator transaction with no open
-    operation throws `IamTransactionRequiredException`.
+  - **Per-execution command enforcement (`IamCommandGuard`, a `DbCommandInterceptor`).**
+    - **Where it runs.** `NonQueryExecuting`, `ReaderExecuting` and `ScalarExecuting`
+      fire for **every execution** of a command, including executions of a query that
+      was compiled earlier and is served from EF's query cache. That differs from
+      compile-time hooks such as `IQueryExpressionInterceptor`, which this design does
+      **not** use.
+    - **What it reads.** The interceptor uses `CommandEventData.CommandSource`, so it
+      does not need to parse SQL. Unknown sources are treated as DML.
+    - **Rules, checked before the command is sent:**
+      | Source | Audit-only mode | Inside an execution scope | Inside protocol scope only | Neither |
+      |---|---|---|---|---|
+      | `ExecuteUpdate` / `ExecuteDelete` | reject | allowed; **attributed as a change** of the innermost operation | allowed | reject |
+      | `ExecuteSqlRaw` / `FromSqlQuery` / unknown non-query | reject | reject | reject | reject |
+      | `SaveChanges` | governed by `SavingChanges` (above) | | | |
+      | `LinqQuery` (reads) and `Migrations` | allowed | allowed | allowed | allowed |
+      A rejection throws `IamTransactionGuaranteeException` (in audit-only mode, inside an
+      operation or inside protocol scope) or `IamTransactionRequiredException`
+      (neither). Nothing is executed.
+    - **[hyp, verified first in the store Task]** EF Core 10 reports `ExecuteUpdate`/
+      `ExecuteDelete` through a distinct `CommandSource` on every execution. If it does
+      not, the guard tags those statements at compile time with a SQL comment marker and
+      checks the marker per execution in the same interceptor. The rules do not change.
+  - **`SavingChanges` attribution:** security-managed entries are attributed to the
+    innermost open execution scope. Such entries inside a coordinator transaction, with
+    no open scope and outside protocol scope, throw `IamTransactionRequiredException`.
   - **`TransactionStarting` / `TransactionCommitting`.** Any begin or commit on
     `IamDbContext` that the coordinator did not issue while it owns a transaction throws
     `IamTransactionGuaranteeException`. The coordinator flags its own commit for the
@@ -1187,7 +1247,7 @@ failure throws `IamPersistenceConfigurationException`, and the host does not sta
 | # | Configuration | Detection |
 |---|---|---|
 | 1 | Identity stores registered against another persistence boundary, for example `AddEntityFrameworkStores<OtherDbContext>()` or a custom `IUserStore<IamUser>` | Every Identity store service descriptor must be NEvo's `IamDbContext`-bound registration |
-| 2 | OpenIddict core stores on another context or a non-EF store | `OpenIddictEntityFrameworkCoreOptions.DbContextType == typeof(IamDbContext)`, with exactly NEvo's store descriptors |
+| 2 | OpenIddict core stores on another context or a non-EF store, or OpenIddict's Quartz integration registered (pruning must run inside NEvo's protocol scope) | `OpenIddictEntityFrameworkCoreOptions.DbContextType == typeof(IamDbContext)`, with exactly NEvo's store descriptors |
 | 3 | `IamDbContext` missing, registered twice, not `Scoped`, or not enlisted under `"nevo-iam"` | Service descriptors plus the store registry. Two resolutions in one scope must return the same instance, and it must be enlisted |
 | 4 | Independent connection or transaction ownership: another DbContext or a shared-connection factory registered under `"nevo-iam"`, or an IAM handler with `[Transactional]` on a different store key | Store registry contents, and a reflection pass over the IAM handlers |
 | 5 | A replaced or decorated `IIamAuditWriter` or `IIamFailureAuditWriter` (the current delivery supports only the built-in writers, which participate as specified) | Only NEvo's descriptors are allowed |
@@ -1239,6 +1299,11 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | T17 | **Unrelated record cannot mask:** an operation records an audit for another `OperationId` only, and an OpenIddict revocation through `ExecuteUpdate` without its own record | Both → `Left(IamAuditMissingException)`, rolled back |
 | T18 | **Failure-only persistence:** the failure writer persists a `Denied` record while the failed operation's transaction was rolled back. In audit-only mode, an attempt to add a role, modify an audit record or run `ExecuteDelete` throws `IamTransactionGuaranteeException`. A faulting audit-only insert produces no second record | Fresh scope: exactly the failure record, and no other change |
 | T19 | **Lockout:** wrong password N times, each in a **new scope** with a new `IamDbContext` and a new HTTP context | Each attempt `Right(Failed)`, with the counter persisted and visible in a fresh scope. The Nth attempt is `Right(LockedOut)` with `LockoutEnd` set, and records `authentication.failed` ×N plus `account.locked-out` ×1. No response carries an authentication cookie. A correct password while locked → `Right(LockedOut)` and `authentication.rejected` |
+| T21 | **Warm query cache:** the identical `ExecuteDelete` expression (same shape and parameters) runs first inside an operation, where it is allowed, attributed and audited. It then runs in audit-only mode and outside any scope. The cache is warm: a second identical execution inside the operation shows no recompilation (a compilation-count diagnostic) | Both later executions are rejected **before SQL**: a command-log spy at the lowest interceptor order records no `DELETE`, and the rows still exist in a fresh scope. The same holds for `ExecuteUpdate` |
+| T22 | **Stage-200 denial with a message transaction enabled:** an IAM command whose message boundary opened a transaction on `"nevo-iam"` is denied at handler stage 200 | `Left(PermissionDenied)` (403). The message transaction rolls back. Exactly one `Denied` failure record with the entry's `OperationId`, actor and correlation id, visible in a fresh scope and written after the `ROLLBACK`. No `IamAuditMissingException` |
+| T23 | **Handler-inbox duplicate with a transaction enabled:** the same IAM command is delivered twice, and the second delivery hits the handler inbox (400) | Second delivery `Right`, without invoking the handler. No completeness failure, no success record and no failure record for the duplicate. Exactly one success record from the first delivery |
+| T24 | **Retry with nested operations:** outer IAM command A dispatches inner B in-process (joined). Attempt 1 fails transiently after both flushed. Attempt 2 commits | `Right`. Fresh scope: A's and B's success records each carry attempt 2's distinct `OperationId`s. **No** failure records from attempt 1 (its collection was discarded). Variant, retries exhausted: exactly one `Failed` record each for A and B from the **last** attempt, with distinct ids and the parent link B → A |
+| T25 | **Uncertain-commit reconciliation by id**, for the T15 variants with nested A and B: the failure writer runs in a **fresh scope** with a new `IamDbContext` and connection | Committed variant: success records with A's and B's `OperationId`s are found, and no failure record is written. Not-committed variant: two `OutcomeUnknown` records, one per id. In both, the persisted ids equal the entries' ids |
 | T20 | **Successful sign-in with an audit fault, and with a commit fault (both T15 variants)** | `Left`. No `Set-Cookie` for the auth or 2FA cookie. A follow-up request with the response cookies is unauthenticated. Audit fault: `AccessFailedCount` unchanged in a fresh scope |
 
 **Task impact** (applied by the breakdown step):
@@ -1247,10 +1312,11 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 - the Identity/OpenIddict Task: contributors, store registration against
   `IamDbContext`, the `[hyp]` check, rows 1–2, T2, T4 and T8–T9;
 - the account-management Task: the sign-in and self-service contracts, T1, T3, T5, T6, T10, T19 and T20;
-- the management and bootstrap Task: the stage-350 handler operation middleware, the bootstrap
-  failure audit, T11 and T16;
+- the management and bootstrap Task: the handler stage-150 entry and stage-460 execution
+  middlewares, the bootstrap failure audit, T11, T16, T22 and T23;
 - the store Task also covers `IIamOperations`, operation attribution, audit-only mode,
-  the stage-350 message outcome middleware and collector, T13–T15, T17 and T18.
+  the stage-350 message outcome middleware, the collector and attempt collections, the
+  protocol scope, `IamCommandGuard`, T13–T15, T17, T18, T21, T24 and T25.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X3)
 
@@ -1355,7 +1421,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
-| IAM persistence and transaction boundary (§7b) | T1–T20 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance |
+| IAM persistence and transaction boundary (§7b) | T1–T25 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance, per-execution DML enforcement with a warm query cache, denial and inbox duplicate under a message transaction, retries with nested operations, uncertain-commit reconciliation by id |
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |

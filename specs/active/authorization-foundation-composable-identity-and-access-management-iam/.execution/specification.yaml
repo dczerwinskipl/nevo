@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1248,6 +1248,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: Sign-in denial/lockout and post-commit cookie issuance are now coherent. The outer message-stage observer, uncertain-commit classification and independent audit-only writer address the previous timing and recursion concerns. Three blocking execution gaps remain in architecture section 7b. (1) Handler stage 350 opens the audited operation after authorization 200 but before inbox 400. An authorization denial therefore has no defined operation entry, while an inbox duplicate returns Right without executing the handler or writing an audit, triggering IamAuditMissingException. Allocate a logical entry before enforcement, record denials even when the message transaction is already active, and run mutation completeness only for an actual invocation or required auditable change. Test stage-200 denial and handler-inbox duplicate with a transaction enabled. (2) IQueryExpressionInterceptor runs during EF query compilation; cache hits do not invoke it on every ExecuteUpdate/Delete. Operation attribution and audit-only DML rejection need a per-execution enforcement point. Test the identical bulk expression first in an allowed operation, then in audit-only mode with the query cache warm and verify rejection before SQL. (3) API IIamFailureAuditWriter.RecordAsync takes only IamAuditRecord, which lacks OperationId. The writer is called after operation scopes end and opens no operation of its own. It cannot perform the required uncertain-commit lookup or persist the correct id for several nested entries from that input. Pass an immutable finalized entry including OperationId and captured correlation/actor metadata; define logical IDs across retries or discard superseded attempt collections. Verify retries with nested operations and fresh-scope uncertain-commit reconciliation by ID. Document validation passed and all six owner notes are closed. No build or runtime tests run.
+        artifacts: []
+    - step: api-and-design
+      attempt: 12
+      sequence: 39
+      startedAt: 2026-12-21T14:44:16.818Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: 93895649-fa87-4c07-8873-a2a9878ce9b7
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T16:18:11.846Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: 2c730b30f98442232ddb1ab4e1292963b998e1e8ce7ec4a6a000cc7f01e24927
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Attempt 12 (architecture 7b, API, DEC-18). (1) Two-part operations: IamOperationEntryMiddleware at HANDLER stage 150 (outside enforcement 200, transaction 300 and inbox 400) allocates the logical entry (fresh OperationId, parent, captured actor/message/correlation/causation/app context/time) before enforcement and stores its result. Stage-200 denials become Denied entries even under an active message transaction, since they are written after the boundary. Inbox duplicates are marked Duplicate (no audit). IamOperationExecutionMiddleware at stage 460 (inside inbox and guard) opens the execution scope only for actual invocations. Completeness applies only to Invoked entries with attributed changes. (2) Per-execution DML enforcement: IamCommandGuard (DbCommandInterceptor; Executing hooks fire on every execution, including query-cache hits) uses CommandSource. ExecuteUpdate/Delete is rejected in audit-only mode and outside any scope, attributed as a change inside an operation, and allowed in the new IamProtocolScope (OpenIddict endpoints and NEvo pruning; Quartz integration rejected). Raw SQL and unknown sources are always rejected before SQL. IQueryExpressionInterceptor is dropped. [hyp] the CommandSource values are verified in the store Task (fallback: compile-time comment marker checked per execution). (3) The failure writer now takes an immutable IamFailureAuditEntry (OperationId, parent, outcome, reason, captured metadata, times), persists that id and uses it for the OutcomeUnknown lookup. Attempt collections are non-inheritable per retry child context, and the collector keeps only the latest one (superseded attempts discarded; ids per attempt). New tests: T21 (warm cache, the same ExecuteDelete allowed then rejected before SQL in audit-only mode and outside scopes), T22 (stage-200 denial with a message transaction), T23 (inbox duplicate with a transaction), T24 (retry with nested operations; exhausted variant), T25 (fresh-scope uncertain-commit reconciliation by id for nested entries). The Task-impact list is updated."
         artifacts: []
   returns:
     - sequence: 13

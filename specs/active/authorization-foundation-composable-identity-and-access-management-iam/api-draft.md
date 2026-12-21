@@ -600,6 +600,9 @@ public sealed record IamAuditRecord(
 /// IamPersistence.StoreKey (or opens one when none is active), attributes every security-managed change (SaveChanges,
 /// ExecuteUpdate/ExecuteDelete) to it, and on Right flushes and requires >= 1 success record with ITS OperationId, else
 /// Left(IamAuditMissingException). Registers the operation's final outcome with the boundary's IamOutcomeCollector.
+/// Logical entry: allocated BEFORE enforcement (handler stage 150 for IAM handlers; first step of RunAsync for interactive and
+/// hosted operations), with a fresh OperationId and captured actor and correlation metadata. Execution scope: opened only for an
+/// actual invocation (handler stage 460, inside the handler inbox).
 public interface IIamOperations
 {
     Task<Either<Exception, TResult>> RunAsync<TResult>(string operation,
@@ -608,22 +611,40 @@ public interface IIamOperations
 public sealed class IamOperationContext
 {
     public Guid OperationId { get; }
+    public Guid? ParentOperationId { get; }
     public string Operation { get; }
 }
+
+/// Immutable, finalized input of the failure writer (built by the boundary owner from the latest attempt collection).
+public sealed record IamFailureAuditEntry(
+    Guid OperationId,                 // persisted as-is; also the key of the OutcomeUnknown success-record lookup
+    Guid? ParentOperationId,
+    string Operation,
+    IamAuditOutcome Outcome,          // Denied | Failed | OutcomeUnknown
+    string ReasonCode,                // e.g. permission-denied, audit-write-failed, audit-missing, rolled-back-with-enclosing, commit-uncertain
+    SubjectRef? Actor,                // captured at entry allocation from the authorization frame
+    string? Affected,
+    string? MessageId,
+    string? CorrelationId,
+    string? CausationId,
+    string? ApplicationContext,
+    DateTimeOffset StartedAt,
+    DateTimeOffset CompletedAt,
+    IReadOnlyDictionary<string, string>? Details);  // never credential material
 
 /// Success-path audit: stamps the current OperationId and adds the record to the operation's IamDbContext; committed atomically
 /// with the audited change (records may describe Denied security EVENTS, e.g. authentication.failed, that commit with their
 /// state change). Throws IamTransactionRequiredException without an open IAM operation and coordinator transaction.
 public interface IIamAuditWriter { void Record(IamAuditRecord record); }
 
-/// Failure audit: called ONCE per failed operation by the owner of the boundary (message stage 350 / outermost IIamOperations)
-/// AFTER the final outcome (retries done, committed/rolled back). New DI scope + fresh IamDbContext + own coordinator
+/// Failure audit: called ONCE per failed entry of the LATEST attempt collection (superseded attempts are discarded) by the owner
+/// of the boundary (message stage 350 / outermost IIamOperations) AFTER the final outcome (retries done, committed/rolled back). New DI scope + fresh IamDbContext + own coordinator
 /// transaction in AUDIT-ONLY mode (only Added Denied/Failed/OutcomeUnknown audit rows; no management writes; no recursion);
 /// for OutcomeUnknown first checks for a success record with the OperationId (found → nothing written). Never uses the failed
 /// operation's context or tracked state; bounded by IamOptions.FailureAuditTimeout (not the caller's token). A Left is also logged
 /// (Error), counted (nevo.iam.audit.failure_write_errors) and reflected in the "nevo-iam-audit" health check; callers keep
 /// returning the ORIGINAL failure.
-public interface IIamFailureAuditWriter { Task<Either<Exception, Unit>> RecordAsync(IamAuditRecord record); }
+public interface IIamFailureAuditWriter { Task<Either<Exception, Unit>> RecordAsync(IamFailureAuditEntry entry); }
 
 public sealed class IamTransactionRequiredException(string message) : InvalidOperationException(message);      // security write outside the boundary
 public sealed class IamTransactionGuaranteeException(string message) : InvalidOperationException(message);     // independent begin/commit on IamDbContext
