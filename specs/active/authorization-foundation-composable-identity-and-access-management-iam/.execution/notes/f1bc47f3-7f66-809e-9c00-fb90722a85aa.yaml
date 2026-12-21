@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: f1bc47f3-7f66-809e-9c00-fb90722a85aa
+kind: issue
+title: Confirm user-context header handling at messaging boundaries
+body: |-
+  `ReservedHeaders.IsReserved` now recognizes only `nevo-auth-*`. As a result, `/dispatch`, the outbox and REST egress can carry `user-context` as an ordinary header, including values present in existing outbox rows. Current authorization code does not read identity from the header. The task scope, DEC-08, the API draft and architecture still require stripping it. The implementation handoff reports owner approval, but the written session instruction available in review rules out compatibility code in general and does not specify whether this input must be stripped or forwarded. Confirm the boundary behavior and synchronize the approved documents if forwarding is intended. Stripping can be retained without restoring the old identity behavior or public constructor.
+
+  `dotnet test NEvo.sln --no-restore -m:1` passed 747 tests. The solution build reproduced MSB3030 in the unchanged ExampleApp Orchestration ServiceDefaults project. `nevo-specflow docs check` flagged both generated indexes. Per owner direction, regeneration is owner follow-up and does not affect the review result.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 4
+  attemptId: fba4a9a7-c07f-4967-ad5e-25435b604d77
+  sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+  taskId: messaging-reserved-headers-and-http-status
+target:
+  taskId: messaging-reserved-headers-and-http-status
+refs:
+  - path: src/NEvo.Messaging/Context/ReservedHeaders.cs
+    line: 12
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+    line: 39
+createdAt: 2026-12-21T20:29:14.541Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
