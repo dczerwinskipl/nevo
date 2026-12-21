@@ -1,0 +1,50 @@
+version: 3
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+taskId: ci-build
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-20T20:08:44.814Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: e46a834f-000b-4ab3-8ebe-15e41ba7e32f
+      hostData:
+        kind: agent-attempt
+        attemptId: ea958563-c56c-40bf-bdb7-0690814ca6da
+        workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+        contextDigest: ecd26d82d7a99ebaa760ea58a5383376af6cbc7ed175997f4beff37ef74d6b2e
+        launch:
+          session: fresh
+      endedAt: 2026-12-21T07:51:03.956Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: e46a834f-000b-4ab3-8ebe-15e41ba7e32f
+      requestDigest: d5458540e95c0f5d3104639bb67ca503d074f3cb0a35c6a3a7f3efad17b0b617
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Actionlint 1.7.12 and git diff --check passed. Updated checkout and setup-dotnet to v4 after lint flagged their Node 16 runners. Verified global.json and the standalone project are tracked and NEvo.sln contains the similarly named project in a different directory. In a clean Git archive on Windows x64, using a short mapped path and an isolated SDK 10.0.405 with only 10.0.16 runtimes and no workloads installed, ran in order: dotnet restore, dotnet build --no-restore, dotnet test --no-build --verbosity normal, dotnet restore tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj, and dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --no-restore. All passed. Nine suites passed 523 tests, including both relational suites. The standalone build had zero warnings and errors. The solution emitted known migration and NuGet warnings. The initial deeply nested Windows scratch path failed to build ServiceDefaults and the short-path rerun passed. Local SDK selection used the isolated installation and existing NuGet cache. The hosted ubuntu-latest job and action execution remain unverified."
+        artifacts: []
+  returns: []
