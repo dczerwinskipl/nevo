@@ -39,7 +39,11 @@ namespace NEvo.Authorization;
 
 public enum PrincipalKind { User, Service, System }
 
-public sealed record Principal(PrincipalKind Kind, string Id);   // Id non-empty; language-neutral
+public sealed record Principal(PrincipalKind Kind, string Id)   // Id non-empty; (Kind, Id) is the identity key
+{
+    public string ToKey();                          // "user:<id>" | "service:<id>" | "system:<id>"
+    public static Principal ParseKey(string key);   // throws ArgumentException on malformed key (programmer/config error)
+}
 
 public sealed record ExecutionIdentity(Principal Actor, Option<Principal> Subject)
 {
@@ -223,6 +227,37 @@ public interface IPointCondition<in T>
 }
 ```
 
+### NEvo.Authorization: execution-state seam (no messaging reference)
+
+```csharp
+/// Thread-safe holder of one operation's snapshot. Resolves at most once concurrently; failures/cancellation not stored.
+public sealed class AccessSnapshotMemo
+{
+    public Option<AccessSnapshot> Current { get; }
+    public Task<Either<Exception, AccessSnapshot>> GetOrResolveAsync(
+        Func<CancellationToken, Task<Either<Exception, AccessSnapshot>>> resolve,
+        AccessSnapshotRefresh refresh, TimeSpan maxAge, CancellationToken cancellationToken);
+}
+public enum AccessSnapshotRefresh
+{
+    ResolveIfMissingOrExpired,    // non-messaging scopes
+    ExpiredFailsClosed            // inside a message: never resolves; expired => Left(SnapshotExpired)
+}
+
+public interface IAuthorizationExecutionState
+{
+    Option<ExecutionIdentity> Identity { get; }
+    AccessSnapshotMemo Memo { get; }
+    AccessSnapshotRefresh Refresh { get; }
+    void RecordAccessUse(PermissionId permission);    // no-op when no handler invocation is tracked
+}
+
+public interface IAuthorizationExecutionStateProvider   // default: per-DI-scope (lazy); Messaging.Authorization replaces it
+{
+    IAuthorizationExecutionState Current { get; }
+}
+```
+
 ### NEvo.Authorization: authorizer and access
 
 ```csharp
@@ -288,7 +323,7 @@ public class PermissionDeniedException(PermissionId permission) : UnauthorizedAc
 public sealed class IdentityUnavailableException(string message) : UnauthorizedAccessException(message);
 public sealed class AccessResolutionException(AccessResolutionFailure failure, string message, Exception? inner = null) : Exception
 { public AccessResolutionFailure Failure { get; } }
-public enum AccessResolutionFailure { ProviderUnavailable, SubjectResolutionNotSupported, InvalidProviderResponse }
+public enum AccessResolutionFailure { ProviderUnavailable, SubjectResolutionNotSupported, InvalidProviderResponse, SnapshotExpired }
 public sealed class AuthorizationConfigurationException(string message) : InvalidOperationException(message);
 ```
 
@@ -323,15 +358,24 @@ Call sites, which change behaviour:
 ```csharp
 namespace NEvo.Messaging.Authorization;
 
-public sealed class AuthorizationFeature   // context feature; inheritable; parameterless ctor (GetFeature<T> requires new())
+/// Inheritable context feature: shared by child contexts (retry attempts, nested and in-process messages).
+/// Holds ONLY the pinned identity and the shared memo — never per-invocation state.
+public sealed class AuthorizationFeature
 {
+    public AuthorizationFeature() { }                         // GetFeature<T> requires new()
     public Option<ExecutionIdentity> Identity { get; }
-    // internal: snapshot memo holder, scope-check bookkeeping for the guard
+    public AccessSnapshotMemo Memo { get; }
 }
+
+// internal sealed class HandlerAccessTracking : INonInheritableMessageContextFeature
+//   per handler invocation/attempt; pushed and restored by PermissionEnforcementMiddleware (stack semantics);
+//   records message-checked and consulted permissions for the guard.
+// internal sealed class MessageExecutionStateProvider : IAuthorizationExecutionStateProvider
+//   reads AuthorizationFeature + top HandlerAccessTracking via IMessageContextAccessor; falls back to the scoped default.
 
 public sealed class AuthorizationContextMiddleware : IMessageProcessingMiddleware;           // stage 300
 public sealed class PermissionEnforcementMiddleware : IMessageProcessingHandlerMiddleware;   // handler stage 200
-public sealed class ScopedAccessGuardMiddleware : IMessageProcessingHandlerMiddleware;       // inside handler transaction
+public sealed class ScopedAccessGuardMiddleware : IMessageProcessingHandlerMiddleware;       // order Transaction + 50 (inside handler transaction)
 public sealed class DelegationRejectedException() : UnauthorizedAccessException("Delegated identity headers are not accepted.");
 public sealed class ScopedAccessNotEnforcedException(PermissionId permission) : InvalidOperationException;
 ```
@@ -345,6 +389,8 @@ public sealed class HttpIdentityOptions
 {
     public string SubjectClaimType { get; set; } = "sub";
     public string ClientIdClaimType { get; set; } = "client_id";
+    public string PrincipalKindClaimType { get; set; } = "principal_kind";   // values "user" | "service"
+    // resolution order: principal_kind claim → client_id with (no sub or sub == client_id) → sub → none
 }
 // HttpExecutionIdentitySource : IExecutionIdentitySource (internal; Priority 300)
 // PermissionPolicyProvider / PermissionRequirementHandler (internal)
@@ -368,7 +414,8 @@ namespace NEvo.Iam;
 public sealed class IamOptions
 {
     public string ApplicationSource { get; set; } = default!;          // catalog source id of this host
-    public string? BootstrapAdministratorSubject { get; set; }          // Iam:Bootstrap:AdministratorSubject
+    public string? BootstrapAdministratorSubject { get; set; }          // Iam:Bootstrap:AdministratorSubject, "kind:id"
+    public string BootstrapNonce { get; set; } = "initial";             // Iam:Bootstrap:Nonce; a new value = one recovery run
     public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;       // zero = keep
 }
 public sealed class IamBuilder
@@ -390,14 +437,15 @@ public sealed record CreateRole(string RoleId, string DisplayName, IReadOnlyList
 public sealed record UpdateRolePermissions(string RoleId, IReadOnlyList<string> Permissions) : Command;
 public sealed record ApplyRoleTemplateProposal(string ProposalId) : Command;
 public sealed record DismissRoleTemplateProposal(string ProposalId) : Command;
-public sealed record AssignRole(string SubjectId, string RoleId, ScopeDto Scope, IReadOnlyDictionary<string, ScopeDto>? Restrictions) : Command;
+public sealed record AssignRole(SubjectRef Subject, string RoleId, ScopeDto Scope, IReadOnlyDictionary<string, ScopeDto>? Restrictions) : Command;
 public sealed record RevokeAssignment(string AssignmentId) : Command;
-public sealed record GrantPermission(string SubjectId, string Permission, ScopeDto Scope) : Command;
+public sealed record GrantPermission(SubjectRef Subject, string Permission, ScopeDto Scope) : Command;
 public sealed record RevokeGrant(string GrantId) : Command;
 public sealed record GetCatalog() : Query<CatalogDto>;
 public sealed record GetRoles() : Query<IReadOnlyList<RoleDto>>;
-public sealed record GetSubjectAccess(string SubjectId) : Query<SubjectAccessDto>;   // assignments + effective grants with provenance
+public sealed record GetSubjectAccess(SubjectRef Subject) : Query<SubjectAccessDto>;   // assignments + effective grants with provenance
 public sealed record GetAuditLog(DateTimeOffset? From, int Take) : Query<IReadOnlyList<AuditEntryDto>>;
+public sealed record SubjectRef(string Kind, string Id);   // Kind: "user" | "service" | "system"; (Kind, Id) is the key
 public sealed record ScopeDto(IReadOnlyDictionary<string, ScopeValueDto> Dimensions);
 public sealed record ScopeValueDto(IReadOnlyList<string>? Values, bool Unrestricted);
 ```
@@ -454,6 +502,8 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 - a `[RequirePermission<T>]` on any handler-extracted message type or handler method whose
   `T` is not registered;
 - more than one `IAccessProvider`, or none;
+- a `For<TMessage>()` binding registration for a message type that carries
+  `[RequirePermission<T>]` does not cover every declared dimension of `T`;
 - `StrictGrantDiagnostics` is on and local-role diagnostics exist;
 - `NEvo.Iam.Identity` runs outside Development without signing and encryption
   certificates.
@@ -466,7 +516,8 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 | `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
 | `PermissionAccess.Filter<T>` | a restricted or empty `IQueryable<T>` | none | a missing binding, or a kind-3 condition for `(p, T)` |
-| `PermissionAccess.IsAllowed<T>` | `bool` | none | same as `Filter` |
+| `PermissionAccess.IsAllowed<T>` | `bool` (scope plus kind-2 conditions, also for unscoped permissions) | none | same as `Filter` (kind-3 requires `EnsureAsync`) |
+| Any read of the memo inside a message after `AccessSnapshotMaxAge` | n/a | `AccessResolutionException(SnapshotExpired)` | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
 | `ICurrentIdentity` (DI resolution) | an instance with `Identity` | n/a | `IdentityUnavailableException` at construction |
 | Middlewares | `next()` | `IdentityUnavailableException`, `PermissionDeniedException`, `AccessResolutionException`, `DelegationRejectedException`, `ScopedAccessNotEnforcedException` | none |
@@ -532,7 +583,13 @@ public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext 
             await access.Filter(db.Invoices).SingleOrDefaultAsync(i => i.Id == c.InvoiceId, ct) is { } invoice
                 ? await access.EnsureAsync(new InvoiceTarget(c.NewCompanyId), ct)
                       .MapAsync(_ => { invoice.ChangeCompany(c.NewCompanyId); return Unit.Default; })
-                : Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId)));   // → 404, no existence leak
+                : Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId)));   // absent OR inaccessible → 404
+
+public sealed class InvoiceNotFoundException(Guid id) : KeyNotFoundException($"Invoice {id} not found.");
+// NEvo.Messaging.Web mapping (all endpoints incl. /dispatch):
+//   UnauthorizedAccessException (PermissionDenied, e.g. failed destination Ensure) → 403
+//   KeyNotFoundException (absent row, or row filtered out by access)              → 404
+//   anything else                                                                  → 500
 
 // --- Composition: level 1–2 (local roles from claims) ---
 builder.Services.AddNevoAuthorization(auth => auth
@@ -586,7 +643,8 @@ app.MapGet("/reports/export", Export).RequireAuthorization().RequirePermission<E
 - **Behaviour changes that affect even applications without authorization:**
   - reserved headers are stripped;
   - REST egress uses context headers;
-  - `/dispatch` returns 403 for `UnauthorizedAccessException`.
+  - Every `NEvo.Messaging.Web` endpoint, including `/dispatch`, maps
+    `UnauthorizedAccessException` to 403 and `KeyNotFoundException` to 404.
 - **Event sourcing:** decision methods that took `ICurrentUser<TId,TUser>` take
   `ICurrentIdentity`. No change in `NEvo.Ddd.EventSourcing` itself. Its tests are updated.
 - **Examples:**

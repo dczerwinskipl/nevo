@@ -119,59 +119,173 @@ order** and takes the first `Some`:
 |---|---|---|---|
 | 1 | Message authorization feature (already established for this processing or its parent) | Messaging.Authorization | Set only by NEvo middleware from sources 2–3. Inherited by child contexts. **Never read from headers.** |
 | 2 | Explicit identity scope (`IExecutionIdentityScope.Begin(identity)`) | Authorization | Trusted code only (jobs, hosted consumers, tests). AsyncLocal, disposed at the end. |
-| 3 | HTTP principal (authenticated `HttpContext.User`) | Web.Authorization | Validated by the host's authentication scheme. `sub` gives a `User` principal. A token without `sub` but with `client_id` gives a `Service` principal. Claim types are configurable. |
+| 3 | HTTP principal (authenticated `HttpContext.User`) | Web.Authorization | Validated by the host's authentication scheme. The principal kind is resolved deterministically (§1a). |
 
 `ExecutionIdentity`:
 - `Actor` is required.
 - `Subject` is always `None` in this delivery (D1). The type supports it for D3.
 - The actor's `ClaimsPrincipal` is attached *in-memory only*, for claims-based providers.
 
+### 1a. Principal kinds and subject keys
+
+- **Principal key.** A principal is always the pair `(Kind, Id)`.
+  - Its canonical encoding is `user:<id>`, `service:<id>` or `system:<id>`. The kind
+    prefix is lowercase. The id is case-sensitive and may contain `:` after the first
+    separator.
+  - This encoding is used on the wire (IAM commands, queries, configuration), in logs
+    and audit, and in the bootstrap setting.
+  - IAM persistence stores `SubjectKind` and `SubjectId` in separate columns, with a
+    unique composite index.
+  - A user and a service with the same id text are **different principals**.
+- **HTTP kind resolution** (`HttpIdentityOptions`), first match wins:
+  1. If a `principal_kind` claim exists (the claim type is configurable), its value
+     (`user` / `service`) selects the kind. The id comes from `sub`, or from `client_id`
+     when `sub` is absent.
+  2. Otherwise, if `client_id` is present and `sub` is either absent or equal to
+     `client_id` (as RFC 9068 issuers emit for client-credentials tokens), the principal
+     is `Service(client_id)`.
+  3. Otherwise `sub` is present and the principal is `User(sub)`.
+  4. Otherwise there is no identity.
+- **`NEvo.Iam.Identity` always emits `principal_kind`.** It emits `user` for
+  authorization-code and refresh tokens, and `service` for client-credentials tokens
+  (where `sub` = `client_id`). Kind resolution for its tokens therefore never relies on
+  rule 2.
+
 ### 2. Message processing
 
-- **Message stage `Authorization` (300):** `AuthorizationContextMiddleware`.
-  - If the context already has an `AuthorizationFeature` (in-process child), it keeps it.
-  - Otherwise it resolves the identity through sources 2–3 and stores a new feature: the
-    identity plus an empty snapshot memo.
-  - If no identity exists, the feature holds `None`. Enforcement denies later only if a
-    requirement exists, so anonymous messages without requirements still run.
-- **Inbound transport (`/dispatch`):** before any header copy, core strips reserved keys.
-  Then `IInboundHeaderPolicy.Admit(strippedKeys, context)` runs:
-  - With no authorization installed, the default policy admits.
-  - With authorization installed, the policy returns `Left(DelegationRejectedException)`
-    if any `nevo-auth-*` key was present. A legacy `user-context` key is stripped and
-    logged, not rejected.
-- **Handler stage `Authorization` (200):** `PermissionEnforcementMiddleware`.
-  - It collects `[RequirePermission<T>]` from the message type and from
-    `HandlerDescription.Method`. Requirements combine as AND, and multiple attributes are
-    allowed.
-  - For each requirement:
-    1. Is the identity present? Otherwise `IdentityUnavailableException`.
-    2. Resolve or reuse the snapshot.
-    3. Does at least one *applicable* grant exist for that `PermissionId`? Otherwise
-       `PermissionDeniedException`. This is **matching by id (R-D1/AC1)**.
-    4. If the message type has bindings for every declared dimension of the permission,
-       evaluate `IsAllowed(message)`. Otherwise this is a presence check only.
-  - The middleware records which requirements were fully scope-checked.
-- **Scoped-access guard** (opt-in, `EnableScopedAccessGuard`): a handler middleware
-  registered **inside** the handler transaction (order between `Transaction` (300) and
-  `Inbox` (400)).
-  - After a `Right` result, the guard checks each requirement whose permission is scoped
-    and that was not fully checked against the message. If the handler never called
-    `GetAccessAsync`/`Filter`/`IsAllowed`/`Ensure` for that permission, the guard returns
-    `Left(ScopedAccessNotEnforcedException)`.
-  - That `Left` marks the transaction rollback-only (`TransactionHandlerMiddleware.cs:76-80`).
-- **Handler code** uses `IAuthorizer`, which is scoped. `IAuthorizer` reads the feature
-  through `IMessageContextAccessor`, or the per-DI-scope memo outside messaging.
+Pipeline nesting (stage values from `MessageProcessingStage` /
+`MessageProcessingHandlerStage`):
+
+```
+message chain:  Authorization 300 → TransactionRetry 400 → Transaction 500 → Inbox 600 → strategy
+  strategy → per handler:  Authorization 200 → Transaction 300 → Inbox 400 → Resilience 500 → handler
+```
+
+- Each retry attempt re-runs only stages above 400, in a child context
+  (`TransactionRetryMessageProcessingMiddleware.cs:61-67`).
+- Internal synchronous dispatch reuses the **same** context object
+  (`InternalSyncProcessDispatchStrategy`).
+- Parallel event handlers get isolated child contexts.
+
+**Message stage 300: `AuthorizationContextMiddleware`. This is the single provider-call
+point in messaging.**
+- If the context already has an `AuthorizationFeature` (a nested or in-process message on
+  the same or a child context), the middleware reuses it unchanged: there is no new
+  identity and no new provider call.
+- Otherwise it resolves the identity (sources 2–3) and stores a new feature.
+- **If an identity exists, it resolves the access snapshot eagerly, here.** This call
+  happens outside message retry, the message transaction and the inbox. A failure
+  (`AccessResolutionException`, or cancellation) short-circuits the message with `Left`
+  before any transaction or inbox state exists.
+- With no identity, the feature holds `None` and no snapshot. Messages without
+  requirements still run.
+- **Nothing inside the message (handler enforcement, guard, `IAuthorizer` calls in
+  handlers, nested messages) ever calls the provider again.** It only reads the memo.
+
+**Inbound transport (`/dispatch`).** Before any header copy, core strips reserved keys, and
+then `IInboundHeaderPolicy.Admit(strippedKeys, context)` runs:
+- With no authorization installed, the default policy admits.
+- With authorization installed, the policy returns `Left(DelegationRejectedException)` if
+  any `nevo-auth-*` key was present. A legacy `user-context` key is stripped and logged,
+  not rejected.
+
+**Handler stage 200: `PermissionEnforcementMiddleware`, for each handler invocation and
+each attempt.**
+1. Start a **new per-invocation tracker** (see below).
+2. Collect `[RequirePermission<T>]` from the message type and from
+   `HandlerDescription.Method`. Requirements combine as AND.
+3. For each requirement:
+   1. Is the identity present? Otherwise `IdentityUnavailableException`.
+   2. Read the memoized snapshot.
+   3. Does at least one *applicable* grant exist for that `PermissionId`? Otherwise
+      `PermissionDeniedException`. This is **matching by id (R-D1/AC1)**.
+   4. **Message-level check:**
+      - If a binding registration `For<TMessage>()` exists, run
+        `EnsureAsync(message)` (async, all condition kinds, §5). This applies whether the
+        permission is scoped or unscoped.
+      - Startup validation guarantees that such a registration covers every declared
+        dimension.
+      - Without a registration for the message type, the check is presence only.
+      - A fully performed message check is recorded in the tracker.
+
+**Per-invocation tracking (guard bookkeeping).**
+- The tracker is **not** part of `AuthorizationFeature`. It lives in a separate
+  `HandlerAccessTracking` context feature that implements
+  `INonInheritableMessageContextFeature`, so child contexts never copy it.
+- The enforcement middleware **pushes** a fresh tracker (saving any previous one on the
+  context), runs `next()`, and **restores** the previous tracker in `finally`. This makes
+  the tracker a per-invocation stack:
+  - Sequential sibling handlers on one context each get their own tracker.
+  - A nested message dispatched on the same context pushes its own tracker and pops it
+    before control returns to the outer handler, so nested consultations never count for
+    the outer handler.
+  - Retry attempts re-enter stage 200 and push a new tracker.
+  - Parallel handlers have isolated contexts.
+- `IAuthorizer` records `GetAccessAsync`, `Filter`, `IsAllowed` and `Ensure` usage for a
+  permission into the **current top tracker** through the foundation seam (§2a). Usage
+  outside any handler is not recorded.
+
+**Scoped-access guard** (opt-in, `EnableScopedAccessGuard`): a handler middleware at order
+`MessageProcessingHandlerStage.Transaction + 50` (inside the handler transaction, outside
+the handler inbox).
+- After a `Right`, it reads the **current invocation's** tracker. If a required permission
+  is scoped and was neither message-checked nor consulted by that invocation, it returns
+  `Left(ScopedAccessNotEnforcedException)`.
+- That `Left` marks the active transaction rollback-only:
+  - the handler transaction (`TransactionHandlerMiddleware.cs:76-80`);
+  - a joined message transaction, through its owner.
+- With no active transaction, the `Left` still fails the message, but nothing is rolled
+  back. The guard is a dev/test tool, documented as such.
+
+**Transactions, nesting, retry and denial outcomes:**
+
+| Situation | Where it happens | Outcome |
+|---|---|---|
+| Snapshot resolution fails | Message stage 300 | `Left`. No transaction opened and no inbox row written. Redelivery re-processes. |
+| Requirement denied | Handler stage 200: **inside** the message transaction and message inbox when the message boundary opened one (commands default `Required`); outside the handler transaction and inbox | `Left(PermissionDeniedException)` → the message transaction (if any) rolls back, including the message inbox registration. Not retried, because only transient failures are retried (`TransactionRetryMessageProcessingMiddleware.cs:95-106`). |
+| Denial in a nested, joined message | Nested handler stage 200 | `Left` propagates to the outer handler. If the outer handler returns it, the shared transaction rolls back. |
+| Transient failure → retry | Attempts re-run stages above 400 | Reuses the same snapshot (the feature is inherited by the attempt's child context). Each attempt gets fresh trackers. |
+| Guard violation | Inside the handler transaction | Rollback of the active transaction(s), as above |
+| Snapshot older than `AccessSnapshotMaxAge` when read | Any read inside the message | `Left(AccessResolutionException(SnapshotExpired))`, **never** re-resolved inside a transaction. Not transient, so not retried. Redelivery re-processes with a fresh snapshot. |
+
+Verification includes the Invoice handlers with the message transaction **enabled**
+(`AddTransactionalMessaging` with EF, SQLite). It asserts:
+- exactly one provider call per message processing, including across a transient retry
+  and a nested command;
+- a denial rolls back the message transaction and its inbox row;
+- the guard rolls back an unchecked sibling handler even when another sibling consulted
+  the same permission.
+
+### 2a. Foundation execution-state seam (package graph)
+
+`NEvo.Authorization` never references messaging. `IAuthorizer` depends on a
+foundation-owned seam:
+
+- `IAuthorizationExecutionState`: the current operation's pinned identity, the shared
+  `AccessSnapshotMemo`, and a `RecordAccessUse(PermissionId)` sink.
+- `IAuthorizationExecutionStateProvider.Current`: chooses the state.
+
+| Implementation | Package | Used when |
+|---|---|---|
+| `ScopedExecutionStateProvider` (default, `TryAddScoped`) | Authorization | No message context: an HTTP request, a background identity scope, or tests. One memo per DI scope, resolved **lazily** at the first `IAuthorizer` call. Recording is a no-op. |
+| `MessageExecutionStateProvider` (replaces the default) | Messaging.Authorization | It reads `AuthorizationFeature` (identity, memo) and the top `HandlerAccessTracking` through `IMessageContextAccessor`. When there is no current message context, it falls back to the scoped provider. |
+
+Outside messaging, the caller decides where the lazy provider call happens. The usage
+guide recommends resolving access before opening a database transaction.
 
 ### 3. Snapshot lifetime (L1, DEC-09)
 
-- The memo is a reference-type holder inside the feature. Child contexts copy the feature
-  reference (`MessageContext.cs:33-38`), so retries, in-process events and internal
-  dispatch share one snapshot.
-- Re-resolution happens when `now − ResolvedAt > AccessSnapshotMaxAge` (default 5
-  minutes).
-- An inbox redelivery is a new processing with a new feature, so it re-resolves.
-- Outside messaging, the memo is per DI scope (for example one HTTP request).
+- `AccessSnapshotMemo` is a thread-safe, reference-type holder. It resolves once and
+  shares the task among concurrent readers (parallel handlers).
+- It lives in `AuthorizationFeature`. Child contexts copy the feature reference
+  (`MessageContext.cs:33-38`), so retries, in-process events and nested messages share
+  **only identity and memo**. Tracking is never shared (§2).
+- **Within a message processing,** the memo is filled once at stage 300 and never
+  refreshed. If the snapshot exceeds `AccessSnapshotMaxAge` (default 5 minutes) while the
+  processing is still running, every further read fails closed with `SnapshotExpired`.
+- **Outside messaging,** the memo is filled lazily once per DI scope. A read after the
+  maximum age re-resolves, because no NEvo-owned transaction is involved there.
+- An inbox redelivery is a new processing with a new feature.
 - A failed or cancelled resolution is **not** memoized.
 
 ### 4. Provider contract and normalization
@@ -212,24 +326,41 @@ order** and takes the first `Some`:
 
 ### 5. Enforcement semantics
 
-- **`Filter(IQueryable<T>)`:**
-  - The permission is unscoped: `Where(true)` if any applicable grant exists, else
-    `Where(false)`.
-  - The permission is scoped: the predicate from §Chosen structure.
-  - A binding for `(T, d)` is missing for a declared dimension d: throws
-    `AuthorizationConfigurationException`. This is a programmer error, never an
-    unrestricted query.
-  - The permission has kind-3 conditions for T: throws.
-  - **The result is always restricted or empty, never unrestricted** unless an explicit
-    `Unrestricted` grant exists.
-- **`IsAllowed(T)` / `EnsureAsync(T)`:**
-  - Both use the same expression, compiled.
-  - Null member values are never contained. This matches SQL `IN` semantics for NULL.
-  - `EnsureAsync` additionally runs kind-3 conditions and returns
-    `Left(PermissionDeniedException)` on failure.
+- **One predicate for every path.** For permission p and resource T:
+
+  ```
+  P(x) = OR over applicable grants g of p:
+             ( AND over declared dimensions d of p: g[d] = Unrestricted ? true : g[d].Values ∋ binding(T,d)(x) )
+             AND ( AND over kind-2 conditions of (p, T): c(x, ctx) )
+  no applicable grants → false
+  ```
+
+  For an **unscoped** p, the dimension part is empty (true). `P(x)` is then
+  `anyGrant AND kind-2 conditions`, so **conditions still apply per resource**.
+- **`Filter(IQueryable<T>)`** applies `Where(P)`. It throws
+  `AuthorizationConfigurationException` in two cases:
+  - a declared dimension has no binding for T;
+  - kind-3 conditions exist for (p, T).
+
+  The result is always restricted or empty, never unrestricted, unless explicit
+  `Unrestricted` grants exist and no conditions narrow them.
+- **`IsAllowed(T)`** evaluates the compiled `P`. It throws when kind-3 conditions exist
+  for (p, T), because they need async. Null member values are never contained, which
+  matches SQL `IN` with NULL.
+- **`EnsureAsync(T)`** evaluates `P`, then every kind-3 condition for (p, T). Any false
+  result gives `Left(PermissionDeniedException)`.
+- **Message-level checks always use `EnsureAsync`** (§2). Kind-3 conditions on message
+  types are therefore supported, and a false kind-2 or kind-3 condition denies both on the
+  message path and through `Filter`/`Ensure`.
+- **Verification:** for kind-2 and kind-3 conditions on scoped and unscoped permissions, a
+  false condition denies on the message path, through `EnsureAsync`, and (kind-2) yields
+  no rows through `Filter`.
 - **Read by id:** `access.Filter(db.Invoices).SingleOrDefaultAsync(x => x.Id == id)`. A
-  missing or inaccessible row is indistinguishable to the caller. The recommended endpoint
-  result is **404**, so no existence leak (N6 default).
+  missing row and an inaccessible row are indistinguishable. In both cases the handler
+  returns `Left(new XxxNotFoundException(...))`, where the exception derives from the BCL
+  `KeyNotFoundException`. It maps to **404** (§6), so there is no existence leak (N6
+  default). Only an explicit authorization failure (a missing grant, or a failed
+  destination `Ensure`) yields 403.
 - **Create:** `Ensure` on a target built from **trusted** data. A related entity is loaded
   through `Filter` of its own permission.
 - **Update:** load through `Filter` of the update permission, then `Ensure` on the
@@ -246,8 +377,18 @@ order** and takes the first `Some`:
   (presence check).
 - The endpoint helper `RequirePermission<T>()` sets that policy. Endpoint-level checks
   complement message-level checks and do not replace them.
-- `NEvo.Messaging.Web` maps `UnauthorizedAccessException` to **403** on every endpoint,
-  including `/dispatch`. Every other `Left` maps to 500.
+- `NEvo.Messaging.Web` maps the result on every endpoint (command, query and `/dispatch`).
+  It matches on BCL base types only, so it has no authorization reference:
+
+  | `Left` type | Status |
+  |---|---|
+  | `UnauthorizedAccessException` (including `PermissionDeniedException`, `IdentityUnavailableException`, `DelegationRejectedException`) | 403 |
+  | `KeyNotFoundException` (including application not-found exceptions; an absent row and an inaccessible row look alike) | 404 |
+  | anything else | 500 |
+
+  This is a behaviour change. An application `KeyNotFoundException` that was not meant as
+  "not found" now becomes 404. This is documented in the `NEvo.Messaging.Web` package
+  doc.
 
 ### 7. IAM flows (level 3)
 
@@ -270,6 +411,11 @@ order** and takes the first `Some`:
   host generates and applies migrations, for example with `AddMigrationWorker<IamDbContext>()`,
   per the package-boundaries rule that production EF packages leave the provider to the
   application. Writes use NEvo.EntityFramework transaction coordination on this context.
+- **Subjects in IAM.** Every assignment, direct grant, audit entry, bootstrap record and
+  lookup uses the principal key `(SubjectKind, SubjectId)` (§1a). Commands and queries take
+  a typed `SubjectRef(kind, id)`. Configuration uses the canonical `kind:id` string.
+  `IamAccessProvider` looks up by both columns. Verification: `user:x` and `service:x`
+  receive independent assignments and snapshots.
 - **Assignment writes.** Each write is validated against the catalog: the permission
   exists; dimensions are declared (DEC-04); restrictions are subsets of the assignment
   scope (DEC-03).
@@ -277,12 +423,35 @@ order** and takes the first `Some`:
   hold**. Every resulting effective grant must be covered by one of the actor's own
   effective grants (per dimension, a subset or `Unrestricted`). Role edits use the same
   rule for every existing assignee.
-- **Bootstrap.**
-  - It runs if `Iam:Bootstrap:AdministratorSubject` is configured *and* no assignment of
-    the system role `iam-administrator` exists.
-  - It then assigns that role to the subject once and audits the assignment.
-  - It never creates users or passwords.
-  - Subsequent starts ignore the setting and log a warning while the setting remains.
+- **Bootstrap: durable, one-time, safe across concurrent hosts.**
+  - **State.** The table `iam.BootstrapRuns` has primary key `Nonce`, plus `CompletedAt`,
+    `Subject` and `AuditEntryId`. A completed run is a row. The current role assignments
+    are **not** consulted.
+  - **Trigger.** On startup, the hosted bootstrap service reads two settings:
+    - `Iam:Bootstrap:AdministratorSubject` (a `kind:id` value);
+    - `Iam:Bootstrap:Nonce` (default `initial`).
+
+    If both are set and no `BootstrapRuns` row with that nonce exists, the service runs
+    **one transaction**: insert the `BootstrapRuns(nonce)` row, assign the system role
+    `iam-administrator` to the subject, and write the audit entry.
+  - **Concurrency.** Two hosts racing both try to insert the same primary key. The loser
+    gets a unique-key violation, rolls back its whole transaction (no assignment, no
+    audit), and treats bootstrap as completed. Exactly one assignment and one audit entry
+    exist.
+  - **Restart after revocation.** If an administrator revokes the bootstrapped
+    assignment, a restart finds the `initial` row and does nothing. The administrator is
+    **not** restored. A warning is logged while the setting remains configured.
+  - **Recovery** (all administrators lost). The operator sets a **new**
+    `Iam:Bootstrap:Nonce` value (and the subject) and restarts. Exactly one new run
+    happens and is audited as recovery. Reusing a nonce has no effect. Recovery requires
+    configuration access to the host, which is the trust anchor.
+  - Bootstrap never creates users or passwords.
+  - **Verification:**
+    - first start assigns;
+    - revoke, then restart, does not re-assign;
+    - a new nonce re-assigns once;
+    - two hosts started concurrently against one database (SQLite file, two service
+      providers) produce exactly one assignment and one audit entry.
 - **Identity** (`NEvo.Iam.Identity`):
   - Enabled flows: authorization code with mandatory PKCE, client credentials, and refresh
     token. Password and implicit flows are not enabled.
@@ -290,8 +459,9 @@ order** and takes the first `Some`:
     - **outside Development:** configured certificates are required, otherwise startup
       fails;
     - **in Development:** development certificates.
-  - Access tokens carry `sub`, `name`, `client_id`, `scope`, `aud`, `iss` and `exp`, and
-    **no** roles or permissions.
+  - Access tokens carry `sub`, `principal_kind` (`user` or `service`), `name` (users only),
+    `client_id`, `scope`, `aud`, `iss` and `exp`, and **no** roles or permissions. For
+    client credentials, `sub` = `client_id` and `principal_kind` = `service` (§1a).
   - The interactive login UI is provided by the host. The reference example ships a
     minimal one.
 
@@ -332,19 +502,27 @@ order** and takes the first `Some`:
 |---|---|---|
 | No identity, requirement present | `Left(IdentityUnavailableException)` (an `UnauthorizedAccessException`) | 403 (401 comes from the endpoint's own `RequireAuthorization`) |
 | No applicable grant, or the scope check fails | `Left(PermissionDeniedException)` with the `PermissionId` only (no resource data) | 403 |
-| Provider failure or unavailable, subject unsupported | `Left(AccessResolutionException)` (not memoized, never allow) | 500 |
+| Provider failure or unavailable, subject unsupported | `Left(AccessResolutionException)` at message stage 300, before any transaction (not memoized, never allow) | 500 |
+| Snapshot older than `AccessSnapshotMaxAge` during a message | `Left(AccessResolutionException(SnapshotExpired))`, not retried | 500 |
+| Absent row, or row inaccessible through `Filter` | Application `Left(KeyNotFoundException-derived)` | 404 |
 | Inbound `nevo-auth-*` header with authorization installed | `Left(DelegationRejectedException)` before processing | 403 |
 | Missing binding, `Filter` on a point-only permission, unregistered permission used | **throws** `AuthorizationConfigurationException` (programmer error, per coding conventions) | 500 |
 | Registry duplicates or invalid ids, an attribute referencing an unregistered permission, local-RBAC diagnostics in strict mode | Startup failure (options validation on start) | n/a |
-| Guard violation | `Left(ScopedAccessNotEnforcedException)`, which rolls back the handler transaction | 500 |
+| Guard violation | `Left(ScopedAccessNotEnforcedException)`, which rolls back the handler transaction and a joined message transaction | 500 |
 | Cancellation | `OperationCanceledException` propagates unwrapped as `Left` (consistent with `TransactionExceptions.cs:12`) and is not memoized | n/a |
 
 **Transactions.**
-- Identity and snapshot resolution happen **outside** message retry and transaction
-  (stage 300), so provider calls are not inside a DB transaction.
-- Requirement enforcement (handler stage 200) happens **before** the handler transaction
-  and inbox. A denied message never opens a transaction and never records inbox state, so
-  a later redelivery with a granted identity can still process it.
+- **In messaging,** identity and snapshot resolution happen once, at message stage 300,
+  **outside** message retry, the message transaction and the message inbox. No provider
+  call happens inside a NEvo transaction (§2).
+- Requirement enforcement (handler stage 200) runs **outside** the handler transaction and
+  inbox, but **inside** the message transaction and inbox when the message boundary opened
+  one.
+  - A denial returns `Left`, which rolls back the message transaction including its inbox
+    registration. A later redelivery with a granted identity can therefore still process
+    the message.
+  - A denial is not transient, so it is not retried.
+- The full nesting, retry and denial table is in §2.
 - Resource checks run inside the handler transaction. **TOCTOU guarantee:** the resource
   is loaded through `Filter` within the transaction, and the entity's optimistic
   concurrency token (when configured) detects concurrent scope changes at save time.
@@ -380,9 +558,13 @@ order** and takes the first `Some`:
 | Invoice reference scenario | AC5, AC6: the same handlers under claims roles, subject-keyed local roles and embedded IAM |
 | Startup validation | AC7 |
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
-| IAM management | AC8: anti-escalation, bootstrap, audit |
-| Messaging.Web | AC9: 403 on `/dispatch`, command and query endpoints |
+| IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
+| Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, concurrent hosts (one assignment, one audit) |
+| Messaging.Web | AC9: 403 and 404 mapping on `/dispatch`, command and query endpoints (absent row and inaccessible row both give 404) |
+| Pipeline placement | One provider call per processing with the message transaction enabled, across retry and nested commands. A denial rolls back the message transaction and inbox. |
+| Conditions | A false kind-2 or kind-3 condition denies on the message path, on `EnsureAsync`, and (kind-2) on `Filter`, for scoped and unscoped permissions |
+| HTTP kind resolution | §1a rules, including RFC 9068 client-credentials tokens |
 | Identity setup | AC10: flows enabled and disabled, key requirement outside Development, token claim content |
 | Package-reference check | AC11: test or CI script over csproj references |
-| Guard | Rollback on a missing access call |
+| Guard | Rollback on a missing access call. An unchecked sibling handler is rolled back even when another sibling, a nested message or a previous retry attempt consulted the same permission. |
 | Cancellation and provider failure | AC3 |

@@ -37,7 +37,7 @@ document and is not repeated here.
 | DEC-06 | **E3 provider capabilities.** Providers declare `Grants` and `SubjectResolution`. A decision-only capability is reserved and not built. Requests a provider cannot serve fail closed. | It is the precondition for fail-closed delegation and for later decision engines. |
 | DEC-07 | **C1 explicit enforcement plus an opt-in dev/test guard.** Handlers call `Filter` and `Ensure` explicitly. The guard fails a handler for a scoped permission whose access was never consulted. EF automatic filters are reserved for tenant isolation (level 5). | Operation-aware. No mandated data-access pattern. |
 | DEC-08 | **Context propagation:** a trusted in-process actor/subject feature, plus **D1 across processes**. `NEvo.Messaging` core always strips reserved headers (`nevo-auth-*` and the legacy `user-context`) at ingress, persist and restore. When `NEvo.Messaging.Authorization` is installed, an inbound `nevo-auth-*` header is **rejected**, because no sender is designated under D1. D3 (signed delegation) is designed for level 4. D2-designated is not built. | Closes R-D2 and the outbox-laundering path with the lowest rollout cost. Required regression scenarios are R1–R5 and R8. R6 and R7 apply only if delegation is later selected. |
-| DEC-09 | **L1 bounded snapshot lifetime.** One snapshot per message processing, memoized in the context feature and shared by child contexts and retries. It is re-resolved when older than `AccessSnapshotMaxAge` (default 5 minutes). | Consistent within one operation, with bounded staleness. |
+| DEC-09 | **L1 bounded snapshot lifetime.** One snapshot per message processing, memoized in the context feature and shared by child contexts and retries. In messaging it is resolved once, at message stage 300 (outside retry and transactions). It is never refreshed inside the processing: a read after `AccessSnapshotMaxAge` (default 5 minutes) fails closed with `SnapshotExpired`. Outside messaging it is resolved lazily once per DI scope and refreshed after the maximum age (architecture.md §2–§3). | Consistent within one operation, with bounded staleness. No provider call inside a NEvo transaction. |
 | DEC-10 | **F2 packaging:** `NEvo.Iam`, `NEvo.Iam.Web` and `NEvo.Iam.Identity`. The foundation stays in the existing three authorization packages plus small changes to `NEvo.Messaging`, `NEvo.Messaging.Web` and `NEvo.Messaging.EntityFramework`. | Packages follow real dependencies. An app using an external IdP takes no OpenIddict. |
 | DEC-11 | **G2 role templates.** An application-provided archetype is copied into an editable IAM role on first provisioning and never auto-updated. A changed template creates an audited *proposal* that an administrator applies. | R-S7: no deploy-time escalation. |
 | DEC-12 | **Rewrite from scratch** (owner, this step). Every current public type in `NEvo.Authorization`, `NEvo.Messaging.Authorization` and `NEvo.Web.Authorization` is removed or replaced. Examples, tests and docs are rewritten. There are no shims and no migration guide. | Owner instruction. There are no consumers. |
@@ -97,8 +97,9 @@ Specification's projects (for example the Swashbuckle mix 6.6.2/10.3.1 and OpenT
 - `RestExternalMessageDispatchStrategy` sends the dispatching context's headers (minus
   reserved ones) instead of `IMessageContextProvider.CreateHeaders()`. This gives egress
   parity with the outbox (R8).
-- `/dispatch` maps `UnauthorizedAccessException` to 403, as the command and query
-  endpoints already do.
+- Every `NEvo.Messaging.Web` endpoint, including `/dispatch`, maps `UnauthorizedAccessException`
+  to 403 and `KeyNotFoundException` to 404 (architecture.md §6). The 404 mapping implements
+  the N6 default, where an absent row and an inaccessible row look alike.
 - New external dependencies in `src`: OpenIddict (latest) and ASP.NET Core Identity EF.
   Only `NEvo.Iam.Identity` takes them.
 - An ADR records DEC-01, DEC-03 and DEC-08 in `docs/decisions/`.
