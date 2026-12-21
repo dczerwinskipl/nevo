@@ -66,6 +66,7 @@ public sealed class AccessSnapshotMemo
         }
         finally
         {
+            var abandon = false;
             lock (_gate)
             {
                 if (--flight.Waiters == 0 && !flight.Task.IsCompleted)
@@ -73,7 +74,20 @@ public sealed class AccessSnapshotMemo
                     // Nobody is waiting any more: abandon the resolution and never share it with later callers.
                     if (ReferenceEquals(_flight, flight))
                         _flight = null;
+                    abandon = true;
+                }
+            }
+
+            if (abandon)
+            {
+                // Signalled outside the lock: provider callbacks run synchronously and must neither block the memo nor replace the caller's result.
+                try
+                {
                     flight.Cts.Cancel();
+                }
+                catch
+                {
+                    // A throwing cancellation callback never changes the outcome of this call.
                 }
             }
         }

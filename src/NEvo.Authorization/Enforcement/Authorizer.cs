@@ -87,6 +87,11 @@ public readonly struct PermissionRequest
 
     public async Task<Either<Exception, Unit>> EnsureAsync<TResource>(TResource resource, CancellationToken cancellationToken)
     {
+        var authorizer = _authorizer ?? throw new InvalidOperationException("The permission request is not initialized.");
+        Check.Null(resource);
+        // Resource configuration is a programmer error: it must surface before any grant resolution can fail.
+        PredicateComposer.ValidateForPredicate(Permission, authorizer.BindingsFor<TResource>());
+
         var access = await GetAccessAsync(cancellationToken).ConfigureAwait(false);
         if (access.TryGetLeft(out var failure, out var handle))
             return failure;

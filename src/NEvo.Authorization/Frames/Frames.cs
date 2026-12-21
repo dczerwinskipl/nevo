@@ -44,6 +44,9 @@ internal sealed class AuthorizationFrame(Option<ExecutionIdentity> identity, Acc
 
     public AuthorizationFrame? Parent { get; } = parent;
 
+    /// <summary>Set when the frame's handle was disposed; visible to execution contexts that captured the frame.</summary>
+    public volatile bool Ended;
+
     public void RecordAccessUse(PermissionId permission)
     {
     }
@@ -54,7 +57,16 @@ internal sealed class AuthorizationFrameStack
 {
     private readonly AsyncLocal<AuthorizationFrame?> _current = new();
 
-    public AuthorizationFrame? Current => _current.Value;
+    public AuthorizationFrame? Current
+    {
+        get
+        {
+            var frame = _current.Value;
+            while (frame is { Ended: true })
+                frame = frame.Parent;
+            return frame;
+        }
+    }
 
     public void Set(AuthorizationFrame? frame) => _current.Value = frame;
 }
@@ -65,18 +77,22 @@ internal sealed class ExecutionIdentityScope(AuthorizationFrameStack stack, Time
     {
         Check.Null(identity);
         var previous = stack.Current;
-        stack.Set(new AuthorizationFrame(identity, new AccessSnapshotMemo(timeProvider), previous));
-        return new Restore(stack, previous);
+        var frame = new AuthorizationFrame(identity, new AccessSnapshotMemo(timeProvider), previous);
+        stack.Set(frame);
+        return new Restore(stack, frame, previous);
     }
 
-    private sealed class Restore(AuthorizationFrameStack stack, AuthorizationFrame? previous) : IDisposable
+    private sealed class Restore(AuthorizationFrameStack stack, AuthorizationFrame frame, AuthorizationFrame? previous) : IDisposable
     {
         private int _disposed;
 
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                frame.Ended = true;
                 stack.Set(previous);
+            }
         }
     }
 }

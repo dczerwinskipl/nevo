@@ -97,6 +97,26 @@ public class SnapshotLifetimeTests
     }
 
     [Fact]
+    public async Task Throwing_cancellation_callback_keeps_the_cancellation_result_and_later_retry_succeeds()
+    {
+        using var h = new Harness();
+        h.Provider.Grants = _ => [GrantFor<UpdateInvoices>(CompanyA)];
+        h.Provider.Gate = new TaskCompletionSource().Task;
+        h.Provider.OnCancel = () => throw new InvalidOperationException("callback");
+        using var frame = h.Frames.Begin(Identity(Anna));
+        using var cts = new CancellationTokenSource();
+
+        var pending = h.Authorizer.For<UpdateInvoices>().EnsureGrantedAsync(cts.Token);
+        await Task.Delay(50);
+        await cts.CancelAsync();
+        (await pending).Left().Should().BeAssignableTo<OperationCanceledException>();
+
+        h.Provider.Gate = null;
+        h.Provider.OnCancel = null;
+        (await h.Authorizer.For<UpdateInvoices>().EnsureGrantedAsync(default)).Right();
+    }
+
+    [Fact]
     public async Task Already_cancelled_token_does_not_call_the_provider()
     {
         using var h = new Harness();

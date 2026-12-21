@@ -117,6 +117,42 @@ public class FrameTests
     }
 
     [Fact]
+    public async Task Handle_captured_by_a_child_context_stops_working_after_the_frame_is_disposed()
+    {
+        using var h = new Harness();
+        h.Provider.Grants = _ => [GrantFor<UpdateInvoices>(CompanyA)];
+        var resume = new TaskCompletionSource();
+        var entered = new TaskCompletionSource();
+        Task<Either<Exception, bool>> child;
+        var frame = h.Frames.Begin(Identity(Anna));
+        var access = (await h.Authorizer.For<UpdateInvoices>().GetAccessAsync(default)).Right();
+        child = Task.Run(async () =>
+        {
+            entered.SetResult();
+            await resume.Task;
+            return await access.IsGrantedAsync(default);
+        });
+        await entered.Task;
+        frame.Dispose();
+        resume.SetResult();
+
+        await child.Invoking(c => c).Should().ThrowAsync<AuthorizationConfigurationException>();
+    }
+
+    [Fact]
+    public void Current_identity_follows_the_active_frame_on_every_resolution()
+    {
+        using var h = new Harness();
+        using var a = h.Frames.Begin(Identity(Anna));
+        var sp = h.Scope.ServiceProvider;
+
+        sp.GetRequiredService<ICurrentIdentity>().Identity.Actor.Should().Be(Anna);
+        using (h.Frames.Begin(Identity(Ben)))
+            sp.GetRequiredService<ICurrentIdentity>().Identity.Actor.Should().Be(Ben);
+        sp.GetRequiredService<ICurrentIdentity>().Identity.Actor.Should().Be(Anna);
+    }
+
+    [Fact]
     public async Task Frame_disposal_is_idempotent()
     {
         using var h = new Harness();
@@ -275,6 +311,18 @@ public class PointCheckTests
 
         await access.Invoking(a => a.EnsureAsync("not an invoice", default)).Should().ThrowAsync<AuthorizationConfigurationException>();
         await access.Invoking(a => a.IsAllowedAsync("not an invoice", default)).Should().ThrowAsync<AuthorizationConfigurationException>();
+    }
+
+    [Fact]
+    public async Task Request_level_ensure_reports_a_missing_binding_even_when_the_provider_fails()
+    {
+        using var h = new Harness();
+        h.Provider.Down = true;
+        using var frame = h.Frames.Begin(Identity(Anna));
+
+        await h.Authorizer.For<UpdateInvoices>().Invoking(r => r.EnsureAsync("not an invoice", default))
+            .Should().ThrowAsync<AuthorizationConfigurationException>();
+        h.Provider.Calls.Should().Be(0);
     }
 
     [Fact]

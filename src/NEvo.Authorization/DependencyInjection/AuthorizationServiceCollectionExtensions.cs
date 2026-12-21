@@ -20,7 +20,7 @@ public static class AuthorizationServiceCollectionExtensions
         services.TryAddSingleton<IExecutionIdentityScope, ExecutionIdentityScope>();
         services.TryAddSingleton<BindingRegistry>();
         services.TryAddScoped<IAuthorizationExecutionStateProvider, FrameExecutionStateProvider>();
-        services.TryAddScoped<ICurrentIdentity, CurrentIdentity>();
+        services.TryAddTransient<ICurrentIdentity, CurrentIdentity>();
         services.TryAddScoped<AccessSnapshotResolver>();
         services.TryAddScoped<IAuthorizer, Authorizer>();
         services.TryAddSingleton<IPermissionRegistry>(_ => PermissionRegistry.Build(builder.DefinitionTypes));

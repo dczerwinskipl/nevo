@@ -51,9 +51,13 @@ internal sealed class ControlledProvider : IAccessProvider
 
     public Task? Gate { get; set; }
 
+    public Action? OnCancel { get; set; }
+
     public async Task<Either<Exception, AccessSource>> ResolveAsync(AccessRequest request, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _calls);
+        if (OnCancel is { } onCancel)
+            cancellationToken.Register(onCancel);
         if (Gate is { } gate)
             await gate.WaitAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();

@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -83,5 +83,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: Four blocking findings are detailed in note b8093149-7f83-80fa-860f-d30f7b17a8b3. Invalidate disposed frames across captured async contexts. Resolve ICurrentIdentity against the active frame on every DI resolution. Cancel abandoned snapshot flights outside the memo lock and preserve cancellation Left if provider callbacks throw. Validate request-level resource bindings before attempting grants resolution. SDK 10.0.201 ran all 648 solution tests, including 119 authorization tests. Its full build reproduced MSB3030 in the unchanged Aspire ServiceDefaults example. SDK 10.0.405 was unavailable. Docs check and git diff --check passed.
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-21T18:03:52.401Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cc5b0dcd-a084-4f9d-87c8-2b42d4b69b27
+      hostData:
+        kind: agent-attempt
+        attemptId: 57fb2961-30d4-4495-bc16-310340d03f25
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: c27d4eac4d4ac8930df10a10b1b451c35d12ef6145bc4c27601b3fbc41104e42
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T18:05:01.746Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cc5b0dcd-a084-4f9d-87c8-2b42d4b69b27
+      requestDigest: c0487d400141b3c1b4f9adfdde7047976777902cedfcea8b5c16ee9a164ac225
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Fixed the four review findings: (1) frames carry an Ended flag; the stack skips ended frames so captured child contexts cannot use a disposed frame; (2) ICurrentIdentity is now transient, resolved against the active frame each time; (3) the abandoned flight is detached under the lock and cancelled outside it, swallowing callback exceptions; (4) request-level EnsureAsync validates resource bindings before resolving grants. Added a regression test for each. Solution tests pass on SDK 10.0.201 (123 in NEvo.Authorization.Tests); docs check OK."
         artifacts: []
   returns: []
