@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 76884b84-270f-8f92-826b-920d18742576
+noteId: 41446ead-4e3c-8083-bc3e-1429184ac5e5
+previous: db7ecc41-deee-464e-8703-3acfdddb38cb
+at: 2026-12-21T09:19:50.976Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Ok
+  route:
+    kind: in-place
