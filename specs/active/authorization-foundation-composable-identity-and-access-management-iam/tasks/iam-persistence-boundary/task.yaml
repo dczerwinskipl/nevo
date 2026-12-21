@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-persistence-boundary
 title: "NEvo.Iam: persistence and transaction boundary, guards, audit writers and outcome tree"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - authorization-frames-and-point-checks
   - message-authorization-pipeline

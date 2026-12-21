@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-identity-sign-in
 title: "NEvo.Iam.Identity: sign-in, MFA two-step, account self-service and the reference login UI"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-identity-openiddict
 origin:

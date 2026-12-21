@@ -2,7 +2,7 @@ schemaVersion: 1
 id: document-authorization-and-iam
 title: Durable documentation for authorization and IAM
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - reference-example-embedded-iam
 origin:

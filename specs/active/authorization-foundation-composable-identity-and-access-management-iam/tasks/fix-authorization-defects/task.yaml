@@ -2,7 +2,7 @@ schemaVersion: 1
 id: fix-authorization-defects
 title: Fix the R-D1 and R-D2 authorization defects
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

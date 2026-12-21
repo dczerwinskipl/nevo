@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-store-catalog-and-provider
 title: "NEvo.Iam: catalog, role templates, system role and IAM access provider"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-persistence-boundary
 origin:

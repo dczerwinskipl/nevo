@@ -2,7 +2,7 @@ schemaVersion: 1
 id: authorization-frames-and-point-checks
 title: Authorization frames, snapshot lifetime, authorizer and point checks
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - authorization-permission-model
 origin:

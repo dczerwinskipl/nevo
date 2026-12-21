@@ -2,7 +2,7 @@ schemaVersion: 1
 id: message-authorization-pipeline
 title: "Message authorization pipeline: context, enforcement, guard and inbound header policy"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - messaging-reserved-headers-and-http-status
   - authorization-frames-and-point-checks

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-identity-openiddict
 title: "NEvo.Iam.Identity: ASP.NET Core Identity and OpenIddict server"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-store-catalog-and-provider
   - web-authorization-http-identity

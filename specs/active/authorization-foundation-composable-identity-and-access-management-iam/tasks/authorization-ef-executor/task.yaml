@@ -2,7 +2,7 @@ schemaVersion: 1
 id: authorization-ef-executor
 title: "NEvo.Authorization.EntityFramework: EF Core executor with relational update proof"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - authorized-query-core
 origin:

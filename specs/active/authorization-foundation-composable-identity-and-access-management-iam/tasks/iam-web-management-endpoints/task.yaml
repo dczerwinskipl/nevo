@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-web-management-endpoints
 title: "NEvo.Iam.Web: management API endpoints"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-management-and-bootstrap
   - web-authorization-http-identity

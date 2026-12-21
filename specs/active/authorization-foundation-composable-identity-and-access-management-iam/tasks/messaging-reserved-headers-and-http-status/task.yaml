@@ -2,7 +2,7 @@ schemaVersion: 1
 id: messaging-reserved-headers-and-http-status
 title: Reserved headers, inbound header policy and HTTP status mapping in messaging
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - fix-authorization-defects
 origin:

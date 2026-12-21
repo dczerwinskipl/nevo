@@ -2,7 +2,7 @@ schemaVersion: 1
 id: authorized-query-core
 title: Authorized query recipes, shape validation, executor contract and bulk-setter policy core
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - authorization-frames-and-point-checks
 origin:

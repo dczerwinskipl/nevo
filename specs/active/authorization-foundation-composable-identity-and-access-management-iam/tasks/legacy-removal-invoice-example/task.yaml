@@ -2,7 +2,7 @@ schemaVersion: 1
 id: legacy-removal-invoice-example
 title: Remove legacy authorization and build the Invoice reference module (levels 1-2)
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - authorization-ef-executor
   - message-authorization-pipeline
