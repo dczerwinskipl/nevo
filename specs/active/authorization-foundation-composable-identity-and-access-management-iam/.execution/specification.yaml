@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -387,5 +387,41 @@ run:
         kind: transition
         transition: designed
         feedback: "Addressed all 7 review findings. (1) Guard tracking moved out of the inherited AuthorizationFeature into a non-inheritable HandlerAccessTracking feature pushed/restored per handler invocation and attempt (stack: siblings, nested same-context dispatch, retries isolated); AuthorizationFeature now holds only identity + memo; verification: unchecked sibling rolls back. (2) Single provider-call point: eager snapshot resolution at message stage 300 outside retry/transaction/inbox; nothing inside the message calls the provider; expired snapshot inside a message fails closed (SnapshotExpired, not retried); added pipeline nesting and transaction/nesting/retry/denial table (denial at handler 200 rolls back the message transaction incl. inbox row; not transient); verification with message transaction enabled. (3) One predicate for unscoped and scoped permissions incl. kind-2 conditions; message-level checks use EnsureAsync (kind-3 supported); IsAllowed throws only for kind-3; verification of false conditions on all paths. (4) Bootstrap: durable BootstrapRuns(Nonce PK) row + assignment + audit in one transaction; concurrent hosts resolved by unique key; restart after revocation does not re-assign; new nonce = audited recovery. (5) Principal key (kind,id) with canonical kind:id encoding, SubjectRef in IAM commands/queries, separate columns + composite index, deterministic HTTP kind resolution (principal_kind claim, RFC 9068 sub==client_id), NEvo.Iam.Identity emits principal_kind; verify user:x vs service:x distinct. (6) Foundation seam IAuthorizationExecutionState/Provider + AccessSnapshotMemo in NEvo.Authorization; Messaging.Authorization implements via IMessageContextAccessor; scoped lazy fallback. (7) Messaging.Web maps KeyNotFoundException to 404 on all endpoints; InvoiceNotFoundException derives from it; absent and inaccessible rows both 404, PermissionDenied 403. decisions DEC-09 and overview N6/breaking-change list reconciled."
+        artifacts: []
+    - step: design-review
+      attempt: 2
+      sequence: 12
+      startedAt: 2026-12-21T11:15:33.377Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 144719ae-3cef-4cb9-9694-2a2dc41b649d
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T11:16:24.404Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 9f91641bc84387ca3bff9c2109065d9cfa6b4e412864e6de45a9914f8dc15720
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking: architecture section 2 places the guard at handler order 350 outside inbox 400. InboxMessageProcessingMiddleware.cs lines 37-41 returns Right for an already processed handler without invoking it. With a scoped presence-only requirement the empty tracker turns a successful duplicate into a failure. Place guard inside handler inbox and transaction and verify first delivery, duplicate and unchecked actual invocation. Blocking: architecture sections 2a and 3 and API AccessSnapshotMemo use a single memo per DI scope refreshed only by age. IExecutionIdentityScope.Begin can change actor within that same scope. Define isolation and restoration of memo by active identity scope including claim-derived inputs, and test nested scopes before expiry. Specify that compiled predicates containing grant or actor constants (architecture Chosen structure) belong to their snapshot, including after refresh. Blocking: revised DEC-09 changes approved refresh-on-expiry into a processing failure and introduces eager resolution even without requirements. Owner decision request f9c74792-80f2-8389-82fe-12bbfd7483c8 is pending. Align the documents with the owner decision. Architecture section 6 also applies 404 to every KeyNotFoundException including unrelated internal errors. Keep N6 scoped to an intentional application not-found result and preserve existing generic error handling. Document validation passed. Checked document diffs, pipeline ordering and inbox source. No implementation build or tests run."
         artifacts: []
   returns: []
