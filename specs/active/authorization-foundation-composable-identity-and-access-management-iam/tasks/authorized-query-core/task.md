@@ -30,7 +30,7 @@ No EF reference.
 
 ## Out of scope
 
-The EF Core executor and its relational proof (`authorization-entityframework-executor`).
+The EF Core executor and its relational proof (`authorization-ef-executor`).
 
 ## Tests
 

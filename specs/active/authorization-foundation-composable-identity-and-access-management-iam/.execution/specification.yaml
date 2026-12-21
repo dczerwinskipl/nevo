@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1000,6 +1000,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: 1. Blocking, iam-management-and-bootstrap/task.md:20 and iam-store-catalog-and-provider/task.md:22. Bootstrap assigns iam-administrator, but neither Task owns provisioning that system role. Assign responsibility for provisioning it before bootstrap and test a fresh host where the bootstrapped principal can perform IAM management. 2. Blocking, replace-legacy-authorization-and-invoice-example/task.md:20 and iam-identity-openiddict/task.md:19-26. The claims-based composition needs a trusted source of role claims, while the replacement issuer deliberately omits them and can land first. Specify the trusted issuer or host-side claims source for the claims-based reference configuration, order the host and consumer cutover coherently, and verify both local reference modes and the embedded mode through their documented entry points. 3. Decision request b4b7daac-8dd0-8335-a283-74dd687f66ef records the owner decisions needed for subject uniqueness and the identity protection and audit boundary. Carry the resulting decisions into the IAM Tasks, tests, and docs. Also update the EF Task gate wording to reflect the resolved Relational decision in DEC-10. Reviewed all 15 draft Tasks against the overview, architecture, public API draft, decisions and repository guidance. SpecFlow document validation passed. Build, tests and docs check were not run for this planning review.
+        artifacts: []
+    - step: breakdown
+      attempt: 2
+      sequence: 30
+      startedAt: 2026-12-21T13:39:19.554Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      hostData:
+        kind: agent-attempt
+        attemptId: c3517f47-af66-4fee-82b6-9d990d1c1d68
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T13:48:02.674Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      requestDigest: 0e892c968b3ab69abec876a1a2f6d8dfa08ebe77f6093e5b4273c1314e6d4252
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Review items addressed. (1) iam-store-catalog-and-provider provisions the iam-administrator system role (G2 rules) before bootstrap; iam-management-and-bootstrap tests a fresh host where the bootstrapped subject performs IAM management. (2) legacy-removal-invoice-example (renamed: Windows path limit) defines the trusted sources: claims-roles uses host-validated JWTs (user-jwts in Development, configured external issuer otherwise), local-roles uses sub only; it is the consumer cutover, and iam-identity-openiddict now depends on it. Every mode is verified through its launch-profile configuration over HTTP; embedded-iam in reference-example-embedded-iam. (3) The owner answered b4b7daac in session; recorded as DEC-15/DEC-16, architecture 1a/7 corrected and new 7a added, and carried into the store, management, identity Tasks, new iam-identity-account-management and the docs Task. b4b7daac still needs the owner's resolution in SpecFlow. EF gate now cites approved DEC-10. New decision request 6ac9d05c (bootstrapped administrator's authority over business permissions) gates parts of iam-management-and-bootstrap and reference-example-embedded-iam. authorization-entityframework-executor renamed authorization-ef-executor."
         artifacts: []
   returns:
     - sequence: 13

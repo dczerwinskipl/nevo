@@ -1,0 +1,42 @@
+schemaVersion: 2
+id: 751c0d6e-0933-4898-82cd-f675358e39a8
+noteId: 6ac9d05c-759e-89c2-9aba-1f01af717176
+previous: null
+at: 2026-12-21T13:43:31.952Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: c3517f47-af66-4fee-82b6-9d990d1c1d68
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    Architecture §7 anti-escalation says an actor "can only grant what they hold": every resulting
+    effective grant must be covered by one of the actor's own effective grants. The bootstrapped
+    `iam-administrator` system role holds only the IAM permissions (`iam.*`). A fresh embedded-IAM
+    host therefore has nobody who can grant business permissions such as `invoices.read`, so the
+    reference example (AC6 c) cannot give the accountant access through the IAM management
+    commands. Grants for new catalog permissions must never be automatic (R-S7).
+
+    Options:
+    1. **Explicit bootstrap grants (recommended).** `iam-administrator` keeps only the IAM
+       permissions. The bootstrap configuration can also list business permissions (each
+       `Unrestricted` on its declared dimensions), which the bootstrap run grants directly to the
+       bootstrap subject in the same audited transaction. That subject can then delegate within
+       those grants. Nothing is granted for permissions added later unless a new bootstrap nonce or
+       an administrator holding them grants them. This adds a bootstrap option to `IamOptions`.
+    2. **Administrator exemption.** A holder of the system `iam-administrator` role may grant any
+       catalog permission; only other managers are bound by "grant only what you hold".
+       Simpler, but every administrator implicitly controls all business access.
+    3. Another rule chosen by the owner.
+
+    Affected draft Tasks: `iam-management-and-bootstrap` (anti-escalation, bootstrap) and
+    `reference-example-embedded-iam` (AC6 c). Both say they are gated on this decision.
+  recommendedReturn: breakdown
+  stepTitle: Break the solution down

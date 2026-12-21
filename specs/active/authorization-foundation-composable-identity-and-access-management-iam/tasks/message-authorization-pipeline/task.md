@@ -26,7 +26,7 @@ architecture §2 and §2a). References stay `NEvo.Authorization` + `NEvo.Messagi
   handler-extracted message type or handler method references a registered permission; a
   `For<TMessage>()` binding of a message with requirements covers every declared dimension.
 - The new types coexist with the legacy `UserContextMiddleware`/`ValidatePermissionMiddleware`
-  until `replace-legacy-authorization-and-invoice-example` removes them. Keep the solution building.
+  until `legacy-removal-invoice-example` removes them. Keep the solution building.
 
 ## Tests
 

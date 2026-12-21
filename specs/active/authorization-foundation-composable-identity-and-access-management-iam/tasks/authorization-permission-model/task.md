@@ -30,7 +30,7 @@ New public types, exactly as shaped in api-draft:
   silently changing the shape.
 
 The legacy types (`AuthDataScope`, `Role<T>`, `Permission<T>`, providers, `User<T>` ...) stay
-in place and compiling until `replace-legacy-authorization-and-invoice-example` removes them.
+in place and compiling until `legacy-removal-invoice-example` removes them.
 Keep the solution building.
 
 ## Out of scope

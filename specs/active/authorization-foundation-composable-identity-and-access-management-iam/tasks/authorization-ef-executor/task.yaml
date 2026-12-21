@@ -1,5 +1,5 @@
 schemaVersion: 1
-id: authorization-entityframework-executor
+id: authorization-ef-executor
 title: "NEvo.Authorization.EntityFramework: EF Core executor with relational update proof"
 type: implementation
 status: draft
@@ -8,7 +8,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md

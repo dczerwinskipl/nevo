@@ -4,10 +4,10 @@ New project `src/NEvo.Authorization.EntityFramework` (DEC-10), referencing `NEvo
 and `Microsoft.EntityFrameworkCore.Relational` (latest stable 10.0.x, DEC-13; NuGet audit
 enabled). Add it to `NEvo.sln`.
 
-**Gate:** the Relational dependency is the subject of decision request 9ebf31ff
-("Authorize relational metadata dependency for the optional EF adapter"). Do not start this
-Task while that request is open. If the owner decides against Relational, stop and report: the
-proof design (architecture §3b) must then be revised first.
+**Dependency approval:** the `Microsoft.EntityFrameworkCore.Relational` reference is
+owner-approved (DEC-10; decision request 9ebf31ff resolved). The project references nothing else
+from EF Core directly. Relational is provider-neutral, and the package must not reference a
+database provider (SQLite is a test-only dependency).
 
 ## Scope
 

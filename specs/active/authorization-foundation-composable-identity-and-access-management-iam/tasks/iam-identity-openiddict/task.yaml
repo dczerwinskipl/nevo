@@ -6,15 +6,20 @@ status: draft
 dependsOn:
   - iam-store-catalog-and-provider
   - web-authorization-http-identity
+  - legacy-removal-invoice-example
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md
     type: task
 context:
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
   - kind: specification-document
     id: architecture
     section: 7-iam-flows-level-3

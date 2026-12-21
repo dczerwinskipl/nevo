@@ -1,6 +1,6 @@
 # Architecture
 
-This document covers the approved model only (decisions.md DEC-01…DEC-14). Code identifiers
+This document covers the approved model only (decisions.md DEC-01…DEC-16). Code identifiers
 are fixed in `api-draft.md`. This document defines structure, flow, invariants and
 semantics.
 
@@ -71,7 +71,7 @@ the host:
 | Role management | `NEvo.Iam` | System roles, templated roles (G2) and administrator roles. Template proposals. |
 | Access management | `NEvo.Iam` | Assignments (subject → role, scope, narrowing restrictions), direct grants, validation against the catalog. |
 | Local access provider | `NEvo.Iam` | `IAccessProvider` with `Grants \| SubjectResolution`, using the shared normalizer. |
-| Audit | `NEvo.Iam` | An append-only audit record of every access, role, catalog and bootstrap change, written in the same transaction. Not optional. |
+| Audit | `NEvo.Iam` | An append-only security audit (§7a): every access, role, catalog and bootstrap change in the same transaction, failed security operations through a separate writer. Not optional. |
 | Bootstrap | `NEvo.Iam` | Assigns the first administrator to a configured subject once. No credentials are created. |
 | Management API | `NEvo.Iam.Web` | Minimal-API endpoints over IAM CQRS commands and queries. |
 | Identity + OAuth/OIDC | `NEvo.Iam.Identity` | ASP.NET Core Identity accounts and an OpenIddict server (authorization code + PKCE, client credentials, refresh). Tokens carry identity and protocol claims only. |
@@ -152,8 +152,11 @@ There are three ways to open a frame:
     separator.
   - This encoding is used on the wire (IAM commands, queries, configuration), in logs
     and audit, and in the bootstrap setting.
-  - IAM persistence stores `SubjectKind` and `SubjectId` in separate columns, with a
-    unique composite index.
+  - IAM persistence stores `SubjectKind` and `SubjectId` in separate columns. The pair
+    identifies a principal uniquely (DEC-15). That uniqueness belongs to the principal
+    identity, **not** to the collections that refer to it: assignments, direct grants,
+    audit entries and bootstrap runs use the pair as a **non-unique** composite lookup
+    index, so one subject can have many records in each (§7 "Subjects in IAM").
   - A user and a service with the same id text are **different principals**.
 - **HTTP kind resolution** (`HttpIdentityOptions`), first match wins:
   1. If a `principal_kind` claim exists (the claim type is configurable), its value
@@ -737,6 +740,14 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   - Sync creates an editable role from a template only if no role has that template id.
   - If the template hash changes, sync creates a `RoleTemplateProposal`, which is audited.
     An administrator applies or dismisses it.
+- **System role `iam-administrator`.** NEvo.Iam provides it as a system role template. It
+  holds every IAM permission (the six `iam.*` permissions above, plus the account and client
+  permissions of §7a when `NEvo.Iam.Identity` is installed), unscoped. Startup sync
+  provisions it **before** the bootstrap service runs, with the G2 rules: it is created
+  once, and a later change of its definition becomes an audited proposal, never a silent
+  escalation (R-S7). Administrators cannot delete it. How this role gains authority over
+  business permissions is a separate owner decision (decision request on administrator
+  authority).
 - **Persistence.** IAM uses a dedicated `IamDbContext` (schema `iam`), with the provider
   configured by the host (`UseDbContext`). NEvo.Iam ships entity configurations only. The
   host generates and applies migrations, for example with `AddMigrationWorker<IamDbContext>()`,
@@ -745,8 +756,17 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 - **Subjects in IAM.** Every assignment, direct grant, audit entry, bootstrap record and
   lookup uses the principal key `(SubjectKind, SubjectId)` (§1a). Commands and queries take
   a typed `SubjectRef(kind, id)`. Configuration uses the canonical `kind:id` string.
-  `IamAccessProvider` looks up by both columns. Verification: `user:x` and `service:x`
-  receive independent assignments and snapshots.
+  `IamAccessProvider` looks up by both columns.
+  - **Uniqueness (DEC-15).** The subject pair is a non-unique lookup index in assignments,
+    direct grants, audit entries and bootstrap runs. A further unique constraint may only
+    express the business identity of the record itself (for example an assignment id, or
+    one assignment per subject, role and scope), never "one record per subject". No
+    separate principal table is added only for uniqueness: account principals are unique
+    in the identity store, and IAM keys principals by the pair.
+  - **Verification:** a subject holds several role assignments (with different scopes)
+    and several direct grants at once; role-derived and direct grants coexist and resolve
+    correctly; `user:x` and `service:x` stay fully isolated; repeated audited bootstrap
+    recovery for the same subject has no uniqueness conflict.
 - **Assignment writes.** Each write is validated against the catalog: the permission
   exists; dimensions are declared (DEC-04); restrictions are subsets of the assignment
   scope (DEC-03).
@@ -795,6 +815,86 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
     client credentials, `sub` = `client_id` and `principal_kind` = `service` (§1a).
   - The interactive login UI is provided by the host. The reference example ships a
     minimal one.
+
+### 7a. Account protections and security audit (owner decision on b4b7daac, DEC-16)
+
+**Ownership.**
+
+| Owner | Responsibility |
+|---|---|
+| Identity module (`NEvo.Iam.Identity`, ASP.NET Core Identity) | Account lifecycle and account protection policies |
+| Authentication integration (`NEvo.Iam.Identity`, OpenIddict and cookies) | Token and session security |
+| Host | Deployment-specific security configuration: HTTPS, certificate and secret provisioning, infrastructure protections and infrastructure audit |
+
+Host ownership does not remove the duty to ship secure defaults, validate configuration at
+startup and document production obligations. No custom protocol or cryptography: protocol
+and token security come from ASP.NET Core Identity and OpenIddict.
+
+**Mandatory protections for locally managed accounts:**
+- password hashing through ASP.NET Core Identity and an enforced password policy;
+- failed-login lockout, plus rate limiting or equivalent abuse protection on login,
+  password reset and token endpoints;
+- secure password reset and recovery, with no account enumeration (same response for
+  known and unknown accounts);
+- account deactivation and reactivation;
+- session and refresh-token revocation;
+- MFA for privileged human accounts in production. A privileged account is one holding
+  any `iam.*` grant. Outside Development, such an account must use MFA (ASP.NET Core
+  Identity TOTP) before a token or session is issued to it. When a trusted external IdP
+  authenticates the account, its `amr`/`acr` claim must prove MFA. External federation is
+  level 5, so only local accounts are built now.
+- CSRF protection, secure cookie settings and secure authentication defaults on the web
+  flows.
+
+**Security audit.** Audit covers every supported security-sensitive operation of this
+delivery:
+- user creation, deactivation, reactivation and deletion;
+- password changes, resets and administrative credential operations;
+- successful and failed authentication, and lockout;
+- MFA enrollment, removal and recovery;
+- administrative session and token revocation;
+- permission catalog, role, assignment, direct grant and scope changes;
+- OAuth client registration and security-sensitive client changes (redirect URIs,
+  credential rotation);
+- security policy configuration changes that are managed through IAM;
+- every bootstrap and recovery run.
+
+External identity linking is audited once federation is built (level 5).
+
+Each record holds:
+- the actor and the affected subject or resource;
+- the operation and its outcome;
+- the timestamp, the application context (the tenant at level 5) and correlation data
+  when available.
+
+Records are append-only: IAM exposes no update or delete path for them, and reading them
+needs `iam.audit.read`. Database-level protection is a documented host obligation. Records
+never contain passwords, tokens, client secrets, private keys or recovery codes.
+
+- A **successful** state change commits together with its audit record in the same
+  transaction, so it never succeeds without that record.
+- A **failed** security operation (failed login, denied management command, failed
+  reset) is written by a separate audit writer, in its own transaction, so it survives
+  the rollback of the business transaction.
+- Routine snapshot reads and successful token validations are not audited one by one.
+- Operations IAM cannot observe (infrastructure certificate replacement, deployment
+  configuration) are host-owned. IAM validates the configuration it reads and records
+  only the events it can observe reliably.
+
+**Management surface.** `NEvo.Iam.Identity` contributes the unscoped permissions
+`iam.accounts.read`, `iam.accounts.manage` and `iam.clients.manage`. Its CQRS operations,
+audited and authorized like the other IAM operations, are:
+- account lifecycle: create, deactivate, reactivate and delete;
+- administrative password reset;
+- MFA reset;
+- session and refresh-token revocation;
+- OAuth client registration and changes (redirect URIs, secret rotation).
+
+The anti-escalation rule applies to these operations too. The command shapes are finalized
+in the identity Task and recorded in the package doc.
+
+This does not expand the delivery into a complete identity platform. Advanced identity
+capabilities stay subject to the approved scope.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X3)
 

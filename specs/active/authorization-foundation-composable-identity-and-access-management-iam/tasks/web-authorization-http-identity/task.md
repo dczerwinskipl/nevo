@@ -17,7 +17,7 @@ references `NEvo.Authorization` and the ASP.NET Core framework only, never messa
 - `AddHttpIdentity(configure)` registering `IHttpContextAccessor`, the identity source and the
   policy adapter.
 - The new types coexist with the legacy claim providers until
-  `replace-legacy-authorization-and-invoice-example` removes them. Keep the solution building.
+  `legacy-removal-invoice-example` removes them. Keep the solution building.
 
 ## Tests (`tests/NEvo.Web.Authorization.Tests`)
 

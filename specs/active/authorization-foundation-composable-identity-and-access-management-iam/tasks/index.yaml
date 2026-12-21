@@ -5,13 +5,14 @@ tasks:
   - id: authorization-permission-model
   - id: authorization-frames-and-point-checks
   - id: authorized-query-core
-  - id: authorization-entityframework-executor
   - id: message-authorization-pipeline
   - id: web-authorization-http-identity
-  - id: replace-legacy-authorization-and-invoice-example
   - id: iam-store-catalog-and-provider
   - id: iam-management-and-bootstrap
   - id: iam-web-management-endpoints
   - id: iam-identity-openiddict
   - id: reference-example-embedded-iam
   - id: document-authorization-and-iam
+  - id: authorization-ef-executor
+  - id: legacy-removal-invoice-example
+  - id: iam-identity-account-management

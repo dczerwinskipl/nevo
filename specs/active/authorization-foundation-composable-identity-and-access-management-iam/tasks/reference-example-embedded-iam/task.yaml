@@ -4,13 +4,13 @@ title: Reference example on embedded IAM and package-boundary verification
 type: implementation
 status: draft
 dependsOn:
-  - replace-legacy-authorization-and-invoice-example
+  - legacy-removal-invoice-example
   - iam-web-management-endpoints
-  - iam-identity-openiddict
+  - iam-identity-account-management
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md

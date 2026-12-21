@@ -8,7 +8,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md
@@ -21,6 +21,10 @@ context:
   - kind: specification-document
     id: architecture
     section: 8-designed-only-levels-4-6-r-x1-r-x3
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
     required: true
   - kind: specification-document
     id: decisions
