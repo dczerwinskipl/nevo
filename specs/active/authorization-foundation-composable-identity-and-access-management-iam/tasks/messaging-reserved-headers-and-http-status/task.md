@@ -7,7 +7,7 @@ reference. These are owner-approved message-processing behaviour changes (decisi
 ## Scope
 
 - `NEvo.Messaging` (namespace `NEvo.Messaging.Context` as in api-draft): add `ReservedHeaders`
-  (`nevo-auth-` prefix, case-insensitive; legacy `user-context`; `IsReserved`, `Strip`),
+  (`nevo-auth-` prefix, case-insensitive; no legacy `user-context` handling; `IsReserved`, `Strip`),
   `IInboundHeaderPolicy` with a default admit-all registration (`TryAdd*`), and the public
   `ResourceNotFoundException`.
 - Call sites (api-draft "NEvo.Messaging: reserved headers"):

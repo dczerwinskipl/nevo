@@ -21,7 +21,7 @@ architecture §2 and §2a). References stay `NEvo.Authorization` + `NEvo.Messagi
   `EnableScopedAccessGuard`), returning `Left(ScopedAccessNotEnforcedException)` after a `Right`
   when a required scoped permission was neither message-checked nor consulted.
 - Inbound header policy registration: reject any inbound `nevo-auth-*` key with
-  `DelegationRejectedException`; a legacy `user-context` key is stripped and logged, not rejected.
+  `DelegationRejectedException`.
 - `AddMessageAuthorization(options)`; startup validation: `[RequirePermission<T>]` on any
   handler-extracted message type or handler method references a registered permission; a
   `For<TMessage>()` binding of a message with requirements covers every declared dimension.

@@ -207,8 +207,7 @@ and makes no provider call** (DEC-09).
 then `IInboundHeaderPolicy.Admit(strippedKeys, context)` runs:
 - With no authorization installed, the default policy admits.
 - With authorization installed, the policy returns `Left(DelegationRejectedException)` if
-  any `nevo-auth-*` key was present. A legacy `user-context` key is stripped and logged,
-  not rejected.
+  any `nevo-auth-*` key was present.
 
 **Handler stage 200: `PermissionEnforcementMiddleware`, for each handler invocation and
 each attempt.**

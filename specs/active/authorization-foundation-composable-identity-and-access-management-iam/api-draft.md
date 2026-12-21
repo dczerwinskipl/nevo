@@ -476,7 +476,6 @@ namespace NEvo.Messaging.Context;
 public static class ReservedHeaders
 {
     public const string Prefix = "nevo-auth-";                 // case-insensitive
-    public const string LegacyUserContext = "user-context";    // stripped; never admitted
     public static bool IsReserved(string key);
     /// Returns a copy without reserved keys plus the removed key names.
     public static (MessageContextHeaders Headers, IReadOnlyList<string> Removed) Strip(IReadOnlyDictionary<string, string> headers);
@@ -928,7 +927,7 @@ app.MapGet("/reports/export", Export).RequireAuthorization().RequirePermission<E
   replacements.
 - **First Task (DEC-14)** fixes R-D1 and R-D2 in the *current* types before removal:
   - `ValidatePermissionMiddleware` matches `PermissionName`;
-  - `UserContextMiddleware` ignores `user-context`.
+  - `UserContextMiddleware` ignores the `user-context` header (it is an ordinary header).
 
   Its regression tests (AC1, R1–R2) are re-targeted to the new middlewares when the
   rewrite lands.
