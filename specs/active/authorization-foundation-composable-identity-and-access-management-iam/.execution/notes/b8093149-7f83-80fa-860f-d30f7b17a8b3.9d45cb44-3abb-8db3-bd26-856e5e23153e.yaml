@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 9d45cb44-3abb-8db3-bd26-856e5e23153e
+noteId: b8093149-7f83-80fa-860f-d30f7b17a8b3
+previous: null
+at: 2026-12-21T18:08:59.057Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 534af9af-0000-4a4f-8627-bdb942daea78
+  sessionId: aaa90485-4f41-46d9-82b9-67880fd04678
+  taskId: authorization-frames-and-point-checks
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: Verified all four corrections in a1982be and 3e015b0, with regression coverage.
