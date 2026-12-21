@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -1141,6 +1141,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Attempt 10 carries out owner decision b25fd908 (note 9ac71b90, now resolved): DEC-18 plus architecture 7b give the single IamDbContext boundary (module model contributors, coordinator store nevo-iam, Identity UserOnlyStore and OpenIddict on IamDbContext; joining via Database.UseTransaction is [hyp] verified in the identity Task), success audit atomic with a completeness check, independent failure audit after rollback that is observable and never flips the result, the IamTransactionGuard execution-time guard, seven startup-rejected configurations, a failure table, and T1-T12 relational tests (SQLite file, fresh scope). Item 8 of the owner text was truncated and is interpreted as inner saves never committing independently (T8). The access provider now uses a separate non-enlisted read-only context (section 3a). API: persistence and audit contracts, exceptions, IIamSignInService and IIamAccountSelfService, persistence startup validation. Breakdown-review items: the bootstrap grants list is business permissions only, and an IAM management permission is rejected (DEC-17, the 7 text, IamOptions, test). Invalid bootstrap config writes no state or success audit but one independent failure audit. The stale one-audit-entry assertions are replaced by one run with its assignment, grants and per-change success audits. The Tasks still need the 7b Task-impact list applied by the breakdown step."
+        artifacts: []
+    - step: design-review
+      attempt: 10
+      sequence: 36
+      startedAt: 2026-12-21T14:35:36.059Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: da28cf4a-b78f-4bcc-a0d4-7d65eef69c6c
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T14:36:20.447Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 077e577ec6ea62e7e07787b24b35f37b966f1a2c3fae40991a869c1a45b524ed
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking findings in architecture section 7b and the new audit/sign-in API. (1) Handler stage 150 is still inside the owning command's message transaction and retry middleware. It observes provisional results, misses commit/checkpoint failures, and can open a second SQLite writer before rollback. Record final failure once after the owning message boundary and retries finish, including nested/joined commands. Distinguish confirmed rollback from CommitOutcomeUncertain (EfTransactionCoordinator.cs:257-259, including cancellation during commit); do not claim rollback or emit a definitive failed-change audit for a possibly committed change. Test with an already-flushed write, retry and commit fault. (2) The precommit completeness rule requires a success record for a transaction changing audit entities, while the independent failure writer is itself a transaction inserting only a Denied/Failed audit entity. Define a narrow audit-only transaction mode that permits those inserts without recursive success/failure auditing and forbids management writes. Track required audits by operation across inner SaveChanges and direct store DML, so an unrelated success record cannot mask an unaudited change. Test failure-only persistence and nested operations. (3) IIamSignInService exposes Failed/LockedOut as normal sign-in results but section 7b audits Left after rollback. Specify how failed-login counters and lockout transitions commit with the required audit while authentication remains denied; specify cookie/session issuance only after confirmed commit. Test repeated failures reaching lockout in fresh scopes and an audit/commit failure during successful sign-in leaving no usable session. These are execution-contract corrections within DEC-16/18. T8's stated interpretation is consistent with the decision's independent-commit prohibition. Bootstrap business-only validation and the shared persistence model are reflected in the design. Document validation passed, six owner notes closed; reviewed development.transaction-model and coordinator source. No build or runtime tests run.
         artifacts: []
   returns:
     - sequence: 13
