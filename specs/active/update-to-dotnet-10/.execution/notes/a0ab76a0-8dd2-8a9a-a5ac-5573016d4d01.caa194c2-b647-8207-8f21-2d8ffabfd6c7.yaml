@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: caa194c2-b647-8207-8f21-2d8ffabfd6c7
+noteId: a0ab76a0-8dd2-8a9a-a5ac-5573016d4d01
+previous: null
+at: 2026-12-21T09:10:28.836Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: b0bab515-7178-4cb4-994f-0f8b41549045
+  sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: AC4 required an assessment. The committed handoff and migration-guide review document both candidates. Framework ToListAsync resolved CS0121. The generic nameof assertion remains an optional proposal requiring separate approval.
+  refs:
+    - path: specs/active/update-to-dotnet-10/tasks/upgrade-stack/implementation-evidence.md
+      line: 16
+    - path: tests/NEvo.Ddd.EventSourcing.Tests/Deciding/AggregateDeciderParameterInjectionTests.cs
+      line: 208

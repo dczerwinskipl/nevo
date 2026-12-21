@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 09bebae3-5be5-8e51-8a32-e8cd6bc6cf7c
+noteId: b28797b5-9527-8e31-b399-886571c504fa
+previous: null
+at: 2026-12-21T09:10:49.973Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: b0bab515-7178-4cb4-994f-0f8b41549045
+  sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: task-created
+  reason: All six ExampleApp assets still contain 10.0.15. The follow-up covers audited dependency resolution, central pins, build, tests and live verification for graph changes.
+  taskId: fix-exampleapp-advisory
+  refs:
+    - path: specs/active/update-to-dotnet-10/tasks/upgrade-stack/implementation-evidence.md
+      line: 56
+  taskTitle: Clear the ExampleApp Microsoft.Bcl.Cryptography advisory

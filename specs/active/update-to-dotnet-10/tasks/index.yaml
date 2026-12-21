@@ -4,3 +4,4 @@ tasks:
   - id: ci-build
   - id: aspire-startup
   - id: migration-guide
+  - id: fix-exampleapp-advisory

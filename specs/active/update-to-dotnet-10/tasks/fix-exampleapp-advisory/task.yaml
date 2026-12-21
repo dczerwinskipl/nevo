@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: fix-exampleapp-advisory
+title: Clear the ExampleApp Microsoft.Bcl.Cryptography advisory
+type: implementation
+status: draft
+dependsOn:
+  - upgrade-stack
+  - aspire-startup
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: path
+    path: Directory.Packages.props
+    required: true
+  - kind: path
+    path: specs/active/update-to-dotnet-10/tasks/upgrade-stack/implementation-evidence.md
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    section: local-setup/example-applications
+    required: true
