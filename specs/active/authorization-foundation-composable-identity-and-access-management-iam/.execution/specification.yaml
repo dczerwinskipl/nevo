@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown-review
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -1070,6 +1070,42 @@ run:
         kind: transition
         transition: proposed
         feedback: "Carried out owner decision f2d1a158 on 6ac9d05c (explicit bootstrap grants): DEC-17 in decisions.md; architecture §7 updated (iam-administrator limited to IAM permissions, anti-escalation for every management operation incl. administrators, Iam:Bootstrap:Grants validated before any write and committed atomically with nonce, role assignment and audit; Unrestricted only on declared dimensions without boundary bypass; replay, recovery and no-auto-grant rules; verification); api-draft IamOptions.BootstrapGrants. iam-management-and-bootstrap now specifies the bootstrap grants and the required integration tests (delegation, grant not held, scope escalation, no admin exemption, replay, audited recovery, atomic failure, no automatic grants). reference-example-embedded-iam demonstrates bootstrap grants followed by a scoped AssignRole for the accountant and a refused delete grant. Docs Task covers DEC-17. Decision request resolved; no open notes. Task set and dependencies unchanged (16 Tasks)."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 2
+      sequence: 33
+      startedAt: 2026-12-21T14:09:43.900Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      hostData:
+        kind: agent-attempt
+        attemptId: dcb947c4-46b1-4073-9449-38cd3374959d
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T14:10:55.192Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      requestDigest: a9a1a652d46c5b03f4d438245292ed405f2026b85a59c7b506f2d714d1f9b313
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking, decisions.md:48, architecture.md:795-798, api-draft.md:565-568, and iam-management-and-bootstrap/task.md:44-49. Owner decision f2d1a158 specifies an explicit list of business permissions. The current validation accepts any registered non-Missing catalog permission, including IAM management permissions. Carry the business-permission restriction into the configuration contract and Task validation, with coverage for a registered IAM management permission. Also reconcile the Task's no-audit wording for invalid input with its required separate failure audit, and update the stale one-audit-entry assertions in architecture.md:815 and :838 to account for audited bootstrap grants. Decision request 9ac71b90-2ca2-8b6b-9ec9-bc9fa72df6e8 records the owner decision needed for the Identity/OpenIddict and IAM success-audit transaction boundary. The original system-role provisioning, trusted-issuer cutover, subject indexing, and EF approval wording were addressed. Document validation passed. Build, tests, and docs check were not run for this planning review.
         artifacts: []
   returns:
     - sequence: 13

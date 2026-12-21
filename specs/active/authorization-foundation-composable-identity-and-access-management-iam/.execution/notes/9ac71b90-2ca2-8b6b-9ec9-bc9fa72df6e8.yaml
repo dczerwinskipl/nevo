@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 9ac71b90-2ca2-8b6b-9ec9-bc9fa72df6e8
+kind: issue
+title: Specify the atomic Identity and IAM audit persistence boundary
+body: |-
+  DEC-16 and architecture §7a require Identity and OAuth client state changes to commit atomically with the success audit. The store Task locates its transactional audit writer in `IamDbContext`, while the Identity Tasks introduce ASP.NET Core Identity and OpenIddict EF stores without specifying how those stores participate in the audit transaction. The public registration draft leaves the storage configuration unspecified. The existing NEvo coordinator owns a local transaction, so independent database connections or registrations do not themselves make identity changes and the audit atomic.
+
+  Please decide the supported transaction and persistence boundary for embedded Identity, including which store owns the audit records, how Identity/OpenIddict and the success audit share one commit, and what host configurations the registration must reject. Carry the decision into both Identity Tasks, the store Task where applicable, the registration and deployment documentation, and relational verification that forces the audit write to fail and checks in a fresh scope that the identity or client change did not commit. Failure audit must continue to survive rollback per DEC-16.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 2
+  attemptId: dcb947c4-46b1-4073-9449-38cd3374959d
+  sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+target: {}
+refs:
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/architecture.md
+    line: 900
+    endLine: 910
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/iam-store-catalog-and-provider/task.md
+    line: 28
+    endLine: 39
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/iam-identity-account-management/task.md
+    line: 36
+    endLine: 39
+createdAt: 2026-12-21T14:10:42.097Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
