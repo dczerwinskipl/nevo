@@ -191,6 +191,28 @@ public class GrantNormalizerTests
         result.Grants.Should().BeEmpty();
     }
 
+    private sealed class CustomDimension() : ScopeDimension("custom")
+    {
+        public override Type ValueType => typeof(string);
+    }
+
+    private sealed class CustomScoped<T> : IPermissionDefinition
+    {
+        public static PermissionDescriptor Descriptor { get; } = Permission.Define("custom.read", "Custom").ScopedBy(new CustomDimension());
+    }
+
+    [Fact]
+    public void Dimension_without_a_parser_fails_closed()
+    {
+        var registry = new DimensionRegistryFake(CustomScoped<int>.Descriptor);
+        var source = new AccessSource([], [], [new Grant(CustomScoped<int>.Descriptor.Id, C(("custom", Values("x"))))], null);
+
+        var result = GrantNormalizer.Normalize(source, registry);
+
+        result.Grants.Should().BeEmpty();
+        result.Diagnostics.Should().ContainSingle(d => d.Kind == GrantDiagnosticKind.UnparseableValue);
+    }
+
     [Fact]
     public void Unknown_role_contributes_nothing()
     {

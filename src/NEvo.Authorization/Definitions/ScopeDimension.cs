@@ -18,8 +18,8 @@ public abstract class ScopeDimension
 
     public abstract Type ValueType { get; }
 
-    /// <summary>True when the wire value can be parsed into <see cref="ValueType"/> (invariant culture).</summary>
-    internal virtual bool IsValidWireValue(string? value) => true;
+    /// <summary>Fails closed: dimensions without a parser (not a ScopeDimension{T}) accept no values. True when the wire value can be parsed into <see cref="ValueType"/> (invariant culture).</summary>
+    internal virtual bool IsValidWireValue(string? value) => false;
 }
 
 public sealed class ScopeDimension<T>(string id) : ScopeDimension(id) where T : IParsable<T>
