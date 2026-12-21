@@ -22,11 +22,11 @@ Every current public type of `NEvo.Authorization`, `NEvo.Messaging.Authorization
 
 | Package | Public surface | New references |
 |---|---|---|
-| `NEvo.Transactions` (new, DEC-19) | `ITransactionalExecutor`, `TransactionalExecutionOptions`, `TransactionalExecution`, `IExecutionScope`, `IExecutionScopeAccessor`, `IExecutionLifecycleObserver` + completion records, `ExecutionOutcomeTree`; moved from `NEvo.Messaging.Transactions`: `ITransactionProvider`, `ITransactionBoundary`, `ITransactionContext`, `TransactionOptions`, `TransactionPropagation`, `TransactionCompletionState`, transaction exceptions | `NEvo.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions` |
-| `NEvo.EntityFramework` (changed) | `EfTransactionProvider : ITransactionProvider` (moved from `NEvo.Messaging.EntityFramework`), `AddEntityFrameworkTransactionProvider()` | `NEvo.Transactions` |
+| `NEvo.Transactions` (new, DEC-19, DEC-20) | Application surface: `ITransactionalExecutor`, `TransactionPolicy`, `TransactionalOptions`, `AddTransactionalExecution`. Library extension points: `IExecutionLifecycleObserver` + completion records, `IExecutionScopeAccessor`, `IExecutionScope`, `ExecutionOutcomeTree`. Moved from `NEvo.Messaging.Transactions`: `ITransactionProvider`, `ITransactionBoundary`, `ITransactionContext`, `TransactionOptions`, `TransactionPropagation`, `TransactionCompletionState`, `TransactionRetryMode`, `TransactionRetryOptions`, transaction exceptions; `ResolvedTransactionPolicy` → `TransactionPolicy` | `NEvo.Core`, `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions`, `Microsoft.Extensions.Options` |
+| `NEvo.EntityFramework` (changed) | `EfTransactionProvider : ITransactionProvider` (moved from `NEvo.Messaging.EntityFramework`); the existing `AddEntityFrameworkTransactions<TDbContext>()` now also registers the provider and the engine | `NEvo.Transactions` |
 | `NEvo.Authorization` | Identity, permissions, registry, scopes, grants, normalizer, bindings, `IAuthorizer`, providers, local roles, exceptions, `AuthorizedQuery<T>`, `IAuthorizedQueryExecutor` (built-in LINQ-to-objects executor), `AddNevoAuthorization` | none |
 | `NEvo.Authorization.EntityFramework` (new) | `AddEntityFrameworkQueries` (EF Core `IAuthorizedQueryExecutor`: lists, scalars, bulk delete/update) | `NEvo.Authorization`, `Microsoft.EntityFrameworkCore.Relational` (latest 10.0.x, DEC-13; store-column metadata for the update proof; owner decision on note 9ebf31ff) |
-| `NEvo.Messaging` | `ReservedHeaders`, `IInboundHeaderPolicy`; transaction types now imported from `NEvo.Transactions` (policy resolution, `TransactionalAttribute`, retry stay) | `NEvo.Transactions` |
+| `NEvo.Messaging` | `ReservedHeaders`, `IInboundHeaderPolicy`; transaction types now imported from `NEvo.Transactions`; `TransactionalAttribute.ToPolicy()`; `TransactionalMessagingOptions` shared defaults forward to `TransactionalOptions` (policy resolution, the attribute and message-specific defaults stay) | `NEvo.Transactions` |
 | `NEvo.Messaging.Authorization` | `AuthorizationFeature`, middlewares, `AddMessageAuthorization` builder extension | none |
 | `NEvo.Web.Authorization` | HTTP identity source, policy adapter, `RequirePermission<T>()` endpoint extension, `AddHttpIdentity` | none |
 | `NEvo.Iam` | IAM options, provider, catalog, roles, access, audit contracts, CQRS messages | `NEvo.Authorization`, `NEvo.Messaging.Cqrs`, `NEvo.EntityFramework`, `Microsoft.EntityFrameworkCore.Relational` |
@@ -553,42 +553,78 @@ public static class PermissionEndpointExtensions
 }
 ```
 
-### NEvo.Transactions (new; DEC-19, architecture §2b)
+### NEvo.Transactions (new; DEC-19, DEC-20, architecture §2b)
 
 ```csharp
 namespace NEvo.Transactions;
 
 // Moved unchanged from NEvo.Messaging.Transactions (namespace change only):
-//   ITransactionProvider, ITransactionBoundary, ITransactionContext, TransactionPropagation, TransactionCompletionState,
-//   TransactionConfigurationException, TransactionGuaranteeException, TransactionAbortedException,
-//   TransactionCommitOutcomeUncertainException.
-public sealed record TransactionOptions(IsolationLevel? IsolationLevel = null, string? StoreKey = null);   // RetryMode moved to Messaging's policy
+//   ITransactionProvider, ITransactionBoundary, ITransactionContext, TransactionOptions (provider input), TransactionPropagation,
+//   TransactionCompletionState, TransactionRetryMode, TransactionRetryOptions, TransactionConfigurationException,
+//   TransactionGuaranteeException, TransactionAbortedException, TransactionCommitOutcomeUncertainException.
+// ITransactionContext is now also injectable; it and Messaging's context.GetTransactionContext() view the single ambient transaction.
 
-/// Direct transactional execution: the SAME dispatcher Messaging uses (join / open / isolate / run-without, strict AbortOnly,
-/// join-compatibility check). No IMessageContext, no message dispatch.
-public interface ITransactionalExecutor
-{
-    Task<Either<Exception, TResult>> ExecuteAsync<TResult>(
-        TransactionalExecutionOptions options,
-        Func<TransactionalExecution, CancellationToken, Task<Either<Exception, TResult>>> body,
-        CancellationToken cancellationToken = default);
-}
-public sealed record TransactionalExecutionOptions(
+// ================================ Application surface ================================
+
+/// THE transaction policy for both paths (moved from Messaging's ResolvedTransactionPolicy, same members and semantics).
+/// [Transactional(...)] produces it via TransactionalAttribute.ToPolicy(). Null members take TransactionalOptions defaults.
+public sealed record TransactionPolicy(
     TransactionPropagation Propagation = TransactionPropagation.Required,
     IsolationLevel? IsolationLevel = null,
     string? StoreKey = null,
-    string? Name = null);
-public sealed class TransactionalExecution
+    TransactionRetryMode RetryMode = TransactionRetryMode.Default)
 {
-    public IExecutionScope Scope { get; }
-    public ITransactionBoundary? Transaction { get; }     // active (owned or joined); null when running without one
-    public IServiceProvider Services { get; }             // isolated scope's provider for RequiresNew/Suppress-with-active
+    public static TransactionPolicy Required { get; } = new();
+    public static TransactionPolicy RequiresNew { get; } = new(TransactionPropagation.RequiresNew);
+    public static TransactionPolicy Supports { get; } = new(TransactionPropagation.Supports);
+    public static TransactionPolicy Suppress { get; } = new(TransactionPropagation.Suppress);
 }
 
-/// Holder of the current transaction; Messaging registers the message-context-backed accessor, default is per DI scope.
-public interface ITransactionContextAccessor { ITransactionContext Current { get; } }
+/// Defaults shared by direct execution and Messaging (TransactionalMessagingOptions' shared properties forward here).
+public sealed class TransactionalOptions
+{
+    public IsolationLevel? DefaultIsolationLevel { get; set; }
+    public string? DefaultStoreKey { get; set; }
+    public TransactionRetryMode DefaultRetryMode { get; set; } = TransactionRetryMode.Disabled;
+    public TransactionRetryOptions Retry { get; } = new();
+}
 
-// ---- Execution lifecycle ----
+/// Unit of work. Same engine, semantics and defaults as a transactional message handler; no IMessageContext, no Messaging.
+/// Right commits (after the checkpoint flush) when this call owns the transaction; Left rolls back (or marks a joined
+/// transaction rollback-only); a thrown exception becomes Left. Strict AbortOnly, join-compatibility, retry and cancellation
+/// semantics: architecture §2b.
+public interface ITransactionalExecutor
+{
+    /// Default policy (Required + TransactionalOptions defaults). Work runs in the caller's DI scope.
+    Task<Either<Exception, T>> ExecuteAsync<T>(
+        Func<CancellationToken, Task<Either<Exception, T>>> work, CancellationToken cancellationToken = default);
+
+    /// Explicit policy. Left(TransactionConfigurationException) before any work when the policy needs a fresh scope
+    /// (isolation under an active transaction, or retry on an owned transaction): use the TService overload.
+    Task<Either<Exception, T>> ExecuteAsync<T>(TransactionPolicy policy,
+        Func<CancellationToken, Task<Either<Exception, T>>> work, CancellationToken cancellationToken = default);
+
+    /// TService is resolved from the scope the engine chose (caller's, isolated or per-attempt): the direct analogue of a
+    /// handler. TService = IServiceProvider gives the scope itself.
+    Task<Either<Exception, T>> ExecuteAsync<TService, T>(
+        Func<TService, CancellationToken, Task<Either<Exception, T>>> work, CancellationToken cancellationToken = default)
+        where TService : notnull;
+    Task<Either<Exception, T>> ExecuteAsync<TService, T>(TransactionPolicy policy,
+        Func<TService, CancellationToken, Task<Either<Exception, T>>> work, CancellationToken cancellationToken = default)
+        where TService : notnull;
+}
+
+public static class TransactionalExecutionServiceCollectionExtensions
+{
+    /// Engine, ITransactionalExecutor, ITransactionContext, TransactionalOptions (one instance). Idempotent; a repeated call
+    /// only applies configure. Called by AddEntityFrameworkTransactions<T>() and AddTransactionalMessaging().
+    public static IServiceCollection AddTransactionalExecution(this IServiceCollection services,
+        Action<TransactionalOptions>? configure = null);
+}
+
+// ============================ Library extension points ============================
+// Not needed by application code. NEvo.Iam uses them for its outcome audit.
+
 public enum ExecutionScopeKind { Operation, Attempt }
 public interface IExecutionScope
 {
@@ -597,21 +633,23 @@ public interface IExecutionScope
     ExecutionScopeKind Kind { get; }
     IExecutionScope? Parent { get; }
     IExecutionScope Root { get; }
+    bool IsIsolated { get; }                              // RequiresNew / Suppress-with-active: parent transaction not visible
     ITransactionBoundary? OwnedTransaction { get; }       // Operation: opened by this scope
     ITransactionBoundary? ActiveTransaction { get; }      // owned or joined
     ITransactionBoundary? BoundaryTransaction { get; }    // Attempt: transaction opened directly inside the attempt
     int AttemptNumber { get; }                            // Attempt: 1..n; Operation: 0
-    ExecutionItems Items { get; }                         // thread-safe typed bag for consumers (e.g. NEvo.Iam entries)
+    ExecutionItems Items { get; }                         // thread-safe typed bag for library data
 }
 public sealed class ExecutionItems
 {
     public T GetOrAdd<T>(Func<T> factory) where T : class;
-    public bool TryGet<T>(out T? value) where T : class;
+    public bool TryGet<T>([NotNullWhen(true)] out T? value) where T : class;
     public void Set<T>(T? value) where T : class;
 }
 public interface IExecutionScopeAccessor { IExecutionScope? Current { get; } }
 
-/// Registered in DI; invoked sequentially; exceptions are logged and never change results; CancellationToken.None.
+/// Registered in DI (AddSingleton/TryAddEnumerable); invoked sequentially by the engine; exceptions are logged and never
+/// change results; CancellationToken.None.
 public interface IExecutionLifecycleObserver
 {
     ValueTask OnTransactionCompletedAsync(TransactionCompleted completed, CancellationToken cancellationToken) => default;
@@ -631,25 +669,24 @@ public sealed record ExecutionScopeOutcome(
     Guid? TransactionId, TransactionCompletionState? TransactionState,   // owned (Operation) or boundary (Attempt) transaction
     bool IsSuperseded);                                                  // attempt followed by a retry of the same Operation, or beneath one
 
-/// Used by retry orchestrators (Messaging's TransactionRetry stage); the orchestration itself stays in Messaging.
-public interface IExecutionAttempts
+// There is no public attempt API: attempts are created only by the engine's retry loop.
+```
+
+```csharp
+// NEvo.Messaging (changed, same DX): TransactionalAttribute gains ToPolicy(); IMessageTransactionPolicyContributor returns
+// TransactionPolicy; TransactionalMessagingOptions.DefaultIsolationLevel / DefaultStoreKey / DefaultRetryMode / Retry forward
+// to TransactionalOptions; AddTransactionalMessaging() calls AddTransactionalExecution().
+public sealed partial class TransactionalAttribute
 {
-    IExecutionAttempt Begin(int attemptNumber);
-}
-public interface IExecutionAttempt : IAsyncDisposable
-{
-    IExecutionScope Scope { get; }
-    void Complete(Either<Exception, Unit> result, bool willRetry);
+    public TransactionPolicy ToPolicy();
 }
 
-public static class TransactionsServiceCollectionExtensions
-{
-    public static IServiceCollection AddNevoTransactions(this IServiceCollection services);   // executor, accessors, scope tree; TryAdd*
-}
-// NEvo.EntityFramework: services.AddEntityFrameworkTransactionProvider() registers EfTransactionProvider (moved) over the
-// unchanged IEfTransactionCoordinator. NEvo.Messaging: AddTransactionalMessaging() calls AddNevoTransactions() and registers the
-// message-context holder accessor and the child-context isolation strategy.
+// NEvo.EntityFramework (changed): AddEntityFrameworkTransactions<TDbContext>(storeKey?) / AddEntityFrameworkTransactions(builder)
+// also register EfTransactionProvider and call AddTransactionalExecution().
+// NEvo.Messaging.EntityFramework: AddEntityFrameworkMessageTransactions(...) forwards to AddEntityFrameworkTransactions(...).
 ```
+
+Usage examples for both paths: architecture §2b, "Usage examples".
 
 ### NEvo.Iam (outline: messages and options; entities stay internal)
 
@@ -696,8 +733,8 @@ public sealed record IamAuditRecord(
 // TimeProvider, IMessageContext). Success records carry the OperationId of the operation that wrote them.
 
 /// Unit of audit (architecture §7b): a THIN wrapper over NEvo.Transactions' ITransactionalExecutor (no own transaction logic).
-/// Allocates the IAM entry on the current execution scope, calls ExecuteAsync(propagation: Required for hosted, RequiresNew for
-/// interactive flows; StoreKey = IamPersistence.StoreKey), attributes every security-managed change (SaveChanges,
+/// Allocates the IAM entry on the current execution scope, calls ExecuteAsync<IServiceProvider, T>(policy with StoreKey = IamPersistence.StoreKey;
+/// Required for hosted, RequiresNew for interactive flows), attributes every security-managed change (SaveChanges,
 /// ExecuteUpdate/ExecuteDelete) to it, and on Right flushes and requires >= 1 success record with ITS OperationId, else
 /// Left(IamAuditMissingException). Its final outcome is classified by IamOutcomeObserver from the foundation's ExecutionOutcomeTree.
 /// Logical entry: allocated BEFORE enforcement (handler stage 150 for IAM handlers; first step of RunAsync for interactive and
@@ -707,13 +744,14 @@ public interface IIamOperations
 {
     Task<Either<Exception, TResult>> RunAsync<TResult>(string operation,
         Func<IamOperationContext, CancellationToken, Task<Either<Exception, TResult>>> body, CancellationToken cancellationToken,
-        TransactionPropagation propagation = TransactionPropagation.Required);   // NEvo.Transactions; interactive flows pass RequiresNew
+        TransactionPolicy? policy = null);   // NEvo.Transactions; default Required on IamPersistence.StoreKey; interactive flows pass RequiresNew
 }
 public sealed class IamOperationContext
 {
     public Guid OperationId { get; }
     public Guid? ParentOperationId { get; }
     public string Operation { get; }
+    public IServiceProvider Services { get; }   // the scope the engine chose (caller's, isolated or attempt scope)
 }
 
 /// Immutable, finalized input of the failure writer (built by IamOutcomeObserver from the foundation's ExecutionOutcomeTree, superseded joined work discarded).
