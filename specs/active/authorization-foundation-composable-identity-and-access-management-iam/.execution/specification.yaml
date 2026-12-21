@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -1283,6 +1283,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Attempt 12 (architecture 7b, API, DEC-18). (1) Two-part operations: IamOperationEntryMiddleware at HANDLER stage 150 (outside enforcement 200, transaction 300 and inbox 400) allocates the logical entry (fresh OperationId, parent, captured actor/message/correlation/causation/app context/time) before enforcement and stores its result. Stage-200 denials become Denied entries even under an active message transaction, since they are written after the boundary. Inbox duplicates are marked Duplicate (no audit). IamOperationExecutionMiddleware at stage 460 (inside inbox and guard) opens the execution scope only for actual invocations. Completeness applies only to Invoked entries with attributed changes. (2) Per-execution DML enforcement: IamCommandGuard (DbCommandInterceptor; Executing hooks fire on every execution, including query-cache hits) uses CommandSource. ExecuteUpdate/Delete is rejected in audit-only mode and outside any scope, attributed as a change inside an operation, and allowed in the new IamProtocolScope (OpenIddict endpoints and NEvo pruning; Quartz integration rejected). Raw SQL and unknown sources are always rejected before SQL. IQueryExpressionInterceptor is dropped. [hyp] the CommandSource values are verified in the store Task (fallback: compile-time comment marker checked per execution). (3) The failure writer now takes an immutable IamFailureAuditEntry (OperationId, parent, outcome, reason, captured metadata, times), persists that id and uses it for the OutcomeUnknown lookup. Attempt collections are non-inheritable per retry child context, and the collector keeps only the latest one (superseded attempts discarded; ids per attempt). New tests: T21 (warm cache, the same ExecuteDelete allowed then rejected before SQL in audit-only mode and outside scopes), T22 (stage-200 denial with a message transaction), T23 (inbox duplicate with a transaction), T24 (retry with nested operations; exhausted variant), T25 (fresh-scope uncertain-commit reconciliation by id for nested entries). The Task-impact list is updated."
+        artifacts: []
+    - step: design-review
+      attempt: 12
+      sequence: 40
+      startedAt: 2026-12-21T16:19:09.636Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 28e59c30-6375-4947-9c8b-ea8a7bbf1038
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T16:20:07.140Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: a06001ebb42d8b51400b14a922d29fd23cefdac0fb1a3704e1918a49102647d9
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking end-to-end findings in architecture §7b under DEC-16/18. (1) MFA: SignInWithClaimsAsync issues the application sign-in; the RequiresTwoFactor branch must issue only a short-lived two-factor challenge using the separate Identity scheme after commit and route the UI to the second factor. Verify no application authentication after the password step and only a valid second factor plus confirmed commit issues the application session. (2) Completeness: stage 460 checks for attributed changes before flushing; SavingChanges is itself how a tracked change becomes attributed. Detect and flush pending changes while the invocation is still current, then decide completeness from both tracked changes and executed DML. Test an ordinary tracked mutation without an explicit save, with and without its audit, including nested invocations. (3) Collector ownership: latest child-context collection is not equivalent to latest retry. ParallelEventProcessingStrategy.cs:38, TransactionHandlerMiddleware.cs:129 and TransactionMessageProcessingMiddleware.cs:126 also create children. Preserve sibling and independently completed transaction outcomes; supersede only an actual retry of the same boundary. Check parallel siblings and RequiresNew success with outer rollback. Make classification precedence explicit: a stage-200 denial in a command's rolled-back message transaction is Denied per T22 despite the table restricting Denied to no transaction touched; precommit cancellation is both Failed and omitted in the table. (4) Per-execution DML: CommandSource identifies operation kind, not its target. The protocol-only allow cell permits the same ExecuteUpdate/Delete for management entities as for token maintenance. Bind protocol exceptions to the supported store operation/target on every execution, including async and cache hits; reject other writes before SQL. Test an allowed protocol update and a prohibited management update under the same protocol scope. The immutable finalized writer input, inbox stage ordering and uncertain-commit lookup address the corresponding prior findings. These corrections require no new owner decision. Reviewed API, decision and architecture changes, actual child-context creation and coordinator checkpoint; SpecFlow document validation passed, six owner notes closed. No build or runtime tests run."
         artifacts: []
   returns:
     - sequence: 13
