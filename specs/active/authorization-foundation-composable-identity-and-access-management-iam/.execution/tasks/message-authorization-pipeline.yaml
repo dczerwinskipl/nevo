@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -120,5 +120,42 @@ run:
         transition: implemented
         result: done
         feedback: "f3d27768: added internal inheritable HandlerInvocationLink (set/restored by PermissionEnforcementMiddleware) so an isolated handler transaction child context keeps the same invocation tracker; guard and recording sink use ActiveTracker(). Nested messages push their own tracker (precedence), retries/parallel handlers never see the link. New test Guard_IsolatedHandlerTransaction_StillTracksTheInvocation (RequiresNew handler tx): unchecked rolls back with no inbox record, checked passes, duplicate stays Right. c4ac4562: new Messaging.Web.Tests/InboundAuthorizationPolicyTests with the real policy via AddMessageAuthorization: nevo-auth-* (any case) -> HTTP 403 before ProcessMessageAsync; ordinary headers (incl. user-context) admitted and context carries no reserved keys. Web.Tests now reference NEvo.Authorization and NEvo.Messaging.Authorization (test only). Egress/outbox strip (R-series) have no authorization dependency and stay covered by existing tests. Docs updated to drop the old limitation. Solution tests pass; MSB3030 and the two stale doc indexes unchanged."
+        artifacts: []
+    - step: review
+      attempt: 2
+      sequence: 4
+      startedAt: 2026-12-21T21:42:04.439Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+      hostData:
+        kind: agent-attempt
+        attemptId: b165b191-3fee-4f68-a174-c8bb4302ca2f
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 367df3763d612db791a80524137040235f523183073f5436bd1f6f9a441100fa
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T21:43:21.442Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+      requestDigest: 0021dbd6756c776a9fb0d3ed12bde5a1a5b297555d0a1a74d78bc0d6f878f873
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Resolved f3d27768. The RequiresNew guard regression demonstrates unchecked rollback without inbox registration, checked success, and duplicate success. The new Messaging.Web endpoint tests verify HTTP 403 before processing with the real authorization policy. c4ac4562 remains open for insufficient evidence against task.md line 35. InboundAuthorizationPolicyTests.cs replaces the envelope mapper and processor. OutboxReservedHeadersTests.cs verifies save/restore in isolation and RestEgressHeadersTests.cs uses a mocked client. These checks do not demonstrate R3 from a pre-upgrade outbox row through publication to an authorization-enabled receiver or R8 through both configured egress paths from the same dispatch context. Add the missing end-to-end coverage through the registered paths. All 779 solution tests passed with dotnet test NEvo.sln -m:1 --no-restore -v quiet. dotnet build NEvo.sln -m:1 -v quiet reproduced the pre-existing MSB3030 in ExampleApp Orchestration ServiceDefaults. nevo-specflow docs check reported the two known stale indexes. git diff --check passed.
         artifacts: []
   returns: []

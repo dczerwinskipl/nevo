@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: c35c0085-b52e-8c52-958a-838c3a467665
+noteId: f3d27768-7e2e-8ca1-9517-5c2f1a7e3822
+previous: null
+at: 2026-12-21T21:43:07.267Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: b165b191-3fee-4f68-a174-c8bb4302ca2f
+  sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+  taskId: message-authorization-pipeline
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Verified that the isolated handler continuation retains the invocation tracker. The RequiresNew regression covers rollback with no inbox registration, checked success, and duplicate success.
+  refs:
+    - path: tests/NEvo.Messaging.Authorization.Tests/MessageAuthorizationPipelineTests.cs
+      line: 287
