@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 6bcab939-1c9f-80ff-b54a-d74a3af2263a
+kind: issue
+title: Regenerate documentation indexes for the EF authorization package
+body: "`nevo-specflow docs check` reports both generated documentation indexes stale after the addition of the EF authorization package reference and package-boundaries update. The implementer reported that SpecFlow refuses `docs check --write` for agent attempts. The owner can run `nevo-specflow docs check --write` and rerun `nevo-specflow docs check` to verify both indexes."
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 1c93700b-c875-4141-8ad2-909cd1223204
+  sessionId: 22a25454-5f85-4819-8410-ccbda29552ca
+  taskId: authorization-ef-executor
+target: {}
+refs:
+  - path: docs/index.generated.json
+  - path: docs/index.generated.md
+createdAt: 2026-12-21T19:44:30.893Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
