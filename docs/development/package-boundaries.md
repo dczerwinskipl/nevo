@@ -33,7 +33,8 @@ NEvo.Core                       (no project dependencies)
   ├── NEvo.Authorization
   │     ├── NEvo.Authorization.EntityFramework  (EF Core Relational only)
   │     ├── NEvo.Messaging.Authorization
-  │     └── NEvo.Web.Authorization
+  │     ├── NEvo.Web.Authorization
+  │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework
   │
   ├── NEvo.Web
   │
@@ -82,6 +83,6 @@ All external package versions are centrally managed in `Directory.Packages.props
 Do not add `Version` attributes to `PackageReference` elements. New external packages
 require owner approval before being added to `Directory.Packages.props`.
 
-`Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`
-and `NEvo.Messaging.EntityFramework.Tests`. Production EF packages use relational
+`Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`,
+`NEvo.Messaging.EntityFramework.Tests` and `NEvo.Iam.Tests`. Production EF packages use relational
 APIs and leave the provider to the application.

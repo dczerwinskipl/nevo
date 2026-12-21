@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: 4e72c5c7-4e3a-8757-89f2-e13c411a79eb
+kind: issue
+title: "SQLite drops TagWith on ExecuteUpdate: tagged protocol bulk updates fail closed"
+body: |-
+  Finding while implementing iam-persistence-boundary: the SQLite provider in EF Core 10.0.16 does not render `TagWith` comments for `ExecuteUpdate`. It does render them for `ExecuteDelete`.
+
+  Effect: protocol-state bulk DML is permitted only when the command text starts with the `-- nevo-iam:protocol:{op}:{table}` tag (IamProtocolOperation). On SQLite, a tagged `ExecuteUpdate` therefore fails closed with `IamTransactionGuaranteeException`. `ExecuteDelete` works. This is pinned in PersistenceBoundaryTests.ProtocolOperationPermitsExactlyOneTaggedCommand.
+
+  This matters for the identity Task (OpenIddict token/authorization revocation, T30). Revocation is usually `ExecuteUpdate` (status = revoked). On SQLite hosts it would be rejected. SQL Server and PostgreSQL providers are expected to render the tag, but that has not been verified here.
+
+  Options for the owner:
+  1. (Recommended) Keep the tag-bound permit. In the identity Task, issue revocation as tagged updates that are verified per provider, and add a fallback for providers that drop the tag: a permit keyed by command source + target table, consumed once inside the protocol scope.
+  2. Accept SQLite as unsupported for protocol bulk updates and document it.
+  3. Change the permit to source+table only now (weaker binding: any bulk update on that table within the protocol scope is allowed once).
+
+  Nothing was changed beyond fail-closed behaviour. The package doc (docs/reference/packages/NEvo.Iam.md) records the finding.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 136ddc4b-43bf-44dd-b510-177023cf23d5
+  sessionId: 0803489b-ea39-4bb5-8eb9-e584c902716b
+  taskId: iam-persistence-boundary
+target: {}
+refs:
+  - path: src/NEvo.Iam/Guards/IamCommandGuard.cs
+  - path: tests/NEvo.Iam.Tests/PersistenceBoundaryTests.cs
+createdAt: 2026-12-21T22:34:55.370Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: opus

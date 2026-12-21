@@ -11,4 +11,9 @@
     <ProjectReference Include="..\NEvo.Core\NEvo.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- NEvo.Iam's startup validator reads the store registry (rejected configuration 4); no behaviour is shared. -->
+    <InternalsVisibleTo Include="NEvo.Iam" />
+  </ItemGroup>
+
 </Project>
