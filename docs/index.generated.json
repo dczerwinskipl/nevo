@@ -549,6 +549,19 @@
       "related": []
     },
     {
+      "id": "packages.nevo-authorization-entityframework",
+      "type": "reference",
+      "title": "NEvo.Authorization.EntityFramework",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Authorization.EntityFramework.md",
+      "read_when": [
+        "inspecting how authorized queries run on EF Core",
+        "inspecting the bulk-update (ExecuteUpdateAsync) proof"
+      ],
+      "summary": "EF Core query executor for NEvo.Authorization: runs authorized query recipes server-side and proves bulk updates cannot change the columns a permission's scope or conditions read.",
+      "related": []
+    },
+    {
       "id": "packages.nevo-core",
       "type": "reference",
       "title": "NEvo.Core",
@@ -608,7 +621,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.Authorization middleware and contracts"
       ],
-      "summary": "Auth hooks for the message pipeline: populates a per-request UserContext from NEvo.Authorization providers and validates per-handler permissions via an attribute. No DI registration helper exists yet — see Configuration.",
+      "summary": "Message authorization pipeline: AuthorizationContextMiddleware (message stage 300), PermissionEnforcementMiddleware for [RequirePermission<T>] (handler stage 200), the opt-in ScopedAccessGuardMiddleware, the inbound nevo-auth-* header policy and AddMessageAuthorization. The legacy UserContext/AllowPermission types coexist until their removal.",
       "related": []
     },
     {
