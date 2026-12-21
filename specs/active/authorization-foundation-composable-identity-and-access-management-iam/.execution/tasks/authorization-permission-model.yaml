@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,42 @@ run:
         transition: implemented
         result: done
         feedback: "Implemented the permission model, GrantNormalizer, local roles, exceptions and DI in src/NEvo.Authorization, plus tests/NEvo.Authorization.Tests (80 tests, added to NEvo.sln) and the package doc. Verification: the solution's tests pass; docs check is OK. global.json pins SDK 10.0.405 but only 10.0.201 is installed, so I built from a scratch dir with a 10.0.201 global.json (global.json itself unchanged). That override breaks only the Aspire AppHost example build. Deviations and choices to review: (1) New package refs Microsoft.Extensions.Hosting.Abstractions and Microsoft.Extensions.Options (already centrally versioned; needed for IConfigurationSection, IServiceCollection, ValidateOnStart). (2) Additive public members beyond api-draft: ScopeDimension.IsValidWireValue, ScopeDimension<T>.TryParse/ToWire, ScopeConstraint.Of. (3) AddPermissionsFrom scans only public concrete IPermissionDefinition types of the named assembly. (4) Normalizer: an absent scope dimension counts as empty for the subset check; unregistered permissions give an UnknownPermission diagnostic and are dropped; StrictGrantDiagnostics also checks role permissions against the registry. (5) IExecutionIdentityScope and ICurrentIdentity are not included (frames come in the next Task). (6) Local claim assignments are unscoped only (the api-draft mentions a ScopedAssignment that has no API shape)."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-21T17:33:35.136Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 9193c526-84f6-4980-8c1c-8a70fdd5cf9f
+      hostData:
+        kind: agent-attempt
+        attemptId: d32cad05-c93e-461b-9a28-9cfb57e9c687
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: fb9af10c76b73cca9a6e6fcf6feec2d4665466296f0de09c516aa66c80401cd3
+        launch:
+          session: fresh
+      endedAt: 2026-12-21T17:35:24.493Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 9193c526-84f6-4980-8c1c-8a70fdd5cf9f
+      requestDigest: 551d137dc693207ec2d2771c4f5b3a2cfeebe558c947e5b58412f9007b7bc962
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Fix null wire-value rejection, count only unkeyed access providers at startup, validate claim-derived assignment shapes in strict mode, and align assembly scanning and public helpers with the approved API. Details and locations are in the registered review-attempt-1.md. Docs check passed and 609 tests passed using SDK 10.0.201. Full build remains unverified with the unavailable pinned SDK 10.0.405.
         artifacts: []
   returns: []

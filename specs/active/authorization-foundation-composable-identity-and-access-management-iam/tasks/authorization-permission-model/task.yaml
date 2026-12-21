@@ -13,6 +13,9 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: note
+    path: review-attempt-1.md
+    type: note
 context:
   - kind: specification-document
     id: architecture
