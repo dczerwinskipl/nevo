@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: design-review
+    attempt: 17
   attempts:
     - step: requirements
       attempt: 1
@@ -1881,6 +1882,44 @@ run:
         transition: designed
         feedback: "Addressed design-review 16 with new DEC-21; DEC-20 amended. (1) Transactions: architecture section 2b compares the closure and service-resolved models (dependency scope, retry safety, propagation, failure modes, ergonomics) and lists the rejected alternatives. The closure is a single-attempt block in the caller's scope (Required/Supports): never retried, and the global DefaultRetryMode applies only to re-executable units, so changing global defaults never makes a closure fail. An explicit RequiresNew/Suppress/Enabled on a closure throws ArgumentException at the call in any context; a join from another DI scope returns Left(TransactionGuaranteeException). The service-resolved form is the handler-like unit for isolation and retry. Messaging semantics are unchanged. F6 is updated; F11 adds compiled samples. (2) Authorization: a handle-free common path via PermissionRequest.Query (a synchronous recipe bound to the current frame) and IsAllowedAsync. Typed operators (Where, OrderBy/ThenBy, Skip, Take, Distinct, Select, GroupBy, SelectMany; EF AsNoTracking/Include) are each a validated Then step; rejected operators have no method; no IQueryable is exposed. PermissionAccess stays for early failure, grant inspection and frame pinning. Section 3b gains step 21. (3) Monadic: FirstOrNoneAsync/SingleOrNoneAsync return Either<Exception, Option<T>>, Min/Max/Average return Option; a NEvo.Core RequireSome overload covers Task<Either<L, Option<R>>>. Absence, denial and failure stay distinct, including for value types. (4) API audiences table; extension points move to NEvo.Authorization.Extensibility and NEvo.Transactions.Extensibility. The consumer examples were rewritten as one compilation unit covering unscoped authorization, collections/paging/aggregation, single read, create/update/move/delete/bulk, direct transactions, nesting in both directions, and local roles vs IAM registration. They compiled (net10.0, nullable on, warnings as errors) against stubs of the draft's signatures with LanguageExt 4.4.8 and EF Core 10.0.16 (scratch harness). The error table and Task impact are updated."
         artifacts: []
+    - step: design-review
+      attempt: 17
+      sequence: 55
+      startedAt: 2026-12-21T23:26:37.370Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 25418200-2b50-4f48-b7b0-189f9734c56c
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T23:27:35.639Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: d11e2365ce05946483bfd8ece50dd754d592e5e37467befa1f1b280db7e271e2
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Design approved for breakdown. Reviewed the full attempt-16 owner feedback against DEC-20/21, architecture sections 2b and 3b and the API draft. Closure execution in the caller scope stays single-attempt regardless of the global retry default; re-executable service units retain isolation/retry, with no second policy engine. Common reads compose a grant-free frame-bound recipe and authorize at terminal execution. The advanced handle and infrastructure extension points are separate. Option plus Either and RequireSome preserve the absence/denial/failure contracts. Verified the full Examples.cs is present verbatim in api-draft and independently built DxCheck.csproj on net10.0 with nullable enabled and warnings as errors: zero warnings/errors. This is signature-stub compilation with real LanguageExt/SQLite EF packages; runtime integration and real NEvo package compilation belong to F6/F11 and query case 21. Carry the revised API and sample checks into the affected tasks. Resolved the superseded Option synchronization note; the decided OpenIddict provider verification remains assigned to the Identity task. SpecFlow document validation passed."
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
