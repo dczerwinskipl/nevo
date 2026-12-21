@@ -97,7 +97,7 @@
         "adding or reordering middleware",
         "working with outbox partitioning"
       ],
-      "summary": "Event fan-out partial-failure behavior, whether middleware ordering is a guaranteed contract, and outbox partition-assignment semantics.",
+      "summary": "Shared rollback, isolated handler failures, inbox redelivery, retry boundaries, cancellation and uncertain commits.",
       "related": [
         "development.transaction-model",
         "development.messaging-pipeline"
@@ -214,7 +214,7 @@
         "modifying persistence behavior",
         "working on transaction-related code"
       ],
-      "summary": "Transaction ownership and commit behavior: what is answered by the code today, and what remains genuinely unresolved.",
+      "summary": "Local transaction ownership, propagation, EF checkpoints, visibility, retry policy and commit outcomes.",
       "related": [
         "development.failure-semantics",
         "development.package-boundaries"
@@ -357,7 +357,7 @@
         "adding a test project",
         "changing a subsystem and figuring out what to run"
       ],
-      "summary": "Test stack, project structure, coverage expectations, conventions, and which tests are required when changing each documented subsystem. Integration tests for the messaging pipeline do not yet exist — this is a known gap.",
+      "summary": "Test stack, project structure, coverage expectations, conventions, and which tests are required when changing each documented subsystem. Includes relational scenario tests and SQLite limits.",
       "related": [
         "development.local-setup",
         "development.contributing"
@@ -473,7 +473,7 @@
       "read_when": [
         "enabling transactional outbox or idempotent inbox in a service"
       ],
-      "summary": "Enabling idempotent message processing and transactional publish in your own handler, including the manual outbox DI wiring step NEvo doesn't automate.",
+      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior and schema migration.",
       "related": []
     },
     {
@@ -584,7 +584,7 @@
       "read_when": [
         "inspecting NEvo.EntityFramework shared persistence infrastructure"
       ],
-      "summary": "Shared EF Core infrastructure: startup migrations with retry, and a telemetry activity-source name. Not a dependency of NEvo.Messaging.EntityFramework or NEvo.Orchestrating.EntityFramework — see Related packages.",
+      "summary": "Provider-independent EF Core transaction coordination and startup migrations.",
       "related": []
     },
     {
@@ -632,7 +632,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation"
       ],
-      "summary": "EF Core-backed implementations of NEvo.Messaging's inbox (idempotency) and outbox (transactional publishing) abstractions. Only inbox has a DI registration helper — see Limitations.",
+      "summary": "EF transaction adapter, inbox and outbox stores, registration and schema migration.",
       "related": []
     },
     {
