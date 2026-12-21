@@ -19,12 +19,14 @@ public class RestEgressHeadersTests
         _factory.Setup(f => f.CreateFor(It.IsAny<IMessage>())).Returns(_client.Object);
         _client.Setup(c => c.DispatchAsync(It.IsAny<MessageEnvelopeDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Default);
+        _client.Setup(c => c.DispatchAsync<string>(It.IsAny<MessageEnvelopeDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("ok");
     }
 
     [Fact]
     public async Task Dispatch_SendsDispatchingContextHeaders()
     {
-        // Characterization: ordinary headers of the dispatching context are sent as they are.
+        // Ordinary headers of the dispatching context are sent as they are.
         var context = Context(new() { ["CorrelationId"] = "c-1", ["Custom"] = "v" });
 
         (await Strategy().DispatchAsync(_message, context, CancellationToken.None)).IsRight.Should().BeTrue();
@@ -47,6 +49,16 @@ public class RestEgressHeadersTests
 
         _mapped!.Headers.Keys.Should().BeEquivalentTo("CorrelationId");
         context.Headers.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public async Task DispatchWithResult_StripsReservedHeaders_AndKeepsOrdinaryOnes()
+    {
+        var context = Context(new() { ["CorrelationId"] = "c-1", ["nevo-auth-Subject"] = "s", ["user-context"] = "u" });
+
+        (await Strategy().DispatchAsync(Mock.Of<IMessage<string>>(), context, CancellationToken.None)).IsRight.Should().BeTrue();
+
+        _mapped!.Headers.Keys.Should().BeEquivalentTo("CorrelationId");
     }
 
     private RestExternalMessageDispatchStrategy Strategy() => new(_factory.Object, _mapper.Object);

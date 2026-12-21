@@ -1,0 +1,23 @@
+schemaVersion: 2
+id: d11cfae8-5857-4304-8851-d8692a62caf2
+noteId: fac50040-6e3e-87dd-a01b-9c9f4d885324
+previous: null
+at: 2026-12-21T19:59:26.487Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 1bc27e05-3bf8-4822-819b-98f16150c063
+  sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+  taskId: messaging-reserved-headers-and-http-status
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: escalate
+  reason: |-
+    Review item 3 of note c21ee394: `tests/NEvo.Messaging.Web.Tests` is a new project (added to NEvo.sln, no new packages, FrameworkReference Microsoft.AspNetCore.App). `.nevo/agent-instructions.md` requires owner approval for new projects, and no existing test project references NEvo.Messaging.Web.
+
+    Decision needed: approve the new test project, or name an existing project to host the 403/404/500 endpoint tests and the REST egress tests (that project would need a reference to NEvo.Messaging.Web).
