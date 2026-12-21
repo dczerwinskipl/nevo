@@ -31,6 +31,7 @@ NEvo.Core                       (no project dependencies)
   │     └── NEvo.Messaging.EntityFramework ──── NEvo.EntityFramework
   │
   ├── NEvo.Authorization
+  │     ├── NEvo.Authorization.EntityFramework  (EF Core Relational only)
   │     ├── NEvo.Messaging.Authorization
   │     └── NEvo.Web.Authorization
   │

@@ -1,0 +1,50 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-ef-executor
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-21T19:06:19.399Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 7988d700-1d85-46fe-8a92-6113ce74a67f
+      hostData:
+        kind: agent-attempt
+        attemptId: e5276f45-785f-47ee-9132-31533220ea4b
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 955738dde567aa870f066ffcc6c65d3166b51b9d03d4e5255600f2a6ed3b7a96
+        launch:
+          session: fresh
+      endedAt: 2026-12-21T19:15:21.881Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 7988d700-1d85-46fe-8a92-6113ce74a67f
+      requestDigest: f32004256a6a4b77ec8da74133cc8c0bd14a119f4778f2633e03c6ee6e61bc98
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Added src/NEvo.Authorization.EntityFramework (EntityFrameworkQueryExecutor, RelationalUpdateProof, AddEntityFrameworkQueries; references only NEvo.Authorization + EFCore.Relational) and tests/NEvo.Authorization.EntityFramework.Tests (25 tests on SQLite); both added to NEvo.sln. Solution tests pass. Deviations: (1) docs/index.generated.* are stale after adding the package doc and docs/development/package-boundaries.md edit; 'docs check --write' is refused for agents, so the owner must run it. (2) No InMemory package (not in Directory.Packages.props, would need approval): the non-relational branch is tested via a finalized model without a relational model (RelationalUpdateProof.TryGetRelationalModel). (3) Row 18 CtxC (two properties of one entity sharing a column) cannot be built: EF model validation forbids it; shared-column identity is covered by the table-splitting case (row 20). (4) Row 5 delete uses a Where-only recipe because rule 5 rejects ExecuteDeleteAsync on an OrderBy recipe before the frame check. (5) FromSql* in Then is not tested on EF (FromSqlRaw needs a DbSet); a FromSqlRaw source passed to Query is tested as Unprovable. The proof also rejects any non-plain EntityQueryRootExpression root."
+        artifacts: []
+  returns: []
