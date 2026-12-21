@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown-review
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -1505,6 +1505,42 @@ run:
         kind: transition
         transition: proposed
         feedback: "Carried the approved §7b/DEC-18 design and the DEC-17 refinements into the IAM Tasks (18 Tasks now). New iam-persistence-boundary creates NEvo.Iam with the single IamDbContext boundary: registration, guards (IamTransactionGuard, IamCommandGuard, protocol-scope primitives), success and audit-only failure writers, IIamOperations, attribution and completeness, the outcome tree (stages 350/410/510) and rejected configurations 3-7; it owns T7(3-7), T12-T15, T17, T18, T21, T24, T25, T27-T29 and T31 plus the EF CommandSource [hyp]. Deviation from §7b's task-impact list: the store work is split into iam-persistence-boundary and iam-store-catalog-and-provider (catalog, templates, system role, read-only factory provider), and the stage-150/460 middlewares are built in the boundary Task because T24/T27-T29 need IAM handlers; iam-management-and-bootstrap applies them to the real commands and owns T11, T16, T22, T23 and the bootstrap rules (business permissions only, IAM management permissions rejected by defining assembly, bootstrap.validation-failed failure record, lost race writes no failure audit). The identity work is split three ways: iam-identity-openiddict (contributors, stores on IamDbContext, rejected configs 1-2, both OpenIddict [hyp] checks, derived tagged stores and protocol scope, T2, T4, T8, T9, T30), new iam-identity-sign-in (IIamSignInService/IIamAccountSelfService, post-commit cookies, MFA two-step and rule, reference login UI; T19, T20, T26) and iam-identity-account-management (admin commands; T1, T3, T5, T6, T10). Every T1-T31 is assigned exactly once. The coordinator primitives §7b uses already exist in NEvo.EntityFramework, so no coordinator change is planned. The docs Task adds the IAM deployment section and the IAM pipeline stages."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 3
+      sequence: 46
+      startedAt: 2026-12-21T16:54:52.584Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      hostData:
+        kind: agent-attempt
+        attemptId: 2cad1297-6d84-48cf-a1d9-6ae22eab2581
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T16:55:36.596Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      requestDigest: 48a93caeb43db9dbdf0d12cb0462803a7303ea38cdf66c741d6a595c6745be0b
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking verification dependency, architecture.md:1419 and tasks/iam-persistence-boundary/task.md:85. T17 includes a real OpenIddict bulk revocation, yet the boundary Task assigns all of T17 to itself using only test operations, before the downstream Identity/OpenIddict Task introduces that store and its override. Keep the unrelated-operation-id case in the boundary Task and assign the real revocation case to iam-identity-openiddict, with a fresh-scope rollback assertion. Do not add a reverse production dependency. Blocking verification contradiction, architecture.md:1408 and :1421 and the T6 bullet in tasks/iam-identity-account-management/task.md. T6 groups failed login with operations whose transaction rolls back, while the approved interactive contract commits wrong-password counters and the Denied event together. Clarify T6 and its task ownership so the failed-login case checks the committed Denied event and counter as in T19, and the denied command and injected T3/T4 faults check independent failure audit after rollback. The DEC-17 business-only bootstrap validation and failure audit were carried through, and DEC-18 now defines one IAM persistence boundary with deployment and pipeline documentation. SpecFlow document validation passed, all 18 drafts were listed, and no open notes were reported. Build, tests and docs check were not run for this planning review.
         artifacts: []
   returns:
     - sequence: 13
