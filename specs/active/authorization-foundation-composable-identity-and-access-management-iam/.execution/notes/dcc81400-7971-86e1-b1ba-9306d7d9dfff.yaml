@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: dcc81400-7971-86e1-b1ba-9306d7d9dfff
+kind: issue
+title: Abandoned snapshot flight can publish grants
+body: |-
+  # Review attempt 2
+
+  Blocking finding in `src/NEvo.Authorization/Access/AccessSnapshotMemo.cs:120–123`. The last waiter detaches a flight under `_gate` and signals its token after releasing `_gate`. In that interval, the detached resolution can acquire `_gate`, see its token still uncancelled, and publish its snapshot. A retry or subsequent operation can then use the abandoned grants. Make publishing conditional on the flight still owning the memo slot under the same lock, and cover late completion of an abandoned flight while a retry resolves different grants. Keep provider cancellation callbacks outside the lock.
+
+  Verified the ended-frame check, per-resolution `ICurrentIdentity`, request-level binding validation and exception containment for cancellation callbacks in `a1982be`. All 652 solution tests passed under SDK 10.0.201 with `--no-build --no-restore`, including 123 authorization tests. The full fallback build reproduced MSB3030 in the unchanged Aspire ServiceDefaults example. SDK 10.0.405 was unavailable. Docs check and whitespace check passed.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 2f0a75e6-2630-4b4d-829f-42f4f2293a77
+  sessionId: aaa90485-4f41-46d9-82b9-67880fd04678
+  taskId: authorization-frames-and-point-checks
+target:
+  taskId: authorization-frames-and-point-checks
+refs:
+  - path: src/NEvo.Authorization/Access/AccessSnapshotMemo.cs
+    line: 120
+    endLine: 123
+createdAt: 2026-12-21T18:06:07.529Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
