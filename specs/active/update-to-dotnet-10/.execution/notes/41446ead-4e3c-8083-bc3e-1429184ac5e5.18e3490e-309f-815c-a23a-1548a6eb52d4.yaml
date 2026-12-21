@@ -1,0 +1,23 @@
+schemaVersion: 2
+id: 18e3490e-309f-815c-a23a-1548a6eb52d4
+noteId: 41446ead-4e3c-8083-bc3e-1429184ac5e5
+previous: 76884b84-270f-8f92-826b-920d18742576
+at: 2026-12-21T09:20:53.706Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 6c03b79e-a254-434f-bb8f-17e7a5998774
+  sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+actor:
+  archetype: task-planner
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Recorded the owner authorization in decisions.md, required context for fix-exampleapp-advisory. The existing task can proceed with the central 10.0.16 pin and two versionless references when resumed. Package changes and verification remain with that task.
+  refs:
+    - path: specs/active/update-to-dotnet-10/decisions.md
+  decision: 76884b84-270f-8f92-826b-920d18742576
