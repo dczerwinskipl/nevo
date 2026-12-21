@@ -303,10 +303,15 @@ public sealed class PermissionAccess
 /// the reader before the task completes. Repeated calls re-authorize. Results are materialized data.
 public sealed class AuthorizedQuery<T>
 {
-    /// Quoted shaping step, applied AFTER Where(P) (ordering, paging, projection, grouping). Never invoked:
-    /// its parameter is replaced by the authorized expression at execution. Validated here: the body must be a
-    /// System.Linq.Queryable call chain whose innermost source is the parameter, used exactly once; otherwise
-    /// AuthorizationConfigurationException.
+    /// Quoted shaping step, applied AFTER Where(P). Never invoked: its parameter is replaced by the authorized
+    /// expression at execution. Validated here, before any snapshot or I/O (architecture §3b):
+    ///  - a call chain whose innermost source is the parameter, used exactly once;
+    ///  - only allowlisted, membership-preserving operators (narrowing, ordering, per-row Select/Cast, GroupBy,
+    ///    navigation SelectMany, executor pass-throughs); Concat/Union/Intersect/Except/Join/GroupJoin/Zip/
+    ///    Append/Prepend/DefaultIfEmpty/IgnoreQueryFilters/FromSql are rejected;
+    ///  - additional IQueryable roots only inside Where/SkipWhile/TakeWhile predicates.
+    /// Violations throw AuthorizationConfigurationException. A step other than Where/TagWith/AsTracking clears
+    /// the mutation-safe flag required by ExecuteDeleteAsync/ExecuteUpdateAsync.
     public AuthorizedQuery<TOut> Then<TOut>(Expression<Func<IQueryable<T>, IQueryable<TOut>>> shape);
 
     public Task<Either<Exception, IReadOnlyList<T>>> ToListAsync(CancellationToken cancellationToken);   // List<T>
@@ -324,7 +329,12 @@ public sealed class AuthorizedQuery<T>
     public Task<Either<Exception, double?>> AverageAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
         where TValue : struct, INumber<TValue>;
 
-    // Bulk (EF executor only; LINQ-to-objects → AuthorizationConfigurationException). Affected row count.
+    // Bulk: EF executor only; mutation-safe (Where-only) recipes only; affected row count. Otherwise
+    // AuthorizationConfigurationException before any I/O. ExecuteUpdateAsync additionally enforces the
+    // bulk-setter policy: a setter TARGET whose root member is read by a dimension binding of T or a kind-2
+    // condition of (Permission, T), incl. FK properties of a protected navigation, or that cannot be proven
+    // disjoint, throws AuthorizationConfigurationException (both overloads; values are irrelevant).
+    // Scope-changing updates use Query(..).SingleOrDefaultAsync + EnsureAsync(destination) + save.
     public Task<Either<Exception, int>> ExecuteDeleteAsync(CancellationToken cancellationToken);
     public Task<Either<Exception, int>> ExecuteUpdateAsync(Action<AuthorizedUpdateSetters<T>> setters, CancellationToken cancellationToken);
 }
@@ -343,6 +353,11 @@ public sealed class AuthorizedUpdateSetters<T>
 public interface IAuthorizedQueryExecutor
 {
     bool CanExecute(IQueryProvider provider);
+    /// Provider operators that do not change row membership (EF: AsNoTracking, Include, ThenInclude, TagWith, ...).
+    IReadOnlySet<MethodInfo> PassThroughShapeOperators { get; }
+    /// Stored members behind a member of TElement (EF: a navigation's FK properties, an owned/complex member's
+    /// columns). false = cannot prove → a protected or targeted member is treated as unprovable (reject).
+    bool TryGetStoredMembers<TElement>(MemberInfo member, out IReadOnlyList<MemberInfo> storedMembers);
     Task<List<TElement>> ToListAsync<TElement>(IQueryable<TElement> query, CancellationToken cancellationToken);
     Task<TResult> ExecuteScalarAsync<TResult>(IQueryProvider provider, Expression scalarExpression, CancellationToken cancellationToken);
     bool SupportsBulk { get; }
@@ -597,8 +612,8 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 | `PermissionRequest.GetAccessAsync` | a `PermissionAccess` handle (resolves or refreshes the frame snapshot; the handle stays usable for the frame's lifetime) | `IdentityUnavailableException`, `AccessResolutionException`, `OperationCanceledException` | `AuthorizationConfigurationException` if the permission is not registered |
 | `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
-| `PermissionAccess.Query<T>` / `AuthorizedQuery.Then` | a grant-free recipe; no I/O | none | a missing binding or a kind-3 condition for `(p, T)` (`Query`); an invalid shape (`Then`): `AuthorizationConfigurationException` |
-| `AuthorizedQuery` terminals (`ToListAsync`, `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`, `Sum/Min/Max/AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`) | a materialized value over `source.Where(P)` then the shapes, on a snapshot fresh at the call's start; the reader is disposed before completion | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException` (the reader is disposed), provider or database errors, `InvalidOperationException` for >1 row in `SingleOrDefaultAsync` | the handle's frame not current, an invalid selector, no executor for the source's provider, a bulk call on LINQ-to-objects: `AuthorizationConfigurationException` |
+| `PermissionAccess.Query<T>` / `AuthorizedQuery.Then` | a grant-free recipe; no I/O | none | a missing binding, a kind-3 condition for `(p, T)` or no executor for the source's provider (`Query`); a non-allowlisted operator or an additional root outside a predicate (`Then`): `AuthorizationConfigurationException` |
+| `AuthorizedQuery` terminals (`ToListAsync`, `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`, `Sum/Min/Max/AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`) | a materialized value over `source.Where(P)` then the shapes, on a snapshot fresh at the call's start; the reader is disposed before completion | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException` (the reader is disposed), provider or database errors, `InvalidOperationException` for >1 row in `SingleOrDefaultAsync` | the handle's frame not current; an invalid selector; a bulk call on LINQ-to-objects or on a non-mutation-safe recipe; a bulk update writing a protected or unprovable member: `AuthorizationConfigurationException`, before any I/O |
 | `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as the terminals, without provider errors | a frame not current; `IsAllowedAsync`: also a kind-3 condition (use `EnsureAsync`) |
 | Any authorization operation, **including repeated operations on a retained handle**, when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
@@ -667,7 +682,14 @@ var sum   = await invoices.SumAsync(x => x.Amount, ct);
 var byCo  = await invoices.Then(i => i.GroupBy(x => x.CompanyId).Select(g => new { g.Key, Total = g.Sum(x => x.Amount) }))
                           .ToListAsync(ct);                                // one GROUP BY over the authorized rows
 var gone  = await invoices.Then(i => i.Where(x => x.Status == InvoiceStatus.Draft)).ExecuteDeleteAsync(ct);
-// Rejected by Then (AuthorizationConfigurationException): i => i.Select(x => new Holder(i))  — parameter escapes
+var archived = await invoices.Then(i => i.Where(x => x.Status == InvoiceStatus.Paid))
+                             .ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, InvoiceStatus.Archived), ct);  // allowed
+// Rejected (AuthorizationConfigurationException, no I/O):
+//   invoices.Then(i => i.Concat(db.Invoices))                        — adds unauthorized rows
+//   invoices.Then(i => i.Select(x => db.Invoices.Count()))           — extra root outside a predicate
+//   invoices.Then(i => i.Select(x => new Holder(i)))                 — parameter escapes
+//   invoices.Then(i => i.Take(10)).ExecuteDeleteAsync(ct)           — not mutation-safe
+//   invoices.ExecuteUpdateAsync(u => u.SetProperty(x => x.CompanyId, other), ct)  — protected member; use MoveInvoice path
 
 // --- Update with destination check (inside handler transaction) ---
 public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext ctx, CancellationToken ct)

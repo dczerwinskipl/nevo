@@ -333,23 +333,57 @@ measured with the injected `TimeProvider`.
     The shape is an **expression tree that the framework never invokes**. At execution, its
     parameter is replaced by the authorized query expression. User code therefore never
     holds an authorized `IQueryable` instance, not even inside a callback.
-  - **Shape validation** happens in `Then`, before any I/O, and is grant-independent. The
-    body must be a chain of `System.Linq.Queryable` method calls whose innermost source is
-    the parameter. The parameter must occur **exactly once**, at that position. A shape
-    that references the parameter anywhere else (a nested lambda, a projection such as
-    `i => new Holder(q)`, or a closure) or that is not a `Queryable` chain throws
-    `AuthorizationConfigurationException`. Other sources referenced inside the shape
-    (joins with another `DbSet`) are the application's own, unauthorized data, which is
-    the same as without this API.
+  - **Shape validation: row membership is preserved (allowlist).** `Then` validates the shape
+    before any snapshot or I/O. The check does not depend on grants. Any violation throws
+    `AuthorizationConfigurationException`. The guarantee: **every output element is
+    derived from an authorized row, a group of authorized rows, or a navigation of an
+    authorized row**, so lists, counts and aggregates stay restricted or empty (§5).
+    1. **Chain form.** The body is a chain of method calls whose innermost source is the
+       shape parameter, which occurs **exactly once**, at that position.
+    2. **Allowed operators** (the closed list; anything else is rejected):
+       | Class | Operators | Why membership holds |
+       |---|---|---|
+       | Narrowing | `Where`, `SkipWhile`, `TakeWhile`, `Skip`, `Take`, `SkipLast`, `TakeLast`, `Distinct`, `DistinctBy`, `OfType` | a subset of the input |
+       | Ordering | `OrderBy`, `OrderByDescending`, `ThenBy`, `ThenByDescending`, `Reverse`, `Order`, `OrderDescending` | the same elements |
+       | Per-row projection | `Select` (non-indexed), `Cast` | one output per authorized row |
+       | Grouping | `GroupBy` (all overloads without an `IEqualityComparer`) | groups of authorized rows |
+       | Navigation expansion | `SelectMany` whose collection selector is a navigation of its own lambda parameter | children of authorized rows |
+       | Provider pass-through | contributed by the executor: EF adds `AsNoTracking`, `AsNoTrackingWithIdentityResolution`, `AsTracking`, `AsSplitQuery`, `AsSingleQuery`, `Include`, `ThenInclude`, `TagWith` | no change to rows |
+       **Explicitly rejected** because they add or substitute rows, or need a second root:
+       `Concat`, `Union`, `UnionBy`, `Intersect`, `IntersectBy`, `Except`, `ExceptBy`,
+       `Join`, `GroupJoin`, `LeftJoin`, `RightJoin`, `Zip`, `Append`, `Prepend`,
+       `DefaultIfEmpty`, `AsQueryable` over a captured value, and EF `IgnoreQueryFilters`
+       and `FromSql*`.
+    3. **Additional roots** are any `IQueryable` reachable in a lambda other than through
+       its own parameter: a captured `DbSet`, a `db.Set<X>()` call, or another query.
+       - They are **admitted only in predicate positions**, which can only narrow: the
+         lambdas of `Where`, `SkipWhile` and `TakeWhile`, and the predicates nested in them
+         (for example `Where(x => db.Flags.Any(f => f.InvoiceId == x.Id))`).
+       - They are **rejected in every other lambda**: `Select`/`SelectMany`/`GroupBy`
+         selectors and keys, ordering keys, and terminal selectors (`SumAsync` and so on).
+         There, data from an unauthorized source would become output.
+       - The shape parameter never appears inside any lambda.
+       - Combining two authorized sets is done with two recipes, each with its own
+         permission, joined in memory. An authorized join operator is not in this
+         Specification.
+    4. **Navigations** reached through a lambda's own parameter (`x.Lines`, `x.Company.Name`)
+       are allowed. Related data is not separately authorized, which matches §5 and the
+       lazy-loading caveat. The documentation states it.
+    5. **Mutation-safe recipes.** Each recipe carries a flag that is true only when every
+       step is `Where` (or a pass-through `TagWith`/`AsTracking`). Only then is the element
+       type the root entity `T` and the target the original rows. `ExecuteDeleteAsync` and
+       `ExecuteUpdateAsync` on a recipe without the flag (after `Select`, `Skip`/`Take`,
+       ordering, `Distinct`, `GroupBy` or `SelectMany`) throw
+       `AuthorizationConfigurationException` before the frame check and before any I/O.
   - **Terminals are framework-owned and closed.** Each returns a **materialized** result:
     - `ToListAsync` returns `IReadOnlyList<T>`, a fully buffered `List<T>`;
     - `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync` and
       `AnyAsync` return scalars;
     - `SumAsync`, `MinAsync`, `MaxAsync` and `AverageAsync` take an element selector
-      `Expression<Func<T, TValue>>`. A selector that references a query throws (validated
-      like a shape);
-    - `ExecuteDeleteAsync` and `ExecuteUpdateAsync(setters)` return the affected row count
-      (EF executor only).
+      `Expression<Func<T, TValue>>`, validated like a non-predicate lambda (rule 3);
+    - `ExecuteDeleteAsync` and `ExecuteUpdateAsync(setters)` return the affected row count.
+      They run only on mutation-safe recipes (rule 5), only on the EF executor, and
+      `ExecuteUpdateAsync` is subject to the bulk-setter policy below.
     There is **no generic terminal callback** and no `TResult` chosen by the caller.
     Grouped aggregates are written as a shape (`GroupBy(...).Select(g => new { g.Key,
     Total = g.Sum(...) })`) followed by `ToListAsync`.
@@ -391,8 +425,9 @@ measured with the injected `TimeProvider`.
   | LINQ-to-objects (`EnumerableQuery<T>`, `AsQueryable()`) | `EnumerableQueryExecutor` | `NEvo.Authorization` (built in) | synchronous `Queryable` execution into a `List<T>` or scalar, inside the call | `AuthorizationConfigurationException` |
   | EF Core (`IAsyncQueryProvider` of `Microsoft.EntityFrameworkCore`) | `EntityFrameworkQueryExecutor` | **`NEvo.Authorization.EntityFramework`** (new, DEC-10) | `IAsyncQueryProvider.ExecuteAsync` / `AsAsyncEnumerable` with `await using`, buffered into a `List<T>` | `EntityFrameworkQueryableExtensions.ExecuteDeleteAsync` / `ExecuteUpdateAsync` |
   - A source whose provider has no registered executor throws
-    `AuthorizationConfigurationException` at the terminal call, naming the provider type.
-    Startup validation cannot see sources, so this is covered by tests.
+    `AuthorizationConfigurationException` at `Query(source)`, naming the provider type. The
+    executor is chosen there, so `Then` can apply its pass-through operators. Startup
+    validation cannot see sources, so this is covered by tests.
   - **Executor contract** (documented on the interface): complete materialization and
     disposal before the returned task completes; never return a lazy sequence; never
     retain the expression. Third-party executors are trusted code, like a query provider.
@@ -401,6 +436,39 @@ measured with the injected `TimeProvider`.
     Core's update-setter builder, so the core never references EF.
   - Provider translation and database errors raised during execution are returned as
     `Left(exception)`, after the reader is disposed.
+- **Bulk-setter policy (fail closed, R-F9).** A filtered `UPDATE` checks only the rows'
+  current state, so **a bulk update must never change a member that the permission's
+  scope or conditions read**. It is checked when `ExecuteUpdateAsync` is called, before the
+  frame check and before any I/O:
+  1. **Protected members of `(p, T)`.** These are the root members of every member-access
+     chain on the resource parameter in:
+     - every dimension binding selector of `T` for p's dimensions;
+     - every kind-2 condition of `(p, T)`.
+     Examples: `i => i.CompanyId` protects `CompanyId`. `i => i.Project.CompanyId` protects
+     the navigation `Project`. A computed selector protects every member it reads.
+  2. **Navigation expansion.** The executor maps a protected navigation to its stored
+     foreign-key properties (EF: the model's `INavigation.ForeignKey.Properties`, including
+     shadow FKs). `Project` therefore also protects `ProjectId`.
+  3. **Setter target.** Each `SetProperty` target must be a direct member path. Its root
+     member is compared with the protected set.
+  4. **Decision.** The update is **rejected** with `AuthorizationConfigurationException`, and
+     no SQL is sent, when:
+     - any target root is protected;
+     - a protected navigation cannot be mapped to stored properties (unprovable);
+     - a target is an owned or complex member whose stored columns the executor cannot
+       prove disjoint from the protected set.
+     The rejection applies to **both** setter overloads (a constant or an expression
+     value): the policy looks at the **target**, never the value, so no value can move a row
+     out of scope.
+  5. **Consequence.** Every row the `UPDATE … WHERE P` changes still satisfies P
+     afterwards, because P reads no member the statement writes.
+  6. **Scope-changing changes** (move an invoice to another company, change a field a
+     condition reads) go through the **checked per-resource path**:
+     - load with `Query(...).SingleOrDefaultAsync`;
+     - `EnsureAsync` on the destination (same handle, fresh snapshot);
+     - mutate the entity;
+     - save in the handler transaction (`MoveInvoice`).
+     The error message names the protected member and this path.
 - **Guard bookkeeping.** Every handle operation, including each terminal call, records
   usage for the guard (§2).
 
@@ -424,6 +492,9 @@ measured with the injected `TimeProvider`.
 | 12 | any | any | **Server-side composition:** a command interceptor captures the SQL. `r.Then(Skip(10).Take(5)).ToListAsync` has the authorization `WHERE` before `ORDER BY`/`LIMIT`/`OFFSET`. `CountAsync` and `SumAsync` are `COUNT`/`SUM` over the filtered set. `ExecuteDeleteAsync` and `ExecuteUpdateAsync` are single `DELETE`/`UPDATE … WHERE` statements affecting only authorized rows. A grouped aggregate shape runs as one `GROUP BY`. |
 | 13 | any | LINQ-to-objects source | Steps 3–8 and 11 pass with `EnumerableQueryExecutor`. A bulk call → `AuthorizationConfigurationException`. An unregistered provider (a test `IQueryProvider`) → `AuthorizationConfigurationException`. |
 | 14 | t0+4m59s → 5m01s | A revoked after lookup | `MoveInvoice`: the lookup via `SingleOrDefaultAsync` finds the invoice. The destination `EnsureAsync` refreshes and denies. The transaction rolls back. |
+| 15 | any | `read@{A}`; table has A and B rows | **Shape allowlist, rejected before execution:** `Then(q => q.Concat(db.Invoices))`, `Union`, `Intersect`, `Except`, `Join`, `Append`, `DefaultIfEmpty`, `IgnoreQueryFilters`, and `Select(x => db.Invoices.Count())` (extra root in a selector) all throw `AuthorizationConfigurationException` from `Then`. The provider spy records **no** snapshot resolution, and the command interceptor records **no** SQL. **Accepted and correct:** paging (`OrderBy.Skip.Take`), `Select` projection, `GroupBy(CompanyId).Select(g => new { g.Key, Total = g.Sum(..) })`, `SelectMany(x => x.Lines)`, `Include`, `Where(x => db.Flags.Any(...))` (extra root in a predicate). Each returns only A-derived elements, and `CountAsync` equals the A row count. |
+| 16 | any | `delete@{A}` | **Mutation shapes:** `ExecuteDeleteAsync` on `Then(Where(..))` deletes only matching A rows. On `Then(OrderBy..Take(1))`, `Then(Select(..))` or `Then(Distinct())` it throws `AuthorizationConfigurationException` before any snapshot or SQL, and the table is unchanged. |
+| 17 | any | `update@{A}`, destination B not granted; invoice `i1` in A | **Bulk-setter policy:** `ExecuteUpdateAsync(s => s.SetProperty(x => x.CompanyId, B))` and the expression form `SetProperty(x => x.CompanyId, x => x.PreviousCompanyId)` both throw `AuthorizationConfigurationException`. No SQL is sent, and `i1` is unchanged (re-read). With a navigation binding (`x => x.Project.CompanyId`), setting `ProjectId` is rejected through FK expansion. A navigation whose FK the test model hides from the executor is rejected as unprovable. Setting `Amount` while a kind-2 condition of `(update, Invoice)` reads `Amount` is rejected. **Supported:** `SetProperty(x => x.Status, Archived)` and `SetProperty(x => x.Note, x => x.Note + "!")` → `Right(n)`. Only authorized rows change (one `UPDATE … WHERE`). The per-resource `MoveInvoice` to B → `Left(PermissionDenied)`, and `i1` is unchanged. |
 
 ### 3a. Separate concern: provider calls, transaction placement and snapshot consistency
 
@@ -544,7 +615,10 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   transaction.
 - **Delete:** load through `Query` of the delete permission, or `ExecuteDeleteAsync` on it.
 - **Bulk operations** are `AuthorizedQuery.ExecuteDeleteAsync`/`ExecuteUpdateAsync` (EF
-  executor), always over the filtered query. Raw SQL is outside authorization and is documented as such.
+  executor), only on mutation-safe (`Where`-only) recipes, always over the filtered query.
+  A bulk update may not write any member the permission's bindings or kind-2 conditions
+  read (the bulk-setter policy, §3b). Updates that change scope-bearing fields use the
+  per-resource **Update** path above, so the destination is always checked. Raw SQL is outside authorization and is documented as such.
 
 ### 6. HTTP edge
 
@@ -684,7 +758,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 | Absent row, or row inaccessible through `AuthorizedQuery` | Application `Left(ResourceNotFoundException-derived)` | 404 |
 | `KeyNotFoundException` or any other non-authorization `Left` | Unchanged generic handling | 500 |
 | Inbound `nevo-auth-*` header with authorization installed | `Left(DelegationRejectedException)` before processing | 403 |
-| Missing binding, `Query`/`IsAllowedAsync` on a point-only permission, an invalid shape or selector (§3b), a query provider without an executor, a bulk call on LINQ-to-objects, a handle used when its frame is not the current frame (ended or switched), unregistered permission used | **throws** `AuthorizationConfigurationException` (programmer error, per coding conventions) | 500 |
+| Missing binding, `Query`/`IsAllowedAsync` on a point-only permission, an invalid shape or selector (operator not allowlisted, an extra root outside a predicate), a bulk terminal on a non-mutation-safe recipe, a bulk update writing a protected member or an unprovable one (§3b), a query provider without an executor, a bulk call on LINQ-to-objects, a handle used when its frame is not the current frame (ended or switched), unregistered permission used | **throws** `AuthorizationConfigurationException` (programmer error, per coding conventions) | 500 |
 | Registry duplicates or invalid ids, an attribute referencing an unregistered permission, local-RBAC diagnostics in strict mode | Startup failure (options validation on start) | n/a |
 | Guard violation (actual invocation only; the guard sits inside the handler inbox) | `Left(ScopedAccessNotEnforcedException)`. Rolls back the handler transaction and a joined message transaction. The handler inbox is not registered. | 500 |
 | Cancellation | `OperationCanceledException` propagates unwrapped as `Left` (consistent with `TransactionExceptions.cs:12`) and is not memoized | n/a |
@@ -743,7 +817,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |
-| Freshness boundary and collection execution (§3b) | The clock-controlled table, steps 1–14: unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, reader lifetime and cancellation, no deferred escape, empty source, server-side composition (paging, count, sum, grouped aggregate, bulk delete/update), LINQ-to-objects and unsupported providers, `MoveInvoice` |
+| Freshness boundary and collection execution (§3b) | The clock-controlled table, steps 1–17: unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, reader lifetime and cancellation, no deferred escape, empty source, server-side composition (paging, count, sum, grouped aggregate, bulk delete/update), LINQ-to-objects and unsupported providers, `MoveInvoice`, shape allowlist rejection before execution, mutation shapes, bulk-setter policy |
 | Conditions | A false kind-2 or kind-3 condition denies on the message path, on `EnsureAsync`, and (kind-2) on `AuthorizedQuery` terminals, for scoped and unscoped permissions |
 | HTTP kind resolution | §1a rules, including RFC 9068 client-credentials tokens |
 | Identity setup | AC10: flows enabled and disabled, key requirement outside Development, token claim content |

@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -707,6 +707,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Previous reader-lifetime blocker is resolved in the design: framework-owned terminals own materialization and disposal, with cancellation and empty-source coverage. Two blocking conformance issues remain in the new query surface. (1) Architecture section 3b and API Then: using the parameter once as the innermost source proves neither that every output row comes from the authorized set nor that a shaped bulk terminal targets the original entity. Concat/Union with another source meets the written rule and can add rows to a permission-filtered list or count. The caveat about external sources does not satisfy the restricted-or-empty filter guarantee in section 5. Specify which operators preserve authorized row membership, how additional roots are admitted, and limit mutation shapes to those preserving the authorized target. Test rejection before execution alongside the supported paging and grouped-aggregate cases. (2) Architecture section 5, API ExecuteUpdateAsync and AuthorizedUpdateSetters, overview R-F9 lines 182-185: a filtered UPDATE checks the current row only. Both setter overloads can change a scope-bearing field without checking its destination. Define a fail-closed bulk setter policy, such as rejecting scope-changing or unprovable updates and routing them through checked per-resource updates, or enforcing the destination predicate atomically. Verify an invoice whose source is permitted and destination denied remains unchanged, including expression-based setters, and that supported ordinary bulk updates still work. These are corrections against existing requirements. DEC-10 records the opt-in EF package. Specification document validation passed; design-only review, no build or runtime tests."
+        artifacts: []
+    - step: api-and-design
+      attempt: 7
+      sequence: 22
+      startedAt: 2026-12-21T12:53:21.592Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: db643dad-c107-418b-8c1e-0cb3d3b31864
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T12:55:54.121Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: cc9d5897897b7c65ebf2f8c6f8d9611a36f1291becee93bf53fc30b0da492a92
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Attempt 7. (1) Shape membership, architecture 3b rules 1-5 and API Then: a closed allowlist of membership-preserving operators (narrowing, ordering, per-row Select/Cast, GroupBy, navigation-only SelectMany, executor pass-throughs such as EF Include/AsNoTracking/TagWith). Concat/Union(By)/Intersect(By)/Except(By)/Join/GroupJoin/LeftJoin/RightJoin/Zip/Append/Prepend/DefaultIfEmpty/IgnoreQueryFilters/FromSql are rejected. Additional IQueryable roots are admitted only in Where/SkipWhile/TakeWhile predicates (narrowing only) and rejected in selectors, keys and terminal selectors. Two authorized sets are combined via two recipes in memory. Every output element derives from an authorized row, group or navigation, so the restricted-or-empty guarantee of section 5 holds. Mutation-safe flag: bulk terminals only on Where-only recipes, otherwise AuthorizationConfigurationException before any snapshot or I/O. The executor is chosen at Query(source) so its pass-throughs apply. (2) Bulk-setter policy (R-F9, fail closed): a setter target whose root member is read by a dimension binding or a kind-2 condition of (p,T), including FK properties of a protected navigation via the executor's TryGetStoredMembers, or that cannot be proven disjoint, is rejected with no SQL. Both overloads are covered, since the target is checked, not the value. Scope-changing updates use the per-resource Query + EnsureAsync(destination) + save path. Section 5, the error tables, DEC-07 and the examples were updated. New verification steps: 15 (allowlist rejection before execution with no snapshot and no SQL, plus accepted paging, grouped aggregate, navigation SelectMany and predicate root), 16 (mutation shapes), 17 (source permitted and destination denied: invoice unchanged for constant and expression setters, FK expansion, unprovable navigation, condition-read member; ordinary bulk updates still work)."
         artifacts: []
   returns:
     - sequence: 13
