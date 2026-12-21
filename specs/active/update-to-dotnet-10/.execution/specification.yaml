@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
-    state: ready
+    state: active
     step: breakdown-review
+    attempt: 3
   attempts:
     - step: requirements
       attempt: 1
@@ -327,6 +328,15 @@ run:
         feedback: Resume the existing on-hold fix-exampleapp-advisory task. Owner decision 76884b84-270f-8f92-826b-920d18742576 is recorded in its required decisions context. Apply the central 10.0.16 pin with versionless AppHost and ServiceDefaults references only, then repeat audit, builds, tests and live verification. No new drafts.
         artifacts:
           - decisions
+    - step: breakdown-review
+      attempt: 3
+      sequence: 12
+      startedAt: 2026-12-21T09:26:58.153Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
   returns:
     - sequence: 7
       at: 2026-12-21T09:09:32.555Z
