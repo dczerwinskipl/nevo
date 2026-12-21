@@ -2,10 +2,10 @@
 
 Completes the reference example (R-I9, AC6 c, AC10, AC11).
 
-**Open owner decision:** decision request 6ac9d05c (authority of the bootstrapped
-administrator over business permissions) decides how the example gives the accountant invoice
-grants through IAM. Implement the owner's decision. Do not choose an option yourself; if it is
-still open, stop at that point and report.
+**Owner decision DEC-17** (explicit bootstrap grants): the example shows how business access is
+established in embedded IAM. The bootstrap configuration grants the administrator subject the
+invoice permissions explicitly, and that administrator then gives the accountant scoped access
+through normal IAM management commands. Anti-escalation applies to those commands.
 
 ## Scope
 
@@ -15,8 +15,18 @@ still open, stop at that point and report.
   - `AddNevoIam` with a host-chosen provider and host-generated migrations;
   - role template `accountant`;
   - `MapNevoIam()`;
-  - a bootstrap administrator from configuration.
+  - a bootstrap administrator from configuration, with `Iam:Bootstrap:Grants` listing the
+    invoice permissions (`invoices.read`, `invoices.create`, `invoices.update`,
+    `invoices.approve`; no `invoices.delete`, matching the scenario).
   Handlers stay unchanged.
+- The walkthrough's embedded-IAM sequence:
+  1. start with the bootstrap settings;
+  2. the administrator signs in (MFA outside Development);
+  3. the administrator calls `AssignRole` for the accountant with the `accountant` role
+     scoped to companies A and B, with restrictions (create/update A, approve B);
+  4. the accountant runs the scenario.
+  It also shows that granting `invoices.delete` is refused, because the administrator does
+  not hold it.
 - **Trusted issuer for `embedded-iam`:** the NEvo.Iam.Identity host from
   `iam-identity-openiddict`. Tokens carry `sub` and `principal_kind`, and access comes only from
   the IAM store. `local-roles` mode may also accept this issuer, configured as an additional
@@ -54,9 +64,12 @@ still open, stop at that point and report.
   (`claims-roles`, `local-roles`, `embedded-iam`) and runs the AC5 Invoice scenario over
   HTTP:
   - `claims-roles` and `local-roles` use tokens from their configured issuers;
-  - `embedded-iam` uses tokens from an in-test NEvo.Iam.Identity host, and grants are
-    assigned through the IAM management commands by the bootstrapped administrator.
+  - `embedded-iam` uses tokens from an in-test NEvo.Iam.Identity host. Bootstrap grants the
+    administrator the invoice permissions, and the administrator then assigns the accountant
+    through the IAM management endpoints, with exactly the scoped assignment above.
   The same handlers pass in every mode (AC6 a–c).
+- Embedded-IAM delegation through the example: the administrator's attempt to grant
+  `invoices.delete` → 403 and audited.
 - ServiceB `/dispatch`: no token → 401, user token without the permission → 403, service
   client-credentials token → success.
 - The package-reference check above.

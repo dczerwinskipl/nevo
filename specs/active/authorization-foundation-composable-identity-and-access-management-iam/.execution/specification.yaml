@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1035,6 +1035,41 @@ run:
         kind: transition
         transition: proposed
         feedback: "Review items addressed. (1) iam-store-catalog-and-provider provisions the iam-administrator system role (G2 rules) before bootstrap; iam-management-and-bootstrap tests a fresh host where the bootstrapped subject performs IAM management. (2) legacy-removal-invoice-example (renamed: Windows path limit) defines the trusted sources: claims-roles uses host-validated JWTs (user-jwts in Development, configured external issuer otherwise), local-roles uses sub only; it is the consumer cutover, and iam-identity-openiddict now depends on it. Every mode is verified through its launch-profile configuration over HTTP; embedded-iam in reference-example-embedded-iam. (3) The owner answered b4b7daac in session; recorded as DEC-15/DEC-16, architecture 1a/7 corrected and new 7a added, and carried into the store, management, identity Tasks, new iam-identity-account-management and the docs Task. b4b7daac still needs the owner's resolution in SpecFlow. EF gate now cites approved DEC-10. New decision request 6ac9d05c (bootstrapped administrator's authority over business permissions) gates parts of iam-management-and-bootstrap and reference-example-embedded-iam. authorization-entityframework-executor renamed authorization-ef-executor."
+        artifacts: []
+    - step: breakdown
+      attempt: 3
+      sequence: 32
+      startedAt: 2026-12-21T13:57:20.055Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      hostData:
+        kind: agent-attempt
+        attemptId: 337861fc-c360-4233-919a-90ae3065ba07
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T13:59:05.517Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      requestDigest: 3ab4c3c4c4a6804cb65e1f5b7fdb92a630c3cd1135dc13736eb4cfb7cb88cb76
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Carried out owner decision f2d1a158 on 6ac9d05c (explicit bootstrap grants): DEC-17 in decisions.md; architecture §7 updated (iam-administrator limited to IAM permissions, anti-escalation for every management operation incl. administrators, Iam:Bootstrap:Grants validated before any write and committed atomically with nonce, role assignment and audit; Unrestricted only on declared dimensions without boundary bypass; replay, recovery and no-auto-grant rules; verification); api-draft IamOptions.BootstrapGrants. iam-management-and-bootstrap now specifies the bootstrap grants and the required integration tests (delegation, grant not held, scope escalation, no admin exemption, replay, audited recovery, atomic failure, no automatic grants). reference-example-embedded-iam demonstrates bootstrap grants followed by a scoped AssignRole for the accountant and a refused delete grant. Docs Task covers DEC-17. Decision request resolved; no open notes. Task set and dependencies unchanged (16 Tasks)."
         artifacts: []
   returns:
     - sequence: 13

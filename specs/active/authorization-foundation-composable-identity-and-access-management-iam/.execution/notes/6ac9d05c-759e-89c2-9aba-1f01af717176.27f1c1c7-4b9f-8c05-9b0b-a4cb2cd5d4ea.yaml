@@ -1,0 +1,27 @@
+schemaVersion: 2
+id: 27f1c1c7-4b9f-8c05-9b0b-a4cb2cd5d4ea
+noteId: 6ac9d05c-759e-89c2-9aba-1f01af717176
+previous: f2d1a158-0973-88bc-adfd-7ce21825a118
+at: 2026-12-21T13:58:51.934Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 337861fc-c360-4233-919a-90ae3065ba07
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-updated
+  reason: "Explicit bootstrap grants carried out: DEC-17 added to decisions.md; architecture §7 updated (iam-administrator limited to IAM permissions, anti-escalation without administrator exemption, Iam:Bootstrap:Grants validated before any write and committed atomically with nonce, role assignment and audit, replay and no-auto-grant rules, verification list); api-draft IamOptions.BootstrapGrants added; iam-management-and-bootstrap scope and integration tests (delegation, grant not held, scope escalation, no admin exemption, replay, audited recovery, atomic failure, no automatic grants) and reference-example-embedded-iam (bootstrap grants then scoped AssignRole for the accountant, refused delete grant) updated; docs Task covers it."
+  taskId: iam-management-and-bootstrap
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/architecture.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/api-draft.md
+  decision: f2d1a158-0973-88bc-adfd-7ce21825a118
+  taskTitle: "NEvo.Iam: authorized management commands, anti-escalation, audit queries and bootstrap"

@@ -3,12 +3,11 @@
 The management side of `src/NEvo.Iam` (R-I2, R-I3, R-I7, R-S7, R-S8, DEC-15, DEC-16;
 architecture §7 and §7a).
 
-**Open owner decision:** decision request 6ac9d05c ("Authority of the bootstrapped IAM
-administrator over business permissions") decides how the bootstrap subject gets authority to
-grant business permissions under the anti-escalation rule. Implement whatever the owner
-decides. If it is still open when this Task starts, build and test everything else, leave
-business-permission granting by the bootstrapped administrator unimplemented, and report it.
-Do not choose an option yourself.
+**Owner decision DEC-17** (decision f2d1a158 on request 6ac9d05c): explicit bootstrap grants.
+`iam-administrator` holds only the IAM management permissions and never exempts its holder from
+anti-escalation. Business authority comes only from explicit bootstrap grants or from normal,
+anti-escalation-checked delegation. Bootstrap is host-controlled trust establishment, not a
+bypass (architecture §7 "Bootstrap grants").
 
 ## Scope
 
@@ -36,16 +35,26 @@ Do not choose an option yourself.
     anti-escalation refusal) is recorded through the failure writer, with outcome and
     reason;
   - `GetAuditLog` needs `iam.audit.read`.
+- Anti-escalation applies to **every** management operation, including those of
+  `iam-administrator` holders (DEC-17). There is no administrator exemption.
 - Bootstrap hosted service (architecture §7 "Bootstrap"):
-  - settings `Iam:Bootstrap:AdministratorSubject` and `Iam:Bootstrap:Nonce` (default
-    `initial`);
-  - it runs after `iam-administrator` is provisioned;
-  - one transaction inserts `BootstrapRuns(nonce)`, assigns `iam-administrator` and writes
-    the audit entry;
+  - settings `Iam:Bootstrap:AdministratorSubject`, `Iam:Bootstrap:Nonce` (default `initial`) and
+    the optional list `Iam:Bootstrap:Grants` (`IamOptions.BootstrapGrants`, api-draft);
+  - it runs after `iam-administrator` is provisioned and after catalog sync;
+  - **validation before any write:** every grant id must be well formed and registered in the
+    catalog (not `Missing`). A failure ends bootstrap with an error and writes nothing (no
+    `BootstrapRuns` row, assignment, grant or audit). The failure is logged, and it is also
+    recorded through the failure audit writer;
+  - **one transaction** inserts `BootstrapRuns(nonce)`, assigns `iam-administrator` and writes
+    one direct grant per configured permission (`Unrestricted` on each declared dimension,
+    provenance `bootstrap:<nonce>`, no tenant or other boundary bypass), plus the audit
+    records. All of it commits or none of it does;
   - the loser of a unique-key race rolls back and treats bootstrap as done;
-  - it does not restore a revoked assignment (a warning is logged);
-  - a new nonce gives exactly one audited recovery run, even for the same subject (no
-    subject uniqueness conflict, DEC-15);
+  - a consumed nonce does nothing: no assignment, no grants, even if the list has changed;
+  - it does not restore a revoked assignment or grant (a warning is logged);
+  - a new nonce gives exactly one audited recovery run, even for the same subject (no subject
+    uniqueness conflict, DEC-15), and grants exactly its configured list;
+  - a permission registered later is never granted automatically, to anyone (R-S7);
   - it never creates users or passwords.
 
 ## Tests (`tests/NEvo.Iam.Tests`, SQLite)
@@ -66,13 +75,28 @@ Do not choose an option yourself.
   `GrantPermission`s, are all stored and returned by `GetSubjectAccess`; `user:x` and
   `service:x` stay separate.
 - Validation errors: unknown permission, undeclared dimension, non-subset restriction.
-- Bootstrap:
-  - the first start assigns;
+- Bootstrap and delegation (DEC-17), all integration tests on SQLite:
+  - the first start assigns `iam-administrator` and the configured grants; each is audited;
+  - **successful delegation:** the bootstrap subject, holding `invoices.read` `Unrestricted`
+    from bootstrap, assigns `accountant` to another subject scoped to company A, and that
+    subject's snapshot then allows only A;
+  - **grant not held:** the bootstrap subject tries to grant a permission it does not hold
+    (`AssignRole` and `GrantPermission`) → refused and audited, store unchanged;
+  - **scope escalation:** a delegate holding `invoices.read@{A}` with `iam.access.manage` tries
+    to grant `@{A,B}` or `Unrestricted` → refused and audited;
+  - **no administrator exemption:** an `iam-administrator` holder without business grants
+    cannot grant a business permission;
+  - **replay:** a restart with the consumed nonce and a changed grant list adds nothing;
+  - **audited recovery:** a new nonce with an extended list grants the new permission once and
+    is audited as recovery; a second new nonce for the same subject also runs once;
+  - **atomic failure:** an unknown, `Missing` or malformed permission id → nothing is written
+    (no run row, assignment, grant or audit of a success), and a later valid start with the
+    same nonce succeeds;
+  - **no automatic grants:** registering a new permission after bootstrap (catalog sync) gives
+    nobody a grant: not the bootstrap subject, not `iam-administrator` holders;
   - revoke then restart does not re-assign;
-  - a new nonce re-assigns once;
-  - a second new nonce for the same subject also runs once and is audited;
-  - two service providers racing on one SQLite file produce exactly one assignment and one
-    audit entry.
+  - two service providers racing on one SQLite file produce exactly one run, one assignment,
+    one set of grants and one set of audit entries.
 
 ## Docs
 

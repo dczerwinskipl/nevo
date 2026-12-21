@@ -562,6 +562,10 @@ public sealed class IamOptions
     public string ApplicationSource { get; set; } = default!;          // catalog source id of this host
     public string? BootstrapAdministratorSubject { get; set; }          // Iam:Bootstrap:AdministratorSubject, "kind:id"
     public string BootstrapNonce { get; set; } = "initial";             // Iam:Bootstrap:Nonce; a new value = one recovery run
+    public IList<string> BootstrapGrants { get; } = new List<string>();  // Iam:Bootstrap:Grants: registered permission ids granted directly to the
+                                                                        // bootstrap subject, Unrestricted on declared dimensions, atomically with the run
+                                                                        // (DEC-17); unknown/Missing/malformed id → validation fails, nothing written;
+                                                                        // consumed nonce → no grants; never applied to later-registered permissions
     public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;       // zero = keep
 }
 public sealed class IamBuilder

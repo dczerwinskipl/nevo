@@ -17,7 +17,7 @@ Tasks; check them for consistency here.
 | `docs/reference/packages/classification.md` | New packages classified |
 | `docs/project/known-issues.md` | Final pass: the resolved entries ("PermissionName not checked", "validator-type check disabled", "500 not 403") removed or marked resolved; ServiceB entry updated |
 | New `docs/usage/iam-security-and-deployment.md` (guide; id per docs conventions) | Security model of embedded IAM: account protections and MFA rule, the audit coverage table and what is never recorded, the ownership split (Identity module / authentication integration / host), and the production deployment checklist for the host (HTTPS, certificates and secret rotation, database-level audit protection, infrastructure audit, rate-limit and proxy settings), bootstrap and recovery (DEC-15, DEC-16, architecture §7 and §7a) |
-| `docs/usage/authorization.md` (IAM part) | Subject keys (`kind:id`; many assignments and grants per subject), administrator authority as decided on decision request 6ac9d05c |
+| `docs/usage/authorization.md` (IAM part) | Subject keys (`kind:id`; many assignments and grants per subject), explicit bootstrap grants and delegation (DEC-17): `Iam:Bootstrap:Grants`, replay and recovery, no automatic grants, no administrator exemption from anti-escalation |
 | Levels 4–6 | A short design note in the usage or architecture docs pointing to the remote access contract draft, tenancy and standalone composition (architecture §8), marked as not built |
 
 ## Verification

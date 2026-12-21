@@ -1,6 +1,6 @@
 # Architecture
 
-This document covers the approved model only (decisions.md DEC-01…DEC-16). Code identifiers
+This document covers the approved model only (decisions.md DEC-01…DEC-17). Code identifiers
 are fixed in `api-draft.md`. This document defines structure, flow, invariants and
 semantics.
 
@@ -745,9 +745,11 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   permissions of §7a when `NEvo.Iam.Identity` is installed), unscoped. Startup sync
   provisions it **before** the bootstrap service runs, with the G2 rules: it is created
   once, and a later change of its definition becomes an audited proposal, never a silent
-  escalation (R-S7). Administrators cannot delete it. How this role gains authority over
-  business permissions is a separate owner decision (decision request on administrator
-  authority).
+  escalation (R-S7). Administrators cannot delete it. The role holds **only** the IAM
+  management permissions named here. Holding it neither exempts a principal from
+  anti-escalation nor authorizes granting business permissions (DEC-17). Business authority
+  comes from explicit bootstrap grants (see "Bootstrap") or from normal delegation by a
+  principal who already holds the grants.
 - **Persistence.** IAM uses a dedicated `IamDbContext` (schema `iam`), with the provider
   configured by the host (`UseDbContext`). NEvo.Iam ships entity configurations only. The
   host generates and applies migrations, for example with `AddMigrationWorker<IamDbContext>()`,
@@ -773,18 +775,41 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 - **Anti-escalation.** The actor needs `iam.access.manage`, and **can only grant what they
   hold**. Every resulting effective grant must be covered by one of the actor's own
   effective grants (per dimension, a subset or `Unrestricted`). Role edits use the same
-  rule for every existing assignee.
+  rule for every existing assignee. The rule applies to **every** management operation,
+  including those performed by holders of `iam-administrator` (DEC-17). Only the bootstrap
+  run, which is host-controlled, is not a management operation.
 - **Bootstrap: durable, one-time, safe across concurrent hosts.**
   - **State.** The table `iam.BootstrapRuns` has primary key `Nonce`, plus `CompletedAt`,
     `Subject` and `AuditEntryId`. A completed run is a row. The current role assignments
     are **not** consulted.
-  - **Trigger.** On startup, the hosted bootstrap service reads two settings:
+  - **Trigger.** On startup, the hosted bootstrap service reads three settings:
     - `Iam:Bootstrap:AdministratorSubject` (a `kind:id` value);
-    - `Iam:Bootstrap:Nonce` (default `initial`).
+    - `Iam:Bootstrap:Nonce` (default `initial`);
+    - `Iam:Bootstrap:Grants` (optional): a list of permission ids (DEC-17).
 
-    If both are set and no `BootstrapRuns` row with that nonce exists, the service runs
-    **one transaction**: insert the `BootstrapRuns(nonce)` row, assign the system role
-    `iam-administrator` to the subject, and write the audit entry.
+    If the subject and the nonce are set and no `BootstrapRuns` row with that nonce exists,
+    the service first **validates** the whole configuration and then runs **one
+    transaction**. That transaction inserts the `BootstrapRuns(nonce)` row, assigns the
+    system role `iam-administrator` to the subject, writes one direct grant per configured
+    permission and writes the audit entries.
+  - **Bootstrap grants (DEC-17).** This is a privileged, host-controlled mechanism for
+    establishing and recovering trust. It is not a general authorization bypass.
+    - Each entry must name a permission that is registered in the catalog and not
+      `Missing`. An unknown, missing or malformed id fails bootstrap validation before
+      any write, and nothing is written.
+    - Each permission is granted directly to the bootstrap subject, `Unrestricted` on every
+      dimension the permission declares, and nothing more. The grant does not bypass
+      tenant isolation (level 5) or any other independent security boundary. An
+      unscoped permission is granted as a plain grant.
+    - Provenance is `bootstrap:<nonce>`. Each grant is audited in the same transaction as
+      the nonce consumption and the role assignment. If any part fails, everything rolls
+      back.
+    - **Replay:** a nonce that has already been consumed creates no grants, even if the
+      list has changed.
+    - **No automatic grants:** a permission registered later is never granted
+      automatically: not to bootstrap subjects, not to `iam-administrator`, not to anyone
+      (R-S7). It is granted either by a recovery run with a new nonce whose list names it,
+      or by normal delegation from a principal who holds it (anti-escalation applies).
   - **Concurrency.** Two hosts racing both try to insert the same primary key. The loser
     gets a unique-key violation, rolls back its whole transaction (no assignment, no
     audit), and treats bootstrap as completed. Exactly one assignment and one audit entry
@@ -801,6 +826,14 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
     - first start assigns;
     - revoke, then restart, does not re-assign;
     - a new nonce re-assigns once;
+    - configured grants are written atomically with the run; an unknown permission fails
+      validation with no row, assignment, grant or audit written; a replayed nonce adds no
+      grant; a recovery nonce with an extended list grants the new permission once and is
+      audited as recovery;
+    - a permission registered after bootstrap is held by nobody until granted explicitly;
+    - the bootstrap subject delegates a narrower scoped grant through `AssignRole` or
+      `GrantPermission`, and the anti-escalation rule rejects both a permission it does not
+      hold and a scope wider than its own;
     - two hosts started concurrently against one database (SQLite file, two service
       providers) produce exactly one assignment and one audit entry.
 - **Identity** (`NEvo.Iam.Identity`):
