@@ -93,11 +93,12 @@ run.
 
 1. It instantiates `validatorType` via `ActivatorUtilities.CreateInstance` (DI-resolved
    constructor dependencies are supported).
-2. It iterates **every permission the current user has**
+2. It iterates the current user's permissions
    (`context.GetUserContext<TId, TUser>().UserPermissions`, populated earlier by
-   `UserContextMiddleware`) and calls `validator.Validate(permission, message)` for
-   each.
-3. Access is granted the moment **any** permission validates successfully; if none do
+   `UserContextMiddleware`), skips those whose name differs from the attribute's
+   `PermissionName`, and calls `validator.Validate(permission, message)` only for the
+   rest.
+3. Access is granted the moment **any** such permission validates successfully; if none do
    (including when the user has zero permissions), access is denied.
 
 Only user permissions whose name equals `AllowPermissionAttribute.PermissionName` are

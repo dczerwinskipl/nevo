@@ -83,7 +83,7 @@ public class CreateOrderHandler : ICommandHandler<CreateOrder>
 
 public class OrderScopeValidator : IDataScopeMessageValidator<MyDataScope, CreateOrder>
 {
-    // Called once per permission the current user has, of type Permission<MyDataScope>.
+    // Called once per user permission named "orders:create" of type Permission<MyDataScope>.
     // Return true to grant access for that permission.
     public bool Validate(MyDataScope dataScope, CreateOrder message) => true;
 }
