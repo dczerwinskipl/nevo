@@ -85,17 +85,21 @@ unscoped at level 3.
 
 ```
 NEvo.Core
+ ├─ NEvo.Transactions                  (refs: NEvo.Core; M.E.DependencyInjection.Abstractions, M.E.Logging.Abstractions)   NEW (§2b, DEC-19)
+ │    ├─ NEvo.Messaging                (now refs NEvo.Transactions; transaction middlewares become adapters)
+ │    └─ NEvo.EntityFramework          (now refs NEvo.Transactions; hosts EfTransactionProvider : ITransactionProvider)
  ├─ NEvo.Authorization                 (refs: NEvo.Core)            BCL incl. System.Security.Claims; no ASP.NET, no EF
  │    ├─ NEvo.Messaging.Authorization  (refs: NEvo.Authorization, NEvo.Messaging)
  │    ├─ NEvo.Web.Authorization        (refs: NEvo.Authorization; FrameworkReference Microsoft.AspNetCore.App)
  │    ├─ NEvo.Authorization.EntityFramework (refs: NEvo.Authorization; Microsoft.EntityFrameworkCore.Relational)   NEW (EF executor, §3b)
- │    └─ NEvo.Iam                      (refs: NEvo.Authorization, NEvo.Messaging.Cqrs, NEvo.EntityFramework)   NEW
+ │    └─ NEvo.Iam                      (refs: NEvo.Authorization, NEvo.Messaging.Cqrs, NEvo.EntityFramework; NEvo.Transactions transitively)   NEW
  │         ├─ NEvo.Iam.Web             (refs: NEvo.Iam, NEvo.Messaging.Web, NEvo.Web.Authorization)           NEW
  │         └─ NEvo.Iam.Identity        (refs: NEvo.Iam, NEvo.Web.Authorization; OpenIddict.AspNetCore,
  │                                      OpenIddict.EntityFrameworkCore, Microsoft.AspNetCore.Identity.EntityFrameworkCore)  NEW
  ├─ NEvo.Messaging                     reserved-header stripping + IInboundHeaderPolicy + ResourceNotFoundException (new, neutral)
  │    ├─ NEvo.Messaging.Web            calls stripping + inbound policy; 403 on /dispatch (no auth reference)
- │    └─ NEvo.Messaging.EntityFramework strips reserved keys on persist and restore (no auth reference)
+ │    └─ NEvo.Messaging.EntityFramework strips reserved keys on persist and restore (no auth reference); inbox/outbox only,
+ │                                      its transaction registration delegates to NEvo.EntityFramework's provider (§2b)
 ```
 
 Rules checked against `development.package-boundaries`:
@@ -104,13 +108,17 @@ Rules checked against `development.package-boundaries`:
   through `NEvo.Authorization.EntityFramework`, which references
   `Microsoft.EntityFrameworkCore.Relational` for store-column metadata (owner decisions; DEC-10). AC11 holds: ASP.NET
   appears only in `NEvo.Web.Authorization`, `NEvo.Iam.Web` and `NEvo.Iam.Identity`.
-- **No new edges among existing packages.** `NEvo.Messaging.Web` and
+- **New edges only to `NEvo.Transactions`.** `NEvo.Messaging` and `NEvo.EntityFramework`
+  reference it. Direct transactional execution therefore needs only `NEvo.Transactions`
+  plus a provider (for example `NEvo.EntityFramework`), and **never `NEvo.Messaging`**
+  (DEC-19).
+- **No other new edges among existing packages.** `NEvo.Messaging.Web` and
   `NEvo.Messaging.EntityFramework` do not reference authorization. `NEvo.Web.Authorization`
   does not reference messaging.
 - **Composition is done by the application.** `NEvo.Messaging.Authorization` registers its
   `IInboundHeaderPolicy`, and `NEvo.Web.Authorization` registers the HTTP identity source.
 - **Package docs and the dependency graph** in `docs/development/package-boundaries.md` are
-  updated, with four new nodes.
+  updated, with five new nodes.
 
 ## Runtime flow & invariants
 
@@ -282,6 +290,126 @@ foundation-owned seam:
 |---|---|---|
 | `FrameExecutionStateProvider` (default, `TryAddScoped`) | Authorization | Uses the AsyncLocal frame stack (`IExecutionIdentityScope`). If no frame is active, it creates the DI-scope root frame from the identity sources (HTTP). Recording is a no-op. |
 | `MessageExecutionStateProvider` (replaces the default) | Messaging.Authorization | Same frame stack. In addition it adds the top `HandlerAccessTracking` of the current message context (through `IMessageContextAccessor`) as the recording sink. Without a message context it behaves like the default. |
+
+### 2b. Transactional execution foundation (owner decision 0a3e2937 on 488b8193, DEC-19)
+
+**Goal.** Messaging and direct application code (interactive flows, hosted operations,
+plain services) use **one** implementation of transaction-boundary mechanics, without
+`IMessageContext` and without dispatching a message. There is no second coordinator and
+no copy of the semantics. NEvo.Iam consumes the foundation and stops rebuilding execution
+state.
+
+**What exists today, and is reused rather than reimplemented:**
+
+| Piece (today) | Where | Fate |
+|---|---|---|
+| `IEfTransactionCoordinator` (begin, enlist, checkpoint, commit or rollback, `CommitOutcomeUncertain`, execution strategy) | `NEvo.EntityFramework` | **Unchanged.** It stays the only coordinator. |
+| `ITransactionProvider`, `ITransactionBoundary`, `ITransactionContext`, `TransactionOptions`, `TransactionPropagation`, `TransactionCompletionState`, and the `TransactionConfiguration`/`Guarantee`/`Aborted`/`CommitOutcomeUncertain` exceptions | `NEvo.Messaging.Transactions` | **Moved** to `NEvo.Transactions` (namespace `NEvo.Transactions`), with the same members. `TransactionOptions` loses `RetryMode`, which stays on Messaging's `ResolvedTransactionPolicy`. |
+| `TransactionBoundaryRunner` (`RunInNewTransactionAsync`, `JoinAsync`, strict AbortOnly `Complete`) | internal, `NEvo.Messaging`, bound to `IMessageContext` | **Moved** into `NEvo.Transactions` as the internal core of `TransactionalExecutor`, parameterized by a transaction holder instead of `IMessageContext`. The inbox-ordering validation stays in Messaging. |
+| Propagation table (`Required`, `Supports`, `RequiresNew`, `Suppress`) and the join-compatibility check (store or isolation mismatch → `TransactionGuaranteeException`) | the message and handler middlewares, and `TransactionPolicyResolver` | **One shared dispatcher** in `NEvo.Transactions`. The middlewares call it with an isolation strategy. Policy **resolution** (attributes, contributors, CQRS defaults, event modes, conflict checks) stays in Messaging. |
+| `EfMessagingTransactionProvider` and `EfTransactionExceptionMapper` | `NEvo.Messaging.EntityFramework` | **Moved** to `NEvo.EntityFramework` as `EfTransactionProvider`. `AddEntityFrameworkTransactionProvider()` registers it. `AddEntityFrameworkMessageTransactions<T>()` calls that. |
+| Retry orchestration (`TransactionRetryMessageProcessingMiddleware`, `TransactionRetryOptions`, `IsTransient`, `TransactionRetryMode`) | `NEvo.Messaging` | **Stays in Messaging.** It reports attempts through the foundation's attempt API (below). Direct execution has no retry in this delivery. |
+| `TransactionalAttribute`, `TransactionPolicyResolver`, `TransactionalMessagingOptions`, `IsolatedHandlerException`, `DuplicateMessageProcessingException` | `NEvo.Messaging` | **Stay** (message-processing concerns). |
+
+**Package placement (evaluated):**
+- **New `NEvo.Transactions`** (chosen). It refs `NEvo.Core` and the DI and logging
+  abstractions only. Both Messaging and EF depend on it, and direct users need nothing
+  from Messaging.
+- **`NEvo.Core`** (rejected). Core holds pipeline primitives with no DI dependency. Adding
+  transaction lifecycle and DI would turn it into a framework host.
+- **`NEvo.EntityFramework`** (rejected). Messaging must work without EF
+  (`development.transaction-model`, "Messaging and CQRS can run without EF"), and the
+  abstractions are provider-neutral.
+- **`NEvo.Messaging`** (rejected). Direct execution must not require Messaging.
+
+**Ambient transaction holder.**
+- **`ITransactionContextAccessor`** resolves the holder (`ITransactionContext` plus an
+  internal attach and detach) for the current execution:
+  - **Messaging installed:** Messaging registers an accessor that returns the current
+    message context's existing `TransactionExecutionContext`. It is non-inheritable,
+    exactly as today, so isolated child contexts never see a parent transaction. When no
+    message context is active, the accessor falls back to the default holder.
+  - **Default:** one holder per DI scope.
+- A direct `ITransactionalExecutor` call made inside a message handler therefore **joins
+  the message's transaction**, by the same rules as a nested message.
+- **Isolation** (`RequiresNew` or `Suppress` while a transaction is active) runs the body
+  in an **isolated scope**, whose holder is empty:
+  - Messaging's strategy keeps today's behaviour (a child context plus a DI scope);
+  - the direct strategy creates a new DI scope.
+
+**Public direct API (`NEvo.Transactions`).**
+`ITransactionalExecutor.ExecuteAsync(TransactionalExecutionOptions(propagation, isolation,
+storeKey, name), body, ct)` applies exactly the shared dispatcher:
+- `Required` or `Supports` with an active transaction **joins**. A `Left` marks the
+  transaction rollback-only.
+- `Required` without one, and every `RequiresNew`, **opens** a transaction through
+  `ITransactionProvider`. Only the opener completes it. **Strict AbortOnly** applies: a
+  `Right` on a rollback-only transaction becomes `TransactionAbortedException`.
+- `Supports` without a transaction, and `Suppress`, run without one. `Suppress` runs
+  isolated when a transaction is active.
+- A store or isolation mismatch on join is `TransactionGuaranteeException`. A missing
+  provider is `TransactionConfigurationException`.
+- Cancellation before `COMMIT` rolls back (`RolledBack`). Cancellation during `COMMIT` is
+  `CommitOutcomeUncertain`, as today.
+- The body receives a `TransactionalExecution`: its execution scope, the active
+  transaction (`ITransactionBoundary?`) and the scope's `IServiceProvider`.
+
+**Execution lifecycle: three distinct levels.** The foundation maintains an **execution
+scope tree** itself, internally with `AsyncLocal`, flowing through awaits, `Task`s and
+child contexts. Consumers read it through `IExecutionScopeAccessor.Current` and never
+rebuild it.
+
+| Scope kind | Created by | Carries |
+|---|---|---|
+| `Operation` | every `ITransactionalExecutor.ExecuteAsync`; every Messaging boundary decision (message stage 500, and event-handler stage 300); one per **message chain**, at the retry stage (400) | name; parent; `OwnedTransaction` (opened here) or `ActiveTransaction` (joined); an `Items` bag |
+| `Attempt` | the Messaging retry orchestrator, once per attempt, under the message chain's `Operation`. Without retry, there is one attempt | `AttemptNumber`; `BoundaryTransaction` (the transaction opened directly inside the attempt, which a retry re-executes) |
+
+The **root** is the outermost scope: the outermost message chain, or a direct
+`ExecuteAsync` with no current scope. Nested calls, including direct calls inside
+handlers, are never roots.
+
+`IExecutionLifecycleObserver` (registered in DI, invoked sequentially) gets three
+distinct notifications:
+1. **`OnTransactionCompletedAsync(TransactionCompleted)`.** Fired once per **owned**
+   transaction, after the provider returns. It carries `TransactionId`, `StoreKey`, the
+   final `State` and the error.
+2. **`OnAttemptCompletedAsync(AttemptCompleted)`.** Fired once per attempt. It carries
+   the attempt result, the `BoundaryTransaction` state and **`WillRetry`**, as decided by
+   the orchestrator.
+3. **`OnOperationCompletedAsync(OperationCompleted)`.** Fired **exactly once per root**,
+   after all retries and after every transaction under it has completed. It carries the
+   root result and an immutable **`ExecutionOutcomeTree`**: every scope with its kind,
+   parent, owned or boundary transaction id and final state, and result.
+   **`IsSuperseded`** is true for an attempt followed by a later attempt of the same
+   `Operation`, and for every scope beneath it.
+
+Observer exceptions are caught and logged, and **never change the operation's result**.
+Observers run after the root's transactions have finished, and receive
+`CancellationToken.None`; an observer bounds its own work.
+
+**Messaging after the change (semantics preserved).**
+- The message transaction middleware (500) and the event-handler transaction middleware
+  (300) resolve the policy as today. They then call the shared dispatcher, using the
+  context-feature holder and the child-context isolation strategy.
+- The retry middleware (400) keeps its loop, its transient classification and its child
+  contexts. It also opens the chain's `Operation` scope and one `Attempt` per iteration,
+  reporting `WillRetry`.
+- Nested execution, ownership, propagation, the parallel restrictions, `IsolatedHandler`
+  failures, inbox ordering and the retry rules **do not change**. Only the namespaces of
+  the moved types change (DEC-12 allows breaking changes).
+
+**Verification (framework Task).**
+
+| # | Test | Expected |
+|---|---|---|
+| F1 | The existing Messaging transaction, retry, inbox and outbox test suites | Pass unchanged, except for namespace updates |
+| F2 | **Equivalence matrix**, direct `ITransactionalExecutor` vs Messaging: each propagation × {no active, active transaction} | The same open, join, isolate or run-without decision and the same holder visibility (an isolated scope sees no parent) |
+| F3 | Ownership and nesting, direct and Messaging: a joined body that returns `Left`; a joined body that returns `Right` after a sibling marked rollback-only; a nested direct call inside a handler | Only the owner commits. A joined `Left` marks rollback-only. **Strict AbortOnly:** the owner's `Right` becomes `TransactionAbortedException`, and the transaction is `RolledBack`. A direct call inside a handler joins the message transaction |
+| F4 | Rollback and cancellation, both paths: a fault before commit; cancellation before `COMMIT`; cancellation or fault during `COMMIT` | `RolledBack`, `RolledBack`, `CommitOutcomeUncertain` (`TransactionCommitOutcomeUncertainException`), the same on both paths |
+| F5 | Join mismatch (store or isolation) and a missing provider, both paths | `TransactionGuaranteeException`, `TransactionConfigurationException` |
+| F6 | Lifecycle observation: a message with retry (a transient fault in attempt 1, a commit in attempt 2); a `RequiresNew` child inside attempt 1; a parallel event; a direct root | One `TransactionCompleted` per owned transaction, with the correct state. `AttemptCompleted` ×2, with `WillRetry` true and then false. **Exactly one** `OperationCompleted` per root, after every commit or rollback. Attempt 1 and its subtree are `IsSuperseded`. The `RequiresNew` child's own transaction state is reported. A nested direct call produces no root event. An observer that throws changes nothing |
+| F7 | Package independence: a test project that references only `NEvo.Transactions` and `NEvo.EntityFramework` (SQLite) | Direct transactional execution works with no `NEvo.Messaging` assembly loaded (asserted) |
+| F8 | No second coordinator | A reference check shows that only `EfTransactionCoordinator` begins or commits EF transactions, and that both paths go through the shared dispatcher |
 
 ### 3. Snapshot lifetime (L1, DEC-09: owner-approved semantics)
 
@@ -993,21 +1121,24 @@ capabilities stay subject to the approved scope.
 `IamDbContext` itself. The host does not call `AddEntityFrameworkStores` or
 `UseEntityFrameworkCore()` for them.
 
-**Transaction ownership: the NEvo coordinator owns every boundary.**
-- **Each IAM state-changing operation runs in exactly one `IEfTransactionCoordinator`
-  transaction on `"nevo-iam"`:**
-  - **IAM and Identity CQRS commands** (§7, §7a management surface): handlers carry
-    `[Transactional(StoreKey = IamPersistence.StoreKey)]`, which is handler stage 300.
+**Transaction ownership: the shared foundation (§2b) owns every boundary.**
+- **Each IAM state-changing operation runs in exactly one transaction on `"nevo-iam"`.
+  That transaction is opened through `ITransactionalExecutor` (§2b) and, below it, the
+  single `EfTransactionCoordinator`:**
+  - **IAM and Identity CQRS commands** (§7, §7a management surface): the message
+    boundary (stage 500) with the store key `IamPersistence.StoreKey`, through the
+    `[Transactional(StoreKey = …)]` metadata. It uses the same shared dispatcher.
   - **Hosted operations** (catalog sync, template and system-role provisioning,
-    bootstrap) call `ExecuteInTransactionAsync(new EfTransactionOptions(StoreKey:
-    "nevo-iam"), …)`.
-  - **Interactive account flows that `NEvo.Iam.Identity` provides:** password and
-    two-factor sign-in (failed-login counters, lockout), self-service password change and
-    reset, and MFA enrollment, removal and recovery.
-    - They run through `IIamOperations` (below), which wraps the same coordinator call.
-    - The host's login UI calls `IIamSignInService` and `IIamAccountSelfService`, not
-      raw `SignInManager`/`UserManager` writes. Raw writes are rejected by the guard.
-    - Sign-in has its own commit contract (below).
+    bootstrap) and **interactive account flows** (password and two-factor sign-in,
+    self-service password change and reset, MFA enrollment, removal and recovery) call
+    `IIamOperations.RunAsync`. That is a **thin IAM wrapper** over
+    `ITransactionalExecutor.ExecuteAsync`. They are **not** modelled as CQRS commands.
+  - Interactive flows use `RequiresNew`, so they always own their transaction, and a
+    `Right` from `RunAsync` means **committed**. That is the basis of "cookie only after
+    commit". Hosted operations use `Required`.
+  - The host's login UI calls `IIamSignInService` and `IIamAccountSelfService`, not raw
+    `SignInManager`/`UserManager` writes. Raw writes are rejected by the guard.
+  - Sign-in has its own commit contract (below).
 - **How Identity and OpenIddict join.**
   - The coordinator begins the `DbTransaction` and attaches it to the scoped
     `IamDbContext` (`Database.UseTransaction`).
@@ -1027,7 +1158,8 @@ capabilities stay subject to the approved scope.
      `IamOperationEntryMiddleware` runs at **handler stage 150**, outside
      `PermissionEnforcement` (200), the handler transaction (300) and the handler inbox
      (400).
-     - It allocates an `IamOperationEntry` in the current attempt's collection (below),
+     - It allocates an `IamOperationEntry` in the `Items` of the **current foundation
+       execution scope** (`IExecutionScopeAccessor.Current`, §2b),
        with a fresh `OperationId` (a `Guid`), the operation name, the parent entry (the
        innermost open entry, for nested in-process commands) and **captured metadata**:
        actor `SubjectRef` from the authorization frame, message id, correlation and
@@ -1044,9 +1176,12 @@ capabilities stay subject to the approved scope.
      `IamOperationExecutionMiddleware` runs at handler stage **460**: inside the handler
      inbox (400) and the guard (450), outside resilience (500). It runs only when the
      handler is really invoked; a duplicate never reaches it. It marks the entry
-     `Invoked` and pushes it on the `AsyncLocal` stack of open operations, so audit
-     writes and change attribution use the entry's `OperationId`. Nested in-process
-     commands push their own entry.
+     `Invoked` and sets it as the **IAM execution item** of the current foundation scope,
+     restoring the previous item afterwards. "Innermost open operation" means the nearest
+     IAM execution item found walking up from `IExecutionScopeAccessor.Current`. IAM
+     keeps **no execution stack of its own**. Nested in-process commands run in their own
+     foundation scopes and set their own items. `RunAsync` does the same on the scope that
+     `ExecuteAsync` passes to its body.
   - **Change attribution, with flush at every scope boundary.** A tracked change becomes
     attributable only when `SavingChanges` sees it. Execution scopes therefore **flush at
     every boundary** while the right scope is still current:
@@ -1094,61 +1229,34 @@ capabilities stay subject to the approved scope.
   **final** outcome of the **owning boundary**: after retries, after the message
   transaction, and after commit or rollback. It is never written from a provisional
   attempt.
-  - **Where.** `IamOperationOutcomeMiddleware` runs at **message stage 350**
-    (`Authorization + 50`). That is inside the identity context (300), but **outside**
-    `TransactionRetry` (400), the message transaction (500), the inbox and the whole
-    handler chain.
-  - **Outcome tree (`IamOutcomeCollector`).** Ownership and supersession follow the real
-    boundary structure, not the creation of child contexts. Child contexts are also
-    created by:
-    - parallel event handling (`ParallelEventProcessingStrategy`);
-    - isolated `RequiresNew` handler boundaries (`TransactionHandlerMiddleware`);
-    - isolated message boundaries (`TransactionMessageProcessingMiddleware`).
-    The collector therefore keeps its position in an **`AsyncLocal` node stack**, which
-    flows into child contexts, awaited calls and `Task`s. Feature copying plays no part.
-    - **Root.** The first stage-350 instance, or the outermost `IIamOperations.RunAsync`,
-      that finds the stack empty creates the root and becomes the **owner**.
-    - **Message-boundary node.** Every message chain, outermost or nested in-process,
-      pushes a node at stage 350 under the current node.
-    - **Attempt node.** `IamAttemptMiddleware` runs at **message stage 410**: inside
-      `TransactionRetry` (400), outside the message transaction (500). Each execution
-      starts a **new attempt** of the innermost message-boundary node. **Only attempts of
-      the same message-boundary node supersede each other**, because only
-      `TransactionRetry` re-runs stage 410 for the same chain. Without a retry stage, 410
-      runs once.
-    - **Entries.** Stage 150 and `RunAsync` attach each entry to the **current attempt
-      node** of its boundary. The node is thread-safe:
-      - parallel event siblings attach concurrently to the same attempt, and are all
-        kept;
-      - isolated `RequiresNew` children are kept with the transaction they ran in, so a
-        child that committed on its own stays committed even when the outer rolls back;
-      - nested in-process commands get their own message-boundary node under the
-        parent's attempt.
-    - **Boundary transaction of an attempt.** `IamAttemptTransactionMiddleware` runs at
-      **message stage 510**, just inside the message transaction (500). It stores the
-      coordinator transaction that stage 500 opened for this attempt
-      (`CurrentTransaction`, or none) on the attempt node. A retry happens only after that
-      transaction rolled back, so it is exactly the work that the retry re-executes.
-    - **Final view: supersede only the joined work.** At the owner, after `next()` returns,
-      the tree is walked. For every message-boundary node, the **last attempt** is kept
-      whole. For each **superseded** attempt, its subtree is split per entry:
-      - **Superseded and discarded:** entries whose captured transaction **is** that
-        attempt's boundary transaction (the joined work that rolled back with it and was
-        re-executed), and entries that never ran in a transaction (denials, duplicates,
-        non-invoked entries, which the retry re-evaluates).
-      - **Preserved:** entries whose captured transaction is a **different** transaction,
-        that is, one that finished independently inside the attempt. Examples are an
-        isolated `RequiresNew` handler boundary and an isolated message boundary, at any
-        depth. That transaction is already final (`Committed`, `RolledBack` or
-        `CommitOutcomeUncertain`). A later successful parent attempt cannot change it, so
-        it is **kept and classified like any kept entry**, by its own transaction and
-        its own `OperationId`.
-      Every entry is classified **exactly once**, because each entry belongs to exactly
-      one attempt node and is either discarded or classified. A re-executed independent
-      child in the next attempt is a **new** operation with a new `OperationId`, and is
-      classified separately.
-    - **Ids.** `OperationId`s are per attempt. A success record always carries the id of
-      the attempt that wrote it.
+  - **Where: `IamOutcomeObserver`**, an `IExecutionLifecycleObserver` (§2b), in
+    **`OnOperationCompletedAsync`**. The foundation calls it **exactly once per root**,
+    after all retries and after every commit or rollback under the root, for message
+    chains and `RunAsync` roots alike. IAM has **no** outcome middleware, attempt
+    middleware, attempt-transaction middleware or `AsyncLocal` node stack. The
+    foundation's `ExecutionOutcomeTree` provides:
+    - the scope structure, with parallel siblings, isolated `RequiresNew` and isolated
+      message boundaries, and nested in-process chains as distinct scopes;
+    - each attempt's `BoundaryTransaction` and its final state;
+    - **`IsSuperseded`**, true only for attempts of the **same** message chain that were
+      followed by a retry, and for their subtrees.
+  - **Entries.** Each `IamOperationEntry` lives in the `Items` of the foundation scope
+    where it was allocated. The observer collects them by walking the tree.
+  - **Final view: supersede only the joined work** (IAM rule, foundation data). The entries
+    of a scope that is **not** superseded are kept. For an entry beneath a **superseded**
+    attempt:
+    - **discarded:** entries whose captured transaction **is** that attempt's
+      `BoundaryTransaction` (the joined work, re-executed by the retry), and entries that
+      never ran in a transaction (denials, duplicates, non-invoked entries, which the
+      retry re-evaluates);
+    - **preserved:** entries whose captured transaction is a **different** transaction,
+      one that finished independently, such as `RequiresNew` or an isolated message
+      boundary at any depth. Each is classified by its own transaction and its own
+      `OperationId`.
+    Every entry is classified **exactly once**. A re-executed child in the next attempt is
+    a new operation with a new `OperationId`.
+  - **Ids.** `OperationId`s are per attempt. A success record always carries the id of the
+    attempt that wrote it.
   - **What an entry holds** (immutable once finalized):
     - `OperationId`, the name and the parent id;
     - the captured actor, affected subject, message, correlation and causation ids, the
@@ -1156,11 +1264,12 @@ capabilities stay subject to the approved scope.
     - the operation's own result (`Right`, `Left` or `Duplicate`);
     - whether it was `Invoked`;
     - for an invoked entry, a reference to the **coordinator transaction its writes ran in**
-      (`IEfTransaction`, captured at stage 460 from `CurrentTransaction`). That is its own
+      (`ITransactionBoundary`, captured at stage 460 or in `RunAsync` from the foundation
+      scope's `ActiveTransaction`). That is its own
       transaction or an enclosing one it joined. The final `State` (`Committed`,
       `RolledBack`, `CommitOutcomeUncertain`) is read from the reference at
       classification time.
-  - **Classification at the owner, after `next()` returns.** The rules are applied **in
+  - **Classification in `IamOutcomeObserver.OnOperationCompletedAsync`.** The rules are applied **in
     order**, and the first match wins:
     | # | Entry state | Failure record |
     |---|---|---|
@@ -1193,7 +1302,7 @@ capabilities stay subject to the approved scope.
     `IamTransactionGuaranteeException`. Management writes are therefore impossible in
     this mode.
   - **No recursion.** Audit-only transactions open no IAM operation, skip the
-    completeness check and are never classified by a collector. Their own failure never
+    completeness check and are never classified by the outcome observer. Their own failure never
     triggers another audit record.
   - **Input.** The record is built only from the finalized `IamFailureAuditEntry`. The
     writer needs no open operation or ambient context. It
@@ -1257,7 +1366,7 @@ capabilities stay subject to the approved scope.
   4. **Any failure of the transaction** (audit insert, state change, checkpoint,
      `CommitOutcomeUncertain`, cancellation) returns `Left`. **No cookie or session is
      written.** For an uncertain commit, a cookie that was never issued means no usable
-     session: at worst a counter reset committed without a session. The stage-350 rules
+     session: at worst a counter reset committed without a session. The outcome observer's rules
      classify the result as `Failed` or `OutcomeUnknown`, and the failure writer records
      it.
   5. **UI contract for `IamSignInResult`:**
@@ -1414,7 +1523,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | T13 | **Already-flushed write, then failure:** a handler saves a role change (flushed by `SaveChangesAsync`), then its success-audit insert faults | Fresh scope: no role change and no success record. Exactly one `Failed` record (`audit-write-failed`), written after the boundary; an interceptor confirms it was written after the `ROLLBACK` |
 | T14 | **Retry:** the first attempt fails with a transient fault after flushing (`TransactionRetry`), the second commits | `Right`. Fresh scope: the change and one success record. **No** failure record for the first attempt |
 | T15 | **Commit fault:** the `COMMIT` command throws, via a `DbTransactionInterceptor` that commits and then throws, and also via one that throws without committing. A variant cancels the token during `COMMIT` | `Left(EfTransactionCommitOutcomeUncertainException)`. Committed variant: the success record is found and no failure record is written. Not-committed variant: one `OutcomeUnknown` record with the `OperationId`. No record anywhere says `Failed` or "rolled back" |
-| T16 | **Nested and joined:** an IAM command dispatches a second IAM command in-process (joined), and the inner one fails | Exactly one failure record per failed operation, each written once by the stage-350 owner. The outer operation is recorded as `Failed` (`rolled-back-with-enclosing` for a successful inner operation rolled back with it). Each operation's success record carries its own `OperationId`. An outer success record does not satisfy an inner operation's completeness check |
+| T16 | **Nested and joined:** an IAM command dispatches a second IAM command in-process (joined), and the inner one fails | Exactly one failure record per failed operation, each written once by `IamOutcomeObserver` for the root. The outer operation is recorded as `Failed` (`rolled-back-with-enclosing` for a successful inner operation rolled back with it). Each operation's success record carries its own `OperationId`. An outer success record does not satisfy an inner operation's completeness check |
 | T17 | **Unrelated record cannot mask:** an operation records an audit for another `OperationId` only, and an OpenIddict revocation through `ExecuteUpdate` without its own record | Both → `Left(IamAuditMissingException)`, rolled back |
 | T18 | **Failure-only persistence:** the failure writer persists a `Denied` record while the failed operation's transaction was rolled back. In audit-only mode, an attempt to add a role, modify an audit record or run `ExecuteDelete` throws `IamTransactionGuaranteeException`. A faulting audit-only insert produces no second record | Fresh scope: exactly the failure record, and no other change |
 | T19 | **Lockout:** wrong password N times, each in a **new scope** with a new `IamDbContext` and a new HTTP context | Each attempt `Right(Failed)`, with the counter persisted and visible in a fresh scope. The Nth attempt is `Right(LockedOut)` with `LockoutEnd` set, and records `authentication.failed` ×N plus `account.locked-out` ×1. No response carries an authentication cookie. A correct password while locked → `Right(LockedOut)` and `authentication.rejected` |
@@ -1432,20 +1541,33 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | T20 | **Successful sign-in with an audit fault, and with a commit fault (both T15 variants)** | `Left`. No `Set-Cookie` for the auth or 2FA cookie. A follow-up request with the response cookies is unauthenticated. Audit fault: `AccessFailedCount` unchanged in a fresh scope |
 
 **Task impact** (applied by the breakdown step):
-- the store Task: `IamDbContext` composition, registration, guard, audit writers, the
-  completeness check, rejected configurations 3–7, and T7 for those rows and T12;
-- the Identity/OpenIddict Task: contributors, store registration against
-  `IamDbContext`, the `[hyp]` check, rows 1–2, T2, T4 and T8–T9;
-- the account-management Task: the sign-in and self-service contracts, T1, T3, T5, T6, T10, T19 and T20;
-- the management and bootstrap Task: the handler stage-150 entry and stage-460 execution
-  middlewares, the bootstrap failure audit, T11, T16, T22 and T23;
-- the store Task also covers `IIamOperations`, operation attribution, audit-only mode,
-  the stage-350 message outcome middleware, the collector and attempt collections, the
-  protocol scope, `IamCommandGuard`, the stage-410 attempt middleware and outcome tree,
-  flush-at-boundary attribution, the stage-510 attempt-transaction middleware, T13–T15, T17,
-  T18, T21, T24, T25, T27–T29 and T31;
-- the Identity/OpenIddict Task also covers the derived OpenIddict stores with tagged bulk
-  operations and T30; the account-management Task also covers the MFA two-step and T26.
+- **New framework Task `transactional-execution-foundation`**, ordered **before**
+  `iam-persistence-boundary`, with no IAM dependency. It creates `NEvo.Transactions`,
+  moves the types and the runner (§2b), turns the Messaging transaction and retry
+  middlewares into adapters, moves `EfTransactionProvider` to `NEvo.EntityFramework`, adds
+  the execution scope tree and the lifecycle observer, updates all repository references
+  (including `NEvo.Messaging.Authorization` and the examples), and covers F1–F8. Docs:
+  `transaction-model.md`, `package-boundaries.md`, `extension-points.md`, and the new
+  `NEvo.Transactions.md`.
+- **`iam-persistence-boundary` (rework):**
+  - depends on the framework Task;
+  - `IIamOperations` becomes a thin wrapper over `ITransactionalExecutor`;
+  - the stage-350, 410 and 510 middlewares and `IamOutcomeCollector` are removed, and
+    replaced by `IamOutcomeObserver` and entries kept in foundation scope `Items`;
+  - it keeps the stage-150 and stage-460 middlewares, attribution, the completeness check,
+    the classifier, the writers and the guards;
+  - tests T13–T15, T17, T18, T21, T24, T25, T27–T29 and T31, now on the foundation tree.
+- **The store, catalog, management and bootstrap, sign-in and account-management Tasks**
+  depend on the reworked boundary Task. Their use of `IIamOperations` barely changes
+  (the signature only gains an optional `propagation` parameter; interactive flows pass `RequiresNew`). Interactive and hosted flows stay non-CQRS.
+- **The other assignments are unchanged:**
+  - the store Task: `IamDbContext` composition, registration, guards, audit writers,
+    rejected configurations 3–7, T7 for those rows, and T12;
+  - the Identity/OpenIddict Task: contributors, store registration, the `[hyp]` check,
+    rows 1–2, T2, T4, T8–T9, the derived OpenIddict stores and T30;
+  - the account-management and sign-in Tasks: T1, T3, T5, T6, T10, T19, T20 and T26;
+  - the management and bootstrap Task: the stage-150 and stage-460 middlewares, the
+    bootstrap failure audit, T11, T16, T22 and T23.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X3)
 
@@ -1526,10 +1648,12 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | Document | Change |
 |---|---|
 | `docs/development/architecture-overview.md` | Module map: authorization maturity, the three `NEvo.Iam*` packages |
+| `docs/development/transaction-model.md` | Rewritten around `NEvo.Transactions`: the shared dispatcher, direct `ITransactionalExecutor`, the holder and isolation strategies, the execution scope tree, the three lifecycle levels and observers; the Messaging retry stays Messaging-owned (§2b) |
+| new `docs/reference/packages/NEvo.Transactions.md`; `NEvo.EntityFramework.md` and `NEvo.Messaging.EntityFramework.md` updated | The package, the provider move and the registration |
 | `docs/development/package-boundaries.md` | New graph and nodes. OpenIddict and Identity are allowed only in `NEvo.Iam.Identity`. Among the authorization packages, EF Core is allowed only in `NEvo.Authorization.EntityFramework` and `NEvo.Iam*`. |
 | Authorization collection docs | `Query`/`Then`/terminals, shape rules, supported providers and executor contract, why no `IQueryable` is returned, lazy-loading caveat (§3b) |
 | `docs/development/message-context.md`, `messaging-pipeline.md` | `AuthorizationFeature`, reserved headers, stripping, the inbound policy, stage placement |
-| `docs/development/extension-points.md` | `IAccessProvider`, `IExecutionIdentitySource`, `IInboundHeaderPolicy`, scope bindings and conditions |
+| `docs/development/extension-points.md` | `IExecutionLifecycleObserver`, `ITransactionProvider`, `IAccessProvider`, `IExecutionIdentitySource`, `IInboundHeaderPolicy`, scope bindings and conditions |
 | `docs/usage/authorization.md` | Rewritten: definitions, registration, message, handler and direct checks, the Invoice scenarios, local roles, IAM |
 | `docs/usage/choosing-packages.md`, `example-app-walkthrough.md` | Rewritten for the new example |
 | `docs/reference/packages/NEvo.{Authorization,Messaging.Authorization,Web.Authorization,Messaging,Messaging.Web,Messaging.EntityFramework}.md` | Updated |
@@ -1550,6 +1674,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
+| Transactional execution foundation (§2b) | F1–F8: Messaging regression, direct and Messaging equivalence, ownership, nesting, strict AbortOnly, rollback, cancellation, final-outcome observation, package independence |
 | IAM persistence and transaction boundary (§7b) | T1–T31 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance, per-execution DML enforcement with a warm query cache, denial and inbox duplicate under a message transaction, retries with nested operations, uncertain-commit reconciliation by id, MFA two-step session issuance, flush-at-boundary completeness, parallel siblings and RequiresNew outcomes, independent child outcomes preserved across parent retries, protocol DML binding, host UI MFA flow |
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
