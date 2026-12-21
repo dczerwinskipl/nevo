@@ -1,4 +1,3 @@
-using System.Text.Json;
 using LanguageExt;
 using NEvo.Authorization;
 using NEvo.Authorization.Permissions;
@@ -37,30 +36,9 @@ public class UserContextMiddleware<TId, TUser, TRoleDataScope>(
 
         return next();
     }
-    private Option<UserWithRoles> ResolveUserWithRoles(IMessageContext context) =>
-        UserHeader(context)
-            .Match(
-                Some: Some,
-                None: FromProviders
-            );
-
-    private static Option<UserWithRoles> UserHeader(IMessageContext context)
-        => Optional(
-                // todo: use a constant for the header name
-                // todo: add check if we should use header data or not
-                context.Headers.TryGetValue("user-context", out string? userContextDataJson)
-                ? userContextDataJson
-                : null
-            ).Bind(PraseHeaderContext);
-
-    private static Option<UserWithRoles> PraseHeaderContext(string userContextDataJson)
-        => Try(() => JsonSerializer.Deserialize<UserWithRoles>(
-                userContextDataJson,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-            )).Match(
-                Succ: Some,
-                Fail: _ => None
-            );
+    // Identity, roles and permissions come only from the registered providers; message headers
+    // (client-controllable, e.g. "user-context") are never trusted.
+    private Option<UserWithRoles> ResolveUserWithRoles(IMessageContext context) => FromProviders();
 
     private Option<UserWithRoles> FromProviders()
         => _userProvider

@@ -18,6 +18,15 @@ behavior (if known), severity/usage recommendation, source location, and related
 spec/task where applicable. This is a documentation-accuracy list, not a
 code-fix backlog.
 
+## `user-context` header was trusted as user identity (resolved)
+
+- **Status:** Resolved by the `fix-authorization-defects` Task (R-D2).
+- **Former behavior:** `UserContextMiddleware` restored the user, roles and permissions from
+  the client-controllable `user-context` message header.
+- **Current behavior:** Identity, roles and permissions come only from the registered
+  `IUserProvider`, `IRoleProvider` and `IPermissionProvider`; the header is ignored.
+- **Source:** `NEvo.Messaging.Authorization`.
+
 ## Authorization surfaces a generic HTTP 500, not 403
 
 - **Affected feature:** `NEvo.Messaging.Authorization`'s permission enforcement, exposed
@@ -37,25 +46,16 @@ code-fix backlog.
   `NEvo.Messaging.Web` (endpoint mapping).
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## `AllowPermissionAttribute.PermissionName` is not checked
+## `AllowPermissionAttribute.PermissionName` is not checked (resolved)
 
+- **Status:** Resolved by the `fix-authorization-defects` Task (R-D1).
 - **Affected feature:** `[AllowPermission(name, validatorType)]` permission enforcement.
-- **Current behavior:** `ValidatePermissionMiddleware` iterates every permission the
-  current user has and calls your supplied validator's `Validate(...)` for each; access
-  is granted the moment any permission validates. `PermissionName` itself is never
-  compared against the user's permission names by this middleware — matching is defined
-  entirely by your own validator.
-- **Practical consequence:** Declaring `[AllowPermission("orders:create", ...)]` does
-  not, by itself, restrict access to users holding a permission named `"orders:create"`
-  — a validator that ignores the permission's name will grant access based on other
-  criteria alone.
-- **Intended behavior:** Unclear — the attribute's own shape suggests `PermissionName`
-  should gate access, but no enforcement path does this.
-- **Severity / usage recommendation:** Treat `PermissionName` as documentation/metadata,
-  not enforcement, unless your own validator implementation explicitly checks
-  `permission.Name`.
+- **Former behavior:** `ValidatePermissionMiddleware` called the validator for every user
+  permission and granted access when any validated, never comparing `PermissionName`.
+- **Current behavior:** The user's permission name must equal `PermissionName` (ordinal)
+  before the scope validator is consulted. A user holding `X` with a matching scope is
+  denied an operation requiring `Y`.
 - **Source:** `NEvo.Messaging.Authorization`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
 ## The default event store is a non-functional stub
 

@@ -65,6 +65,12 @@ public class ValidatePermissionMiddleware<TId, TUser>(IServiceProvider servicePr
         var validator = (IDataScopeMessageValidator)ActivatorUtilities.CreateInstance(_serviceProvider, allowPermissionAttribute.ValidatorType);
         foreach (var userPermission in context.GetUserContext<TId, TUser>().UserPermissions)
         {
+            // The permission name must match the required one before the scope validator is consulted.
+            if (!string.Equals(userPermission.Name, allowPermissionAttribute.PermissionName, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (validator.Validate(userPermission, message))
             {
                 return true;

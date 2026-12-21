@@ -89,11 +89,13 @@ public class OrderScopeValidator : IDataScopeMessageValidator<MyDataScope, Creat
 }
 ```
 
-Access is granted the moment **any** of the user's permissions validates successfully
-against your validator — `PermissionName` itself ("orders:create" above) is not checked
-against the user's permission names by the framework; matching is entirely up to your
-validator's own logic. See `docs/project/known-issues.md` § "`AllowPermissionAttribute.PermissionName`
-is not checked" — do not assume declaring a name alone restricts access.
+A user permission is considered only when its name equals `PermissionName` (ordinal
+comparison) — `"orders:create"` above; access is granted when any such permission also
+validates successfully against your validator. A user holding a differently named
+permission is denied even if its data scope would validate.
+
+The user, roles and permissions come only from the registered providers; a `user-context`
+message header is ignored.
 
 ## Constraints and failure modes
 

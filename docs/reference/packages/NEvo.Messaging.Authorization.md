@@ -36,10 +36,10 @@ authorization concerns — skip this package entirely; `NEvo.Messaging` works wi
 
 ## Responsibilities
 
-- Populate a `UserContext<TId, TUser>` message-context feature from either an incoming
-  `user-context` header (JSON, for propagation across service boundaries) or, if
-  absent, directly from `IUserProvider<TUser, TId>`/`IRoleProvider<TRoleDataScope>`/
-  `IPermissionProvider<TRoleDataScope>` (`UserContextMiddleware<TId, TUser, TRoleDataScope>`).
+- Populate a `UserContext<TId, TUser>` message-context feature only from
+  `IUserProvider<TUser, TId>`/`IRoleProvider<TRoleDataScope>`/
+  `IPermissionProvider<TRoleDataScope>` (`UserContextMiddleware<TId, TUser, TRoleDataScope>`);
+  the `user-context` message header is never trusted.
 - Enforce permission checks on handler methods annotated with `[AllowPermission(name,
   validatorType)]`, using a per-attribute `IDataScopeMessageValidator`
   (`ValidatePermissionMiddleware<TId, TUser>`).
@@ -100,9 +100,8 @@ run.
 3. Access is granted the moment **any** permission validates successfully; if none do
    (including when the user has zero permissions), access is denied.
 
-`AllowPermissionAttribute.PermissionName` is not checked against the user's permission
-names in this flow — see `docs/project/known-issues.md` § "`AllowPermissionAttribute.PermissionName`
-is not checked" before relying on it.
+Only user permissions whose name equals `AllowPermissionAttribute.PermissionName` are
+passed to the validator.
 
 ### What happens when validation fails
 
@@ -155,15 +154,8 @@ example.
 - Permission-denied failures surface as a generic HTTP `500` when using
   `NEvo.Messaging.Web`'s default endpoint mapping, not `403` — see
   `docs/project/known-issues.md`.
-- `AllowPermissionAttribute.PermissionName` is not matched against the user's
-  permissions by this middleware — see `docs/project/known-issues.md`. Don't assume
-  declaring a name is sufficient; the validator's own logic is what actually gates
-  access.
 - `AllowPermissionAttribute`'s constructor-time check that `validatorType` implements
   `IDataScopeMessageValidator<,>` is disabled — see `docs/project/known-issues.md`.
-- `UserContextMiddleware`'s header-name (`"user-context"`) and whether to trust header
-  data at all are both unresolved design questions in source — no constant, no
-  configurable trust policy yet.
 
 ## Related packages
 
