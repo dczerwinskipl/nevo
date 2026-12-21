@@ -368,10 +368,43 @@ public class AuthorizedQueryTests
         var holder = new ProtectedPathTests.Holder();
 
         r.Invoking(x => x.Then(q => q.Select(i => holder.Id))).Should().NotThrow();
-        r.Invoking(x => { _ = x.SumAsync(i => i.Amount, default); }).Should().NotThrow();
+        using var cancelled = new CancellationTokenSource(); // the cancelled call stops before executing the selector
+        cancelled.Cancel();
+        (await r.SumAsync(i => holder.Id == Guid.Empty ? i.Amount : 0m, cancelled.Token)).Left().Should().BeAssignableTo<OperationCanceledException>();
         r.Invoking(x => x.Then(q => q.Select(i => holder.Items.Count()))).Should().Throw<AuthorizationConfigurationException>();
 
         holder.Invoked.Should().Be(0);
+    }
+
+    public static class InertStatics
+    {
+        public static int Initialized;
+
+        public static class Holder
+        {
+            public static readonly IEnumerable<Guid> Items = Init();
+
+            private static IEnumerable<Guid> Init()
+            {
+                Interlocked.Increment(ref Initialized);
+                return [];
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Static_fields_are_classified_by_metadata_without_running_type_initializers()
+    {
+        var executor = new RecordingExecutor();
+        using var h = new Harness(b => b.Services.AddSingleton<IAuthorizedQueryExecutor>(executor));
+        GrantA(h);
+        using var frame = h.Frames.Begin(Identity(Anna));
+        var r = (await UpdateAccess(h)).Query(new SpyQueryable<Invoice>(Rows()));
+
+        r.Invoking(x => x.Then(q => q.Select(i => InertStatics.Holder.Items.Count()))).Should().Throw<AuthorizationConfigurationException>();
+        r.Invoking(x => { _ = x.SumAsync(i => InertStatics.Holder.Items.Count(), default); }).Should().Throw<AuthorizationConfigurationException>();
+
+        InertStatics.Initialized.Should().Be(0);
     }
 
     [Fact]

@@ -118,10 +118,8 @@ internal static class QueryRootScanner
                 case MemberExpression inner when TryReadFields(inner, out var innerValue):
                     target = innerValue;
                     break;
-                case null:
-                    target = null;
-                    break;
                 default:
+                    // Static fields are never read: that could run a type initializer (application code or I/O).
                     return false;
             }
 
