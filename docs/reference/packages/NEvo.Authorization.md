@@ -86,7 +86,41 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
 - **Exceptions.** `PermissionDeniedException`, `IdentityUnavailableException`, `AccessResolutionException`
   (`AccessResolutionFailure`), `AuthorizationConfigurationException`.
 
-Frames, memoized snapshots, `IAuthorizer`, scope bindings and queries are added by later Tasks.
+- **Frames.** `IExecutionIdentityScope.Begin(identity)` (trusted code only: jobs, hosted consumers, tests) opens an
+  authorization frame on an AsyncLocal stack; the innermost frame is current. A frame owns one pinned
+  `ExecutionIdentity` and one `AccessSnapshotMemo`; memos are never shared, and disposing the returned handle
+  restores the previous frame with its memo intact (so claim-derived roles can never leak between identities).
+  Without an active frame the DI scope gets a root frame from the registered `IExecutionIdentitySource`s (lowest
+  `Priority` first). `ICurrentIdentity` exposes the identity only and throws `IdentityUnavailableException` at
+  construction when there is none. The seam is `IAuthorizationExecutionStateProvider.Current` →
+  `IAuthorizationExecutionState` (identity, memo, `RecordAccessUse`); the default `FrameExecutionStateProvider`
+  (`TryAddScoped`) records nothing, a messaging package may replace it.
+- **Snapshot lifetime (DEC-09).** Creating a frame never calls the provider. `AccessSnapshotMemo.GetOrResolveAsync`
+  resolves lazily on the first operation that needs grants and refreshes when `now − ResolvedAt >
+  AccessSnapshotMaxAge` (default 5 minutes, measured with the DI `TimeProvider`, registered with `TryAddSingleton`).
+  Concurrent callers share one in-flight resolution; one caller cancelling does not cancel the others. Failures and
+  cancellation are never memoized, and an expired snapshot is discarded and never used: a failed refresh returns
+  `Left(AccessResolutionException)` (or `OperationCanceledException`).
+- **Resolution pipeline.** Delegated subject without `SubjectResolution` → `SubjectResolutionNotSupported`; provider
+  call (a `Left` or exception → `AccessResolutionException`); `GrantNormalizer`; diagnostics logged as warnings;
+  grants for unregistered permissions dropped.
+- **Direct checks.** `IAuthorizer.For<TPermission>()` (or `For(descriptor)`; an unregistered permission throws)
+  returns a `PermissionRequest`: `GetAccessAsync`, `EnsureGrantedAsync` (presence) and `EnsureAsync(resource)`.
+  `PermissionAccess` is a handle bound to `(frame, permission)`, not to a snapshot: every operation
+  (`IsGrantedAsync`, `GetGrantsAsync`, `IsAllowedAsync`, `EnsureAsync`) obtains a fresh snapshot, so a retained handle
+  never evaluates expired grants. Using a handle outside its frame throws `AuthorizationConfigurationException`.
+  There are no synchronous checks. Denial is `Left(PermissionDeniedException)` (permission id only), an unavailable
+  provider is `Left(AccessResolutionException)`, never an allow.
+- **Bindings and conditions.** `AddScopeBindings<TProvider>()` registers an `IScopeBindingProvider`;
+  `bindings.For<T>().Dimension(dim, x => x.Member)` binds a dimension, `.Condition<TPermission>((x, ctx) => ..)` adds an
+  expressible (kind-2) condition and `.PointOnlyCondition<TPermission, TCondition>()` a point-only (kind-3)
+  `IPointCondition<T>`. One predicate per `(permission, T)` is composed: OR over applicable grants of (AND over the
+  declared dimensions) AND all kind-2 conditions; grant values and the `ConditionContext` are inlined as constants and
+  the compiled delegate is cached on the snapshot instance. A null member is never contained. `IsAllowedAsync`
+  evaluates scope and kind-2 and throws when kind-3 conditions exist; `EnsureAsync` also evaluates every kind-3 condition
+  after the predicate. A declared dimension without a binding for `T` throws `AuthorizationConfigurationException`.
+
+`PermissionAccess.Query` / `AuthorizedQuery<T>`, messaging and HTTP adapters are added by later Tasks.
 
 ## Public surface (legacy)
 

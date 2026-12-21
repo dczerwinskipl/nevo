@@ -16,6 +16,13 @@ public static class AuthorizationServiceCollectionExtensions
         configure(builder);
 
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<AuthorizationFrameStack>();
+        services.TryAddSingleton<IExecutionIdentityScope, ExecutionIdentityScope>();
+        services.TryAddSingleton<BindingRegistry>();
+        services.TryAddScoped<IAuthorizationExecutionStateProvider, FrameExecutionStateProvider>();
+        services.TryAddScoped<ICurrentIdentity, CurrentIdentity>();
+        services.TryAddScoped<AccessSnapshotResolver>();
+        services.TryAddScoped<IAuthorizer, Authorizer>();
         services.TryAddSingleton<IPermissionRegistry>(_ => PermissionRegistry.Build(builder.DefinitionTypes));
         services.AddSingleton<IValidateOptions<NevoAuthorizationOptions>>(new AuthorizationStartupValidator(services, builder));
         services.AddOptions<NevoAuthorizationOptions>().ValidateOnStart();

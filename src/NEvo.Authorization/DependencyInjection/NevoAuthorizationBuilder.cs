@@ -46,6 +46,12 @@ public sealed class NevoAuthorizationBuilder
         return this;
     }
 
+    public NevoAuthorizationBuilder AddScopeBindings<TProvider>() where TProvider : class, IScopeBindingProvider
+    {
+        Services.AddSingleton<IScopeBindingProvider, TProvider>();
+        return this;
+    }
+
     public NevoAuthorizationBuilder UseLocalRoles(Action<LocalRolesBuilder> configure)
     {
         Check.Null(configure);

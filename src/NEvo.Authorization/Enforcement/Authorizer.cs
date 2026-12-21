@@ -1,0 +1,230 @@
+using NEvo.Core;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace NEvo.Authorization;
+
+public interface IAuthorizer
+{
+    PermissionRequest For<TPermission>() where TPermission : IPermissionDefinition;
+
+    PermissionRequest For(PermissionDescriptor permission);
+}
+
+internal sealed class Authorizer(
+    IAuthorizationExecutionStateProvider stateProvider,
+    AccessSnapshotResolver resolver,
+    IPermissionRegistry registry,
+    BindingRegistry bindings,
+    IOptions<NevoAuthorizationOptions> options,
+    IServiceProvider services) : IAuthorizer
+{
+    public PermissionRequest For<TPermission>() where TPermission : IPermissionDefinition
+        => For(TPermission.Descriptor);
+
+    public PermissionRequest For(PermissionDescriptor permission)
+    {
+        Check.Null(permission);
+        var registered = registry.Find(permission.Id).IfNoneUnsafe((PermissionDescriptor?)null)
+            ?? throw new AuthorizationConfigurationException($"Permission '{permission.Id}' is not registered.");
+        return new PermissionRequest(this, registered);
+    }
+
+    internal IAuthorizationExecutionStateProvider StateProvider => stateProvider;
+
+    internal TimeSpan MaxAge => options.Value.AccessSnapshotMaxAge;
+
+    internal Task<Either<Exception, AccessSnapshot>> ResolveAsync(ExecutionIdentity identity, CancellationToken ct)
+        => resolver.ResolveAsync(identity, ct);
+
+    internal ResourceBindings<T>? BindingsFor<T>() => bindings.For<T>();
+
+    internal IServiceProvider Services => services;
+}
+
+public readonly struct PermissionRequest
+{
+    private readonly Authorizer? _authorizer;
+
+    internal PermissionRequest(Authorizer authorizer, PermissionDescriptor permission)
+    {
+        _authorizer = authorizer;
+        Permission = permission;
+    }
+
+    public PermissionDescriptor Permission { get; }
+
+    public async Task<Either<Exception, PermissionAccess>> GetAccessAsync(CancellationToken cancellationToken)
+    {
+        var authorizer = _authorizer ?? throw new InvalidOperationException("The permission request is not initialized.");
+        var state = authorizer.StateProvider.Current;
+        state.RecordAccessUse(Permission.Id);
+
+        if (state.Identity.IsNone)
+            return new IdentityUnavailableException("No execution identity is established for this execution.");
+
+        var identity = state.Identity.IfNoneUnsafe((ExecutionIdentity?)null)!;
+        var access = new PermissionAccess(authorizer, Permission, identity, state.Memo);
+
+        // Resolving here makes a missing or failing provider visible at the operation that needed it.
+        var snapshot = await access.SnapshotAsync(cancellationToken).ConfigureAwait(false);
+        return snapshot.Match<Either<Exception, PermissionAccess>>(Right: _ => access, Left: e => e);
+    }
+
+    public async Task<Either<Exception, Unit>> EnsureGrantedAsync(CancellationToken cancellationToken)
+    {
+        var access = await GetAccessAsync(cancellationToken).ConfigureAwait(false);
+        if (access.TryGetLeft(out var failure, out var handle))
+            return failure;
+
+        var granted = await handle.IsGrantedAsync(cancellationToken).ConfigureAwait(false);
+        if (granted.TryGetLeft(out failure, out var isGranted))
+            return failure;
+
+        return isGranted ? Unit.Default : new PermissionDeniedException(Permission.Id);
+    }
+
+    public async Task<Either<Exception, Unit>> EnsureAsync<TResource>(TResource resource, CancellationToken cancellationToken)
+    {
+        var access = await GetAccessAsync(cancellationToken).ConfigureAwait(false);
+        if (access.TryGetLeft(out var failure, out var handle))
+            return failure;
+
+        return await handle.EnsureAsync(resource, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// Handle bound to (frame, permission), not to a snapshot. Every operation obtains the frame's snapshot fresh at its
+/// start (refreshing an expired one; DEC-09) and fails closed when that fails. No synchronous checks exist.
+/// </summary>
+public sealed class PermissionAccess
+{
+    private readonly Authorizer _authorizer;
+    private readonly AccessSnapshotMemo _memo;
+
+    internal PermissionAccess(Authorizer authorizer, PermissionDescriptor permission, ExecutionIdentity identity, AccessSnapshotMemo memo)
+    {
+        _authorizer = authorizer;
+        _memo = memo;
+        Permission = permission;
+        Identity = identity;
+    }
+
+    public PermissionDescriptor Permission { get; }
+
+    public ExecutionIdentity Identity { get; }
+
+    public async Task<Either<Exception, bool>> IsGrantedAsync(CancellationToken cancellationToken)
+    {
+        var snapshot = await SnapshotAsync(cancellationToken).ConfigureAwait(false);
+        return snapshot.Match<Either<Exception, bool>>(
+            Right: s => PredicateComposer.ApplicableGrants(s, Permission).Count > 0,
+            Left: e => e);
+    }
+
+    public async Task<Either<Exception, IReadOnlyList<Grant>>> GetGrantsAsync(CancellationToken cancellationToken)
+    {
+        var snapshot = await SnapshotAsync(cancellationToken).ConfigureAwait(false);
+        return snapshot.Match<Either<Exception, IReadOnlyList<Grant>>>(
+            Right: s => PredicateComposer.ApplicableGrants(s, Permission).ToList(),
+            Left: e => e);
+    }
+
+    /// <summary>Scope and kind-2 conditions. Throws <see cref="AuthorizationConfigurationException"/> when kind-3 conditions exist for (permission, T).</summary>
+    public async Task<Either<Exception, bool>> IsAllowedAsync<T>(T resource, CancellationToken cancellationToken)
+    {
+        Check.Null(resource);
+        EnsureCurrentFrame();
+        var bindings = _authorizer.BindingsFor<T>();
+        if (bindings is not null && bindings.PointConditions.TryGetValue(Permission.Id, out var pointOnly) && pointOnly.Count > 0)
+            throw new AuthorizationConfigurationException(
+                $"Permission '{Permission.Id}' has point-only conditions for '{typeof(T).FullName}'; use EnsureAsync.");
+        PredicateComposer.ValidateForPredicate(Permission, bindings);
+
+        var snapshot = await SnapshotAsync(cancellationToken).ConfigureAwait(false);
+        return snapshot.Match<Either<Exception, bool>>(
+            Right: s => PredicateComposer.For(s, Permission, bindings).Compiled(resource),
+            Left: e => e);
+    }
+
+    /// <summary>Scope, kind-2 conditions, then every kind-3 condition. Any false result gives <see cref="PermissionDeniedException"/>.</summary>
+    public async Task<Either<Exception, Unit>> EnsureAsync<T>(T resource, CancellationToken cancellationToken)
+    {
+        Check.Null(resource);
+        EnsureCurrentFrame();
+        var bindings = _authorizer.BindingsFor<T>();
+        PredicateComposer.ValidateForPredicate(Permission, bindings);
+
+        var resolved = await SnapshotAsync(cancellationToken).ConfigureAwait(false);
+        if (resolved.TryGetLeft(out var failure, out var snapshot))
+            return failure;
+
+        if (!PredicateComposer.For(snapshot, Permission, bindings).Compiled(resource))
+            return new PermissionDeniedException(Permission.Id);
+
+        if (bindings is not null && bindings.PointConditions.TryGetValue(Permission.Id, out var types))
+        {
+            var context = new ConditionContext(snapshot.Identity.Actor, snapshot.Identity.Effective);
+            foreach (var type in types)
+            {
+                IPointCondition<T> condition;
+                try
+                {
+                    condition = (IPointCondition<T>)ActivatorUtilities.GetServiceOrCreateInstance(_authorizer.Services, type);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    return ex;
+                }
+
+                Either<Exception, bool> outcome;
+                try
+                {
+                    outcome = await condition.EvaluateAsync(resource, context, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    return ex;
+                }
+
+                if (outcome.TryGetLeft(out failure, out var allowed))
+                    return failure;
+                if (!allowed)
+                    return new PermissionDeniedException(Permission.Id);
+            }
+        }
+
+        return Unit.Default;
+    }
+
+    internal async Task<Either<Exception, AccessSnapshot>> SnapshotAsync(CancellationToken cancellationToken)
+    {
+        var state = EnsureCurrentFrame();
+        state.RecordAccessUse(Permission.Id);
+        return await _memo.GetOrResolveAsync(ct => _authorizer.ResolveAsync(Identity, ct), _authorizer.MaxAge, cancellationToken).ConfigureAwait(false);
+    }
+
+    private IAuthorizationExecutionState EnsureCurrentFrame()
+    {
+        var state = _authorizer.StateProvider.Current;
+        if (!ReferenceEquals(state.Memo, _memo))
+            throw new AuthorizationConfigurationException(
+                $"The access handle for '{Permission.Id}' was used outside the frame it was created in.");
+        return state;
+    }
+}
+
+internal static class EitherExtensions2
+{
+    public static bool TryGetLeft<T>(this Either<Exception, T> either, out Exception left, out T right)
+    {
+        Exception? l = null;
+        T? r = default;
+        either.Match(Right: v => r = v, Left: e => l = e);
+        left = l!;
+        right = r!;
+        return l is not null;
+    }
+}
