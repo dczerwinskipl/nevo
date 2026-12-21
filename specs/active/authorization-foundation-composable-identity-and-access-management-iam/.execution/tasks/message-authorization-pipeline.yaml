@@ -7,8 +7,8 @@ run:
     version: 1
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
-    state: ready
-    step: review
+    state: terminal
+    outcome: completed
   attempts:
     - step: implement
       attempt: 1
@@ -194,5 +194,42 @@ run:
         transition: implemented
         result: done
         feedback: "c4ac4562: added tests/NEvo.Messaging.EntityFramework.Tests/ReservedHeadersEndToEndTests.cs, real Kestrel receiver with AddMessageAuthorization (real /dispatch route, mapper, inbound policy, command handler) and a sender using the registered AddRestMessageDispatcher, RestMessageClientService and EntityFrameworkMessageOutbox (SQLite). R3: a pre-upgrade outbox row with nevo-auth-* keys is restored (stripped) from the EF outbox and published through the REST client to the receiver; 200, handler saw Custom and no reserved key. R8: the same dispatch context goes through RestExternalMessageDispatchStrategy and through OutboxMessagePublishStrategy -> EF outbox -> REST publication; both reach the receiver with no reserved keys, context untouched. Control test: an unstripped nevo-auth-* envelope is rejected (Left, handler never ran). Test project now has FrameworkReference Microsoft.AspNetCore.App and test-only ProjectReferences to Messaging.Web, Authorization, Messaging.Authorization; no production change. Solution tests pass; MSB3030 and the two stale doc indexes unchanged."
+        artifacts: []
+    - step: review
+      attempt: 3
+      sequence: 6
+      startedAt: 2026-12-21T22:00:45.782Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+      hostData:
+        kind: agent-attempt
+        attemptId: 8ffd7ce7-febb-429d-977b-f7255fbb35f8
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 367df3763d612db791a80524137040235f523183073f5436bd1f6f9a441100fa
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T22:01:44.466Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+      requestDigest: 6da07310d7447d008e356536ec83143f1e06ba3bf074f73c16ff13748ebddaa7
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Verified e03db4ca and resolved c4ac4562. R3 covers pre-upgrade SQLite outbox restore and HTTP publication to a real authorization-enabled receiver. R8 covers both egress paths from the same context. The rejection control confirms that an unstripped reserved header stops processing. The outbox path explicitly drives publication through the registered REST client. dotnet build NEvo.sln -m:1 -v quiet reported zero errors. All 782 solution tests passed with dotnet test NEvo.sln -m:1 --no-restore -v quiet. nevo-specflow docs check and git diff --check passed.
         artifacts: []
   returns: []
