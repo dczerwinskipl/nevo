@@ -59,7 +59,8 @@ Edge (HTTP request / message ingress / background job)
   ```
 
   `Filter` applies this as `IQueryable.Where`. `IsAllowed` evaluates the compiled form,
-  cached per `(p, T)`. `EnsureAsync` evaluates it plus any kind-3 conditions.
+  which is cached on the owning snapshot per `(p, T)` (§3: derived objects never outlive
+  their snapshot). `EnsureAsync` evaluates it plus any kind-3 conditions.
 
 **IAM (levels 1–3 built, 4–6 designed).** IAM is a set of NEvo-built modules, composed into
 the host:
@@ -91,7 +92,7 @@ NEvo.Core
  │         ├─ NEvo.Iam.Web             (refs: NEvo.Iam, NEvo.Messaging.Web, NEvo.Web.Authorization)           NEW
  │         └─ NEvo.Iam.Identity        (refs: NEvo.Iam, NEvo.Web.Authorization; OpenIddict.AspNetCore,
  │                                      OpenIddict.EntityFrameworkCore, Microsoft.AspNetCore.Identity.EntityFrameworkCore)  NEW
- ├─ NEvo.Messaging                     reserved-header stripping + IInboundHeaderPolicy (new, neutral)
+ ├─ NEvo.Messaging                     reserved-header stripping + IInboundHeaderPolicy + ResourceNotFoundException (new, neutral)
  │    ├─ NEvo.Messaging.Web            calls stripping + inbound policy; 403 on /dispatch (no auth reference)
  │    └─ NEvo.Messaging.EntityFramework strips reserved keys on persist and restore (no auth reference)
 ```
@@ -110,21 +111,35 @@ Rules checked against `development.package-boundaries`:
 
 ## Runtime flow & invariants
 
-### 1. Identity establishment
+### 1. Identity establishment: authorization frames
 
-`IExecutionIdentityAccessor` asks the registered `IExecutionIdentitySource`s **in priority
-order** and takes the first `Some`:
+An **authorization frame** is the unit of authorization state. Each frame holds:
+- one pinned `ExecutionIdentity`, including the in-memory actor claims;
+- one `AccessSnapshotMemo` that belongs **only** to that frame.
 
-| Priority | Source | Package | Trust basis |
+Frames form an AsyncLocal stack, and **the innermost active frame is the current one**.
+There are three ways to open a frame:
+
+| Frame opened by | Package | Lifetime | Trust basis |
 |---|---|---|---|
-| 1 | Message authorization feature (already established for this processing or its parent) | Messaging.Authorization | Set only by NEvo middleware from sources 2–3. Inherited by child contexts. **Never read from headers.** |
-| 2 | Explicit identity scope (`IExecutionIdentityScope.Begin(identity)`) | Authorization | Trusted code only (jobs, hosted consumers, tests). AsyncLocal, disposed at the end. |
-| 3 | HTTP principal (authenticated `HttpContext.User`) | Web.Authorization | Validated by the host's authentication scheme. The principal kind is resolved deterministically (§1a). |
+| `IExecutionIdentityScope.Begin(identity)` | Authorization | Until the returned handle is disposed. Disposal restores the previous frame **with its memo intact**. | Trusted code only (jobs, hosted consumers, tests, deliberate "run as system" inside a handler). |
+| Message stage 300 (`AuthorizationContextMiddleware`) when no frame matches the current identity (§2) | Messaging.Authorization | The message processing. Stored in `AuthorizationFeature`, which child contexts inherit. | Identity taken from the current frame, or from the HTTP source. **Never from headers.** |
+| HTTP request (implicit root frame per DI scope) | Web.Authorization (identity), Authorization (frame) | The request scope | Validated by the host's authentication scheme. The kind is resolved per §1a. |
 
 `ExecutionIdentity`:
 - `Actor` is required.
 - `Subject` is always `None` in this delivery (D1). The type supports it for D3.
 - The actor's `ClaimsPrincipal` is attached *in-memory only*, for claims-based providers.
+
+**Isolation rules:**
+- **A memo is never shared between frames.** Changing the actor, the subject or the
+  actor claims always means a different frame. Claim-derived provider inputs (for example
+  `AssignFromClaim`) therefore cannot leak between identities.
+- **Nested scopes.** Suppose frame A resolves, then `Begin(B)` resolves B's own snapshot,
+  then B is disposed. A continues with **its original snapshot**: no re-resolution and no
+  trace of B's grants. This holds before expiry as well.
+- **Messages inherit the frame.** A message dispatched inside `Begin(B)` runs under B,
+  even when it reuses the outer context object (§2).
 
 ### 1a. Principal kinds and subject keys
 
@@ -158,7 +173,7 @@ Pipeline nesting (stage values from `MessageProcessingStage` /
 
 ```
 message chain:  Authorization 300 → TransactionRetry 400 → Transaction 500 → Inbox 600 → strategy
-  strategy → per handler:  Authorization 200 → Transaction 300 → Inbox 400 → Resilience 500 → handler
+  strategy → per handler:  Authorization 200 → Transaction 300 → Inbox 400 → [Guard 450] → Resilience 500 → handler
 ```
 
 - Each retry attempt re-runs only stages above 400, in a child context
@@ -166,21 +181,21 @@ message chain:  Authorization 300 → TransactionRetry 400 → Transaction 500 �
 - Internal synchronous dispatch reuses the **same** context object
   (`InternalSyncProcessDispatchStrategy`).
 - Parallel event handlers get isolated child contexts.
+- The handler inbox returns `Right` for an already-processed handler **without invoking
+  `next()`** (`InboxMessageProcessingMiddleware.cs:37-41`).
 
-**Message stage 300: `AuthorizationContextMiddleware`. This is the single provider-call
-point in messaging.**
-- If the context already has an `AuthorizationFeature` (a nested or in-process message on
-  the same or a child context), the middleware reuses it unchanged: there is no new
-  identity and no new provider call.
-- Otherwise it resolves the identity (sources 2–3) and stores a new feature.
-- **If an identity exists, it resolves the access snapshot eagerly, here.** This call
-  happens outside message retry, the message transaction and the inbox. A failure
-  (`AccessResolutionException`, or cancellation) short-circuits the message with `Left`
-  before any transaction or inbox state exists.
-- With no identity, the feature holds `None` and no snapshot. Messages without
-  requirements still run.
-- **Nothing inside the message (handler enforcement, guard, `IAuthorizer` calls in
-  handlers, nested messages) ever calls the provider again.** It only reads the memo.
+**Message stage 300: `AuthorizationContextMiddleware` establishes the authorization context
+and makes no provider call** (DEC-09).
+- If the context has an `AuthorizationFeature` whose frame is the current innermost frame
+  (a nested message on the same context, a retry or an in-process child), it is reused.
+- If the current innermost frame differs (for example a message dispatched inside
+  `Begin(B)` on the outer handler's context), the middleware installs a feature for that
+  frame for this processing and **restores the previous feature in `finally`**.
+- Otherwise it opens a new frame from the HTTP identity, if any, and stores the feature.
+- With no identity, the feature holds `None`.
+- **The snapshot memo starts empty.** An authenticated message without permission
+  requirements, and whose handlers never call `IAuthorizer`, **never contacts the access
+  provider**. Provider availability does not affect it.
 
 **Inbound transport (`/dispatch`).** Before any header copy, core strips reserved keys, and
 then `IInboundHeaderPolicy.Admit(strippedKeys, context)` runs:
@@ -191,102 +206,147 @@ then `IInboundHeaderPolicy.Admit(strippedKeys, context)` runs:
 
 **Handler stage 200: `PermissionEnforcementMiddleware`, for each handler invocation and
 each attempt.**
-1. Start a **new per-invocation tracker** (see below).
+1. Push a **new per-invocation tracker** (see below).
 2. Collect `[RequirePermission<T>]` from the message type and from
    `HandlerDescription.Method`. Requirements combine as AND.
-3. For each requirement:
+3. If there are no requirements, call `next()` and **make no provider call**.
+4. Otherwise, for each requirement:
    1. Is the identity present? Otherwise `IdentityUnavailableException`.
-   2. Read the memoized snapshot.
+   2. Get the snapshot from the current frame's memo. **Here the snapshot is resolved
+      lazily on first need, and refreshed when it is older than `AccessSnapshotMaxAge`**
+      (§3). A failure gives `Left(AccessResolutionException)`.
    3. Does at least one *applicable* grant exist for that `PermissionId`? Otherwise
-      `PermissionDeniedException`. This is **matching by id (R-D1/AC1)**.
+      `PermissionDeniedException`. This is matching by id (R-D1/AC1).
    4. **Message-level check:**
-      - If a binding registration `For<TMessage>()` exists, run
-        `EnsureAsync(message)` (async, all condition kinds, §5). This applies whether the
-        permission is scoped or unscoped.
-      - Startup validation guarantees that such a registration covers every declared
-        dimension.
+      - If a binding registration `For<TMessage>()` exists, run `EnsureAsync(message)`
+        (all condition kinds, §5). Startup validation guarantees that the registration
+        covers every declared dimension.
       - Without a registration for the message type, the check is presence only.
       - A fully performed message check is recorded in the tracker.
 
 **Per-invocation tracking (guard bookkeeping).**
-- The tracker is **not** part of `AuthorizationFeature`. It lives in a separate
-  `HandlerAccessTracking` context feature that implements
-  `INonInheritableMessageContextFeature`, so child contexts never copy it.
-- The enforcement middleware **pushes** a fresh tracker (saving any previous one on the
-  context), runs `next()`, and **restores** the previous tracker in `finally`. This makes
-  the tracker a per-invocation stack:
-  - Sequential sibling handlers on one context each get their own tracker.
-  - A nested message dispatched on the same context pushes its own tracker and pops it
-    before control returns to the outer handler, so nested consultations never count for
-    the outer handler.
-  - Retry attempts re-enter stage 200 and push a new tracker.
-  - Parallel handlers have isolated contexts.
+- The tracker is a separate `HandlerAccessTracking` context feature implementing
+  `INonInheritableMessageContextFeature`, so child contexts never copy it. It is never
+  part of `AuthorizationFeature`.
+- Stage 200 pushes a fresh tracker, runs `next()`, and restores the previous one in
+  `finally`. This gives a per-invocation stack:
+  - sequential siblings, nested same-context messages and retry attempts each get their
+    own tracker;
+  - parallel handlers have isolated contexts.
 - `IAuthorizer` records `GetAccessAsync`, `Filter`, `IsAllowed` and `Ensure` usage for a
-  permission into the **current top tracker** through the foundation seam (§2a). Usage
-  outside any handler is not recorded.
+  permission into the current top tracker through the seam (§2a).
 
 **Scoped-access guard** (opt-in, `EnableScopedAccessGuard`): a handler middleware at order
-`MessageProcessingHandlerStage.Transaction + 50` (inside the handler transaction, outside
-the handler inbox).
-- After a `Right`, it reads the **current invocation's** tracker. If a required permission
-  is scoped and was neither message-checked nor consulted by that invocation, it returns
-  `Left(ScopedAccessNotEnforcedException)`.
-- That `Left` marks the active transaction rollback-only:
-  - the handler transaction (`TransactionHandlerMiddleware.cs:76-80`);
-  - a joined message transaction, through its owner.
-- With no active transaction, the `Left` still fails the message, but nothing is rolled
-  back. The guard is a dev/test tool, documented as such.
+`MessageProcessingHandlerStage.Inbox + 50` (450). That is **inside** both the handler
+transaction (300) and the handler inbox (400), and outside resilience (500).
+- **Duplicate delivery:** the inbox short-circuits before the guard, so the guard never
+  sees an empty tracker for a handler that was not invoked. A successful duplicate stays
+  `Right`.
+- **Actual invocation:** after a `Right` from the handler, the guard checks the current
+  invocation's tracker. If a required scoped permission was neither message-checked nor
+  consulted, it returns `Left(ScopedAccessNotEnforcedException)`.
+  - The inbox therefore does not register the handler as processed (`next().BindAsync`).
+  - The handler transaction, and a joined message transaction through its owner, rolls
+    back.
+- With no active transaction, the `Left` still fails the message without rollback. The
+  guard is a dev/test tool, documented as such.
 
-**Transactions, nesting, retry and denial outcomes:**
+**Denial, nesting and retry outcomes** (independent of the provider-call placement
+concern in §3a):
 
-| Situation | Where it happens | Outcome |
-|---|---|---|
-| Snapshot resolution fails | Message stage 300 | `Left`. No transaction opened and no inbox row written. Redelivery re-processes. |
-| Requirement denied | Handler stage 200: **inside** the message transaction and message inbox when the message boundary opened one (commands default `Required`); outside the handler transaction and inbox | `Left(PermissionDeniedException)` → the message transaction (if any) rolls back, including the message inbox registration. Not retried, because only transient failures are retried (`TransactionRetryMessageProcessingMiddleware.cs:95-106`). |
-| Denial in a nested, joined message | Nested handler stage 200 | `Left` propagates to the outer handler. If the outer handler returns it, the shared transaction rolls back. |
-| Transient failure → retry | Attempts re-run stages above 400 | Reuses the same snapshot (the feature is inherited by the attempt's child context). Each attempt gets fresh trackers. |
-| Guard violation | Inside the handler transaction | Rollback of the active transaction(s), as above |
-| Snapshot older than `AccessSnapshotMaxAge` when read | Any read inside the message | `Left(AccessResolutionException(SnapshotExpired))`, **never** re-resolved inside a transaction. Not transient, so not retried. Redelivery re-processes with a fresh snapshot. |
-
-Verification includes the Invoice handlers with the message transaction **enabled**
-(`AddTransactionalMessaging` with EF, SQLite). It asserts:
-- exactly one provider call per message processing, including across a transient retry
-  and a nested command;
-- a denial rolls back the message transaction and its inbox row;
-- the guard rolls back an unchecked sibling handler even when another sibling consulted
-  the same permission.
+| Situation | Outcome |
+|---|---|
+| Requirement denied at handler stage 200 | `Left(PermissionDeniedException)`. Stage 200 is outside the handler transaction and inbox, but inside the message transaction and inbox when the message boundary opened one (commands default to `Required`). That transaction rolls back, including the message inbox registration. A denial is not transient, so it is not retried (`TransactionRetryMessageProcessingMiddleware.cs:95-106`). |
+| Access resolution or refresh fails | `Left(AccessResolutionException)`, with the same rollback as a denial. Not retried by default (an application may opt in through `ShouldRetry`). |
+| Denial in a nested, joined message | `Left` propagates. If the outer handler returns it, the shared transaction rolls back. |
+| Transient failure → retry | The attempt's child context inherits the feature, so the same frame and memo are used. A snapshot that has expired by then is refreshed on next use. Each attempt gets fresh trackers. |
+| Guard violation | Rollback as described above. The handler inbox is not registered. |
+| Duplicate handler delivery | The inbox returns `Right`. Neither the guard nor the handler runs. |
 
 ### 2a. Foundation execution-state seam (package graph)
 
 `NEvo.Authorization` never references messaging. `IAuthorizer` depends on a
 foundation-owned seam:
-
-- `IAuthorizationExecutionState`: the current operation's pinned identity, the shared
+- `IAuthorizationExecutionState`: the current frame's identity, the frame's
   `AccessSnapshotMemo`, and a `RecordAccessUse(PermissionId)` sink.
-- `IAuthorizationExecutionStateProvider.Current`: chooses the state.
+- `IAuthorizationExecutionStateProvider.Current`: returns the state for the **innermost
+  frame**.
 
-| Implementation | Package | Used when |
+| Implementation | Package | Behaviour |
 |---|---|---|
-| `ScopedExecutionStateProvider` (default, `TryAddScoped`) | Authorization | No message context: an HTTP request, a background identity scope, or tests. One memo per DI scope, resolved **lazily** at the first `IAuthorizer` call. Recording is a no-op. |
-| `MessageExecutionStateProvider` (replaces the default) | Messaging.Authorization | It reads `AuthorizationFeature` (identity, memo) and the top `HandlerAccessTracking` through `IMessageContextAccessor`. When there is no current message context, it falls back to the scoped provider. |
+| `FrameExecutionStateProvider` (default, `TryAddScoped`) | Authorization | Uses the AsyncLocal frame stack (`IExecutionIdentityScope`). If no frame is active, it creates the DI-scope root frame from the identity sources (HTTP). Recording is a no-op. |
+| `MessageExecutionStateProvider` (replaces the default) | Messaging.Authorization | Same frame stack. In addition it adds the top `HandlerAccessTracking` of the current message context (through `IMessageContextAccessor`) as the recording sink. Without a message context it behaves like the default. |
 
-Outside messaging, the caller decides where the lazy provider call happens. The usage
-guide recommends resolving access before opening a database transaction.
+### 3. Snapshot lifetime (L1, DEC-09: owner-approved semantics)
 
-### 3. Snapshot lifetime (L1, DEC-09)
+- **Lazy.** A frame's memo resolves the snapshot only when a permission-based
+  authorization operation needs it:
+  - stage 200 with requirements;
+  - `IAuthorizer.GetAccessAsync`, `Ensure*`, or the HTTP policy adapter.
 
-- `AccessSnapshotMemo` is a thread-safe, reference-type holder. It resolves once and
-  shares the task among concurrent readers (parallel handlers).
-- It lives in `AuthorizationFeature`. Child contexts copy the feature reference
-  (`MessageContext.cs:33-38`), so retries, in-process events and nested messages share
-  **only identity and memo**. Tracking is never shared (§2).
-- **Within a message processing,** the memo is filled once at stage 300 and never
-  refreshed. If the snapshot exceeds `AccessSnapshotMaxAge` (default 5 minutes) while the
-  processing is still running, every further read fails closed with `SnapshotExpired`.
-- **Outside messaging,** the memo is filled lazily once per DI scope. A read after the
-  maximum age re-resolves, because no NEvo-owned transaction is involved there.
-- An inbox redelivery is a new processing with a new feature.
-- A failed or cancelled resolution is **not** memoized.
+  Establishing an identity never calls the provider.
+- **Refresh on expiry.** When an operation needs the snapshot and
+  `now − ResolvedAt > AccessSnapshotMaxAge` (default 5 minutes), the memo **refreshes**,
+  and the operation is evaluated with the refreshed data. Expiry alone never fails an
+  operation. If the refresh fails or is cancelled, the operation fails closed with
+  `Left(AccessResolutionException)` or `OperationCanceledException`. The expired grants
+  are **never** used.
+- **Shared within a frame.** Retries, in-process children and nested messages on the same
+  frame share the memo, because the feature is inherited (`MessageContext.cs:33-38`).
+  Concurrent readers (parallel handlers) share one in-flight resolution.
+- **Not memoized:** failures and cancellations. An inbox redelivery is a new processing,
+  so it opens a new frame unless an enclosing frame exists.
+- **Derived objects belong to their snapshot.** A `PermissionAccess`, its composed
+  `Filter` expression and its compiled `IsAllowed` delegate embed grant values and actor
+  constants. They are created from, and cached **on**, one `AccessSnapshot` instance.
+  After a refresh, new calls build new objects from the new snapshot. Only
+  grant-independent parts (binding selector expressions, condition templates) are cached
+  globally, per `(p, T)`. A `PermissionAccess` obtained earlier keeps evaluating against
+  the snapshot it came from. The usage guide says to obtain access per operation and not
+  store it beyond it.
+
+### 3a. Separate concern: provider calls, transaction placement and snapshot consistency
+
+Lazy resolution and refresh-on-expiry (DEC-09) mean that a resolution or refresh can run
+wherever the first or next authorization operation runs. That includes:
+- handler stage 200, inside an open message transaction;
+- handler code, inside the handler transaction.
+
+This section analyses the consequences without changing the approved semantics.
+
+| Concern | Level 1–3 providers (built now) | Level 4 remote provider (designed) |
+|---|---|---|
+| **Provider call inside a transaction** | `LocalRoleAccessProvider` is in-memory. `IamAccessProvider` reads `IamDbContext`, which is a separate context, not enlisted, on its own pooled connection. That costs short extra latency and a second connection while the business transaction is open. No distributed lock coupling arises, because IAM tables are not written by business transactions. | A network call while locks are held. Latency and outages extend lock duration. The outage outcome is a fail-closed rollback. |
+| **Snapshot consistency within one transactional operation** | Two checks in the same transaction can straddle a refresh, so the second check sees newer grants. Each check is evaluated against data no older than the bound. This is the approved freshness semantics, and it never widens access beyond the current grants. | The same |
+| **Failure outcome** | Rollback of the open transaction(s) and no inbox registration, so redelivery is possible | The same, more frequently under outages |
+
+**Design position in this delivery:** no extra constraint is added. Levels 1–3 ship only
+in-process providers, for which the in-transaction cost is bounded and the failure mode
+is fail-closed rollback. The usage guide recommends calling
+`IAuthorizer.For<…>().GetAccessAsync` before heavy transactional work where the handler
+controls ordering.
+
+**Open for the owner (decision request raised in this step):** whether the level-4 remote
+provider must come with an additional constraint. Candidates:
+- (a) an opt-in prefetch at message stage 300, *only* for messages that statically carry
+  requirements;
+- (b) pinning, with no refresh while a NEvo transaction is active;
+- (c) no constraint, relying on cache and timeouts.
+
+None of these is adopted. The question does not block levels 1–3.
+
+**Verification:**
+- With the message transaction enabled:
+  - an authenticated message without requirements runs while the provider is down;
+  - the first requirement resolves once;
+  - a retry and a nested command reuse the memo;
+  - an expired snapshot refreshes and the operation succeeds with the new grants;
+  - a failing refresh denies (fail closed) and rolls back the message transaction and
+    its inbox row.
+- Guard: a first delivery with an unchecked scoped invocation rolls back; a duplicate
+  delivery stays `Right`; a checked invocation passes.
+- Frames: in a nested `Begin(A)`/`Begin(B)` before expiry, A keeps its original memo
+  after B is disposed, and claim-derived local roles differ between A and B.
 
 ### 4. Provider contract and normalization
 
@@ -357,9 +417,9 @@ guide recommends resolving access before opening a database transaction.
   no rows through `Filter`.
 - **Read by id:** `access.Filter(db.Invoices).SingleOrDefaultAsync(x => x.Id == id)`. A
   missing row and an inaccessible row are indistinguishable. In both cases the handler
-  returns `Left(new XxxNotFoundException(...))`, where the exception derives from the BCL
-  `KeyNotFoundException`. It maps to **404** (§6), so there is no existence leak (N6
-  default). Only an explicit authorization failure (a missing grant, or a failed
+  returns `Left(new XxxNotFoundException(...))`, where the exception derives from
+  `NEvo.Messaging.ResourceNotFoundException` (a new public type in `NEvo.Messaging`). It
+  maps to **404** (§6), so there is no existence leak (N6 default). Only an explicit authorization failure (a missing grant, or a failed
   destination `Ensure`) yields 403.
 - **Create:** `Ensure` on a target built from **trusted** data. A related entity is loaded
   through `Filter` of its own permission.
@@ -378,17 +438,17 @@ guide recommends resolving access before opening a database transaction.
 - The endpoint helper `RequirePermission<T>()` sets that policy. Endpoint-level checks
   complement message-level checks and do not replace them.
 - `NEvo.Messaging.Web` maps the result on every endpoint (command, query and `/dispatch`).
-  It matches on BCL base types only, so it has no authorization reference:
+  It matches on the BCL type `UnauthorizedAccessException` and on the `NEvo.Messaging` type
+  `ResourceNotFoundException`, so it has no authorization reference:
 
   | `Left` type | Status |
   |---|---|
   | `UnauthorizedAccessException` (including `PermissionDeniedException`, `IdentityUnavailableException`, `DelegationRejectedException`) | 403 |
-  | `KeyNotFoundException` (including application not-found exceptions; an absent row and an inaccessible row look alike) | 404 |
-  | anything else | 500 |
+  | `ResourceNotFoundException` (only an *intentional* application not-found result; an absent row and an inaccessible row look alike) | 404 |
+  | anything else, **including** `KeyNotFoundException` and other internal errors | 500 (existing generic handling unchanged) |
 
-  This is a behaviour change. An application `KeyNotFoundException` that was not meant as
-  "not found" now becomes 404. This is documented in the `NEvo.Messaging.Web` package
-  doc.
+  N6 is scoped to deliberate not-found results. An accidental dictionary
+  `KeyNotFoundException` stays a 500.
 
 ### 7. IAM flows (level 3)
 
@@ -502,19 +562,23 @@ guide recommends resolving access before opening a database transaction.
 |---|---|---|
 | No identity, requirement present | `Left(IdentityUnavailableException)` (an `UnauthorizedAccessException`) | 403 (401 comes from the endpoint's own `RequireAuthorization`) |
 | No applicable grant, or the scope check fails | `Left(PermissionDeniedException)` with the `PermissionId` only (no resource data) | 403 |
-| Provider failure or unavailable, subject unsupported | `Left(AccessResolutionException)` at message stage 300, before any transaction (not memoized, never allow) | 500 |
-| Snapshot older than `AccessSnapshotMaxAge` during a message | `Left(AccessResolutionException(SnapshotExpired))`, not retried | 500 |
-| Absent row, or row inaccessible through `Filter` | Application `Left(KeyNotFoundException-derived)` | 404 |
+| Provider failure or unavailable, subject unsupported, on first resolution **or on refresh of an expired snapshot** | `Left(AccessResolutionException)` at the authorization operation that needed it (lazy). Not memoized, expired grants never used, never allow. Rolls back any open transaction (§3a). | 500 |
+| Snapshot older than `AccessSnapshotMaxAge` | No failure by itself: refreshed on next use, and the operation is evaluated with the refreshed data | n/a |
+| Authenticated message without requirements while the provider is down | Runs normally, with no provider call | n/a |
+| Absent row, or row inaccessible through `Filter` | Application `Left(ResourceNotFoundException-derived)` | 404 |
+| `KeyNotFoundException` or any other non-authorization `Left` | Unchanged generic handling | 500 |
 | Inbound `nevo-auth-*` header with authorization installed | `Left(DelegationRejectedException)` before processing | 403 |
 | Missing binding, `Filter` on a point-only permission, unregistered permission used | **throws** `AuthorizationConfigurationException` (programmer error, per coding conventions) | 500 |
 | Registry duplicates or invalid ids, an attribute referencing an unregistered permission, local-RBAC diagnostics in strict mode | Startup failure (options validation on start) | n/a |
-| Guard violation | `Left(ScopedAccessNotEnforcedException)`, which rolls back the handler transaction and a joined message transaction | 500 |
+| Guard violation (actual invocation only; the guard sits inside the handler inbox) | `Left(ScopedAccessNotEnforcedException)`. Rolls back the handler transaction and a joined message transaction. The handler inbox is not registered. | 500 |
 | Cancellation | `OperationCanceledException` propagates unwrapped as `Left` (consistent with `TransactionExceptions.cs:12`) and is not memoized | n/a |
 
 **Transactions.**
-- **In messaging,** identity and snapshot resolution happen once, at message stage 300,
-  **outside** message retry, the message transaction and the message inbox. No provider
-  call happens inside a NEvo transaction (§2).
+- **In messaging,** the authorization context (frame and identity) is established at
+  message stage 300 without a provider call. Snapshot resolution and refresh are **lazy**
+  (DEC-09). They can therefore run inside an open message or handler transaction. §3a
+  analyses this as a separate concern, and the level-4 constraint is an open owner
+  decision.
 - Requirement enforcement (handler stage 200) runs **outside** the handler transaction and
   inbox, but **inside** the message transaction and inbox when the message boundary opened
   one.
@@ -560,11 +624,13 @@ guide recommends resolving access before opening a database transaction.
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, concurrent hosts (one assignment, one audit) |
-| Messaging.Web | AC9: 403 and 404 mapping on `/dispatch`, command and query endpoints (absent row and inaccessible row both give 404) |
-| Pipeline placement | One provider call per processing with the message transaction enabled, across retry and nested commands. A denial rolls back the message transaction and inbox. |
+| Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
+| Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
+| Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |
+| Derived-object lifetime | After a refresh, new `Filter`/`IsAllowed` objects reflect new grants. Old ones keep their own snapshot. |
 | Conditions | A false kind-2 or kind-3 condition denies on the message path, on `EnsureAsync`, and (kind-2) on `Filter`, for scoped and unscoped permissions |
 | HTTP kind resolution | §1a rules, including RFC 9068 client-credentials tokens |
 | Identity setup | AC10: flows enabled and disabled, key requirement outside Development, token claim content |
 | Package-reference check | AC11: test or CI script over csproj references |
-| Guard | Rollback on a missing access call. An unchecked sibling handler is rolled back even when another sibling, a nested message or a previous retry attempt consulted the same permission. |
+| Guard | Inside the handler inbox. First delivery with an unchecked scoped invocation rolls back and is not inbox-registered. A duplicate delivery stays `Right`. A checked invocation passes. An unchecked sibling is rolled back even when another sibling, a nested message or a previous retry attempt consulted the same permission. |
 | Cancellation and provider failure | AC3 |

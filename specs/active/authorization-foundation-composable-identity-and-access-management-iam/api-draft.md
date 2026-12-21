@@ -63,6 +63,8 @@ public interface IExecutionIdentityAccessor { Option<ExecutionIdentity> Identity
 
 public interface IExecutionIdentityScope        // trusted code only: background jobs, hosted consumers, tests
 {
+    /// Opens a new authorization frame (identity + its own empty memo) on the AsyncLocal frame stack.
+    /// Disposing restores the previous frame unchanged (its memo included). Frames never share memos.
     IDisposable Begin(ExecutionIdentity identity);
 }
 
@@ -230,30 +232,30 @@ public interface IPointCondition<in T>
 ### NEvo.Authorization: execution-state seam (no messaging reference)
 
 ```csharp
-/// Thread-safe holder of one operation's snapshot. Resolves at most once concurrently; failures/cancellation not stored.
+/// Thread-safe holder of ONE frame's snapshot (DEC-09: lazy, refresh on expiry, fail closed).
+/// - Resolves only when called (never on frame creation).
+/// - If missing, or older than maxAge: resolves/refreshes; concurrent callers share one in-flight call.
+/// - On refresh failure/cancellation returns Left and keeps NO usable expired snapshot for authorization
+///   (the expired snapshot is discarded; Current becomes None).
+/// - Failures and cancellation are not memoized.
 public sealed class AccessSnapshotMemo
 {
-    public Option<AccessSnapshot> Current { get; }
+    public Option<AccessSnapshot> Current { get; }   // diagnostics only; authorization always goes through GetOrResolveAsync
     public Task<Either<Exception, AccessSnapshot>> GetOrResolveAsync(
         Func<CancellationToken, Task<Either<Exception, AccessSnapshot>>> resolve,
-        AccessSnapshotRefresh refresh, TimeSpan maxAge, CancellationToken cancellationToken);
-}
-public enum AccessSnapshotRefresh
-{
-    ResolveIfMissingOrExpired,    // non-messaging scopes
-    ExpiredFailsClosed            // inside a message: never resolves; expired => Left(SnapshotExpired)
+        TimeSpan maxAge, CancellationToken cancellationToken);
 }
 
+/// The innermost authorization frame.
 public interface IAuthorizationExecutionState
 {
     Option<ExecutionIdentity> Identity { get; }
-    AccessSnapshotMemo Memo { get; }
-    AccessSnapshotRefresh Refresh { get; }
+    AccessSnapshotMemo Memo { get; }                   // belongs to this frame only
     void RecordAccessUse(PermissionId permission);    // no-op when no handler invocation is tracked
 }
 
-public interface IAuthorizationExecutionStateProvider   // default: per-DI-scope (lazy); Messaging.Authorization replaces it
-{
+public interface IAuthorizationExecutionStateProvider   // default: AsyncLocal frame stack + DI-scope root frame;
+{                                                       // Messaging.Authorization adds the handler-tracking sink
     IAuthorizationExecutionState Current { get; }
 }
 ```
@@ -275,6 +277,9 @@ public readonly struct PermissionRequest
     public Task<Either<Exception, Unit>> EnsureAsync<TResource>(TResource resource, CancellationToken cancellationToken);
 }
 
+/// Built from, and bound to, ONE AccessSnapshot: grant values and actor constants are embedded in its
+/// Filter expressions and compiled IsAllowed delegates (cached on the snapshot). After a refresh, obtain a
+/// new PermissionAccess; an existing instance keeps evaluating its own snapshot. Use per operation.
 public sealed class PermissionAccess
 {
     public PermissionDescriptor Permission { get; }
@@ -323,7 +328,7 @@ public class PermissionDeniedException(PermissionId permission) : UnauthorizedAc
 public sealed class IdentityUnavailableException(string message) : UnauthorizedAccessException(message);
 public sealed class AccessResolutionException(AccessResolutionFailure failure, string message, Exception? inner = null) : Exception
 { public AccessResolutionFailure Failure { get; } }
-public enum AccessResolutionFailure { ProviderUnavailable, SubjectResolutionNotSupported, InvalidProviderResponse, SnapshotExpired }
+public enum AccessResolutionFailure { ProviderUnavailable, SubjectResolutionNotSupported, InvalidProviderResponse }   // initial resolution and refresh alike
 public sealed class AuthorizationConfigurationException(string message) : InvalidOperationException(message);
 ```
 
@@ -340,6 +345,10 @@ public static class ReservedHeaders
     /// Returns a copy without reserved keys plus the removed key names.
     public static (MessageContextHeaders Headers, IReadOnlyList<string> Removed) Strip(IReadOnlyDictionary<string, string> headers);
 }
+
+/// Intentional "not found" result of a handler. NEvo.Messaging.Web maps exactly this type (and subclasses) to 404.
+/// Nothing else (e.g. KeyNotFoundException) maps to 404.
+public class ResourceNotFoundException(string message) : Exception(message);
 
 public interface IInboundHeaderPolicy   // default registration: admit-all (after stripping)
 {
@@ -358,13 +367,14 @@ Call sites, which change behaviour:
 ```csharp
 namespace NEvo.Messaging.Authorization;
 
-/// Inheritable context feature: shared by child contexts (retry attempts, nested and in-process messages).
-/// Holds ONLY the pinned identity and the shared memo — never per-invocation state.
+/// Inheritable context feature: references the authorization frame of this processing
+/// (identity + that frame's memo). Shared by child contexts (retry attempts, nested and in-process
+/// messages on the same frame). Never holds per-invocation state. Created WITHOUT a provider call.
 public sealed class AuthorizationFeature
 {
     public AuthorizationFeature() { }                         // GetFeature<T> requires new()
     public Option<ExecutionIdentity> Identity { get; }
-    public AccessSnapshotMemo Memo { get; }
+    public AccessSnapshotMemo Memo { get; }                   // empty until first permission-based need
 }
 
 // internal sealed class HandlerAccessTracking : INonInheritableMessageContextFeature
@@ -375,7 +385,7 @@ public sealed class AuthorizationFeature
 
 public sealed class AuthorizationContextMiddleware : IMessageProcessingMiddleware;           // stage 300
 public sealed class PermissionEnforcementMiddleware : IMessageProcessingHandlerMiddleware;   // handler stage 200
-public sealed class ScopedAccessGuardMiddleware : IMessageProcessingHandlerMiddleware;       // order Transaction + 50 (inside handler transaction)
+public sealed class ScopedAccessGuardMiddleware : IMessageProcessingHandlerMiddleware;       // order Inbox + 50 = 450 (inside handler transaction AND handler inbox; duplicates never reach it)
 public sealed class DelegationRejectedException() : UnauthorizedAccessException("Delegated identity headers are not accepted.");
 public sealed class ScopedAccessNotEnforcedException(PermissionId permission) : InvalidOperationException;
 ```
@@ -517,7 +527,7 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
 | `PermissionAccess.Filter<T>` | a restricted or empty `IQueryable<T>` | none | a missing binding, or a kind-3 condition for `(p, T)` |
 | `PermissionAccess.IsAllowed<T>` | `bool` (scope plus kind-2 conditions, also for unscoped permissions) | none | same as `Filter` (kind-3 requires `EnsureAsync`) |
-| Any read of the memo inside a message after `AccessSnapshotMaxAge` | n/a | `AccessResolutionException(SnapshotExpired)` | none |
+| Any authorization operation when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
 | `ICurrentIdentity` (DI resolution) | an instance with `Identity` | n/a | `IdentityUnavailableException` at construction |
 | Middlewares | `next()` | `IdentityUnavailableException`, `PermissionDeniedException`, `AccessResolutionException`, `DelegationRejectedException`, `ScopedAccessNotEnforcedException` | none |
@@ -585,10 +595,11 @@ public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext 
                       .MapAsync(_ => { invoice.ChangeCompany(c.NewCompanyId); return Unit.Default; })
                 : Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId)));   // absent OR inaccessible → 404
 
-public sealed class InvoiceNotFoundException(Guid id) : KeyNotFoundException($"Invoice {id} not found.");
+public sealed class InvoiceNotFoundException(Guid id) : ResourceNotFoundException($"Invoice {id} not found.");
 // NEvo.Messaging.Web mapping (all endpoints incl. /dispatch):
 //   UnauthorizedAccessException (PermissionDenied, e.g. failed destination Ensure) → 403
-//   KeyNotFoundException (absent row, or row filtered out by access)              → 404
+//   ResourceNotFoundException (absent row, or row filtered out by access)         → 404
+//   KeyNotFoundException / any other Left                                          → 500 (unchanged)
 //   anything else                                                                  → 500
 
 // --- Composition: level 1–2 (local roles from claims) ---
@@ -644,7 +655,8 @@ app.MapGet("/reports/export", Export).RequireAuthorization().RequirePermission<E
   - reserved headers are stripped;
   - REST egress uses context headers;
   - Every `NEvo.Messaging.Web` endpoint, including `/dispatch`, maps
-    `UnauthorizedAccessException` to 403 and `KeyNotFoundException` to 404.
+    `UnauthorizedAccessException` to 403 and the new `NEvo.Messaging.ResourceNotFoundException`
+    to 404. Every other `Left`, including `KeyNotFoundException`, keeps the existing 500.
 - **Event sourcing:** decision methods that took `ICurrentUser<TId,TUser>` take
   `ICurrentIdentity`. No change in `NEvo.Ddd.EventSourcing` itself. Its tests are updated.
 - **Examples:**

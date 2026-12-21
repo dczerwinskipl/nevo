@@ -268,8 +268,9 @@ All blocking questions were decided by the owner on 2026-12-21. See `decisions.m
 - N5 Tenant context abstraction details: dedicated vs a generalized isolation context
   (level 5; R-X2 covers the design only).
 - N6 404 vs 403 for inaccessible resources. **Decided default** (architecture.md §5): a
-  filtered lookup that finds nothing returns a `KeyNotFoundException`-derived `Left`, which
-  maps to 404 (architecture.md §6). A `PermissionDeniedException` maps to 403.
+  filtered lookup that finds nothing returns a `ResourceNotFoundException`-derived `Left`,
+  which maps to 404 (architecture.md §6). Other errors, including `KeyNotFoundException`,
+  stay 500. A `PermissionDeniedException` maps to 403.
 - N7 Whether a minimal management UI ships with the reference example.
 - N8 Source generation for permission discovery (a later enhancement).
 
@@ -297,8 +298,8 @@ approved breaking them without compatibility measures.
 - Every public type in the three authorization packages may change or disappear.
 - Header-based user context restoration is removed. Any cross-service flow that relied
   on it needs the B4 mechanism.
-- The status code changes from 500 to 403 on `/dispatch`. A `KeyNotFoundException` maps to
-  404 on every `NEvo.Messaging.Web` endpoint.
+- The status code changes from 500 to 403 on `/dispatch`. The new `ResourceNotFoundException` (an
+  intentional not-found result) maps to 404 on every `NEvo.Messaging.Web` endpoint.
 - `ICurrentUser<TId,TUser>` may change shape, which affects event-sourcing parameter
   injection and its tests.
 
