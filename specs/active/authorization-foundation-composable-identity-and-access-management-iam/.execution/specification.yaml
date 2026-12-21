@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -529,6 +529,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Fixed DEC-09 handle-freshness conflict. New architecture §3b: every authorization operation is evaluated against a snapshot fresh at its start (TimeProvider-measured). PermissionAccess is now a handle bound to (frame, permission), not a snapshot: each operation goes through AccessSnapshotMemo.GetOrResolveAsync (refresh on expiry, fail closed on refresh failure), so a retained handle (e.g. MoveInvoice destination EnsureAsync after lookup) never evaluates expired grants. Synchronous checks removed (IsAllowedAsync, IsGrantedAsync, GetGrantsAsync). Collections: QueryAsync (fresh at start, materialize inside the call) recommended; FilterAsync for deferred composition carries an execution-time lease guard so a query executed after expiry yields no rows (EF per-execution parameterization is a [hyp] verified first; fallback = remove FilterAsync, escalated as API change). Handle use outside its frame throws. Derived predicates cached per snapshot. Added clock-controlled verification table (same handle across expiry within bound, revocation, provider failure, recovery, MoveInvoice). Aligned API signatures, error table, examples, decisions DEC-07 wording and verification rows. Reviewer's 5aa1d9eb changes preserved."
+        artifacts: []
+    - step: design-review
+      attempt: 4
+      sequence: 17
+      startedAt: 2026-12-21T12:02:42.721Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: c9dc8043-1e76-4a8d-a652-d5d86fe98699
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T12:03:15.480Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 575839969d3ec7b4f8624133fd608451fb66a9b1e9f135fb9b0b39ee74be85b5
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking collection-contract findings, architecture section 3b and api-draft PermissionAccess.QueryAsync/FilterAsync. The retained point handle and MoveInvoice destination check now honor DEC-09. (1) FilterAsync execution after expiry always yields zero rows: with unchanged grants and a healthy provider this hides authorized rows solely because time passed, and an outage is indistinguishable from an empty collection. Before expiry the lease checks only age, so a query composed in frame A can also run under frame B with A's grants. A per-execution SQLite parameterization test cannot resolve either semantic issue. Define deferred composition with an explicit async terminal operation that checks the current frame and obtains fresh grants before executing, or provide an equivalent enforceable contract. Test unchanged grants, revocation, provider failure, repeated execution and a frame switch. (2) QueryAsync promises materialization inside the operation, but unconstrained TResult permits returning the supplied IQueryable or an IAsyncEnumerable from the callback. That deferred result carries the original predicate without even the FilterAsync lease. Give the public collection API terminal operations with concrete materialized results or enforce that the scoped query cannot execute outside its callback. Cover deferred results and later enumeration. Preserve server-side composition before paging, aggregation and bulk operations. Both fixes can retain the approved freshness policy. Reviewed design diffs, owner decisions and R-F7/R-F8. Specification document validation passed; no runtime build/tests run."
         artifacts: []
   returns:
     - sequence: 13
