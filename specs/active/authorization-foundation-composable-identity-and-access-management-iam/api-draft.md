@@ -23,7 +23,7 @@ Every current public type of `NEvo.Authorization`, `NEvo.Messaging.Authorization
 | Package | Public surface | New references |
 |---|---|---|
 | `NEvo.Authorization` | Identity, permissions, registry, scopes, grants, normalizer, bindings, `IAuthorizer`, providers, local roles, exceptions, `AuthorizedQuery<T>`, `IAuthorizedQueryExecutor` (built-in LINQ-to-objects executor), `AddNevoAuthorization` | none |
-| `NEvo.Authorization.EntityFramework` (new) | `AddEntityFrameworkQueries` (EF Core `IAuthorizedQueryExecutor`: lists, scalars, bulk delete/update) | `NEvo.Authorization`, `Microsoft.EntityFrameworkCore` (latest 10.0.x, DEC-13) |
+| `NEvo.Authorization.EntityFramework` (new) | `AddEntityFrameworkQueries` (EF Core `IAuthorizedQueryExecutor`: lists, scalars, bulk delete/update) | `NEvo.Authorization`, `Microsoft.EntityFrameworkCore.Relational` (latest 10.0.x, DEC-13; store-column metadata for the update proof; owner decision on note 9ebf31ff) |
 | `NEvo.Messaging` | `ReservedHeaders`, `IInboundHeaderPolicy` | none |
 | `NEvo.Messaging.Authorization` | `AuthorizationFeature`, middlewares, `AddMessageAuthorization` builder extension | none |
 | `NEvo.Web.Authorization` | HTTP identity source, policy adapter, `RequirePermission<T>()` endpoint extension, `AddHttpIdentity` | none |
@@ -371,18 +371,22 @@ public interface IAuthorizedAssignmentVisitor<T, out TResult>
     TResult VisitComputed<TProperty>(Expression<Func<T, TProperty>> target, Expression<Func<T, TProperty>> value);
 }
 
-/// A member-access chain on the resource parameter that the permission's bindings or kind-2 conditions read.
+/// A complete member-access path read by a binding or kind-2 condition of (Permission, T). Segment 0 is rooted at
+/// the resource parameter; each further segment is rooted at a nested lambda parameter ranging over the previous
+/// segment's (collection) navigation, e.g. [i => i.Lines, l => l.Product.CategoryId]. Executors must resolve
+/// EVERY step (not just the first navigation) against the actual store.
 public sealed class ProtectedPath
 {
-    public LambdaExpression? Path { get; }               // null when IsWholeEntity
-    public bool IsWholeEntity { get; }                   // parameter used other than as a member-chain root
-    public string Origin { get; }                        // e.g. "binding Company of Invoice" / "condition #2 of (update, Invoice)"
+    public IReadOnlyList<LambdaExpression> Segments { get; }   // empty when Unanalyzable
+    public string? UnanalyzableReason { get; }                // whole-entity use, additional root, unbound nested lambda
+    public bool IsUnanalyzable => UnanalyzableReason is not null;
+    public string Origin { get; }                              // e.g. "binding Company of Invoice" / "condition #2 of (update, Invoice)"
 }
 
 public abstract record UpdateDisjointness
 {
     public sealed record Proven() : UpdateDisjointness;
-    public sealed record Overlap(ProtectedPath Protected, LambdaExpression Target, string StoreObject) : UpdateDisjointness;
+    public sealed record Overlap(ProtectedPath Protected, LambdaExpression Target, string Column) : UpdateDisjointness;  // "schema.table.column"
     public sealed record Unprovable(string Reason) : UpdateDisjointness;
 }
 
@@ -396,8 +400,9 @@ public interface IAuthorizedQueryExecutor
     /// Provider operators that do not change row membership (EF: AsNoTracking, Include, ThenInclude, TagWith, ...).
     IReadOnlySet<MethodInfo> PassThroughShapeOperators { get; }
     /// Model-aware, I/O-free proof that no assignment target can change any protected path, against the ACTUAL
-    /// mapping of `source` (EF: EntityQueryRootExpression.EntityType of source.Expression; FK incl. shadow
-    /// properties; store-column identity). Return Proven only for a real proof; otherwise Overlap/Unprovable.
+    /// mapping of `source` (EF: EntityQueryRootExpression.EntityType of source.Expression; every path step resolved
+    /// to relational IColumns incl. shadow FKs, table splitting and self-references; read ∩ write columns must be
+    /// empty; views/SQL queries, computed or on-update columns, declared triggers, non-relational models → Unprovable). Return Proven only for a real proof; otherwise Overlap/Unprovable.
     /// An exception is treated as Unprovable. Only Proven lets ExecuteUpdateAsync run.
     UpdateDisjointness ProveUpdateDisjoint<TElement>(IQueryable<TElement> source,
         IReadOnlyList<ProtectedPath> protectedPaths, AuthorizedUpdatePlan<TElement> plan);
