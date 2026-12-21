@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -813,6 +813,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Attempt 8. (1) Consumable update plan: executors now receive an immutable, validated AuthorizedUpdatePlan<T>, created only by the core (internal ctor; non-empty, unique targets, value expressions validated) instead of the write-only builder. Each AuthorizedAssignment<T> exposes Target, PropertyType, Kind, ConstantValue/ValueExpression, plus a typed reflection-free Accept(IAuthorizedAssignmentVisitor<T,TResult>) with VisitConstant<TProperty> and VisitComputed<TProperty>. The EF executor maps these onto UpdateSettersBuilder.SetProperty. (2) Model-aware proof: TryGetStoredMembers is removed. The core extracts ProtectedPath lambdas (member chains from bindings and kind-2 conditions, or WholeEntity) without a model. The executor's I/O-free ProveUpdateDisjoint(source, protectedPaths, plan) returns Proven, Overlap or Unprovable using the source's own EntityQueryRootExpression.EntityType: FK properties including shadow, principal keys for principal-side/collection navigations, owned/complex members, EF.Property targets, and IProperty plus store-column identity. Only Proven proceeds; Overlap, Unprovable and proof exceptions throw AuthorizationConfigurationException before frame/snapshot/SQL. The executor contract was updated. New verification steps: 18 (two contexts mapping the same CLR type differently, shadow FK via EF.Property in both setter forms, shared column, no entity root gives Unprovable) and 19 (a separate-assembly executor using only the public API translates both setter forms via the visitor, cannot alter a plan, and Unprovable or an exception rejects before execution). Step 17 now covers WholeEntity. DEC-07 was updated."
+        artifacts: []
+    - step: design-review
+      attempt: 8
+      sequence: 25
+      startedAt: 2026-12-21T13:11:40.205Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: a35c63f2-7c52-440a-bf9f-3e9df6b36b7b
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T13:12:25.842Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: fbd3ba5963da92c779aef6d3dd21e8d3904eaa564007ac63eef1bbd55cb739e5
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Previous public executor findings resolved: a separate assembly can read the typed immutable assignment plan and use the actual query source for its proof. Two blocking issues remain in architecture section 3b. (1) The proof assumes any step beyond the first navigation lies in another table. EF table splitting permits two related entities to share a table and column; self-references can also target the same row. Looking only at the first navigation key can therefore miss overlap with a mapped scalar further down the protected path. Resolve the whole path on actual store objects, or return Unprovable when same-row/shared storage cannot be excluded. Add a table-split case where the protected scalar is reached through the navigation and the setter targets its column through the root; expect rejection before SQL. (2) DEC-10 and the API package table specify only Microsoft.EntityFrameworkCore for the adapter, but GetColumnName(StoreObjectIdentifier) requires Microsoft.EntityFrameworkCore.Relational. The optional adapter cannot compile the specified mapping proof with the declared references. Owner decision request 9ebf31ff-9528-86c7-a90f-6d0771a96417 records the dependency choice. Reconcile package graph, API table and approvals with that decision. SpecFlow document validation passed; compared repository EF package references. No implementation build or runtime tests run."
         artifacts: []
   returns:
     - sequence: 13

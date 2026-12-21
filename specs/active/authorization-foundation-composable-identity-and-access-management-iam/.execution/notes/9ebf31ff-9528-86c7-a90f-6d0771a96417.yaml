@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 9ebf31ff-9528-86c7-a90f-6d0771a96417
+kind: issue
+title: Authorize relational metadata dependency for the optional EF adapter
+body: DEC-10 lists Microsoft.EntityFrameworkCore for NEvo.Authorization.EntityFramework. Architecture §3b now requires relational store-column metadata, including GetColumnName(StoreObjectIdentifier). Those APIs ship in Microsoft.EntityFrameworkCore.Relational. Please authorize the provider-neutral Relational dependency for the optional adapter (recommended), or direct the designer to implement the required proof within the approved references. Existing NEvo.EntityFramework and NEvo.Messaging.EntityFramework already reference Relational. The authorization foundation needs no EF dependency.
+source:
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 8
+  attemptId: a35c63f2-7c52-440a-bf9f-3e9df6b36b7b
+  sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+target: {}
+refs:
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+    line: 41
+createdAt: 2026-12-21T13:12:08.251Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-astra
