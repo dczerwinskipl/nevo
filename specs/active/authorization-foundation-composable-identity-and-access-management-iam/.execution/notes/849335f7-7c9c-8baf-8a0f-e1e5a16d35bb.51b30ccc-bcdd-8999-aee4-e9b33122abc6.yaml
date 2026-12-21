@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 51b30ccc-bcdd-8999-aee4-e9b33122abc6
+noteId: 849335f7-7c9c-8baf-8a0f-e1e5a16d35bb
+previous: null
+at: 2026-12-21T17:25:36.947Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 133fc16c-c95c-411e-a26e-879ee55cb7b9
+  sessionId: 194311d4-a42c-4d2d-82d0-112fa7fa2494
+  taskId: fix-authorization-defects
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "Both validator descriptions are corrected and both generated indexes are current. Verified with nevo-specflow docs check: 51 documents, corpus valid, index current."
+  refs:
+    - path: docs/index.generated.json
+    - path: docs/index.generated.md
