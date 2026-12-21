@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -1758,6 +1758,93 @@ run:
         kind: transition
         transition: designed
         feedback: "Addressed design-review 15 (DX). New DEC-20 and rewritten architecture §2b: direct execution follows the Messaging experience. One policy model: TransactionPolicy (the moved ResolvedTransactionPolicy; [Transactional] produces it via ToPolicy()). One set of defaults: TransactionalOptions; Messaging's shared defaults forward to it. Convention defaults: ExecuteAsync(work) = Required, like an undecorated command; explicit overrides only when needed. Either-returning work that composes with MapAsync/BindAsync. One ambient transaction for both paths (per-message transaction feature removed), so composition works both ways: a direct call in a handler joins, and a command dispatched inside direct execution joins. The retry loop moves into the single engine, so both paths share RetryMode semantics; per-attempt message context and inbox handling stay in Messaging. The TService overload resolves dependencies from the scope the engine chose (isolation/retry); the closure overload rejects that case with TransactionConfigurationException before any work. Coordination, attempts, the scope tree and lifecycle are internal or library extension points; the public attempt API is removed; no AOP. Registration: AddEntityFrameworkTransactions<T>() registers the provider and engine; AddTransactionalMessaging reuses them. §2b has usage examples: registration, handler, direct service, RequiresNew override, and composition in both directions. Tests F1-F10 add retry equivalence, composition both ways, the closure guard, and shared defaults/policy. api-draft NEvo.Transactions section rewritten (application surface vs extension points); IIamOperations takes TransactionPolicy?, and IamOperationContext exposes Services. Task impact and DEC-19 updated."
+        artifacts: []
+    - step: design-review
+      attempt: 16
+      sequence: 53
+      startedAt: 2026-12-21T23:13:35.955Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-21T23:13:56.524Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: b3966b75de7a300d46d02d8daeced2e6896cd6c3a6e8d9379414f2bb3e431a8c
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          The overall architectural direction is accepted. Before resubmitting the design, refine the developer experience and resolve the following API concerns.
+
+          1. Transactional execution
+
+          The shared transaction engine, policy model and package placement are correct.
+
+          However, the current examples enable retry globally and then demonstrate the closure-based "ExecuteAsync" overload, which rejects execution when an owned transaction requires retry.
+
+          Evaluate how to preserve a simple default API without introducing surprising runtime failures when global transaction policies change.
+
+          Compare the closure-based and service-resolved execution models, including their implications for dependency scopes, retry safety and consumer ergonomics.
+
+          Preserve the existing Messaging transaction semantics. Do not introduce AOP, a second coordinator or another policy model.
+
+          2. Authorization developer experience
+
+          The grant-centric model, snapshot freshness rules and enforcement guarantees remain unchanged.
+
+          However, the common collection-read scenario currently requires:
+
+          authorizer.For<ReadInvoices>()
+              .GetAccessAsync(ct)
+              .BindAsync(access => access.Query(db.Invoices)
+                  .Then(q => q.Where(...))
+                  .ToListAsync(ct));
+
+          Evaluate whether a simpler convenience API can be provided, conceptually:
+
+          authorizer.For<ReadInvoices>()
+              .Query(db.Invoices)
+              .Where(...)
+              .OrderBy(...)
+              .ToListAsync(ct);
+
+          Since query recipes are grant-independent and authorization is evaluated at terminal execution, investigate whether explicit access-handle acquisition is necessary for common scenarios.
+
+          Do not expose an unrestricted IQueryable or weaken the approved freshness, query-shape, scope-enforcement or materialization guarantees.
+
+          Retain the advanced access-handle API where it provides actual value.
+
+          3. Monadic consistency
+
+          Review the complete public API against NEvo coding conventions.
+
+          In particular, evaluate "Either<Exception, Option<T>>" versus "Either<Exception, T?>" for single-result queries. Ensure that absence, authorization denial and infrastructure failure remain distinguishable, including for value types.
+
+          Prefer existing NEvo and LanguageExt primitives over new abstractions.
+
+          4. Review the complete consumer experience
+
+          Provide representative examples covering:
+
+          - Basic unscoped authorization.
+          - Scoped collection reads, pagination and aggregation.
+          - Reading a single resource.
+          - Creating, updating and deleting resources.
+          - Direct transactional execution.
+          - Nested Messaging and direct transactional execution.
+          - Registration with local roles versus embedded IAM.
+
+          Review the examples together, not as isolated API fragments. The common path should be concise, type-safe and consistent with existing NEvo conventions.
+
+          Separate application-facing APIs from infrastructure extension points. Developers should not need to understand internal execution scopes, snapshot management, transaction coordination or lifecycle observers for ordinary application development.
+
+          Do not reopen approved architectural decisions unnecessarily. Evaluate the alternatives, update the architecture and API draft consistently, and ensure the representative examples compile before acceptance.
         artifacts: []
   returns:
     - sequence: 13
