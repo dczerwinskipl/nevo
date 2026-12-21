@@ -139,3 +139,33 @@ public sealed class CtxView(DbContextOptions options) : CtxA(options)
         modelBuilder.Entity<Company>().ToView("CompanyView");
     }
 }
+
+public class Shape
+{
+    public Guid Id { get; set; }
+    public Guid OwnerId { get; set; }
+    public string? Label { get; set; }
+}
+
+public sealed class Circle : Shape
+{
+    public int Size { get; set; }
+}
+
+public sealed class Square : Shape
+{
+    public int Size { get; set; }
+}
+
+/// <summary>TPH with sibling types that both declare <c>Size</c> (different columns).</summary>
+public sealed class CtxShapes(DbContextOptions options) : DbContext(options)
+{
+    public DbSet<Shape> Shapes => Set<Shape>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Shape>();
+        modelBuilder.Entity<Circle>();
+        modelBuilder.Entity<Square>();
+    }
+}

@@ -106,6 +106,8 @@ internal static class RelationalUpdateProof
                 case MethodCallExpression call when call.Arguments.Count > 0:
                     if (call.Method.Name.StartsWith("FromSql", StringComparison.Ordinal))
                         throw new UnprovableException("the source uses raw SQL, which the model cannot relate to table columns");
+                    if (!IsRowPreserving(call.Method))
+                        throw new UnprovableException($"the source applies '{call.Method.Name}', so it cannot be established that it still denotes the mapped entity");
                     current = call.Arguments[0];
                     break;
                 case UnaryExpression { NodeType: ExpressionType.Quote or ExpressionType.Convert or ExpressionType.ConvertChecked } unary:
@@ -116,6 +118,20 @@ internal static class RelationalUpdateProof
             }
         }
     }
+
+    private static readonly HashSet<string> RowPreserving = new(StringComparer.Ordinal)
+    {
+        "Where", "OrderBy", "OrderByDescending", "ThenBy", "ThenByDescending", "Skip", "Take", "Distinct", "Reverse",
+        "AsNoTracking", "AsNoTrackingWithIdentityResolution", "AsTracking", "AsSplitQuery", "AsSingleQuery",
+        "Include", "ThenInclude", "TagWith", "IgnoreQueryFilters"
+    };
+
+    /// <summary>Only operators known to keep the element type and the mapped entity (queryable or EF extensions).</summary>
+    private static bool IsRowPreserving(System.Reflection.MethodInfo method)
+        => method.IsStatic && RowPreserving.Contains(method.Name)
+           && (method.DeclaringType == typeof(Queryable)
+               || method.DeclaringType == typeof(EntityFrameworkQueryableExtensions)
+               || method.DeclaringType == typeof(RelationalQueryableExtensions));
 
     private static void RejectComputedOrTriggered(IEnumerable<ColumnSet> reads, IEnumerable<ColumnSet> writes)
     {
@@ -139,24 +155,26 @@ internal static class RelationalUpdateProof
 
     // ---- Member chains ----------------------------------------------------------------------------------------------
 
-    private static List<string> Members(LambdaExpression lambda)
+    private static List<Step> Members(LambdaExpression lambda)
     {
-        var names = new List<string>();
+        var names = new List<Step>();
         var current = lambda.Body;
         while (true)
         {
             switch (current)
             {
                 case MemberExpression { Expression: not null } member:
-                    names.Add(member.Member.Name);
+                    names.Add(new Step(member.Member.Name, false));
                     current = member.Expression;
                     break;
                 case UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked or ExpressionType.TypeAs } unary:
+                    if (names.Count > 0 && names[^1].Cast is null && !ReferenceEquals(unary, lambda.Body))
+                        names[^1] = names[^1] with { Cast = ReceiverCast(unary, names) };
                     current = unary.Operand;
                     break;
                 case MethodCallExpression { Method: { Name: nameof(EF.Property), DeclaringType: { } declaring } } call
                     when declaring == typeof(EF) && call.Arguments is [var owner, ConstantExpression { Value: string name }]:
-                    names.Add(name);
+                    names.Add(new Step(name, true));
                     current = owner;
                     break;
                 case ParameterExpression parameter when parameter == lambda.Parameters[0] && names.Count > 0:
@@ -172,17 +190,18 @@ internal static class RelationalUpdateProof
     /// Resolves every member of one chain. Returns the entity type a collection or reference navigation at the END of the
     /// chain leads to (the start of the next segment), otherwise <c>null</c>.
     /// </summary>
-    private static IEntityType? Walk(IEntityType start, List<string> members, ColumnSet columns, bool write)
+    private static IEntityType? Walk(IEntityType start, List<Step> members, ColumnSet columns, bool write)
     {
         RequireTable(start);
         ITypeBase current = start;
 
         for (var i = 0; i < members.Count; i++)
         {
-            var name = members[i];
+            var name = members[i].Name;
+            current = ApplyCast(current, members[i]);
             var last = i == members.Count - 1;
 
-            switch (Find(current, name))
+            switch (Find(current, members[i]))
             {
                 case IProperty property:
                     columns.AddProperty(property);
@@ -237,22 +256,34 @@ internal static class RelationalUpdateProof
         return null;
     }
 
-    private static IPropertyBase? Find(ITypeBase type, string name)
+    private readonly record struct Step(string Name, bool ByName, Type? Cast = null);
+
+    private static Type ReceiverCast(UnaryExpression unary, List<Step> names) => unary.Type;
+
+    /// <summary>A cast to a mapped derived type selects that exact type; an unmapped or unrelated cast is unprovable.</summary>
+    private static ITypeBase ApplyCast(ITypeBase current, Step step)
     {
-        if (type is IEntityType entity)
-        {
-            foreach (var candidate in entity.GetDerivedTypesInclusive())
-            {
-                var found = (IPropertyBase?)candidate.FindProperty(name) ?? (IPropertyBase?)candidate.FindNavigation(name)
-                    ?? (IPropertyBase?)candidate.FindSkipNavigation(name) ?? candidate.FindComplexProperty(name);
-                if (found is not null)
-                    return found;
-            }
+        if (step.Cast is not { } cast || cast == current.ClrType)
+            return current;
+        if (cast.IsAssignableFrom(current.ClrType))
+            return current;
+        if (current is IEntityType entity && entity.GetDerivedTypes().FirstOrDefault(t => t.ClrType == cast) is { } derived)
+            return derived;
+        throw new UnprovableException($"the cast to '{cast.Name}' cannot be resolved against '{current.DisplayName()}'");
+    }
 
-            return null;
-        }
+    /// <summary>Exact lookup on the (cast) type and its bases; sibling or derived types are never searched.</summary>
+    private static IPropertyBase? Find(ITypeBase type, Step step)
+    {
+        var name = step.Name;
+        IPropertyBase? found = type is IEntityType entity
+            ? (IPropertyBase?)entity.FindProperty(name) ?? (IPropertyBase?)entity.FindNavigation(name)
+              ?? (IPropertyBase?)entity.FindSkipNavigation(name) ?? entity.FindComplexProperty(name)
+            : (IPropertyBase?)type.FindProperty(name) ?? type.FindComplexProperty(name);
 
-        return (IPropertyBase?)type.FindProperty(name) ?? type.FindComplexProperty(name);
+        if (found is IProperty shadow && shadow.IsShadowProperty() && !step.ByName)
+            throw new UnprovableException($"the CLR member '{name}' resolves to a shadow property of '{type.DisplayName()}'");
+        return found;
     }
 
     private static void RequireTable(IEntityType entity)

@@ -132,4 +132,83 @@ public class ProofTests
 
         RelationalUpdateProof.TryGetRelationalModel(model).Should().BeNull();
     }
+
+    [Fact]
+    public async Task Sources_that_may_not_denote_the_mapped_entity_are_unprovable_before_snapshot_or_sql()
+    {
+        using var h = new EfHarness<CtxA>(BindingSets.Basic);
+        h.Grant<UpdateInvoices>(A);
+        var access = await h.AccessAsync<UpdateInvoices>();
+        var db = h.Db;
+
+        foreach (var source in new IQueryable<Invoice>[]
+                 {
+                     db.Invoices.Select(i => i),
+                     db.Invoices.Select(i => i.Parent!),
+                     db.Invoices.Concat(db.Invoices),
+                     db.Invoices.SelectMany(i => db.Invoices.Where(p => p.Id == i.ParentId))
+                 })
+            await AssertRejected(h, access.Query(source), s => s.SetProperty(x => x.Status, "x"), "denotes the mapped entity");
+
+        // Row preserving operators stay provable.
+        var ok = access.Query(db.Invoices.Where(i => i.Amount > 0).OrderBy(i => i.Number).AsNoTracking());
+        (await ok.ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "x"), default)).Right();
+    }
+
+    [Fact]
+    public async Task A_non_relational_source_is_rejected_at_the_update_entry_point()
+    {
+        using var h = new EfHarness<CtxA>(BindingSets.Basic);
+        h.Grant<UpdateInvoices>(A);
+        var builder = new ModelBuilder(new ConventionSet());
+        builder.Entity<Invoice>().HasKey(i => i.Id);
+        var entityType = builder.FinalizeModel().FindEntityType(typeof(Invoice))!;
+        var r = (await h.AccessAsync<UpdateInvoices>()).Query(new NonRelationalSource<Invoice>(entityType));
+
+        await AssertRejected(h, r, s => s.SetProperty(x => x.Status, "x"), "non-relational");
+    }
+
+    [Fact]
+    public async Task Inheritance_resolves_the_exact_derived_member_not_a_sibling()
+    {
+        using var h = new EfHarness<CtxShapes>(BindingSets.CircleSize, seed: false);
+        h.Grant<UpdateInvoices>(A);
+        var direct = (await h.AccessAsync<UpdateInvoices>()).Query(h.Db.Set<Circle>());
+        await AssertRejectedFor(h, direct, s => s.SetProperty(x => x.Size, 1), "Size");
+        (await direct.ExecuteUpdateAsync(s => s.SetProperty(x => x.Label, "l"), default)).Right().Should().Be(0);
+    }
+
+    private static async Task AssertRejectedFor<TContext, T>(EfHarness<TContext> h, AuthorizedQuery<T> recipe, Action<AuthorizedUpdateSetters<T>> setters, string messagePart)
+        where TContext : DbContext
+    {
+        var calls = h.Provider.Calls;
+        h.Sql.Reset();
+        ExecutorTests.Reject(() => recipe.ExecuteUpdateAsync(setters, default)).WithMessage($"*{messagePart}*");
+        h.Provider.Calls.Should().Be(calls);
+        h.Sql.Commands.Should().BeEmpty();
+        await Task.CompletedTask;
+    }
+
+    private sealed class NonRelationalSource<T>(IEntityType entityType) : IQueryable<T>, Microsoft.EntityFrameworkCore.Query.IAsyncQueryProvider, IQueryProvider
+    {
+        public Type ElementType => typeof(T);
+
+        public System.Linq.Expressions.Expression Expression => new Microsoft.EntityFrameworkCore.Query.EntityQueryRootExpression(entityType);
+
+        public IQueryProvider Provider => this;
+
+        public IEnumerator<T> GetEnumerator() => throw new NotSupportedException();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => throw new NotSupportedException();
+
+        public IQueryable CreateQuery(System.Linq.Expressions.Expression expression) => throw new NotSupportedException();
+
+        public IQueryable<TElement> CreateQuery<TElement>(System.Linq.Expressions.Expression expression) => throw new NotSupportedException();
+
+        public object? Execute(System.Linq.Expressions.Expression expression) => throw new NotSupportedException();
+
+        public TResult Execute<TResult>(System.Linq.Expressions.Expression expression) => throw new NotSupportedException();
+
+        public TResult ExecuteAsync<TResult>(System.Linq.Expressions.Expression expression, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
 }
