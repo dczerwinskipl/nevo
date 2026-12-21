@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -458,6 +458,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Carried out owner decision 31abd659 (note f9c74792, resolved): DEC-09 restored - authorization context/frame established at stage 300 without provider call; lazy snapshot resolution on first permission-based need; refresh on expiry with evaluation on refreshed data; failed refresh fails closed; SnapshotExpired contract and eager resolution removed from architecture, API, decisions and scenarios. Transaction placement/consistency analysed separately (architecture §3a); level-4 constraint raised as new decision request 956a0241 (non-blocking for levels 1-3). Review findings fixed: guard moved to handler order Inbox+50 (inside handler inbox and transaction; duplicates never reach it; tests for first delivery, duplicate, unchecked invocation); authorization frames on an AsyncLocal stack with one memo per frame (IExecutionIdentityScope.Begin opens a frame, dispose restores the previous frame and memo; claim-derived inputs isolated; nested-scope test before expiry); PermissionAccess/Filter/IsAllowed derived objects bound to and cached on their snapshot, rebuilt after refresh; 404 limited to new NEvo.Messaging.ResourceNotFoundException (intentional not-found), KeyNotFoundException and other errors keep existing 500."
+        artifacts: []
+    - step: design-review
+      attempt: 3
+      sequence: 15
+      startedAt: 2026-12-21T11:41:23.095Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 042709ec-7038-41b7-b66c-c6e88f10b9e7
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T11:42:31.962Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 70c9b45d3dd0385d7992ebe71df56a74175f8450dc98936c585037c74cdce231
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking DEC-09 contract conflict: api-draft.md lines 280-291 and error table line 530, architecture.md section 3 and derived-object verification row. A previously acquired PermissionAccess explicitly keeps evaluating its old snapshot. For example the MoveInvoice handler awaits its filtered lookup then performs a distinct destination EnsureAsync on the same handle. If the bound expires between checks, that destination check can still succeed using a revoked grant, even after a refresh failed elsewhere. The error table and owner decisions require the subsequent authorization operation to refresh and evaluate current grants or fail closed. Define an enforceable freshness boundary for retained handles, synchronous point checks and deferred queries, and align signatures, examples, failure contracts and verification. Include a clock-controlled case using the same handle across expiry, revocation and provider failure. Previously requested guard order, frame isolation and intentional 404 mapping are addressed. Implemented the separate owner decision 5aa1d9eb in architecture and decisions and resolved note 956a0241. Document validation passed. Design-only review, no build or runtime tests."
         artifacts: []
   returns:
     - sequence: 13

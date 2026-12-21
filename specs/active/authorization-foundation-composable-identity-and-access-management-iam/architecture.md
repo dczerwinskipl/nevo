@@ -326,14 +326,9 @@ is fail-closed rollback. The usage guide recommends calling
 `IAuthorizer.For<…>().GetAccessAsync` before heavy transactional work where the handler
 controls ordering.
 
-**Open for the owner (decision request raised in this step):** whether the level-4 remote
-provider must come with an additional constraint. Candidates:
-- (a) an opt-in prefetch at message stage 300, *only* for messages that statically carry
-  requirements;
-- (b) pinning, with no refresh while a NEvo transaction is active;
-- (c) no constraint, relying on cache and timeouts.
+**Level 4 deferral (owner decision 5aa1d9eb).** The Level 4 specification will choose the remote-provider transaction policy. Candidates include opt-in prefetch for statically declared requirements, transaction-duration pinning with an explicit reconsideration of freshness, and relying on cache and timeouts. Prefetch can reduce latency. Dynamic checks, direct authorization-context use and expiry during processing can still require a provider call inside a transaction.
 
-None of these is adopted. The question does not block levels 1–3.
+Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This delivery adds no pinning, mandatory prefetch, remote-provider transaction restriction or speculative extension point.
 
 **Verification:**
 - With the message transaction enabled:
@@ -577,8 +572,7 @@ None of these is adopted. The question does not block levels 1–3.
 - **In messaging,** the authorization context (frame and identity) is established at
   message stage 300 without a provider call. Snapshot resolution and refresh are **lazy**
   (DEC-09). They can therefore run inside an open message or handler transaction. §3a
-  analyses this as a separate concern, and the level-4 constraint is an open owner
-  decision.
+  analyses this as a separate concern, and owner decision 5aa1d9eb defers remote-provider transaction policy to Level 4.
 - Requirement enforcement (handler stage 200) runs **outside** the handler transaction and
   inbox, but **inside** the message transaction and inbox when the message boundary opened
   one.
