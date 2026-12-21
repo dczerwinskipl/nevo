@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 17
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -1919,7 +1918,14 @@ run:
         feedback: "Design approved for breakdown. Reviewed the full attempt-16 owner feedback against DEC-20/21, architecture sections 2b and 3b and the API draft. Closure execution in the caller scope stays single-attempt regardless of the global retry default; re-executable service units retain isolation/retry, with no second policy engine. Common reads compose a grant-free frame-bound recipe and authorize at terminal execution. The advanced handle and infrastructure extension points are separate. Option plus Either and RequireSome preserve the absence/denial/failure contracts. Verified the full Examples.cs is present verbatim in api-draft and independently built DxCheck.csproj on net10.0 with nullable enabled and warnings as errors: zero warnings/errors. This is signature-stub compilation with real LanguageExt/SQLite EF packages; runtime integration and real NEvo package compilation belong to F6/F11 and query case 21. Carry the revised API and sample checks into the affected tasks. Resolved the superseded Option synchronization note; the decided OpenIddict provider verification remains assigned to the Identity task. SpecFlow document validation passed."
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-21T23:31:29.827Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: e1777990717bd02a4587010a7b3c8cd4d3cffd319bd0a96bb9850e84e9d46e52
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
