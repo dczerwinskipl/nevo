@@ -1,0 +1,32 @@
+schemaVersion: 2
+id: 90bf2fef-bb9d-8f34-8379-296ac21ca3c0
+noteId: 4e72c5c7-4e3a-8757-89f2-e13c411a79eb
+previous: fb5c15b7-9d33-412f-8c03-6748ba6a0d3b
+at: 2026-12-21T22:44:31.973Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: |-
+    Retain the current fail-closed behavior. Do not approve a weaker source-and-table fallback at this stage.
+
+    EF Core query tags are diagnostic metadata and must not be assumed to provide a stable, provider-independent security contract.
+
+    During the Identity Task:
+
+    - Verify the actual OpenIddict revocation implementation and its persistence requirements.
+    - Evaluate whether standard tracked entity updates and SaveChanges can satisfy the revocation requirements while preserving transaction atomicity, concurrency guarantees and acceptable performance.
+    - If bulk DML is necessary, evaluate an explicitly authorized operation mechanism that does not depend solely on provider-specific SQL comment generation.
+    - Preserve the existing operation-specific, single-use authorization guarantees.
+    - Do not silently downgrade the authorization boundary for providers that omit query tags.
+    - Verify behavior against the actual supported relational providers rather than assuming SQL Server or PostgreSQL render the expected tags.
+
+    Do not introduce a custom SQL parser or speculative provider-specific infrastructure.
+
+    Keep the current regression test and documented finding. If no suitable solution preserves the approved security guarantees, raise a separate owner decision with verified alternatives and their trade-offs.
+
+    This finding does not block completion of the current persistence-boundary Task, provided the unsupported operation remains fail-closed and the dependent Identity Task explicitly owns its resolution.
+  route:
+    kind: in-place
