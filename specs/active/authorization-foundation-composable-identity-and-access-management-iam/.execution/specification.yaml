@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -1692,6 +1692,37 @@ run:
         kind: transition
         transition: designed
         feedback: "Carried out owner decision 0a3e2937 (note 488b8193 resolved as implemented). New architecture §2b + DEC-19: package NEvo.Transactions (refs NEvo.Core + DI/logging abstractions; placement vs Core/EF/Messaging evaluated). Transaction abstractions, exceptions and TransactionBoundaryRunner (join/open/strict AbortOnly, join-compatibility) MOVE from NEvo.Messaging into one shared dispatcher; no second coordinator (IEfTransactionCoordinator unchanged, EfTransactionProvider moves to NEvo.EntityFramework). ITransactionalExecutor gives direct execution without IMessageContext or Messaging; holder via ITransactionContextAccessor (message-context feature when Messaging is active, per-DI-scope otherwise), isolation strategies for RequiresNew/Suppress. Framework-owned execution scope tree (IExecutionScopeAccessor, Items bag) and IExecutionLifecycleObserver with distinct transaction-completed, attempt-completed (WillRetry) and operation-completed (once per root, ExecutionOutcomeTree with IsSuperseded) events; observer exceptions never change results. Messaging middlewares become adapters; retry orchestration, policy resolution, TransactionalAttribute, inbox ordering stay in Messaging, semantics unchanged. IAM: IIamOperations is a thin wrapper (optional propagation; interactive flows RequiresNew, hosted Required, non-CQRS); stage-350/410/510 middlewares and IamOutcomeCollector AsyncLocal removed, replaced by IamOutcomeObserver over the foundation tree; stage 150/460, attribution, completeness, classifier, writers, guards stay in NEvo.Iam; audit guarantees preserved. Tests F1-F8 (Messaging regression, direct-vs-messaging equivalence, ownership/nesting/AbortOnly, rollback/cancellation, mismatch/config, lifecycle observation, package independence, single coordinator). Task impact: new Task transactional-execution-foundation before iam-persistence-boundary (rework); downstream IAM Tasks depend on the reworked boundary Task. DEC-10 package list and DEC-18 supersession wording updated; API draft adds NEvo.Transactions."
+        artifacts: []
+    - step: design-review
+      attempt: 15
+      sequence: 51
+      startedAt: 2026-12-21T23:01:54.392Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-21T23:02:22.818Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: 2f63917059e06ab48960f8f2b9a1a5557a718f65338640c9ab10ab0eeb803998
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          When designing the public transactional execution and Unit of Work API, follow the existing NEvo Messaging developer experience.
+
+          Prefer convention over configuration, sensible default policies and explicit overrides only when required. Reuse existing policy abstractions wherever their semantics match.
+
+          Common operations should require minimal boilerplate and preserve NEvo's monadic composition conventions. Transaction coordination, lifecycle tracking and completion mechanics should remain infrastructure details rather than mandatory concerns for application developers.
+
+          Do not introduce a separate policy model or an AOP framework unnecessarily.
+
+          Include representative usage examples for both Messaging and direct execution to demonstrate API consistency and simplicity.
         artifacts: []
   returns:
     - sequence: 13
