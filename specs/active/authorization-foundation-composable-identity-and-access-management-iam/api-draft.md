@@ -331,19 +331,59 @@ public sealed class AuthorizedQuery<T>
 
     // Bulk: EF executor only; mutation-safe (Where-only) recipes only; affected row count. Otherwise
     // AuthorizationConfigurationException before any I/O. ExecuteUpdateAsync additionally enforces the
-    // bulk-setter policy: a setter TARGET whose root member is read by a dimension binding of T or a kind-2
-    // condition of (Permission, T), incl. FK properties of a protected navigation, or that cannot be proven
-    // disjoint, throws AuthorizationConfigurationException (both overloads; values are irrelevant).
+    // bulk-setter policy: the executor must PROVE (on the source's actual mapping) that no setter target can change
+    // a path read by a dimension binding of T or a kind-2 condition of (Permission, T); Overlap or Unprovable
+    // throws AuthorizationConfigurationException before any I/O (both overloads; values are irrelevant).
     // Scope-changing updates use Query(..).SingleOrDefaultAsync + EnsureAsync(destination) + save.
     public Task<Either<Exception, int>> ExecuteDeleteAsync(CancellationToken cancellationToken);
     public Task<Either<Exception, int>> ExecuteUpdateAsync(Action<AuthorizedUpdateSetters<T>> setters, CancellationToken cancellationToken);
 }
 
-/// Provider-neutral update setters; the EF executor translates them to EF Core's update-setter builder.
+/// User-facing, write-only builder. Its content becomes an immutable AuthorizedUpdatePlan<T>.
 public sealed class AuthorizedUpdateSetters<T>
 {
     public AuthorizedUpdateSetters<T> SetProperty<TProperty>(Expression<Func<T, TProperty>> property, TProperty value);
     public AuthorizedUpdateSetters<T> SetProperty<TProperty>(Expression<Func<T, TProperty>> property, Expression<Func<T, TProperty>> value);
+}
+
+/// Immutable, validated plan handed to executors. Created only by NEvo.Authorization (internal constructor):
+/// non-empty, unique targets, value expressions validated (no additional roots).
+public sealed class AuthorizedUpdatePlan<T>
+{
+    public IReadOnlyList<AuthorizedAssignment<T>> Assignments { get; }
+}
+
+public enum AuthorizedAssignmentKind { Constant, Computed }
+
+public abstract class AuthorizedAssignment<T>          // sealed generic subclasses are internal
+{
+    public LambdaExpression Target { get; }              // e.g. x => x.Status or x => EF.Property<Guid>(x, "CompanyKey")
+    public Type PropertyType { get; }
+    public AuthorizedAssignmentKind Kind { get; }
+    public object? ConstantValue { get; }                // Kind == Constant
+    public LambdaExpression? ValueExpression { get; }    // Kind == Computed
+    public abstract TResult Accept<TResult>(IAuthorizedAssignmentVisitor<T, TResult> visitor);  // typed, reflection-free
+}
+
+public interface IAuthorizedAssignmentVisitor<T, out TResult>
+{
+    TResult VisitConstant<TProperty>(Expression<Func<T, TProperty>> target, TProperty value);
+    TResult VisitComputed<TProperty>(Expression<Func<T, TProperty>> target, Expression<Func<T, TProperty>> value);
+}
+
+/// A member-access chain on the resource parameter that the permission's bindings or kind-2 conditions read.
+public sealed class ProtectedPath
+{
+    public LambdaExpression? Path { get; }               // null when IsWholeEntity
+    public bool IsWholeEntity { get; }                   // parameter used other than as a member-chain root
+    public string Origin { get; }                        // e.g. "binding Company of Invoice" / "condition #2 of (update, Invoice)"
+}
+
+public abstract record UpdateDisjointness
+{
+    public sealed record Proven() : UpdateDisjointness;
+    public sealed record Overlap(ProtectedPath Protected, LambdaExpression Target, string StoreObject) : UpdateDisjointness;
+    public sealed record Unprovable(string Reason) : UpdateDisjointness;
 }
 
 /// Extension point: one executor per query provider, selected by source.Provider. CONTRACT: the returned task
@@ -355,14 +395,18 @@ public interface IAuthorizedQueryExecutor
     bool CanExecute(IQueryProvider provider);
     /// Provider operators that do not change row membership (EF: AsNoTracking, Include, ThenInclude, TagWith, ...).
     IReadOnlySet<MethodInfo> PassThroughShapeOperators { get; }
-    /// Stored members behind a member of TElement (EF: a navigation's FK properties, an owned/complex member's
-    /// columns). false = cannot prove → a protected or targeted member is treated as unprovable (reject).
-    bool TryGetStoredMembers<TElement>(MemberInfo member, out IReadOnlyList<MemberInfo> storedMembers);
+    /// Model-aware, I/O-free proof that no assignment target can change any protected path, against the ACTUAL
+    /// mapping of `source` (EF: EntityQueryRootExpression.EntityType of source.Expression; FK incl. shadow
+    /// properties; store-column identity). Return Proven only for a real proof; otherwise Overlap/Unprovable.
+    /// An exception is treated as Unprovable. Only Proven lets ExecuteUpdateAsync run.
+    UpdateDisjointness ProveUpdateDisjoint<TElement>(IQueryable<TElement> source,
+        IReadOnlyList<ProtectedPath> protectedPaths, AuthorizedUpdatePlan<TElement> plan);
     Task<List<TElement>> ToListAsync<TElement>(IQueryable<TElement> query, CancellationToken cancellationToken);
     Task<TResult> ExecuteScalarAsync<TResult>(IQueryProvider provider, Expression scalarExpression, CancellationToken cancellationToken);
     bool SupportsBulk { get; }
     Task<int> ExecuteDeleteAsync<TElement>(IQueryable<TElement> query, CancellationToken cancellationToken);
-    Task<int> ExecuteUpdateAsync<TElement>(IQueryable<TElement> query, AuthorizedUpdateSetters<TElement> setters, CancellationToken cancellationToken);
+    /// Executes the plan exactly as given (translate each assignment via Accept(visitor)).
+    Task<int> ExecuteUpdateAsync<TElement>(IQueryable<TElement> query, AuthorizedUpdatePlan<TElement> plan, CancellationToken cancellationToken);
 }
 // Built in (NEvo.Authorization): EnumerableQueryExecutor (EnumerableQuery<T> / AsQueryable(); synchronous, no bulk).
 ```
@@ -613,7 +657,7 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
 | `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
 | `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
 | `PermissionAccess.Query<T>` / `AuthorizedQuery.Then` | a grant-free recipe; no I/O | none | a missing binding, a kind-3 condition for `(p, T)` or no executor for the source's provider (`Query`); a non-allowlisted operator or an additional root outside a predicate (`Then`): `AuthorizationConfigurationException` |
-| `AuthorizedQuery` terminals (`ToListAsync`, `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`, `Sum/Min/Max/AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`) | a materialized value over `source.Where(P)` then the shapes, on a snapshot fresh at the call's start; the reader is disposed before completion | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException` (the reader is disposed), provider or database errors, `InvalidOperationException` for >1 row in `SingleOrDefaultAsync` | the handle's frame not current; an invalid selector; a bulk call on LINQ-to-objects or on a non-mutation-safe recipe; a bulk update writing a protected or unprovable member: `AuthorizationConfigurationException`, before any I/O |
+| `AuthorizedQuery` terminals (`ToListAsync`, `FirstOrDefaultAsync`, `SingleOrDefaultAsync`, `CountAsync`, `LongCountAsync`, `AnyAsync`, `Sum/Min/Max/AverageAsync`, `ExecuteDeleteAsync`, `ExecuteUpdateAsync`) | a materialized value over `source.Where(P)` then the shapes, on a snapshot fresh at the call's start; the reader is disposed before completion | `IdentityUnavailableException`, `AccessResolutionException` (resolution or refresh failed; distinct from an empty result), `OperationCanceledException` (the reader is disposed), provider or database errors, `InvalidOperationException` for >1 row in `SingleOrDefaultAsync` | the handle's frame not current; an invalid selector; a bulk call on LINQ-to-objects or on a non-mutation-safe recipe; a bulk update whose disjointness proof is `Overlap` or `Unprovable` (including an empty plan or duplicate targets): `AuthorizationConfigurationException`, before any I/O |
 | `PermissionAccess.IsAllowedAsync<T>` / `IsGrantedAsync` / `GetGrantsAsync` | a value from a fresh snapshot (scope plus kind-2 for `IsAllowedAsync`) | the same as the terminals, without provider errors | a frame not current; `IsAllowedAsync`: also a kind-3 condition (use `EnsureAsync`) |
 | Any authorization operation, **including repeated operations on a retained handle**, when the frame's snapshot is older than `AccessSnapshotMaxAge` | evaluated against the **refreshed** snapshot | `AccessResolutionException` or `OperationCanceledException` if the refresh fails (expired grants are never used) | none |
 | `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |

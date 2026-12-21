@@ -430,38 +430,88 @@ measured with the injected `TimeProvider`.
     validation cannot see sources, so this is covered by tests.
   - **Executor contract** (documented on the interface): complete materialization and
     disposal before the returned task completes; never return a lazy sequence; never
-    retain the expression. Third-party executors are trusted code, like a query provider.
-  - `ExecuteUpdateAsync` takes NEvo's provider-neutral `AuthorizedUpdateSetters<T>`
-    (`SetProperty(member, value | valueExpression)`). The EF executor translates it to EF
-    Core's update-setter builder, so the core never references EF.
+    retain the expression; return `Proven` from `ProveUpdateDisjoint` only for a proof
+    against the actual mapping of the given source (otherwise `Unprovable`); execute an
+    update plan exactly as given. Third-party executors are trusted code, like a query provider.
+  - **Update plan.** `ExecuteUpdateAsync` takes an
+    `Action<AuthorizedUpdateSetters<T>>`. That builder is write-only and user-facing. The
+    core turns it into an **immutable, validated `AuthorizedUpdatePlan<T>`**, which is the
+    only thing an executor receives.
+    - **Each `AuthorizedAssignment<T>` exposes:**
+      - `Target`, a `LambdaExpression` such as `x => x.Status` or
+        `x => EF.Property<Guid>(x, "CompanyKey")` (the core treats a target as opaque);
+      - `PropertyType`;
+      - `Kind` (`Constant` or `Computed`);
+      - `ConstantValue` or `ValueExpression`.
+    - **Typed translation:** `Accept(IAuthorizedAssignmentVisitor<T>)` calls
+      `VisitConstant<TProperty>(Expression<Func<T, TProperty>> target, TProperty value)` or
+      `VisitComputed<TProperty>(target, Expression<Func<T, TProperty>> value)`, so a
+      separate-assembly executor translates both setter forms **without reflection**. The
+      EF executor maps them one-to-one onto EF Core 10's `UpdateSettersBuilder<T>.SetProperty`
+      overloads.
+    - **Plan rules:**
+      - the core creates plans (constructor `internal`), and executors cannot alter them;
+      - an empty plan, or two assignments to the same target expression, throws
+        `AuthorizationConfigurationException`;
+      - a value expression is validated like a non-predicate lambda (no additional roots,
+        §3b rule 3).
   - Provider translation and database errors raised during execution are returned as
     `Left(exception)`, after the reader is disposed.
 - **Bulk-setter policy (fail closed, R-F9).** A filtered `UPDATE` checks only the rows'
   current state, so **a bulk update must never change a member that the permission's
   scope or conditions read**. It is checked when `ExecuteUpdateAsync` is called, before the
   frame check and before any I/O:
-  1. **Protected members of `(p, T)`.** These are the root members of every member-access
-     chain on the resource parameter in:
-     - every dimension binding selector of `T` for p's dimensions;
-     - every kind-2 condition of `(p, T)`.
-     Examples: `i => i.CompanyId` protects `CompanyId`. `i => i.Project.CompanyId` protects
-     the navigation `Project`. A computed selector protects every member it reads.
-  2. **Navigation expansion.** The executor maps a protected navigation to its stored
-     foreign-key properties (EF: the model's `INavigation.ForeignKey.Properties`, including
-     shadow FKs). `Project` therefore also protects `ProjectId`.
-  3. **Setter target.** Each `SetProperty` target must be a direct member path. Its root
-     member is compared with the protected set.
-  4. **Decision.** The update is **rejected** with `AuthorizationConfigurationException`, and
-     no SQL is sent, when:
-     - any target root is protected;
-     - a protected navigation cannot be mapped to stored properties (unprovable);
-     - a target is an owned or complex member whose stored columns the executor cannot
-       prove disjoint from the protected set.
-     The rejection applies to **both** setter overloads (a constant or an expression
-     value): the policy looks at the **target**, never the value, so no value can move a row
-     out of scope.
+  1. **Protected paths of `(p, T)`, computed by the core without a model.** The core
+     extracts every **member-access chain rooted at the resource parameter** as a
+     `LambdaExpression`:
+     - from every dimension binding selector of `T` for p's dimensions;
+     - from every kind-2 condition of `(p, T)`.
+     Examples: `i => i.CompanyId`, `i => i.Project.CompanyId`, and
+     `i => i.Lines` from `i.Lines.Any(..)`.
+     If the parameter is used other than as the start of a member chain (passed to a
+     method, compared as a whole, or cast), the core adds the sentinel
+     **`WholeEntity`**. No update can then be proven safe.
+  2. **Model-aware proof by the executor.** The core calls
+     `executor.ProveUpdateDisjoint(source, protectedPaths, plan)`. The call passes the
+     **root source of this recipe**, so EF metadata stays inside the adapter. It returns:
+     - `UpdateDisjointness.Proven`;
+     - `Overlap(protectedPath, target, storeObject)`;
+     - `Unprovable(reason)`.
+     The EF executor:
+     - **Resolves the mapping from the source itself.** It uses the
+       `EntityQueryRootExpression.EntityType` at the root of `source.Expression` and that
+       entity type's model, *not* a CLR-type lookup. Two `DbContext`s that map the same CLR
+       type differently, and shared-type entities, therefore each get their own decision.
+       A source without an entity query root is `Unprovable`.
+     - **Maps each protected path to the stored properties of the root entity whose
+       change can change the path's value:**
+       - a scalar property maps to itself;
+       - a reference navigation on the dependent side maps to its `ForeignKey.Properties`,
+         **including shadow FK properties** that have no CLR member;
+       - a principal-side or collection navigation maps to the principal key properties;
+       - an owned or complex member maps to all of its mapped properties.
+       Any further step after the first navigation lies in another table and is out of
+       reach of an `UPDATE` on `T`.
+     - **Maps each assignment target to its `IProperty`.** A CLR member path or
+       `EF.Property<T>(x, "name")` both resolve through `FindProperty` on the root entity
+       type, its owned types or its complex types.
+     - **Compares at two levels:** `IProperty` identity, then **store column identity**
+       (`table + column` through `GetColumnName(StoreObjectIdentifier)`). Two properties
+       mapped to the same column, as with table splitting, therefore overlap.
+     - **Returns `Unprovable`** for an unmapped target, a path it cannot resolve,
+       `WholeEntity`, a TPH/TPC derived-type path it cannot attribute to a single store
+       object, or any exception while reading metadata.
+  3. **No I/O.** The proof reads model metadata only. It runs before the frame check,
+     before the snapshot and before any SQL.
+  4. **Decision: proven or rejected.** Only `Proven` lets the update proceed.
+     - `Overlap` and `Unprovable` throw `AuthorizationConfigurationException`, with the
+       protected path, the target and the reason, and point to the per-resource path
+       (rule 6).
+     - An executor that does not support bulk operations is never asked.
+     - The rejection covers **both** setter forms, because the proof examines the
+       **target**, never the value.
   5. **Consequence.** Every row the `UPDATE … WHERE P` changes still satisfies P
-     afterwards, because P reads no member the statement writes.
+     afterwards, because P reads no stored column the statement writes.
   6. **Scope-changing changes** (move an invoice to another company, change a field a
      condition reads) go through the **checked per-resource path**:
      - load with `Query(...).SingleOrDefaultAsync`;
@@ -494,7 +544,9 @@ measured with the injected `TimeProvider`.
 | 14 | t0+4m59s → 5m01s | A revoked after lookup | `MoveInvoice`: the lookup via `SingleOrDefaultAsync` finds the invoice. The destination `EnsureAsync` refreshes and denies. The transaction rolls back. |
 | 15 | any | `read@{A}`; table has A and B rows | **Shape allowlist, rejected before execution:** `Then(q => q.Concat(db.Invoices))`, `Union`, `Intersect`, `Except`, `Join`, `Append`, `DefaultIfEmpty`, `IgnoreQueryFilters`, and `Select(x => db.Invoices.Count())` (extra root in a selector) all throw `AuthorizationConfigurationException` from `Then`. The provider spy records **no** snapshot resolution, and the command interceptor records **no** SQL. **Accepted and correct:** paging (`OrderBy.Skip.Take`), `Select` projection, `GroupBy(CompanyId).Select(g => new { g.Key, Total = g.Sum(..) })`, `SelectMany(x => x.Lines)`, `Include`, `Where(x => db.Flags.Any(...))` (extra root in a predicate). Each returns only A-derived elements, and `CountAsync` equals the A row count. |
 | 16 | any | `delete@{A}` | **Mutation shapes:** `ExecuteDeleteAsync` on `Then(Where(..))` deletes only matching A rows. On `Then(OrderBy..Take(1))`, `Then(Select(..))` or `Then(Distinct())` it throws `AuthorizationConfigurationException` before any snapshot or SQL, and the table is unchanged. |
-| 17 | any | `update@{A}`, destination B not granted; invoice `i1` in A | **Bulk-setter policy:** `ExecuteUpdateAsync(s => s.SetProperty(x => x.CompanyId, B))` and the expression form `SetProperty(x => x.CompanyId, x => x.PreviousCompanyId)` both throw `AuthorizationConfigurationException`. No SQL is sent, and `i1` is unchanged (re-read). With a navigation binding (`x => x.Project.CompanyId`), setting `ProjectId` is rejected through FK expansion. A navigation whose FK the test model hides from the executor is rejected as unprovable. Setting `Amount` while a kind-2 condition of `(update, Invoice)` reads `Amount` is rejected. **Supported:** `SetProperty(x => x.Status, Archived)` and `SetProperty(x => x.Note, x => x.Note + "!")` → `Right(n)`. Only authorized rows change (one `UPDATE … WHERE`). The per-resource `MoveInvoice` to B → `Left(PermissionDenied)`, and `i1` is unchanged. |
+| 17 | any | `update@{A}`, destination B not granted; invoice `i1` in A | **Bulk-setter policy:** `ExecuteUpdateAsync(s => s.SetProperty(x => x.CompanyId, B))` and the expression form `SetProperty(x => x.CompanyId, x => x.PreviousCompanyId)` both throw `AuthorizationConfigurationException`. No snapshot is resolved and no SQL is sent, and `i1` is unchanged (re-read). Setting `Amount` while a kind-2 condition of `(update, Invoice)` reads `Amount` is rejected. A binding that passes the whole entity to a method (`WholeEntity`) rejects every update. **Supported:** `SetProperty(x => x.Status, Archived)` and `SetProperty(x => x.Note, x => x.Note + "!")` → `Right(n)`. Only authorized rows change (one `UPDATE … WHERE`). The per-resource `MoveInvoice` to B → `Left(PermissionDenied)`, and `i1` is unchanged. |
+| 18 | any | same CLR `Invoice` in two contexts; binding `i => i.Company.Id` | **Model-aware proof.** `CtxA` maps the FK as the CLR property `CompanyId`. `CtxB` maps it as the shadow property `CompanyKey`, and maps the CLR `CompanyId` as a plain column. The proof uses each source's mapping: <ul><li>`CtxA`: `SetProperty(x => x.CompanyId, ..)` → rejected (overlap).</li><li>`CtxB`: the same setter → proven, and executes.</li><li>`CtxB`: `SetProperty(x => EF.Property<Guid>(x, "CompanyKey"), ..)` → rejected (shadow FK overlap), in both setter forms.</li><li>`CtxC` maps `LegacyCode` and `CompanyId` to the **same column** → setting `LegacyCode` → rejected (column overlap).</li><li>Shared-type entity or keyless source with no entity query root → `Unprovable` → rejected.</li></ul> In every rejected case, no SQL is sent and the row is unchanged. |
+| 19 | any | test executor in a separate test assembly | **Separate-assembly executor.** It references only the public `NEvo.Authorization` API. Through `IAuthorizedAssignmentVisitor<T>` it receives both setter forms (constant and computed) with their typed targets and values, and translates them into a recorded update. It cannot construct or alter a plan. Returning `Unprovable` from its proof rejects the update before its `ExecuteUpdateAsync` is called. An exception thrown by the proof is treated as `Unprovable`. |
 
 ### 3a. Separate concern: provider calls, transaction placement and snapshot consistency
 
@@ -817,7 +869,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |
-| Freshness boundary and collection execution (§3b) | The clock-controlled table, steps 1–17: unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, reader lifetime and cancellation, no deferred escape, empty source, server-side composition (paging, count, sum, grouped aggregate, bulk delete/update), LINQ-to-objects and unsupported providers, `MoveInvoice`, shape allowlist rejection before execution, mutation shapes, bulk-setter policy |
+| Freshness boundary and collection execution (§3b) | The clock-controlled table, steps 1–19: unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, reader lifetime and cancellation, no deferred escape, empty source, server-side composition (paging, count, sum, grouped aggregate, bulk delete/update), LINQ-to-objects and unsupported providers, `MoveInvoice`, shape allowlist rejection before execution, mutation shapes, bulk-setter policy, model-aware proof (different mappings, shadow FKs, shared columns), separate-assembly executor translating both setter forms |
 | Conditions | A false kind-2 or kind-3 condition denies on the message path, on `EnsureAsync`, and (kind-2) on `AuthorizedQuery` terminals, for scoped and unscoped permissions |
 | HTTP kind resolution | §1a rules, including RFC 9068 client-credentials tokens |
 | Identity setup | AC10: flows enabled and disabled, key requirement outside Development, token claim content |
