@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: 41446ead-4e3c-8083-bc3e-1429184ac5e5
+kind: issue
+title: Authorize ExampleApp cryptography dependency override
+body: |-
+  # ExampleApp package remediation decision
+
+  On 2026-12-21, .NET SDK 10.0.405 ran `dotnet restore NEvo.sln --force --no-http-cache -p:NuGetAudit=true -p:NuGetAuditMode=all` successfully. NuGet reported NU1903 for Microsoft.Bcl.Cryptography 10.0.15 in all six ExampleApp projects. The advisory lists 10.0.0 through 10.0.15 as affected and 10.0.16 as the first patched .NET 10 version. The separate baseline OpenTelemetry exporter NU1902 also appeared. [Cryptography advisory](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) · [Exporter advisory](https://github.com/advisories/GHSA-4625-4j76-fww9)
+
+  `dotnet nuget why NEvo.sln Microsoft.Bcl.Cryptography` and restored assets show these paths:
+
+  - AppHost → Aspire.Hosting.SqlServer 17.0.2 → Microsoft.Bcl.Cryptography 10.0.15, both directly and through Microsoft.Data.SqlClient 7.1.1. AspNetCore.HealthChecks.SqlServer 9.0.0 also reaches SqlClient.
+  - ServiceDefaults → Aspire.Microsoft.EntityFrameworkCore.SqlServer 17.0.2 → Microsoft.Bcl.Cryptography 10.0.15, both directly and through Microsoft.Data.SqlClient 7.1.1. The EF Core SQL Server provider also reaches SqlClient. Documents, Identity, ServiceA and ServiceB inherit the ServiceDefaults path.
+  - Identity also reaches SqlClient through its explicit EF Core SQL Server 10.0.16 reference. ServiceA additionally reaches Microsoft.Bcl.Cryptography through JwtBearer 10.0.16 and IdentityModel 8.19.2, and through its ServiceB project reference. In ServiceA, SqlClient also reaches the package through IdentityModel.
+
+  NuGet lists 17.0.2 as the newest stable release of both Aspire SQL integration packages. Their net10.0 dependency groups require Microsoft.Bcl.Cryptography 10.0.15 in all three stable 17.0.x releases. The existing EF Core SQL Server central pin is already 10.0.16, the latest stable .NET 10 release. Updating a parent on the approved lines cannot clear both Aspire paths with the releases currently available. No package versions were changed. [Aspire hosting versions](https://api.nuget.org/v3-flatcontainer/aspire.hosting.sqlserver/index.json) · [Aspire client versions](https://api.nuget.org/v3-flatcontainer/aspire.microsoft.entityframeworkcore.sqlserver/index.json) · [Hosting metadata](https://api.nuget.org/v3-flatcontainer/aspire.hosting.sqlserver/17.0.2/aspire.hosting.sqlserver.nuspec) · [Client metadata](https://api.nuget.org/v3-flatcontainer/aspire.microsoft.entityframeworkcore.sqlserver/17.0.2/aspire.microsoft.entityframeworkcore.sqlserver.nuspec) · [EF Core provider versions](https://api.nuget.org/v3-flatcontainer/microsoft.entityframeworkcore.sqlserver/index.json)
+
+  Decide whether to authorize one central Microsoft.Bcl.Cryptography 10.0.16 pin with versionless direct references limited to AppHost and ServiceDefaults, or defer remediation until patched stable parent releases are available. The proposed explicit references cover the two projects that own the Aspire SQL integrations and retain the existing repository-wide central management policy. The proposed resolution still requires fresh transitive audit, full build and tests, standalone restore and build, and the live AppHost check. No candidate graph was applied to the worktree.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: cfbc9649-0224-4cf8-9d3b-33647097cdd2
+  sessionId: 4f65b0de-6120-455c-8ed3-36ffcfb6d584
+  taskId: fix-exampleapp-advisory
+target: {}
+refs:
+  - path: Directory.Packages.props
+  - path: specs/active/update-to-dotnet-10/tasks/fix-exampleapp-advisory/task.md
+createdAt: 2026-12-21T09:18:02.799Z
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.2-sol
