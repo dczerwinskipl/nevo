@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 9
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -923,7 +922,14 @@ run:
         feedback: Technical design approved for breakdown. Architecture section 3b and the API now require whole-path, source-model column comparison; verification case 20 covers table splitting, self-references and uncertain mappings before SQL. The package graph, API table and DEC-10 agree on Microsoft.EntityFrameworkCore.Relational for the optional adapter. Decision request 9ebf31ff-9528-86c7-a90f-6d0771a96417 still waits for the owner in SpecFlow; this review leaves it open and does not authorize the dependency. Checked the design diff, read the decision record and validated the specification documents successfully. No implementation build or tests run.
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-21T13:29:05.631Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 470f6273f3e6e6b013fdbd53643380c817c61ed33c098f22991f6d00ea57e7d4
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
