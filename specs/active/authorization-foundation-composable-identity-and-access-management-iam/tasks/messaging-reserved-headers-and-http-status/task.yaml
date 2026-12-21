@@ -1,0 +1,50 @@
+schemaVersion: 1
+id: messaging-reserved-headers-and-http-status
+title: Reserved headers, inbound header policy and HTTP status mapping in messaging
+type: implementation
+status: draft
+dependsOn:
+  - fix-authorization-defects
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: nevo-messaging-reserved-headers
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 6-http-edge
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2-message-processing
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: project-document
+    id: development.message-context
+    required: true
+  - kind: project-document
+    id: development.messaging-pipeline
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

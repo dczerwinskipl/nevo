@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: reference-example-embedded-iam
+title: Reference example on embedded IAM and package-boundary verification
+type: implementation
+status: draft
+dependsOn:
+  - replace-legacy-authorization-and-invoice-example
+  - iam-web-management-endpoints
+  - iam-identity-openiddict
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: package-boundaries-dependencies
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: path
+    path: examples/ExampleApp
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: guides.example-app-walkthrough
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

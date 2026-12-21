@@ -1,0 +1,62 @@
+schemaVersion: 1
+id: message-authorization-pipeline
+title: "Message authorization pipeline: context, enforcement, guard and inbound header policy"
+type: implementation
+status: draft
+dependsOn:
+  - messaging-reserved-headers-and-http-status
+  - authorization-frames-and-point-checks
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 2-message-processing
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2a-foundation-execution-state-seam-package-graph
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 3a-separate-concern-provider-calls-transaction-placement-and-snapshot-consistency
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-messaging-authorization
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Authorization
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Authorization.Tests
+    required: true
+  - kind: project-document
+    id: development.messaging-pipeline
+    required: true
+  - kind: project-document
+    id: development.message-context
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.inbox-outbox
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

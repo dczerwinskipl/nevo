@@ -1,0 +1,59 @@
+schemaVersion: 1
+id: iam-store-catalog-and-provider
+title: "NEvo.Iam: store, permission catalog, role templates and local access provider"
+type: implementation
+status: draft
+dependsOn:
+  - authorization-frames-and-point-checks
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: chosen-structure
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: package-boundaries-dependencies
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7-iam-flows-level-3
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 1a-principal-kinds-and-subject-keys
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: overview
+    section: embedded-iam-level-3-confirmed-scope-module-boundaries-draft
+    required: true
+  - kind: path
+    path: src/NEvo.EntityFramework
+    required: true
+  - kind: project-document
+    id: development.persistence-development
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
