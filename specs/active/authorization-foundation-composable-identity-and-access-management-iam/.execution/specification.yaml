@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -742,6 +742,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Attempt 7. (1) Shape membership, architecture 3b rules 1-5 and API Then: a closed allowlist of membership-preserving operators (narrowing, ordering, per-row Select/Cast, GroupBy, navigation-only SelectMany, executor pass-throughs such as EF Include/AsNoTracking/TagWith). Concat/Union(By)/Intersect(By)/Except(By)/Join/GroupJoin/LeftJoin/RightJoin/Zip/Append/Prepend/DefaultIfEmpty/IgnoreQueryFilters/FromSql are rejected. Additional IQueryable roots are admitted only in Where/SkipWhile/TakeWhile predicates (narrowing only) and rejected in selectors, keys and terminal selectors. Two authorized sets are combined via two recipes in memory. Every output element derives from an authorized row, group or navigation, so the restricted-or-empty guarantee of section 5 holds. Mutation-safe flag: bulk terminals only on Where-only recipes, otherwise AuthorizationConfigurationException before any snapshot or I/O. The executor is chosen at Query(source) so its pass-throughs apply. (2) Bulk-setter policy (R-F9, fail closed): a setter target whose root member is read by a dimension binding or a kind-2 condition of (p,T), including FK properties of a protected navigation via the executor's TryGetStoredMembers, or that cannot be proven disjoint, is rejected with no SQL. Both overloads are covered, since the target is checked, not the value. Scope-changing updates use the per-resource Query + EnsureAsync(destination) + save path. Section 5, the error tables, DEC-07 and the examples were updated. New verification steps: 15 (allowlist rejection before execution with no snapshot and no SQL, plus accepted paging, grouped aggregate, navigation SelectMany and predicate root), 16 (mutation shapes), 17 (source permitted and destination denied: invoice unchanged for constant and expression setters, FK expansion, unprovable navigation, condition-read member; ordinary bulk updates still work)."
+        artifacts: []
+    - step: design-review
+      attempt: 7
+      sequence: 23
+      startedAt: 2026-12-21T12:56:27.173Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: f5afe8c1-2dcf-46ac-8229-1223a7ff2327
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T12:56:59.258Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: eca5e15dda90e8d421565baf8349d781b5db05ee5cf3c1688ffb3f7374e77849
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Previous findings: the closed shape allowlist and mutation-safe recipes address membership and mutation targeting; the bulk-setter policy now specifies destination safety and fail-closed rejection. Blocking implementation-readiness finding at api-draft.md lines 343-365 and architecture section 3b: the public executor is a separate-package extension point, yet ExecuteUpdateAsync receives a sealed write-only AuthorizedUpdateSetters<T>. Its only public members add setters; an executor cannot read the validated property/value expressions to translate them. Also TryGetStoredMembers accepts just a CLR member and returns CLR MemberInfo values, while section 3b requires the actual EF model's FK mapping including shadow properties, which can have no CLR member. A CLR type can map differently across contexts. Specify a consumable immutable validated update plan, and a model-aware proof contract, e.g. ask the executor to prove disjointness for the actual source and member paths so EF metadata stays inside the adapter. Require rejection when disjointness cannot be proven. Verify a separate executor assembly can translate both setter forms and that differently mapped contexts and shadow FKs get the correct decision. Changes fit DEC-07 and DEC-10. SpecFlow document validation passed; both owner notes are closed. No build or runtime tests run for this design review."
         artifacts: []
   returns:
     - sequence: 13
