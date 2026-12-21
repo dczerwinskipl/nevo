@@ -637,7 +637,7 @@ public sealed record IamFailureAuditEntry(
 /// state change). Throws IamTransactionRequiredException without an open IAM operation and coordinator transaction.
 public interface IIamAuditWriter { void Record(IamAuditRecord record); }
 
-/// Failure audit: called ONCE per failed entry of the LATEST attempt collection (superseded attempts are discarded) by the owner
+/// Failure audit: called ONCE per failed entry of the final outcome tree (only the last attempt of each message boundary; siblings and RequiresNew kept) by the owner
 /// of the boundary (message stage 350 / outermost IIamOperations) AFTER the final outcome (retries done, committed/rolled back). New DI scope + fresh IamDbContext + own coordinator
 /// transaction in AUDIT-ONLY mode (only Added Denied/Failed/OutcomeUnknown audit rows; no management writes; no recursion);
 /// for OutcomeUnknown first checks for a success record with the OperationId (found → nothing written). Never uses the failed
@@ -726,12 +726,15 @@ public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilde
 // registered BY AddNevoIamIdentity (the host must not call AddEntityFrameworkStores/UseEntityFrameworkCore for them).
 // Interactive account writes go through these services (coordinator transaction + success audit; failures audited):
 /// Each call = one IAM operation in one coordinator transaction. Failed/LockedOut/NotAllowed are Right results whose counter,
-/// lockout transition and Denied audit events COMMIT atomically; no cookie/session for them. The auth (or 2FA partial) cookie
-/// is written only AFTER the coordinator reports Committed. Any transaction failure (incl. uncertain commit, cancellation)
+/// lockout transition and Denied audit events COMMIT atomically; no cookie/session for them. After Committed: Succeeded →
+/// application cookie (SignInWithClaimsAsync); RequiresTwoFactor → ONLY the short-lived TwoFactorUserIdScheme challenge
+/// (never the application scheme; authenticates nothing). Any transaction failure (incl. uncertain commit, cancellation)
 /// → Left and no cookie; the UI maps every non-Succeeded outcome to one generic response.
 public interface IIamSignInService
 {
     Task<Either<Exception, IamSignInResult>> PasswordSignInAsync(string userName, string password, bool persistent, CancellationToken cancellationToken);
+    /// Second step: requires the TwoFactorUserIdScheme challenge; separate operation/transaction; the APPLICATION cookie is
+    /// issued only for a valid code AFTER Committed (and the challenge cleared). Missing/expired challenge → Right(Failed).
     Task<Either<Exception, IamSignInResult>> TwoFactorSignInAsync(string code, bool persistent, CancellationToken cancellationToken);
     Task<Either<Exception, Unit>> SignOutAsync(CancellationToken cancellationToken);
 }
@@ -746,6 +749,10 @@ public interface IIamAccountSelfService
 }
 public enum IamSignInResult { Succeeded, RequiresTwoFactor, LockedOut, NotAllowed, Failed }   // non-Succeeded: Denied events committed with their state change
 public sealed record MfaEnrollment(string SharedKey, string AuthenticatorUri);
+public sealed class IamIdentityOptions
+{
+    public TimeSpan TwoFactorChallengeLifetime { get; set; } = TimeSpan.FromMinutes(5);   // TwoFactorUserIdScheme cookie
+}
 ```
 
 IAM persistence startup validation (DEC-18; `IamPersistenceConfigurationException`) fails when:

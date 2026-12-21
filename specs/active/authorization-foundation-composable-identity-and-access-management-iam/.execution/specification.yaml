@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -1319,6 +1319,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Blocking end-to-end findings in architecture §7b under DEC-16/18. (1) MFA: SignInWithClaimsAsync issues the application sign-in; the RequiresTwoFactor branch must issue only a short-lived two-factor challenge using the separate Identity scheme after commit and route the UI to the second factor. Verify no application authentication after the password step and only a valid second factor plus confirmed commit issues the application session. (2) Completeness: stage 460 checks for attributed changes before flushing; SavingChanges is itself how a tracked change becomes attributed. Detect and flush pending changes while the invocation is still current, then decide completeness from both tracked changes and executed DML. Test an ordinary tracked mutation without an explicit save, with and without its audit, including nested invocations. (3) Collector ownership: latest child-context collection is not equivalent to latest retry. ParallelEventProcessingStrategy.cs:38, TransactionHandlerMiddleware.cs:129 and TransactionMessageProcessingMiddleware.cs:126 also create children. Preserve sibling and independently completed transaction outcomes; supersede only an actual retry of the same boundary. Check parallel siblings and RequiresNew success with outer rollback. Make classification precedence explicit: a stage-200 denial in a command's rolled-back message transaction is Denied per T22 despite the table restricting Denied to no transaction touched; precommit cancellation is both Failed and omitted in the table. (4) Per-execution DML: CommandSource identifies operation kind, not its target. The protocol-only allow cell permits the same ExecuteUpdate/Delete for management entities as for token maintenance. Bind protocol exceptions to the supported store operation/target on every execution, including async and cache hits; reject other writes before SQL. Test an allowed protocol update and a prohibited management update under the same protocol scope. The immutable finalized writer input, inbox stage ordering and uncertain-commit lookup address the corresponding prior findings. These corrections require no new owner decision. Reviewed API, decision and architecture changes, actual child-context creation and coordinator checkpoint; SpecFlow document validation passed, six owner notes closed. No build or runtime tests run."
+        artifacts: []
+    - step: api-and-design
+      attempt: 13
+      sequence: 41
+      startedAt: 2026-12-21T16:28:19.671Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: 5196c62b-5afc-467f-8d84-7f7db8e54a77
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T16:31:05.894Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: 13d7a7f721adf632e8211abece946db2bc5efad299fbe170650054d03fcc0aa8
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Attempt 13 (architecture 7b, API, DEC-18). (1) MFA: the password step with RequiresTwoFactor commits, then issues ONLY the short-lived TwoFactorUserIdScheme challenge (5 min, IamIdentityOptions; never the application scheme, which authenticates nothing). TwoFactorSignInAsync is a separate operation: a valid code plus Committed clears the challenge and calls SignInWithClaimsAsync (amr=mfa); wrong, expired or commit-fault cases issue no application cookie. Test T26. (2) Completeness: flush at every scope boundary; on push, pending changes are saved under the parent; on pop, they are saved under the ending scope before the decision. attributedChanges = tracked entries saved under the scope plus DML executed under it; audit inserts are not counted. Tests T27 (tracked mutation without save, with and without audit) and T28 (nested, both directions). (3) Outcome tree via an AsyncLocal node stack: stage-350 message-boundary nodes and stage-410 attempt nodes (inside TransactionRetry). Only attempts of the same boundary supersede each other; parallel siblings and RequiresNew children are kept with their transaction reference. Classification has an explicit ordered precedence: duplicate, denial (Denied regardless of the message transaction), uncertain, committed, cancellation before COMMIT, own Left, rolled-back-with-enclosing, other. Test T29 (parallel siblings, RequiresNew committed with outer rollback, retry). (4) Protocol bulk DML is bound to NEvo-derived OpenIddict token/authorization stores whose bulk methods run tagged queries (nevo-iam:protocol:<op>:<table>) inside an internal one-execution IamProtocolOperation. IamCommandGuard checks scope, permit and tag on every execution; anything else under protocol scope is rejected before SQL. [hyp] override completeness is verified in the identity Task. Test T30 (an allowed tagged token update and prohibited user/untagged updates in the same scope, warm cache, async). The Task-impact list is updated."
         artifacts: []
   returns:
     - sequence: 13
