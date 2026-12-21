@@ -18,7 +18,8 @@ internal sealed class Authorizer(
     IPermissionRegistry registry,
     BindingRegistry bindings,
     IOptions<NevoAuthorizationOptions> options,
-    IServiceProvider services) : IAuthorizer
+    IServiceProvider services,
+    IEnumerable<IAuthorizedQueryExecutor> executors) : IAuthorizer
 {
     public PermissionRequest For<TPermission>() where TPermission : IPermissionDefinition
         => For(TPermission.Descriptor);
@@ -41,6 +42,8 @@ internal sealed class Authorizer(
     internal ResourceBindings<T>? BindingsFor<T>() => bindings.For<T>();
 
     internal IServiceProvider Services => services;
+
+    internal IReadOnlyList<IAuthorizedQueryExecutor> Executors { get; } = executors.ToArray();
 }
 
 public readonly struct PermissionRequest
@@ -135,6 +138,28 @@ public sealed class PermissionAccess
         return snapshot.Match<Either<Exception, IReadOnlyList<Grant>>>(
             Right: s => PredicateComposer.ApplicableGrants(s, Permission).ToList(),
             Left: e => e);
+    }
+
+    /// <summary>
+    /// Grant-free recipe over <paramref name="source"/>; no I/O, nothing authorized yet. Throws
+    /// <see cref="AuthorizationConfigurationException"/> for a missing binding, a kind-3 condition for (permission, T) or a
+    /// source whose provider has no registered executor.
+    /// </summary>
+    public AuthorizedQuery<T> Query<T>(IQueryable<T> source)
+    {
+        Check.Null(source);
+        var bindings = _authorizer.BindingsFor<T>();
+        PredicateComposer.ValidateForPredicate(Permission, bindings);
+        if (bindings is not null && bindings.PointConditions.TryGetValue(Permission.Id, out var pointOnly) && pointOnly.Count > 0)
+            throw new AuthorizationConfigurationException(
+                $"Permission '{Permission.Id}' has point-only conditions for '{typeof(T).FullName}'; a query cannot express them. Load with Query and call EnsureAsync per resource.");
+
+        var provider = source.Provider;
+        var executor = _authorizer.Executors.FirstOrDefault(e => e.CanExecute(provider))
+            ?? throw new AuthorizationConfigurationException(
+                $"No IAuthorizedQueryExecutor is registered for the query provider '{provider.GetType().FullName}'.");
+
+        return AuthorizedQuery<T>.Create(this, source, executor, bindings);
     }
 
     /// <summary>Scope and kind-2 conditions. Throws <see cref="AuthorizationConfigurationException"/> when kind-3 conditions exist for (permission, T).</summary>

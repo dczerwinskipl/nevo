@@ -75,6 +75,9 @@ internal abstract class DimensionBinding<T>
 {
     public abstract ScopeDimension Dimension { get; }
 
+    /// <summary>The member selector, used to compute protected paths for bulk updates.</summary>
+    public abstract LambdaExpression Selector { get; }
+
     /// <summary>Membership of the selected member in the given wire values (null is never contained).</summary>
     public abstract Expression Contains(ParameterExpression resource, IEnumerable<string> wireValues);
 }
@@ -88,6 +91,8 @@ internal sealed class DimensionBinding<T, TValue>(ScopeDimension<TValue> dimensi
         .MakeGenericMethod(typeof(TValue));
 
     public override ScopeDimension Dimension => dimension;
+
+    public override LambdaExpression Selector => selector;
 
     public override Expression Contains(ParameterExpression resource, IEnumerable<string> wireValues)
     {

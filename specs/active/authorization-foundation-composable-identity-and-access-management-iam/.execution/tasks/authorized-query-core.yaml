@@ -1,0 +1,50 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorized-query-core
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-21T18:13:52.087Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: d6476f83-8180-4bb1-8d78-925e0298260f
+      hostData:
+        kind: agent-attempt
+        attemptId: f7c51735-203a-41cf-ab61-aec4bdf17232
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: e885b63c9e477dfc80047c00de9573d25ac516aa7175cbba4fb153eef5b9cf18
+        launch:
+          session: fresh
+      endedAt: 2026-12-21T18:44:18.392Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: d6476f83-8180-4bb1-8d78-925e0298260f
+      requestDigest: d54ba405ea2583645e996568086d1275f329c60656805658a938eace809be393
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Implemented Query/Then/terminals, ShapeValidator, IAuthorizedQueryExecutor + EnumerableQueryExecutor (DI via TryAddEnumerable), update plan types, ProtectedPath extraction, bulk-setter policy (proof before frame check/snapshot; core also rejects Proven when a path is unanalyzable), usage recording via SnapshotAsync. Owner-approved deviation from api-draft: LanguageExt Either cannot hold null, so FirstOrDefaultAsync/SingleOrDefaultAsync return Option<T> and AverageAsync returns Option<double> (the api-draft should be updated); MinAsync/MaxAsync keep TValue? (empty value-type sequences give Left from the provider). Tests: new AuthorizedQueryTests, ProtectedPathTests and separate assembly tests/NEvo.Authorization.TestExecutor (added to NEvo.sln). dotnet test NEvo.sln --no-restore all pass (147 in NEvo.Authorization.Tests); full build still hits the pre-existing MSB3030 in the Aspire ServiceDefaults example. docs check OK. Docs updated in NEvo.Authorization.md."
+        artifacts: []
+  returns: []

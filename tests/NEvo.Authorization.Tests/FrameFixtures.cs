@@ -15,7 +15,7 @@ internal sealed class FakeTime : TimeProvider
     public void Advance(TimeSpan by) => _now += by;
 }
 
-public sealed record Invoice(Guid CompanyId, decimal Amount, string Owner = "nobody", bool Locked = false);
+public sealed record Invoice(Guid CompanyId, decimal Amount, string Owner = "nobody", bool Locked = false, IReadOnlyList<string>? Tags = null);
 
 public sealed class InvoiceBindings : IScopeBindingProvider
 {

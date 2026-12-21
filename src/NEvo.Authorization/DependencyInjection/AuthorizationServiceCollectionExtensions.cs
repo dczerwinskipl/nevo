@@ -23,6 +23,7 @@ public static class AuthorizationServiceCollectionExtensions
         services.TryAddTransient<ICurrentIdentity, CurrentIdentity>();
         services.TryAddScoped<AccessSnapshotResolver>();
         services.TryAddScoped<IAuthorizer, Authorizer>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IAuthorizedQueryExecutor, EnumerableQueryExecutor>());
         services.TryAddSingleton<IPermissionRegistry>(_ => PermissionRegistry.Build(builder.DefinitionTypes));
         services.AddSingleton<IValidateOptions<NevoAuthorizationOptions>>(new AuthorizationStartupValidator(services, builder));
         services.AddOptions<NevoAuthorizationOptions>().ValidateOnStart();

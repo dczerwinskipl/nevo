@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/NEvo.Authorization/NEvo.Authorization.csproj" />
+    <ProjectReference Include="../NEvo.Authorization.TestExecutor/NEvo.Authorization.TestExecutor.csproj" />
   </ItemGroup>
 
 </Project>

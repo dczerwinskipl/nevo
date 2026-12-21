@@ -120,7 +120,65 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
   evaluates scope and kind-2 and throws when kind-3 conditions exist; `EnsureAsync` also evaluates every kind-3 condition
   after the predicate. A declared dimension without a binding for `T` throws `AuthorizationConfigurationException`.
 
-`PermissionAccess.Query` / `AuthorizedQuery<T>`, messaging and HTTP adapters are added by later Tasks.
+- **Authorized queries.** `access.Query(source)` returns an `AuthorizedQuery<T>`: an immutable, grant-free recipe with
+  no I/O. It exposes no `IQueryable`, `IEnumerable`, `IAsyncEnumerable` or enumerator, so user code never holds an
+  authorized sequence (not even in a callback) and nothing deferred survives a call. `Query` throws
+  `AuthorizationConfigurationException` for a missing binding, a kind-3 condition for `(permission, T)`, or a source
+  whose `IQueryProvider` has no registered `IAuthorizedQueryExecutor` (the message names the provider type).
+  - **`Then`.** `Then(q => q.OrderBy(..).Skip(..).Take(..))` adds a quoted shaping step. The expression is never
+    invoked: at execution its parameter is replaced by `source.Where(P)`. It is validated at once, before any snapshot
+    or I/O, and does not depend on grants. Rules: (1) a call chain whose innermost source is the parameter, used exactly
+    once; (2) only allowlisted operators (`Where`, `SkipWhile`, `TakeWhile`, `Skip`, `Take`, `SkipLast`, `TakeLast`,
+    `Distinct`, `DistinctBy`, `OfType`, the ordering operators, non-indexed `Select`, `Cast`, `GroupBy` without a
+    comparer, and `SelectMany` over a navigation of its own parameter) plus the executor's pass-through operators;
+    `Concat`, `Union`, `Intersect`, `Except`, `Join`, `GroupJoin`, `Zip`, `Append`, `Prepend`, `DefaultIfEmpty`,
+    `AsQueryable`, `IgnoreQueryFilters` and `FromSql*` are rejected because they add or substitute rows; (3) an
+    additional `IQueryable` root (a captured `DbSet`, `db.Set<X>()`, another query) is admitted only inside the lambdas
+    of `Where`, `SkipWhile` and `TakeWhile`, and rejected in every selector, key and terminal selector; (4) navigations
+    through a lambda's own parameter are allowed. Every output element therefore derives from an authorized row, a
+    group of authorized rows or a navigation of one. Combine two authorized sets with two recipes joined in memory.
+  - **Terminals** are closed and each is one authorization operation: `ToListAsync` (a buffered `List<T>`),
+    `FirstOrDefaultAsync` and `SingleOrDefaultAsync` (`Option<T>`; more than one row for `Single` is
+    `Left(InvalidOperationException)`), `CountAsync`, `LongCountAsync`, `AnyAsync`, `SumAsync`, `MinAsync`, `MaxAsync`,
+    `AverageAsync` (`Option<double>`), `ExecuteDeleteAsync` and `ExecuteUpdateAsync`. `Either` cannot carry a null
+    result, so "no row" is `None`, never `Left`. A terminal checks the frame (a handle outside its frame throws), gets a
+    fresh snapshot (`Left(AccessResolutionException)` or `OperationCanceledException` on failure, never an empty
+    result), builds `Where(P)` on the root first, then the shapes, then the terminal operator, and runs the executor,
+    which must finish materialization and dispose every reader before the task completes. Provider and database errors
+    come back as `Left`. Repeating a recipe re-authorizes each time. There is no generic terminal callback; write a grouped
+    aggregate as a shape (`GroupBy(..).Select(g => new { g.Key, Total = g.Sum(..) })`) followed by `ToListAsync`.
+  - **Why no `IQueryable` is returned.** An authorized `IQueryable` would escape the snapshot's freshness and the frame
+    (a reader or lazy sequence could be enumerated after revocation or after the frame ended). Materialized data stays
+    usable after the call.
+  - **Executors.** `IAuthorizedQueryExecutor` is chosen by `source.Provider`. Contract: complete materialization and
+    disposal of every reader, command and enumerator before the task completes (also on exception and cancellation);
+    never return a lazy sequence; never retain an expression; return `Proven` from `ProveUpdateDisjoint` only for a
+    real proof against the actual mapping of the given source (otherwise `Overlap` or `Unprovable`); execute an update
+    plan exactly as given. Executors are trusted code, like a query provider. The built-in `EnumerableQueryExecutor`
+    handles LINQ-to-objects (`EnumerableQuery<T>`, `AsQueryable()`) synchronously and has no bulk support.
+  - **Bulk operations** run only on recipes made of `Where` steps (plus pass-through `TagWith`/`AsTracking`), only on an
+    executor with `SupportsBulk`, and return the affected row count. Otherwise they throw before the frame check and any
+    I/O. `ExecuteUpdateAsync(setters)` turns the write-only `AuthorizedUpdateSetters<T>` into an immutable
+    `AuthorizedUpdatePlan<T>` (internal constructor; an empty plan or a repeated target throws; value expressions may
+    not reference a query). An executor translates each `AuthorizedAssignment<T>` through
+    `Accept(IAuthorizedAssignmentVisitor<T, TResult>)` without reflection, for both the constant and the computed form.
+  - **Bulk-setter policy (fail closed).** A filtered `UPDATE` checks only the rows' current state, so an update must
+    never change a member that the permission's scope or conditions read. Before the frame check, the snapshot or any
+    I/O, the core computes the `ProtectedPath`s of `(permission, T)` without a model: every dimension binding selector
+    and every kind-2 condition, as whole member chains (`i => i.Project.Customer.RegionId` is one segment); a nested lambda
+    over a collection continues the path with a new segment (`[i => i.Lines, l => l.Product.CategoryId]`). A binding or
+    condition that uses the parameter other than as the start of a member chain, contains an additional query root, or
+    has a nested lambda whose parameter is not bound to a member chain is `Unanalyzable(reason)`. The core then asks
+    `executor.ProveUpdateDisjoint(source, paths, plan)`; an exception counts as `Unprovable`. Only `Proven` runs the
+    update; `Overlap` and `Unprovable` (and any unanalyzable path) throw `AuthorizationConfigurationException` naming the
+    protected path, the target and the reason. The proof examines targets, never values, so both setter forms are
+    covered. Scope-changing updates use the checked per-resource path: load with `Query(..).SingleOrDefaultAsync`,
+    `EnsureAsync` on the destination, mutate the entity and save in the handler transaction.
+  - **Lazy-loading caveat.** Related data reached through a navigation of an authorized row is not authorized
+    separately. Lazy-loading proxies load it with no authorization filter, so they are outside the contract; use
+    explicit `Include` or a projection.
+
+The EF Core executor and the messaging and HTTP adapters are added by later Tasks.
 
 ## Public surface (legacy)
 
@@ -202,6 +260,7 @@ package's own implementation) alongside its own `IUserProvider`/`IRoleProvider`.
 ## Examples and tests
 
 `tests/NEvo.Authorization.Tests/` covers the permission model: principal keys, definitions, the normalizer, registry
-and startup validation, and local roles. The legacy abstractions are exercised indirectly through
+and startup validation, local roles, frames, point checks and authorized queries (`tests/NEvo.Authorization.TestExecutor/` is a
+separate-assembly executor that uses only the public API). The legacy abstractions are exercised indirectly through
 [`NEvo.Web.Authorization`](NEvo.Web.Authorization.md)'s test suite
 (`tests/NEvo.Web.Authorization.Tests/`).
