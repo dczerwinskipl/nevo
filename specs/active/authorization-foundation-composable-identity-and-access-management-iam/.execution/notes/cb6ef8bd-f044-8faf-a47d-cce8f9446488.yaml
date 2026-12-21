@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: cb6ef8bd-f044-8faf-a47d-cce8f9446488
+kind: issue
+title: Messaging review attempt 2 follow-up
+body: |-
+  Follow-up to `c21ee394-584f-8daa-9d3e-6440f9cb1094`. The reported owner direction to omit compatibility code removes the constructor finding from this review. The added result-bearing overload test passes. The pre-change characterization evidence required by task.md § Tests is still missing. A standalone test against `cffb4aae^` can supply that evidence using different provider and dispatch-context headers, without changing the shipped constructor.
+
+  Decision request `fac50040-6e3e-87dd-a01b-9c9f4d885324` still awaits the owner. The implementation retains the legacy key and EF restore-time stripping as required by the approved task.
+
+  `dotnet test NEvo.sln --no-restore -m:1` passed 748 tests. `dotnet build NEvo.sln -m:1` failed with the same MSB3030 in the unchanged ExampleApp Orchestration ServiceDefaults project. `nevo-specflow docs check` still flags both generated indexes for owner regeneration.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: ff7c6e27-97b4-4c17-b025-474b756d8e59
+  sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+  taskId: messaging-reserved-headers-and-http-status
+target:
+  taskId: messaging-reserved-headers-and-http-status
+refs:
+  - path: tests/NEvo.Messaging.Web.Tests/RestEgressHeadersTests.cs
+    line: 55
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/messaging-reserved-headers-and-http-status/task.md
+    line: 33
+createdAt: 2026-12-21T20:11:04.151Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
