@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: options-review
+    step: architecture-gate
   attempts:
     - step: requirements
       attempt: 1
@@ -224,5 +224,41 @@ run:
         kind: transition
         transition: analyzed
         feedback: "Revised B4 in solution-options.md per review 2: trust no longer inferred from row location or service authentication. Added explicit trust precondition for delegation (designated delegation senders distinct from authenticated-service allow-list, pass-through relays never designated; sanitized write channel - dedicated outbox delegation field / emit from trusted feature; NEvo.Messaging core always strips reserved nevo-auth-* keys at ingress RoutesExtensions.cs:30-35, persist :86 and restore/publish :63-71 - default strip, never pass-through; subject-capable provider). Unverifiable delegation: rejected inbound, stripped at own egress (legacy rows sent actor-only). Added regression scenarios R1-R8 incl. pre-upgrade outbox row, mixed-version sender, pass-through relay, egress parity. Rollout cost table D1 vs D2-designated vs D3. B4 recommendation changed: in-process trusted feature + D1 cross-process for this delivery, D3 designed for level 4, D2-designated as owner alternative. Direction question 8 updated accordingly."
+        artifacts: []
+    - step: options-review
+      attempt: 3
+      sequence: 7
+      startedAt: 2026-12-21T10:29:03.760Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+      hostData:
+        kind: agent-attempt
+        attemptId: eb8aa7f9-a134-48b4-82f7-1e9e54481c5a
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T10:29:37.394Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+      requestDigest: d016062cd082a252ededc76818463ea8186f86b8e8e4813a6bdad46c9052a65e
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: No blocking findings. B4 resolves the legacy-row and mixed-deployment issue. D1 keeps cross-process authority with the authenticated actor and strips reserved headers even without authorization packages. D2 explicitly requires sanitized writers, isolated storage, sender-first rollout and designation. Owner question 8 exposes the behavioral and persistence choices. Non-blocking — solution-options.md final Recommendation cites R1–R8 for D1, while B4 correctly assigns R1–R5 and R8. Carry the B4 mapping into design and tests so D1 never requires successful delegation. R6–R7 apply only if delegation is selected. Verified with specs documents read and validate (valid) and source inspection of RoutesExtensions, OutboxMessagePublishStrategy, EntityFrameworkMessageOutbox and both REST dispatch paths. No build, tests or docs check for this options-only review. Architecture choices remain with the owner.
         artifacts: []
   returns: []
