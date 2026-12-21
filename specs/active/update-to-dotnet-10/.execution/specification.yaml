@@ -11,7 +11,7 @@ run:
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
     state: ready
-    step: acceptance
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -225,4 +225,11 @@ run:
         kind: transition
         transition: tasks-finished
         artifacts: []
-  returns: []
+  returns:
+    - sequence: 7
+      at: 2026-12-21T09:09:32.555Z
+      from:
+        state: ready
+        step: acceptance
+      to: breakdown
+      feedback: Verify notes. If there is something required for implementation, please add. Close notes that are no longer valid (per example something was already committed)
