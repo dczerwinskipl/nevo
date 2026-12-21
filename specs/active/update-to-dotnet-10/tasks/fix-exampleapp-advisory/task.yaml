@@ -2,7 +2,7 @@ schemaVersion: 1
 id: fix-exampleapp-advisory
 title: Clear the ExampleApp Microsoft.Bcl.Cryptography advisory
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - upgrade-stack
   - aspire-startup
