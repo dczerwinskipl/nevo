@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: design-review
+    attempt: 14
   attempts:
     - step: requirements
       attempt: 1
@@ -1426,6 +1427,44 @@ run:
         transition: designed
         feedback: "Attempt 14 (architecture 7b, API, DEC-18). (1) Independent child outcomes across parent retries: a new message stage-510 middleware (just inside the message transaction 500) records each attempt's boundary transaction on its attempt node. In the final view the last attempt of every message boundary is kept whole. A superseded attempt discards only entries whose captured transaction IS that boundary transaction (the joined, re-executed work) and entries that never ran in a transaction. Entries whose transaction finished independently (RequiresNew handler boundary or isolated message boundary, any depth; Committed, RolledBack or Uncertain) are preserved and classified exactly once by their own transaction and OperationId. A re-executed child in the next attempt is a new operation with a new id. New T31: parent retry with a RequiresNew child whose audit insert faults once, handled before an unrelated transient parent error; exactly one durable Failed record for attempt 1's child after the parent commits, and none for the joined work. Variant: uncertain child commit, giving OutcomeUnknown by id (or none if its success record exists). (2) RequiresTwoFactor is consistently a challenge transition: architecture sign-in step 3, the new UI contract table in step 5 (Succeeded redirects; RequiresTwoFactor shows the second-factor page; Failed, LockedOut, NotAllowed and Left show one generic failure) and the IIamSignInService/IamSignInResult comments agree. T26 now includes the host-UI end-to-end flow (the reference login UI over WebApplicationFactory: password, then second-factor page, then valid TOTP, then an authenticated request; a wrong password is indistinguishable from an unknown user). The Task-impact list is updated."
         artifacts: []
+    - step: design-review
+      attempt: 14
+      sequence: 44
+      startedAt: 2026-12-21T16:43:06.547Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 648551ab-a6bb-479a-8b78-5bad30a5e027
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T16:43:36.890Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 469f09a143907f59ad8edfe64b42dab5e6f60bab373d88426855cccb36a1d33f
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Design approved for breakdown. Architecture §7b and DEC-18 preserve independently finalized child transactions across a parent retry and reconcile uncertain commits by the child's OperationId. T31 distinguishes an independently failed child from superseded joined work. The sign-in API and host UI now agree that RequiresTwoFactor routes to the second-factor page, with the application session issued only after second-factor success and confirmed commit; T26 covers the full reference UI flow. Carry T26 and T31 into the implementation tasks, alongside §7b's task-impact list. Reviewed the document diff and pipeline placement; SpecFlow document validation passed, all six decision requests are closed. Runtime tests and build were not run at this design gate.
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
