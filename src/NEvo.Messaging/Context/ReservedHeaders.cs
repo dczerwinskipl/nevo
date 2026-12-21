@@ -9,13 +9,8 @@ public static class ReservedHeaders
     /// <summary>Reserved key prefix (case-insensitive).</summary>
     public const string Prefix = "nevo-auth-";
 
-    /// <summary>Legacy client-controllable key; stripped and never admitted.</summary>
-    public const string LegacyUserContext = "user-context";
-
     public static bool IsReserved(string key)
-        => key is not null
-           && (key.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)
-               || string.Equals(key, LegacyUserContext, StringComparison.OrdinalIgnoreCase));
+        => key is not null && key.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Returns a copy without reserved keys plus the removed key names.</summary>
     public static (MessageContextHeaders Headers, IReadOnlyList<string> Removed) Strip(IReadOnlyDictionary<string, string> headers)

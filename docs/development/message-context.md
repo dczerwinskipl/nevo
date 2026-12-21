@@ -70,7 +70,7 @@ The following middleware populate context automatically (see
 
 ## Reserved headers
 
-Keys with the case-insensitive prefix `nevo-auth-`, and the legacy `user-context` key, are
+Keys with the case-insensitive prefix `nevo-auth-` are
 reserved (`ReservedHeaders` in `NEvo.Messaging.Context`). Untrusted input must never set
 them, so they are stripped at every boundary:
 

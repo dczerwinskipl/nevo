@@ -88,7 +88,7 @@ maps a single typed command directly to `ICommandDispatcher.DispatchAsync` (from
 
 ### Inbound headers and status mapping
 
-`/dispatch` strips reserved headers (`nevo-auth-*`, `user-context`; see
+`/dispatch` strips reserved headers (`nevo-auth-*`; see
 [`NEvo.Messaging`](NEvo.Messaging.md)) from the incoming envelope, passes the removed key
 names to `IInboundHeaderPolicy.Admit` (a `Left` ends the request) and copies only the
 remaining headers into the message context. `RestExternalMessageDispatchStrategy` sends the

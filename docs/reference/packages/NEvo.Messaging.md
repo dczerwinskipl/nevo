@@ -103,7 +103,6 @@ constructed by the factories above, never by third-party code.
 public static class ReservedHeaders
 {
     public const string Prefix = "nevo-auth-";              // case-insensitive
-    public const string LegacyUserContext = "user-context";
     public static bool IsReserved(string key);
     public static (MessageContextHeaders Headers, IReadOnlyList<string> Removed) Strip(IReadOnlyDictionary<string, string> headers);
 }

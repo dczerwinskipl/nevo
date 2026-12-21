@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -231,5 +231,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: The sole remaining task-specific finding in note c21ee394-584f-8daa-9d3e-6440f9cb1094 is stale docs/index.generated.json and docs/index.generated.md, confirmed by docs check. Owner regeneration is required. The baseline finding is addressed by the reported standalone test for both overloads and corroborated by inspection of cffb4aae^. The owner approved the Web test project and resolved decision fac50040. All 26 Web tests passed on rerun. The previously verified 748-test suite has unchanged code and configuration. The solution build again reproduced MSB3030 in the unchanged ExampleApp Orchestration ServiceDefaults project.
+        artifacts: []
+    - step: implement
+      attempt: 4
+      sequence: 7
+      startedAt: 2026-12-21T20:23:46.480Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+      hostData:
+        kind: agent-attempt
+        attemptId: e7723644-6916-494b-86c4-536a2e906077
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 883ae62dde59d0c9d76b85208c6fa545cf1aebf561f24f7e083c115748d0effb
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T20:25:22.976Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+      requestDigest: 4af27664bfed40e0696b5bf774258bd0156ccc0f514b458c09a41ce833757953
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Per owner direction (internal project, no backward-compat code): removed the legacy user-context key from ReservedHeaders (only the nevo-auth- prefix is reserved now; user-context is covered by a test as NOT reserved), updated tests, removed user-context mentions from this Task's docs and deleted the '(resolved)' entries from known-issues.md. This departs from api-draft, which lists LegacyUserContext; the owner chose it. Kept strip-on-restore in the EF outbox because task.md scope requires it. All tests pass. docs/index.generated.* remain stale and need owner regeneration; solution build MSB3030 in ExampleApp ServiceDefaults is pre-existing."
         artifacts: []
   returns: []

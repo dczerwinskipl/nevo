@@ -42,19 +42,18 @@ public class RestEgressHeadersTests
             ["CorrelationId"] = "c-1",
             ["nevo-auth-Subject"] = "s",
             ["NEVO-AUTH-x"] = "x",
-            ["User-Context"] = "u",
         });
 
         (await Strategy().DispatchAsync(_message, context, CancellationToken.None)).IsRight.Should().BeTrue();
 
         _mapped!.Headers.Keys.Should().BeEquivalentTo("CorrelationId");
-        context.Headers.Should().HaveCount(4);
+        context.Headers.Should().HaveCount(3);
     }
 
     [Fact]
     public async Task DispatchWithResult_StripsReservedHeaders_AndKeepsOrdinaryOnes()
     {
-        var context = Context(new() { ["CorrelationId"] = "c-1", ["nevo-auth-Subject"] = "s", ["user-context"] = "u" });
+        var context = Context(new() { ["CorrelationId"] = "c-1", ["nevo-auth-Subject"] = "s" });
 
         (await Strategy().DispatchAsync(Mock.Of<IMessage<string>>(), context, CancellationToken.None)).IsRight.Should().BeTrue();
 

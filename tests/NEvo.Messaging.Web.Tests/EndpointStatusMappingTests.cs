@@ -111,12 +111,12 @@ public sealed class EndpointStatusMappingTests : IAsyncLifetime
     {
         _incoming["Custom"] = "v";
         _incoming["nevo-auth-Subject"] = "s";
-        _incoming["user-context"] = "u";
+        _incoming["NEVO-AUTH-Other"] = "u";
 
         (await Dispatch()).StatusCode.Should().Be(HttpStatusCode.OK);
 
         _policy.Verify(p => p.Admit(
-            It.Is<IReadOnlyList<string>>(r => r.OrderBy(x => x).SequenceEqual(new[] { "nevo-auth-Subject", "user-context" })),
+            It.Is<IReadOnlyList<string>>(r => r.OrderBy(x => x).SequenceEqual(new[] { "NEVO-AUTH-Other", "nevo-auth-Subject" })),
             It.IsAny<IMessageContext>()), Times.Once);
         _seenContext!.Headers.Should().ContainKey("Custom");
         _seenContext.Headers.Keys.Should().NotContain(k => ReservedHeaders.IsReserved(k));

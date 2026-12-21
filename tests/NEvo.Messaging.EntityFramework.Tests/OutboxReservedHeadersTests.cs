@@ -20,7 +20,7 @@ public sealed class OutboxReservedHeadersTests : IDisposable
     [Fact]
     public async Task Save_StripsReservedHeaders_BeforePersisting()
     {
-        var headers = new MessageContextHeaders { ["Custom"] = "v", ["nevo-auth-Subject"] = "s", ["User-Context"] = "u" };
+        var headers = new MessageContextHeaders { ["Custom"] = "v", ["nevo-auth-Subject"] = "s" };
         var dto = new MessageEnvelopeDto(Guid.NewGuid(), "type", "payload", headers);
 
         using (var context = CreateContext())
@@ -38,7 +38,7 @@ public sealed class OutboxReservedHeadersTests : IDisposable
     {
         var json = JsonSerializer.Serialize(new Dictionary<string, string>
         {
-            ["Custom"] = "v", ["NEVO-AUTH-x"] = "x", ["user-context"] = "u",
+            ["Custom"] = "v", ["NEVO-AUTH-x"] = "x",
         });
         using (var context = CreateContext())
         {

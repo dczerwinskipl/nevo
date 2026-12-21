@@ -18,36 +18,6 @@ behavior (if known), severity/usage recommendation, source location, and related
 spec/task where applicable. This is a documentation-accuracy list, not a
 code-fix backlog.
 
-## `user-context` header was trusted as user identity (resolved)
-
-- **Status:** Resolved by the `fix-authorization-defects` Task (R-D2).
-- **Former behavior:** `UserContextMiddleware` restored the user, roles and permissions from
-  the client-controllable `user-context` message header.
-- **Current behavior:** Identity, roles and permissions come only from the registered
-  `IUserProvider`, `IRoleProvider` and `IPermissionProvider`; the header is ignored.
-- **Source:** `NEvo.Messaging.Authorization`.
-
-## Authorization surfaces a generic HTTP 500, not 403 (resolved)
-
-- **Status:** Resolved by the `messaging-reserved-headers-and-http-status` Task (AC9).
-- **Former behavior:** `NEvo.Messaging.Web` mapped every `Either.Left` to HTTP 500.
-- **Current behavior:** The command, query and `/dispatch` endpoints map a `Left` of
-  `UnauthorizedAccessException` (and subclasses) to 403 and of `ResourceNotFoundException`
-  (and subclasses, `NEvo.Messaging.Context`) to 404. Every other `Left`, including
-  `KeyNotFoundException`, stays a 500.
-- **Source:** `NEvo.Messaging.Web` (endpoint mapping).
-
-## `AllowPermissionAttribute.PermissionName` is not checked (resolved)
-
-- **Status:** Resolved by the `fix-authorization-defects` Task (R-D1).
-- **Affected feature:** `[AllowPermission(name, validatorType)]` permission enforcement.
-- **Former behavior:** `ValidatePermissionMiddleware` called the validator for every user
-  permission and granted access when any validated, never comparing `PermissionName`.
-- **Current behavior:** The user's permission name must equal `PermissionName` (ordinal)
-  before the scope validator is consulted. A user holding `X` with a matching scope is
-  denied an operation requiring `Y`.
-- **Source:** `NEvo.Messaging.Authorization`.
-
 ## The default event store is a non-functional stub
 
 - **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AddEventSourcing()` DI registration.

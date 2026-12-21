@@ -30,7 +30,7 @@ public class OutboxMessagePublishStrategyTests
     public async Task PublishAsync_PersistsStrippedHeaders()
     {
         var context = new MessageContext(
-            new Dictionary<string, string> { ["key"] = "value", ["nevo-auth-Subject"] = "s", ["user-context"] = "u" },
+            new Dictionary<string, string> { ["key"] = "value", ["nevo-auth-Subject"] = "s" },
             Mock.Of<IServiceProvider>());
         MessageEnvelope? mapped = null;
         _mapperMock.Setup(m => m.ToMessageEnvelopeDTO(It.IsAny<MessageEnvelope>()))

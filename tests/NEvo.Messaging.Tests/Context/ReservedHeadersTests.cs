@@ -9,12 +9,11 @@ public class ReservedHeadersTests
     [InlineData("nevo-auth-subject", true)]
     [InlineData("NEVO-AUTH-Subject", true)]
     [InlineData("nevo-auth-", true)]
-    [InlineData("user-context", true)]
-    [InlineData("User-Context", true)]
+    [InlineData("user-context", false)]
     [InlineData("CorrelationId", false)]
     [InlineData("x-nevo-auth-subject", false)]
     [InlineData("nevo-authx", false)]
-    public void IsReserved_MatchesPrefixAndLegacyKey_CaseInsensitively(string key, bool expected)
+    public void IsReserved_MatchesPrefix_CaseInsensitively(string key, bool expected)
         => ReservedHeaders.IsReserved(key).Should().Be(expected);
 
     [Fact]
@@ -22,14 +21,14 @@ public class ReservedHeadersTests
     {
         var source = new Dictionary<string, string>
         {
-            ["CorrelationId"] = "c", ["nevo-auth-A"] = "1", ["NEVO-AUTH-b"] = "2", ["user-context"] = "u",
+            ["CorrelationId"] = "c", ["nevo-auth-A"] = "1", ["NEVO-AUTH-b"] = "2",
         };
 
         var (headers, removed) = ReservedHeaders.Strip(source);
 
         headers.Should().BeEquivalentTo(new Dictionary<string, string> { ["CorrelationId"] = "c" });
-        removed.Should().BeEquivalentTo("nevo-auth-A", "NEVO-AUTH-b", "user-context");
-        source.Should().HaveCount(4);
+        removed.Should().BeEquivalentTo("nevo-auth-A", "NEVO-AUTH-b");
+        source.Should().HaveCount(3);
         headers.Should().NotBeSameAs(source);
     }
 
