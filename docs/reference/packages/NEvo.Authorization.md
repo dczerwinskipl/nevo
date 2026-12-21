@@ -49,10 +49,46 @@ If you don't need authorization at all, skip this package and its dependents ent
 
 ## Dependencies
 
-Depends only on `NEvo.Core` — see `src/NEvo.Authorization/NEvo.Authorization.csproj`'s
-single `ProjectReference`.
+Depends only on `NEvo.Core` among NEvo packages (one `ProjectReference`), plus the Microsoft.Extensions
+packages already used elsewhere in the repository: `Hosting.Abstractions` (DI and configuration abstractions,
+`ValidateOnStart`) and `Options`.
 
-## Public surface
+## Permission model (new)
+
+The grant-centric model lives next to the legacy types (which stay until the legacy removal Task). All of it
+is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependency.
+
+- **Identity.** `Principal(Kind, Id)` with a canonical key `user:<id>` / `service:<id>` / `system:<id>`
+  (`ToKey` / `ParseKey`; the id is case-sensitive and may contain `:`; `user:x` and `service:x` are different
+  principals). `ExecutionIdentity(Actor, Subject)`, `IExecutionIdentitySource`, `IExecutionIdentityAccessor`.
+- **Definitions.** A class implementing `IPermissionDefinition` exposes a static `PermissionDescriptor` built with
+  `Permission.Define("invoices.read", "Read invoices").InGroup(..).ScopedBy(dimension)`. Ids match
+  `^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$`; `ScopeDimension<T>` ids match `^[a-z][a-z0-9-]*$` and `T : IParsable<T>`
+  (wire values are parsed with the invariant culture). `[RequirePermission<T>]` marks messages and handlers.
+- **Registration.** `services.AddNevoAuthorization(auth => auth.AddPermission<T>() / AddPermissionsFrom(assembly)
+  / UseLocalRoles(..) / UseAccessProvider<T>() / Configure(..))`. `AddPermissionsFrom` scans only the named
+  assembly and only its **public** concrete `IPermissionDefinition` types. Startup validation (`ValidateOnStart`)
+  throws `AuthorizationConfigurationException` for duplicate or conflicting ids, invalid id or dimension formats,
+  one dimension id declared with different value types, zero or more than one `IAccessProvider`, and, with
+  `StrictGrantDiagnostics`, local-role diagnostics.
+- **Grants.** `Grant(PermissionId, constraints: dimension -> ScopeConstraint.Values | Unrestricted)`;
+  `AccessSource` (roles, assignments, direct grants) is what an `IAccessProvider` returns.
+- **`GrantNormalizer.Normalize(source, registry)`** (pure): per assignment, `constraints = S ∩ R[p]` (a restriction
+  that is not a subset of the scope invalidates the whole assignment; an absent scope dimension counts as empty);
+  grants are an additive union and are never merged, so correlated dimensions stay correlated. A constrained
+  dimension the permission does not declare makes the grant inapplicable, a declared dimension missing from the
+  grant, an empty `Values` or an unparseable value gives no access, and unregistered permissions and unknown roles
+  are dropped. Every dropped element yields a `GrantDiagnostic`.
+- **Local roles.** `UseLocalRoles(r => ...)`: `Role("id").Grants<T>()`, `Assign(principal, role, a => a.Scope(..).Restrict<T,V>(..))`,
+  `Grant(principal, permissionId, c => ..)`, `AssignFromClaim("role")` (claim value = role id, unscoped) and
+  `BindConfiguration(section)` (keys: `ClaimType`, `Roles:{id}:Permissions`, `Assignments`, `Grants`; `"*"` = unrestricted).
+  `LocalRoleAccessProvider.Capabilities` is `Grants | SubjectResolution`, or `Grants` only when `AssignFromClaim` is used.
+- **Exceptions.** `PermissionDeniedException`, `IdentityUnavailableException`, `AccessResolutionException`
+  (`AccessResolutionFailure`), `AuthorizationConfigurationException`.
+
+Frames, memoized snapshots, `IAuthorizer`, scope bindings and queries are added by later Tasks.
+
+## Public surface (legacy)
 
 Grounded directly in `src/NEvo.Authorization/**/*.cs`.
 
@@ -131,7 +167,7 @@ package's own implementation) alongside its own `IUserProvider`/`IRoleProvider`.
 
 ## Examples and tests
 
-No dedicated `tests/NEvo.Authorization.Tests/` project exists in this repository today;
-its abstractions are exercised indirectly through
+`tests/NEvo.Authorization.Tests/` covers the permission model: principal keys, definitions, the normalizer, registry
+and startup validation, and local roles. The legacy abstractions are exercised indirectly through
 [`NEvo.Web.Authorization`](NEvo.Web.Authorization.md)'s test suite
 (`tests/NEvo.Web.Authorization.Tests/`).
