@@ -639,7 +639,7 @@ Owner approvals needed:
 - **A4** permission representation;
 - **B-c (i)** grant algebra, additive, with no deny and no inheritance;
 - **C1** explicit filtering plus the dev/test guard;
-- **in-process trusted actor/subject feature, D1 across processes** (core stripping, R1–R8), with D3 designed for level 4;
+- **in-process trusted actor/subject feature, D1 across processes** (core stripping; regression R1–R5 and R8; R6–R7 apply only if delegation is later selected), with D3 designed for level 4;
 - **L1** bounded snapshot lifetime;
 - **E3** provider capabilities;
 - **F2** packaging;

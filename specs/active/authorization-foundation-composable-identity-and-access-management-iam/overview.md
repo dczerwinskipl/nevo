@@ -92,7 +92,7 @@ Specifications.
 - **Conventions**. Use `Either<Exception, T>` functional errors, async-first with
   `CancellationToken`, .NET 10, and central package management (`Directory.Packages.props`).
 - **Use .NET-native identity infrastructure**. Use OpenIddict + ASP.NET Core Identity.
-  Verify a supported OpenIddict version (the repo pins 5.6.0). `IdentityRole` must not
+  OpenIddict is upgraded from 5.6.0 to the latest stable major (DEC-13). `IdentityRole` must not
   be the domain role model.
 - **Built on NEvo**. IAM uses NEvo messaging, persistence, transactions and
   authorization itself. IAM authorizes its own management operations through a local
@@ -165,7 +165,8 @@ lands, with regression tests.
   required per permission.
 - R-F5 **Message and handler authorization.** Declare required permissions on messages
   and handler methods. Message-level and handler-level requirements compose as AND, and
-  any OR semantics are explicit. A presence check is not a substitute for a resource
+  any OR semantics are explicit (architecture.md §2: attributes are AND-only, and any OR is written
+  explicitly in handler code). A presence check is not a substitute for a resource
   check on scoped operations. Placement relative to retry, transaction, inbox and event
   sourcing is defined.
 - R-F6 **Direct-code authorization.** Checks are available outside messaging through an
@@ -189,7 +190,8 @@ lands, with regression tests.
 - R-F11 **Denial surfaces correctly over HTTP.** A permission denial maps to 403 on every
   `NEvo.Messaging.Web` endpoint, including `/dispatch`, which today returns 500 for every
   `Left`. Whether an inaccessible resource returns 404 or 403 is defined.
-- R-F12 **`ICurrentUser` stays identity-only.** The identity abstraction stays separate
+- R-F12 **The identity abstraction stays identity-only** (`ICurrentIdentity` replaces
+  `ICurrentUser`, DEC-12). The identity abstraction stays separate
   from authorization state. Its exact shape may change (compatibility is not required),
   but event-sourcing decision-method parameter injection must keep a supported way to
   obtain the current identity.
@@ -220,7 +222,9 @@ lands, with regression tests.
   with NEvo authorization. Changes to access, identity and configuration are audited
   without exposing credentials.
 - R-I8 **Persistence.** Uses existing NEvo persistence and transaction capabilities, with
-  migrations for the IAM store. No Redis or broker is required.
+  migrations for the IAM store. `IamDbContext` uses a provider chosen by the host, and the
+  host generates the migrations; no provider-specific migrations ship (package-boundaries
+  rule). No Redis or broker is required.
 - R-I9 **Reference example.** ExampleApp is reworked so that the same Invoice-style module
   (or equivalent) runs unchanged under local permissions, local RBAC and embedded IAM.
   The current Identity/ServiceA/Documents examples are migrated or replaced.
@@ -238,32 +242,19 @@ lands, with regression tests.
 
 ## Open questions
 
-### Blocking: must be decided by the owner before Tasks are planned (solution/decisions steps)
+### Blocking questions: decided
 
-These are design choices with lasting consequences. The solution step compares
-alternatives, and the owner decides. None may be silently assumed.
+All blocking questions were decided by the owner on 2026-12-21. See `decisions.md`.
 
-- B1 **Permission representation.** String constants with definition providers, typed
-  descriptors, permission-as-type, or a hybrid. This depends on attribute and generic
-  constraints in C#.
-- B2 **Grant and scope algebra.** Hybrid scoped RBAC (role-assignment restriction plus
-  per-permission restriction plus direct grants), additive union as the default, explicit
-  deny (yes/no), the representation of explicit unrestricted grants, empty vs
-  unrestricted, and inheritance.
-- B3 **Enforcement against forgotten filters.** Explicit filtering only, a
-  permission-aware repository, or automatic (global query filter) enforcement, and how
-  omissions are detected. Treatment of bulk writes and raw SQL.
-- B4 **Trusted execution context for internal and background messages.** How
-  subject/actor are carried across the outbox, inbox, retries and service-to-service
-  dispatch without trusting headers (R-S3). Whether grants are re-resolved or
-  snapshotted. This interacts with message-processing behaviour, which needs owner
-  approval.
-- B5 **Grants vs decisions.** Whether the provider contract returns effective grants,
-  allow/deny decisions, or both (capability-based).
-- B6 **Package and module boundaries** for the foundation and `NEvo.Iam.*`, and the new
-  external NuGet dependencies in `src` (OpenIddict, Identity EF stores).
-- B7 **Role archetype ownership.** Managed roles vs editable templates vs both, and the
-  update semantics on redeploy.
+| Question | Decision |
+|---|---|
+| B1 Permission representation | DEC-02 |
+| B2 Grant and scope algebra | DEC-03, DEC-04, DEC-05 |
+| B3 Forgotten-filter enforcement | DEC-07 |
+| B4 Trusted context across hops | DEC-08, DEC-09 |
+| B5 Grants vs decisions | DEC-06 |
+| B6 Package boundaries and dependencies | DEC-10, DEC-13 |
+| B7 Role archetypes | DEC-11 |
 
 ### Non-blocking: implementation detail or later Specification
 
@@ -276,8 +267,9 @@ alternatives, and the owner decides. None may be silently assumed.
   (level 5+).
 - N5 Tenant context abstraction details: dedicated vs a generalized isolation context
   (level 5; R-X2 covers the design only).
-- N6 404 vs 403 for inaccessible resources per endpoint policy (R-F11 requires it to be
-  defined, and the default may be decided in the API draft).
+- N6 404 vs 403 for inaccessible resources. **Decided default** (architecture.md §5): a
+  filtered lookup that finds nothing returns 404, and a `PermissionDeniedException`
+  returns 403.
 - N7 Whether a minimal management UI ships with the reference example.
 - N8 Source generation for permission discovery (a later enhancement).
 

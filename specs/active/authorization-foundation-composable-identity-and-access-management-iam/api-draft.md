@@ -1,13 +1,600 @@
 # Public API draft
 
+This draft covers the approved model only (decisions.md). Signatures are binding in shape.
+Small naming adjustments during implementation must keep the semantics in
+architecture.md. Representative snippets are compiled as part of the first foundation
+Task. A deviation found then is reported, not silently patched (escalation rule).
+
+Every current public type of `NEvo.Authorization`, `NEvo.Messaging.Authorization` and
+`NEvo.Web.Authorization` is **removed** (DEC-12):
+
+| Removed | Replaced by |
+|---|---|
+| `AuthDataScope`, `Role<T>`, `IRole`, `IRoleProvider<T>` | Scope dimensions, `LocalRoles` |
+| `Permission<T>`, `IPermission`, `PermissionExtensions.Wildcard` | `IPermissionDefinition`, `Grant`, `ScopeConstraint.Unrestricted` |
+| `IPermissionProvider<T>`, `PermissionProvider<T>`, `IPermissionMapper<T>` | `IAccessProvider`, `GrantNormalizer` |
+| `IUserProvider<,>`, `User<T>`, `ICurrentUser<,>`, `CurrentUser<,>`, `CurrentUserUnavailableException` | `ExecutionIdentity`, `ICurrentIdentity`, `IdentityUnavailableException` |
+| `UserContext<,>`, `UserContextMiddleware<,,>`, `MessageContextExtensions.GetUserContext` | `AuthorizationFeature`, `AuthorizationContextMiddleware` |
+| `AllowPermissionAttribute`, `IDataScopeMessageValidator`, `ValidatePermissionMiddleware<,>` | `RequirePermissionAttribute<T>`, scope bindings, `PermissionEnforcementMiddleware` |
+| `ClaimRoleProvider<T>`, `ClaimUserProvider<,>`, `DefaultClaimUserProvider<T>`, `IUserClaimsProvider`, `UserClaimsProvider`, `ClaimsExtensions`, `AddClaimsAuthorization<,,,>` | `HttpExecutionIdentitySource`, `LocalRoles.AssignFromClaim` |
+
 ## Package placement & dependencies
+
+| Package | Public surface | New references |
+|---|---|---|
+| `NEvo.Authorization` | Identity, permissions, registry, scopes, grants, normalizer, bindings, `IAuthorizer`, providers, local roles, exceptions, `AddNevoAuthorization` | none |
+| `NEvo.Messaging` | `ReservedHeaders`, `IInboundHeaderPolicy` | none |
+| `NEvo.Messaging.Authorization` | `AuthorizationFeature`, middlewares, `AddMessageAuthorization` builder extension | none |
+| `NEvo.Web.Authorization` | HTTP identity source, policy adapter, `RequirePermission<T>()` endpoint extension, `AddHttpIdentity` | none |
+| `NEvo.Iam` | IAM options, provider, catalog, roles, access, audit contracts, CQRS messages | `NEvo.Authorization`, `NEvo.Messaging.Cqrs`, `NEvo.EntityFramework`, `Microsoft.EntityFrameworkCore.Relational` |
+| `NEvo.Iam.Web` | `MapNevoIam()` | `NEvo.Iam`, `NEvo.Messaging.Web`, `NEvo.Web.Authorization` |
+| `NEvo.Iam.Identity` | `AddNevoIamIdentity`, `MapNevoIamIdentity` | `NEvo.Iam`, `NEvo.Web.Authorization`, `OpenIddict.AspNetCore` (latest), `OpenIddict.EntityFrameworkCore` (latest), `Microsoft.AspNetCore.Identity.EntityFrameworkCore` (10.0.x latest) |
 
 ## Public types and interfaces
 
+### NEvo.Authorization: identity
+
+```csharp
+namespace NEvo.Authorization;
+
+public enum PrincipalKind { User, Service, System }
+
+public sealed record Principal(PrincipalKind Kind, string Id);   // Id non-empty; language-neutral
+
+public sealed record ExecutionIdentity(Principal Actor, Option<Principal> Subject)
+{
+    public Principal Effective => Subject.IfNone(Actor);
+    [JsonIgnore] public ClaimsPrincipal? ActorClaims { get; init; }   // in-memory only, never serialized/propagated
+    public static ExecutionIdentity For(Principal actor, ClaimsPrincipal? claims = null);
+    public static ExecutionIdentity System(string jobName);           // PrincipalKind.System
+}
+
+public interface IExecutionIdentitySource
+{
+    int Priority { get; }                         // lower = asked first
+    Option<ExecutionIdentity> TryGetIdentity();
+}
+
+public interface IExecutionIdentityAccessor { Option<ExecutionIdentity> Identity { get; } }
+
+public interface IExecutionIdentityScope        // trusted code only: background jobs, hosted consumers, tests
+{
+    IDisposable Begin(ExecutionIdentity identity);
+}
+
+/// Identity only — no grants. Resolution fails with IdentityUnavailableException (thrown at
+/// construction, as CurrentUser does today) so ES decision-method injection keeps its contract.
+public interface ICurrentIdentity { ExecutionIdentity Identity { get; } }
+```
+
+### NEvo.Authorization: permissions and scopes
+
+```csharp
+public readonly record struct PermissionId           // ^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$
+{
+    public string Value { get; }
+    public static PermissionId Parse(string value);   // throws ArgumentException (programmer error)
+}
+
+public abstract class ScopeDimension(string id)       // id: ^[a-z][a-z0-9-]*$
+{
+    public string Id { get; } = id;
+    public abstract Type ValueType { get; }
+}
+
+public sealed class ScopeDimension<T>(string id) : ScopeDimension(id) where T : IParsable<T>
+{
+    public override Type ValueType => typeof(T);
+    // wire value <-> T using invariant culture; unparseable wire value => constraint invalid (fails closed)
+}
+
+public sealed record PermissionDescriptor(
+    PermissionId Id,
+    string DisplayName,
+    string? Group,
+    IReadOnlyList<ScopeDimension> Dimensions)
+{
+    public bool IsScoped => Dimensions.Count > 0;
+}
+
+public static class Permission
+{
+    public static PermissionDescriptorBuilder Define(string id, string displayName);
+}
+public sealed class PermissionDescriptorBuilder
+{
+    public PermissionDescriptorBuilder InGroup(string group);
+    public PermissionDescriptorBuilder ScopedBy(params ScopeDimension[] dimensions);
+    public static implicit operator PermissionDescriptor(PermissionDescriptorBuilder builder);
+}
+
+public interface IPermissionDefinition
+{
+    static abstract PermissionDescriptor Descriptor { get; }
+}
+
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true, Inherited = true)]
+public sealed class RequirePermissionAttribute<TPermission> : Attribute, IRequirePermission
+    where TPermission : IPermissionDefinition
+{
+    public PermissionDescriptor Permission => TPermission.Descriptor;
+}
+public interface IRequirePermission { PermissionDescriptor Permission { get; } }   // non-generic read access
+
+public interface IPermissionRegistry
+{
+    IReadOnlyCollection<PermissionDescriptor> All { get; }
+    Option<PermissionDescriptor> Find(PermissionId id);
+}
+```
+
+### NEvo.Authorization: grants, snapshot, providers
+
+```csharp
+public abstract record ScopeConstraint
+{
+    public sealed record Values(IReadOnlySet<string> Items) : ScopeConstraint;   // empty = no access
+    public sealed record Unrestricted() : ScopeConstraint;                        // explicit only
+}
+
+public sealed record Grant(
+    PermissionId Permission,
+    IReadOnlyDictionary<string, ScopeConstraint> Constraints,   // key = ScopeDimension.Id
+    GrantProvenance? Provenance = null);
+
+public sealed record GrantProvenance(string Source, string? RoleId, string? AssignmentId);
+
+public sealed record AccessSnapshot(
+    ExecutionIdentity Identity,
+    IReadOnlyList<Grant> Grants,          // normalized, registry-filtered
+    DateTimeOffset ResolvedAt,
+    string? Revision);
+
+[Flags]
+public enum AccessProviderCapabilities { None = 0, Grants = 1, SubjectResolution = 2 /* 4 reserved: Decisions */ }
+
+public sealed record AccessRequest(ExecutionIdentity Identity);
+
+public interface IAccessProvider
+{
+    AccessProviderCapabilities Capabilities { get; }
+    /// Returns raw access input; the framework normalizes it. Must not return Right on outage.
+    Task<Either<Exception, AccessSource>> ResolveAsync(AccessRequest request, CancellationToken cancellationToken);
+}
+
+/// Raw, pre-normalization input (roles, assignments, direct grants) — shared by local RBAC and IAM.
+public sealed record AccessSource(
+    IReadOnlyList<RoleDefinition> Roles,
+    IReadOnlyList<RoleAssignment> Assignments,
+    IReadOnlyList<Grant> DirectGrants,
+    string? Revision);
+
+public sealed record RoleDefinition(string RoleId, IReadOnlyCollection<PermissionId> Permissions);
+
+public sealed record RoleAssignment(
+    string AssignmentId,
+    string RoleId,
+    IReadOnlyDictionary<string, ScopeConstraint> Scope,                                  // S
+    IReadOnlyDictionary<PermissionId, IReadOnlyDictionary<string, ScopeConstraint>> Restrictions); // R[p] ⊆ S
+
+public static class GrantNormalizer
+{
+    public static NormalizationResult Normalize(AccessSource source, IPermissionRegistry registry);
+}
+public sealed record NormalizationResult(IReadOnlyList<Grant> Grants, IReadOnlyList<GrantDiagnostic> Diagnostics);
+public sealed record GrantDiagnostic(GrantDiagnosticKind Kind, string Message, GrantProvenance? Provenance);
+public enum GrantDiagnosticKind
+{
+    UnknownPermission, UndeclaredDimension, MissingDeclaredDimension,
+    RestrictionNotSubset, UnparseableValue, UnknownRole
+}
+```
+
+### NEvo.Authorization: bindings and conditions
+
+```csharp
+public interface IScopeBindingProvider { void Configure(ScopeBindingBuilder bindings); }
+
+public sealed class ScopeBindingBuilder
+{
+    public ResourceBindingBuilder<T> For<T>();
+}
+public sealed class ResourceBindingBuilder<T>
+{
+    // dimension membership: grant values ∋ selector(resource)
+    public ResourceBindingBuilder<T> Dimension<TValue>(ScopeDimension<TValue> dimension, Expression<Func<T, TValue>> selector)
+        where TValue : IParsable<TValue>;
+
+    // kind-2: expressible condition, ANDed into the grant predicate for that permission
+    public ResourceBindingBuilder<T> Condition<TPermission>(Expression<Func<T, ConditionContext, bool>> condition)
+        where TPermission : IPermissionDefinition;
+
+    // kind-3: point-only; Filter for TPermission on T throws
+    public ResourceBindingBuilder<T> PointOnlyCondition<TPermission, TCondition>()
+        where TPermission : IPermissionDefinition
+        where TCondition : class, IPointCondition<T>;
+}
+
+public sealed record ConditionContext(Principal Actor, Principal Effective);   // values inlined as constants
+
+public interface IPointCondition<in T>
+{
+    Task<Either<Exception, bool>> EvaluateAsync(T resource, ConditionContext context, CancellationToken cancellationToken);
+}
+```
+
+### NEvo.Authorization: authorizer and access
+
+```csharp
+public interface IAuthorizer   // scoped
+{
+    PermissionRequest For<TPermission>() where TPermission : IPermissionDefinition;
+    PermissionRequest For(PermissionDescriptor permission);
+}
+
+public readonly struct PermissionRequest
+{
+    public PermissionDescriptor Permission { get; }
+    public Task<Either<Exception, PermissionAccess>> GetAccessAsync(CancellationToken cancellationToken);
+    public Task<Either<Exception, Unit>> EnsureGrantedAsync(CancellationToken cancellationToken);           // presence
+    public Task<Either<Exception, Unit>> EnsureAsync<TResource>(TResource resource, CancellationToken cancellationToken);
+}
+
+public sealed class PermissionAccess
+{
+    public PermissionDescriptor Permission { get; }
+    public ExecutionIdentity Identity { get; }
+    public bool IsGranted { get; }                                   // ≥1 applicable grant
+    public IReadOnlyList<Grant> Grants { get; }                      // correlated, per-grant (inspection)
+    public IQueryable<T> Filter<T>(IQueryable<T> source);            // throws AuthorizationConfigurationException (see contracts)
+    public bool IsAllowed<T>(T resource);                            // scope + kind-2 only; throws if kind-3 exists for T
+    public Task<Either<Exception, Unit>> EnsureAsync<T>(T resource, CancellationToken cancellationToken); // + kind-3
+}
+```
+
+### NEvo.Authorization: local roles
+
+```csharp
+public sealed class LocalRolesBuilder
+{
+    public LocalRoleBuilder Role(string roleId);
+    public LocalRolesBuilder AssignFromClaim(string claimType = "role");      // claim value = roleId, unscoped or with ScopedAssignment
+    public LocalRolesBuilder Assign(Principal principal, string roleId, Action<AssignmentBuilder>? configure = null);
+    public LocalRolesBuilder Grant(Principal principal, PermissionId permission, Action<ConstraintBuilder>? configure = null);
+    public LocalRolesBuilder BindConfiguration(IConfigurationSection section);   // same model from appsettings
+}
+public sealed class LocalRoleBuilder
+{
+    public LocalRoleBuilder Grants<TPermission>() where TPermission : IPermissionDefinition;
+}
+public sealed class AssignmentBuilder
+{
+    public AssignmentBuilder Scope<T>(ScopeDimension<T> dimension, params T[] values) where T : IParsable<T>;
+    public AssignmentBuilder ScopeUnrestricted(ScopeDimension dimension);
+    public AssignmentBuilder Restrict<TPermission, T>(ScopeDimension<T> dimension, params T[] values)
+        where TPermission : IPermissionDefinition where T : IParsable<T>;
+}
+```
+
+`LocalRoleAccessProvider.Capabilities` is `Grants | SubjectResolution` when no
+`AssignFromClaim` is configured. Otherwise it is `Grants` only, because claim-based
+assignments can only describe the actor.
+
+### NEvo.Authorization: exceptions
+
+```csharp
+public class PermissionDeniedException(PermissionId permission) : UnauthorizedAccessException   // message has no resource data
+{ public PermissionId Permission { get; } }
+public sealed class IdentityUnavailableException(string message) : UnauthorizedAccessException(message);
+public sealed class AccessResolutionException(AccessResolutionFailure failure, string message, Exception? inner = null) : Exception
+{ public AccessResolutionFailure Failure { get; } }
+public enum AccessResolutionFailure { ProviderUnavailable, SubjectResolutionNotSupported, InvalidProviderResponse }
+public sealed class AuthorizationConfigurationException(string message) : InvalidOperationException(message);
+```
+
+### NEvo.Messaging: reserved headers
+
+```csharp
+namespace NEvo.Messaging.Context;
+
+public static class ReservedHeaders
+{
+    public const string Prefix = "nevo-auth-";                 // case-insensitive
+    public const string LegacyUserContext = "user-context";    // stripped; never admitted
+    public static bool IsReserved(string key);
+    /// Returns a copy without reserved keys plus the removed key names.
+    public static (MessageContextHeaders Headers, IReadOnlyList<string> Removed) Strip(IReadOnlyDictionary<string, string> headers);
+}
+
+public interface IInboundHeaderPolicy   // default registration: admit-all (after stripping)
+{
+    Either<Exception, Unit> Admit(IReadOnlyList<string> removedReservedKeys, IMessageContext context);
+}
+```
+
+Call sites, which change behaviour:
+- `RoutesExtensions.MapMessagesEndpoints`: strip, then `Admit`, then copy.
+- `OutboxMessagePublishStrategy`: persists stripped headers.
+- `EntityFrameworkMessageOutbox`: strips on save (`:86`) and on restore (`:63-71`).
+- `RestExternalMessageDispatchStrategy`: sends the stripped `messageContext.Headers`.
+
+### NEvo.Messaging.Authorization
+
+```csharp
+namespace NEvo.Messaging.Authorization;
+
+public sealed class AuthorizationFeature   // context feature; inheritable; parameterless ctor (GetFeature<T> requires new())
+{
+    public Option<ExecutionIdentity> Identity { get; }
+    // internal: snapshot memo holder, scope-check bookkeeping for the guard
+}
+
+public sealed class AuthorizationContextMiddleware : IMessageProcessingMiddleware;           // stage 300
+public sealed class PermissionEnforcementMiddleware : IMessageProcessingHandlerMiddleware;   // handler stage 200
+public sealed class ScopedAccessGuardMiddleware : IMessageProcessingHandlerMiddleware;       // inside handler transaction
+public sealed class DelegationRejectedException() : UnauthorizedAccessException("Delegated identity headers are not accepted.");
+public sealed class ScopedAccessNotEnforcedException(PermissionId permission) : InvalidOperationException;
+```
+
+### NEvo.Web.Authorization
+
+```csharp
+namespace NEvo.Web.Authorization;
+
+public sealed class HttpIdentityOptions
+{
+    public string SubjectClaimType { get; set; } = "sub";
+    public string ClientIdClaimType { get; set; } = "client_id";
+}
+// HttpExecutionIdentitySource : IExecutionIdentitySource (internal; Priority 300)
+// PermissionPolicyProvider / PermissionRequirementHandler (internal)
+
+namespace Microsoft.AspNetCore.Builder;
+public static class PermissionEndpointExtensions
+{
+    // TPermission is explicit; the builder type is fixed per overload (C# cannot partially infer generics).
+    public static RouteHandlerBuilder RequirePermission<TPermission>(this RouteHandlerBuilder builder)
+        where TPermission : IPermissionDefinition;
+    public static RouteGroupBuilder RequirePermission<TPermission>(this RouteGroupBuilder builder)
+        where TPermission : IPermissionDefinition;
+}
+```
+
+### NEvo.Iam (outline: messages and options; entities stay internal)
+
+```csharp
+namespace NEvo.Iam;
+
+public sealed class IamOptions
+{
+    public string ApplicationSource { get; set; } = default!;          // catalog source id of this host
+    public string? BootstrapAdministratorSubject { get; set; }          // Iam:Bootstrap:AdministratorSubject
+    public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;       // zero = keep
+}
+public sealed class IamBuilder
+{
+    public IamBuilder UseDbContext(Action<DbContextOptionsBuilder> configure);   // provider chosen by host
+    public IamBuilder AddRoleTemplate(string templateId, string displayName, Action<LocalRoleBuilder> permissions);
+}
+
+// Permissions (unscoped at level 3)
+public sealed class ReadCatalog : IPermissionDefinition { /* iam.catalog.read */ }
+public sealed class ReadRoles : IPermissionDefinition { /* iam.roles.read */ }
+public sealed class ManageRoles : IPermissionDefinition { /* iam.roles.manage */ }
+public sealed class ReadAccess : IPermissionDefinition { /* iam.access.read */ }
+public sealed class ManageAccess : IPermissionDefinition { /* iam.access.manage */ }
+public sealed class ReadAudit : IPermissionDefinition { /* iam.audit.read */ }
+
+// CQRS (each carries [RequirePermission<…>]); wire DTOs use string ids only
+public sealed record CreateRole(string RoleId, string DisplayName, IReadOnlyList<string> Permissions) : Command;
+public sealed record UpdateRolePermissions(string RoleId, IReadOnlyList<string> Permissions) : Command;
+public sealed record ApplyRoleTemplateProposal(string ProposalId) : Command;
+public sealed record DismissRoleTemplateProposal(string ProposalId) : Command;
+public sealed record AssignRole(string SubjectId, string RoleId, ScopeDto Scope, IReadOnlyDictionary<string, ScopeDto>? Restrictions) : Command;
+public sealed record RevokeAssignment(string AssignmentId) : Command;
+public sealed record GrantPermission(string SubjectId, string Permission, ScopeDto Scope) : Command;
+public sealed record RevokeGrant(string GrantId) : Command;
+public sealed record GetCatalog() : Query<CatalogDto>;
+public sealed record GetRoles() : Query<IReadOnlyList<RoleDto>>;
+public sealed record GetSubjectAccess(string SubjectId) : Query<SubjectAccessDto>;   // assignments + effective grants with provenance
+public sealed record GetAuditLog(DateTimeOffset? From, int Take) : Query<IReadOnlyList<AuditEntryDto>>;
+public sealed record ScopeDto(IReadOnlyDictionary<string, ScopeValueDto> Dimensions);
+public sealed record ScopeValueDto(IReadOnlyList<string>? Values, bool Unrestricted);
+```
+
+The DTO shapes are finalized in the IAM Task. The command list above is binding.
+
 ## DI registration & configuration
+
+All entry points are `ServiceCollectionExtensions` in `Microsoft.Extensions.DependencyInjection`,
+with `TryAdd*` defaults (coding conventions).
+
+```csharp
+public static class AuthorizationServiceCollectionExtensions          // NEvo.Authorization
+{
+    public static IServiceCollection AddNevoAuthorization(this IServiceCollection services, Action<NevoAuthorizationBuilder> configure);
+}
+public sealed class NevoAuthorizationBuilder
+{
+    public IServiceCollection Services { get; }
+    public NevoAuthorizationBuilder AddPermission<TPermission>() where TPermission : IPermissionDefinition;
+    public NevoAuthorizationBuilder AddPermissionsFrom(Assembly assembly);   // only IPermissionDefinition types in that assembly
+    public NevoAuthorizationBuilder AddScopeBindings<TProvider>() where TProvider : class, IScopeBindingProvider;
+    public NevoAuthorizationBuilder UseLocalRoles(Action<LocalRolesBuilder> configure);
+    public NevoAuthorizationBuilder UseAccessProvider<TProvider>() where TProvider : class, IAccessProvider;
+    public NevoAuthorizationBuilder Configure(Action<NevoAuthorizationOptions> configure);
+}
+public sealed class NevoAuthorizationOptions
+{
+    public TimeSpan AccessSnapshotMaxAge { get; set; } = TimeSpan.FromMinutes(5);
+    public bool StrictGrantDiagnostics { get; set; }   // local roles: diagnostics fail startup
+}
+
+// NEvo.Messaging.Authorization
+public static NevoAuthorizationBuilder AddMessageAuthorization(this NevoAuthorizationBuilder builder,
+    Action<MessageAuthorizationOptions>? configure = null);   // registers middlewares at their stages + IInboundHeaderPolicy
+public sealed class MessageAuthorizationOptions { public bool EnableScopedAccessGuard { get; set; } }
+
+// NEvo.Web.Authorization
+public static NevoAuthorizationBuilder AddHttpIdentity(this NevoAuthorizationBuilder builder,
+    Action<HttpIdentityOptions>? configure = null);           // HttpContextAccessor + identity source + policy adapter
+
+// NEvo.Iam / NEvo.Iam.Web / NEvo.Iam.Identity
+public static IServiceCollection AddNevoIam(this IServiceCollection services, IConfiguration configuration, Action<IamBuilder> configure);
+public static NevoAuthorizationBuilder UseNevoIam(this NevoAuthorizationBuilder builder);       // IamAccessProvider + IAM permissions
+public static RouteGroupBuilder MapNevoIam(this IEndpointRouteBuilder endpoints, string prefix = "/iam");
+public static IServiceCollection AddNevoIamIdentity(this IServiceCollection services, IConfiguration configuration,
+    Action<IamIdentityBuilder>? configure = null);
+public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilder endpoints);
+```
+
+Startup validation (via `ValidateOnStart`) fails when any of the following holds:
+- duplicate `PermissionId`s, or the same id with different descriptors;
+- an invalid id or dimension format;
+- a `[RequirePermission<T>]` on any handler-extracted message type or handler method whose
+  `T` is not registered;
+- more than one `IAccessProvider`, or none;
+- `StrictGrantDiagnostics` is on and local-role diagnostics exist;
+- `NEvo.Iam.Identity` runs outside Development without signing and encryption
+  certificates.
 
 ## Error & cancellation contracts
 
+| API | Success | Runtime failure (`Left`) | Throws (programmer error) |
+|---|---|---|---|
+| `PermissionRequest.GetAccessAsync` | `PermissionAccess` (possibly `IsGranted = false`) | `IdentityUnavailableException`, `AccessResolutionException`, `OperationCanceledException` | `AuthorizationConfigurationException` if the permission is not registered |
+| `PermissionRequest.EnsureGrantedAsync` | `Unit` | the above plus `PermissionDeniedException` | same |
+| `PermissionRequest.EnsureAsync<T>` / `PermissionAccess.EnsureAsync<T>` | `Unit` | the above plus `PermissionDeniedException`, and any `Left` from an `IPointCondition` (propagated) | a binding for a declared dimension is missing for `T` |
+| `PermissionAccess.Filter<T>` | a restricted or empty `IQueryable<T>` | none | a missing binding, or a kind-3 condition for `(p, T)` |
+| `PermissionAccess.IsAllowed<T>` | `bool` | none | same as `Filter` |
+| `IAccessProvider.ResolveAsync` | `AccessSource` | must return `Left` (never an empty `Right`) on outage | none |
+| `ICurrentIdentity` (DI resolution) | an instance with `Identity` | n/a | `IdentityUnavailableException` at construction |
+| Middlewares | `next()` | `IdentityUnavailableException`, `PermissionDeniedException`, `AccessResolutionException`, `DelegationRejectedException`, `ScopedAccessNotEnforcedException` | none |
+
+Cancellation:
+- Every async API takes a `CancellationToken` and passes it to providers and point
+  conditions.
+- `OperationCanceledException` is returned as `Left` unwrapped. It is never memoized and
+  never converted to a denial.
+- A provider must not swallow cancellation.
+
+Thread safety: the snapshot memo is safe for concurrent use by parallel event handlers
+(single resolution, shared task).
+
 ## Consumer usage examples
 
+```csharp
+// --- Definitions (Invoice module) ---
+public static class InvoiceScopes
+{
+    public static readonly ScopeDimension<Guid> Company = new("company");
+}
+public sealed class ReadInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.read", "Read invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class CreateInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.create", "Create invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class UpdateInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.update", "Update invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class DeleteInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.delete", "Delete invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class ApproveInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.approve", "Approve invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class ExportReports : IPermissionDefinition   // unscoped
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("reports.export", "Export reports"); }
+
+public sealed class InvoiceBindings : IScopeBindingProvider
+{
+    public void Configure(ScopeBindingBuilder b)
+    {
+        b.For<Invoice>().Dimension(InvoiceScopes.Company, i => i.CompanyId)
+                        .Condition<ApproveInvoices>((i, ctx) => i.Amount <= 10_000m);   // kind-2, also filters
+        b.For<CreateInvoice>().Dimension(InvoiceScopes.Company, c => c.CompanyId);      // early message check
+        b.For<InvoiceTarget>().Dimension(InvoiceScopes.Company, t => t.CompanyId);
+    }
+}
+
+// --- Messages ---
+[RequirePermission<ReadInvoices>] public sealed record GetInvoices(int Skip, int Take) : Query<IReadOnlyList<InvoiceDto>>;
+[RequirePermission<CreateInvoices>] public sealed record CreateInvoice(Guid CompanyId, decimal Amount) : Command;
+[RequirePermission<UpdateInvoices>] public sealed record MoveInvoice(Guid InvoiceId, Guid NewCompanyId) : Command;
+
+// --- List (filter before paging) ---
+public async Task<Either<Exception, IReadOnlyList<InvoiceDto>>> HandleAsync(GetInvoices q, IMessageContext ctx, CancellationToken ct)
+    => await authorizer.For<ReadInvoices>().GetAccessAsync(ct)
+        .MapAsync(async access => (IReadOnlyList<InvoiceDto>)await access.Filter(db.Invoices)
+            .OrderBy(i => i.Number).Skip(q.Skip).Take(q.Take)
+            .Select(i => new InvoiceDto(i.Id, i.Number)).ToListAsync(ct));
+
+// --- Update with destination check (inside handler transaction) ---
+public Task<Either<Exception, Unit>> HandleAsync(MoveInvoice c, IMessageContext ctx, CancellationToken ct)
+    => authorizer.For<UpdateInvoices>().GetAccessAsync(ct)
+        .BindAsync(async access =>
+            await access.Filter(db.Invoices).SingleOrDefaultAsync(i => i.Id == c.InvoiceId, ct) is { } invoice
+                ? await access.EnsureAsync(new InvoiceTarget(c.NewCompanyId), ct)
+                      .MapAsync(_ => { invoice.ChangeCompany(c.NewCompanyId); return Unit.Default; })
+                : Either<Exception, Unit>.Left(new InvoiceNotFoundException(c.InvoiceId)));   // → 404, no existence leak
+
+// --- Composition: level 1–2 (local roles from claims) ---
+builder.Services.AddNevoAuthorization(auth => auth
+    .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
+    .AddScopeBindings<InvoiceBindings>()
+    .AddMessageAuthorization(o => o.EnableScopedAccessGuard = builder.Environment.IsDevelopment())
+    .AddHttpIdentity()
+    .UseLocalRoles(roles =>
+    {
+        roles.Role("accountant").Grants<ReadInvoices>().Grants<CreateInvoices>().Grants<UpdateInvoices>().Grants<ApproveInvoices>();
+        roles.Assign(new Principal(PrincipalKind.User, "anna"), "accountant", a => a
+            .Scope(InvoiceScopes.Company, CompanyA, CompanyB)
+            .Restrict<CreateInvoices, Guid>(InvoiceScopes.Company, CompanyA)
+            .Restrict<UpdateInvoices, Guid>(InvoiceScopes.Company, CompanyA)
+            .Restrict<ApproveInvoices, Guid>(InvoiceScopes.Company, CompanyB));
+    }));
+
+// --- Composition: level 3 (embedded IAM) — handlers unchanged ---
+builder.Services.AddNevoAuthorization(auth => auth
+    .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
+    .AddScopeBindings<InvoiceBindings>()
+    .AddMessageAuthorization()
+    .AddHttpIdentity()
+    .UseNevoIam());
+builder.Services.AddNevoIam(builder.Configuration, iam => iam
+    .UseDbContext(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Iam")))
+    .AddRoleTemplate("accountant", "Accountant", r => r.Grants<ReadInvoices>().Grants<CreateInvoices>()));
+builder.Services.AddNevoIamIdentity(builder.Configuration);   // optional: own OAuth/OIDC server
+app.MapNevoIam();
+app.MapNevoIamIdentity();
+
+// --- Background job (trusted code) ---
+using (identityScope.Begin(ExecutionIdentity.System("invoice-reminders")))
+    await commandDispatcher.DispatchAsync(new SendReminders(), ct);
+
+// --- HTTP endpoint policy (edge, complements message checks) ---
+app.MapGet("/reports/export", Export).RequireAuthorization().RequirePermission<ExportReports>();
+```
+
 ## Compatibility & migration notes
+
+- **Breaking by design (DEC-12).** There is no compatibility layer and no migration guide.
+  Every current type listed at the top is removed in the same release that adds the
+  replacements.
+- **First Task (DEC-14)** fixes R-D1 and R-D2 in the *current* types before removal:
+  - `ValidatePermissionMiddleware` matches `PermissionName`;
+  - `UserContextMiddleware` ignores `user-context`.
+
+  Its regression tests (AC1, R1–R2) are re-targeted to the new middlewares when the
+  rewrite lands.
+- **Behaviour changes that affect even applications without authorization:**
+  - reserved headers are stripped;
+  - REST egress uses context headers;
+  - `/dispatch` returns 403 for `UnauthorizedAccessException`.
+- **Event sourcing:** decision methods that took `ICurrentUser<TId,TUser>` take
+  `ICurrentIdentity`. No change in `NEvo.Ddd.EventSourcing` itself. Its tests are updated.
+- **Examples:**
+  - `NEvo.ExampleApp.Identity.Api` is replaced by a host on `NEvo.Iam.Identity`.
+  - ServiceA and Documents are rewritten on the Invoice-style reference.
+  - ServiceB's `/dispatch` requires authorization (service client credentials).
+- **Dependencies (DEC-13):**
+  - `OpenIddict.*` moves from 5.6.0 to the latest stable `net10.0`-compatible major, with
+    its API migration done in `NEvo.Iam.Identity`.
+  - The Identity EF store uses the latest `10.0.x`.
+  - NuGet audit is enabled on the new projects.

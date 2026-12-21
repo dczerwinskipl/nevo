@@ -2,10 +2,103 @@
 
 ## Context
 
+The architecture gate approved the solution model on 2026-12-21. The owner then confirmed
+in session that **every recommended answer** to the 11 direction questions in
+`solution-options.md` is accepted. The owner added two instructions:
+
+- "We can start the auth things from scratch." The current authorization packages are
+  rewritten, not evolved. This confirms the requirements-step decision that no
+  compatibility is required.
+- "I don't want outdated packages." Every external package that this Specification adds or
+  touches uses the latest stable version that supports `net10.0` at implementation time.
+
+The owner decided the following earlier, in the requirements step:
+- deliver levels 1–3;
+- IAM goes in new `NEvo.Iam.*` src packages;
+- the two security defects are fixed as the first Task.
+
 ## Options considered
+
+`solution-options.md` compares three models: M1 (policy-centric on ASP.NET Core
+Authorization), M2 (NEvo grant-centric access snapshot) and M3 (decision point with
+partial evaluation). It also covers sub-decision options A1–A4, B-a/B-b/B-c, C1–C3,
+D1/D2-designated/D3, L1–L3, E1–E3, F1–F3 and G1–G3. The rejection rationale is in that
+document and is not repeated here.
 
 ## Approved decision & basis
 
+| Id | Decision | Basis |
+|---|---|---|
+| DEC-01 | **M2, the grant-centric access snapshot.** NEvo owns the evaluator. ASP.NET Core Authorization is used only as an endpoint adapter in `NEvo.Web.Authorization`. | It meets every AC as written, including AC11. One binding serves point checks and filters. IAM stays ignorant of business CLR types. |
+| DEC-02 | **A4 permission representation.** A permission is a type implementing `IPermissionDefinition` with a `static abstract` descriptor. Messages use the generic attribute `[RequirePermission<T>]`. The stable string id is independent of CLR names. | Single source. Typed attributes and calls. `GetAccessAsync<TPermission>()` needs no second type argument, because scope typing lives on dimensions, not on the permission. |
+| DEC-03 | **B-c grant algebra: intersection before union.** A role assignment carries a scope restriction and optional per-permission restrictions that can only narrow it. Effective grants are OR across assignments and direct grants, and AND across dimensions within a grant. | Represents the Anna scenario with one role. Never broadens. |
+| DEC-04 | **Undeclared dimension fails closed.** A grant that constrains a dimension the permission does not declare does not apply to that permission. IAM rejects such writes. Local configuration reports them at startup. A dimension the permission declares but the grant omits means no access, unless the grant is explicitly `Unrestricted`. | R-S4. It never silently drops an administrator's restriction. |
+| DEC-05 | **No explicit deny and no inheritance in this delivery.** Grants are additive only. There are no composite roles and no scope hierarchy. | Filters never need negation. Both can be added later inside provider normalization. |
+| DEC-06 | **E3 provider capabilities.** Providers declare `Grants` and `SubjectResolution`. A decision-only capability is reserved and not built. Requests a provider cannot serve fail closed. | It is the precondition for fail-closed delegation and for later decision engines. |
+| DEC-07 | **C1 explicit enforcement plus an opt-in dev/test guard.** Handlers call `Filter` and `Ensure` explicitly. The guard fails a handler for a scoped permission whose access was never consulted. EF automatic filters are reserved for tenant isolation (level 5). | Operation-aware. No mandated data-access pattern. |
+| DEC-08 | **Context propagation:** a trusted in-process actor/subject feature, plus **D1 across processes**. `NEvo.Messaging` core always strips reserved headers (`nevo-auth-*` and the legacy `user-context`) at ingress, persist and restore. When `NEvo.Messaging.Authorization` is installed, an inbound `nevo-auth-*` header is **rejected**, because no sender is designated under D1. D3 (signed delegation) is designed for level 4. D2-designated is not built. | Closes R-D2 and the outbox-laundering path with the lowest rollout cost. Required regression scenarios are R1–R5 and R8. R6 and R7 apply only if delegation is later selected. |
+| DEC-09 | **L1 bounded snapshot lifetime.** One snapshot per message processing, memoized in the context feature and shared by child contexts and retries. It is re-resolved when older than `AccessSnapshotMaxAge` (default 5 minutes). | Consistent within one operation, with bounded staleness. |
+| DEC-10 | **F2 packaging:** `NEvo.Iam`, `NEvo.Iam.Web` and `NEvo.Iam.Identity`. The foundation stays in the existing three authorization packages plus small changes to `NEvo.Messaging`, `NEvo.Messaging.Web` and `NEvo.Messaging.EntityFramework`. | Packages follow real dependencies. An app using an external IdP takes no OpenIddict. |
+| DEC-11 | **G2 role templates.** An application-provided archetype is copied into an editable IAM role on first provisioning and never auto-updated. A changed template creates an audited *proposal* that an administrator applies. | R-S7: no deploy-time escalation. |
+| DEC-12 | **Rewrite from scratch** (owner, this step). Every current public type in `NEvo.Authorization`, `NEvo.Messaging.Authorization` and `NEvo.Web.Authorization` is removed or replaced. Examples, tests and docs are rewritten. There are no shims and no migration guide. | Owner instruction. There are no consumers. |
+| DEC-13 | **Current dependencies** (owner, this step). OpenIddict moves to the latest stable major that supports `net10.0`. The exact version is confirmed at implementation, and 5.6.0 is not kept. ASP.NET Core Identity uses the latest `10.0.x`. Every package added to or touched in `Directory.Packages.props` by this Specification is the latest stable, and NuGet audit is enabled for the new projects. | Owner instruction. Supported dependencies (R-S9). |
+| DEC-14 | **The first Task fixes the R-D1 and R-D2 defects** in the current code, before the rewrite, with regression tests. This was the owner's decision in the requirements step. | The defects are closed immediately, independent of the rewrite. |
+
+Approvals implied by these decisions, each recorded here as given by the owner:
+- new projects `NEvo.Iam`, `NEvo.Iam.Web` and `NEvo.Iam.Identity`, with the references
+  listed in architecture.md;
+- `OpenIddict.*` and `Microsoft.AspNetCore.Identity.EntityFrameworkCore` move into `src`;
+- a message-processing behaviour change in `NEvo.Messaging` (reserved-header stripping,
+  the inbound header policy hook, and REST egress using context headers);
+- a public API rewrite of the authorization packages.
+
 ## Accepted trade-offs & deferred decisions
 
+Accepted trade-offs:
+- **No on-behalf-of across processes.** Downstream services authorize with the calling
+  service's own grants (D1). The originating user is not authoritative downstream.
+- **Revocation lag.** A revoked grant stays effective for up to one message processing,
+  bounded by `AccessSnapshotMaxAge`.
+- **Additive-only grants.** Exceptions must be modelled by narrower grants, not by deny.
+- **Collection filtering uses value lists** (`IN`). Very large scope sets may be slow
+  (mitigation at level 4).
+- **Point-only conditions make `Filter` unavailable** for that permission. It fails
+  explicitly.
+- **No cross-context atomicity between IAM and business data.** The IAM store is a separate
+  `IamDbContext`.
+
+Deferred to later Specifications (designed in architecture.md, not built):
+- the standalone IAM host and remote access provider with cache;
+- the effective-access wire contract v1 (the draft schema is in architecture.md);
+- D3 signed delegation;
+- tenant context and isolation filters;
+- federation and provisioning (JIT, invitations, group mapping, SCIM);
+- grant parameters (for example an approval limit carried in a grant);
+- explicit deny, composite roles and scope hierarchy;
+- a management UI;
+- manifest export/import and a CLI;
+- multi-issuer subject identity.
+
+Deferred to the owner: a repository-wide dependency refresh for packages outside this
+Specification's projects (for example the Swashbuckle mix 6.6.2/10.3.1 and OpenTelemetry
+1.8.x).
+
 ## Consequences
+
+- Every consumer of the current authorization API breaks, which is intended. This affects:
+  - ExampleApp ServiceA, Documents and Identity.Api;
+  - `tests/NEvo.Messaging.Authorization.Tests`, `tests/NEvo.Web.Authorization.Tests`, and
+    the authorization-related tests in `tests/NEvo.Ddd.EventSourcing.Tests`.
+- `ICurrentUser<TId,TUser>` is replaced by `ICurrentIdentity`. Event-sourcing
+  decision-method injection keeps working through DI, unchanged in `NEvo.Ddd.EventSourcing`.
+- `NEvo.Messaging` gains reserved-header semantics that apply even to applications without
+  authorization. Any custom header starting with `nevo-auth-`, or named `user-context`, is
+  dropped.
+- `RestExternalMessageDispatchStrategy` sends the dispatching context's headers (minus
+  reserved ones) instead of `IMessageContextProvider.CreateHeaders()`. This gives egress
+  parity with the outbox (R8).
+- `/dispatch` maps `UnauthorizedAccessException` to 403, as the command and query
+  endpoints already do.
+- New external dependencies in `src`: OpenIddict (latest) and ASP.NET Core Identity EF.
+  Only `NEvo.Iam.Identity` takes them.
+- An ADR records DEC-01, DEC-03 and DEC-08 in `docs/decisions/`.
