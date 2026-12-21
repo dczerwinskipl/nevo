@@ -10,7 +10,7 @@ namespace NEvo.Messaging.Authorization;
 /// Opt-in development and test guard at <c>MessageProcessingHandlerStage.Inbox + 50</c>: inside the handler transaction and the
 /// handler inbox, so a duplicate delivery never reaches it and a violation rolls back and leaves the inbox unregistered.
 /// After a successful handler it fails an invocation whose required scoped permission was neither checked against the message nor
-/// consulted. A context that carries no active invocation tracker (a handler-level isolated child context) is not tracked.
+/// consulted.
 /// Without an active transaction the failure still fails the message but nothing is rolled back.
 /// </summary>
 public sealed class ScopedAccessGuardMiddleware : IMessageProcessingHandlerMiddleware
@@ -26,8 +26,8 @@ public sealed class ScopedAccessGuardMiddleware : IMessageProcessingHandlerMiddl
             return result;
         }
 
-        var tracking = context.GetFeature<HandlerAccessTracking>();
-        if (!tracking.IsActive)
+        var tracking = context.ActiveTracker();
+        if (tracking is null)
         {
             return result;
         }

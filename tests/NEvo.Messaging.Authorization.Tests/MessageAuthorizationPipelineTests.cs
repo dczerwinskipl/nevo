@@ -283,6 +283,27 @@ public class MessageAuthorizationPipelineTests
         (await harness.DispatchAsync(new ShipCommand())).Should().BeRight();
     }
 
+    [Fact]
+    public async Task Guard_IsolatedHandlerTransaction_StillTracksTheInvocation()
+    {
+        using var harness = new PipelineHarness(guard: true,
+            configureTransactions: o => o.ForHandler<AllHandlers>(TransactionPropagation.RequiresNew));
+        harness.Provider.Grants.Add(harness.Grant<ShipOrders>());
+
+        var unchecked_ = await harness.DispatchAsync(new ShipCommand());
+        unchecked_.Should().BeLeft().Which.Should().BeOfType<ScopedAccessNotEnforcedException>();
+        harness.Recorder.InboxRegistered.Should().BeEmpty();
+        harness.Recorder.Transactions.Should().OnlyContain(t => t.State == TransactionCompletionState.RolledBack);
+
+        var checkedCommand = new ShipCommand(Scenario.ConsultShip);
+        (await harness.DispatchAsync(checkedCommand)).Should().BeRight();
+        harness.Recorder.InboxRegistered.Should().NotBeEmpty();
+
+        var handled = harness.Recorder.Handled.Count;
+        (await harness.DispatchAsync(checkedCommand)).Should().BeRight(); // duplicate
+        harness.Recorder.Handled.Count.Should().Be(handled);
+    }
+
     // ---- inbound header policy -----------------------------------------------------------------------
 
     [Fact]

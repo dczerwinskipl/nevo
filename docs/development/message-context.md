@@ -89,8 +89,11 @@ and retry attempts each have their own. It records which required permissions we
 against the message and which handler code consulted (`IAuthorizer`, `PermissionAccess`,
 `AuthorizedQuery` terminals) through the execution-state seam; the optional scoped-access
 guard reads it. It records nothing until the middleware's own enforcement is finished, and
-a child context created inside the handler (for example a handler-level `RequiresNew`
-transaction) carries no tracker, so the guard does not track that invocation.
+an inheritable internal `HandlerInvocationLink` points the isolated child context of a
+handler-level `RequiresNew`/`Suppress` transaction at the same invocation tracker, so the guard
+and the recording sink keep tracking the same handler continuation. Nested messages push their
+own tracker, which takes precedence; retry attempts and parallel handlers are created outside the
+invocation and never see the link.
 
 ## Reserved headers
 

@@ -34,8 +34,10 @@ public sealed class PermissionEnforcementMiddleware : IMessageProcessingHandlerM
     public async Task<Either<Exception, object>> ExecuteAsync(IMessageHandler messageHandler, IMessage message, IMessageContext context, Func<Task<Either<Exception, object>>> next, CancellationToken cancellationToken)
     {
         var previous = context.GetFeature<HandlerAccessTracking>();
+        var previousLink = context.GetFeature<HandlerInvocationLink>();
         var tracking = new HandlerAccessTracking();
         context.SetFeature(tracking);
+        context.SetFeature(new HandlerInvocationLink(tracking));
         try
         {
             var requirements = PermissionRequirements.Collect(message.GetType(), messageHandler.HandlerDescription.Method);
@@ -55,6 +57,7 @@ public sealed class PermissionEnforcementMiddleware : IMessageProcessingHandlerM
         finally
         {
             context.SetFeature(previous);
+            context.SetFeature(previousLink);
         }
     }
 

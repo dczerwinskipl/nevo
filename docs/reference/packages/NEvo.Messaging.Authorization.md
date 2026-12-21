@@ -49,8 +49,8 @@ message must cover every declared dimension (`AuthorizationConfigurationExceptio
 
 Failures at handler stage 200 are `Left`s outside the handler transaction but inside the message
 transaction and inbox: the message transaction and its inbox row roll back, and a denial or resolution
-failure is not retried. The guard tracks an invocation only while its context carries the stage-200
-tracker; a handler-level child context (for example `RequiresNew`) is not tracked.
+failure is not retried. The guard keeps tracking an invocation that continues in a handler-level isolated child
+context (for example `RequiresNew`), through an inheritable link to the invocation's tracker.
 
 > The sections below describe the legacy `UserContextMiddleware`/`ValidatePermissionMiddleware`/
 > `[AllowPermission]` types. They coexist with the pipeline above and are removed by the legacy-removal Task.

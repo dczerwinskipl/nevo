@@ -56,3 +56,33 @@ internal sealed class HandlerAccessTracking : INonInheritableMessageContextFeatu
             return _messageChecked.Contains(permission) || _consulted.Contains(permission);
     }
 }
+
+/// <summary>
+/// Inheritable pointer from a context to the tracker of the handler invocation that is currently running, so a continuation
+/// in an isolated child context (handler-level <c>RequiresNew</c>/<c>Suppress</c> transaction) keeps the same tracking. Nested
+/// messages push their own tracker in the context they run in, which takes precedence; retry attempts and parallel handlers
+/// are created outside the invocation and never see it.
+/// </summary>
+internal sealed class HandlerInvocationLink
+{
+    public HandlerInvocationLink()
+    {
+    }
+
+    public HandlerInvocationLink(HandlerAccessTracking tracker) => Tracker = tracker;
+
+    public HandlerAccessTracking? Tracker { get; }
+}
+
+internal static class HandlerAccessTrackingExtensions
+{
+    /// <summary>The active tracker of the invocation running in <paramref name="context"/>, if any.</summary>
+    public static HandlerAccessTracking? ActiveTracker(this IMessageContext context)
+    {
+        var own = context.GetFeature<HandlerAccessTracking>();
+        if (own.IsActive)
+            return own;
+        var linked = context.GetFeature<HandlerInvocationLink>().Tracker;
+        return linked is { IsActive: true } ? linked : null;
+    }
+}

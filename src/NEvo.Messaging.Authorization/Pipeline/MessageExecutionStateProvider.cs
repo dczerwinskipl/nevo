@@ -21,11 +21,11 @@ internal sealed class MessageExecutionStateProvider(
     {
         get
         {
-            var tracker = accessor.MessageContext?.GetFeature<HandlerAccessTracking>();
+            var tracker = accessor.MessageContext?.ActiveTracker();
             var feature = accessor.MessageContext?.GetFeature<AuthorizationFeature>();
             IAuthorizationExecutionState state = InnermostFrame
                 ?? (feature is { IsEstablished: true } ? new FeatureState(feature) : _default.Current);
-            return tracker is { IsActive: true } ? new TrackingState(state, tracker) : state;
+            return tracker is not null ? new TrackingState(state, tracker) : state;
         }
     }
 

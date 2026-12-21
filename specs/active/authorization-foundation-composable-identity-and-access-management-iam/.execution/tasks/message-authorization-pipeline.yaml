@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -83,5 +83,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Blocking f3d27768: ScopedAccessGuardMiddleware.cs:29 skips actual invocations in isolated handler transaction contexts because the invocation tracker disappears at TransactionHandlerMiddleware.cs:129. Preserve tracking across the same handler continuation while isolating siblings, nested messages, and retries. Verify checked success, unchecked rollback with no inbox record, and duplicate success. Insufficient evidence c4ac4562: MessageAuthorizationPipelineTests.cs:289 calls the policy directly. Exercise R1-R5 and R8 with authorization installed and verify a reserved header yields HTTP 403 through Messaging.Web before processing. All 775 tests passed with dotnet test NEvo.sln -m:1 --no-restore -v quiet, including 47 messaging authorization tests. dotnet build NEvo.sln -m:1 reproduced the pre-existing MSB3030 in ExampleApp Orchestration ServiceDefaults. nevo-specflow docs check reported the two known stale indexes. git diff --check passed."
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-21T21:32:30.990Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 6796fc9a-d42f-45a7-809d-49910fc61c24
+      hostData:
+        kind: agent-attempt
+        attemptId: 265ebbf6-2371-479e-b165-4a1613c7b566
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 9f0a725b7df0ad530c492514f16c7637aa8dd9aa15e3db61496d567304aa631e
+        launch:
+          session: reuse
+      endedAt: 2026-12-21T21:35:43.080Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 6796fc9a-d42f-45a7-809d-49910fc61c24
+      requestDigest: c74ff4cc7eb249ef97c7f58c87c357cefbae09701a4de96174b16b3a011a5c20
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "f3d27768: added internal inheritable HandlerInvocationLink (set/restored by PermissionEnforcementMiddleware) so an isolated handler transaction child context keeps the same invocation tracker; guard and recording sink use ActiveTracker(). Nested messages push their own tracker (precedence), retries/parallel handlers never see the link. New test Guard_IsolatedHandlerTransaction_StillTracksTheInvocation (RequiresNew handler tx): unchecked rolls back with no inbox record, checked passes, duplicate stays Right. c4ac4562: new Messaging.Web.Tests/InboundAuthorizationPolicyTests with the real policy via AddMessageAuthorization: nevo-auth-* (any case) -> HTTP 403 before ProcessMessageAsync; ordinary headers (incl. user-context) admitted and context carries no reserved keys. Web.Tests now reference NEvo.Authorization and NEvo.Messaging.Authorization (test only). Egress/outbox strip (R-series) have no authorization dependency and stay covered by existing tests. Docs updated to drop the old limitation. Solution tests pass; MSB3030 and the two stale doc indexes unchanged."
         artifacts: []
   returns: []

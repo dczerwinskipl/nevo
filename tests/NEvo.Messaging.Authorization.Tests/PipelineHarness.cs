@@ -362,6 +362,7 @@ internal sealed class PipelineHarness : IDisposable
         bool inbox = true,
         bool retries = false,
         bool authorization = true,
+        Action<TransactionalMessagingOptions>? configureTransactions = null,
         Action<IServiceCollection>? configureServices = null,
         Action<NevoAuthorizationBuilder>? configureAuthorization = null)
     {
@@ -386,6 +387,7 @@ internal sealed class PipelineHarness : IDisposable
 
         services.AddTransactionalMessaging(o =>
         {
+            configureTransactions?.Invoke(o);
             if (retries)
             {
                 o.DefaultRetryMode = TransactionRetryMode.Enabled;
