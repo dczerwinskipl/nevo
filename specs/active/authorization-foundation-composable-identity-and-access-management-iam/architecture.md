@@ -591,7 +591,7 @@ This section analyses the consequences without changing the approved semantics.
 
 | Concern | Level 1–3 providers (built now) | Level 4 remote provider (designed) |
 |---|---|---|
-| **Provider call inside a transaction** | `LocalRoleAccessProvider` is in-memory. `IamAccessProvider` reads `IamDbContext`, which is a separate context, not enlisted, on its own pooled connection. That costs short extra latency and a second connection while the business transaction is open. No distributed lock coupling arises, because IAM tables are not written by business transactions. | A network call while locks are held. Latency and outages extend lock duration. The outage outcome is a fail-closed rollback. |
+| **Provider call inside a transaction** | `LocalRoleAccessProvider` is in-memory. `IamAccessProvider` reads through its **own read-only `IamDbContext` instance**, created by `IDbContextFactory<IamDbContext>` (no tracking, never written, **not** enlisted in any coordinator transaction). It is distinct from the scoped, `nevo-iam`-enlisted write instance of §7b, so resolving access inside a business-store transaction never triggers cross-store enlistment. It uses its own pooled connection. That costs short extra latency and a second connection while the business transaction is open. No distributed lock coupling arises, because IAM tables are not written by business transactions. | A network call while locks are held. Latency and outages extend lock duration. The outage outcome is a fail-closed rollback. |
 | **Snapshot consistency within one transactional operation** | Two checks in the same transaction can straddle a refresh, so the second check sees newer grants. Each check is evaluated against data no older than the bound. This is the approved freshness semantics, and it never widens access beyond the current grants. | The same |
 | **Failure outcome** | Rollback of the open transaction(s) and no inbox registration, so redelivery is possible | The same, more frequently under outages |
 
@@ -750,11 +750,13 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   anti-escalation nor authorizes granting business permissions (DEC-17). Business authority
   comes from explicit bootstrap grants (see "Bootstrap") or from normal delegation by a
   principal who already holds the grants.
-- **Persistence.** IAM uses a dedicated `IamDbContext` (schema `iam`), with the provider
-  configured by the host (`UseDbContext`). NEvo.Iam ships entity configurations only. The
-  host generates and applies migrations, for example with `AddMigrationWorker<IamDbContext>()`,
-  per the package-boundaries rule that production EF packages leave the provider to the
-  application. Writes use NEvo.EntityFramework transaction coordination on this context.
+- **Persistence.** IAM uses one relational `IamDbContext` (schema `iam`), with the provider
+  configured by the host (`UseDbContext`). It is the **single persistence and transaction
+  boundary** for IAM management, the durable audit records, and (with `NEvo.Iam.Identity`)
+  the ASP.NET Core Identity and OpenIddict EF stores (§7b, DEC-18). NEvo.Iam ships entity
+  configurations only. The host generates and applies migrations, for example with
+  `AddMigrationWorker<IamDbContext>()`, per the package-boundaries rule that production EF
+  packages leave the provider to the application.
 - **Subjects in IAM.** Every assignment, direct grant, audit entry, bootstrap record and
   lookup uses the principal key `(SubjectKind, SubjectId)` (§1a). Commands and queries take
   a typed `SubjectRef(kind, id)`. Configuration uses the canonical `kind:id` string.
@@ -794,9 +796,16 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
     permission and writes the audit entries.
   - **Bootstrap grants (DEC-17).** This is a privileged, host-controlled mechanism for
     establishing and recovering trust. It is not a general authorization bypass.
-    - Each entry must name a permission that is registered in the catalog and not
-      `Missing`. An unknown, missing or malformed id fails bootstrap validation before
-      any write, and nothing is written.
+    - Each entry must name a **business permission** that is registered in the catalog
+      and not `Missing`. The IAM management permissions are **not** business permissions:
+      the six `iam.*` permissions of `NEvo.Iam` and the three of `NEvo.Iam.Identity`
+      (§7a). They are identified by their defining assembly, not by their id prefix.
+      Authority over them comes only from the `iam-administrator` role. An unknown,
+      `Missing` or malformed id, or an IAM management permission, fails bootstrap
+      validation before any state write. **No state and no success audit** are written:
+      no run row, assignment or grant. The run's failure is recorded by the **independent
+      failure audit writer** (§7b) as `bootstrap.validation-failed`, with the offending ids
+      and no secrets. The host fails to start, so the misconfiguration is visible.
     - Each permission is granted directly to the bootstrap subject, `Unrestricted` on every
       dimension the permission declares, and nothing more. The grant does not bypass
       tenant isolation (level 5) or any other independent security boundary. An
@@ -811,9 +820,15 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
       (R-S7). It is granted either by a recovery run with a new nonce whose list names it,
       or by normal delegation from a principal who holds it (anti-escalation applies).
   - **Concurrency.** Two hosts racing both try to insert the same primary key. The loser
-    gets a unique-key violation, rolls back its whole transaction (no assignment, no
-    audit), and treats bootstrap as completed. Exactly one assignment and one audit entry
-    exist.
+    gets a unique-key violation and rolls back its whole transaction: no assignment, no
+    grant, no audit. It treats bootstrap as completed. A lost race is not a failed
+    security operation, so it writes no failure audit, only an Information log. The
+    winning run's records exist **exactly once**:
+    - one `BootstrapRuns` row;
+    - one `iam-administrator` assignment;
+    - one direct grant per configured bootstrap permission;
+    - the success audit entries of that run: one per state change (the assignment and each
+      grant), each linked to the run.
   - **Restart after revocation.** If an administrator revokes the bootstrapped
     assignment, a restart finds the `initial` row and does nothing. The administrator is
     **not** restored. A warning is logged while the setting remains configured.
@@ -826,16 +841,22 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
     - first start assigns;
     - revoke, then restart, does not re-assign;
     - a new nonce re-assigns once;
-    - configured grants are written atomically with the run; an unknown permission fails
-      validation with no row, assignment, grant or audit written; a replayed nonce adds no
-      grant; a recovery nonce with an extended list grants the new permission once and is
-      audited as recovery;
+    - configured grants are written atomically with the run;
+    - an unknown permission, and a registered **IAM management permission** (for example
+      `iam.access.manage`) in `Iam:Bootstrap:Grants`, each fail validation:
+      - no run row, assignment, grant or success audit entry is written;
+      - exactly one `bootstrap.validation-failed` failure audit record exists, checked in a
+        fresh scope;
+    - a replayed nonce adds no grant;
+    - a recovery nonce with an extended list grants the new permission once and is audited
+      as recovery;
     - a permission registered after bootstrap is held by nobody until granted explicitly;
     - the bootstrap subject delegates a narrower scoped grant through `AssignRole` or
       `GrantPermission`, and the anti-escalation rule rejects both a permission it does not
       hold and a scope wider than its own;
     - two hosts started concurrently against one database (SQLite file, two service
-      providers) produce exactly one assignment and one audit entry.
+      providers) produce one run, one assignment, one grant per configured permission and
+      that run's success audit entries exactly once. The loser leaves no records.
 - **Identity** (`NEvo.Iam.Identity`):
   - Enabled flows: authorization code with mandatory PKCE, client credentials, and refresh
     token. Password and implicit flows are not enabled.
@@ -908,7 +929,8 @@ never contain passwords, tokens, client secrets, private keys or recovery codes.
   transaction, so it never succeeds without that record.
 - A **failed** security operation (failed login, denied management command, failed
   reset) is written by a separate audit writer, in its own transaction, so it survives
-  the rollback of the business transaction.
+  the rollback of the business transaction. The persistence and transaction mechanics of
+  both paths are in §7b.
 - Routine snapshot reads and successful token validations are not audited one by one.
 - Operations IAM cannot observe (infrastructure certificate replacement, deployment
   configuration) are host-owned. IAM validates the configuration it reads and records
@@ -928,6 +950,200 @@ in the identity Task and recorded in the package doc.
 
 This does not expand the delivery into a complete identity platform. Advanced identity
 capabilities stay subject to the approved scope.
+
+### 7b. IAM persistence and transaction boundary (owner decision b25fd908 on 9ac71b90, DEC-18)
+
+**One relational persistence boundary.** In this delivery, embedded and standalone IAM use
+**one `IamDbContext` and one local transaction** for every IAM-managed write. That covers:
+
+| Logical module | Entities in `IamDbContext` | Store implementation |
+|---|---|---|
+| IAM management (`NEvo.Iam`) | catalog, roles, templates and proposals, assignments, direct grants, bootstrap runs | internal NEvo.Iam stores |
+| Security audit (`NEvo.Iam`) | append-only audit records | `IIamAuditWriter` (success), `IIamFailureAuditWriter` (failure) |
+| Accounts (`NEvo.Iam.Identity`) | Identity users, user claims, logins and user tokens (authenticator keys, recovery codes) | `UserOnlyStore<IamUser, IamDbContext, string>` (IAM roles replace Identity roles) |
+| OAuth/OIDC (`NEvo.Iam.Identity`) | OpenIddict applications, scopes, authorizations and tokens | OpenIddict EF Core stores with `UseDbContext<IamDbContext>()` |
+
+- **Logical boundaries stay independent.** A shared context is not a shared domain model.
+  - `NEvo.Iam` owns `IamDbContext`, but the model is composed from
+    **`IIamModelContributor`s**. `NEvo.Iam` registers the management and audit
+    configuration. `NEvo.Iam.Identity` registers the Identity entity configuration and
+    OpenIddict's `ModelBuilder.UseOpenIddict<…>()`, all in schema `iam`.
+  - `NEvo.Iam` therefore never references Identity or OpenIddict (package rules
+    unchanged). The model cache key includes the contributor set, so hosts with and
+    without `NEvo.Iam.Identity` get the correct model.
+  - No navigation crosses module entities. Modules link only by keys, for example the
+    subject `(kind, id)`. Each module reads and writes only its own entity sets, through
+    its own stores.
+- **Host-controlled settings:**
+  - the relational provider, the connection and provider options (`IamBuilder.UseDbContext`);
+  - migrations;
+  - whether the IAM database is the business database or a physically separate one.
+  Business modules never use or reference `IamDbContext`.
+
+**Registration.** `IamBuilder.UseDbContext(configure)`:
+- also registers `IDbContextFactory<IamDbContext>` for **read-only** instances: the access provider (§3a) and audit queries. These are not enlisted and are never written; the guard rejects security writes on them;
+- registers `IamDbContext` as **scoped**: one instance per DI scope, shared by every IAM,
+  Identity, OpenIddict and audit store in that scope;
+- registers it with NEvo transaction coordination under the store key
+  **`IamPersistence.StoreKey` (`"nevo-iam"`)** (`AddEntityFrameworkTransactions`);
+- enlists every resolved instance (`IEfTransactionCoordinator.EnlistDbContext(ctx,
+  "nevo-iam")`), as `AddTransactionalDbContext` does;
+- adds the `IamTransactionGuard` interceptors (below).
+
+`AddNevoIamIdentity` registers the Identity user store and OpenIddict EF stores against
+`IamDbContext` itself. The host does not call `AddEntityFrameworkStores` or
+`UseEntityFrameworkCore()` for them.
+
+**Transaction ownership: the NEvo coordinator owns every boundary.**
+- **Each IAM state-changing operation runs in exactly one `IEfTransactionCoordinator`
+  transaction on `"nevo-iam"`:**
+  - **IAM and Identity CQRS commands** (§7, §7a management surface): handlers carry
+    `[Transactional(StoreKey = IamPersistence.StoreKey)]`, which is handler stage 300.
+  - **Hosted operations** (catalog sync, template and system-role provisioning,
+    bootstrap) call `ExecuteInTransactionAsync(new EfTransactionOptions(StoreKey:
+    "nevo-iam"), …)`.
+  - **Interactive account flows that `NEvo.Iam.Identity` provides:** password sign-in
+    (lockout counters), self-service password change and reset, and MFA enrollment,
+    removal and recovery. They run through the internal `IamIdentityOperationRunner`,
+    which wraps the same coordinator call. The host's login UI calls these services
+    (`IIamSignInService`, `IIamAccountSelfService`), not raw
+    `SignInManager`/`UserManager` writes. Raw writes are rejected by the guard.
+- **How Identity and OpenIddict join.**
+  - The coordinator begins the `DbTransaction` and attaches it to the scoped
+    `IamDbContext` (`Database.UseTransaction`).
+  - With `Database.CurrentTransaction` set, EF Core's `SaveChangesAsync` neither begins
+    nor commits a transaction. Identity's `UserOnlyStore` (`AutoSaveChanges = true`) and
+    the OpenIddict EF stores call `SaveChangesAsync`, or `ExecuteUpdate`/`ExecuteDelete`
+    for revocation, on that same instance and connection. Their writes are therefore
+    part of the coordinator transaction, and **only the coordinator commits**.
+  - **[hyp, verified first in the identity Task]** OpenIddict EF stores open their own
+    transaction only when `Database.CurrentTransaction` is null. If a store method
+    commits or begins independently, the guard fails it (below). The Task then overrides
+    that store method in a NEvo-derived store so that it joins the coordinator
+    transaction. The boundary does not change.
+- **Success audit, atomic.** `IIamAuditWriter.Record(IamAuditRecord)` adds the record to
+  the operation's own `IamDbContext`.
+  - It throws `IamTransactionRequiredException` when no coordinator transaction on
+    `"nevo-iam"` is active.
+  - The coordinator's checkpoint flushes the record before `COMMIT`. A failure of the
+    audit insert (constraint, database error, injected fault) is `Left`, and the
+    **whole** operation rolls back: the IAM, Identity or OpenIddict changes together with
+    the audit.
+  - **Completeness check.** Before commit, the operation runner checks that a
+    transaction which changed security-managed entities recorded at least one success
+    audit record. If it did not, the result is `Left(IamAuditMissingException)` and the
+    transaction rolls back.
+  - No distributed transaction, compensation, outbox or asynchronous audit delivery is
+    used for success audit.
+- **Failure audit, independent.** `IIamFailureAuditWriter.RecordAsync(IamAuditRecord)`:
+  - **Fresh unit of work.** It creates a **new DI scope** with a **fresh `IamDbContext`**
+    and its own connection, and runs **its own** coordinator transaction on
+    `"nevo-iam"` in that scope. The record is built from an immutable `IamAuditRecord`
+    value. It never touches the failed operation's context, its tracked entities or its
+    transaction, and it does not depend on that transaction's outcome.
+  - **When it runs.** It is invoked **after** the failed operation's boundary has
+    completed:
+    - for IAM and Identity messages, by `IamFailureAuditMiddleware` at handler stage
+      **150**. That is outside Authorization (200), so permission denials are recorded,
+      and outside the handler transaction (300), so the outer transaction has already
+      rolled back. This also avoids writer-lock contention, for example on SQLite;
+    - by the operation runner, for interactive flows;
+    - by the hosted services, for bootstrap and sync.
+  - **What is recorded.** A `Left` from a security-sensitive operation is recorded, with
+    `Outcome = Denied | Failed` and a reason code. `OperationCanceledException` is not a
+    security failure and is not recorded.
+  - **Cancellation.** The writer does not use the request's token. It uses a bounded
+    timeout (`IamOptions.FailureAuditTimeout`, default 10 s), so a disconnected caller
+    cannot suppress the record.
+  - **If the failure audit write fails,** the failure is observable:
+    - an `Error` log with the operation, subject and correlation id;
+    - the counter `nevo.iam.audit.failure_write_errors`;
+    - the health check `nevo-iam-audit` reports `Degraded`.
+    The caller still receives the **original `Left`, unchanged**, and the HTTP status is
+    unchanged. A failed security operation never becomes a success.
+- **Interaction with business transactions.**
+  - An IAM command dispatched in-process while a transaction on another store is active
+    cannot join it: the coordinator allows one local transaction per scope and rejects
+    cross-store enlistment. It returns `Left(EfTransactionGuaranteeException)` before any
+    IAM write.
+  - IAM and business changes are never atomic with each other. Embedded hosts dispatch
+    IAM commands as their own messages. This is documented.
+- **Execution-time guard (`IamTransactionGuard`, EF interceptors on `IamDbContext`).** For
+  guarantees that startup cannot see, the guard rejects the operation **before any
+  security-sensitive state is committed**:
+  - **`SavingChanges`.** Pending changes to *security-managed* entities with no active
+    coordinator transaction on `"nevo-iam"` throw `IamTransactionRequiredException`
+    before any SQL. Security-managed entities are the IAM management, audit and Identity
+    user, claim, login and token entities, and the OpenIddict application and scope
+    entities.
+  - **Exempt runtime protocol state.** OpenIddict token and authorization rows written by
+    the token and authorization endpoints during normal protocol processing (issuance,
+    redemption, pruning) are exempt. They are not management operations, and successful
+    token processing is not audited record by record (§7a). Administrative revocation is
+    a management command and therefore runs inside the coordinator.
+  - **`TransactionStarting` / `TransactionCommitting`.** Any begin or commit on
+    `IamDbContext` that the coordinator did not issue while it owns a transaction throws
+    `IamTransactionGuaranteeException`. The coordinator flags its own commit for the
+    scope. The operation then fails and rolls back.
+
+**Rejected configurations.** These are checked by `ValidateOnStart` and an IAM startup
+validator. The validator creates one scope and one `IamDbContext` and does no I/O. Each
+failure throws `IamPersistenceConfigurationException`, and the host does not start.
+
+| # | Configuration | Detection |
+|---|---|---|
+| 1 | Identity stores registered against another persistence boundary, for example `AddEntityFrameworkStores<OtherDbContext>()` or a custom `IUserStore<IamUser>` | Every Identity store service descriptor must be NEvo's `IamDbContext`-bound registration |
+| 2 | OpenIddict core stores on another context or a non-EF store | `OpenIddictEntityFrameworkCoreOptions.DbContextType == typeof(IamDbContext)`, with exactly NEvo's store descriptors |
+| 3 | `IamDbContext` missing, registered twice, not `Scoped`, or not enlisted under `"nevo-iam"` | Service descriptors plus the store registry. Two resolutions in one scope must return the same instance, and it must be enlisted |
+| 4 | Independent connection or transaction ownership: another DbContext or a shared-connection factory registered under `"nevo-iam"`, or an IAM handler with `[Transactional]` on a different store key | Store registry contents, and a reflection pass over the IAM handlers |
+| 5 | A replaced or decorated `IIamAuditWriter` or `IIamFailureAuditWriter` (the current delivery supports only the built-in writers, which participate as specified) | Only NEvo's descriptors are allowed |
+| 6 | Non-relational or otherwise unsupported persistence, for example InMemory | `IamDbContext.Database.IsRelational()` must be true |
+| 7 | Conflicting store registrations: `IamDbContext` options replaced after `UseDbContext`, or two `UseDbContext` calls | Builder state plus descriptor count |
+
+Alternatives, such as other persistence implementations or several DbContexts explicitly
+sharing one connection and transaction, are **not** extension points of this delivery.
+They may come in a later Specification.
+
+**Failure semantics.**
+
+| Situation | Result |
+|---|---|
+| Identity, OpenIddict or IAM state change fails | `Left`, whole transaction rolled back (including any already-flushed audit); failure audit written independently afterwards |
+| Success audit insert fails | `Left`; the state change rolls back; failure audit written independently |
+| Security-managed changes but no success audit record | `Left(IamAuditMissingException)`, rolled back |
+| Security-managed `SaveChanges` without the coordinator transaction | throws `IamTransactionRequiredException` before SQL (programmer or configuration error) |
+| Store begins or commits on its own | `IamTransactionGuaranteeException`; operation rolled back |
+| IAM command inside another store's transaction | `Left(EfTransactionGuaranteeException)` before any IAM write |
+| Failure audit write fails | Original `Left` returned unchanged, plus Error log, counter and `Degraded` health |
+| Cancellation | `Left(OperationCanceledException)`; rolled back; no failure audit |
+
+**Relational verification** uses the supported implementation with real transactions: a
+SQLite **file** database (real connections, locks and transactions; not InMemory) through
+the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbContext`.
+
+| # | Test | Expected |
+|---|---|---|
+| T1 | Create a user and reset a password (Identity) | The user and the success audit records are visible from a fresh scope |
+| T2 | Register an OAuth client and rotate its secret (OpenIddict) | The application row and the success audit records are visible from a fresh scope |
+| T3 | Identity change with a faulting success-audit insert (an interceptor throws on the audit `INSERT`) | `Left`. From a fresh scope: no user, or the old password hash; no success record |
+| T4 | OAuth client change with a faulting success-audit insert | `Left`. From a fresh scope: no application, or the old redirect URIs and secret; no success record |
+| T5 | T3 and T4, checked through a **new service provider scope and a new `IamDbContext`** | Nothing rolled back is visible |
+| T6 | A denied management command, a failed login, and T3/T4 | Each failure audit record exists in a fresh scope after the rollback. The failed context's tracked entities are not persisted |
+| T7 | Configurations 1–7 of the table above | Each fails startup with `IamPersistenceConfigurationException`, naming the cause |
+| T8 | **Inner `SaveChangesAsync` calls inside one operation** (interpretation of the owner's truncated item 8: Identity and OpenIddict internal saves must not commit independently) | A `DbTransactionInterceptor` records **exactly one `COMMIT`** per operation, issued by the coordinator after the audit insert. A fault injected after Identity's and OpenIddict's inner `SaveChangesAsync` leaves nothing visible from a fresh scope |
+| T9 | Raw `UserManager.UpdateAsync` outside the runner; a store-initiated `BeginTransaction` or `Commit` | `IamTransactionRequiredException` or `IamTransactionGuaranteeException`, with nothing committed. OpenIddict token issuance and pruning still work outside the coordinator |
+| T10 | The failure audit store is unavailable (its interceptor faults) for a denied command | The caller gets the original `Left(PermissionDenied)` (403). The Error log, the counter and `Degraded` health are observed |
+| T11 | An IAM command dispatched inside a business-store transaction | `Left(EfTransactionGuaranteeException)`, with no IAM row |
+| T12 | A missing success audit (a test handler changes a role without recording) | `Left(IamAuditMissingException)`, with nothing committed |
+
+**Task impact** (applied by the breakdown step):
+- the store Task: `IamDbContext` composition, registration, guard, audit writers, the
+  completeness check, rejected configurations 3–7, and T7 for those rows and T12;
+- the Identity/OpenIddict Task: contributors, store registration against
+  `IamDbContext`, the `[hyp]` check, rows 1–2, T2, T4 and T8–T9;
+- the account-management Task: the operation runner and services, T1, T3, T5, T6 and T10;
+- the management and bootstrap Task: the stage-150 failure-audit middleware, the
+  bootstrap failure audit and T11.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X3)
 
@@ -995,8 +1211,10 @@ capabilities stay subject to the approved scope.
   concurrency token (when configured) detects concurrent scope changes at save time.
   Without a concurrency token the guarantee is the database isolation level. This is
   documented.
-- IAM writes and their audit records commit atomically in `IamDbContext`. There is no
-  atomicity with business contexts.
+- IAM, Identity and OpenIddict writes and their success audit records commit atomically
+  in one coordinator transaction on `IamDbContext` (store `"nevo-iam"`). Failure audit
+  uses an independent unit of work. There is no atomicity with business contexts (§7b,
+  DEC-18).
 
 ## Documentation & verification impact
 
@@ -1012,7 +1230,8 @@ capabilities stay subject to the approved scope.
 | `docs/usage/authorization.md` | Rewritten: definitions, registration, message, handler and direct checks, the Invoice scenarios, local roles, IAM |
 | `docs/usage/choosing-packages.md`, `example-app-walkthrough.md` | Rewritten for the new example |
 | `docs/reference/packages/NEvo.{Authorization,Messaging.Authorization,Web.Authorization,Messaging,Messaging.Web,Messaging.EntityFramework}.md` | Updated |
-| new `docs/reference/packages/NEvo.Iam.md`, `NEvo.Iam.Web.md`, `NEvo.Iam.Identity.md` | New |
+| new `docs/reference/packages/NEvo.Iam.md`, `NEvo.Iam.Web.md`, `NEvo.Iam.Identity.md` | New. `NEvo.Iam.md` and `NEvo.Iam.Identity.md` document the single `IamDbContext` boundary, the registration, the rejected configurations, the guard, the success and failure audit paths, and that the login UI must use `IIamSignInService`/`IIamAccountSelfService` (§7b) |
+| `docs/usage/authorization.md` (IAM deployment section) | The supported persistence: a relational provider, the IAM database same as or separate from business data, migrations, no business use of `IamDbContext`, no IAM/business atomicity, IAM commands dispatched as their own messages, failure-audit monitoring (`nevo-iam-audit` health, counter) |
 | `docs/project/known-issues.md` | Remove "PermissionName not checked", "validator-type check disabled" and "500 not 403". Update the ServiceB entry. |
 | `docs/decisions/ADR-0002-authorization-model.md` | New: DEC-01, DEC-03, DEC-08 |
 
@@ -1027,7 +1246,8 @@ capabilities stay subject to the approved scope.
 | Startup validation | AC7 |
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
-| Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, concurrent hosts (one assignment, one audit) |
+| Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
+| IAM persistence and transaction boundary (§7b) | T1–T12 on a SQLite file database with real transactions and fresh-scope checks |
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |
 | Frames | Nested `Begin` scopes before expiry keep separate memos; claim-derived roles isolated; outer memo restored after dispose |

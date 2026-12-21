@@ -564,15 +564,51 @@ public sealed class IamOptions
     public string BootstrapNonce { get; set; } = "initial";             // Iam:Bootstrap:Nonce; a new value = one recovery run
     public IList<string> BootstrapGrants { get; } = new List<string>();  // Iam:Bootstrap:Grants: registered permission ids granted directly to the
                                                                         // bootstrap subject, Unrestricted on declared dimensions, atomically with the run
-                                                                        // (DEC-17); unknown/Missing/malformed id → validation fails, nothing written;
+                                                                        // (DEC-17); BUSINESS permissions only: unknown/Missing/malformed id or an IAM
+                                                                        // management permission (NEvo.Iam/NEvo.Iam.Identity) → validation fails, no state and
+                                                                        // no success audit written, one independent bootstrap.validation-failed failure record;
                                                                         // consumed nonce → no grants; never applied to later-registered permissions
     public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;       // zero = keep
+    public TimeSpan FailureAuditTimeout { get; set; } = TimeSpan.FromSeconds(10);  // independent failure-audit write; not the request token
 }
 public sealed class IamBuilder
 {
-    public IamBuilder UseDbContext(Action<DbContextOptionsBuilder> configure);   // provider chosen by host
+    /// The single IAM persistence boundary (DEC-18): registers IamDbContext (scoped), coordinator store "nevo-iam",
+    /// enlistment and IamTransactionGuard. The host chooses a RELATIONAL provider, connection and options; the database
+    /// may be separate from business data. Must be called exactly once.
+    public IamBuilder UseDbContext(Action<DbContextOptionsBuilder> configure);
     public IamBuilder AddRoleTemplate(string templateId, string displayName, Action<LocalRoleBuilder> permissions);
 }
+
+// Persistence and audit (DEC-18, architecture §7b)
+public static class IamPersistence { public const string StoreKey = "nevo-iam"; }
+public sealed class IamDbContext : DbContext { /* model composed from IIamModelContributor; schema "iam"; no public DbSets */ }
+public interface IIamModelContributor { void Configure(ModelBuilder modelBuilder); }   // NEvo.Iam, NEvo.Iam.Identity; not a host extension point
+
+public enum IamAuditOutcome { Succeeded, Denied, Failed }
+public sealed record IamAuditRecord(
+    string Operation,                         // e.g. "iam.role.assigned", "identity.password.reset", "oauth.client.secret-rotated"
+    IamAuditOutcome Outcome,
+    SubjectRef? Actor,
+    string? Affected,                         // subject "kind:id" or resource id
+    string? ReasonCode,                       // failures: "permission-denied", "validation", "lockout", ...
+    IReadOnlyDictionary<string, string>? Details);   // never passwords, tokens, secrets, keys, recovery codes
+// Timestamp, correlation id and application context are added by the writers (TimeProvider, IMessageContext).
+
+/// Success audit: adds the record to the CURRENT operation's IamDbContext; committed atomically with the audited change.
+/// Throws IamTransactionRequiredException when no coordinator transaction on IamPersistence.StoreKey is active.
+public interface IIamAuditWriter { void Record(IamAuditRecord record); }
+
+/// Failure audit: new DI scope + fresh IamDbContext + own coordinator transaction; never uses the failed operation's
+/// context or tracked state; bounded by IamOptions.FailureAuditTimeout (not the caller's token). A Left is also logged
+/// (Error), counted (nevo.iam.audit.failure_write_errors) and reflected in the "nevo-iam-audit" health check; callers keep
+/// returning the ORIGINAL failure.
+public interface IIamFailureAuditWriter { Task<Either<Exception, Unit>> RecordAsync(IamAuditRecord record); }
+
+public sealed class IamTransactionRequiredException(string message) : InvalidOperationException(message);      // security write outside the boundary
+public sealed class IamTransactionGuaranteeException(string message) : InvalidOperationException(message);     // independent begin/commit on IamDbContext
+public sealed class IamAuditMissingException(string operation) : InvalidOperationException(operation);         // security change without success audit
+public sealed class IamPersistenceConfigurationException(string message) : InvalidOperationException(message); // startup: rejected configuration
 
 // Permissions (unscoped at level 3)
 public sealed class ReadCatalog : IPermissionDefinition { /* iam.catalog.read */ }
@@ -644,7 +680,37 @@ public static RouteGroupBuilder MapNevoIam(this IEndpointRouteBuilder endpoints,
 public static IServiceCollection AddNevoIamIdentity(this IServiceCollection services, IConfiguration configuration,
     Action<IamIdentityBuilder>? configure = null);
 public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilder endpoints);
+
+// NEvo.Iam.Identity: Identity UserOnlyStore<IamUser, IamDbContext, string> and OpenIddict UseDbContext<IamDbContext>() are
+// registered BY AddNevoIamIdentity (the host must not call AddEntityFrameworkStores/UseEntityFrameworkCore for them).
+// Interactive account writes go through these services (coordinator transaction + success audit; failures audited):
+public interface IIamSignInService
+{
+    Task<Either<Exception, IamSignInResult>> PasswordSignInAsync(string userName, string password, bool persistent, CancellationToken cancellationToken);
+    Task<Either<Exception, IamSignInResult>> TwoFactorSignInAsync(string code, bool persistent, CancellationToken cancellationToken);
+    Task<Either<Exception, Unit>> SignOutAsync(CancellationToken cancellationToken);
+}
+public interface IIamAccountSelfService
+{
+    Task<Either<Exception, Unit>> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken);
+    Task<Either<Exception, Unit>> RequestPasswordResetAsync(string userNameOrEmail, CancellationToken cancellationToken);   // same response for unknown accounts
+    Task<Either<Exception, Unit>> ResetPasswordAsync(string userId, string token, string newPassword, CancellationToken cancellationToken);
+    Task<Either<Exception, MfaEnrollment>> BeginMfaEnrollmentAsync(CancellationToken cancellationToken);
+    Task<Either<Exception, IReadOnlyList<string>>> CompleteMfaEnrollmentAsync(string code, CancellationToken cancellationToken);  // recovery codes, shown once
+    Task<Either<Exception, Unit>> RemoveMfaAsync(string code, CancellationToken cancellationToken);
+}
+public enum IamSignInResult { Succeeded, RequiresTwoFactor, LockedOut, NotAllowed, Failed }   // Failed/LockedOut are audited as failures
+public sealed record MfaEnrollment(string SharedKey, string AuthenticatorUri);
 ```
+
+IAM persistence startup validation (DEC-18; `IamPersistenceConfigurationException`) fails when:
+- Identity stores or OpenIddict stores are registered against anything other than `IamDbContext` or NEvo's descriptors;
+- `IamDbContext` is missing, duplicated, not `Scoped`, not enlisted under `IamPersistence.StoreKey`, or `UseDbContext`
+  is called more than once;
+- another DbContext or a shared-connection factory is registered under `"nevo-iam"`, or an IAM handler declares a
+  different transaction store;
+- `IIamAuditWriter` or `IIamFailureAuditWriter` is replaced or decorated;
+- the configured provider is not relational (`Database.IsRelational()` false, e.g. InMemory).
 
 Startup validation (via `ValidateOnStart`) fails when any of the following holds:
 - duplicate `PermissionId`s, or the same id with different descriptors;
