@@ -56,6 +56,12 @@ audit events commit atomically. Cookies are written only after a confirmed commi
 ## Tests (`tests/NEvo.Iam.Identity.Tests`, SQLite file database, fresh-scope checks)
 
 - **T19:** lockout across new scopes and HTTP contexts; no cookie on any failure response.
+- **T6, failed-login case** (the interactive contract of §7b step 1, not a rollback): a wrong
+  password commits atomically, in the operation's own transaction, both the incremented
+  `AccessFailedCount` and the `authentication.failed` (`Denied`) success-path audit record
+  carrying the operation's `OperationId`. Both are visible from a fresh scope. **No**
+  independent failure record is written for it (the stage-350/`RunAsync` owner classifies the
+  committed `Right(Failed)` as rule 4), and no cookie is issued.
 - **T20:** a successful sign-in with an audit fault and with a commit fault (both T15
   variants) → `Left` and no `Set-Cookie`.
 - **T26:** the MFA two-step, including the **host UI end-to-end** over `WebApplicationFactory`

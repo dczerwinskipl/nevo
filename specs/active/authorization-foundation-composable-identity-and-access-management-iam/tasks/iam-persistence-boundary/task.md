@@ -82,7 +82,11 @@ change coordinator semantics. If a needed behaviour is missing, stop and record 
 ## Tests (new project `tests/NEvo.Iam.Tests`, SQLite **file** database, full DI composition, fresh-scope checks)
 
 - T7 for rows 3–7 of the rejected-configuration table.
-- T12, T13, T14, T15 (both commit-fault variants and cancellation during `COMMIT`), T17,
+- T12, T13, T14, T15 (both commit-fault variants and cancellation during `COMMIT`),
+  **T17, first case only**: an operation that records an audit for another `OperationId`
+  only → `Left(IamAuditMissingException)`, rolled back. The second T17 case, a real OpenIddict
+  bulk revocation without its own record, needs the derived OpenIddict stores and is verified
+  in `iam-identity-openiddict`. This Task adds no reference to Identity or OpenIddict.
   T18, T21, T24 (including the retries-exhausted variant), T25, T27, T28, T29 and T31
   (including the uncertain-commit variant). Use test entities, test IAM operations and test
   IAM handlers.

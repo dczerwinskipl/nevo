@@ -79,6 +79,13 @@ client management are in `iam-identity-account-management`.
 - **Identity resolution:** a client-credentials token resolves to `Service(client_id)`
   through `AddHttpIdentity`; an authorization-code token resolves to `User(sub)`.
 - **§7b:** T2, T4, T7 rows 1–2, T8, T9 and T30.
+- **T17, OpenIddict revocation case** (the unrelated-`OperationId` case is in
+  `iam-persistence-boundary`): inside an IAM operation, a real token or authorization
+  revocation through the derived store's tagged `ExecuteUpdate` with **no** success audit
+  record of the operation's own `OperationId` → `Left(IamAuditMissingException)`. A fresh
+  scope with a new `IamDbContext` shows the tokens and authorizations unrevoked (status
+  unchanged), and the coordinator issued no `COMMIT`. The same revocation **with** its own
+  record commits, and the fresh scope shows it revoked.
 - The rate limiter rejects bursts on the token endpoint; a deactivated account or a changed
   security stamp fails refresh.
 

@@ -49,8 +49,12 @@ audited.
   - **T1:** create a user and reset a password;
   - **T3:** an Identity change with a faulting success-audit insert;
   - **T5:** T3 and T4 checked through a new service-provider scope;
-  - **T6:** a denied management command, a failed login, and T3/T4, each with its failure
-    record after the rollback;
+  - **T6, rollback cases:** a denied management command, and the injected T3 and T4
+    success-audit faults. For each, the operation's transaction rolls back, and exactly one
+    independent failure record (`Denied`, or `Failed` with reason `audit-write-failed`)
+    is visible from a fresh scope. It was written after the `ROLLBACK`, and none of the failed
+    context's tracked entities are persisted. The failed-login part of T6 is **not** a
+    rollback case: it is verified in `iam-identity-sign-in` together with T19;
   - **T10:** the failure audit store is unavailable for a denied command → the original
     403, plus the Error log, the counter and `Degraded` health.
 - **Each operation:**
