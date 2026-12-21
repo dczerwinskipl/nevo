@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: 04985a5e-5e43-464c-8a53-ee6460f61877
+noteId: b4b7daac-8dd0-8335-a283-74dd687f66ef
+previous: null
+at: 2026-12-21T13:37:48.329Z
+author:
+  kind: attempt
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 1
+  attemptId: 805d425b-8612-4619-b504-35d0227e52a3
+  sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: escalate
+  reason: |-
+    The IAM breakdown needs an owner decision on two parts of the approved design before the Tasks can specify verifiable behavior.
+
+    - Architecture §1a calls for a unique `(SubjectKind, SubjectId)` index, and the store Task carries that wording into the schema. Architecture §7 and the public API support multiple role assignments and direct grants for a subject, as well as repeated audited bootstrap recovery. Please specify which entity owns principal uniqueness and where the subject pair is used for lookup, so an implementation cannot inadvertently limit a subject to one record per collection. Require an integration test covering multiple assignments and direct grants for one subject alongside the `user:x` and `service:x` isolation case.
+    - Overview R-I6 and R-I7 require mandatory account protections and audit of identity and configuration changes. Architecture §7 specifies token flows and certificates, and specifies audit for the IAM store, but leaves the identity/configuration audit boundary and required account protections undefined. Please identify the in-scope operations, required protections, and which component owns their enforcement and auditing, including whether any of these operations are host-owned. Carry the decision into the identity and management Tasks with tests and durable documentation.
+  recommendedReturn: api-and-design
+  stepTitle: Draft public API & design
