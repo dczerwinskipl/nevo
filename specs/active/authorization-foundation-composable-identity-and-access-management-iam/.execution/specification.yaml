@@ -424,4 +424,20 @@ run:
         result: fail
         feedback: "Blocking: architecture section 2 places the guard at handler order 350 outside inbox 400. InboxMessageProcessingMiddleware.cs lines 37-41 returns Right for an already processed handler without invoking it. With a scoped presence-only requirement the empty tracker turns a successful duplicate into a failure. Place guard inside handler inbox and transaction and verify first delivery, duplicate and unchecked actual invocation. Blocking: architecture sections 2a and 3 and API AccessSnapshotMemo use a single memo per DI scope refreshed only by age. IExecutionIdentityScope.Begin can change actor within that same scope. Define isolation and restoration of memo by active identity scope including claim-derived inputs, and test nested scopes before expiry. Specify that compiled predicates containing grant or actor constants (architecture Chosen structure) belong to their snapshot, including after refresh. Blocking: revised DEC-09 changes approved refresh-on-expiry into a processing failure and introduces eager resolution even without requirements. Owner decision request f9c74792-80f2-8389-82fe-12bbfd7483c8 is pending. Align the documents with the owner decision. Architecture section 6 also applies 404 to every KeyNotFoundException including unrelated internal errors. Keep N6 scoped to an intentional application not-found result and preserve existing generic error handling. Document validation passed. Checked document diffs, pipeline ordering and inbox source. No implementation build or tests run."
         artifacts: []
-  returns: []
+  returns:
+    - sequence: 13
+      at: 2026-12-21T11:32:35.776Z
+      from:
+        state: ready
+        step: api-and-design
+      to: api-and-design
+      feedback: |-
+        Owner decision on note f9c74792-80f2-8389-82fe-12bbfd7483c8 "Confirm message snapshot resolution and expiry semantics": Retain the previously owner-approved DEC-09 refresh semantics. Do not authorize the revised eager resolution and SnapshotExpired contract.
+
+        The Authorization Context should be established as part of the execution context, but access snapshots should be resolved lazily when permission-based authorization is actually required. The presence of an authenticated identity alone must not introduce a dependency on Access Provider availability.
+
+        When an access snapshot exceeds AccessSnapshotMaxAge and a subsequent authorization operation requires it, refresh the snapshot and evaluate access using the refreshed data. Expiration alone must not cause an otherwise valid operation to fail. If refresh fails, authorization must fail closed rather than silently accepting expired grants.
+
+        Transaction placement, snapshot consistency within a transactional operation, and remote provider calls inside transaction boundaries must be addressed explicitly as separate design concerns. Analyze these trade-offs without silently changing previously approved authorization semantics.
+
+        Return to Draft public API & design, restore the approved DEC-09 behavior, and align the affected architecture sections, API contracts and execution scenarios. Raise a separate decision if transaction consistency requires additional constraints or a different snapshot lifecycle.
