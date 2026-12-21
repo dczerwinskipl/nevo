@@ -19,16 +19,16 @@ public abstract class ScopeDimension
     public abstract Type ValueType { get; }
 
     /// <summary>True when the wire value can be parsed into <see cref="ValueType"/> (invariant culture).</summary>
-    public abstract bool IsValidWireValue(string value);
+    internal virtual bool IsValidWireValue(string? value) => true;
 }
 
 public sealed class ScopeDimension<T>(string id) : ScopeDimension(id) where T : IParsable<T>
 {
     public override Type ValueType => typeof(T);
 
-    public override bool IsValidWireValue(string value) => TryParse(value, out _);
+    internal override bool IsValidWireValue(string? value) => TryParse(value, out _);
 
-    public bool TryParse(string value, out T result)
+    internal bool TryParse(string? value, out T result)
     {
         if (value is not null && T.TryParse(value, CultureInfo.InvariantCulture, out var parsed) && parsed is not null)
         {
@@ -41,7 +41,7 @@ public sealed class ScopeDimension<T>(string id) : ScopeDimension(id) where T : 
     }
 
     /// <summary>Formats a value to its invariant wire representation.</summary>
-    public string ToWire(T value) => value switch
+    internal string ToWire(T value) => value switch
     {
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value?.ToString() ?? throw new ArgumentNullException(nameof(value))

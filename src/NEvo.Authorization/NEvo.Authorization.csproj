@@ -6,6 +6,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Authorization.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../NEvo.Core/NEvo.Core.csproj" />
   </ItemGroup>
 

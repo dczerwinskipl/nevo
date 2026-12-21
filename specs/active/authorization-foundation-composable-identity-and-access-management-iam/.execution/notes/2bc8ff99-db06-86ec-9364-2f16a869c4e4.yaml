@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 2bc8ff99-db06-86ec-9364-2f16a869c4e4
+kind: issue
+title: api-draft mentions ScopedAssignment for claim assignments without a signature
+body: 'api-draft "Local roles" comments on `AssignFromClaim`: "unscoped or with ScopedAssignment", but no ScopedAssignment signature exists. Implemented only the declared `AssignFromClaim(string claimType = "role")` (unscoped assignment); no overload added. Owner/spec should clarify whether scoped claim assignments are intended.'
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: c21adbd1-42e4-40b5-81fd-f5bf0507f70f
+  sessionId: a0c77b28-6c7f-45bf-8264-adb607934817
+  taskId: authorization-permission-model
+target: {}
+refs:
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/api-draft.md
+createdAt: 2026-12-21T17:36:33.971Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

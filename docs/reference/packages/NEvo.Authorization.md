@@ -67,9 +67,9 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
   (wire values are parsed with the invariant culture). `[RequirePermission<T>]` marks messages and handlers.
 - **Registration.** `services.AddNevoAuthorization(auth => auth.AddPermission<T>() / AddPermissionsFrom(assembly)
   / UseLocalRoles(..) / UseAccessProvider<T>() / Configure(..))`. `AddPermissionsFrom` scans only the named
-  assembly and only its **public** concrete `IPermissionDefinition` types. Startup validation (`ValidateOnStart`)
+  assembly and its concrete, non-generic `IPermissionDefinition` types (any visibility). Startup validation (`ValidateOnStart`)
   throws `AuthorizationConfigurationException` for duplicate or conflicting ids, invalid id or dimension formats,
-  one dimension id declared with different value types, zero or more than one `IAccessProvider`, and, with
+  one dimension id declared with different value types, zero or more than one unkeyed `IAccessProvider`, and, with
   `StrictGrantDiagnostics`, local-role diagnostics.
 - **Grants.** `Grant(PermissionId, constraints: dimension -> ScopeConstraint.Values | Unrestricted)`;
   `AccessSource` (roles, assignments, direct grants) is what an `IAccessProvider` returns.
@@ -78,7 +78,7 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
   grants are an additive union and are never merged, so correlated dimensions stay correlated. A constrained
   dimension the permission does not declare makes the grant inapplicable, a declared dimension missing from the
   grant, an empty `Values` or an unparseable value gives no access, and unregistered permissions and unknown roles
-  are dropped. Every dropped element yields a `GrantDiagnostic`.
+  are dropped. Every dropped element yields a `GrantDiagnostic`, except a grant whose `Values` set is empty, which is silently dropped (no access).
 - **Local roles.** `UseLocalRoles(r => ...)`: `Role("id").Grants<T>()`, `Assign(principal, role, a => a.Scope(..).Restrict<T,V>(..))`,
   `Grant(principal, permissionId, c => ..)`, `AssignFromClaim("role")` (claim value = role id, unscoped) and
   `BindConfiguration(section)` (keys: `ClaimType`, `Roles:{id}:Permissions`, `Assignments`, `Grants`; `"*"` = unrestricted).
@@ -141,7 +141,7 @@ subtypes that carry a string scope value, not an enforced part of the type itsel
 
 ## Configuration
 
-No DI registration extension exists in this package. Consumers register concrete
+The legacy types have no DI registration extension (the new model registers through `AddNevoAuthorization`, above). Consumers register concrete
 implementations of the three provider interfaces — most commonly via
 [`NEvo.Web.Authorization`](NEvo.Web.Authorization.md)'s `AddClaimsAuthorization<TId,
 TRoleDataScope>()`, which registers `PermissionProvider<TRoleDataScope>` (this

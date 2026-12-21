@@ -68,6 +68,13 @@ public sealed class LocalRoleAccessProvider : IAccessProvider
         var grants = _definition.Grants
             .Select(g => new Grant(g.Permission, g.Constraints, new GrantProvenance("local-grant", null, null)))
             .ToList();
+        // Claim assignments are unscoped and may name any defined role: validate each such shape.
+        if (_definition.ClaimTypes.Count > 0)
+        {
+            foreach (var role in _definition.Roles)
+                assignments.Add(new RoleAssignment($"claim:*:{role.RoleId}", role.RoleId, new Dictionary<string, ScopeConstraint>(), new Dictionary<PermissionId, IReadOnlyDictionary<string, ScopeConstraint>>()));
+        }
+
         return new AccessSource(_definition.Roles, assignments, grants, null);
     }
 }

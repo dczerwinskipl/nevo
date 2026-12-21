@@ -40,25 +40,30 @@ public sealed class ExportReports : IPermissionDefinition
     public static PermissionDescriptor Descriptor { get; } = Permission.Define("reports.export", "Export reports");
 }
 
-// Intentionally bad definitions are internal: assembly scanning only picks up public types.
-internal sealed class DuplicateReadInvoices : IPermissionDefinition
+// Intentionally bad definitions are generic type definitions: assembly scanning skips them; tests register closed forms.
+internal sealed class DuplicateReadInvoices<T> : IPermissionDefinition
 {
     public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.read", "Read invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company);
 }
 
-internal sealed class ConflictingReadInvoices : IPermissionDefinition
+internal sealed class ConflictingReadInvoices<T> : IPermissionDefinition
 {
     public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.read", "Different name");
 }
 
-internal sealed class BadIdPermission : IPermissionDefinition
+internal sealed class BadIdPermission<T> : IPermissionDefinition
 {
     public static PermissionDescriptor Descriptor { get; } = Permission.Define("NotValid", "Bad");
 }
 
-internal sealed class ConflictingDimensionType : IPermissionDefinition
+internal sealed class ConflictingDimensionType<T> : IPermissionDefinition
 {
     public static PermissionDescriptor Descriptor { get; } = Permission.Define("other.thing", "Thing").ScopedBy(new ScopeDimension<string>("company"));
+}
+
+internal sealed class InternalAudit : IPermissionDefinition
+{
+    public static PermissionDescriptor Descriptor { get; } = Permission.Define("internal.audit", "Audit");
 }
 
 internal sealed class DimensionRegistryFake(params PermissionDescriptor[] descriptors) : IPermissionRegistry
@@ -93,9 +98,9 @@ internal static class TestData
 
     public static string W(Guid id) => InvoiceScopes.Company.ToWire(id);
 
-    public static ScopeConstraint Values(params string[] items) => ScopeConstraint.Of(items);
+    public static ScopeConstraint Values(params string[] items) => new ScopeConstraint.Values(items.ToHashSet(StringComparer.Ordinal));
 
-    public static ScopeConstraint Values(params Guid[] items) => ScopeConstraint.Of(items.Select(W).ToArray());
+    public static ScopeConstraint Values(params Guid[] items) => Values(items.Select(W).ToArray());
 
     public static ScopeConstraint Unrestricted => new ScopeConstraint.Unrestricted();
 

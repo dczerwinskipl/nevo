@@ -32,7 +32,7 @@ internal sealed class AuthorizationStartupValidator(IServiceCollection services,
         // Registry construction validates ids, dimension formats, duplicates and conflicts.
         var registry = PermissionRegistry.Build(builder.DefinitionTypes);
 
-        var providers = services.Count(d => d.ServiceType == typeof(IAccessProvider));
+        var providers = services.Count(d => d.ServiceType == typeof(IAccessProvider) && !d.IsKeyedService);
         if (providers == 0)
             throw new AuthorizationConfigurationException("No IAccessProvider is registered. Call UseLocalRoles(...) or UseAccessProvider<T>().");
         if (providers > 1)

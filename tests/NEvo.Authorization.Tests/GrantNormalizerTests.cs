@@ -173,6 +173,25 @@ public class GrantNormalizerTests
     }
 
     [Fact]
+    public void Null_wire_value_at_runtime_invalidates_the_grant()
+    {
+        var items = new HashSet<string>(StringComparer.Ordinal) { null! };
+        var result = Run(direct: [new Grant(Read, C(("company", new ScopeConstraint.Values(items))))]);
+
+        result.Grants.Should().BeEmpty();
+        result.Diagnostics.Should().ContainSingle(d => d.Kind == GrantDiagnosticKind.UnparseableValue);
+    }
+
+    [Fact]
+    public void Null_value_next_to_a_valid_one_is_still_detected()
+    {
+        var items = new HashSet<string>(StringComparer.Ordinal) { W(CompanyA), null! };
+        var result = Run(direct: [new Grant(Read, C(("company", new ScopeConstraint.Values(items))))]);
+
+        result.Grants.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Unknown_role_contributes_nothing()
     {
         var result = Run(assignments: [Assign("ghost", C(("company", Values(CompanyA))))]);

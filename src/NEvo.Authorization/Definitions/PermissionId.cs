@@ -11,7 +11,7 @@ public readonly record struct PermissionId
 
     public string Value { get; }
 
-    public static bool IsValid(string? value) => value is not null && Format.IsMatch(value);
+    internal static bool IsValid(string? value) => value is not null && Format.IsMatch(value);
 
     /// <summary>Throws <see cref="ArgumentException"/> when the value is not a valid id (programmer error).</summary>
     public static PermissionId Parse(string value)

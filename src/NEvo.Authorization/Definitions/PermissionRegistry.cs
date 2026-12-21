@@ -85,11 +85,23 @@ internal sealed class PermissionRegistry : IPermissionRegistry
         return new PermissionRegistry(byId.ToDictionary(x => x.Key, x => x.Value.Descriptor));
     }
 
-    /// <summary>The definition types of an assembly: public, concrete types implementing <see cref="IPermissionDefinition"/>.</summary>
+    /// <summary>The definition types of exactly this assembly: concrete, non-generic types implementing <see cref="IPermissionDefinition"/>.</summary>
     public static IEnumerable<Type> ScanAssembly(Assembly assembly)
-        => assembly.GetExportedTypes()
+        => LoadTypes(assembly)
             .Where(t => t is { IsAbstract: false, IsInterface: false, IsGenericTypeDefinition: false }
                         && typeof(IPermissionDefinition).IsAssignableFrom(t));
+
+    private static Type[] LoadTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            return ex.Types.Where(t => t is not null).ToArray()!;
+        }
+    }
 
     private static bool Same(PermissionDescriptor a, PermissionDescriptor b)
         => a.DisplayName == b.DisplayName

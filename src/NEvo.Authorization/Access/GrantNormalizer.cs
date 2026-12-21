@@ -162,10 +162,11 @@ public static class GrantNormalizer
             if (constraint is not ScopeConstraint.Values values)
                 continue;
 
-            var invalid = values.Items.FirstOrDefault(v => !declared[dimension].IsValidWireValue(v));
-            if (invalid is not null)
+            var hasInvalid = values.Items.Any(v => !declared[dimension].IsValidWireValue(v));
+            if (hasInvalid)
             {
-                diagnostics.Add(new(GrantDiagnosticKind.UnparseableValue, $"Value '{invalid}' is not a valid '{declared[dimension].ValueType.Name}' for dimension '{dimension}' of '{permission}'; the grant is ignored.", provenance));
+                var invalid = values.Items.First(v => !declared[dimension].IsValidWireValue(v));
+                diagnostics.Add(new(GrantDiagnosticKind.UnparseableValue, $"Value '{invalid ?? "<null>"}' is not a valid '{declared[dimension].ValueType.Name}' for dimension '{dimension}' of '{permission}'; the grant is ignored.", provenance));
                 return;
             }
         }

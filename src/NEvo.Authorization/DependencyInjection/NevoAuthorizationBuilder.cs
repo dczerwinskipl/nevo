@@ -37,7 +37,7 @@ public sealed class NevoAuthorizationBuilder
         return this;
     }
 
-    /// <summary>Registers the public <see cref="IPermissionDefinition"/> types of exactly this assembly.</summary>
+    /// <summary>Registers the concrete <see cref="IPermissionDefinition"/> types of exactly this assembly (any visibility).</summary>
     public NevoAuthorizationBuilder AddPermissionsFrom(Assembly assembly)
     {
         Check.Null(assembly);

@@ -18,8 +18,6 @@ public abstract record ScopeConstraint
 
     /// <summary>Explicitly all values of the dimension. Never implied.</summary>
     public sealed record Unrestricted() : ScopeConstraint;
-
-    public static ScopeConstraint Of(params string[] items) => new Values(new System.Collections.Generic.HashSet<string>(items, StringComparer.Ordinal));
 }
 
 public sealed record GrantProvenance(string Source, string? RoleId, string? AssignmentId);

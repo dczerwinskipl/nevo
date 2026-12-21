@@ -34,12 +34,12 @@ public class RegistryAndStartupTests
     }
 
     [Fact]
-    public void Assembly_scan_registers_only_public_definitions_of_the_named_assembly()
+    public void Assembly_scan_registers_concrete_definitions_of_the_named_assembly_regardless_of_visibility()
     {
         using var provider = Build(a => a.AddPermissionsFrom(typeof(ReadInvoices).Assembly).UseLocalRoles(_ => { }));
 
         provider.GetRequiredService<IPermissionRegistry>().All.Select(d => d.Id.Value)
-            .Should().BeEquivalentTo("invoices.read", "invoices.create", "invoices.update", "invoices.approve", "invoices.regional", "reports.export");
+            .Should().BeEquivalentTo("invoices.read", "invoices.create", "invoices.update", "invoices.approve", "invoices.regional", "reports.export", "internal.audit");
     }
 
     [Fact]
@@ -53,28 +53,28 @@ public class RegistryAndStartupTests
     [Fact]
     public void Duplicate_ids_fail_at_startup()
     {
-        Validate(a => a.AddPermission<ReadInvoices>().AddPermission<DuplicateReadInvoices>().UseLocalRoles(_ => { }))
+        Validate(a => a.AddPermission<ReadInvoices>().AddPermission<DuplicateReadInvoices<int>>().UseLocalRoles(_ => { }))
             .Should().Throw<AuthorizationConfigurationException>().WithMessage("*invoices.read*duplicate*");
     }
 
     [Fact]
     public void Same_id_with_different_descriptors_fails_at_startup()
     {
-        Validate(a => a.AddPermission<ReadInvoices>().AddPermission<ConflictingReadInvoices>().UseLocalRoles(_ => { }))
+        Validate(a => a.AddPermission<ReadInvoices>().AddPermission<ConflictingReadInvoices<int>>().UseLocalRoles(_ => { }))
             .Should().Throw<AuthorizationConfigurationException>().WithMessage("*invoices.read*conflicting*");
     }
 
     [Fact]
     public void Invalid_id_format_fails_at_startup()
     {
-        Validate(a => a.AddPermission<BadIdPermission>().UseLocalRoles(_ => { }))
+        Validate(a => a.AddPermission<BadIdPermission<int>>().UseLocalRoles(_ => { }))
             .Should().Throw<AuthorizationConfigurationException>().WithMessage("*NotValid*");
     }
 
     [Fact]
     public void Same_dimension_with_different_value_types_fails_at_startup()
     {
-        Validate(a => a.AddPermission<ReadInvoices>().AddPermission<ConflictingDimensionType>().UseLocalRoles(_ => { }))
+        Validate(a => a.AddPermission<ReadInvoices>().AddPermission<ConflictingDimensionType<int>>().UseLocalRoles(_ => { }))
             .Should().Throw<AuthorizationConfigurationException>().WithMessage("*company*conflicting value types*");
     }
 
@@ -97,6 +97,50 @@ public class RegistryAndStartupTests
     {
         Validate(a => a.UseLocalRoles(_ => { }).UseAccessProvider<StubProvider>())
             .Should().Throw<AuthorizationConfigurationException>();
+    }
+
+    [Fact]
+    public void Keyed_only_access_provider_fails_at_startup()
+    {
+        Validate(a => a.Services.AddKeyedScoped<IAccessProvider, StubProvider>("k"))
+            .Should().Throw<AuthorizationConfigurationException>().WithMessage("*No IAccessProvider*");
+    }
+
+    [Fact]
+    public void Keyed_registration_next_to_one_unkeyed_provider_is_valid()
+    {
+        Validate(a =>
+        {
+            a.UseAccessProvider<StubProvider>();
+            a.Services.AddKeyedScoped<IAccessProvider, OtherStubProvider>("k");
+        }).Should().NotThrow();
+    }
+
+    [Fact]
+    public void Strict_mode_rejects_claim_assignment_of_a_scoped_role()
+    {
+        Validate(a => a
+                .AddPermission<ReadInvoices>()
+                .Configure(o => o.StrictGrantDiagnostics = true)
+                .UseLocalRoles(r =>
+                {
+                    r.Role("reader").Grants<ReadInvoices>();
+                    r.AssignFromClaim();
+                }))
+            .Should().Throw<AuthorizationConfigurationException>().WithMessage("*MissingDeclaredDimension*");
+    }
+
+    [Fact]
+    public void Strict_mode_accepts_claim_assignment_of_an_unscoped_role()
+    {
+        Validate(a => a
+                .AddPermission<ExportReports>()
+                .Configure(o => o.StrictGrantDiagnostics = true)
+                .UseLocalRoles(r =>
+                {
+                    r.Role("exporter").Grants<ExportReports>();
+                    r.AssignFromClaim();
+                })).Should().NotThrow();
     }
 
     [Fact]
