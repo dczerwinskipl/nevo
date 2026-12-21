@@ -102,8 +102,16 @@ internal sealed class DimensionBinding<T, TValue>(ScopeDimension<TValue> dimensi
     }
 }
 
-internal sealed class ResourceBindings<T>
+/// <summary>Type-erased view of a resource type's bindings (startup validation of message types).</summary>
+internal interface IResourceBindings
 {
+    IReadOnlyCollection<string> DimensionIds { get; }
+}
+
+internal sealed class ResourceBindings<T> : IResourceBindings
+{
+    public IReadOnlyCollection<string> DimensionIds => Dimensions.Keys;
+
     public Dictionary<string, DimensionBinding<T>> Dimensions { get; } = new(StringComparer.Ordinal);
 
     public Dictionary<PermissionId, List<Expression<Func<T, ConditionContext, bool>>>> Conditions { get; } = [];
@@ -173,6 +181,9 @@ internal sealed class BindingRegistry
             }
         }
     }
+
+    /// <summary>The bindings registered for exactly <paramref name="resourceType"/>, or null.</summary>
+    public IResourceBindings? Find(Type resourceType) => _byType.TryGetValue(resourceType, out var b) ? (IResourceBindings)b : null;
 
     public ResourceBindings<T>? For<T>() => _byType.TryGetValue(typeof(T), out var b) ? (ResourceBindings<T>)b : null;
 
