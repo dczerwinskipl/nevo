@@ -97,6 +97,32 @@ affects code that referenced one of the three removed types directly — the doc
 unaffected. `MessageHandlerAdapter` is not itself a documented extension point; it is
 constructed by the factories above, never by third-party code.
 
+### Reserved headers (`NEvo.Messaging.Context`)
+
+```csharp
+public static class ReservedHeaders
+{
+    public const string Prefix = "nevo-auth-";              // case-insensitive
+    public const string LegacyUserContext = "user-context";
+    public static bool IsReserved(string key);
+    public static (MessageContextHeaders Headers, IReadOnlyList<string> Removed) Strip(IReadOnlyDictionary<string, string> headers);
+}
+
+public interface IInboundHeaderPolicy
+{
+    Either<Exception, Unit> Admit(IReadOnlyList<string> removedReservedKeys, IMessageContext context);
+}
+
+public class ResourceNotFoundException(string message) : Exception(message);
+```
+
+Reserved headers are framework-owned and never cross an untrusted boundary. They are
+stripped at `/dispatch` ingress, by `OutboxMessagePublishStrategy` before the outbox
+persists, on save and restore in the EF outbox, and on REST egress.
+`AddMessages()` registers an admit-all `IInboundHeaderPolicy` with `TryAdd`; register your
+own first to reject messages that carried reserved keys. `ResourceNotFoundException` is
+the intentional not-found result that `NEvo.Messaging.Web` maps to 404.
+
 ### Events (`NEvo.Messaging.Events`)
 
 ```csharp

@@ -27,24 +27,15 @@ code-fix backlog.
   `IUserProvider`, `IRoleProvider` and `IPermissionProvider`; the header is ignored.
 - **Source:** `NEvo.Messaging.Authorization`.
 
-## Authorization surfaces a generic HTTP 500, not 403
+## Authorization surfaces a generic HTTP 500, not 403 (resolved)
 
-- **Affected feature:** `NEvo.Messaging.Authorization`'s permission enforcement, exposed
-  over HTTP via `NEvo.Messaging.Web`.
-- **Current behavior:** `ValidatePermissionMiddleware` returns a `Left` on
-  permission-denied. `NEvo.Messaging.Web`'s `MapMessagesEndpoints`/`MapCommandEndpoint`
-  map **every** `Either.Left` — including a permission-denied failure — to the same
-  generic `Results.Problem(statusCode: 500)`.
-- **Practical consequence:** A client cannot distinguish "you don't have permission"
-  from any other server-side failure by status code alone.
-- **Intended behavior:** Not specified anywhere in the codebase — no `403`-mapping
-  design exists yet.
-- **Severity / usage recommendation:** If your API needs a `403 Forbidden`, add your own
-  result-handling layer that inspects the exception message/type before it reaches
-  `NEvo.Messaging.Web`'s default mapping.
-- **Source:** `NEvo.Messaging.Authorization` (validation-failure behavior),
-  `NEvo.Messaging.Web` (endpoint mapping).
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
+- **Status:** Resolved by the `messaging-reserved-headers-and-http-status` Task (AC9).
+- **Former behavior:** `NEvo.Messaging.Web` mapped every `Either.Left` to HTTP 500.
+- **Current behavior:** The command, query and `/dispatch` endpoints map a `Left` of
+  `UnauthorizedAccessException` (and subclasses) to 403 and of `ResourceNotFoundException`
+  (and subclasses, `NEvo.Messaging.Context`) to 404. Every other `Left`, including
+  `KeyNotFoundException`, stays a 500.
+- **Source:** `NEvo.Messaging.Web` (endpoint mapping).
 
 ## `AllowPermissionAttribute.PermissionName` is not checked (resolved)
 

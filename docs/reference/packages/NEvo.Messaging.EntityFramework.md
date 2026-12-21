@@ -70,6 +70,8 @@ public static class ModelBuilderExtensions // in Configurations namespace
 
 `GetMessagesToPublishAsync` reads `Created` rows ordered by `Order` then `MessageId`.
 The EF store round-trips JSON headers and stages writes until an enlisted flush.
+`EntityFrameworkMessageOutbox` strips reserved headers (`nevo-auth-*`, `user-context`; see
+`NEvo.Messaging`) on save and again on restore, so rows persisted earlier cannot leak them.
 
 ## Configuration
 

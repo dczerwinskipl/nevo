@@ -84,7 +84,23 @@ public static class RoutesExtensions
 `MapMessagesEndpoints` maps `POST {prefix}/dispatch`, accepting a generic
 `MessageEnvelopeDto` and routing it through `IMessageProcessor`. `MapCommandEndpoint`
 maps a single typed command directly to `ICommandDispatcher.DispatchAsync` (from
-[`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md)).
+[`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md)). `MapQueryEndpoint` does the same for queries.
+
+### Inbound headers and status mapping
+
+`/dispatch` strips reserved headers (`nevo-auth-*`, `user-context`; see
+[`NEvo.Messaging`](NEvo.Messaging.md)) from the incoming envelope, passes the removed key
+names to `IInboundHeaderPolicy.Admit` (a `Left` ends the request) and copies only the
+remaining headers into the message context. `RestExternalMessageDispatchStrategy` sends the
+dispatching context's headers minus reserved ones.
+
+Every endpoint (command, query, `/dispatch`) maps a `Left` as follows:
+
+| `Left` type | Status |
+|---|---|
+| `UnauthorizedAccessException` and subclasses | 403 |
+| `ResourceNotFoundException` and subclasses | 404 |
+| anything else, including `KeyNotFoundException` | 500 |
 
 ## Configuration
 
@@ -114,13 +130,10 @@ See `docs/usage/cross-service-messaging.md` for the full end-to-end walkthrough.
 
 - `AddRestMessageDispatcher`'s single-argument overload's configuration API may change
   shape in a future revision (currently a delegate, may move to a builder pattern).
-- `MapMessagesEndpoints`'s dispatch handler does not yet propagate headers from the
-  incoming envelope into the message context.
 - `MapCommandEndpoint`'s success/failure branches currently write to `Console.WriteLine`
   — no structured logging.
-- Both `MapMessagesEndpoints` and `MapCommandEndpoint` map **every** `Either.Left` to
-  the same generic HTTP 500 — see `docs/project/known-issues.md` § "Authorization
-  surfaces a generic HTTP 500, not 403" for the concrete authorization-failure case.
+- Only `UnauthorizedAccessException` (403) and `ResourceNotFoundException` (404) have a
+  dedicated status; every other `Left` is a generic 500.
 
 ## Related packages
 

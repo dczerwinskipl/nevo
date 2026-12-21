@@ -88,6 +88,13 @@ Handler adapters, built on the shared `MessageHandlerAdapter`
 interface signatures into `IMessageHandler`. The contract a third-party handler-type
 author must implement is documented in `docs/development/extension-points.md`.
 
+## HTTP edge and inbound headers
+
+`NEvo.Messaging.Web` strips reserved headers from `/dispatch` envelopes and consults
+`IInboundHeaderPolicy` before processing (see [Message context](message-context.md)). On
+every endpoint a `Left` of `UnauthorizedAccessException` maps to 403, of
+`ResourceNotFoundException` to 404 and anything else (including `KeyNotFoundException`) to 500.
+
 ## Stable guarantees
 
 - All operations return `Either<Exception, T>`. Exceptions are not thrown through the

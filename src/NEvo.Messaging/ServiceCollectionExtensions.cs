@@ -19,6 +19,7 @@ public static partial class ServiceCollectionExtensions
         services.TryAddSingleton<IMessageHandlerProvider, MessageHandlerExtractor>();
         services.TryAddSingleton<IMessageHandlerRegistry, MessageHandlerRegistry>();
         services.TryAddSingleton<IMessageContextAccessor, MessageContextAccessor>();
+        services.TryAddSingleton<IInboundHeaderPolicy, AdmitAllInboundHeaderPolicy>();
 
         // default middlesares
         services.AddMessageProcessingMiddleware<CorrelationIdMessageProcessingMiddleware>(MessageProcessingStage.Context);

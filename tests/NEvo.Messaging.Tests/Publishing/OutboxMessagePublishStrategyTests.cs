@@ -16,7 +16,7 @@ public class OutboxMessagePublishStrategyTests
     public async Task PublishAsync_SavesMappedEnvelope_ToOutbox()
     {
         var dto = new MessageEnvelopeDto(Guid.NewGuid(), "type", "payload", _context.Headers);
-        _mapperMock.Setup(m => m.ToMessageEnvelopeDTO(new MessageEnvelope(_message, _context.Headers))).Returns(dto);
+        _mapperMock.Setup(m => m.ToMessageEnvelopeDTO(It.Is<MessageEnvelope>(e => e.Message == _message && e.Headers.Count == 1 && e.Headers["key"] == "value"))).Returns(dto);
 
         _outboxMock.Setup(o => o.SaveMessageAsync(dto, It.IsAny<CancellationToken>())).ReturnsAsync(Either<Exception, Unit>.Right(Unit.Default));
 
@@ -24,6 +24,25 @@ public class OutboxMessagePublishStrategyTests
 
         result.ExpectRight().Should().Be(Unit.Default);
         _outboxMock.Verify(o => o.SaveMessageAsync(dto, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task PublishAsync_PersistsStrippedHeaders()
+    {
+        var context = new MessageContext(
+            new Dictionary<string, string> { ["key"] = "value", ["nevo-auth-Subject"] = "s", ["user-context"] = "u" },
+            Mock.Of<IServiceProvider>());
+        MessageEnvelope? mapped = null;
+        _mapperMock.Setup(m => m.ToMessageEnvelopeDTO(It.IsAny<MessageEnvelope>()))
+            .Callback<MessageEnvelope>(e => mapped = e)
+            .Returns(new MessageEnvelopeDto(Guid.NewGuid(), "type", "payload", new MessageContextHeaders()));
+        _outboxMock.Setup(o => o.SaveMessageAsync(It.IsAny<MessageEnvelopeDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Either<Exception, Unit>.Right(Unit.Default));
+
+        (await new OutboxMessagePublishStrategy(_outboxMock.Object, _mapperMock.Object)
+            .PublishAsync(_message, context, CancellationToken.None)).ExpectRight();
+
+        mapped!.Headers.Keys.Should().BeEquivalentTo("key");
     }
 
     [Fact]

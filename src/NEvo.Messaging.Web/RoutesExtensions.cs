@@ -21,6 +21,7 @@ namespace Microsoft.AspNetCore.Routing
                 IMessageProcessor messageProcessor,
                 IMessageContextAccessor messageContextAccessor,
                 IMessageContextProvider messageContextProvider,
+                IInboundHeaderPolicy inboundHeaderPolicy,
                 CancellationToken cancellationToken) =>
             {
                 var result = await mapper
@@ -29,17 +30,21 @@ namespace Microsoft.AspNetCore.Routing
                     {
                         // TODO - read headers from envelope
                         var context = messageContextAccessor.MessageContext ??= messageContextProvider.CreateContext();
-                        foreach (var header in envelope.Headers)
+                        var (headers, removed) = ReservedHeaders.Strip(envelope.Headers);
+                        var admitted = inboundHeaderPolicy.Admit(removed, context);
+                        if (admitted.IsLeft)
+                        {
+                            return admitted.Map(_ => Unit.Default);
+                        }
+
+                        foreach (var header in headers)
                         {
                             context.Headers.Add(header.Key, header.Value);
                         }
                         return await messageProcessor.ProcessMessageAsync(envelope.Message, messageContextAccessor.MessageContext, cancellationToken);
                     });
 
-                return result.Match(
-                   Right: result => Results.Ok(result),
-                   Left: ex => Results.Problem(detail: ex.Message, statusCode: 500)
-                );
+                return result.ToHttpResult();
             });
 
             return group;
@@ -71,18 +76,20 @@ namespace Microsoft.AspNetCore.Routing
             return handler;
         }
 
-        // Shared Right→200/Left→Problem mapping between MapCommandEndpoint and
-        // MapQueryEndpoint — not a general HTTP result-mapping framework, just removes
-        // the one duplicated Match between the two. Matches on the base BCL
-        // UnauthorizedAccessException, not NEvo.Messaging.Authorization's derived
-        // PermissionDeniedException — this file has, and gains, no project reference to
-        // that package.
+        // Shared Right→200/Left→Problem mapping for the command, query and /dispatch endpoints.
+        // Matches on the BCL UnauthorizedAccessException (403) and NEvo.Messaging's
+        // ResourceNotFoundException (404), not on NEvo.Messaging.Authorization's derived types —
+        // this file has, and gains, no project reference to that package. Everything else,
+        // including KeyNotFoundException, stays a 500.
         private static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result)
             => result.Match(
                 Right: value => Results.Ok(value),
-                Left: ex => ex is UnauthorizedAccessException
-                    ? Results.Problem(detail: ex.Message, statusCode: 403)
-                    : Results.Problem(detail: ex.Message, statusCode: 500)
+                Left: ex => ex switch
+                {
+                    UnauthorizedAccessException => Results.Problem(detail: ex.Message, statusCode: 403),
+                    ResourceNotFoundException => Results.Problem(detail: ex.Message, statusCode: 404),
+                    _ => Results.Problem(detail: ex.Message, statusCode: 500)
+                }
             );
     }
 }

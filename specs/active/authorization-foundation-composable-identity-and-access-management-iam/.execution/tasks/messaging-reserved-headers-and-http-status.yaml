@@ -1,0 +1,50 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: messaging-reserved-headers-and-http-status
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-21T19:48:06.849Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+      hostData:
+        kind: agent-attempt
+        attemptId: 34bff35d-a9d7-48aa-90d2-a6be56b7aad6
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 4960d051a64090085e7f83fa1000db16745b2a2743f9c15a801d8f06f01405a5
+        launch:
+          session: fresh
+      endedAt: 2026-12-21T19:51:58.848Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+      requestDigest: 9d615b73fa17443ded33f646e2b27ae88e3c57486410f767e151b2ccf0fccb50
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: Implemented ReservedHeaders, IInboundHeaderPolicy (admit-all TryAdd in AddMessages), ResourceNotFoundException; strip at /dispatch, OutboxMessagePublishStrategy, EF outbox save+restore, REST egress (now context.Headers minus reserved); 403/404/500 mapping on command, query and /dispatch. Tests added in Messaging.Tests, Messaging.EntityFramework.Tests and a new tests/NEvo.Messaging.Web.Tests project (added to NEvo.sln; no new packages; Kestrel on loopback, no TestHost). Added the existing Microsoft.Extensions.DependencyInjection package ref to Messaging.Tests. Docs and known-issues updated. All test projects pass. dotnet build NEvo.sln shows one MSB3030 error in an ExampleApp ServiceDefaults project (obj copy), unrelated to this change. docs check reports only stale docs/index.generated.* (--write is refused to agents; owner must regenerate). I did not write a characterization test against the pre-change REST egress code; the egress test covers ordinary headers being sent unchanged.
+        artifacts: []
+  returns: []

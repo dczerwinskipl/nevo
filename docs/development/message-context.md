@@ -68,6 +68,20 @@ The following middleware populate context automatically (see
 | `CausationIdMessageProcessingMiddleware` | `Headers.CausationId` — set from incoming message |
 | `UserContextMiddleware<TId, TUser, TRoleDataScope>` | User identity and data scope as context features |
 
+## Reserved headers
+
+Keys with the case-insensitive prefix `nevo-auth-`, and the legacy `user-context` key, are
+reserved (`ReservedHeaders` in `NEvo.Messaging.Context`). Untrusted input must never set
+them, so they are stripped at every boundary:
+
+- `/dispatch` ingress (`NEvo.Messaging.Web`): strip, then `IInboundHeaderPolicy.Admit`
+  receives the removed key names (default policy admits all; a `Left` ends the request),
+  then the remaining headers are copied into the context.
+- `OutboxMessagePublishStrategy` persists stripped headers.
+- `EntityFrameworkMessageOutbox` strips on save and on restore.
+- `RestExternalMessageDispatchStrategy` sends the dispatching context's headers minus
+  reserved ones.
+
 ## Feature storage
 
 `GetFeature<T>()` / `SetFeature<T>(T)` provide typed ambient storage keyed by type.
