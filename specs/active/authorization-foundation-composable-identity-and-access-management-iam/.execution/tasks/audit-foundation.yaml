@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -243,5 +243,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: Previous redaction blocker fixed. Blocking DEC-22 §4.2 automatic event loss in tests/NEvo.Audit.EntityFramework.Tests/ReviewFixTests.cs:241-250. Reproduced twice with dotnet test .nevo/local/scratch/a19probe --filter FullyQualifiedName~A19_AnAddedEntity using the same test plus an assertion expecting Setting.added and Setting.modified. Actual only Setting.modified. EfAuditInterceptor.cs:220 creates the event after the save, EfAuditStore.cs:106 only tracks it, and ChangeTracker.Clear drops it before the next flush. AuditLog.cs:40 already counted it so AuditRuntime.cs:164 cannot detect the loss. Preserve pending operation records independently of tracker clearing and flush exactly once in the same transaction, or fail closed if records cannot be persisted. Assert both actions and redaction in this regression, and cover clearing after the sole save so no change can commit with zero records. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings, dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 projects with zero skips. nevo-specflow docs check only two stale generated indexes. git diff --check clean for this commit, cumulative whitespace flags at NEvo.Messaging.csproj lines 18-19 remain nonblocking.
+        artifacts: []
+    - step: implement
+      attempt: 4
+      sequence: 7
+      startedAt: 2026-12-22T10:07:25.624Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+      hostData:
+        kind: agent-attempt
+        attemptId: 8d3f5995-783c-437a-b59d-28f76c606ef3
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 0f1d1222acea7c7287e9b8ab8d9a6cf79d7724e7ff36e77f50af900e637c472d
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T10:09:52.829Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+      requestDigest: d37203500303cc4427c750ee7332dff0ae877b685a76685e34db39c28699b9ca
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Fixed the blocking automatic-event loss. Records appended through the EF store (explicit IAuditLog.Record and automatic change events) are now also kept in AuditContextState.UnpersistedRecords, outside the change tracker; SavedChanges settles the ones that were written. IAuditStore gained two default members, AttachPendingRecords() and PendingRecords. AuditRuntime.ExecuteScopeAsync calls AttachPendingRecords() before each of its two post-body flushes, so a record dropped by ChangeTracker.Clear() is re-added and the flush saves it (EfTransaction.CheckpointAsync skips contexts without changes, so the interceptor alone could not do this), and after the final flush it fails closed with AuditRecordMissingException (audit-missing, rollback) if PendingRecords > 0. This is a small addition to the IAuditStore extension point (defaults are no-ops); documented in extension-points.md. Tests in ReviewFixTests.cs: the added-entity regression now asserts both Setting.added (redacted) and Setting.modified; new tests clear the tracker after the sole save and after explicit records, expecting each record exactly once. All three fail without the re-attach. dotnet build NEvo.sln: 0 errors; all 20 test projects pass (70 IAM); docs check: only the two stale generated indexes."
         artifacts: []
   returns: []

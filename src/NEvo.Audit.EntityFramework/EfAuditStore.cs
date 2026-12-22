@@ -15,6 +15,25 @@ internal sealed class AuditContextState
 
     public bool AuditOnly { get; set; }
 
+    /// <summary>Operation records appended and not yet persisted; kept outside the change tracker, which the application may clear.</summary>
+    public List<AuditRecord> UnpersistedRecords { get; } = [];
+
+    /// <summary>Forgets the records the save that just completed wrote.</summary>
+    public void SettleRecords(DbContext context)
+        => UnpersistedRecords.RemoveAll(r => context.Entry(r).State == EntityState.Unchanged);
+
+    /// <summary>Re-adds records that are no longer tracked (the tracker was cleared before they were saved).</summary>
+    public void ReattachRecords(DbContext context)
+    {
+        foreach (var record in UnpersistedRecords)
+        {
+            if (context.Entry(record).State == EntityState.Detached)
+            {
+                context.Add(record);
+            }
+        }
+    }
+
     public PendingSave? Pending { get; set; }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> _storeOriginals = new();
@@ -103,7 +122,7 @@ internal sealed class EfAuditStore<TContext>(
         }
 
         var actor = auditEvent.Actor ?? metadata.Actor;
-        context.Add(AuditRecord.Create(
+        var record = AuditRecord.Create(
             operation,
             auditEvent.Action,
             auditEvent.Outcome,
@@ -114,7 +133,26 @@ internal sealed class EfAuditStore<TContext>(
             actor?.Id,
             auditEvent.Details,
             metadata,
-            _time.GetUtcNow()));
+            _time.GetUtcNow());
+        context.Add(record);
+        AuditContextState.Of(context).UnpersistedRecords.Add(record);
+    }
+
+    public void AttachPendingRecords()
+    {
+        var context = _services.GetRequiredService<TContext>();
+        AuditContextState.Of(context).ReattachRecords(context);
+    }
+
+    public int PendingRecords
+    {
+        get
+        {
+            var context = _services.GetRequiredService<TContext>();
+            var state = AuditContextState.Of(context);
+            state.SettleRecords(context);
+            return state.UnpersistedRecords.Count;
+        }
     }
 
     public async Task<Either<Exception, Unit>> WriteFailureAsync(AuditFailure failure, CancellationToken cancellationToken)

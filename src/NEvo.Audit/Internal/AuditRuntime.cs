@@ -152,13 +152,22 @@ internal sealed class AuditRuntime(
 
             // Flush under this scope. A second flush writes the records the first one produced (automatic change events are
             // added while the save that caused them completes), so a failure to write them is attributed to this operation.
+            var store = services.GetServices<IAuditStore>()
+                .FirstOrDefault(s => string.Equals(AuditStores.Normalize(s.StoreKey), entry.StoreKey, StringComparison.Ordinal));
             for (var flush = 0; flush < 2; flush++)
             {
+                store?.AttachPendingRecords();
                 var flushed = await transaction.CheckpointAsync(cancellationToken);
                 if (flushed.LeftOrNull() is { } error)
                 {
                     return error;
                 }
+            }
+
+            // Fail closed: a record that is still not persisted would let the change commit without it.
+            if (store is { PendingRecords: > 0 })
+            {
+                return new AuditRecordMissingException(entry.Operation);
             }
 
             if (registration.RequireRecords && entry.AttributedChanges > 0 && entry.OwnRecords == 0)

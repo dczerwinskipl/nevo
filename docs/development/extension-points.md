@@ -96,6 +96,9 @@ Defined in `src/NEvo.Audit/Extensibility/`.
 - `IAuditStore`: one per store key. `Append` adds a record to the open transaction; `WriteFailureAsync` writes a final
   failure record in its own transaction and reconciles an `OutcomeUnknown` record by operation id. `RequireRecords` (default
   true) turns off the completeness check for stores that do not require a record per change.
+  `AttachPendingRecords` runs before each flush of an operation and puts back records the application dropped from its
+  unit of work (for example with `ChangeTracker.Clear()`); `PendingRecords` after the final flush must be zero, otherwise the
+  operation fails with `AuditRecordMissingException` (`audit-missing`) and rolls back.
 - `IAuditMetadataEnricher`: adds message, correlation and causation ids (`NEvo.Messaging.Audit` registers one).
 - `IAuditChangeSink`: how a store adapter attributes automatic changes and records change events to the innermost open
   operation of its store.

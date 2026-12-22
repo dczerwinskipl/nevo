@@ -247,7 +247,49 @@ public sealed class ReviewFixTests
             added.Value = "ADDED-NEW";
         })).Should().BeRight();
 
-        AllText(host.Audits()).Should().NotContain(t => t.Contains("ADDED-OLD") || t.Contains("ADDED-NEW"));
+        var audits = host.Audits();
+        AllText(audits).Should().NotContain(t => t.Contains("ADDED-OLD") || t.Contains("ADDED-NEW"));
+        audits.Select(a => a.Action).Should().BeEquivalentTo("Setting.added", "Setting.modified");
+        audits.Single(a => a.Action == "Setting.added").Details.Should().Contain("[redacted]");
+    }
+
+    [Fact]
+    public async Task A2_ClearingTheTrackerAfterTheSoleSave_DoesNotLoseTheAutomaticEvent()
+    {
+        await using var host = Host().Build();
+
+        (await Run(host, async db =>
+        {
+            db.Settings.Add(new Setting { Name = "sole", Value = "v" });
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();                                    // drops the event the save just added
+        })).Should().BeRight();
+
+        host.Settings().Should().ContainSingle();
+        host.Audits().Should().ContainSingle(a => a.Action == "Setting.added" && a.Source == AuditRecordSource.Operation);
+    }
+
+    [Fact]
+    public async Task A2_ClearingTheTrackerAfterAnExplicitRecord_DoesNotLoseIt_AndRecordsAreWrittenOnce()
+    {
+        await using var host = Host().Build();
+        await using var scope = host.Scope();
+        var audited = scope.ServiceProvider.GetRequiredService<IAuditedExecutor>();
+
+        var result = await audited.ExecuteAsync<IServiceProvider, Unit>("op", async (sp, _) =>
+        {
+            var db = sp.GetRequiredService<ConfigDbContext>();
+            db.Settings.Add(new Setting { Name = "x", Value = "v" });
+            sp.GetRequiredService<IAuditLog>().Record(new AuditEvent("explicit.noted"));
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            sp.GetRequiredService<IAuditLog>().Record(new AuditEvent("second.noted"));
+            db.ChangeTracker.Clear();
+            return Unit.Default;
+        });
+
+        result.Should().BeRight();
+        host.Audits().Select(a => a.Action).Should().BeEquivalentTo("explicit.noted", "Setting.added", "second.noted");
     }
 
     [Fact]

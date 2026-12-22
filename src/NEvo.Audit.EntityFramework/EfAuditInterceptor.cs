@@ -193,6 +193,7 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
 
         var state = AuditContextState.Of(context);
         state.TrustSavedAdds(context);
+        state.SettleRecords(context);
         var save = state.Pending;
         state.Pending = null;
         if (save is not { InOperation: true })

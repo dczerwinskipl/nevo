@@ -26,6 +26,18 @@ public interface IAuditStore
 
     /// <summary>Completeness: an operation that changed state in this store must have written a record of its own.</summary>
     bool RequireRecords => true;
+
+    /// <summary>
+    /// Called before each flush of an audited operation: puts back every record this store appended that is not persisted yet and
+    /// is no longer pending (for example the application cleared the change tracker after the save that produced an automatic
+    /// event). Default: nothing to do.
+    /// </summary>
+    void AttachPendingRecords()
+    {
+    }
+
+    /// <summary>The records appended through this store that are still not persisted; a non-zero value after the final flush fails the operation.</summary>
+    int PendingRecords => 0;
 }
 
 /// <summary>Registers the log of one store: the adapter's singleton view used for validation and routing.</summary>
