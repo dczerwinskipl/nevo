@@ -91,16 +91,18 @@ internal sealed class IamRuntime(
 
     /// <summary>
     /// Once per root, after the whole operation completed: classifies each kept entry and writes one failure record per failed
-    /// entry. Classification and writer errors never change the caller's result.
+    /// entry. <paramref name="transactionError"/> gives the completion error of the transaction an entry ran in (rule 5). Classification and writer errors never change the caller's result.
     /// </summary>
-    public async Task FinishAsync(IEnumerable<IamOperationEntry> entries, Exception? boundaryError)
+    public async Task FinishAsync(IEnumerable<IamOperationEntry> entries, Func<IamOperationEntry, Exception?> transactionError)
     {
         foreach (var entry in entries)
         {
             (IamAuditOutcome Outcome, string Reason)? classification;
+            Exception? completionError;
             try
             {
-                classification = IamOutcomeClassifier.Classify(entry, boundaryError);
+                completionError = transactionError(entry);
+                classification = IamOutcomeClassifier.Classify(entry, completionError);
             }
             catch (Exception exception)
             {
@@ -110,7 +112,7 @@ internal sealed class IamRuntime(
 
             if (classification is not { } failure)
             {
-                if (boundaryError is not null && IamOutcomeClassifier.IsCancellationOnly(boundaryError))
+                if (completionError is not null && IamOutcomeClassifier.IsCancellationOnly(completionError))
                     _logger.LogDebug("IAM operation {Operation} ({OperationId}) was cancelled before commit.", entry.Operation, entry.OperationId);
                 continue;
             }
@@ -120,7 +122,7 @@ internal sealed class IamRuntime(
     }
 
     /// <summary>An entry that never reached an execution scope (the executor refused the work): classified on its own.</summary>
-    public Task RecordUnattachedAsync(IamOperationEntry entry, Exception? error) => FinishAsync([entry], error);
+    public Task RecordUnattachedAsync(IamOperationEntry entry, Exception? error) => FinishAsync([entry], _ => error);
 
     private static SubjectRef? CaptureActor(IServiceProvider services)
     {

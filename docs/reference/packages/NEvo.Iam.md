@@ -83,11 +83,14 @@ committed with their change, failure records written after the final outcome). T
      `Denied`;
   3. invoked, transaction `CommitOutcomeUncertain` (including cancellation during `COMMIT`) → `OutcomeUnknown`;
   4. invoked, own `Right`, `Committed` → none;
-  5. `RolledBack` and the only error of the boundary is cancellation (before `COMMIT`) → none (debug log);
+  5. `RolledBack` and the only error of the **transaction the entry ran in** is cancellation (before `COMMIT`) → none (debug log). The observer collects each owned transaction's completion error from `OnTransactionCompletedAsync` and correlates it by transaction id, so a cancelled independent child under a successful root is not a failure;
   6. invoked, `RolledBack`, own `Left` → `Failed` with its reason (`audit-write-failed`, `audit-missing`,
      `validation`, `transaction-guarantee`, `timeout`, …);
   7. invoked, own `Right`, `RolledBack` with an enclosing transaction → `Failed` (`rolled-back-with-enclosing`);
   8. any other failure (not invoked, or invoked without a transaction) → `Failed`.
+- A `RunAsync` call the executor refuses before its work runs (for example another store key) is kept in the enclosing
+  execution scope when there is one, and classified at root completion, after the enclosing transaction released its
+  locks and under the same retry filtering. Only a call with no enclosing scope is recorded immediately.
 - `IIamFailureAuditWriter.RecordAsync` writes each entry in a **new DI scope with a fresh `IamDbContext`** and its
   own `RequiresNew` transaction (through `ITransactionalExecutor`, never retried) in **audit-only mode**: only added `Denied`/`Failed`/`OutcomeUnknown` audit records
   pass; anything else, any `ExecuteUpdate`/`ExecuteDelete` and raw SQL throw `IamTransactionGuaranteeException`. For

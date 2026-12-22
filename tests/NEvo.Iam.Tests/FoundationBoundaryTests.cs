@@ -126,6 +126,46 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CancelledIndependentChildUnderASuccessfulRootIsNotAFailure()
+    {
+        var result = await _host.Dispatch(new Work(async s =>
+        {
+            s.AddRole("parent");
+            s.Record("P");
+            var child = await s.Dispatch(new IsolatedWork(_ => Fail(new OperationCanceledException())));
+            child.IsLeft.Should().BeTrue();
+            return Unit.Default;
+        }));
+
+        result.IsRight.Should().BeTrue();
+        _host.Roles().Select(r => r.Id).Should().Equal(["parent"]);
+        _host.Failures().Should().BeEmpty("rule 5 judges the child's own rolled-back transaction, not the root's successful result");
+    }
+
+    [Fact]
+    public async Task RefusedNestedCallIsAuditedAfterTheRootCompleted()
+    {
+        var result = await _host.Dispatch(new Work(async s =>
+        {
+            s.AddRole("parent");
+            s.Record("P");
+            await s.Db.SaveChangesAsync(s.Token); // the enclosing transaction now holds the SQLite write lock
+
+            var refused = await s.Services.GetRequiredService<IIamOperations>().RunAsync<Unit>(
+                "test.nested-refused", (_, _) => Ok(), s.Token, new TransactionPolicy(StoreKey: "business"));
+            refused.IsLeft.Should().BeTrue();
+            return Unit.Default;
+        }));
+
+        result.IsRight.Should().BeTrue();
+        _host.Roles().Select(r => r.Id).Should().Equal(["parent"]);
+        var failure = _host.Failures().Should().ContainSingle(f => f.Operation == "test.nested-refused").Subject;
+        failure.Outcome.Should().Be(IamAuditOutcome.Failed);
+        failure.ReasonCode.Should().Be("transaction-guarantee");
+        _host.Failures().Should().HaveCount(1);
+    }
+
+    [Fact]
     public void NEvoIamHasNoTransactionLoopOrOutcomeTreeOfItsOwn()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

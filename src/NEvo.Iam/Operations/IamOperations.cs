@@ -65,12 +65,15 @@ internal sealed class IamOperations(IServiceProvider services, IamRuntime runtim
             result = exception;
         }
 
-        // The executor refused or failed before the work ran: the entry is not in any outcome tree, so record its failure here.
+        // The executor refused or failed before the work ran. With an enclosing execution scope the refusal joins that tree and is
+        // classified once the root completed (after the enclosing transaction released its locks, under retry filtering); only a
+        // call without any enclosing scope has no root to wait for and is recorded directly.
         if (!attached && result.IsLeft)
         {
             var entry = _runtime.Allocate(operation, accessor, _services, _services.GetService<IMessageContextAccessor>()?.MessageContext, null);
             entry.Complete(result.LeftOrNull(), duplicate: false, _runtime.Now);
-            await _runtime.RecordUnattachedAsync(entry, result.LeftOrNull());
+            if (!IamScopes.Attach(accessor, entry))
+                await _runtime.RecordUnattachedAsync(entry, result.LeftOrNull());
         }
 
         return result;

@@ -62,7 +62,7 @@ internal static class IamOutcomeClassifier
     }
 
     /// <summary>Applies rules 1–8 in order; null means no failure record.</summary>
-    public static (IamAuditOutcome Outcome, string Reason)? Classify(IamOperationEntry entry, Exception? boundaryError)
+    public static (IamAuditOutcome Outcome, string Reason)? Classify(IamOperationEntry entry, Exception? transactionError)
     {
         // 1. Handler-inbox duplicate: the original delivery was already audited.
         if (entry.Result == IamEntryResult.Duplicate)
@@ -84,7 +84,7 @@ internal static class IamOutcomeClassifier
 
         // 5. Cancellation before COMMIT: not a security failure.
         if (state == TransactionCompletionState.RolledBack
-            && boundaryError is not null && IsCancellationOnly(boundaryError)
+            && transactionError is not null && IsCancellationOnly(transactionError)
             && (entry.Error is null || IsCancellationOnly(entry.Error)))
             return null;
 
