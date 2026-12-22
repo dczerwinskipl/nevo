@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -2120,6 +2120,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Owner return (audit as a package) addressed in a NEW document audit.md (type architecture) and DEC-22; architecture.md, api-draft.md and decisions.md only gain cross-references. audit.md wins over the IAM wording of section 7b and the NEvo.Iam API. Packages: NEvo.Audit (refs NEvo.Transactions, NEvo.Authorization), NEvo.Audit.EntityFramework, NEvo.Messaging.Audit; placement alternatives evaluated. Developer surface: [Audited], AuditAllCommands, IAuditedExecutor (same overloads and closure rules as ITransactionalExecutor), IAuditLog.Record(AuditEvent), RecordChangesOf<T> (automatic who-changed-what events), RequireAuditedOperation, AuditRecords() read through the authorization API. One audit log per transactional store, so records are atomic with the change. All IAM guarantees carry over unchanged: completeness, failure records after the final outcome via rules 1-8, OutcomeUnknown reconciliation, retry discard/preserve, audit-only/append-only, redaction, health and counter (renamed nevo-audit). Section 9 maps every replaced IAM type; IAM keeps only its domain rules. Notes: 105e6841 (IsReplacedAttempt/IsReplacedWork on the outcome tree), 669c8605 (ExecutionScopeEntries<T>, plus ConfigureDbContext-registered interceptors) and 118ca8b8 (coordinator commit ownership for every enlisted context in NEvo.EntityFramework, no ordering reliance) are designed for implementation in section 8. They and 18d04d42 stay open for the breakdown step to resolve as task-created. Task impact: new audit-foundation and iam-on-audit Tasks plus dependency and text changes (audit.md section 12). Tests A1-A15. The examples in section 11 (config tool: every change, selected operations, direct import, RequiresNew service, authorized trail reading, IAM as consumer) compiled with the attempt-17 examples (net10.0, nullable on, warnings as errors; scratch harness)."
+        artifacts: []
+    - step: design-review
+      attempt: 18
+      sequence: 62
+      startedAt: 2026-12-22T08:37:28.380Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 2fecd322-87a8-45c5-9488-47672dbe3db1
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T08:38:23.991Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: caa9142050c16a8d222685185407593e69c229e26365e9d175fb8e762b40cd74
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "DEC-22 package extraction is coherent. Blocking contract issues in audit.md: (1) Sections 4.1/7 accept Supports without an ambient transaction and service-resolved Suppress, yet promise atomic audit/state. A callback can SaveChanges before Record/completeness fails. Require an effective transaction on the selected log store before invoking audited work, including audited queries/handlers; test callback not entered and no durable change. Specify named-store selection for section 11 config examples, including use alongside nevo-iam. (2) Sections 4.2/6/12: AsNoTracking, private setters and SavingChanges do not enforce append-only against EF set-based delete/update. Generic logged stores have no IAM command guard. Define execution-time enforcement for audit rows, audit-only mode and RequireAuditedOperation on tracked stores; test bulk DML, cache hits and an attempted write outside an operation. State the trust boundary for direct SQL. (3) Sections 3/4.4: a committed success-path event may have Outcome=Denied (lockout), but reconciliation checks only Succeeded. Persist/use an unambiguous in-transaction marker or distinguish the write path from event outcome. Verify commit-then-throw for a Denied-only operation produces no false OutcomeUnknown. (4) Sections 4.2/4.5/11: automatic Setting events include old/new Value, so the api-key rotation example can copy the generated credential into the log: Value has no sensitive name. Provide a per-entry/property omission or redaction rule before serialization, or disable value capture for this entity; show how A3 protects dynamic setting names and assert neither old nor new secret persists. (5) Section 4.2 and A3 promise the primary key as Target before SaveChanges. Store-generated IDs may still be temporary. Specify capturing the finalized key and appending the event in the same transaction before commit, with correct failure/rollback semantics; test generated and composite keys. All fit the existing decision. Rebuilt net10 DxCheck with warnings as errors (0 warnings/errors, draft stubs), document validation passed; no runtime audit tests run."
         artifacts: []
   returns:
     - sequence: 13
