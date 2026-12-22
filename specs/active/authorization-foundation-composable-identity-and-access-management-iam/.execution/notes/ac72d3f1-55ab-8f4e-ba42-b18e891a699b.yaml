@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: ac72d3f1-55ab-8f4e-ba42-b18e891a699b
+kind: issue
+title: IAM audit integration review findings
+body: |-
+  Reviewed implementation `40d1680500b3926972d5acb813dd974cb8b20c28` against the authored task and DEC-18/DEC-22.
+
+  1. **Blocking — read-only factory instances** (`src/NEvo.Iam/Guards/IamProtocolExemption.cs:31`, `src/NEvo.Iam/Persistence/IamPersistenceRegistration.cs:80`). The factory sets `IsReadOnly`, but neither exemption callback checks it. An unenlisted factory context still reaches admission row 7, so the protocol save exemption can admit writes on a context documented as read-only. The previous guards checked `IsReadOnly` before granting the exemption. Reject read-only contexts in both callbacks and cover protocol-state saves on a factory instance in the IAM suite. Preserve the existing fail-closed tag matching.
+  2. **Blocking — startup row 5** (`src/NEvo.Iam/DependencyInjection/IamServiceCollectionExtensions.cs:48`, `src/NEvo.Audit/ServiceCollectionExtensions.cs:88`). NEvo.Audit uses `TryAddScoped`, so a single host-provided log or executor registered before `AddNevoIam` survives and is captured as the approved descriptor. Row 5 then accepts the replacement, allowing IAM to start without its required audit implementation. Validate against descriptors that NEvo.Audit actually registered, including when a host configured NEvo.Audit before IAM. Cover registrations and decorations on both sides of `AddNevoIam`.
+  3. **Blocking — startup row 7** (`src/NEvo.Iam/Persistence/IamPersistenceRegistration.cs:31`, `src/NEvo.Iam/DependencyInjection/IamStartupValidator.cs:62`). The allowlist includes options configuration descriptors that were present before `UseDbContext`, and `BuildOptions` runs them. An earlier host `ConfigureDbContext<IamDbContext>` can alter provider or interceptor configuration and pass row 7. Allowlist only the descriptors installed by the IAM registration and verify that both extra and removed expected descriptors fail startup. Cover configuration registered before and after the IAM builder call.
+  4. **Insufficient evidence — A1 audit-only coverage** (`tests/NEvo.Iam.Tests/BulkCommandGuardTests.cs:32`). T21 now checks the cache-warmed statements outside an operation and inside a bare transaction, leaving the audit-only case unverified. The foundation A17 checks a cold delete and raw SQL. Retain the warm-cache update and delete assertions for audit-only mode. If the test needs access to the moved internal mode, relocate that coverage to the audit EF suite and keep the IAM integration coverage.
+
+  These findings are from code and test inspection. The real OpenIddict scenarios remain assigned to the identity-server task.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: e6a7df95-ec7d-4a95-a530-27cdaee0b009
+  sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+  taskId: iam-on-audit
+target:
+  taskId: iam-on-audit
+refs:
+  - path: src/NEvo.Iam/Guards/IamProtocolExemption.cs
+    line: 31
+  - path: src/NEvo.Iam/DependencyInjection/IamServiceCollectionExtensions.cs
+    line: 48
+  - path: src/NEvo.Iam/Persistence/IamPersistenceRegistration.cs
+    line: 31
+  - path: tests/NEvo.Iam.Tests/BulkCommandGuardTests.cs
+    line: 32
+createdAt: 2026-12-22T10:53:47.113Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
