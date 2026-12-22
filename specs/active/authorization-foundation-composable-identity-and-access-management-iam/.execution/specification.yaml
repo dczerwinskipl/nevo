@@ -2752,3 +2752,27 @@ run:
         Reproduce the race using a relational provider that permits the relevant concurrent execution. Add regression tests proving that the combined assignment and role modification cannot commit without valid anti-escalation checks.
 
         Update the persistence model, architectural invariant and durable documentation accordingly.
+    - sequence: 76
+      at: 2026-12-22T16:47:19.975Z
+      from:
+        state: ready
+        step: breakdown
+      to: breakdown
+      feedback: |-
+        Owner decision on note d1e2db96-388f-8bec-b7db-20d0ca4a2ce5 "Confirm DEC-25 public conflict type and SQL Server test infrastructure": Approve all three additions proposed by DEC-25:
+
+        1. Public "IamConcurrencyConflictException" in NEvo.Iam.
+        2. "Microsoft.EntityFrameworkCore.SqlServer" as a test-only dependency in NEvo.Iam.Tests.
+        3. A SQL Server service container for pull-request CI.
+
+        Keep the production IAM implementation provider-independent. Do not introduce SQL Server-specific behavior into production packages or change global NEvo transaction semantics.
+
+        The public exception must not expose EF Core-specific implementation details as part of its contract.
+
+        Concurrency verification must exercise genuinely concurrent operations using independent contexts and transactions, with deterministic synchronization rather than timing-based assumptions.
+
+        If a conflicting operation is retried, the complete operation, including effective access resolution and anti-escalation validation, must be re-executed against current state. Retrying only the persistence operation is not acceptable.
+
+        Keep the existing SQLite test coverage and use SQL Server for the scenarios that require realistic concurrent relational transactions.
+
+        Proceed with C1–C8 in the iam-role-concurrency Task.
