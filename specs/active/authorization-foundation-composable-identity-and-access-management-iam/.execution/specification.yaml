@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: design-review
+    attempt: 23
   attempts:
     - step: requirements
       attempt: 1
@@ -2790,6 +2791,44 @@ run:
         transition: designed
         feedback: "Fixed the design-review 22 finding in architecture 7e (DEC-27). New state rows are saved one per SaveChanges, then the catalog updates, then the audit records. A failed insert is a conflict only when a fresh read after the rollback finds that row's own key; a concurrency exception counts only from the catalog-update save. Role permission rows, audit save, commit, reads and cancellation are never recognized and stop the start with their own error. The upgrade step is limited the same way. S3 now covers an unrelated failing key and an audit fault while another host commits a planned key before verification, plus a same-key control. On a scratch prototype (SQL Server LocalDB) those two cases stop after one attempt, while the attempt-23 rule repeated both; S1/S2 scenarios with 2 and 4 hosts, the approved upgrade and C4 still pass, and so do the 130 existing NEvo.Iam tests. Also carried out owner decision 6b4a619e on note 47243afa: option and dismissed-proposal behavior confirmed; the audit record names the former status and the approval. No code under src changed. Document validation: Valid."
         artifacts: []
+    - step: design-review
+      attempt: 23
+      sequence: 83
+      startedAt: 2026-12-22T18:47:43.287Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 00176797-75e5-4cc7-9413-91334061266e
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T18:48:29.833Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: c27a7e5ecddc25e8e919d2050c983e6abca6f6a679564fd7a5ae849f33f8dce8
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Attempt 22 finding resolved. Architecture 7e and DEC-27 tie insert conflict recognition to the failed row and its own key after rollback. Only the catalog update save qualifies for update concurrency retry during synchronization. Audit, commit and unrelated failures propagate. S3 covers both negative cases and the same-key positive control. DEC-26, the API option and U7 reflect owner decision 6b4a619e, including one-time approval and preservation of the historical dismissal. Carry S1-S4 and U1-U8 into iam-startup-sync and iam-system-role-upgrade respectively, with corrected C4 in iam-role-concurrency. SpecFlow document validation passed. Runtime tests were not rerun in review.
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
