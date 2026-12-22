@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 28448a54-b89b-40ce-ae6a-602fcedc6d03
+noteId: 4fbdcc15-766f-8f99-bff2-84ce855bd0da
+previous: 147d65e5-d973-4a8c-8bf0-c922c8f2adb0
+at: 2026-12-22T03:04:38.465Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: decide
+  instruction: Cancel the superseded approved Tasks from breakdown attempt 5 and keep their attempt-6 replacements as drafts. Remove the nine old Tasks that never started using tasks remove. Cancel iam-persistence-boundary because it has an implementation attempt; keep its code in the branch for adaptation by iam-boundary-on-transactions.
+  route:
+    kind: in-place
