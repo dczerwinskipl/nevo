@@ -1,7 +1,8 @@
 # NEvo.Iam.Identity: account, session and OAuth client management
 
 Replaces `identity-admin-operations`, with the same scope, now also following the
-effective-access and role-revision rules (DEC-23 §7c, DEC-25 §7d). On NEvo.Audit (DEC-22,
+effective-access and role-revision rules (DEC-23 §7c, DEC-25 §7d) and using the approved
+system-role upgrade (DEC-26 §7e). On NEvo.Audit (DEC-22,
 `audit.md` §9). Administrative operations of `src/NEvo.Iam.Identity` (DEC-16, DEC-18, DEC-19; R-I6,
 R-I7, R-S8; architecture §7a "Management surface", §7b and §2b).
 - **Authorization:** NEvo authorization.
@@ -18,10 +19,9 @@ R-I7, R-S8; architecture §7a "Management surface", §7b and §2b).
   system template through the hook of `iam-catalog-and-provider`. On an existing database this
   follows the G2 proposal rule; nothing is granted silently. They are IAM management
   permissions and are rejected in bootstrap grants (DEC-17).
-  **Existing databases (note 550e2ab5):** nobody holds these permissions there, so under strict
-  anti-escalation nobody can apply the proposal. The note is a decision request. Follow the
-  owner's decision on it. Without one, add no exemption and no silent alignment: keep the
-  strict rule and document the limitation.
+  **Existing databases (DEC-26, §7e):** the role gets them through the host-approved upgrade of
+  `iam-system-role-upgrade` (`Iam:SystemRoleUpgrade` names the exact version). This Task adds no
+  second mechanism and no exemption: an administrator still cannot apply the proposal.
 - **CQRS commands and queries**, each with `[RequirePermission<…>]`. Finalize the shapes here
   and record them in the package doc; wire DTOs use string ids only.
   - **Account lifecycle:**
@@ -88,11 +88,18 @@ R-I7, R-S8; architecture §7a "Management surface", §7b and §2b).
 - **Anti-escalation:**
   - a manager without `iam-administrator` cannot reset or deactivate an administrator;
   - the last administrator cannot be deactivated or deleted.
+- **System-role upgrade with the real permissions (§7e):** a database first started without
+  `NEvo.Iam.Identity`, with one current and one revoked administrator, then started with it:
+  - without the setting: the role is unchanged, the Warning names the version and the three
+    permissions, and the account and client operations are denied (403);
+  - with the matching version: the current administrator can use them, and the revoked one
+    cannot.
 
 ## Docs
 
 - `docs/reference/packages/NEvo.Iam.Identity.md`: management operations, permissions and
-  audit coverage.
+  audit coverage; adding the package to an existing database (link the upgrade section of
+  `NEvo.Iam.md`).
 
 ## Verification
 

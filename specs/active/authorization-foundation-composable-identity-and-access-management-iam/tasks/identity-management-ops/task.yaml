@@ -6,10 +6,11 @@ status: draft
 dependsOn:
   - identity-sign-in-mfa
   - iam-effective-access
+  - iam-system-role-upgrade
 origin:
   kind: produced
   step: breakdown
-  attempt: 10
+  attempt: 11
 documents:
   - id: task
     path: task.md
@@ -54,4 +55,8 @@ context:
   - kind: specification-document
     id: architecture
     section: 7d-role-concurrency-anti-escalation-under-concurrent-changes-owner-decision-8af3287b-on-0980464d-dec-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7e-host-startup-concurrent-synchronization-and-the-approved-system-role-upgrade-dec-26-dec-27
     required: true

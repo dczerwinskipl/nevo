@@ -31,3 +31,5 @@ tasks:
   - id: identity-management-ops
   - id: reference-example-iam-full
   - id: docs-auth-iam-final
+  - id: iam-startup-sync
+  - id: iam-system-role-upgrade

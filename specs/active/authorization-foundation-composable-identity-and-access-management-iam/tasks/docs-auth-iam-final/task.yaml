@@ -8,7 +8,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 10
+  attempt: 11
 documents:
   - id: task
     path: task.md
@@ -84,4 +84,8 @@ context:
     required: true
   - kind: specification-document
     id: architecture-m34rhd
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7e-host-startup-concurrent-synchronization-and-the-approved-system-role-upgrade-dec-26-dec-27
     required: true

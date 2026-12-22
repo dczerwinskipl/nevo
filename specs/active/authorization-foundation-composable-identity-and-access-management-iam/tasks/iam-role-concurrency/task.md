@@ -65,7 +65,7 @@ runs directly after `iam-management-commands` and before every other open IAM Ta
 | C1 | `AssignRole` held after validation while `UpdateRolePermissions` commits → the assignment conflicts; the role has the new permission and no new assignee; repeated, the assignment is denied | SQL Server, `READ_COMMITTED_SNAPSHOT` off and on |
 | C2 | The reverse: the role edit held while `AssignRole` commits → the edit conflicts; the assignee keeps only the old permissions; repeated, the edit is denied | SQL Server, off and on |
 | C3 | C2 with `ApplyRoleTemplateProposal`; the proposal stays `Pending` | SQL Server |
-| C4 | A permission-removing `iam-administrator` proposal held while a bootstrap run commits, and the reverse → one of them commits; in the reverse the nonce stays unconsumed and the next start completes | SQL Server |
+| C4 | A permission-removing `iam-administrator` proposal held while a bootstrap run commits, and the reverse → the operation that commits first wins, and the held one fails with the conflict. **Bootstrap held:** its nonce claim was already flushed; a fresh scope shows the nonce unconsumed and no new assignment, and the next start completes. **Proposal held:** it stays `Pending`, and repeating the command succeeds | SQL Server |
 | C5 | The revision changes between the read and the advance (test interceptor on the same connection), for **each** participant → conflict; no role, permission, assignment, proposal or nonce change; no success record; one `Failed` / `concurrency-conflict` record | SQLite |
 | C6 | C5 with retry and `RetryOnConcurrencyConflict` enabled → exactly one attempt; a new dispatch loads and evaluates the new state | SQLite |
 | C7 | Each participant advances the revision by one per operation, also for an edit that changes nothing; revocation and dismissal do not advance it | SQLite |
@@ -73,9 +73,13 @@ runs directly after `iam-management-commands` and before every other open IAM Ta
 
 - **Prove the tests first:** run C1–C3 against the code without the token and record that they
   fail there. State the result in the Task's report.
-- **Synchronization:** a `SaveChangesInterceptor` stops the held operation at its first save.
-  It is released by a signal when the other operation has committed. A timeout may only
-  fail a hung test, never order the operations.
+- **Synchronization:** a `SaveChangesInterceptor` holds the operation at its **revision-advance
+  save**: the save in which a tracked `RoleEntity` has a modified `Revision`. The operation has
+  then read the role and finished its validation. A signal releases it when the other
+  operation has committed. Do not hold it at its *first* save: for bootstrap that is the nonce
+  claim, before the role is read, so no conflict could occur. The code without the token has no
+  advance save, so for that run the two commands of C1–C3 are held at their only save. A timeout
+  may only fail a hung test, never order the operations.
 - After every scenario, check the database through a fresh scope and context.
 
 ### SQL Server test setup
@@ -86,6 +90,8 @@ runs directly after `iam-management-commands` and before every other open IAM Ta
   `dotnet test` needs no Docker. The repository uses xunit 2.8.1, so set `Skip` in a custom
   fact/theory attribute; do not add a package for it.
 - When the variable is set, an unreachable server is a **failure**, never a skip.
+- Keep the setup reusable: `iam-startup-sync` and `iam-system-role-upgrade` use it with two and
+  four hosts on one database.
 - `Microsoft.EntityFrameworkCore.SqlServer` (10.0.16, already in `Directory.Packages.props`) is
   referenced only by the test project.
 - **CI:** `.github/workflows/dotnet.yml` gets a SQL Server service container with a health
