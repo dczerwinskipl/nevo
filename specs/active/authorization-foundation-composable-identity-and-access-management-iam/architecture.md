@@ -1,6 +1,6 @@
 # Architecture
 
-This document covers the approved model only (decisions.md DEC-01…DEC-24). Code identifiers
+This document covers the approved model only (decisions.md DEC-01…DEC-25). Code identifiers
 are fixed in `api-draft.md`. This document defines structure, flow, invariants and
 semantics.
 
@@ -72,6 +72,7 @@ the host:
 | Access management | `NEvo.Iam` | Assignments (subject → role, scope, narrowing restrictions), direct grants, validation against the catalog. |
 | Local access provider | `NEvo.Iam` | `IAccessProvider` with `Grants \| SubjectResolution`, using the shared normalizer. |
 | Effective access | `NEvo.Iam` (internal) | The one computation of effective grants for stored and candidate access, shared by the provider, inspection and anti-escalation (§7c). |
+| Role revision | `NEvo.Iam` (internal) | The concurrency boundary of a role's permissions and assignments: every operation that changes either reads and advances it (§7d). |
 | Audit | `NEvo.Iam` | An append-only security audit (§7a): every access, role, catalog and bootstrap change in the same transaction, failed security operations through a separate writer. Not optional. |
 | Bootstrap | `NEvo.Iam` | Assigns the first administrator to a configured subject once. No credentials are created. |
 | Management API | `NEvo.Iam.Web` | Minimal-API endpoints over IAM CQRS commands and queries. |
@@ -1057,7 +1058,8 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   hold**. Every resulting effective grant must be covered by one of the actor's own
   effective grants (per dimension, a subset or `Unrestricted`). Role edits use the same
   rule for every existing assignee. The resulting grants are computed by the same component
-  that enforcement and inspection use (§7c). The rule applies to **every** management operation,
+  that enforcement and inspection use (§7c). Concurrent role edits and assignments of the same
+  role cannot bypass the rule (§7d). The rule applies to **every** management operation,
   including those performed by holders of `iam-administrator` (DEC-17). Only the bootstrap
   run, which is host-controlled, is not a management operation.
 - **Bootstrap: durable, one-time, safe across concurrent hosts.**
@@ -1723,8 +1725,15 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   the execution scope tree and the lifecycle observer, updates all repository references
   (including `NEvo.Messaging.Authorization` and the examples), and covers F1–F10. The
   usage examples become documentation samples.
+- **Role concurrency (DEC-25): one new small Task `iam-role-concurrency`**, directly after
+  `iam-management-commands` (finished) and **before every other open IAM Task**, because it
+  closes a security gap in finished code:
+  - `RoleEntity.Revision`, `RoleRevision`, `IamConcurrencyConflictException`, and their use
+    in `AssignRole`, `RolePermissionChange` and `IamBootstrap`;
+  - tests C1–C8, the SQL Server test setup and the CI service container (§7d);
+  - the documentation rows marked §7d below.
 - **Effective access (DEC-23): one new small Task `iam-effective-access`**, after
-  `iam-management-commands` (finished) and before `identity-sign-in-flows`, which uses the
+  `iam-role-concurrency` (same handlers) and before `identity-sign-in-flows`, which uses the
   component for the MFA rule. It is an internal refactoring with no behaviour change:
   - `IamEffectiveAccess` and its use on every §7c path, and the removal of the direct
     `GrantNormalizer` calls and of `StoredAccess.ToSource()`;
@@ -1861,6 +1870,123 @@ The default is unreachable now, because the type is closed. This changes no resu
 | E5 | The existing management, bootstrap and provider suites | Pass unchanged |
 
 E4 is what guarantees that an expansion added to `Compose` reaches every path.
+
+### 7d. Role concurrency: anti-escalation under concurrent changes (owner decision 8af3287b on 0980464d, DEC-25)
+
+**Problem.** An effective grant from a role depends on two sets of rows: the role's
+permissions and the role's assignments. `AssignRole` reads the first and writes the second.
+A role edit reads the second and writes the first. Each checks anti-escalation against
+committed state, and neither writes a row the other one writes. So both can commit, and the
+combination is checked by nobody (write skew).
+
+**Reproduced** on SQL Server (LocalDB) with the current code, in both orders, under
+`READ COMMITTED` with and without `READ_COMMITTED_SNAPSHOT`. Actor X may give
+`invoices.read` on tenant B. Actor Y may give `invoices.approve` only on tenant A. X assigns
+a role to Z on tenant B while Y adds `invoices.approve` to that role. Both succeed, and Z
+holds `invoices.approve` on tenant B, which neither actor may give. SQLite cannot show this:
+it serializes the writers.
+
+**Invariant.** *Every committed combination of a role's permissions and assignments was
+checked as a whole by the operation that completed it, or was established by the host's
+bootstrap.* The role is the concurrency boundary, and its revision is the only token.
+
+**Model.** `RoleEntity` gets `long Revision`, mapped with `IsConcurrencyToken()`. The
+application increments it. It is not a provider `rowversion`, and `UpdatedAt` is not used
+for it: a timestamp can repeat. A new role starts at 0, and a migration adds the column with
+default 0. The revision is internal: no query, command or audit record exposes it.
+
+**Protocol**, in one internal component, `NEvo.Iam.Features.RoleRevision`, used by every
+participant:
+
+1. **Read the role first**, tracked, before its permissions, its assignments and anything
+   derived from them (`ReadAsync`).
+2. **Validate**: catalog, scope, restrictions and anti-escalation (§7, §7c).
+3. **Advance** (`AdvanceAsync`): increment the revision and save only that, before adding any
+   other change. EF Core issues `UPDATE … WHERE RoleId = @id AND Revision = @read`. No
+   matching row means another participant committed in between: the result is
+   `Left(IamConcurrencyConflictException)`.
+4. **Write** the operation's own rows and its audit records in the same coordinator
+   transaction. The revision, the change and the audit commit or roll back together.
+
+- **Why the read order matters.** A change committed after step 1 makes step 3 fail. If the
+  dependent rows were read first, a change between the two reads would go unnoticed.
+- **Why the advance is a separate save.** The conflict is found before any insert, so it is
+  never reported as a unique-key or foreign-key error. All participants also lock the role
+  row first, which avoids lock-order deadlocks between them.
+- **Isolation.** The protocol needs `READ COMMITTED` or stronger, which is the default of the
+  supported providers. No isolation level, lock hint or global transaction default changes.
+  `READ UNCOMMITTED` is not supported for the IAM store: a dirty read could return the new
+  revision together with the old dependent rows.
+
+**Operations reviewed.**
+
+| Operation | In the boundary? | Reason |
+|---|---|---|
+| `AssignRole` | **Yes** | Checks the role's permissions, adds an assignment with its scope and restrictions. It now reads the role tracked and advances it |
+| `UpdateRolePermissions`, `ApplyRoleTemplateProposal` | **Yes**, through `RolePermissionChange` | Checks the assignments, changes the permissions. It always advances, also when it only removes permissions or changes nothing |
+| `IamBootstrap` | **Yes** | It assigns `iam-administrator`. Without the advance, a concurrent proposal for that role would not see the new assignee. It reads and advances the role after the nonce claim, so the lost-race rule is unchanged. A conflict rolls the claim back and fails the start; the next start runs it again |
+| `RevokeAssignment`, `RevokeGrant` | No | They only remove access, and access is additive (§7c, invariant 3). A concurrent role edit checks at most one assignment too many. A revocation must not fail because of a role edit |
+| `GrantPermission` | No | A direct grant does not depend on a role |
+| `CreateRole` | No | A new role has no assignee. The primary key settles two creations with one id |
+| `DismissRoleTemplateProposal` | No | It does not change the role |
+| Template synchronization | No | It creates roles once and adds proposals. It never changes an existing role's permissions |
+| Catalog synchronization | No | It changes the catalog state, not grants. `AssignRole` still rejects a role with an unresolved permission |
+
+There is no command that edits an existing assignment's scope or restrictions, or that
+deletes a role.
+
+**Rule for later operations.** An operation that changes what a role gives, or to whom, reads
+and advances the revision of **every role its evaluation depends on**: an edit of an
+assignment's scope or restrictions, role deletion, and with role inheritance each role in
+the evaluated hierarchy. Bulk DML bypasses the token, so these tables are never written with
+`ExecuteUpdate` or `ExecuteDelete`. A write by the host outside NEvo.Iam is not protected.
+
+**Conflict result.** `IamConcurrencyConflictException` (public, in `NEvo.Iam`) derives from
+`InvalidOperationException` and implements `IAuditReasonCode` with `concurrency-conflict`.
+The whole operation rolls back. No success record remains, and exactly one `Failed` record
+with that reason is written. Over HTTP it follows the existing mapping of other errors (500).
+
+**Retry: a new dispatch, never inside the operation.** The engine's opt-in retry re-runs the
+handler in a new DI scope, but the message keeps its authorization frame. It could therefore
+reuse the actor's snapshot, up to `AccessSnapshotMaxAge` old. That is not the complete
+validation the owner requires. So the conflict is deliberately not retryable: the engine
+never retries an `InvalidOperationException`, whatever `RetryMode`,
+`RetryOnConcurrencyConflict` or `ShouldRetry` say. The caller may send the command again in a
+new scope and frame. It then passes authorization and all validation against new state.
+
+**Accepted consequences.**
+- Two concurrent assignments of the **same** role also conflict, and one caller must repeat.
+  Assignments of different roles, and sequential ones, do not.
+- The boundary covers role permissions and assignments. The **actor's** own grants still come
+  from the frame snapshot (DEC-09), so a just-revoked actor may act until it expires. That is
+  the existing freshness rule, and this decision does not change it.
+
+**Verification** (`NEvo.Iam.Tests`):
+
+| # | Test | Provider | Expected |
+|---|---|---|---|
+| C1 | `AssignRole` held after validation while `UpdateRolePermissions` commits | SQL Server, RCSI off and on | The assignment fails with the conflict. The role has the new permission and no new assignee. Repeated, the assignment is denied |
+| C2 | The reverse: the role edit held while `AssignRole` commits | SQL Server, RCSI off and on | The edit fails with the conflict. The assignee keeps only the old permissions. Repeated, the edit is denied |
+| C3 | C2 with `ApplyRoleTemplateProposal`; the proposal stays `Pending` | SQL Server | As C2 |
+| C4 | A proposal for `iam-administrator` that the actor may apply (one that only removes a permission) held while a bootstrap run commits, and the reverse | SQL Server | One of them commits. In the reverse case the nonce stays unconsumed, and the next start completes |
+| C5 | The revision changes between the read and the advance (test interceptor on the same connection), for each participant | SQLite | Conflict; no role, permission, assignment, proposal or nonce change; no success record; one `Failed` / `concurrency-conflict` record |
+| C6 | C5 with retry and `RetryOnConcurrencyConflict` enabled | SQLite | Exactly one attempt. A new dispatch loads the new state and evaluates it |
+| C7 | Each participant advances the revision by one per operation, also for a role edit that changes nothing. Revocation and dismissal do not | SQLite | As stated |
+| C8 | Two nested assignments of one role in one transaction | SQLite | Both succeed |
+
+C1–C3 first run against the code without the token and must fail there. The held operation is
+stopped at its first save by a `SaveChangesInterceptor`, never by a delay.
+
+**Where the SQL Server tests run.** They are in `NEvo.Iam.Tests` with the trait
+`Category=SqlServer`. They use a new database per test, on the server named by
+`NEVO_TEST_SQLSERVER`, or else on LocalDB when it is installed. With neither, they are reported
+as skipped with the reason, so local `dotnet test` still needs no Docker. When the variable is
+set, an unreachable server is a failure. CI sets it, with a SQL Server service container in
+`.github/workflows/dotnet.yml`, so the race is tested on every pull request. This needs
+**two additions that this design asks to approve**: a reference to
+`Microsoft.EntityFrameworkCore.SqlServer` in the test project (the version is already in
+`Directory.Packages.props`), and that CI service container. No package under `src` gets a
+provider reference.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X4)
 
@@ -2045,6 +2171,7 @@ installs nothing meets none of these concepts.
 | Missing binding, `Query`/`IsAllowedAsync` on a point-only permission, an invalid shape or selector (operator not allowlisted, an extra root outside a predicate), a bulk terminal on a non-mutation-safe recipe, a bulk update writing a protected member or an unprovable one (§3b), a query provider without an executor, a bulk call on LINQ-to-objects, a handle used when its frame is not the current frame (ended or switched), unregistered permission used | **throws** `AuthorizationConfigurationException` (programmer error, per coding conventions) | 500 |
 | Registry duplicates or invalid ids, an attribute referencing an unregistered permission, local-RBAC diagnostics in strict mode | Startup failure (options validation on start) | n/a |
 | Guard violation (actual invocation only; the guard sits inside the handler inbox) | `Left(ScopedAccessNotEnforcedException)`. Rolls back the handler transaction and a joined message transaction. The handler inbox is not registered. | 500 |
+| A role was changed by a concurrent operation after this one read it (§7d) | `Left(IamConcurrencyConflictException)`. Rolls back the whole operation, including its audit records; one `Failed` record with `concurrency-conflict`. Never retried by the engine | 500 |
 | Cancellation | `OperationCanceledException` propagates unwrapped as `Left` (consistent with `TransactionExceptions.cs:12`) and is not memoized | n/a |
 
 **Transactions.**
@@ -2092,6 +2219,9 @@ installs nothing meets none of these concepts.
 | new `docs/reference/packages/NEvo.Iam.md`, `NEvo.Iam.Web.md`, `NEvo.Iam.Identity.md` | New. `NEvo.Iam.md` and `NEvo.Iam.Identity.md` document the single `IamDbContext` boundary, the registration, the rejected configurations, the guard, the success and failure audit paths, and that the login UI must use `IIamSignInService`/`IIamAccountSelfService` (§7b) |
 | `docs/usage/authorization.md` (IAM deployment section) | The supported persistence: a relational provider, the IAM database same as or separate from business data, migrations, no business use of `IamDbContext`, no IAM/business atomicity, IAM commands dispatched as their own messages, failure-audit monitoring (`nevo-iam-audit` health, counter) |
 | new `docs/development/iam-extensibility.md` | The direction, marked as not built: the five separate concepts and the trusted execution context (§8a), the extension requirements and their constraints (§9), and the effective-access rule for contributors (§7c) |
+| `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7d) | The role concurrency boundary, the conflict and how to repeat a command, `READ COMMITTED` as the minimum, the `Revision` column in the host's migration |
+| `docs/development/architecture-overview.md`, `persistence-development.md` (§7d) | The invariant and the rule for later operations that change a role's permissions or assignments |
+| `docs/development/testing-strategy.md`, `local-setup.md` (§7d) | The SQL Server tests: `NEVO_TEST_SQLSERVER`, LocalDB, when they are skipped, and the CI service |
 | `docs/project/known-issues.md` | Remove "PermissionName not checked", "validator-type check disabled" and "500 not 403". Update the ServiceB entry. |
 | `docs/decisions/ADR-0002-authorization-model.md` | New: DEC-01, DEC-03, DEC-08 |
 
@@ -2107,6 +2237,7 @@ installs nothing meets none of these concepts.
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Effective access (§7c) | E1–E5: enforcement, inspection and candidate evaluation agree; additivity; a single computation; unknown constraint kinds fail closed |
+| Role concurrency (§7d) | C1–C8: the race on SQL Server in both orders, with bootstrap and template proposals; fail-closed rollback with audit; no engine retry; every participant advances the revision |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
 | Transactional execution foundation (§2b) | F1–F11 (F11: the compiled consumer samples): Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
 | Audit packages (audit.md §10) | A1–A15: IAM suite on NEvo.Audit, a non-IAM log, automatic change events, required operations, two logs, command convention, denial, retry preservation, reconciliation, failure-store outage, append-only, authorized reading, package independence, foundation refinements (outcome-tree helper, per-scope entries, commit ownership), compiled examples |

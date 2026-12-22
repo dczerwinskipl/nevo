@@ -209,7 +209,8 @@ lands, with regression tests.
   bundles. Authorization never requires roles.
 - R-I3 **Access management.** Assignments of subject → role or direct grant, with scope
   restrictions. Effective access is normalized, with provenance. The composition
-  semantics are open (B2).
+  semantics are open (B2). Concurrent changes to a role and to its assignments cannot
+  bypass anti-escalation: a conflict fails closed (DEC-25).
 - R-I4 **Local access provider.** Embedded IAM resolves effective access in-process
   through the same provider abstraction as R-F3. Business handlers are unchanged between
   the local-RBAC and embedded-IAM configurations.

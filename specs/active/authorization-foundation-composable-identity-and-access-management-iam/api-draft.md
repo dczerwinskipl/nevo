@@ -909,6 +909,19 @@ The DTO shapes are finalized in the IAM Task. The command list above is binding.
 > (architecture §8a). `IIamModelContributor` and the module hooks of `IamBuilder` stay
 > closed to hosts until a later Specification defines the module contract (architecture §9).
 
+> **DEC-25.** One new public type in `NEvo.Iam`, and no changed signature. The IAM commands
+> that change a role's permissions or assignments can return it (architecture §7d):
+>
+> ```csharp
+> /// <summary>Another operation changed the role after this one read it; nothing was saved. Send the command again.</summary>
+> public sealed class IamConcurrencyConflictException : InvalidOperationException, IAuditReasonCode
+> {
+>     public IamConcurrencyConflictException(string roleId, Exception innerException);
+>     public string RoleId { get; }
+>     public string AuditReasonCode { get; }   // "concurrency-conflict"
+> }
+> ```
+
 ## DI registration & configuration
 
 All entry points are `ServiceCollectionExtensions` in `Microsoft.Extensions.DependencyInjection`,
