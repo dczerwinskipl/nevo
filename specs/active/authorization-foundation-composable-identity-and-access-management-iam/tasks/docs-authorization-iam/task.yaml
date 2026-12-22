@@ -2,7 +2,7 @@ schemaVersion: 1
 id: docs-authorization-iam
 title: Durable documentation for authorization, transactions and IAM
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - reference-example-iam
 origin:

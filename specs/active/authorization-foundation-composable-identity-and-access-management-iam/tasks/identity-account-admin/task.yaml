@@ -2,7 +2,7 @@ schemaVersion: 1
 id: identity-account-admin
 title: "NEvo.Iam.Identity: account, session and OAuth client management"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - identity-sign-in
   - iam-management-bootstrap

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: authorization-consumer-api
 title: Authorization consumer API refinement (DEC-21)
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - transactions-foundation
   - authorization-ef-executor

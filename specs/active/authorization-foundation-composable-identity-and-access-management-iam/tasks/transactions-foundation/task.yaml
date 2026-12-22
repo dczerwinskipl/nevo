@@ -2,7 +2,7 @@ schemaVersion: 1
 id: transactions-foundation
 title: "NEvo.Transactions: shared transactional execution foundation"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - message-authorization-pipeline
 origin:

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-boundary-on-transactions
 title: "NEvo.Iam: persistence and transaction boundary on NEvo.Transactions"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - transactions-foundation
   - authorization-consumer-api
