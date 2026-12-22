@@ -24,7 +24,7 @@
   <text x="410" y="224" text-anchor="middle" class="cap">Transaction boundary</text>
 
   <rect x="64" y="242" width="692" height="44" rx="10" fill="#262138" stroke="#5c3ec9" stroke-width="1"/>
-  <text x="410" y="269" text-anchor="middle" class="small">Propagation  ·  Checkpoints  ·  Retry</text>
+  <text x="410" y="269" text-anchor="middle" class="small">Propagation  Â·  Checkpoints  Â·  Retry</text>
 
   <rect x="64" y="300" width="220" height="46" rx="10" fill="#1e1b2c" stroke="#5c3ec9" stroke-width="1.25"/>
   <text x="174" y="328" text-anchor="middle" class="small">Business data</text>

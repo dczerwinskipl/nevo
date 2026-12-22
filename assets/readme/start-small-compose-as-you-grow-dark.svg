@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="284" viewBox="0 0 820 284" role="img" aria-labelledby="title-grow">
+  <title id="title-grow">Start small. Compose as you grow: illustrative incremental adoption path</title>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #f4f4f6; }
+    .sub { font: 400 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #a1a1b5; }
+    .step { font: 700 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #8c65ff; }
+    .label { font: 600 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #f4f4f6; }
+    .small { font: 400 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #a1a1b5; }
+  </style>
+  <rect x="1" y="1" width="818" height="282" rx="16" fill="#16161d" stroke="#2d2d3a" stroke-width="1.5"/>
+  <text x="28" y="40" class="title">Start small. Compose as you grow.</text>
+  <text x="28" y="64" class="sub">Illustrative adoption path &#8212; each capability is independent and opt-in.</text>
+
+  <rect x="28" y="92" width="174" height="162" rx="12" fill="#21212a" stroke="#454556" stroke-width="1.5"/>
+  <text x="44" y="118" class="step">STEP 1</text>
+  <text x="44" y="142" class="label">ASP.NET Core +</text>
+  <text x="44" y="160" class="label">Messaging</text>
+  <text x="44" y="188" class="small">Commands, queries,</text>
+  <text x="44" y="204" class="small">events and HTTP</text>
+  <text x="44" y="220" class="small">endpoints</text>
+
+  <path d="M 206 173 H 222 M 216 167 L 223 173 L 216 179" fill="none" stroke="#8c65ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="226" y="92" width="174" height="162" rx="12" fill="#262138" stroke="#7d4efa" stroke-width="1.5"/>
+  <text x="242" y="118" class="step">STEP 2</text>
+  <text x="242" y="142" class="label">+ Transactions</text>
+  <text x="242" y="160" class="label">&amp; Outbox</text>
+  <text x="242" y="188" class="small">EF Core boundary,</text>
+  <text x="242" y="204" class="small">retries, inbox and</text>
+  <text x="242" y="220" class="small">outbox</text>
+
+  <path d="M 404 173 H 420 M 414 167 L 421 173 L 414 179" fill="none" stroke="#8c65ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="424" y="92" width="174" height="162" rx="12" fill="#262138" stroke="#7d4efa" stroke-width="1.5"/>
+  <text x="440" y="118" class="step">STEP 3</text>
+  <text x="440" y="142" class="label">+ Authorization</text>
+  <text x="440" y="160" class="label">(&amp; optional IAM)</text>
+  <text x="440" y="188" class="small">Typed permissions,</text>
+  <text x="440" y="204" class="small">scoped grants and</text>
+  <text x="440" y="220" class="small">EF row filtering</text>
+
+  <path d="M 602 173 H 618 M 612 167 L 619 173 L 612 179" fill="none" stroke="#8c65ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="622" y="92" width="170" height="162" rx="12" fill="#262138" stroke="#7d4efa" stroke-width="1.5"/>
+  <text x="638" y="118" class="step">STEP 4</text>
+  <text x="638" y="142" class="label">+ Execution</text>
+  <text x="638" y="160" class="label">Audit</text>
+  <text x="638" y="188" class="small">Outcome tracking,</text>
+  <text x="638" y="204" class="small">redacted diffs and</text>
+  <text x="638" y="220" class="small">write admission</text>
+</svg>

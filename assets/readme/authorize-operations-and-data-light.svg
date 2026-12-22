@@ -18,7 +18,7 @@
   <line x1="410" y1="136" x2="410" y2="156" stroke="#6d42e8" stroke-width="2"/>
 
   <rect x="170" y="156" width="480" height="48" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
-  <text x="410" y="186" text-anchor="middle" class="label">Access snapshot  ·  Grants</text>
+  <text x="410" y="186" text-anchor="middle" class="label">Access snapshot  Â·  Grants</text>
 
   <path d="M 410 204 V 224 H 214 V 244 M 410 224 H 606 V 244" fill="none" stroke="#6d42e8" stroke-width="2"/>
 
@@ -33,7 +33,7 @@
   <line x1="606" y1="318" x2="606" y2="342" stroke="#6d42e8" stroke-width="2"/>
 
   <rect x="44" y="342" width="732" height="106" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="68" y="370" class="label">Invoices  ·  EF Core query</text>
+  <text x="68" y="370" class="label">Invoices  Â·  EF Core query</text>
 
   <rect x="68" y="384" width="212" height="48" rx="10" fill="#ecfdf3" stroke="#86efac" stroke-width="1.25"/>
   <text x="174" y="405" text-anchor="middle" class="small">Company A</text>

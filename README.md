@@ -17,68 +17,98 @@
   <a href="#modular-architecture">Architecture</a> ·
   <a href="#messaging--cqrs">Messaging</a> ·
   <a href="#transactions--reliability">Transactions</a> ·
-  <a href="#authorization--iam">Authorization</a> ·
+  <a href="#authorization">Authorization</a> ·
+  <a href="#iam">IAM</a> ·
   <a href="#auditing">Auditing</a> ·
   <a href="#packages">Packages</a>
 </p>
 
+**At a glance**
+
+- **Composable architecture:** adopt individual capabilities without replacing your existing application stack.
+- **Unified message processing:** commands, queries, events and extensible middleware.
+- **Transactional consistency:** coordinated persistence, inbox and outbox.
+- **Fine-grained authorization:** typed permissions, scoped grants and resource-level access.
+- **Composable IAM:** permission catalog, role management and access assignments.
+- **Execution-aware auditing:** operation outcomes and entity changes.
+
+> **Project status:** NEvo targets `net10.0` and is in active pre-release development. NuGet packages are not published yet — clone the repository and reference the `src/` projects you need via `ProjectReference` (see [Installation](docs/usage/installation.md)). Experimental modules (`NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`) are marked in the package catalog.
+
 ---
 
-## Introduction
+## Start small. Compose as you grow.
 
-**NEvo** (.NET Evolution) is a set of independent `.NET 10` libraries for building business services on top of ASP.NET Core and Entity Framework Core.
+You can start with a standard ASP.NET Core service and adopt NEvo capabilities one at a time. Each module is opt-in and independent: you can use transactions, authorization, or auditing directly in application services without adopting messaging, or introduce messaging first and add persistence guarantees later.
 
-Most frameworks ask you to buy into a full stack up front. NEvo takes the opposite approach: start with a minimal HTTP service or a single command pipeline, then layer in transactional outbox, scoped authorization, identity management, or execution-time auditing as your domain grows, without rewriting existing handlers.
-
-> **Project status:** NEvo is in active pre-release development targeting `net10.0`. Packages are not published to NuGet yet — clone the repository and reference the `src/` projects you need via `ProjectReference` (see [Installation](docs/usage/installation.md)). Experimental modules (`NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`) are marked accordingly.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/start-small-compose-as-you-grow-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/start-small-compose-as-you-grow-light.svg">
+    <img alt="Start small. Compose as you grow: illustrative incremental adoption path" src="./assets/readme/start-small-compose-as-you-grow-light.svg" width="820">
+  </picture>
+</p>
 
 ---
 
 ## Quick start
 
-This minimal ASP.NET Core app registers the messaging pipeline, handles a `CreateInvoice` command, and exposes it over HTTP:
+This standalone `Program.cs` registers the messaging pipeline and CQRS commands, wires a `CreateInvoiceHandler`, dispatches a command, and exposes `POST /api/invoices` over HTTP:
 
 ```csharp
+using System.Collections.Concurrent;
 using LanguageExt;
 using NEvo.Core;
 using NEvo.Messaging;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs;
 using NEvo.Messaging.Cqrs.Commands;
+using NEvo.Messaging.Handling;
 using NEvo.Messaging.Web;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<InvoiceStore>();
 builder.Services.AddMessages();
 builder.Services.AddCommands();
+builder.Services.AddScoped<CreateInvoiceHandler>();
+builder.Services.Configure<MessageHandlerExtractorConfiguration>(o =>
+    o.Handlers.Add(typeof(CreateInvoiceHandler)));
 
 var app = builder.Build();
 app.MapCommandEndpoint<CreateInvoice>("/api/invoices");
+
+using (var scope = app.Services.CreateScope())
+{
+    var dispatcher = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+    await dispatcher.DispatchAsync(new CreateInvoice("INV-001", 1250.00m), CancellationToken.None);
+}
+
 app.Run();
 
-public sealed record CreateInvoice(Guid CompanyId, string Number, decimal Amount) : Command;
+public sealed record CreateInvoice(string Number, decimal Amount) : Command;
 
-public sealed class CreateInvoiceHandler(ShopDbContext db) : ICommandHandler<CreateInvoice>
+public sealed class InvoiceStore
+{
+    public ConcurrentBag<CreateInvoice> Invoices { get; } = [];
+}
+
+public sealed class CreateInvoiceHandler(InvoiceStore store) : ICommandHandler<CreateInvoice>
 {
     public Task<Either<Exception, Unit>> HandleAsync(
-        CreateInvoice command,
-        IMessageContext context,
-        CancellationToken ct)
+        CreateInvoice command, IMessageContext context, CancellationToken ct)
     {
-        db.Invoices.Add(Invoice.Create(command.CompanyId, command.Number, command.Amount));
+        store.Invoices.Add(command);
         return UnitExt.DefaultEitherTask;
     }
 }
 ```
 
-`AddCommands()` discovers `ICommandHandler<T>` implementations automatically, and `MapCommandEndpoint<CreateInvoice>` maps `POST /api/invoices` straight to `ICommandDispatcher`.
-
-For prerequisites and `ProjectReference` setup, see [Installation](docs/usage/installation.md) and [Quick start](docs/usage/quick-start.md).
+For `ProjectReference` setup and EF Core-backed handlers, see [Installation](docs/usage/installation.md), [Quick start](docs/usage/quick-start.md), and [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples).
 
 ---
 
 ## Modular architecture
 
-Every package builds on `NEvo.Core`, which has zero internal NEvo dependencies. You only wire the capabilities a service actually uses.
+`NEvo.Core` has zero internal NEvo dependencies. Other packages sit alongside it so a service only pulls in the capabilities it uses.
 
 <p align="center">
   <picture>
@@ -92,16 +122,17 @@ Every package builds on `NEvo.Core`, which has zero internal NEvo dependencies. 
 
 ## Messaging & CQRS
 
-`NEvo.Messaging` provides an extensible message pipeline with correlation, causation, and handler discovery. `NEvo.Messaging.Cqrs` adds commands, queries, and events on top of that pipeline.
+`NEvo.Messaging` provides the message processing pipeline, `IMessageContext`, correlation/causation tracking, and **events** (`AddEvents()`). `NEvo.Messaging.Cqrs` adds **commands** (`AddCommands()`) and **queries** (`AddQueries()`) on top of that pipeline.
 
-```csharp
-builder.Services.AddMessages();
-builder.Services.AddCommands();
-builder.Services.AddQueries();
-builder.Services.AddEvents();
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/unified-execution-pipeline-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/unified-execution-pipeline-light.svg">
+    <img alt="A unified execution pipeline: message-level and handler-level stages" src="./assets/readme/unified-execution-pipeline-light.svg" width="820">
+  </picture>
+</p>
 
-Reading invoices follows the same handler pattern as creating them:
+You can extend both levels with custom middleware (`AddMessageProcessingMiddleware<T>` and `AddMessageProcessingHandlerMiddleware<T>`) and place them at any stage via `MessageProcessingStage` and `MessageProcessingHandlerStage`.
 
 ```csharp
 public sealed record GetInvoices(int Skip, int Take) : Query<InvoicePage>;
@@ -109,19 +140,15 @@ public sealed record GetInvoices(int Skip, int Take) : Query<InvoicePage>;
 public sealed class GetInvoicesHandler(ShopDbContext db) : IQueryHandler<GetInvoices, InvoicePage>
 {
     public async Task<Either<Exception, InvoicePage>> HandleAsync(
-        GetInvoices query,
-        IMessageContext context,
-        CancellationToken ct)
+        GetInvoices query, IMessageContext context, CancellationToken ct)
     {
         var items = await db.Invoices
             .OrderBy(i => i.Number)
-            .Skip(query.Skip)
-            .Take(query.Take)
+            .Skip(query.Skip).Take(query.Take)
             .Select(i => new InvoiceDto(i.Id, i.Number, i.Amount))
             .ToListAsync(ct);
 
-        var total = await db.Invoices.CountAsync(ct);
-        return new InvoicePage(items, total);
+        return new InvoicePage(items, await db.Invoices.CountAsync(ct));
     }
 }
 ```
@@ -132,7 +159,7 @@ See [Commands](docs/usage/commands.md), [Queries](docs/usage/queries.md), and [E
 
 ## Transactions & reliability
 
-`NEvo.Transactions` provides a single transaction engine shared by message handlers and direct application services (`ITransactionalExecutor`). When configured against the same store boundary, business data, outbox messages, and success audit records commit or roll back together.
+`NEvo.Transactions` drives both message handlers and direct application code (`ITransactionalExecutor`) through a single coordinator. When configured on the same store boundary, business data, outbox messages, and success audit records commit or roll back together.
 
 <p align="center">
   <picture>
@@ -142,19 +169,7 @@ See [Commands](docs/usage/commands.md), [Queries](docs/usage/queries.md), and [E
   </picture>
 </p>
 
-Wire EF Core transactions, messaging, and inbox/outbox deduplication for `ShopDbContext`:
-
-```csharp
-builder.Services.AddEntityFrameworkTransactions<ShopDbContext>();
-builder.Services.AddTransactionalMessaging();
-builder.Services.AddEntityFrameworkMessageTransactions<ShopDbContext>();
-builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
-builder.Services.AddEntityFrameworkInbox<ShopDbContext>();
-builder.Services.AddEntityFrameworkOutbox<ShopDbContext>();
-builder.Services.AddOutbox();
-```
-
-Outside message handlers, `ITransactionalExecutor` uses the same propagation (`Required`, `RequiresNew`, `Supports`, `Suppress`) and retry rules:
+Direct execution works without `NEvo.Messaging` using the same propagation policies (`Required`, `RequiresNew`, `Supports`, `Suppress`) and retry rules:
 
 ```csharp
 public sealed class InvoiceService(ITransactionalExecutor transactions, ShopDbContext db)
@@ -170,13 +185,13 @@ public sealed class InvoiceService(ITransactionalExecutor transactions, ShopDbCo
 }
 ```
 
-See [Inbox/outbox](docs/usage/inbox-outbox.md) and [`NEvo.Transactions`](docs/reference/packages/NEvo.Transactions.md).
+To add idempotent inbox deduplication and transactional outbox storage for `ShopDbContext`, wire `NEvo.Messaging.EntityFramework` (see [Inbox/outbox](docs/usage/inbox-outbox.md)).
 
 ---
 
-## Authorization & IAM
+## Authorization
 
-Authorization in NEvo covers both operation entry (`[RequirePermission<T>]`) and resource-level data access (`IAuthorizer`). Instead of checking roles manually in every query, `NEvo.Authorization.EntityFramework` translates permission grants into server-side `WHERE` predicates and verifies that bulk updates cannot modify scope-bearing columns.
+`NEvo.Authorization` works independently of `NEvo.Iam`: you can define typed permissions, resolve grants from local roles (`UseLocalRoles`) or your own `IAccessProvider`, and enforce access in HTTP endpoints, message handlers, or direct services.
 
 <p align="center">
   <picture>
@@ -186,22 +201,11 @@ Authorization in NEvo covers both operation entry (`[RequirePermission<T>]`) and
   </picture>
 </p>
 
-Define a scoped permission and enforce it directly in the invoice query:
+1. **Permission definitions & scope bindings** declare what an operation requires (`ReadInvoices` scoped by `company`).
+2. **Operation enforcement** checks `[RequirePermission<T>]` on commands, queries, or endpoints before execution.
+3. **Resource filtering** (`NEvo.Authorization.EntityFramework`) compiles grants into server-side `WHERE` predicates and proves bulk `ExecuteUpdateAsync` calls cannot modify scope-bearing columns.
 
 ```csharp
-public static class InvoiceScopes
-{
-    public static readonly ScopeDimension<Guid> Company = new("company");
-}
-
-public sealed class ReadInvoices : IPermissionDefinition
-{
-    public static PermissionDescriptor Descriptor { get; } =
-        Permission.Define("invoices.read", "Read invoices")
-            .InGroup("invoices")
-            .ScopedBy(InvoiceScopes.Company);
-}
-
 [RequirePermission<ReadInvoices>]
 public sealed record GetInvoices(int Skip, int Take) : Query<InvoicePage>;
 
@@ -224,26 +228,51 @@ public sealed class GetInvoicesHandler(IAuthorizer authorizer, ShopDbContext db)
 }
 ```
 
-When you need managed roles, assignments, and anti-escalation rules instead of local role configuration, `NEvo.Iam` adds a self-contained `IamDbContext` boundary, management commands and queries, and bootstrap/recovery workflows.
+See [Authorization](docs/usage/authorization.md) and [`NEvo.Authorization.EntityFramework`](docs/reference/packages/NEvo.Authorization.EntityFramework.md).
 
-See [Authorization](docs/usage/authorization.md), [`NEvo.Authorization.EntityFramework`](docs/reference/packages/NEvo.Authorization.EntityFramework.md), and [`NEvo.Iam`](docs/reference/packages/NEvo.Iam.md).
+---
+
+## IAM
+
+When an application outgrows static role configuration, `NEvo.Iam` plugs into `NEvo.Authorization` (`AddNevoAuthorization(a => a.UseNevoIam())`) without changing your domain handlers:
+
+- **Permission catalog:** exposes registered `IPermissionDefinition` metadata and groups for management UIs.
+- **Roles & templates:** creates, updates, and assigns scoped roles on top of a dedicated `IamDbContext` (`"nevo-iam"` store).
+- **Anti-escalation:** prevents callers from granting permissions or scopes they do not hold themselves.
+- **Bootstrap & recovery:** seeds initial administrator access via configuration and supports controlled recovery when admin access is lost.
+- **Audited by default:** every IAM write runs through `NEvo.Audit` and rejects un-audited or raw-SQL mutations.
+
+> **Scope note:** `NEvo.Iam` currently covers permission catalogs, role management, access assignments, and bootstrap/recovery. User directory, password/passkey credentials, and OAuth/OIDC token issuance remain outside `NEvo.Iam` (see `examples/ExampleApp/NEvo.ExampleApp.Identity.Api` for a separate OpenIddict host).
+
+See [`NEvo.Iam`](docs/reference/packages/NEvo.Iam.md).
 
 ---
 
 ## Auditing
 
-`NEvo.Audit` and `NEvo.Audit.EntityFramework` record audited operations and entity changes inside the same database transaction, classify outcomes consistently (including denied and failed attempts), redact sensitive values, and block un-audited writes on protected `DbContext`s before any SQL executes.
+`NEvo.Audit` and `NEvo.Audit.EntityFramework` record audited operations and entity changes in the same database transaction. Auditing works both via `AddMessageAudit(...)` for command handlers and directly via `IAuditedExecutor` outside messaging. Un-audited writes to protected `DbContext`s are rejected before SQL executes (`AuditOperationRequiredException`).
 
 ```csharp
 builder.Services.AddNevoAudit(audit => audit
-    .Configure(o => o.ApplicationContext = "invoicing")
-    .AddEntityFrameworkLog<ShopDbContext>(log => log
-        .RecordChangesOf<Invoice>(c => c
+    .Configure(o => o.ApplicationContext = "config-tool")
+    .AddEntityFrameworkLog<ConfigDbContext>(log => log
+        .RecordChangesOf<Setting>(c => c
             .IncludeValues()
-            .RedactValuesWhen(i => AuditRedaction.IsSensitiveName(i.Number)))
+            .RedactValuesWhen(s => s.IsSecret || AuditRedaction.IsSensitiveName(s.Key)))
+        .RecordChangesOf<FeatureFlag>()
         .RequireAuditedOperation())
     .AddMessageAudit(o => o.AuditAllCommands = true));
 ```
+
+In the verified `ConfigurationAuditSampleTests` run, importing `ui.theme = "dark"` and `db.password = "hunter2"` through `IAuditedExecutor` (`"configuration.import"`) produces two `AuditRecord` rows in the store:
+
+| Field | `ui.theme` record | `db.password` record |
+| --- | --- | --- |
+| `Operation` | `configuration.import` | `configuration.import` |
+| `Outcome` | `AuditOutcome.Succeeded` | `AuditOutcome.Succeeded` |
+| `Target` | `ui.theme` | `db.password` |
+| `Details` | contains `"dark"` | `"hunter2"` redacted before persistence |
+| `CorrelationId` / `MessageId` | populated from ambient / message metadata | populated from ambient / message metadata |
 
 See [Audit](docs/usage/audit.md) and [`NEvo.Audit`](docs/reference/packages/NEvo.Audit.md).
 
@@ -251,7 +280,7 @@ See [Audit](docs/usage/audit.md) and [`NEvo.Audit`](docs/reference/packages/NEvo
 
 ## Packages
 
-All packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
+All 19 packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
 
 <details>
   <summary><strong>Core &amp; Transactions</strong> (2 packages)</summary>
@@ -268,8 +297,8 @@ All packages live under `src/` and target `net10.0`. See [Package classification
 
 | Package | Responsibility | Reference |
 | --- | --- | --- |
-| [`NEvo.Messaging`](src/NEvo.Messaging) | Message processing pipeline, `IMessageContext`, handler registry, and inbox/outbox abstractions. | [Docs](docs/reference/packages/NEvo.Messaging.md) |
-| [`NEvo.Messaging.Cqrs`](src/NEvo.Messaging.Cqrs) | Commands, queries, events, and handler registration on top of `NEvo.Messaging`. | [Docs](docs/reference/packages/NEvo.Messaging.Cqrs.md) |
+| [`NEvo.Messaging`](src/NEvo.Messaging) | Message processing pipeline, `IMessageContext`, events (`AddEvents()`), handler registry, and inbox/outbox abstractions. | [Docs](docs/reference/packages/NEvo.Messaging.md) |
+| [`NEvo.Messaging.Cqrs`](src/NEvo.Messaging.Cqrs) | Commands and queries (`AddCommands()`, `AddQueries()`) on top of `NEvo.Messaging`. | [Docs](docs/reference/packages/NEvo.Messaging.Cqrs.md) |
 | [`NEvo.Messaging.Web`](src/NEvo.Messaging.Web) | HTTP endpoint mapping (`MapCommandEndpoint`, `MapQueryEndpoint`) and REST dispatch. | [Docs](docs/reference/packages/NEvo.Messaging.Web.md) |
 | [`NEvo.Messaging.EntityFramework`](src/NEvo.Messaging.EntityFramework) | EF Core persistence for the transactional inbox and outbox. | [Docs](docs/reference/packages/NEvo.Messaging.EntityFramework.md) |
 | [`NEvo.Messaging.Authorization`](src/NEvo.Messaging.Authorization) | Permission enforcement middleware in the message processing pipeline. | [Docs](docs/reference/packages/NEvo.Messaging.Authorization.md) |
@@ -306,7 +335,7 @@ All packages live under `src/` and target `net10.0`. See [Package classification
 
 | Package | Responsibility | Reference |
 | --- | --- | --- |
-| [`NEvo.Ddd.EventSourcing`](src/NEvo.Ddd.EventSourcing) | Experimental event-sourced aggregates, decidable command handling, and sequential event processing. | [Docs](docs/reference/packages/NEvo.Ddd.EventSourcing.md) |
+| [`NEvo.Ddd.EventSourcing`](src/NEvo.Ddd.EventSourcing) | Experimental event-sourced aggregates, decidable command handling, and sequential event processing (default store is a stub). | [Docs](docs/reference/packages/NEvo.Ddd.EventSourcing.md) |
 | [`NEvo.Orchestrating`](src/NEvo.Orchestrating) | Experimental process orchestration and saga coordination. Depends only on `NEvo.Core`. | [Docs](docs/reference/packages/NEvo.Orchestrating.md) |
 | [`NEvo.Orchestrating.EntityFramework`](src/NEvo.Orchestrating.EntityFramework) | EF Core entity configuration for orchestration state (schema/mapping only; no repository implementation yet). | [Docs](docs/reference/packages/NEvo.Orchestrating.EntityFramework.md) |
 
@@ -314,13 +343,20 @@ All packages live under `src/` and target `net10.0`. See [Package classification
 
 ---
 
+## Development roadmap
+
+- **Implemented in `nevo-3`:** `NEvo.Transactions`, `NEvo.Authorization`, `NEvo.Authorization.EntityFramework`, `NEvo.Audit`, `NEvo.Audit.EntityFramework`, `NEvo.Messaging.Audit`, and `NEvo.Iam` (catalog, roles, assignments, anti-escalation, bootstrap/recovery).
+- **Planned next:** Identity module extensions (users, OAuth/OIDC integration on top of `IamDbContext`), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), and NuGet package publishing.
+
+---
+
 ## Examples & documentation
 
-- [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Compiled, test-verified code samples for the Invoicing domain, direct transactions, scoped authorization, and auditing.
-- [`examples/ExampleApp`](examples/ExampleApp): A 5-project .NET Aspire solution (`Identity.Api`, `ServiceA.Api`, `ServiceB.Api`, `Orchestration.AppHost`, `Orchestration.ServiceDefaults`) demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch (also exercises experimental `NEvo.Ddd.EventSourcing`). See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
+- [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Compiled, test-verified code samples for Invoicing, direct transactions, scoped authorization, and auditing.
+- [`examples/ExampleApp`](examples/ExampleApp): A 5-project .NET Aspire topology (`Identity.Api`, `ServiceA.Api`, `ServiceB.Api`, `Orchestration.AppHost`, `Orchestration.ServiceDefaults`) demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch (also exercises experimental `NEvo.Ddd.EventSourcing`). See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 
-Build and run the full test suite locally:
+Build and run the test suite locally:
 
 ```bash
 git clone https://github.com/dczerwinskipl/nevo.git
@@ -333,7 +369,7 @@ dotnet test
 
 ## Working with AI
 
-Specification, planning, review, and documentation discovery in this repository are driven externally by **Nevo SpecFlow** (`nevo-specflow`), keeping the .NET codebase decoupled from AI tooling.
+Specification, planning, review, and documentation discovery in this repository are driven externally by **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** (`nevo-specflow`), keeping the .NET codebase decoupled from AI tooling.
 
 - **Agent instructions:** [`AGENTS.md`](AGENTS.md) and [`.nevo/agent-instructions.md`](.nevo/agent-instructions.md)
 - **Docs CLI:** `nevo-specflow docs find|get|search|check`
