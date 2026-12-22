@@ -1,0 +1,50 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-catalog-and-provider
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-22T13:02:24.162Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cf680be7-7ea1-469e-8947-349a98aa6df9
+      hostData:
+        kind: agent-attempt
+        attemptId: 346468d6-aebe-4bfb-bbe9-bc0c1783558d
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: e3a91657a5b9576bb4ba8609729d8368a4b901a4d47c4bc17ed4da43fd067c79
+        launch:
+          session: fresh
+      endedAt: 2026-12-22T13:12:09.622Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: cf680be7-7ea1-469e-8947-349a98aa6df9
+      requestDigest: e335f7c4c7210c22c9ffc3015ab5264442e858eee5511174b39d02d6b144315e
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Implemented NEvo.Iam catalog sync, role templates, iam-administrator system role, IamAccessProvider, UseNevoIam(). 15 new tests in NEvo.Iam.Tests (CatalogAndProviderTests); full solution tests pass (NEvo.Iam.Tests 90), docs check OK. Notes: (1) added InternalsVisibleTo NEvo.Iam to NEvo.Authorization.csproj so IamBuilder.AddRoleTemplate can use the existing LocalRoleBuilder per api-draft (no API change). (2) New public surface beyond the draft: IamBuilder.AddManagementPermission<T>() (hook for NEvo.Iam.Identity), IamOptions.ApplicationSource, IamSystemRoleException. (3) Table names are CatalogPermissions/IamRoles/IamRolePermissions/RoleTemplateProposals/RoleAssignments/DirectGrants/BootstrapRuns (IamRoles because the existing test model already owns 'Roles'). (4) The audit table is NEvo.Audit's (ActorKind/ActorId), so no IAM-owned subject-pair index there. (5) System-role delete refusal lives in IamDbContext.SaveChanges (IamSystemRoleException); no delete command exists yet. (6) Catalog sync and template provisioning are hosted service IamCatalogSync, registered in AddNevoIam, so a later-registered bootstrap service starts after it."
+        artifacts: []
+  returns: []

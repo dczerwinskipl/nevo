@@ -28,6 +28,34 @@ public sealed class IamDbContext : DbContext
 
     internal string ModelKey => _model?.Key ?? string.Empty;
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        GuardSystemRoles();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        GuardSystemRoles();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    // A system role (iam-administrator) cannot be deleted or demoted, whoever calls: the rule lives at the persistence boundary.
+    private void GuardSystemRoles()
+    {
+        foreach (var entry in ChangeTracker.Entries<Management.RoleEntity>())
+        {
+            var isSystem = entry.State switch
+            {
+                EntityState.Deleted => entry.OriginalValues.GetValue<bool>(nameof(Management.RoleEntity.IsSystem)),
+                EntityState.Modified => entry.OriginalValues.GetValue<bool>(nameof(Management.RoleEntity.IsSystem)) && !entry.Entity.IsSystem,
+                _ => false
+            };
+            if (isSystem)
+                throw new IamSystemRoleException(entry.Entity.RoleId);
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(IamPersistence.Schema);

@@ -86,6 +86,47 @@ primitives used by the identity module's OpenIddict stores. Application code can
 - `TagWith` is rendered as a leading SQL comment for `ExecuteDelete`, but the SQLite provider does **not** render it
   for `ExecuteUpdate`. A tagged protocol `ExecuteUpdate` on SQLite is therefore rejected (fail closed, decision 90bf2fef).
 
+## Catalog, role templates, system role and access provider
+
+**Registration.** `AddNevoAuthorization(a => a.UseNevoIam())` selects `IamAccessProvider` and registers the six IAM
+permissions, all unscoped: `iam.catalog.read` (`ReadCatalog`), `iam.roles.read`, `iam.roles.manage`, `iam.access.read`,
+`iam.access.manage` and `iam.audit.read`. They are the IAM management permissions, identified **by their defining type**
+(not by id prefix; DEC-17), which bootstrap validation uses to refuse them in `Iam:Bootstrap:Grants`.
+`IamBuilder.AddManagementPermission<T>()` lets another NEvo.Iam module (`NEvo.Iam.Identity`) add its permissions to that
+set and to the `iam-administrator` template. `Iam:ApplicationSource` (`IamOptions.ApplicationSource`, default `default`) is
+this host's catalog source id.
+
+**Management entities** (internal, schema `iam`, contributed through `IIamModelContributor`): `CatalogPermissions`,
+`IamRoles`, `IamRolePermissions`, `RoleTemplateProposals`, `RoleAssignments`, `DirectGrants`, `BootstrapRuns`. The host
+generates the migration for `IamDbContext` (for example `AddMigrationWorker<IamDbContext>()`); NEvo.Iam ships no migrations.
+
+**Subject keys (DEC-15).** `SubjectKind` (`user`, `service`, `system`) and `SubjectId` are separate columns. In assignments, direct
+grants and bootstrap runs the pair is a **non-unique** composite lookup index; a unique constraint only expresses a
+record's own business identity (assignment id, grant id, bootstrap nonce, template and hash of a proposal). There is no
+principal table, so one subject has many assignments and grants, and `user:x` and `service:x` never meet.
+
+**Startup sync** (`IamCatalogSync`, a hosted service registered by `AddNevoIam`; services registered after it, such as
+the bootstrap service, start after it completes). Each step is an audited operation (`IAuditedExecutor`, store
+`"nevo-iam"`, `Required`) with one success record (`AuditRecord`, `Source = Operation`) per change:
+
+| Operation | Does |
+|---|---|
+| `iam.catalog.sync` | Upserts the registry's descriptors by `(source, permission id)`, the descriptor hash being the version (`permission-added`, `permission-updated`, `permission-restored`). Permissions of **its own source** that are absent become `Missing` (`permission-missing`), never deleted; other sources are untouched. Idempotent, and it never grants anything. |
+| `iam.role-templates.provision` | For each template (the application's `IamBuilder.AddRoleTemplate(id, name, r => r.Grants<T>())`, and the system template) it creates an editable role **only when no role has that template id** (`role.created-from-template`). When the template hash changed it writes a `RoleTemplateProposal` once per hash (`role-template.proposal-created`) and leaves the role unchanged. |
+
+A failed step is retried a few times (a concurrent host may have won the same insert); if it still fails the host does not start.
+
+**System role `iam-administrator`.** Provisioned from NEvo.Iam's system template by the same sync, holding only the IAM
+management permissions, unscoped; created once, and a changed definition becomes an audited proposal. It cannot be
+deleted or demoted: `IamDbContext` throws `IamSystemRoleException` (reason `system-role-protected`) on `SaveChanges`.
+Holding it neither exempts from anti-escalation nor grants business permissions.
+
+**`IamAccessProvider`** (`Grants | SubjectResolution`) reads through its own read-only, non-tracking
+`IamDbContext` from `IDbContextFactory<IamDbContext>`. That instance is not enlisted, so resolving access inside a
+transaction on another store never enlists the IAM store; it costs a second pooled connection. It looks up assignments and
+direct grants by both subject columns of the effective principal and returns raw roles, assignments and grants for
+`GrantNormalizer`. A store failure is a `Left`, never an empty `Right`.
+
 ## When to use
 
 When an application hosts IAM management (embedded or standalone) on a relational database.
@@ -106,7 +147,10 @@ database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. N
 ## Public surface
 
 - `AddNevoIam(this IServiceCollection, IConfiguration, Action<IamBuilder>)`; `IamBuilder.UseDbContext(Action<DbContextOptionsBuilder>)`.
-- `IamOptions` (section `Iam`): `BootstrapAdministratorSubject`, `BootstrapNonce`, `BootstrapGrants`, `AuditRetention`.
+- `UseNevoIam(this NevoAuthorizationBuilder)`, `IamAccessProvider`, the six permission definitions (`ReadCatalog`, `ReadRoles`,
+  `ManageRoles`, `ReadAccess`, `ManageAccess`, `ReadAudit`), `IamBuilder.AddRoleTemplate` and `IamBuilder.AddManagementPermission<T>`,
+  `IamSystemRoleException`.
+- `IamOptions` (section `Iam`): `ApplicationSource`, `BootstrapAdministratorSubject`, `BootstrapNonce`, `BootstrapGrants`, `AuditRetention`.
   `Iam:ApplicationSource` and `Iam:FailureAuditTimeout` are forwarded to `AuditOptions.ApplicationContext` and
   `AuditOptions.FailureWriteTimeout` when the host left those unset.
 - `IamPersistence.StoreKey` (`"nevo-iam"`), `IamDbContext`, `IIamModelContributor`, `SubjectRef`.

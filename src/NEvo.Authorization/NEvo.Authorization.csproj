@@ -8,6 +8,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="NEvo.Authorization.Tests" />
     <InternalsVisibleTo Include="NEvo.Messaging.Authorization" />
+    <InternalsVisibleTo Include="NEvo.Iam" />
   </ItemGroup>
 
   <ItemGroup>

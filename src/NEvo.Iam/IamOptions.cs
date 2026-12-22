@@ -6,6 +6,9 @@ namespace NEvo.Iam;
 /// <summary>IAM host options, bound from the <c>Iam</c> configuration section by <c>AddNevoIam</c>.</summary>
 public sealed class IamOptions
 {
+    /// <summary><c>Iam:ApplicationSource</c>: the catalog source id of this host.</summary>
+    public string ApplicationSource { get; set; } = "default";
+
     /// <summary><c>Iam:Bootstrap:AdministratorSubject</c>, <c>kind:id</c>.</summary>
     public string? BootstrapAdministratorSubject { get; set; }
 
@@ -30,6 +33,8 @@ public sealed class IamOptions
     internal static void Bind(IConfiguration configuration, IamOptions options)
     {
         var section = configuration.GetSection(SectionName);
+        if (section[ApplicationSourceKey] is { Length: > 0 } applicationSource)
+            options.ApplicationSource = applicationSource;
         if (section["Bootstrap:AdministratorSubject"] is { } subject)
             options.BootstrapAdministratorSubject = subject;
         if (section["Bootstrap:Nonce"] is { } nonce)

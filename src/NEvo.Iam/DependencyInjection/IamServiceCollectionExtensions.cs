@@ -4,6 +4,8 @@ using Microsoft.Extensions.Options;
 using NEvo.Audit;
 using NEvo.Core;
 using NEvo.Iam;
+using NEvo.Authorization;
+using NEvo.Iam.Management;
 using NEvo.Iam.Persistence;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,13 @@ public static class IamServiceCollectionExtensions
         {
             services.AddSingleton(state);
             services.AddSingleton(state.Handlers);
+            services.AddSingleton(state.Definitions);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IIamModelContributor, IamManagementModelContributor>());
+
+            // Startup sync (catalog, templates, iam-administrator). Hosted services start in registration order, so a bootstrap
+            // service registered after this one runs after provisioning completes.
+            services.AddSingleton<IamCatalogSync>();
+            services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp => sp.GetRequiredService<IamCatalogSync>());
             services.AddOptions<IamOptions>().Configure(o => IamOptions.Bind(configuration, o)).ValidateOnStart();
             services.AddSingleton<IValidateOptions<IamOptions>>(sp => new IamStartupValidator(state, sp));
 

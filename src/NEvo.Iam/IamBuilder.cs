@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Authorization;
 using NEvo.Core;
 using NEvo.Audit.EntityFramework;
+using NEvo.Iam.Management;
 using NEvo.Iam.Persistence;
 
 namespace NEvo.Iam;
@@ -32,6 +34,32 @@ public sealed class IamBuilder
         State.UseDbContextCalls++;
         if (State.UseDbContextCalls == 1)
             IamPersistenceRegistration.Register(Services, State, configure);
+        return this;
+    }
+
+    /// <summary>
+    /// Registers an application role template (G2). Startup sync creates an editable role with the template id once, only when no
+    /// role has that template id; a later change of the template becomes an audited proposal, never a silent change.
+    /// </summary>
+    public IamBuilder AddRoleTemplate(string templateId, string displayName, Action<LocalRoleBuilder> permissions)
+    {
+        Check.NullOrEmpty(templateId);
+        Check.NullOrEmpty(displayName);
+        Check.Null(permissions);
+        var role = new LocalRoleBuilder(templateId);
+        permissions(role);
+        State.Definitions.AddTemplate(new RoleTemplate(templateId, displayName, role.Permissions.ToArray(), IsSystem: false));
+        return this;
+    }
+
+    /// <summary>
+    /// For NEvo.Iam modules (<c>NEvo.Iam.Identity</c>): declares an IAM management permission. It joins the system role
+    /// <c>iam-administrator</c> and is identified as a management (not business) permission by its defining type. Register the
+    /// definition with authorization as well.
+    /// </summary>
+    public IamBuilder AddManagementPermission<TPermission>() where TPermission : IPermissionDefinition
+    {
+        State.Definitions.AddManagementPermission(typeof(TPermission));
         return this;
     }
 
@@ -71,6 +99,8 @@ internal sealed class IamRegistrationState
     public EntityFrameworkAuditLogBuilder<IamDbContext>? Log { get; set; }
 
     public IamHandlerRegistry Handlers { get; } = new();
+
+    public IamDefinitions Definitions { get; } = new();
 
     public IServiceCollection? Services { get; set; }
 }
