@@ -89,10 +89,13 @@ NEvo.Core
  │    ├─ NEvo.Messaging                (now refs NEvo.Transactions; transaction middlewares become adapters)
  │    └─ NEvo.EntityFramework          (now refs NEvo.Transactions; hosts EfTransactionProvider; AddEntityFrameworkTransactions<T>() registers the engine)
  ├─ NEvo.Authorization                 (refs: NEvo.Core)            BCL incl. System.Security.Claims; no ASP.NET, no EF
+ │    ├─ NEvo.Audit                    (refs: NEvo.Transactions, NEvo.Authorization)   NEW (audit.md, DEC-22)
+ │    │    ├─ NEvo.Audit.EntityFramework (refs: NEvo.Audit, NEvo.EntityFramework; EF Core Relational)   NEW
+ │    │    └─ NEvo.Messaging.Audit      (refs: NEvo.Audit, NEvo.Messaging)   NEW
  │    ├─ NEvo.Messaging.Authorization  (refs: NEvo.Authorization, NEvo.Messaging)
  │    ├─ NEvo.Web.Authorization        (refs: NEvo.Authorization; FrameworkReference Microsoft.AspNetCore.App)
  │    ├─ NEvo.Authorization.EntityFramework (refs: NEvo.Authorization; Microsoft.EntityFrameworkCore.Relational)   NEW (EF executor, §3b)
- │    └─ NEvo.Iam                      (refs: NEvo.Authorization, NEvo.Messaging.Cqrs, NEvo.EntityFramework; NEvo.Transactions transitively)   NEW
+ │    └─ NEvo.Iam                      (refs: NEvo.Authorization, NEvo.Messaging.Cqrs, NEvo.EntityFramework, NEvo.Audit, NEvo.Audit.EntityFramework, NEvo.Messaging.Audit)   NEW
  │         ├─ NEvo.Iam.Web             (refs: NEvo.Iam, NEvo.Messaging.Web, NEvo.Web.Authorization)           NEW
  │         └─ NEvo.Iam.Identity        (refs: NEvo.Iam, NEvo.Web.Authorization; OpenIddict.AspNetCore,
  │                                      OpenIddict.EntityFrameworkCore, Microsoft.AspNetCore.Identity.EntityFrameworkCore)  NEW
@@ -118,7 +121,7 @@ Rules checked against `development.package-boundaries`:
 - **Composition is done by the application.** `NEvo.Messaging.Authorization` registers its
   `IInboundHeaderPolicy`, and `NEvo.Web.Authorization` registers the HTTP identity source.
 - **Package docs and the dependency graph** in `docs/development/package-boundaries.md` are
-  updated, with five new nodes.
+  updated, with eight new nodes (three audit packages: audit.md §2).
 
 ## Runtime flow & invariants
 
@@ -1226,6 +1229,24 @@ capabilities stay subject to the approved scope.
 
 ### 7b. IAM persistence and transaction boundary (owner decision b25fd908 on 9ac71b90, DEC-18)
 
+> **Audit mechanism extracted (DEC-22).** The audit mechanism described in this section is
+> implemented by the new `NEvo.Audit`, `NEvo.Audit.EntityFramework` and
+> `NEvo.Messaging.Audit` packages, designed in the separate document **`audit.md`**. NEvo.Iam
+> is their first consumer. That covers:
+> - the operation entries and stages 150/460;
+> - the success writer and completeness;
+> - the final-outcome observer, rules 1–8 and the failure writer;
+> - `OutcomeUnknown` reconciliation;
+> - audit-only and append-only mode;
+> - redaction, health and the counter.
+>
+> The semantics below are unchanged. Where this section names an IAM type that `audit.md` §9
+> replaces (`IIamOperations`, `IIamAuditWriter`, `IamFailureAuditEntry`,
+> `IamOutcomeObserver`, `IamTransactionOwnershipGuard`, `nevo-iam-audit`, …), read the
+> `audit.md` name. **`audit.md` wins on any difference.** IAM keeps the IAM-specific rules
+> listed in `audit.md` §9: the command guard, the protocol scope, read-only contexts, the
+> startup rows and the IAM events.
+
 **One relational persistence boundary.** In this delivery, embedded and standalone IAM use
 **one `IamDbContext` and one local transaction** for every IAM-managed write. That covers:
 
@@ -1698,6 +1719,8 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   the execution scope tree and the lifecycle observer, updates all repository references
   (including `NEvo.Messaging.Authorization` and the examples), and covers F1–F10. The
   usage examples become documentation samples.
+- **Audit extraction (DEC-22):** the new Tasks `audit-foundation` and `iam-on-audit`, and
+  the dependency and text changes, are listed in `audit.md` §12.
 - **Consumer-API refinement (DEC-21), applied by the breakdown step:**
   - `authorized-query-core`: typed operators as `Then` steps, `AuthorizedOrderedQuery<T>`,
     `PermissionRequest.Query`/`IsAllowedAsync`, `Option` terminals (`FirstOrNone`,
@@ -1812,6 +1835,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | `docs/development/architecture-overview.md` | Module map: authorization maturity, the three `NEvo.Iam*` packages |
 | `docs/development/transaction-model.md` | Rewritten around `NEvo.Transactions`: one engine and one policy model for both paths, convention defaults, direct `ITransactionalExecutor` with the §2b usage examples, composition in both directions, retry in the engine, and the lifecycle observer as a library extension point (§2b) |
 | new `docs/reference/packages/NEvo.Transactions.md`; `NEvo.EntityFramework.md` and `NEvo.Messaging.EntityFramework.md` updated | The package, the provider move and the registration |
+| new `docs/usage/audit.md`; new `docs/reference/packages/NEvo.Audit.md`, `NEvo.Audit.EntityFramework.md`, `NEvo.Messaging.Audit.md` | The audit packages (audit.md §12) |
 | `docs/development/package-boundaries.md` | New graph and nodes. OpenIddict and Identity are allowed only in `NEvo.Iam.Identity`. Among the authorization packages, EF Core is allowed only in `NEvo.Authorization.EntityFramework` and `NEvo.Iam*`. |
 | Authorization collection docs | The handle-free common path (`For<P>().Query(..).Where(..)…`), typed operators as `Then` steps, `Option` terminals and `RequireSome`, the advanced handle, `Query`/`Then`/terminals, shape rules, supported providers and executor contract, why no `IQueryable` is returned, lazy-loading caveat (§3b) |
 | `docs/development/message-context.md`, `messaging-pipeline.md` | `AuthorizationFeature`, reserved headers, stripping, the inbound policy, stage placement |
@@ -1838,6 +1862,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
 | Transactional execution foundation (§2b) | F1–F11 (F11: the compiled consumer samples): Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
+| Audit packages (audit.md §10) | A1–A15: IAM suite on NEvo.Audit, a non-IAM log, automatic change events, required operations, two logs, command convention, denial, retry preservation, reconciliation, failure-store outage, append-only, authorized reading, package independence, foundation refinements (outcome-tree helper, per-scope entries, commit ownership), compiled examples |
 | IAM persistence and transaction boundary (§7b) | T1–T31 on a SQLite file database with real transactions and fresh-scope checks: atomic success audit, final-outcome failure audit (flushed write, retry, commit fault and uncertain commit, nested and joined), per-operation completeness, audit-only mode, lockout and post-commit cookie issuance, per-execution DML enforcement with a warm query cache, denial and inbox duplicate under a message transaction, retries with nested operations, uncertain-commit reconciliation by id, MFA two-step session issuance, flush-at-boundary completeness, parallel siblings and RequiresNew outcomes, independent child outcomes preserved across parent retries, protocol DML binding, host UI MFA flow |
 | Messaging.Web | AC9: 403 for `UnauthorizedAccessException`, 404 for `ResourceNotFoundException` (absent and inaccessible rows), 500 for `KeyNotFoundException` and other errors, on `/dispatch`, command and query endpoints |
 | Lazy resolution and refresh (DEC-09) | With the message transaction enabled: no provider call for messages without requirements (provider down still succeeds); one resolution on first need, reused across retry and nested commands; an expired snapshot is refreshed and evaluated with new grants; a failed refresh fails closed and rolls back the transaction and inbox row |

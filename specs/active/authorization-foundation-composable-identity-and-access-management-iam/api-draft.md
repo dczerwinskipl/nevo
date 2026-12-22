@@ -29,6 +29,10 @@ Every current public type of `NEvo.Authorization`, `NEvo.Messaging.Authorization
 | `NEvo.Messaging` | `ReservedHeaders`, `IInboundHeaderPolicy`; transaction types now imported from `NEvo.Transactions`; `TransactionalAttribute.ToPolicy()`; `TransactionalMessagingOptions` shared defaults forward to `TransactionalOptions` (policy resolution, the attribute and message-specific defaults stay) | `NEvo.Transactions` |
 | `NEvo.Messaging.Authorization` | `AuthorizationFeature`, middlewares, `AddMessageAuthorization` builder extension | none |
 | `NEvo.Web.Authorization` | HTTP identity source, policy adapter, `RequirePermission<T>()` endpoint extension, `AddHttpIdentity` | none |
+| `NEvo.Audit` (new, DEC-22) | `IAuditedExecutor`, `IAuditLog`, `AuditEvent`, `AuditOutcome`, `[Audited]`, `IAuditReasonCode`, `AuditOptions`, `AddNevoAudit`; extension points `NEvo.Audit.Extensibility` (full API: **audit.md §6**) | `NEvo.Transactions`, `NEvo.Authorization`, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` |
+| `NEvo.Audit.EntityFramework` (new) | `AddEntityFrameworkLog<TContext>`, `ApplyNevoAudit`, `AuditRecord`, `AuditRecords()` | `NEvo.Audit`, `NEvo.EntityFramework`, `Microsoft.EntityFrameworkCore.Relational` |
+| `NEvo.Messaging.Audit` (new) | `AddMessageAudit`, `MessageAuditOptions` | `NEvo.Audit`, `NEvo.Messaging` |
+| `NEvo.Transactions` / `NEvo.EntityFramework` (additions, audit.md §8) | `ExecutionScopeOutcome.IsReplacedAttempt`, `ExecutionOutcomeTree.IsReplacedWork`, `ExecutionScopeEntries<T>`, `IExecutionScopeEntry` (extensibility); coordinator commit-ownership interceptor | none |
 | `NEvo.Iam` | IAM options, provider, catalog, roles, access, audit contracts, CQRS messages | `NEvo.Authorization`, `NEvo.Messaging.Cqrs`, `NEvo.EntityFramework`, `Microsoft.EntityFrameworkCore.Relational` |
 | `NEvo.Iam.Web` | `MapNevoIam()` | `NEvo.Iam`, `NEvo.Messaging.Web`, `NEvo.Web.Authorization` |
 | `NEvo.Iam.Identity` | `AddNevoIamIdentity`, `MapNevoIamIdentity` | `NEvo.Iam`, `NEvo.Web.Authorization`, `OpenIddict.AspNetCore` (latest), `OpenIddict.EntityFrameworkCore` (latest), `Microsoft.AspNetCore.Identity.EntityFrameworkCore` (10.0.x latest) |
@@ -760,6 +764,16 @@ public sealed partial class TransactionalAttribute
 Usage examples for both paths: architecture §2b, "Usage examples".
 
 ### NEvo.Iam (outline: messages and options; entities stay internal)
+
+> **DEC-22.** The audit types in this section are replaced by `NEvo.Audit` (**audit.md §6,
+> §9**):
+> - `IIamOperations` → `IAuditedExecutor` on store `"nevo-iam"`;
+> - `IIamAuditWriter`/`IamAuditRecord` → `IAuditLog`/`AuditEvent`;
+> - `IamAuditOutcome` → `AuditOutcome`;
+> - `IamFailureAuditEntry`/`IIamFailureAuditWriter` → NEvo.Audit internals;
+> - `IamOperationContext` → `IAuditLog.Current`.
+>
+> `audit.md` wins on any difference. The non-audit IAM API below is unchanged.
 
 ```csharp
 namespace NEvo.Iam;

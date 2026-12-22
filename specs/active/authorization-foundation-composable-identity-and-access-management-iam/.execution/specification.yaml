@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -2086,6 +2086,41 @@ run:
         kind: returned
         to: api-and-design
         feedback: Please analyze new notes, especially those about audit. I'm interested in creating package for audit instead of adding this complexity to the iam. It would be perfect to have easy way to use it in other part of system. Include examples. For simplicity, you can create new docs about it, as existing architecture or api design is huge. Check also other notes created last time and check if we want to implement them or reject
+    - step: api-and-design
+      attempt: 18
+      sequence: 61
+      startedAt: 2026-12-22T08:30:22.093Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: 77035a4b-0670-4f7b-a150-614225b18e72
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T08:37:19.407Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: 874d828c737c9e80505bb2f498f79cb457501be4e06ef9d7c55bc4d04d516a1a
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Owner return (audit as a package) addressed in a NEW document audit.md (type architecture) and DEC-22; architecture.md, api-draft.md and decisions.md only gain cross-references. audit.md wins over the IAM wording of section 7b and the NEvo.Iam API. Packages: NEvo.Audit (refs NEvo.Transactions, NEvo.Authorization), NEvo.Audit.EntityFramework, NEvo.Messaging.Audit; placement alternatives evaluated. Developer surface: [Audited], AuditAllCommands, IAuditedExecutor (same overloads and closure rules as ITransactionalExecutor), IAuditLog.Record(AuditEvent), RecordChangesOf<T> (automatic who-changed-what events), RequireAuditedOperation, AuditRecords() read through the authorization API. One audit log per transactional store, so records are atomic with the change. All IAM guarantees carry over unchanged: completeness, failure records after the final outcome via rules 1-8, OutcomeUnknown reconciliation, retry discard/preserve, audit-only/append-only, redaction, health and counter (renamed nevo-audit). Section 9 maps every replaced IAM type; IAM keeps only its domain rules. Notes: 105e6841 (IsReplacedAttempt/IsReplacedWork on the outcome tree), 669c8605 (ExecutionScopeEntries<T>, plus ConfigureDbContext-registered interceptors) and 118ca8b8 (coordinator commit ownership for every enlisted context in NEvo.EntityFramework, no ordering reliance) are designed for implementation in section 8. They and 18d04d42 stay open for the breakdown step to resolve as task-created. Task impact: new audit-foundation and iam-on-audit Tasks plus dependency and text changes (audit.md section 12). Tests A1-A15. The examples in section 11 (config tool: every change, selected operations, direct import, RequiresNew service, authorized trail reading, IAM as consumer) compiled with the attempt-17 examples (net10.0, nullable on, warnings as errors; scratch harness)."
+        artifacts: []
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z

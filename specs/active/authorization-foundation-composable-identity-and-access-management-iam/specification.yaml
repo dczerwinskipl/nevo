@@ -64,3 +64,9 @@ documents:
     id: note-dwbt2v
     path: nevo-iam-developer-experience.md
     type: note
+  - authoring:
+      state: draft
+      generation: 4cd1cfd409eecccc2a9d738e3a42eb9060532e5371da09f6bebd379a99dac6f5
+    id: architecture-m34rhd
+    path: audit.md
+    type: architecture
