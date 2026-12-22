@@ -43,7 +43,7 @@ Pooled contexts (`AddDbContextPool`) are not supported by `AddEntityFrameworkLog
   audited operation commits independently, so its saves of recorded types and its audit records are rejected (a joined
   `Required` child is fine; an audited `RequiresNew` child gets its own operation).
 - Change events are captured with final keys at `SavedChanges`; redaction evaluates original and current values. Original
-  values are trusted only for entities loaded by a query of the context or added and saved in it. An attached, updated,
+  values are trusted only for entities loaded by a query of the context or added and then saved successfully in it; any other start of tracking (including re-attaching after `ChangeTracker.Clear()`) withdraws the trust. An attached, updated,
   removed-while-detached or re-attached entity has client-supplied originals, so with `RedactValuesWhen` its values are
   redacted and a warning is logged.
 

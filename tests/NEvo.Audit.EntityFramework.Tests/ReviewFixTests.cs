@@ -211,6 +211,46 @@ public sealed class ReviewFixTests
     }
 
     [Fact]
+    public async Task A19_ClearingTheChangeTracker_AndReattaching_LosesTheStoreProvenance()
+    {
+        await using var host = Host(c => c.IncludeValues().RedactValuesWhen(s => s.IsSecret)).Build();
+        var stored = StoredSecret();
+        host.SeedSettings(stored);
+
+        (await Run(host, async db =>
+        {
+            var loaded = (await db.Settings.FindAsync(stored.Id))!;
+            db.ChangeTracker.Clear();                                    // raises no StateChanged events
+            loaded.IsSecret = false;
+            db.Settings.Attach(loaded);
+            loaded.Value = "AFTER-CLEAR-NEW";
+        })).Should().BeRight();
+
+        AllText(host.Audits()).Should().NotContain(t => t.Contains("STORED-SECRET") || t.Contains("AFTER-CLEAR-NEW"));
+        host.Audits().Should().ContainSingle(a => a.Action == "Setting.modified");
+        host.Logs.Entries.Should().Contain(e => e.Level == LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task A19_AnAddedEntity_IsTrustedOnlyAfterItsSaveSucceeded()
+    {
+        await using var host = Host(c => c.IncludeValues().RedactValuesWhen(s => s.IsSecret)).Build();
+
+        (await Run(host, async db =>
+        {
+            var added = new Setting { Name = "added", Value = "ADDED-OLD", IsSecret = true };
+            db.Settings.Add(added);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            added.IsSecret = false;
+            db.Settings.Attach(added);
+            added.Value = "ADDED-NEW";
+        })).Should().BeRight();
+
+        AllText(host.Audits()).Should().NotContain(t => t.Contains("ADDED-OLD") || t.Contains("ADDED-NEW"));
+    }
+
+    [Fact]
     public async Task A19_TrackedEntitiesLoadedByAQueryOrAddedAndSaved_KeepTheirPublicValues()
     {
         await using var host = Host(c => c.IncludeValues().RedactValuesWhen(s => s.IsSecret)).Build();

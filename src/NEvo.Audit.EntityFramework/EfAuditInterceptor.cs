@@ -101,6 +101,7 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
         var pending = context.ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
+        state.AddedInSave = pending.Where(e => e.State == EntityState.Added).Select(e => e.Entity).ToList();
         if (pending.Count == 0)
         {
             return;
@@ -191,6 +192,7 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
         }
 
         var state = AuditContextState.Of(context);
+        state.TrustSavedAdds(context);
         var save = state.Pending;
         state.Pending = null;
         if (save is not { InOperation: true })
@@ -231,6 +233,7 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
         var state = AuditContextState.Of(context);
         var save = state.Pending;
         state.Pending = null;
+        state.AddedInSave = null;
         if (save is { IncludesRecords: true })
         {
             SinkOf(context).MarkRecordWriteFailed(_log.StoreKey);
@@ -241,7 +244,9 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
     {
         if (context is not null)
         {
-            AuditContextState.Of(context).Pending = null;
+            var state = AuditContextState.Of(context);
+            state.Pending = null;
+            state.AddedInSave = null;
         }
     }
 

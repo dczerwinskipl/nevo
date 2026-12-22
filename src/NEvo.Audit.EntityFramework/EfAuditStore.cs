@@ -34,11 +34,17 @@ internal sealed class AuditContextState
             return;
         }
 
+        // Every start of tracking decides trust: a query grants it, any other way (Add, Attach, Update, Remove of a detached
+        // instance, re-attaching after ChangeTracker.Clear, which raises no StateChanged) withdraws a stale grant.
         context.ChangeTracker.Tracked += (_, e) =>
         {
             if (e.FromQuery)
             {
                 _storeOriginals.AddOrUpdate(e.Entry.Entity, e.Entry.Entity);
+            }
+            else
+            {
+                _storeOriginals.Remove(e.Entry.Entity);
             }
         };
         context.ChangeTracker.StateChanged += (_, e) =>
@@ -47,11 +53,29 @@ internal sealed class AuditContextState
             {
                 _storeOriginals.Remove(e.Entry.Entity);
             }
-            else if (e is { OldState: EntityState.Added, NewState: EntityState.Unchanged })
-            {
-                _storeOriginals.AddOrUpdate(e.Entry.Entity, e.Entry.Entity);
-            }
         };
+    }
+
+    /// <summary>Entities that were <c>Added</c> when the save in flight started; they gain store originals only once it succeeded.</summary>
+    public List<object>? AddedInSave { get; set; }
+
+    /// <summary>After a successful save: the added entities now hold exactly what was written, so their originals are the store's.</summary>
+    public void TrustSavedAdds(DbContext context)
+    {
+        var added = AddedInSave;
+        AddedInSave = null;
+        if (added is null)
+        {
+            return;
+        }
+
+        foreach (var entity in added)
+        {
+            if (context.Entry(entity).State == EntityState.Unchanged)
+            {
+                _storeOriginals.AddOrUpdate(entity, entity);
+            }
+        }
     }
 }
 
