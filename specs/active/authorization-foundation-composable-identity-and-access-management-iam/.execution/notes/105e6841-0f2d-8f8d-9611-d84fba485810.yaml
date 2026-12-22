@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 105e6841-0f2d-8f8d-9611-d84fba485810
+kind: idea
+title: "Outcome tree: expose replaced-attempt vs independent-transaction distinction"
+body: |-
+  `ExecutionScopeOutcome.IsSuperseded` is inherited down the tree, so an observer cannot tell two cases apart:
+
+  - work joined to the transaction of an attempt that a later attempt replaced (to discard), and
+  - an independently finalized transaction beneath that attempt, e.g. a committed `RequiresNew` child (to keep).
+
+  `NEvo.Iam` therefore recomputes "attempts followed by a later sibling attempt" itself and collects their `BoundaryTransaction` ids (`IamOutcomeClassifier.FinalView`). This is generic interpretation of the outcome tree, not IAM knowledge; any other observer (outbox, other audit) needs the same.
+
+  Suggestion: expose it from `NEvo.Transactions` (for example a flag or helper on `ExecutionScopeOutcome` / `ExecutionOutcomeTree` for "replaced by a later attempt" and "ran in the replaced attempt's boundary transaction"), then reduce `FinalView` to IAM rules only. Not a blocker; found while implementing iam-boundary-on-transactions.
+source:
+  kind: session
+  sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+target: {}
+refs:
+  - path: src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs
+  - path: src/NEvo.Transactions/Extensibility/ExecutionLifecycle.cs
+createdAt: 2026-12-22T07:51:05.229Z
+actor:
+  provider: claude
+  model: sonnet
