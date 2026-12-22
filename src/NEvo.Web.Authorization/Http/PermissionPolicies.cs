@@ -1,6 +1,5 @@
 using LanguageExt;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Core;
 
@@ -16,9 +15,9 @@ internal static class PermissionPolicyNames
 internal sealed record PermissionRequirement(PermissionId Permission) : IAuthorizationRequirement;
 
 /// <summary>Serves <c>nevo:perm:&lt;id&gt;</c> policies and defers every other name to the default provider.</summary>
-internal sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> options) : IAuthorizationPolicyProvider
+internal sealed class PermissionPolicyProvider(IAuthorizationPolicyProvider inner) : IAuthorizationPolicyProvider
 {
-    private readonly DefaultAuthorizationPolicyProvider _fallback = new(Check.Null(options));
+    private readonly IAuthorizationPolicyProvider _fallback = Check.Null(inner);
 
     public Task<AuthorizationPolicy> GetDefaultPolicyAsync() => _fallback.GetDefaultPolicyAsync();
 

@@ -22,9 +22,29 @@ public static class HttpIdentityServiceCollectionExtensions
 
         services.AddAuthorization();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IExecutionIdentitySource, HttpExecutionIdentitySource>());
-        // Replaces the default provider; non-permission policy names fall back to it.
-        services.Replace(ServiceDescriptor.Singleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>());
+        DecoratePolicyProvider(services);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAuthorizationHandler, PermissionRequirementHandler>());
         return builder;
+    }
+
+    /// <summary>
+    /// Wraps whichever <see cref="IAuthorizationPolicyProvider"/> is registered (ASP.NET Core's default, or a host's own)
+    /// so non-permission policy names keep resolving exactly as before.
+    /// </summary>
+    private static void DecoratePolicyProvider(IServiceCollection services)
+    {
+        var inner = services.LastOrDefault(d => d.ServiceType == typeof(IAuthorizationPolicyProvider) && !d.IsKeyedService);
+        if (inner is null)
+            return;
+
+        services.Remove(inner);
+        services.Add(ServiceDescriptor.Describe(typeof(IAuthorizationPolicyProvider), sp =>
+        {
+            var wrapped = (IAuthorizationPolicyProvider)(inner.ImplementationInstance
+                ?? (inner.ImplementationFactory is { } factory
+                    ? factory(sp)
+                    : ActivatorUtilities.CreateInstance(sp, inner.ImplementationType!)));
+            return new PermissionPolicyProvider(wrapped);
+        }, inner.Lifetime));
     }
 }

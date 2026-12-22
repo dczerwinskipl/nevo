@@ -6,8 +6,9 @@ status: current
 dependencies:
   - NEvo.Authorization
 summary: >
-  Adapts ASP.NET Core's ClaimsPrincipal into NEvo.Authorization's IUserProvider/
-  IRoleProvider abstractions. Despite the name, does not depend on NEvo.Web.
+  HTTP adapter for NEvo.Authorization: an execution identity source from HttpContext.User,
+  nevo:perm:<id> endpoint policies (RequirePermission<T>), and the legacy claims providers
+  (IUserProvider/IRoleProvider). Despite the name, does not depend on NEvo.Web.
 read_when:
   - inspecting NEvo.Web.Authorization claims middleware and policies
 ---
@@ -16,12 +17,14 @@ read_when:
 
 ## Purpose
 
-`NEvo.Web.Authorization` bridges ASP.NET Core's claims-based identity
+`NEvo.Web.Authorization` has two registration paths. The current one, `AddHttpIdentity`
+(see "HTTP identity and endpoint permission policies"), turns `HttpContext.User` into an
+execution identity and enforces `RequirePermission<T>()` endpoint policies through
+`IAuthorizer`. The legacy path, described next, bridges ASP.NET Core's claims-based identity
 (`HttpContext.User`) into `NEvo.Authorization`'s provider abstractions
 (`IUserProvider<TId>`, `IRoleProvider<TRoleDataScope>`, `IPermissionProvider
-<TRoleDataScope>`). It is a claims-adapter, not middleware — it contains no
-`IMiddleware`/`RequestDelegate`/pipeline registration; every real class here is a
-DI-registered provider.
+<TRoleDataScope>`). The legacy path is a claims-adapter, not middleware; its classes are
+DI-registered providers. It stays until a later Task removes it.
 
 ## When to use
 
@@ -142,6 +145,23 @@ thrown).
 
 ## Configuration
 
+HTTP identity (current path): `AddHttpIdentity` registers `IHttpContextAccessor` itself, so no
+manual `AddHttpContextAccessor()` is needed. It wraps the registered
+`IAuthorizationPolicyProvider` (ASP.NET Core's default, or a host's own provider registered
+before it) so ordinary policy names keep resolving; a provider the host registers *after*
+`AddHttpIdentity` replaces the wrapper and disables `nevo:perm:` policies.
+
+```csharp
+builder.Services.AddNevoAuthorization(b => b
+    .AddPermission<ExportReports>()
+    .AddHttpIdentity());
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapGet("/export", Export).RequirePermission<ExportReports>();
+```
+
+Legacy claims providers:
+
 ```csharp
 builder.Services.AddHttpContextAccessor(); // required — not registered by this package
 builder.Services.AddClaimsAuthorization<Guid, MyDataScope>();
@@ -159,15 +179,13 @@ see `docs/usage/authorization.md` for a worked example.
 
 ## Limitations
 
-- Single-purpose: claims → `NEvo.Authorization` provider adaptation only. No routing
-  helpers, no ASP.NET Core middleware, no policy/handler registration, no `[Authorize]`
-  attribute integration — those concerns live in `NEvo.Authorization` itself or are the
-  consuming application's responsibility.
+- The package adds no ASP.NET Core middleware: the host still calls `UseAuthentication()`
+  and `UseAuthorization()`. Authentication itself (JWT, cookies) stays the host's job.
+- Endpoint policies are a presence check only; resource-level checks stay in handlers.
 - `ClaimRoleProvider<T>.GetRoles()` silently discards any role claim that fails JSON
   deserialization or is missing `Name`/`DataScope` — no logging or error surfaced.
-- Requires `IHttpContextAccessor` to be registered separately (see "Configuration") —
-  easy to miss since `AddClaimsAuthorization` doesn't do it or fail loudly at
-  registration time; failure only surfaces at first resolution.
+- Legacy path only: `AddClaimsAuthorization` does not register `IHttpContextAccessor`
+  (`AddHttpIdentity` does); failure only surfaces at first resolution.
 
 ## Related packages
 
@@ -178,6 +196,7 @@ see `docs/usage/authorization.md` for a worked example.
 ## Examples and tests
 
 - `tests/NEvo.Web.Authorization.Tests/Http/HttpIdentityTests.cs`
+- `tests/NEvo.Web.Authorization.Tests/Http/HttpPipelineTests.cs` (real pipeline: 200, 403, provider failure)
 - `tests/NEvo.Web.Authorization.Tests/Claims/UserClaimsProviderTests.cs`
 - `tests/NEvo.Web.Authorization.Tests/Roles/ClaimRoleProviderTests.cs`
 - `tests/NEvo.Web.Authorization.Tests/Users/ClaimUserProviderTests.cs`
