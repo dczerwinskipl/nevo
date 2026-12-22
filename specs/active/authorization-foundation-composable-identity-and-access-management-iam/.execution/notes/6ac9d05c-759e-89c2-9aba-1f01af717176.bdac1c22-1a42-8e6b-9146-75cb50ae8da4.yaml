@@ -1,0 +1,24 @@
+schemaVersion: 2
+id: bdac1c22-1a42-8e6b-9146-75cb50ae8da4
+noteId: 6ac9d05c-759e-89c2-9aba-1f01af717176
+previous: 27f1c1c7-4b9f-8c05-9b0b-a4cb2cd5d4ea
+at: 2026-12-22T03:08:55.371Z
+author:
+  kind: attempt
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 5
+  attemptId: 23363ee4-5e25-499b-991d-363af4524895
+  sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: Verified that the replacement IAM management and reference Tasks carry the owner decision, including explicit business grants, scoped delegation, rejection, replay, audited recovery and no automatic grants.
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/iam-management-bootstrap/task.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/reference-example-iam/task.md
+  decision: f2d1a158-0973-88bc-adfd-7ce21825a118

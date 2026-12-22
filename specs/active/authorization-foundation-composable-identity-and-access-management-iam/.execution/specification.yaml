@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown-review
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -1960,6 +1960,42 @@ run:
         kind: transition
         transition: proposed
         feedback: "Carried DEC-19/20/21 (architecture 2b, 3b, Task impact) and owner decision 90bf2fef into the breakdown. Owner chose: cancel and redraft; one DEC-21 refinement Task. New drafts (12): transactions-foundation (NEvo.Transactions, F1-F10, closure rules F6, samples project F11 part 1: §5-§6 and Common registration), authorization-consumer-api (PermissionRequest.Query/IsAllowedAsync with the request-bound frame rule, typed operators as Then steps, AuthorizedOrderedQuery, Option terminals, AsNoTracking/Include, RequireSome overload, NEvo.Authorization.Extensibility, §3b case 21, samples §0-§4 and local-roles registration), iam-boundary-on-transactions (reworks the implemented, unreviewed iam-persistence-boundary code: thin IIamOperations with optional TransactionPolicy, IamOutcomeObserver instead of stages 350/410/510 and IamOutcomeCollector, T7 rows 3-7, T12-T15, T17 case 1, T18, T21, T24, T25, T27-T29, T31; owns note 17f942a0), then iam-store-and-provider, iam-management-bootstrap, iam-web-endpoints, legacy-removal-and-invoice (on the DEC-21 API, RequireSome for 404), identity-openiddict-server (owns decision 90bf2fef: verify OpenIddict revocation, evaluate tracked SaveChanges, no tag-only security, verify on actual providers, else a new owner decision), identity-sign-in (RequiresNew), identity-account-admin, reference-example-iam (completes F11 with the embedded-IAM registration; AC11 check adds NEvo.Transactions), docs-authorization-iam (transaction docs, docs built from samples). The agent finish refuses task decisions, so the cancellation of the 10 replaced approved Tasks is decision request 4fbdcc15 for the owner. Notes: 4e72c5c7 resolved with decision 90bf2fef (identity-openiddict-server); 17f942a0 resolved to iam-boundary-on-transactions; 6bcab939 and bd478cf3 moved to docs-authorization-iam as owner follow-up; 2bc8ff99 rejected (the declared unscoped AssignFromClaim signature is the contract). Deviation to check: F11 is split across three Tasks because §0-§4 need the DEC-21 API and §7 EmbeddedIam needs IAM."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 5
+      sequence: 57
+      startedAt: 2026-12-22T03:08:14.826Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      hostData:
+        kind: agent-attempt
+        attemptId: 23363ee4-5e25-499b-991d-363af4524895
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T03:09:08.202Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      requestDigest: 0ac18b3a35792c33f5a0e152e7e667c4035f657f54d622c569b9d1597fd6957d
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking F11 dependency gaps. transactions-foundation/task.md assigns api-draft sections 5–6 and SQLite execution to the foundation, but section 6's InvoiceImport dispatches CreateInvoice, declared in section 3 and assigned to the later authorization-consumer-api Task. Explicitly put the prerequisite sample command and runnable handler in the foundation slice with a buildable interim registration, or move the dependent sample and its runtime test downstream. authorization-consumer-api/task.md assigns section 7 LocalRoles and Endpoints, which call AddHttpIdentity and RequirePermission, but authorization-consumer-api has no dependency on the still-unimplemented web-authorization-http-identity Task. Add the dependency or move those sample pieces to a Task that waits for both. The three-way F11 split is acceptable once each slice can compile and run at its verification gate. Verified the owner already handled the obsolete Task cancellation request and re-resolved the reopened DEC-17 request against its replacement Tasks. SpecFlow document validation passed and listed 12 new drafts. Build, tests and docs check were not run for this planning review.
         artifacts: []
   returns:
     - sequence: 13
