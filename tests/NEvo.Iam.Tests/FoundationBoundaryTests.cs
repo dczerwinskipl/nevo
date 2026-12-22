@@ -192,6 +192,28 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SupersededNestedRefusalIsNotRebuiltFromTheCallersFinalAttemptError()
+    {
+        _host.Begins.FailNthBegin(2);
+        await using var scope = _host.Scope();
+        var calls = 0;
+        var result = await scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+            new TransactionPolicy(StoreKey: IamPersistence.StoreKey, RetryMode: TransactionRetryMode.Enabled),
+            async (services, token) =>
+            {
+                Interlocked.Increment(ref calls);
+                var refused = await services.GetRequiredService<IIamOperations>().RunAsync<Unit>(
+                    "test.nested-refused", (_, _) => Ok(), token, new TransactionPolicy(StoreKey: "business"));
+                refused.IsLeft.Should().BeTrue();
+                return new TimeoutException("transient");
+            });
+
+        result.IsLeft.Should().BeTrue();
+        calls.Should().Be(1, "the second attempt failed while opening its transaction");
+        _host.Failures().Should().BeEmpty("the nested refusal ran in the superseded attempt and must not be re-created with the final attempt's error");
+    }
+
+    [Fact]
     public void NEvoIamHasNoTransactionLoopOrOutcomeTreeOfItsOwn()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

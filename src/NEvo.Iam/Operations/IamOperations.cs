@@ -74,7 +74,6 @@ internal sealed class IamOperations(IServiceProvider services, IamRuntime runtim
         if (!attached && result.IsLeft)
         {
             var entry = _runtime.Allocate(operation, accessor, _services, _services.GetService<IMessageContextAccessor>()?.MessageContext, null);
-            entry.IsRunAsyncCall = true;
             entry.Complete(result.LeftOrNull(), duplicate: false, _runtime.Now);
             if (!IamScopes.Attach(accessor, entry))
                 await _runtime.RecordUnattachedAsync(entry, result.LeftOrNull());

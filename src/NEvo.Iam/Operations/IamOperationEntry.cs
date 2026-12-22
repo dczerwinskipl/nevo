@@ -43,7 +43,10 @@ internal sealed class IamOperationEntry
 
     public Guid OperationId { get; } = Guid.NewGuid();
 
-    /// <summary>Allocated by <c>IIamOperations.RunAsync</c> (one per execution); a refused final attempt can be re-created from it.</summary>
+    /// <summary>
+    /// Allocated by the callback of <c>IIamOperations.RunAsync</c>, in that call's own direct attempt (one per execution); a
+    /// refused final attempt of the same call can be re-created from it. Never set on a refusal attached to a caller's scope.
+    /// </summary>
     public bool IsRunAsyncCall { get; set; }
 
     /// <summary>
@@ -54,7 +57,6 @@ internal sealed class IamOperationEntry
     {
         var refused = new IamOperationEntry(Operation, ParentOperationId, Actor, MessageId, CorrelationId, CausationId, ApplicationContext, StartedAt)
         {
-            IsRunAsyncCall = true,
             Affected = Affected
         };
         refused.Complete(error, duplicate: false, completedAt);
