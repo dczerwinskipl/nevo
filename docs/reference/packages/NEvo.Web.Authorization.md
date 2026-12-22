@@ -76,6 +76,48 @@ Registers (all `TryAddScoped`, so a consumer can override any of them):
 `PermissionProvider<TRoleDataScope>` (the last is `NEvo.Authorization`'s own
 implementation, not defined in this package).
 
+### HTTP identity and endpoint permission policies
+
+```csharp
+namespace NEvo.Web.Authorization;
+
+public sealed class HttpIdentityOptions
+{
+    public string SubjectClaimType { get; set; } = "sub";
+    public string ClientIdClaimType { get; set; } = "client_id";
+    public string PrincipalKindClaimType { get; set; } = "principal_kind";   // "user" | "service"
+}
+
+// NEvo.Authorization builder entry point (Microsoft.Extensions.DependencyInjection)
+public static NevoAuthorizationBuilder AddHttpIdentity(this NevoAuthorizationBuilder builder,
+    Action<HttpIdentityOptions>? configure = null);
+
+// Microsoft.AspNetCore.Builder
+public static RouteHandlerBuilder RequirePermission<TPermission>(this RouteHandlerBuilder builder) where TPermission : IPermissionDefinition;
+public static RouteGroupBuilder RequirePermission<TPermission>(this RouteGroupBuilder builder) where TPermission : IPermissionDefinition;
+```
+
+`AddHttpIdentity` registers `IHttpContextAccessor` (no manual `AddHttpContextAccessor` needed),
+the internal `HttpExecutionIdentitySource` (`IExecutionIdentitySource`, priority 300) and the policy adapter.
+
+Principal kind resolution from an authenticated `HttpContext.User`, first match wins:
+
+1. a `principal_kind` claim (`user` / `service`) selects the kind; the id is `sub`, or `client_id` when `sub` is absent;
+2. `client_id` present and `sub` absent or equal to `client_id` (RFC 9068 client-credentials tokens) → `Service(client_id)`;
+3. `sub` present → `User(sub)`;
+4. otherwise no identity.
+
+An unknown `principal_kind` value (including `system`, which is trusted code only) is ignored and the remaining rules apply.
+The `ClaimsPrincipal` is attached to the identity in memory only.
+
+`RequirePermission<T>()` sets the policy `nevo:perm:<id>`. An internal `IAuthorizationPolicyProvider` serves
+those policies (other names fall back to the default provider) and a requirement handler calls
+`IAuthorizer` (presence check). Denied or missing identity → the requirement fails (403 through ASP.NET Core);
+any other failure, such as an unavailable access provider, is thrown and never turns into an allow.
+Endpoint checks complement message-level checks and do not replace them.
+
+The legacy claim providers below stay until they are removed by a later Task.
+
 ### Claims access
 
 ```csharp
@@ -135,6 +177,7 @@ see `docs/usage/authorization.md` for a worked example.
 
 ## Examples and tests
 
+- `tests/NEvo.Web.Authorization.Tests/Http/HttpIdentityTests.cs`
 - `tests/NEvo.Web.Authorization.Tests/Claims/UserClaimsProviderTests.cs`
 - `tests/NEvo.Web.Authorization.Tests/Roles/ClaimRoleProviderTests.cs`
 - `tests/NEvo.Web.Authorization.Tests/Users/ClaimUserProviderTests.cs`
