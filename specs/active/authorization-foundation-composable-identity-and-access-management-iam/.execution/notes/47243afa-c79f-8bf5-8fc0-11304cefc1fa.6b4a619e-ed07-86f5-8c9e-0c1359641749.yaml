@@ -1,0 +1,29 @@
+schemaVersion: 2
+id: 6b4a619e-ed07-86f5-8c9e-0c1359641749
+noteId: 47243afa-c79f-8bf5-8fc0-11304cefc1fa
+previous: ca4d7eaa-5b4e-489b-8559-7673927dc87f
+at: 2026-12-22T18:34:34.488Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: |-
+    Approve both proposals.
+
+    Accept the public string option `IamOptions.SystemRoleUpgrade` as an explicit, version-specific operator approval mechanism.
+
+    The option must not act as a permanent authorization for future system-role upgrades. Applying an approved upgrade must be atomic, audited and idempotent.
+
+    An exact operator approval may supersede a previously Dismissed proposal. Dismissal represents a previous management decision, not an irreversible prohibition.
+
+    Record the former proposal status and the explicit operator approval in the audit record. Preserve the historical dismissal audit.
+
+    Apply the approved upgrade only once. Repeated host startup must not reapply it or restore previously revoked assignments.
+
+    Preserve all existing DEC-26 constraints, including the prohibition on automatic business permission grants.
+
+    Proceed with the proposed architecture §7e behavior.
+  route:
+    kind: in-place
