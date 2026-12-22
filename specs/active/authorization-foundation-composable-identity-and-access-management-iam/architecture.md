@@ -2031,18 +2031,36 @@ contexts and new transactions, and reads the persisted state again. There are at
 conflict only after the winner has committed. A step that already committed finds nothing to
 do when it is repeated, so it writes nothing and records nothing.
 
-**Recognizing a conflict**, without provider error codes. After the failed attempt has
-rolled back completely:
+**Order of writes.** Each step reads all it needs and decides first. Then it writes, in this
+order, in its one transaction:
+1. **Inserts, one row per save:** each new catalog permission, role or proposal has its own
+   `SaveChangesAsync`, in a fixed key order (the system role first, then by id). A new role's
+   permission rows follow in a separate save.
+2. **Catalog updates**, in one save that contains only them.
+3. **Audit records**, in a last save.
 
-| Failure in the exception chain | Recognized when |
+**Recognizing a conflict**, without provider error codes. The kind of save that failed decides,
+and an internal exception carries that fact out of the operation. After the attempt has rolled
+back completely:
+
+| Failed save | Recognized when |
 |---|---|
-| `DbUpdateConcurrencyException` (an update matched no row) | Always |
-| Another `DbUpdateException` (an insert failed) | A new read-only context finds at least one row with a key that **this attempt tried to insert**. The attempt had read that key as absent, so another host committed it |
-| Anything else | Never |
+| The insert of **one** catalog permission, role or proposal: `DbUpdateException` | A new read-only context finds a row with **that row's key**: `(Source, PermissionId)`, `RoleId` or `(TemplateId, TemplateHash)`. The attempt had read it as absent, so another host committed it. No other planned key is looked at |
+| The catalog updates: `DbUpdateConcurrencyException` | Always. The save contains only rows with the token |
+| Everything else: a new role's permission rows, the audit records, another error of the update save, the commit, a read, cancellation | Never |
 
-An unrecognized failure stops the start at once. When the attempts are used up, the start fails
-with the database error of the last attempt as the cause. The check runs only after the
-rollback: before it, the failed transaction could still hold locks on those rows.
+- **Why one row per save.** In a save with several inserts, EF Core cannot say reliably on every
+  provider which row failed. If row B fails a constraint while another host inserts row A, a
+  check over all planned keys would find A and hide B's failure. The cost is one round trip per
+  **new** row, so it occurs on the first start and when a version adds something.
+- **What remains.** If the failed row itself has meanwhile been inserted by another host, the
+  attempt is repeated whatever the cause was. That is safe: the repeat finds the row and does not
+  insert it.
+
+An unrecognized failure stops the start at once, with that error as the cause. When the attempts
+are used up, the start fails with the database error of the last attempt as the cause. The
+internal exception is only a carrier and is never the reported cause. The check runs only after
+the rollback: before it, the failed transaction could still hold locks on that row.
 
 **Updates need a token too.** Two hosts can also update the same catalog row (a changed,
 restored or missing permission). Today both succeed, and both write a success record.
@@ -2050,8 +2068,8 @@ restored or missing permission). Today both succeed, and both write a success re
 Every catalog update changes one of them. No column is added.
 
 **Audit.**
-- Each step saves its state rows first, then records its events and saves them, in the same
-  transaction. Today they share one save, so a lost insert is recorded as
+- Audit records have their own save, after the state rows (see above). Today they share one
+  save, so a lost insert is recorded as
   `audit-write-failed`, which wrongly points to the audit store.
 - The losing attempt rolls back with its success records. Each change has exactly one success
   record, from the host that made it.
@@ -2103,7 +2121,7 @@ has. Then, by the state of the database:
 |---|---|
 | The role already has this version, or its proposal is `Applied` | Nothing to do: no change, no audit record. This also covers every restart with the setting left in place |
 | The proposal is `Pending` | The upgrade is applied |
-| The proposal is `Dismissed` | The upgrade is applied. The operator names the version explicitly, and synchronization never proposes a version twice, so a dismissal would otherwise block it for good. The audit record names the previous status |
+| The proposal is `Dismissed` | The upgrade is applied. The operator names the version explicitly, and synchronization never proposes a version twice, so a dismissal would otherwise block it for good. The audit record names the previous status. The earlier dismissal record stays in the append-only log |
 | No setting, or a value other than this host's version, while an upgrade is pending | Nothing is changed. The Warning above also states that the configured value does not match |
 | A value that matches nothing, and no pending upgrade | Nothing is changed; an Information log |
 
@@ -2123,15 +2141,22 @@ transaction, with the §7d protocol:
 3. advance `RoleEntity.Revision`;
 4. replace the permission rows, set the role's display name and `TemplateHash`, set the proposal
    to `Applied`, and record `iam.system-role.upgraded` with the proposal, the version, the
-   previous version and status, and the added and removed ids.
+   previous version, the previous proposal status, the approval (the setting name and the approved
+   version), and the added and removed ids. The state is saved first and the record after it.
 
 All of it commits or rolls back together.
+
+**Not a permanent authorization.** The approval is spent once its version is applied: the
+`Applied` status and the role's version are durable, so no restart applies it again or restores a
+revoked assignment. It never matches a later definition.
 
 **Concurrency.** A concurrent assignment, administrator-applied proposal, bootstrap or upgrade
 of the same role conflicts on the revision. The step then rolls back and repeats completely, in a
 new scope, for at most 5 attempts. On the repeat, a host that lost to another host finds the
 version applied and continues. Repeating is safe here, unlike for commands (§7d), because the
-step has no actor whose access snapshot could be old. Each lost attempt leaves one `Failed` /
+step has no actor whose access snapshot could be old. Only two failures count as a conflict:
+`IamConcurrencyConflictException` from the advance, and `DbUpdateConcurrencyException` from the save
+of the state rows, which includes the proposal status. A failure of the audit save never does. Each lost attempt leaves one `Failed` /
 `concurrency-conflict` record. Any other failure stops the start.
 
 `RoleTemplateProposal.Status` also becomes a concurrency token, with no new column. Otherwise a
@@ -2150,7 +2175,7 @@ permissions. Without the setting, a new version, a new permission or a restart g
 |---|---|---|---|
 | S1 | Two hosts, and four, start together on a fresh database | SQL Server, RCSI off and on | All start. One row and one success record per change, one bootstrap run. One `Failed` record per lost attempt |
 | S2 | As S1 on an existing database: the same new permission, the same changed template and the same changed descriptor | SQL Server, RCSI off and on | As S1, with one proposal |
-| S3 | A failure that is no conflict: an injected audit fault, and a failed insert whose row does not exist afterwards | SQLite | One attempt; the start fails with that error |
+| S3 | Failures that are no conflict: (a) the insert of B fails a constraint, and another host commits the planned key A after the rollback and before the check; (b) the audit save fails, and another host commits a planned key in the same window; (c) a failed insert whose own row does not exist afterwards; (d) a failed save of a new role's permission rows. Control: (e) as (a), but the other host commits B itself | SQL Server for (a), (b) and (e); SQLite for the rest | (a)–(d): exactly one attempt, no repeat, the start fails with that error, and one `Failed` record (`audit-write-failed` for (b)). (e): one repeat, and the host starts |
 | S4 | A conflict injected into every attempt | SQLite | Five attempts; the start fails with the last database error; nothing partial remains |
 | U1 | A pending upgrade with no setting, with another value, and with a restart | SQLite | The role is unchanged; the Warning names the version; the host starts |
 | U2 | The matching approval, then a restart | SQLite | Every holder has the new permissions. A revoked holder does not, and assignments are unchanged. The proposal is `Applied`, with one success record. The restart changes and records nothing |
@@ -2158,11 +2183,12 @@ permissions. Without the setting, a new version, a new permission or a restart g
 | U4 | A fault between the revision advance and the commit | SQLite | Role, proposal, revision and success records unchanged; the next start applies it |
 | U5 | Two hosts, and four, start together with the approval | SQL Server | All start; applied once, with one success record |
 | U6 | The step held at its advance while `AssignRole` of `iam-administrator` commits, and the reverse | SQL Server | The step repeats and applies. In the reverse case the assignment conflicts |
-| U7 | A dismissed proposal; a dismissal racing the upgrade; a business permission added to the stored proposal JSON | SQLite | Applied; the final status matches the role; the business permission is not granted |
+| U7 | A dismissed proposal, then a restart; a dismissal racing the upgrade; a business permission added to the stored proposal JSON | SQLite | Applied once, and the record names the former status `Dismissed` and the approval; the dismissal record is unchanged. The final status matches the role; the business permission is not granted |
 | U8 | An administrator applies the same adding proposal by command | SQLite | Still denied |
 
 In S1, S2 and U5 a barrier per kind of save holds every host until all have read the old state.
-It is a `SaveChangesInterceptor`, never a delay. S1 and S2 first run against the code without
+It is a `SaveChangesInterceptor`, never a delay. In S3 a transaction interceptor commits the
+other host's row when the rollback has completed. S1 and S2 first run against the code without
 the retry and must fail there.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X4)

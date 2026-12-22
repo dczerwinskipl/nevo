@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -2754,6 +2754,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Architecture 7e, Recognizing a conflict: the attempt-wide key check can swallow an unrelated failure. Suppose synchronization planned inserts A and B. B fails a constraint, the operation rolls back, and another host has inserted A by the verification read. Finding A currently classifies the B failure as retryable. The same issue arises for an audit-save DbUpdateException after state rollback. This contradicts DEC-27 and S3. Restrict recognition to the state-write phase and the failed statement/entity key (isolate inserts or use unambiguous EF failure entries; ambiguous failures propagate). Limit concurrency exceptions to participating state updates. Extend S3 with unrelated-key and audit-fault cases where a competing host inserts a planned key before verification. Preserve S1/S2 positive cases. Exact-version upgrade, revision participation and C4 ordering are otherwise consistent. Owner confirmation for the option and dismissed proposals is tracked separately in 47243afa. Document validation passed. Runtime tests were not rerun."
+        artifacts: []
+    - step: api-and-design
+      attempt: 24
+      sequence: 82
+      startedAt: 2026-12-22T18:35:22.398Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: 746af1e5-b912-443c-ab68-736dde0cd2db
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T18:38:41.088Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: 417e2c4918ef79ecb414d3f358e272038f7c0bfb798151c45b60180aa383986b
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Fixed the design-review 22 finding in architecture 7e (DEC-27). New state rows are saved one per SaveChanges, then the catalog updates, then the audit records. A failed insert is a conflict only when a fresh read after the rollback finds that row's own key; a concurrency exception counts only from the catalog-update save. Role permission rows, audit save, commit, reads and cancellation are never recognized and stop the start with their own error. The upgrade step is limited the same way. S3 now covers an unrelated failing key and an audit fault while another host commits a planned key before verification, plus a same-key control. On a scratch prototype (SQL Server LocalDB) those two cases stop after one attempt, while the attempt-23 rule repeated both; S1/S2 scenarios with 2 and 4 hosts, the approved upgrade and C4 still pass, and so do the 130 existing NEvo.Iam tests. Also carried out owner decision 6b4a619e on note 47243afa: option and dismissed-proposal behavior confirmed; the audit record names the former status and the approval. No code under src changed. Document validation: Valid."
         artifacts: []
   returns:
     - sequence: 13
