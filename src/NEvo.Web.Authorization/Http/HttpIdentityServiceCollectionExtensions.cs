@@ -41,7 +41,7 @@ public static class HttpIdentityServiceCollectionExtensions
         var key = new object();
         services.Remove(inner);
         if (inner.ImplementationInstance is { } instance)
-            services.Add(ServiceDescriptor.DescribeKeyed(typeof(IAuthorizationPolicyProvider), key, (_, _) => instance, inner.Lifetime));
+            services.Add(ServiceDescriptor.KeyedSingleton(typeof(IAuthorizationPolicyProvider), key, instance));
         else if (inner.ImplementationFactory is { } factory)
             services.Add(ServiceDescriptor.DescribeKeyed(typeof(IAuthorizationPolicyProvider), key, (sp, _) => factory(sp), inner.Lifetime));
         else

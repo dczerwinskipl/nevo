@@ -190,4 +190,22 @@ public class HttpPipelineTests
             DisposableHostPolicyProvider.Disposed.Should().Be(1);
         }
     }
+
+    [Fact]
+    public void Host_owned_policy_provider_instance_is_not_disposed_by_the_container()
+    {
+        DisposableHostPolicyProvider.Disposed = 0;
+        var instance = new DisposableHostPolicyProvider();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IAuthorizationPolicyProvider>(instance);
+        services.AddSingleton<IAccessProvider>(new StubAccessProvider(Grant));
+        services.AddNevoAuthorization(b => b.AddPermission<ExportReportsPermission>().AddHttpIdentity());
+
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IAuthorizationPolicyProvider>();
+        provider.Dispose();
+
+        DisposableHostPolicyProvider.Disposed.Should().Be(0);
+    }
 }
