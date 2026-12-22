@@ -38,7 +38,7 @@
 
 ## Start small. Compose as you grow.
 
-You can start with a standard ASP.NET Core service and adopt NEvo capabilities one at a time. Each module is opt-in and independent: you can use transactions, authorization, or auditing directly in application services without adopting messaging, or introduce messaging first and add persistence guarantees later.
+Keep complexity in check on day one. Start with a plain ASP.NET Core monolith or service using foundational capabilities like authorization, IAM, and auditing. As the system grows, introduce messaging and CQRS, add transaction boundaries with inbox and outbox for reliability, and reach for event sourcing or sagas only when a workflow genuinely needs them.
 
 <p align="center">
   <picture>

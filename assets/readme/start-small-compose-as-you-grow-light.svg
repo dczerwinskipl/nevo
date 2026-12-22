@@ -9,43 +9,43 @@
   </style>
   <rect x="1" y="1" width="818" height="282" rx="16" fill="#f8f8fc" stroke="#e2e2ee" stroke-width="1.5"/>
   <text x="28" y="40" class="title">Start small. Compose as you grow.</text>
-  <text x="28" y="64" class="sub">Illustrative adoption path &#8212; each capability is independent and opt-in.</text>
+  <text x="28" y="64" class="sub">Start with a simple web service and add complexity only when your domain calls for it.</text>
 
   <rect x="28" y="92" width="174" height="162" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="44" y="118" class="step">STEP 1</text>
-  <text x="44" y="142" class="label">ASP.NET Core +</text>
-  <text x="44" y="160" class="label">Messaging</text>
-  <text x="44" y="188" class="small">Commands, queries,</text>
-  <text x="44" y="204" class="small">events and HTTP</text>
-  <text x="44" y="220" class="small">endpoints</text>
+  <text x="44" y="118" class="step">START</text>
+  <text x="44" y="142" class="label">Simple service</text>
+  <text x="44" y="160" class="label">&amp; foundations</text>
+  <text x="44" y="188" class="small">ASP.NET Core, EF Core,</text>
+  <text x="44" y="204" class="small">Authorization, IAM</text>
+  <text x="44" y="220" class="small">and Audit</text>
 
   <path d="M 206 173 H 222 M 216 167 L 223 173 L 216 179" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
   <rect x="226" y="92" width="174" height="162" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
-  <text x="242" y="118" class="step">STEP 2</text>
-  <text x="242" y="142" class="label">+ Transactions</text>
-  <text x="242" y="160" class="label">&amp; Outbox</text>
-  <text x="242" y="188" class="small">EF Core boundary,</text>
-  <text x="242" y="204" class="small">retries, inbox and</text>
-  <text x="242" y="220" class="small">outbox</text>
+  <text x="242" y="118" class="step">GROW</text>
+  <text x="242" y="142" class="label">+ Messaging</text>
+  <text x="242" y="160" class="label">&amp; CQRS</text>
+  <text x="242" y="188" class="small">Commands, queries,</text>
+  <text x="242" y="204" class="small">events and unified</text>
+  <text x="242" y="220" class="small">middleware pipeline</text>
 
   <path d="M 404 173 H 420 M 414 167 L 421 173 L 414 179" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
   <rect x="424" y="92" width="174" height="162" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
-  <text x="440" y="118" class="step">STEP 3</text>
-  <text x="440" y="142" class="label">+ Authorization</text>
-  <text x="440" y="160" class="label">(&amp; optional IAM)</text>
-  <text x="440" y="188" class="small">Typed permissions,</text>
-  <text x="440" y="204" class="small">scoped grants and</text>
-  <text x="440" y="220" class="small">EF row filtering</text>
+  <text x="440" y="118" class="step">SCALE</text>
+  <text x="440" y="142" class="label">+ Reliability</text>
+  <text x="440" y="160" class="label">&amp; Boundaries</text>
+  <text x="440" y="188" class="small">Transaction boundaries,</text>
+  <text x="440" y="204" class="small">inbox deduplication</text>
+  <text x="440" y="220" class="small">and outbox</text>
 
   <path d="M 602 173 H 618 M 612 167 L 619 173 L 612 179" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <rect x="622" y="92" width="170" height="162" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
-  <text x="638" y="118" class="step">STEP 4</text>
-  <text x="638" y="142" class="label">+ Execution</text>
-  <text x="638" y="160" class="label">Audit</text>
-  <text x="638" y="188" class="small">Outcome tracking,</text>
-  <text x="638" y="204" class="small">redacted diffs and</text>
-  <text x="638" y="220" class="small">write admission</text>
+  <rect x="622" y="92" width="170" height="162" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="638" y="118" class="step">EVOLVE</text>
+  <text x="638" y="142" class="label">+ Advanced</text>
+  <text x="638" y="160" class="label">patterns</text>
+  <text x="638" y="188" class="small">Event sourcing and</text>
+  <text x="638" y="204" class="small">sagas / orchestration</text>
+  <text x="638" y="220" class="small">(experimental)</text>
 </svg>
