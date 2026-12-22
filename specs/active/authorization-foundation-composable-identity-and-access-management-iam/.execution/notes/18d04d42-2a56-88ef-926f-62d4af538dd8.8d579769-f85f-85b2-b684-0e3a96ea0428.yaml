@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 8d579769-f85f-85b2-b684-0e3a96ea0428
+noteId: 18d04d42-2a56-88ef-926f-62d4af538dd8
+previous: null
+at: 2026-12-22T09:03:39.305Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 8
+  attemptId: 05d13284-9680-4226-bec4-0ca5a66a9826
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The owner chose option (b), DEC-22 (audit.md). audit-foundation extracts NEvo.Audit, NEvo.Audit.EntityFramework and NEvo.Messaging.Audit from the implemented NEvo.Iam code; iam-on-audit switches NEvo.Iam over.
+  taskId: audit-foundation
+  taskTitle: NEvo.Audit packages and foundation refinements (DEC-22)

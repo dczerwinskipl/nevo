@@ -1,0 +1,41 @@
+schemaVersion: 2
+id: 01c5dd75-b93f-41e9-89d7-c41c85da7dbf
+noteId: e9aae256-a035-8840-8bb7-ac3fbe652726
+previous: null
+at: 2026-12-22T09:03:54.524Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 8
+  attemptId: 05d13284-9680-4226-bec4-0ca5a66a9826
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    Breakdown attempt 8 applies `audit.md` §12 (DEC-22).
+
+    **Why approved Tasks must change.** `iam-store-and-provider` must depend on the new `iam-on-audit`. Its callers (`iam-management-bootstrap` and `identity-*`) must use `IAuditedExecutor`/`IAuditLog` instead of `IIamOperations`/`IIamAuditWriter`. Approved Tasks cannot be edited by an agent, and the agent finish refuses task decisions (`/operation/taskDecisions: schema is false`), so the same cancel-and-redraft approach as attempt 6 (decision 4fbdcc15) is proposed here.
+
+    **To decide:** cancel these 8 approved, not-started Tasks. Each is replaced by a draft of this attempt.
+
+    | Cancel (approved, not started) | Replaced by (draft) | Change |
+    |---|---|---|
+    | `iam-store-and-provider` | `iam-catalog-and-provider` | depends on `iam-on-audit`; `IAuditedExecutor`/`IAuditLog`; `RequireAuditedOperation` test |
+    | `iam-management-bootstrap` | `iam-management-commands` | `[Audited]` commands, the NEvo.Audit observer, `AuditRecords()` for `GetAuditLog` |
+    | `iam-web-endpoints` | `iam-web-api` | its dependency is replaced |
+    | `identity-openiddict-server` | `identity-server` | NEvo.Audit admission with `IamProtocolExemption`; the A22 real-server rows; decision 90bf2fef kept |
+    | `identity-sign-in` | `identity-sign-in-flows` | `IAuditedExecutor` with `RequiresNew`; `Denied` events; A18 reconciliation |
+    | `identity-account-admin` | `identity-admin-operations` | `[Audited]` commands, `IAuditLog` |
+    | `reference-example-iam` | `reference-example-final` | the AC11 check adds the NEvo.Audit package rules |
+    | `docs-authorization-iam` | `docs-auth-iam-audit` | audit documentation (`audit.md` §12) |
+
+    **New Tasks, nothing to cancel:** `audit-foundation` and `iam-on-audit`.
+
+    **Until you decide:** the old and new chains coexist. The old `iam-store-and-provider` can start now, before `audit-foundation`.
+
+    **Alternative:** keep the approved Tasks, and you edit them yourself (texts and the `iam-store-and-provider` → `iam-on-audit` dependency). The drafts of this attempt would then be removed in a later breakdown attempt.

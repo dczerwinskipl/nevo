@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: identity-admin-operations
+title: "NEvo.Iam.Identity: account, session and OAuth client management"
+type: implementation
+status: draft
+dependsOn:
+  - identity-sign-in-flows
+  - iam-management-commands
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 8
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7-iam-flows-level-3
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: project-document
+    id: guides.commands
+    required: true
+  - kind: project-document
+    id: guides.queries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: specification-document
+    id: architecture-m34rhd
+    required: true

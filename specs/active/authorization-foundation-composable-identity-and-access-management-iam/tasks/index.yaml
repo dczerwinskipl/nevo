@@ -21,3 +21,13 @@ tasks:
   - id: identity-account-admin
   - id: reference-example-iam
   - id: docs-authorization-iam
+  - id: audit-foundation
+  - id: iam-on-audit
+  - id: iam-catalog-and-provider
+  - id: iam-management-commands
+  - id: iam-web-api
+  - id: identity-server
+  - id: identity-sign-in-flows
+  - id: identity-admin-operations
+  - id: reference-example-final
+  - id: docs-auth-iam-audit

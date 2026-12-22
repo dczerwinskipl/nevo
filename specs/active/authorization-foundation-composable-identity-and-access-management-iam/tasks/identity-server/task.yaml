@@ -1,0 +1,68 @@
+schemaVersion: 1
+id: identity-server
+title: "NEvo.Iam.Identity: Identity and OpenIddict on the IAM boundary, protocol server and identity host"
+type: implementation
+status: draft
+dependsOn:
+  - iam-catalog-and-provider
+  - web-authorization-http-identity
+  - legacy-removal-and-invoice
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 8
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7-iam-flows-level-3
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 1a-principal-kinds-and-subject-keys
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2b-transactional-execution-foundation-owner-decision-0a3e2937-on-488b8193-dec-19
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: compatibility-migration-notes
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: Directory.Packages.props
+    required: true
+  - kind: path
+    path: examples/ExampleApp/NEvo.ExampleApp.Identity.Api
+    required: true
+  - kind: path
+    path: src/NEvo.Iam/Guards
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: specification-document
+    id: architecture-m34rhd
+    required: true

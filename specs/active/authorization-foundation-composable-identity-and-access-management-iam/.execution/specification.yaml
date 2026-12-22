@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -2308,6 +2308,41 @@ run:
             actorId: user:dominikczerwinski
             trust: authenticated
         requestDigest: b02dcfa635a244d10519ebec8cdf8a0c1cd7a3745401cdd9654fd9ba0c34a59f
+    - step: breakdown
+      attempt: 8
+      sequence: 67
+      startedAt: 2026-12-22T08:59:19.577Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      hostData:
+        kind: agent-attempt
+        attemptId: 05d13284-9680-4226-bec4-0ca5a66a9826
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T09:04:22.702Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      requestDigest: 215d36bf9033e11118d114703d75ffe96920f723e02dde4c792f16895ae8aef0
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Applied audit.md section 12 (DEC-22). New: audit-foundation (after transactions-foundation and the completed iam-boundary-on-transactions; foundation refinements 8.1-8.3; the three NEvo.Audit packages extracted from the implemented NEvo.Iam code; A2-A21 and A23 in the four new test projects plus A14 in the existing Transactions and EntityFramework suites; A15 samples; audit docs and the package naming rule; A19 fixture per note fac1fdac) and iam-on-audit (section 9: IamProtocolExemption replaces IamCommandGuard, the replaced types removed, A1, A22 rows that need no OpenIddict server). Replacement drafts for the 8 approved, unstarted Tasks: iam-catalog-and-provider (depends on iam-on-audit), iam-management-commands, iam-web-api, identity-server (NEvo.Audit admission, A22 real-server rows, decision 90bf2fef kept, mechanism lives in IamProtocolExemption), identity-sign-in-flows (IAuditedExecutor RequiresNew, Denied events, A18), identity-admin-operations, reference-example-final (AC11 adds NEvo.Audit rules), docs-auth-iam-audit. All use IAuditedExecutor/IAuditLog. The agent finish cannot cancel approved Tasks, so their cancellation is decision request e9aae256 (alternative: the owner edits them). Notes: 105e6841, 669c8605, 118ca8b8, 18d04d42 and fac1fdac resolved to audit-foundation; 6bcab939 and bd478cf3 moved to docs-auth-iam-audit. Deviation to check: A22 is split, because NEvo.Iam.Tests has no OpenIddict server before identity-server; the server rows are in identity-server."
+        artifacts: []
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
