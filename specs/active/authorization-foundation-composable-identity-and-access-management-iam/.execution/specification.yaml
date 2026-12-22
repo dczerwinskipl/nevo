@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -2227,6 +2227,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Three blocking contract interactions in audit.md. (1) Sections 4.2 and 9: IAM enables RequireAuditedOperation; the generic tracked-save and per-execution bulk guards reject writes outside an audited transaction, including valid OpenIddict issuance/pruning in protocol scope. IgnoreChangesOf is specified only for completeness; IamCommandGuard allowing a command cannot override a rejection by another interceptor. Specify the composition of generic and IAM guards, including the independent audit-only writer with no audited operation. Keep append-only enforcement unconditional. Verify ordinary protocol saves and the approved permitted maintenance path with both guards installed, prohibited management writes, and persistence of a failure-only record. (2) Section 4.5: RedactValuesWhen examines the current entity for modifications. Changing IsSecret from true to false together with Value can persist the previous secret under an innocuous setting name. Evaluate sensitivity on original and current values, redact both if either qualifies, and define conservative behavior when an original classification is unavailable. Extend A19 with reclassification in both directions. (3) Sections 4.1/4.2: an ordinary RecordChangesOf store without optional RequireAuditedOperation has no defined behavior for a save outside an audited operation. SavedChanges may already be after EF's implicit commit and no operation exists to append/flush its record. Explicitly require an audited operation before SQL for auto-recorded changes, or specify an atomic framework-owned boundary. Test a standalone SaveChanges with RecordChangesOf only and require either an atomic event with the final key or rejection before the business change. The new transaction preflight, Source-based reconciliation and final-key design inside an audited transaction address their respective previous findings. Document validation and net10 DxCheck build with warnings as errors passed (draft stubs, zero warnings/errors); runtime tests were not run."
+        artifacts: []
+    - step: api-and-design
+      attempt: 20
+      sequence: 65
+      startedAt: 2026-12-22T08:49:01.457Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: eb454afe-50e8-4ca6-a64a-be6f8708f6c0
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T08:55:25.534Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: d5111375b1c67e70d1270fbb4a204af60bce4a138af424644621b26fbd85f155
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "All three design-review 19 items fixed in audit.md (wins for audit). (1) Composition of guards: section 4.2 now makes one ordered admission decision per save and per command, in the NEvo.Audit.EntityFramework interceptors only. Rows: 0 reads/migrations; 1 append-only (unconditional); 2 audit-only failure writer (only NEvo-created FinalOutcome adds; RequireAuditedOperation and exemptions are never consulted, so failure-only records persist); 3 RejectRawSql; 4 open audited operation plus coordinator transaction (attributed); 5 recorded types outside an operation; 6 no RequireAuditedOperation; 7 exemptions via the new AllowOutsideOperation<TExemption>() / IAuditWriteExemption (AllowsSave over the whole pending set, AllowsCommand per execution with a one-shot permit, consulted last, a throw rejects); 8 reject. An exemption can only lift row 8. IgnoreChangesOf governs only attribution and completeness. IamCommandGuard is replaced by IamProtocolExemption (section 9), so there is no second admission interceptor on IamDbContext. Following owner decision 90bf2fef (note 4e72c5c7), query tags are not used for generic admission, and IAM protocol matching stays fail-closed and is owned by identity-openiddict-server. Tests A21 (generic composition, including a persisted failure-only record) and A22 (IAM: issuance, pruning, revocation, prohibited management writes, failure-only record). (2) RedactValuesWhen is evaluated on the current and the original instance (OriginalValues.ToObject); either true redacts old and new. Unknown originals (no materialization, predicate throws, entry attached as Modified) redact the entry. A19 is extended with reclassification in both directions, key renames and unknown originals. (3) A recorded change needs an audited operation: row 5 rejects it in SavingChanges before SQL with or without RequireAuditedOperation; bulk DML on a log with RecordChangesOf outside an operation is rejected (fail-closed, no tags). No implicit framework boundary. Test A23. AuditOperationRequiredException has reason code operation-required. New compiled example A8 (an exemption for a maintenance job). The DxCheck net10 harness builds with warnings as errors (0/0); document validation is Valid; no runtime tests were run."
         artifacts: []
   returns:
     - sequence: 13

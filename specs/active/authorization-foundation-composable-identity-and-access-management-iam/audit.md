@@ -26,12 +26,12 @@ audited store:
 
 | Need | How |
 |---|---|
-| Who changed what, for every change of some entities | `log.RecordChangesOf<TEntity>()`. One event per added, modified or deleted entity, written automatically in the same transaction |
+| Who changed what, for every change of some entities | `log.RecordChangesOf<TEntity>()`. One event per added, modified or deleted entity, written automatically in the same transaction. Changes of `TEntity` must happen inside an audited operation (a command, `[Audited]` or `ExecuteAsync`); a save outside one is rejected before SQL |
 | Audit every command of a module | `AddMessageAudit(o => o.AuditAllCommands = true)`. Each command on a store that has an audit log is an audited operation |
 | Audit only selected operations | `[Audited("name")]` on a handler, or `IAuditedExecutor.ExecuteAsync("name", …)` in direct code |
 | A business event ("api key rotated", "user locked out") | `IAuditLog.Record(new AuditEvent(...))` inside the operation |
 | Denials, failures, rollbacks and uncertain commits | Automatic: one failure record per failed operation, written after the final outcome |
-| Forbid unaudited changes to a store | `log.RequireAuditedOperation()` |
+| Forbid unaudited changes to a store | `log.RequireAuditedOperation()`. A narrow maintenance path outside operations is admitted with `log.AllowOutsideOperation<TExemption>()` (§4.2, rows 7–8) |
 | Read the trail | `db.AuditRecords()`, a read-only `IQueryable`, combined with the authorization API (`authorizer.For<P>().Query(db.AuditRecords())…`) |
 
 Application code never sees execution scopes, entries, observers, classification or
@@ -82,12 +82,12 @@ table says:
 | Test project | New or existing | Tests (§10) |
 |---|---|---|
 | `NEvo.Audit.Tests` | new | Logic without EF or Messaging, on an in-memory test `IAuditStore`: rules 1–8 and reason codes, the final view under retry (A8), redaction and capture options (unit level of A19), the `IAuditedExecutor` propagation and closure rules (A16 executor rows), failure-write errors, the counter and health (A10) |
-| `NEvo.Audit.EntityFramework.Tests` | new (SQLite file database) | A2–A5, A9, A11, A12, A17–A20 |
+| `NEvo.Audit.EntityFramework.Tests` | new (SQLite file database) | A2–A5, A9, A11, A12, A17–A21, A23 |
 | `NEvo.Messaging.Audit.Tests` | new | A6, A7 (stage-200 denial), stages 150/460 and the inbox duplicate, the metadata enricher, the messaging path of A8, the A16 handler rows (startup validation, handler not entered) |
 | `NEvo.Audit.Independence.Tests` | new (pattern of `NEvo.Transactions.Independence.Tests`) | A13 |
 | `NEvo.Transactions.Tests` | existing | A14: §8.1 and §8.2 |
 | `NEvo.EntityFramework.Tests` | existing | A14: §8.3 (commit ownership) |
-| `NEvo.Iam.Tests` | existing | A1 |
+| `NEvo.Iam.Tests` | existing | A1, A22 (IAM protocol exemption under both rule sets) |
 | `NEvo.Documentation.Samples.Tests` | existing | A15 |
 
 ## 3. Concepts
@@ -214,14 +214,48 @@ There is no transaction logic of its own.
 interceptors resolve the scope accessor from the application provider, so there is no
 internal context property.
 
+**Admission: one decision per write, made in one place.** Every `SaveChanges` and every
+command on a tracked context gets **one** admission decision. Only the NEvo.Audit.EntityFramework
+interceptors make it. No other NEvo package installs its own admission interceptor on a
+tracked context. NEvo.Iam's protocol rules, once a separate `IamCommandGuard`, are now an
+exemption (row 7, §9). The rows are checked in order and the first match decides:
+
+| # | Condition | Decision |
+|---|---|---|
+| 0 | A read or schema command (`LinqQuery`, `Migrations`, `Scaffolding`, `ValueGenerator`) | allowed |
+| 1 | **Append-only.** A tracked modify or delete of an `AuditRecord`; an added `AuditRecord` that NEvo.Audit did not create; `ExecuteUpdate`/`ExecuteDelete` rooted at `AuditRecord` (rejected at compilation, (b)) | rejected, `AuditConfigurationException`. **Unconditional:** no mode, operation, option or exemption can change it |
+| 2 | **Audit-only mode**: the failure writer's own transaction (§4.4), which has no audited operation | allowed only when the save contains nothing but added `FinalOutcome` records created by NEvo.Audit. Any other entry, and every bulk or raw command, is rejected (`AuditConfigurationException`). Rows 3 to 8 are not consulted, so `RequireAuditedOperation` and exemptions never affect it |
+| 3 | `ExecuteSqlRaw`, `FromSqlQuery` or an unknown source, when the log has `RejectRawSql()` | rejected, `AuditConfigurationException` |
+| 4 | An **open audited operation of the log's store**, with an active coordinator transaction on that store | allowed and attributed to the innermost operation (except `AuditRecord` and `IgnoreChangesOf<T>` entries) |
+| 5 | **Recorded types**, outside an audited operation: a pending entry of a `RecordChangesOf<T>` type; or, on a log with any `RecordChangesOf`, **any** `ExecuteUpdate`/`ExecuteDelete` (the target of a bulk command is not reliably visible per execution, so this fails closed) | rejected **before SQL**, `AuditOperationRequiredException`. This applies **with or without** `RequireAuditedOperation`, and no exemption can lift it (see "Automatic change events") |
+| 6 | The log has **no** `RequireAuditedOperation()` | allowed, not attributed (there is no operation) |
+| 7 | An **exemption** registered with `AllowOutsideOperation<TExemption>()` admits the write (`AllowsSave` for the whole pending set, `AllowsCommand` for one command execution). The first that admits wins. `AllowOutsideOperation` without `RequireAuditedOperation()` fails startup validation (`AuditConfigurationException`), because row 6 would make the exemption dead code | allowed, not attributed |
+| 8 | Otherwise | rejected **before SQL**, `AuditOperationRequiredException` |
+
+**Composition rules.**
+- **An exemption can only lift row 8.** Rows 1 to 5 are decided before any exemption is
+  consulted. An exemption therefore never admits an audit-row write, a write in audit-only
+  mode, rejected raw SQL or an unaudited change of a recorded type.
+- **A save is admitted as a whole.** `AuditSaveRequest.Changes` holds every pending added,
+  modified or deleted entry of the context. If one of them does not qualify, the exemption
+  returns `false`. The whole save is then rejected and nothing is written.
+- **A command is admitted per execution.** `AllowsCommand` runs on every execution,
+  including query-cache hits. An exemption may consume a one-shot permit there (NEvo.Iam
+  does). The call comes last, so a permit is consumed only when the command is really sent.
+- **Exemption failures close the write.** An exemption that throws rejects the write. Its
+  exception propagates, and nothing is sent.
+- **`IgnoreChangesOf<T>` governs only attribution and completeness, never admission.** It
+  matters inside an operation (row 4), where changes of `T` do not count toward
+  completeness. It never admits a write outside one.
+- **Other interceptors.** A host's own interceptors can add further rejections (logical
+  AND). The NEvo decision never depends on another interceptor allowing a write.
+
 **(a) `SaveChanges` interceptor** (`SavingChanges`, `SavedChanges`, `SaveChangesFailed`):
 
 | Rule | Behaviour |
 |---|---|
-| Append-only (tracked) | A modified or deleted `AuditRecord` throws `AuditConfigurationException` before any SQL. An added `AuditRecord` that NEvo.Audit did not create throws too. NEvo.Audit's own instances are registered in a `ConditionalWeakTable`, and `AuditRecord` has no public constructor or setters |
-| `RequireAuditedOperation()` | A pending change on a tracked context with no open audited operation of the log's store throws `AuditOperationRequiredException`. So does an open operation without an active coordinator transaction on that store |
-| Audit-only mode | The failure transaction's context accepts only added `FinalOutcome` records. Anything else throws |
-| Attribution | Added, modified and deleted entries (excluding `AuditRecord` and `IgnoreChangesOf<T>` types) are counted toward the innermost open operation of the store. The counts are applied after `SavedChanges`. A failed save that included audit records marks the operation `AuditWriteFailed` |
+| Admission | Rows 1–8 above, decided in `SavingChanges` before any SQL. Append-only: NEvo.Audit's own `AuditRecord` instances are registered in a `ConditionalWeakTable`, and `AuditRecord` has no public constructor or setters |
+| Attribution | Under row 4, added, modified and deleted entries (excluding `AuditRecord` and `IgnoreChangesOf<T>` types) are counted toward the innermost open operation of the store. The counts are applied after `SavedChanges`. A failed save that included audit records marks the operation `AuditWriteFailed` |
 | Automatic change events | See "Automatic change events" below |
 
 **(b) Query-compilation interceptor** (`IQueryExpressionInterceptor.QueryCompilationStarting`):
@@ -230,17 +264,26 @@ internal context property.
 - A query that fails to compile is never put into EF's query cache, so **every execution,
   including repeated ones, is rejected before SQL**.
 - This is the append-only rule for set-based DML. It does not depend on SQL text.
+- (b) decides only what is true for **every** execution of a query: the root type. It
+  never decides operation-dependent rules, because a query compiled inside an operation is
+  cached and reused outside one. Those rules are applied per execution in (c).
+- **Query tags are not used for admission.** Tags are diagnostic metadata. The SQLite
+  provider drops them on `ExecuteUpdate`, and the owner ruled that they are no security
+  contract (note 4e72c5c7, decision 90bf2fef). So the generic rules never depend on a tag
+  or on SQL text. Row 5 for bulk DML is therefore per log ("any `RecordChangesOf`"), not
+  per entity type. This is fail-closed: bulk DML on such a log runs inside an audited
+  operation, and the operation then needs an explicit `IAuditLog.Record` for it.
 
 **(c) Command interceptor** (`DbCommandInterceptor`). It runs on **every execution**,
-including executions served from the query cache, and decides by
+including executions served from the query cache. It applies rows 0 to 8 by
 `CommandEventData.CommandSource` before the command is sent:
 
 | Source | Rule |
 |---|---|
-| `LinqQuery`, `Migrations`, `Scaffolding`, `ValueGenerator` | allowed |
-| `SaveChanges` | allowed here; governed by (a) |
-| `ExecuteUpdate`, `ExecuteDelete` | rejected in audit-only mode (`AuditConfigurationException`). With `RequireAuditedOperation`, rejected without an open audited operation of the store and an active coordinator transaction (`AuditOperationRequiredException`). Inside an operation, it counts as an attributed change, so completeness then needs an explicit `IAuditLog.Record`; bulk statements produce no automatic events |
-| `ExecuteSqlRaw`, `FromSqlQuery`, unknown | With `RejectRawSql()`: always rejected (NEvo.Iam uses this). Otherwise treated like bulk DML (the same operation and audit-only rules), with one attributed change |
+| `LinqQuery`, `Migrations`, `Scaffolding`, `ValueGenerator` | row 0 |
+| `SaveChanges` | allowed here; the save was already admitted by (a) |
+| `ExecuteUpdate`, `ExecuteDelete` | rows 2 and 4 to 8. Inside an operation it counts as one attributed change, so completeness then needs an explicit `IAuditLog.Record`; bulk statements produce no automatic events |
+| `ExecuteSqlRaw`, `FromSqlQuery`, unknown | row 3. Otherwise like bulk DML (rows 2 and 4 to 8; row 5 per log as for bulk DML), with one attributed change |
 
 **Trust boundary.**
 - NEvo does not parse SQL. Raw SQL allowed by the rules above, and commands sent directly
@@ -249,16 +292,37 @@ including executions served from the query cache, and decides by
 - The guarantees hold for EF tracked changes and EF set-based DML on tracked contexts.
 - For tamper resistance against trusted code, the documentation recommends database
   permissions: the application role gets `INSERT` and `SELECT` only on the audit table.
-- `RejectRawSql()` closes the EF raw-SQL path for stores that need it.
+- `RejectRawSql()` closes the EF raw-SQL path for stores that need it. Without it, raw
+  SQL inside an audited operation is trusted to write its own explicit record.
 
 **Automatic change events (`RecordChangesOf<T>`): captured with final keys, written before
 commit.**
+
+**A recorded change needs an audited operation; there is no implicit boundary.**
+- Outside an audited operation, no transaction would carry the record, and no operation
+  would append and flush it. EF's own implicit `SaveChanges` transaction may already have
+  committed by `SavedChanges`.
+- So a pending change of a recorded type outside an operation is **rejected in
+  `SavingChanges`, before any SQL** (row 5, `AuditOperationRequiredException`). This holds
+  with or without `RequireAuditedOperation()`. On such a log, every bulk command outside an
+  operation is rejected the same way ((c)).
+- NEvo does not wrap a bare `SaveChanges` in a framework-owned transaction or operation:
+  - that would open a second, hidden transaction model next to the engine (DEC-19/21);
+  - it would conflict with commit ownership (§8.3).
+- The developer's way in is the usual one: a command under `AuditAllCommands`,
+  `[Audited]`, or `IAuditedExecutor.ExecuteAsync`.
+- `RecordChangesOf<T>` therefore implies "every change of `T` is inside an audited
+  operation". Other entities of the store follow `RequireAuditedOperation()` (rows 6–8).
+  Test A22.
+
+Inside an operation:
 1. **`SavingChanges`.** For each added, modified or deleted `T`, the interceptor captures:
    - the entity reference and its state;
    - the changed property names (all mapped scalars for `Added`/`Deleted`; modified ones
      for `Modified`);
    - with `IncludeValues()`, the original and current values. Redaction and exclusion
-     (§4.5) are applied **at capture, before anything is serialized**.
+     (§4.5, on original and current classification) are applied **at capture, before
+     anything is serialized**.
 
    The innermost open operation of the store is captured too. Keys are **not** read yet:
    store-generated keys may still be temporary.
@@ -326,7 +390,7 @@ Rules, in order. The first that matches decides:
 **Reason codes.** An exception in the chain that implements
 `IAuditReasonCode.AuditReasonCode` decides first. NEvo.Iam's exceptions implement it, for
 example `transaction-required`. Otherwise, in order:
-- `audit-write-failed`, `audit-missing`;
+- `audit-write-failed`, `audit-missing`, `operation-required` (from `IAuditReasonCode`);
 - `validation` (`ValidationException`);
 - `transaction-guarantee` (any `TransactionGuaranteeException`, including the EF and
   store-guard variants);
@@ -370,11 +434,29 @@ per-property rules, applied at capture, before serialization** (§4.2):
   properties only. Values need `IncludeValues()`.
 - `Exclude(x => x.P)`: `P` is never captured, neither its name nor its values.
 - `Redact(x => x.P)`: `P`'s old and new values are always `[redacted]`.
-- `RedactValuesWhen(entity => …)`: a **per-entry** predicate that decides on the entity
-  instance. For a deleted entity, that means its original values. When it is true, every
+- `RedactValuesWhen(entity => …)`: a **per-entry** predicate. When it is true, every
   captured value of that entry, old and new, is `[redacted]`. This is the rule for
   **dynamic names**, such as settings whose key is data:
   `RedactValuesWhen(s => s.IsSecret || AuditRedaction.IsSensitiveName(s.Key))`.
+  - **It is evaluated on both classifications.** A change can reclassify the entry in the
+    same save. For example, `IsSecret` goes from `true` to `false` together with `Value`,
+    or `Key` is renamed from `smtp.password` to `ui.note`. Judging only the current state
+    would then store the previous secret under a harmless name. So at capture the
+    predicate is evaluated on:
+    - the **current** instance (for `Added` and `Modified`);
+    - an **original** instance (for `Modified` and `Deleted`), materialized from the
+      entry's original values (`entry.OriginalValues.ToObject()`).
+    - If **either** result is true, all old and new values of the entry are redacted.
+  - **When the original classification is unavailable, the entry is redacted.** This is
+    the conservative rule, applied in three cases:
+    - the original instance cannot be materialized;
+    - the predicate throws on either instance (logged at Warning, never rethrown into the
+      save);
+    - the original values are not store values. This happens when an entry is attached
+      as `Modified` (`Update`/`Attach` plus a state change), which EF reports as every
+      non-key property marked modified with original equal to current.
+  - A false result on both, with both evaluations available, is the only path that keeps
+    values.
 - `AuditRedaction.IsSensitiveName(string)` exposes the built-in and configured fragment
   check for such predicates.
 - A value removed by these rules is never written. A19 asserts that neither the old nor
@@ -448,7 +530,7 @@ public static class AuditRedaction
     public static bool IsSensitiveName(string name);   // built-in + AuditOptions fragments
 }
 
-public sealed class AuditOperationRequiredException(string message) : InvalidOperationException(message);
+public sealed class AuditOperationRequiredException(string message) : InvalidOperationException(message), IAuditReasonCode;   // "operation-required"
 public sealed class AuditRecordMissingException(string operation) : Exception, IAuditReasonCode;   // "audit-missing"
 public sealed class AuditConfigurationException(string message) : InvalidOperationException(message);
 
@@ -495,9 +577,11 @@ public sealed class EntityFrameworkAuditLogBuilder<TContext> where TContext : Db
 {
     public EntityFrameworkAuditLogBuilder<TContext> RecordChangesOf<TEntity>(Action<ChangeRecordOptions<TEntity>>? configure = null) where TEntity : class;
     public EntityFrameworkAuditLogBuilder<TContext> RejectRawSql();                                       // ExecuteSqlRaw/FromSql/unknown always rejected
-    public EntityFrameworkAuditLogBuilder<TContext> IgnoreChangesOf<TEntity>() where TEntity : class;      // excluded from completeness
+    public EntityFrameworkAuditLogBuilder<TContext> IgnoreChangesOf<TEntity>() where TEntity : class;      // attribution/completeness only; never admission
     public EntityFrameworkAuditLogBuilder<TContext> TrackChangesIn<TOtherContext>() where TOtherContext : DbContext;   // same store
-    public EntityFrameworkAuditLogBuilder<TContext> RequireAuditedOperation();
+    public EntityFrameworkAuditLogBuilder<TContext> RequireAuditedOperation();                             // admission rows 6/8 (§4.2)
+    public EntityFrameworkAuditLogBuilder<TContext> AllowOutsideOperation<TExemption>()                   // admission row 7; resolved from DI
+        where TExemption : class, IAuditWriteExemption;
     public EntityFrameworkAuditLogBuilder<TContext> RequireRecords(bool required = true);                  // default true
 }
 
@@ -507,8 +591,18 @@ public sealed class ChangeRecordOptions<TEntity> where TEntity : class
     public ChangeRecordOptions<TEntity> IncludeValues();                                              // default: names only
     public ChangeRecordOptions<TEntity> Exclude<TProperty>(Expression<Func<TEntity, TProperty>> property);  // never captured
     public ChangeRecordOptions<TEntity> Redact<TProperty>(Expression<Func<TEntity, TProperty>> property);   // values always redacted
-    public ChangeRecordOptions<TEntity> RedactValuesWhen(Func<TEntity, bool> predicate);              // per entry: all values redacted
+    public ChangeRecordOptions<TEntity> RedactValuesWhen(Func<TEntity, bool> predicate);              // per entry, on original AND current; all values redacted
 }
+
+/// A narrowly permitted write outside an audited operation (§4.2 row 7). Consulted last: it can lift only row 8, never
+/// append-only, audit-only mode, RejectRawSql or recorded types. A throwing exemption rejects the write.
+public interface IAuditWriteExemption
+{
+    bool AllowsSave(AuditSaveRequest request);         // the whole pending set of the save; false → the save is rejected
+    bool AllowsCommand(AuditCommandRequest request);   // one execution (also query-cache hits); may consume a one-shot permit
+}
+public sealed record AuditSaveRequest(string StoreKey, DbContext Context, IReadOnlyList<EntityEntry> Changes);   // added/modified/deleted entries
+public sealed record AuditCommandRequest(string StoreKey, DbContext? Context, DbCommand Command, CommandSource Source);
 
 public enum AuditRecordSource { Operation, FinalOutcome }   // write path; reconciliation uses it (§4.4)
 
@@ -563,7 +657,7 @@ public static NevoAuditBuilder AddMessageAudit(this NevoAuditBuilder builder, Ac
 | `IAuditedExecutor.ExecuteAsync` | the work's `Right`, committed with its records when the call owns the transaction | everything `ITransactionalExecutor` returns; `AuditRecordMissingException` (completeness); `AuditConfigurationException` (no log for the effective store, no execution scope, no active transaction). The callback is not entered in these cases | as `ITransactionalExecutor`: `ArgumentException` for closure misuse, plus `ArgumentException` for `Supports`/`Suppress` |
 | Audited handler (stages 150/460) | the handler's result | the same, plus the handler's own `Left`; the stage-460 check fails without entering the handler | startup: `AuditConfigurationException` when an audited handler resolves to `Supports`/`Suppress` |
 | `IAuditLog.Record` | the record is added to the transaction | n/a | `AuditOperationRequiredException` (no open operation, or no active transaction on its store); `ArgumentException` for a `Failed`/`OutcomeUnknown` outcome |
-| EF interceptors (§4.2) | the save or command proceeds | the save or command fails before SQL with `AuditOperationRequiredException` (`RequireAuditedOperation`, tracked or bulk) or `AuditConfigurationException` (append-only, including set-based DML on audit rows at compilation, audit-only mode, rejected raw SQL), returned as `Left` by the operation | `AuditConfigurationException`: a temporary key at `SavedChanges`, or keyless `RecordChangesOf` (startup) |
+| EF interceptors (§4.2) | the save or command proceeds | the save or command fails before SQL with `AuditOperationRequiredException` (admission rows 5 and 8: a recorded type outside an operation, or `RequireAuditedOperation` without an admitting exemption, tracked or bulk); an exemption's own exception or `AuditConfigurationException` (append-only, including set-based DML on audit rows at compilation, audit-only mode, rejected raw SQL), returned as `Left` by the operation | `AuditConfigurationException`: a temporary key at `SavedChanges`, or keyless `RecordChangesOf` (startup) |
 | Failure writer | the record is written, or reconciled | never surfaces to the caller: logged, counted and reported by the health check | none |
 
 Cancellation:
@@ -615,9 +709,36 @@ foundation shrinks NEvo.Audit and gives every library the same behaviour.
 - the `"nevo-iam"` log registration;
 - `ApplyNevoAudit(schema: "iam")` inside `IamDbContext`;
 - `RequireAuditedOperation()`;
-- `IgnoreChangesOf` for OpenIddict protocol-state entities, which are allowed only in the
-  protocol scope;
-- `IamCommandGuard` (per-execution `CommandSource` DML rules) and the protocol scope;
+- `IgnoreChangesOf` for OpenIddict protocol-state entities: protocol changes made inside
+  an IAM operation (a password grant that also updates a lockout counter, administrative
+  revocation) do not count toward completeness. It admits nothing;
+- `RejectRawSql()`;
+- no `RecordChangesOf`: IAM's events are explicit, so row 5 never blocks protocol bulk
+  DML;
+- the protocol scope, and its rules as **one exemption**,
+  `AllowOutsideOperation<IamProtocolExemption>()`. It replaces the separate
+  `IamCommandGuard` interceptor, so one admission decision covers both rule sets (§4.2):
+  - `AllowsSave` is true only inside an `IamProtocolScope`, and only when every pending
+    entry is an OpenIddict token or authorization entity. That covers issuance,
+    redemption and rotation;
+  - `AllowsCommand` is true only for `ExecuteUpdate`/`ExecuteDelete` inside an active,
+    unused `IamProtocolOperation` that the command matches. It consumes the single-use
+    permit. The matching is IAM's own approved rule and **stays fail-closed**: today it
+    is the leading tag, so on SQLite a tagged `ExecuteUpdate` is rejected. Per the
+    owner's decision 90bf2fef (note 4e72c5c7), Task `identity-openiddict-server` owns any
+    replacement: tracked revocation through `SaveChanges`, or an explicitly authorized
+    single-use mechanism that does not rely on SQL comments. The exemption interface does
+    not change either way. That covers `PruneAsync`, the pruning hosted service and the bulk revocation
+    overrides (architecture §7b);
+  - everything else under protocol scope reaches row 8 and is rejected before SQL. That
+    includes management entities, Identity users, an untagged or mismatched command, and
+    a second command under a used permit. Audit rows and the failure writer are decided
+    by rows 1–2 before the exemption is consulted;
+  - exceptions: admission rejections on `IamDbContext` are the generic ones. Rows 5 and 8
+    give `AuditOperationRequiredException`, reason `operation-required`; rows 1–3 give
+    `AuditConfigurationException`. IAM tests T9 and T30 (A1) expect these names in place
+    of `IamTransactionRequiredException`/`IamTransactionGuaranteeException` for
+    admission. Their substance (rejected before SQL, nothing committed) is unchanged;
 - read-only `IamDbContext` instances;
 - startup rows 1–7;
 - IAM's operation names and its `Denied` business events (lockout and so on), written with
@@ -635,7 +756,8 @@ foundation shrinks NEvo.Audit and gives every library the same behaviour.
 | `IamAuditOutcome` | `AuditOutcome` |
 | `IamFailureAuditEntry`, `IIamFailureAuditWriter`, `IamOutcomeObserver`, `IamOutcomeClassifier`, `IamRuntime`, `IamOperationEntry`, `IamScopes`, the stage-150/460 middlewares | `NEvo.Audit` internals (`AuditFailure` and `IAuditStore` for adapters) and `NEvo.Messaging.Audit` |
 | `IamAuditRecordEntity` (schema `iam`) | `AuditRecord` mapped by `ApplyNevoAudit(schema: "iam")`, with the same columns plus `Action` and the `Affected` → `Target` rename. No data migration is needed (unreleased, DEC-12) |
-| `IamTransactionGuard` (attribution, audit-only, append-only, operation required) | the `NEvo.Audit.EntityFramework` interceptors |
+| `IamTransactionGuard` (attribution, audit-only, append-only, operation required) | the `NEvo.Audit.EntityFramework` interceptors (admission rows 1, 2, 4, 8) |
+| `IamCommandGuard` (a separate `DbCommandInterceptor`) and the protocol-scope `SavingChanges` exception | `IamProtocolExemption : IAuditWriteExemption` (row 7). There is no second admission interceptor on `IamDbContext` |
 | `IamTransactionOwnershipGuard` | the `NEvo.EntityFramework` commit-ownership interceptor (§8.3) |
 | health `nevo-iam-audit`, counter `nevo.iam.audit.failure_write_errors` | `nevo-audit` (per-store data, store `nevo-iam`) and `nevo.audit.failure_write_errors{store}` |
 | `IamOptions.FailureAuditTimeout`, `ApplicationSource` | `AuditOptions.FailureWriteTimeout`, `ApplicationContext`. IAM sets them when unset |
@@ -662,15 +784,18 @@ foundation shrinks NEvo.Audit and gives every library the same behaviour.
 | A16 | **Transaction before work:** `IAuditedExecutor` with `Supports` or `Suppress` (both forms); an audited query handler on default `Supports`; `[Audited]` on a store without a log; a joined transaction on another store | `ArgumentException` at the call; startup validation failure; `Left(AuditConfigurationException)`; `Left(TransactionGuaranteeException)`. **In every case the callback or handler is not entered** (a probe asserts it) and the store has **no durable change** (re-read in a fresh scope) |
 | A17 | **Execution-time enforcement** on the `config` store with `RequireAuditedOperation()`: `ExecuteDelete`/`ExecuteUpdate` on `AuditRecords()`, executed twice (a cache hit) inside and outside an operation; bulk DML on `Setting` outside an operation, then the same compiled query inside one; tracked modify or delete of an `AuditRecord`; a forged added `AuditRecord`; `ExecuteSqlRaw` with and without `RejectRawSql()`; bulk DML in the audit-only failure transaction | Audit-row DML rejected on both executions, before SQL (a command interceptor spy sees nothing). `Setting` bulk DML rejected outside (`AuditOperationRequiredException`) and allowed and attributed inside (completeness then needs an explicit record). Tracked and forged audit writes rejected. Raw SQL follows §4.2 (c). Audit-only bulk rejected. Every rejected case leaves the tables unchanged |
 | A18 | **Reconciliation by write path:** an operation whose only committed record is a `Denied` event (a lockout), with a commit fault injected after the database committed (commit-then-throw); the same with the commit really not done; a `Succeeded`-only operation | First: `CommitOutcomeUncertain`, and **no** `OutcomeUnknown` record (an `Operation`-source record with the `OperationId` exists). Second: one `OutcomeUnknown` record (source `FinalOutcome`). Third: as the first |
-| A19 | **Secret values:** `RecordChangesOf<Setting>(IncludeValues + RedactValuesWhen(IsSecret or a sensitive name))`; create, rotate and delete `api-key:c1` (`IsSecret`); change a setting with a dynamic sensitive name (`smtp.password`) and one without (`ui.theme`) | For the secret and sensitive settings, **neither the old nor the new value appears anywhere in the audit table**: a full-text scan of every column of every row for both values finds nothing, and the values show `[redacted]`. `ui.theme` keeps its old and new values. `Exclude(x => x.P)` omits `P` from names and values |
+| A19 | **Secret values:** `RecordChangesOf<Setting>(IncludeValues + RedactValuesWhen(IsSecret or a sensitive name))`; create, rotate and delete `api-key:c1` (`IsSecret`); change a setting with a dynamic sensitive name (`smtp.password`) and one without (`ui.theme`) | For the secret and sensitive settings, **neither the old nor the new value appears anywhere in the audit table**: a full-text scan of every column of every row for both values finds nothing, and the values show `[redacted]`. `ui.theme` keeps its old and new values. `Exclude(x => x.P)` omits `P` from names and values. **Reclassification in one save, both directions:** `IsSecret` true→false with a new `Value`; `IsSecret` false→true with a new `Value`; `Key` renamed `smtp.password`→`ui.note` with a new `Value`, and the reverse rename. In each case both the old and the new value are absent from the table (full scan). **Unknown original:** a detached `Setting` attached with `Update` (original values not from the store), and a predicate that throws, give fully redacted entries and a Warning log; the save still succeeds |
 | A20 | **Finalized keys:** an entity with a store-generated `int` key; one with a composite key (`TenantId`, `Code`); one with a client `Guid` key; then a failing flush of the automatic records (an injected `DbUpdateException` on the audit table) | The targets are the generated value (never a temporary negative value), `"TenantId=…,Code=…"` and the GUID, each written in the operation's transaction before commit. The failing flush gives `Left` with `audit-write-failed`, and both the entities and the records roll back |
+| A21 | **Admission composition** (generic, test exemption `TestMaintenanceExemption` with `RequireAuditedOperation()`, on `config` with `RecordChangesOf<Setting>` and on a store `jobs` without `RecordChangesOf`): admitted save of an exempt entity outside an operation; the same save containing one non-exempt entry; on `jobs`, an admitted bulk command with a one-shot permit, executed twice (cache hit); on `config`, the same bulk command admitted by the exemption; the exemption admitting everything while the save also modifies an `AuditRecord`, adds a forged one, or changes a recorded `Setting`; `ExecuteDelete` on `AuditRecords()` with the exemption admitting everything; `ExecuteSqlRaw` under `RejectRawSql()`; an exemption that throws; the failure writer with the exemption installed (a denial before invocation) | Exempt save persisted, no attribution, no record. Mixed save rejected as a whole, before SQL. On `jobs` the bulk command is sent once and the second execution rejected (permit used); the spy sees one command. On `config` it is rejected by row 5 although the exemption admits. Audit-row, forged, recorded-type, audit DML and raw SQL rejected **although the exemption admits**, with the tables unchanged. The throwing exemption rejects the write with its exception. **The failure-only `Denied` record (`FinalOutcome`) is persisted** in the audit-only transaction (row 2), and a re-read in a fresh scope finds exactly that row |
+| A22 | **IAM, both rule sets installed** (`NEvo.Iam.Tests`, real OpenIddict server, `RequireAuditedOperation`, `RejectRawSql`, `IamProtocolExemption`): authorization-code and refresh-token issuance at the token endpoint; the pruning hosted service run (tagged `PruneAsync` override) twice with a warm cache; administrative revocation inside an IAM operation; under protocol scope, a `SaveChanges` that updates an Identity user and one that adds an IAM role; an untagged `ExecuteUpdate` on tokens and a tagged one on users; a management command (`UserManager.UpdateAsync`) outside the runner and outside protocol scope; a denied management command (failure-only record) | Issuance, redemption and rotation persisted without an audited operation. Pruning (`ExecuteDelete`) removes the expired rows on both runs, one command per permit. On SQLite a tagged protocol `ExecuteUpdate` stays rejected (fail-closed, note 4e72c5c7) until `identity-openiddict-server` replaces the matching. Revocation committed with its operation record. The user and role saves, the untagged and mismatched commands and the unprotected management write are rejected before SQL (`AuditOperationRequiredException`); a command spy sees none of them and a fresh-scope re-read shows the rows unchanged. The denial persists one `Denied` `FinalOutcome` record in schema `iam` |
+| A23 | **Recorded type without `RequireAuditedOperation`** (`RecordChangesOf<Setting>` only): a standalone `db.SaveChanges()` adding a `Setting` (store-generated-key variant included); an unrecorded `SettingDraft` saved standalone; `ExecuteUpdate` on `Setting` outside an operation, twice; the same `Setting` save inside `ExecuteAsync` | Standalone recorded save rejected in `SavingChanges` with `AuditOperationRequiredException`: the command spy sees no `INSERT`, and a fresh-scope re-read finds neither the setting nor a record. The unrecorded entity is saved (row 6). Bulk on `Setting` (and on any entity of this log) rejected on both executions, before SQL. Inside the operation: one `Setting.added` event with the **final** key, committed atomically with the setting |
 
 
 ## 11. Examples
 
 These examples are compiled (`net10.0`, nullable enabled, warnings as errors) together with
 the api-draft consumer examples, against the signatures of §6 and of the api-draft
-(scratch harness, attempt 18). Application namespaces only.
+(scratch harness, attempt 20). Application namespaces only.
 
 ```csharp
 using LanguageExt;
@@ -701,6 +826,14 @@ public sealed class Setting
     public bool IsSecret { get; set; }
 }
 
+public sealed class SettingDraft                                       // not audited: unpublished drafts that expire
+{
+    public Guid Id { get; set; }
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+    public DateTimeOffset ExpiresAt { get; set; }
+}
+
 public sealed class FeatureFlag
 {
     public string Name { get; set; } = "";
@@ -711,11 +844,13 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
 {
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
+    public DbSet<SettingDraft> SettingDrafts => Set<SettingDraft>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Setting>().HasKey(s => s.Key);
         modelBuilder.Entity<FeatureFlag>().HasKey(f => f.Name);
+        modelBuilder.Entity<SettingDraft>().HasKey(d => d.Id);
         modelBuilder.ApplyNevoAudit(schema: "config");                 // append-only audit table in this context
     }
 }
@@ -743,11 +878,13 @@ public static class AuditRegistration
         builder.Services.AddNevoAudit(audit => audit
             .Configure(o => o.ApplicationContext = "config-tool")
             .AddEntityFrameworkLog<ConfigDbContext>(log => log
-                .RecordChangesOf<Setting>(c => c                        // "every change": one event per changed setting, automatically
+                .RecordChangesOf<Setting>(c => c                        // "every change": one event per changed setting, automatically;
+                                                                       // a Setting save outside an audited operation is rejected before SQL
                     .IncludeValues()                                   // old and new values, but never for secrets:
-                    .RedactValuesWhen(s => s.IsSecret || AuditRedaction.IsSensitiveName(s.Key)))   // decided per entry, before serialization
+                    .RedactValuesWhen(s => s.IsSecret || AuditRedaction.IsSensitiveName(s.Key)))   // per entry, on original AND current values
                 .RecordChangesOf<FeatureFlag>()                        // names of changed properties only (no values)
-                .RequireAuditedOperation())                            // no change to this store outside an audited operation
+                .RequireAuditedOperation()                             // no change to this store outside an audited operation...
+                .AllowOutsideOperation<ExpiredDraftCleanup>())         // ...except this one narrow maintenance path (A8)
             .AddMessageAudit(o => o.AuditAllCommands = true));        // every command on the "config" store is an audited operation
     }
 }
@@ -863,6 +1000,30 @@ public sealed class IamStyleConsumer(IAuditedExecutor audited)
                 return UnitExt.DefaultEitherTask;
             }, ct);
 }
+
+// ===================================================================================================================
+// A8. A permitted maintenance path outside audited operations (the store requires them): a write exemption
+// ===================================================================================================================
+public sealed class ExpiredDraftCleanup(TimeProvider time) : IAuditWriteExemption
+{
+    // Consulted only when no audited operation is open; it can never admit audit rows or recorded types (Setting, FeatureFlag).
+    // Every pending change of the save must qualify, otherwise the whole save is rejected before SQL.
+    public bool AllowsSave(AuditSaveRequest request) =>
+        request.Changes.All(e => e.State == EntityState.Deleted && e.Entity is SettingDraft d && d.ExpiresAt < time.GetUtcNow());
+
+    public bool AllowsCommand(AuditCommandRequest request) => false;     // no bulk DML outside audited operations
+}
+
+public sealed class DraftCleanupJob(ConfigDbContext db, TimeProvider time)
+{
+    public async Task<int> RunAsync(CancellationToken ct)
+    {
+        var now = time.GetUtcNow();
+        var expired = await db.SettingDrafts.Where(d => d.ExpiresAt < now).ToListAsync(ct);
+        db.SettingDrafts.RemoveRange(expired);
+        return await db.SaveChangesAsync(ct);                            // admitted by ExpiredDraftCleanup; no audit record
+    }
+}
 ```
 
 ## 12. Documentation and Task impact
@@ -872,12 +1033,15 @@ public sealed class IamStyleConsumer(IAuditedExecutor audited)
   and "selected operations" recipes, reading the trail, and the guarantees and limits
   (raw SQL and `ExecuteUpdate`/`ExecuteDelete` are not auto-recorded: record an explicit
   event), the trust boundary for raw and direct SQL, the database-permission
-  recommendation, and secret-value capture rules;
+  recommendation, and secret-value capture rules (original and current classification);
+  the admission order (§4.2) and how to write a narrow `IAuditWriteExemption`; and why a
+  recorded change needs an audited operation;
 - new `docs/reference/packages/NEvo.Audit.md`, `NEvo.Audit.EntityFramework.md` and
   `NEvo.Messaging.Audit.md`;
 - `docs/development/package-boundaries.md`: the three nodes, and the naming rule
   (storage adapter suffix, host-integration prefix);
 - `extension-points.md`: `IAuditStore`, `IAuditMetadataEnricher`, `IAuditChangeSink`,
+  `IAuditWriteExemption`,
   `ExecutionScopeEntries<T>`;
 - `transaction-model.md`: commit ownership (§8.3), `IsReplacedWork`;
 - `NEvo.Iam.md`: the audit section points to NEvo.Audit and keeps only the IAM rules.
@@ -887,12 +1051,13 @@ public sealed class IamStyleConsumer(IAuditedExecutor audited)
   - §8.1 and §8.2 in `NEvo.Transactions`, §8.3 in `NEvo.EntityFramework`;
   - `NEvo.Audit`, `NEvo.Audit.EntityFramework` and `NEvo.Messaging.Audit`, extracted from
     the implemented NEvo.Iam code rather than rewritten;
-  - tests A2–A20 in the four test projects of §2 (new: `NEvo.Audit.Tests`,
+  - tests A2–A21 and A23 in the four test projects of §2 (new: `NEvo.Audit.Tests`,
     `NEvo.Audit.EntityFramework.Tests`, `NEvo.Messaging.Audit.Tests`,
     `NEvo.Audit.Independence.Tests`), docs and package-boundary updates, including the
     naming rule of §2.
 - **New `iam-on-audit`**, after `audit-foundation` and `iam-boundary-on-transactions`.
-  NEvo.Iam consumes the packages as in §9, removing the moved code; A1.
+  NEvo.Iam consumes the packages as in §9, removing the moved code (including
+  `IamCommandGuard`, replaced by `IamProtocolExemption`); A1 and A22.
   `iam-store-and-provider` then depends on it.
 - **Callers of `IIamOperations`/`IIamAuditWriter`** (`iam-store-and-provider`,
   `iam-management-bootstrap`, `identity-*`): their Task texts use
