@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Design;
 using Microsoft.EntityFrameworkCore.Sqlite.Design.Internal;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,10 @@ internal sealed class IamDesignTimeFactory : IDesignTimeDbContextFactory<IamDbCo
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddNevoIam(IamTestHost.Configuration(), iam => iam.UseDbContext(o => o.UseSqlite("Data Source=design-time.db")));
+        // EF's default migrations assembly is the context's (NEvo.Iam); the host's migrations live in the host.
+        services.AddNevoIam(IamTestHost.Configuration(), iam => iam.UseDbContext(o => o.UseSqlite(
+            "Data Source=design-time.db",
+            sqlite => sqlite.MigrationsAssembly(typeof(IamDesignTimeFactory).Assembly.GetName().Name))));
         return services.BuildServiceProvider().GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
     }
 }
@@ -27,6 +31,8 @@ public sealed class IamMigrationTests
     public void AHostCanScaffoldAMigrationForTheContextFromADesignTimeFactory()
     {
         using var db = new IamDesignTimeFactory().CreateDbContext([]);
+        // `dotnet ef` rejects a target other than this assembly, and the runtime migrator discovers migrations only in it.
+        db.GetService<IMigrationsAssembly>().Assembly.Should().BeSameAs(typeof(IamDesignTimeFactory).Assembly);
         var services = new ServiceCollection();
         services.AddEntityFrameworkDesignTimeServices();
         services.AddDbContextDesignTimeServices(db);

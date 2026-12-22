@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -157,5 +157,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: Verified 48d3bed7 closes the local retry, management permission and detached system-role findings. One blocking migration AC issue remains. tests/NEvo.Iam.Tests/IamMigrationTests.cs:19,39-40 and docs/reference/packages/NEvo.Iam.md:115,195 leave MigrationsAssembly unset. EF defaults to the assembly containing IamDbContext (NEvo.Iam), so dotnet ef migrations add targeting the host encounters MigrationsAssemblyMismatch and the runtime worker will not discover host migrations. Calling IMigrationsScaffolder directly bypasses the target assembly check. Confirmed the behavior in installed EF Core Design 10.0.16 DesignStrings.MigrationsAssemblyMismatch. Set the provider MigrationsAssembly to the host assembly in the design-time factory and matching runtime example. In the test assert db.GetService<IMigrationsAssembly>().Assembly is typeof(IamDesignTimeFactory).Assembly before scaffolding. No need to apply migrations for this AC. dotnet build NEvo.sln passed with zero errors, dotnet test NEvo.sln passed all 20 projects including 96 IAM tests. Cumulative git diff --check with cr-at-eol passed. Reviewed package docs manually. docs check is outside the permitted CLI list and dotnet-ef is not installed.
+        artifacts: []
+    - step: implement
+      attempt: 3
+      sequence: 5
+      startedAt: 2026-12-22T13:41:13.104Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: cf680be7-7ea1-469e-8947-349a98aa6df9
+      hostData:
+        kind: agent-attempt
+        attemptId: 38fe09b7-6c03-4c72-a1a9-70d737ff32c2
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: e3a91657a5b9576bb4ba8609729d8368a4b901a4d47c4bc17ed4da43fd067c79
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T13:42:11.453Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: cf680be7-7ea1-469e-8947-349a98aa6df9
+      requestDigest: 6b9af39d9698c00cfb708515a1e61992a72db8493f84ac672b156a1262eb20c8
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Closed the migration AC finding: MigrationsAssembly is set to the host assembly in IamMigrationTests' design-time factory and in both package doc examples (design-time factory and runtime Configuration), and the test asserts IMigrationsAssembly.Assembly is the factory's assembly before scaffolding. dotnet test NEvo.sln passes (96 IAM tests), docs check OK. As before, the migration is scaffolded in memory, not applied, and dotnet ef itself was not run."
         artifacts: []
   returns: []

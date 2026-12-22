@@ -112,12 +112,17 @@ public sealed class IamDesignTimeFactory : IDesignTimeDbContextFactory<IamDbCont
         var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddNevoIam(configuration, iam => iam.UseDbContext(o => o.UseSqlServer(configuration.GetConnectionString("Iam"))));
+        services.AddNevoIam(configuration, iam => iam.UseDbContext(o => o.UseSqlServer(
+            configuration.GetConnectionString("Iam"),
+            sql => sql.MigrationsAssembly(typeof(IamDesignTimeFactory).Assembly.GetName().Name))));
         return services.BuildServiceProvider().GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
     }
 }
 ```
 
+**Set `MigrationsAssembly` to the assembly that holds the host's migrations**, in the factory and in the runtime
+`UseDbContext` alike (see "Configuration" below). EF defaults to the assembly of `IamDbContext` (`NEvo.Iam`):
+`dotnet ef` then fails with a migrations assembly mismatch and the runtime migrator finds no host migrations.
 The host applies the generated migrations, for example with `services.AddMigrationWorker<IamDbContext>()`.
 `IamMigrationTests` scaffolds a migration this way.
 
@@ -192,7 +197,10 @@ services.AddCommands();
 services.AddTransactionalMessaging();
 services.AddEntityFrameworkMessageTransactions();   // NEvo.Messaging.EntityFramework: the ITransactionProvider adapter
 services.AddNevoIam(configuration, iam => iam
-    .UseDbContext(options => options.UseSqlServer(configuration.GetConnectionString("Iam"))));
+    .UseDbContext(options => options.UseSqlServer(
+        configuration.GetConnectionString("Iam"),
+        sql => sql.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))));   // the assembly with the migrations
+services.AddMigrationWorker<IamDbContext>();        // optional: applies them at startup
 ```
 
 `AddNevoIam` registers NEvo.Audit (`AddNevoAudit`, `AddMessageAudit`). `UseDbContext` (exactly once) registers
