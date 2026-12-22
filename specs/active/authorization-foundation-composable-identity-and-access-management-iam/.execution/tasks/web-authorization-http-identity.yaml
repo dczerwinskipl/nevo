@@ -7,8 +7,8 @@ run:
     version: 1
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
-    state: ready
-    step: review
+    state: terminal
+    outcome: completed
   attempts:
     - step: implement
       attempt: 1
@@ -268,5 +268,42 @@ run:
         transition: implemented
         result: done
         feedback: Instance branch now uses ServiceDescriptor.KeyedSingleton(type, key, instance), preserving host ownership. Added Host_owned_policy_provider_instance_is_not_disposed_by_the_container. 38 tests pass in Web.Authorization.Tests.
+        artifacts: []
+    - step: review
+      attempt: 4
+      sequence: 8
+      startedAt: 2026-12-22T06:30:35.648Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+      hostData:
+        kind: agent-attempt
+        attemptId: 7cc529ad-6626-464c-8814-a9e8657b370b
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: da76b686cb77287f64e28217694eb03c36f495529cb7fec06eaaff3ff11cca9d
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T06:31:20.357Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+      requestDigest: 6bf6a852185182f13cb9c573a54b72255c41daef8baeb74a562330c28472bc4b
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Verified c8899c20. The keyed instance descriptor preserves host ownership and the new regression test confirms zero disposals after the container shuts down. Existing tests confirm container-managed disposal for implementation-type and factory registrations. All prior task review notes are resolved. Solution build passed with 45 warnings and no errors. All 939 solution tests passed, including 38 web authorization tests. Documentation and Git whitespace checks passed.
         artifacts: []
   returns: []
