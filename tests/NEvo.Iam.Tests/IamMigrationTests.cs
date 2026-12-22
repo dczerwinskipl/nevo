@@ -23,7 +23,7 @@ internal sealed class IamDesignTimeFactory : IDesignTimeDbContextFactory<IamDbCo
         // EF's default migrations assembly is the context's (NEvo.Iam); the host's migrations live in the host.
         services.AddNevoIam(IamTestHost.Configuration(), iam => iam.UseDbContext(o => o.UseSqlite(
             "Data Source=design-time.db",
-            sqlite => sqlite.MigrationsAssembly(typeof(IamDesignTimeFactory).Assembly.GetName().Name))));
+            sqlite => sqlite.MigrationsAssembly(typeof(IamDesignTimeFactory).Assembly.GetName().Name)).ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.ManyServiceProvidersCreatedWarning))));
         return services.BuildServiceProvider().GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
     }
 }
@@ -67,7 +67,7 @@ public sealed class IamMigrationTests
         using var current = new IamDesignTimeFactory().CreateDbContext([]);
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddNevoIam(IamTestHost.Configuration(), iam => iam.UseDbContext(o => o.UseSqlite("Data Source=design-time.db")));
+        services.AddNevoIam(IamTestHost.Configuration(), iam => iam.UseDbContext(o => o.UseSqlite("Data Source=design-time.db").ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.ManyServiceProvidersCreatedWarning))));
         services.AddSingleton<IIamModelContributor, WithoutRoleRevision>();
         using var provider = services.BuildServiceProvider();
         using var previous = provider.GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();

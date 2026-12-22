@@ -202,9 +202,10 @@ internal sealed class StartupHost : IAsyncDisposable
         string? path = null,
         bool bootstrap = true,
         Action<NevoAuthorizationBuilder>? permissions = null,
+        Action<NEvo.Messaging.Transactions.TransactionalMessagingOptions>? messaging = null,
         params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors)
     {
-        var host = new IamTestHost(path, sqlServer).WithMessaging();
+        var host = new IamTestHost(path, sqlServer).WithMessaging(messaging);
         var startup = new StartupHost(host);
         host.Services.AddSingleton<ILoggerProvider>(startup.Logs);
         host.Services.AddNevoAuthorization(a =>

@@ -77,6 +77,24 @@ public sealed class StartupSyncTests
         }
     }
 
+    [Theory]
+    [InlineData("CatalogPermissions")]
+    [InlineData("IamRoles")]
+    public async Task ATransientFaultInAnInsert_IsRetriedByTheCoordinator_WithoutASynchronizationRepeat(string table)
+    {
+        var faults = new FailCommands();
+        await using var host = StartupHost.Create(
+            StartupVersion.V1, bootstrap: false, messaging: o => o.DefaultRetryMode = NEvo.Transactions.TransactionRetryMode.Enabled, interceptors: faults);
+        faults.Arm(text => text.Contains($"INSERT INTO \"{table}\"", StringComparison.Ordinal), () => new TimeoutException("Injected transient fault."));
+
+        var error = await host.TryStartAsync();
+
+        error.Should().BeNull("the coordinator retries a transient failure; the carrier must not hide it");
+        host.Repeats.Should().Be(0);
+        host.Rows<CatalogPermission>().Should().NotBeEmpty();
+        host.Rows<RoleEntity>().Should().NotBeEmpty();
+    }
+
     private static List<AuditRecord> Successes(StartupHost host)
         => host.Host.Audits().Where(a => a.Source == AuditRecordSource.Operation).ToList();
 

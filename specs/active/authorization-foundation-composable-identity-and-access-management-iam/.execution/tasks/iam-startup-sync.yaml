@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -99,5 +99,42 @@ run:
 
           Verified: dotnet build NEvo.sln 0 errors, 45 warnings. All 20 test projects passed, 0 skipped (run in three parallel parts): NEvo.Iam.Tests 147 + 21 Category=SqlServer on LocalDB 15.0.4382. git diff --check clean. docs check fails only on the two stale generated indexes (owner follow-up). Read: order of writes, own-key recognition after rollback, cause of the failed start, tokens, audit reasons, S1-S4, docs.
           Not run: the fail-first run of S1/S2 without the repeat (implementer report only; it did not cover the 4-host cases or S1 with RCSI on), a SQL Server 2022 container, the GitHub workflow.
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-22T21:06:23.188Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: claude-sonnet-5-5
+          modelTitle: Sonnet 5.5
+          sessionId: bc2bbb13-02bc-455d-8ce8-365a975fc8a2
+      hostData:
+        kind: agent-attempt
+        attemptId: 4a870449-ca4f-40fe-8c53-4817948f1bf3
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 3648a62188b1b0e9ce943f23e54cc33a4ee8e751955f5045c7cb7962fbc8d977
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T21:08:27.566Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: claude-sonnet-5-5
+          modelTitle: Sonnet 5.5
+          sessionId: bc2bbb13-02bc-455d-8ce8-365a975fc8a2
+      requestDigest: f7a2b897fa89a0221a3fb795d927dfdd4df81d4da3d094b1aa28c4cc4cc527c1
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Review finding fixed: SyncInsertFailedException now derives from Exception (not InvalidOperationException), via a new ISyncSaveFailure interface shared with SyncUpdateConflictException, which deliberately stays an InvalidOperationException (one Failed record per lost attempt, no coordinator retry of the conflict). Coordinator retry of transient failures in inserts works again. Regression test ATransientFaultInAnInsert_IsRetriedByTheCoordinator_WithoutASynchronizationRepeat (SQLite, DefaultRetryMode Enabled, one TimeoutException in INSERT CatalogPermissions and in INSERT IamRoles; host starts, Repeats 0); StartupHost.Create gained a messaging parameter. The two extra hosts pushed the process over EF's 20-provider warning, so the two IamMigrationTests now ignore ManyServiceProvidersCreatedWarning like IamTestHost does. Checks: dotnet build 0 errors; dotnet test NEvo.sln all passed, 0 skipped, NEvo.Iam.Tests 170 (incl. 21 SqlServer on LocalDB 15.0.4382). I did not re-run the new test against the old carrier myself; the reviewer's probe showed it failing."
         artifacts: []
   returns: []

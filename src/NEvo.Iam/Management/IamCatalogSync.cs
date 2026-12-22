@@ -63,10 +63,10 @@ internal sealed class IamCatalogSync(
 
             // Decided only now: the attempt has rolled back completely, so the failed transaction holds no lock on the row.
             if (!await IsConflictAsync(carrier, cancellationToken))
-                throw StartFailed(operation, carrier.InnerException ?? error);
+                throw StartFailed(operation, carrier.Cause ?? error);
 
             if (attempt >= MaxAttempts)
-                throw StartFailed(operation, carrier.InnerException ?? error);
+                throw StartFailed(operation, carrier.Cause ?? error);
 
             logger.LogInformation(
                 "IAM operation {Operation} lost attempt {Attempt} of {MaxAttempts} to a concurrent host; repeating the synchronization (repeat {Repeat}).",
@@ -87,14 +87,14 @@ internal sealed class IamCatalogSync(
     private static InvalidOperationException StartFailed(string operation, Exception cause)
         => new($"IAM operation '{operation}' failed at startup; the host does not start.", cause);
 
-    private static SyncSaveException? FindCarrier(Exception error)
+    private static ISyncSaveFailure? FindCarrier(Exception error)
     {
         var pending = new Stack<Exception>();
         pending.Push(error);
         while (pending.Count > 0)
         {
             var current = pending.Pop();
-            if (current is SyncSaveException carrier)
+            if (current is ISyncSaveFailure carrier)
                 return carrier;
             if (current is AggregateException aggregate)
             {
@@ -110,7 +110,7 @@ internal sealed class IamCatalogSync(
         return null;
     }
 
-    private async Task<bool> IsConflictAsync(SyncSaveException carrier, CancellationToken cancellationToken)
+    private async Task<bool> IsConflictAsync(ISyncSaveFailure carrier, CancellationToken cancellationToken)
     {
         if (carrier is SyncUpdateConflictException)
             return true;
@@ -376,21 +376,32 @@ internal sealed class IamCatalogSync(
 }
 
 /// <summary>Carries which kind of save failed out of a synchronization step. Never the reported cause of a failed start.</summary>
-internal abstract class SyncSaveException(string message, Exception inner) : InvalidOperationException(message, inner);
+internal interface ISyncSaveFailure
+{
+    /// <summary>The database error of the failed save.</summary>
+    Exception? Cause { get; }
+}
 
-/// <summary>The insert of one catalog permission, role or proposal failed.</summary>
+/// <summary>
+/// The insert of one catalog permission, role or proposal failed. Deliberately not an <see cref="InvalidOperationException"/>: the
+/// transaction coordinator never retries a transient failure below one, and it must keep retrying them.
+/// </summary>
 internal sealed class SyncInsertFailedException(string row, Func<IamDbContext, CancellationToken, Task<bool>> exists, Exception inner)
-    : SyncSaveException($"The insert of {row} failed.", inner)
+    : Exception($"The insert of {row} failed.", inner), ISyncSaveFailure
 {
     public string Row { get; } = row;
+
+    public Exception? Cause => InnerException;
 
     /// <summary>True when a row with this row's own key exists in the context's store.</summary>
     public Func<IamDbContext, CancellationToken, Task<bool>> Exists { get; } = exists;
 }
 
-/// <summary>The catalog updates conflicted with a concurrent change of the same rows.</summary>
+/// <summary>The catalog updates conflicted with a concurrent change of the same rows (never transient: not retried by the coordinator).</summary>
 internal sealed class SyncUpdateConflictException(Exception inner)
-    : SyncSaveException("The catalog update conflicted with a concurrent change.", inner), IAuditReasonCode
+    : InvalidOperationException("The catalog update conflicted with a concurrent change.", inner), ISyncSaveFailure, IAuditReasonCode
 {
+    public Exception? Cause => InnerException;
+
     public string AuditReasonCode => "concurrency-conflict";
 }
