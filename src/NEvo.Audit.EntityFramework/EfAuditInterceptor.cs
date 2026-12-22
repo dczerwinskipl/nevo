@@ -19,7 +19,7 @@ namespace NEvo.Audit.EntityFramework;
 /// made in order by the rows below; the first match decides. It also attributes changes to the innermost open operation, writes
 /// the automatic change events and enforces append-only audit rows.
 /// </summary>
-internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInterceptor, IQueryExpressionInterceptor
+internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInterceptor, IQueryExpressionInterceptor, IMaterializationInterceptor
 {
     private readonly EfAuditLog _log;
     private readonly IServiceProvider _services;
@@ -30,6 +30,19 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
         _log = log;
         _services = services;
         _logger = (ILogger?)services.GetService<ILoggerFactory>()?.CreateLogger<EfAuditInterceptor>() ?? NullLogger.Instance;
+    }
+
+    // ---- (0) provenance of tracked originals -----------------------------------------------------------------------------------
+
+    /// <summary>Runs before the first entity of a query is tracked, so the context's tracking events are followed from then on.</summary>
+    public object InitializedInstance(MaterializationInterceptionData materializationData, object instance)
+    {
+        if (materializationData.Context is { } context)
+        {
+            AuditContextState.Of(context).Follow(context);
+        }
+
+        return instance;
     }
 
     // ---- (a) SaveChanges ---------------------------------------------------------------------------------------------------
@@ -83,6 +96,7 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
         }
 
         var state = AuditContextState.Of(context);
+        state.Follow(context);
         state.Pending = null;
         var pending = context.ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)

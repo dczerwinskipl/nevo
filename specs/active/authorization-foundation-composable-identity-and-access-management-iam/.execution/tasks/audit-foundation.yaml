@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -95,5 +95,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: Blocking 1 (DEC-22 §4.2, A2). src/NEvo.Audit.EntityFramework/EfAuditInterceptor.cs:377-387 checks only for an open entry by store and for the context being enlisted in its own coordinator. src/NEvo.Audit/Internal/AuditLog.cs:96-102 walks ancestors by store alone and lines 24-40 append via the entry services. Inside an audited outer operation, plain ITransactionalExecutor RequiresNew on the same store can therefore save a recorded entity against the outer entry. The child commits independently while the event sits in the parent context and disappears on parent rollback. Require the entry transaction to match the writing transaction for admission, attribution and recording. Test an unaudited RequiresNew child with parent rollback, retaining joined Required and audited RequiresNew coverage. Blocking 2 (§4.5, A19). src/NEvo.Audit.EntityFramework/ChangeCapture.cs:101-133 treats originals as unknown only when every non-key property is modified and equal. Update a detached Setting for a stored secret with IsSecret=false and Name=ui.theme, then change Value again before saving. Equality fails and both predicate evaluations use client data, exposing both values. Partial Attach updates and detached deletes also lack reliable originals. Track trustworthy original provenance or fail closed with a warning and test these cases with full-table scans while retaining ordinary tracked public values. Both findings are from code inspection, no new probes run. dotnet build NEvo.sln -m:1 -v quiet passed with 39 warnings, dotnet test NEvo.sln -m:1 --no-build -v minimal passed. nevo-specflow docs check reported only the two stale generated indexes. git diff --check reported nonblocking whitespace in src/NEvo.Messaging/NEvo.Messaging.csproj:18-19 and tests/NEvo.Audit.Tests/MemoryStore.cs:115.
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-22T09:53:23.728Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+      hostData:
+        kind: agent-attempt
+        attemptId: 1d62ae7b-7426-425d-bcc4-08fb6a70dba1
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 0f1d1222acea7c7287e9b8ab8d9a6cf79d7724e7ff36e77f50af900e637c472d
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T09:57:04.813Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+      requestDigest: 2a3a3309349dcf5f5b56ebc7be3bf03e75c10cca83a2715f6a9eeaa48d282778
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Both blocking review findings are fixed. (1) An open audited operation now applies only to writes in its own transaction: AuditEntries.Innermost (src/NEvo.Audit/Internal/AuditLog.cs) matches an entry only when the writing scope's ActiveTransaction has the entry's transaction id. It is used by IAuditLog.Current/Record and by IAuditChangeSink.Attribute/Record/Innermost, so EF admission (InOperation), attribution and recording all agree. A plain RequiresNew/Suppress child under an audited operation is now rejected before SQL with AuditOperationRequiredException and cannot record through the parent entry. A joined Required child and an audited RequiresNew child still work. (2) Original-value provenance: AuditContextState now follows ChangeTracker.Tracked/StateChanged (subscribed from SavingChanges and a new IMaterializationInterceptor hook on EfAuditInterceptor). Originals are trusted only for entities tracked by a query or added and saved in the context; Detached removes trust. Anything else (detached Update, partial Attach, detached Remove, Detach+Attach) is redacted with a warning when RedactValuesWhen is set. The old 'all properties modified and equal' heuristic is removed. New tests: tests/NEvo.Audit.EntityFramework.Tests/ReviewFixTests.cs (9 tests: unaudited RequiresNew save and record with parent rollback, joined Required, audited RequiresNew, detached update with a second change, partial attach, detached delete, detach/re-attach, and tracked-query and added-then-saved values staying visible). I checked that 6 of them fail when the fixes are disabled. Docs: NEvo.Audit.EntityFramework.md updated. Whitespace nit in MemoryStore.cs fixed; the NEvo.Messaging.csproj lines are not trailing whitespace (git diff --check is clean for them). dotnet build NEvo.sln: 0 errors. dotnet test NEvo.sln: all 20 projects pass, including the 70 IAM tests. nevo-specflow docs check: only the two stale generated indexes."
         artifacts: []
   returns: []

@@ -78,7 +78,8 @@ internal static class ChangeCapture
 
     /// <summary>
     /// Evaluates the per-entry predicate on the current and the original instance. When the original classification is
-    /// unavailable (it cannot be materialized, the predicate throws, or the original values are not store values) the entry is
+    /// unavailable (it cannot be materialized, the predicate throws, or the original values did not come from the store: the entity
+    /// was attached, updated or removed without being loaded by a query of this context) the entry is
     /// redacted.
     /// </summary>
     private static bool ShouldRedactAll(EntityEntry entry, RecordedType recorded, IChangeRecordOptions options, ILogger logger)
@@ -98,10 +99,11 @@ internal static class ChangeCapture
 
             if (state is EntityState.Modified or EntityState.Deleted)
             {
-                if (state == EntityState.Modified && OriginalIsNotFromStore(entry))
+                if (!AuditContextState.Of(entry.Context).HasStoreOriginals(entry.Entity))
                 {
                     logger.LogWarning(
-                        "The original values of a {Entity} entry are not store values; its audit values are redacted.", entry.Metadata.ClrType.Name);
+                        "The original values of a {Entity} entry were not loaded from the store (attached, updated or detached entity); its audit values are redacted.",
+                        entry.Metadata.ClrType.Name);
                     return true;
                 }
 
@@ -120,17 +122,6 @@ internal static class ChangeCapture
                 exception, "The redaction predicate of {Entity} failed; the entry's audit values are redacted.", entry.Metadata.ClrType.Name);
             return true;
         }
-    }
-
-    /// <summary>
-    /// An entry attached as <c>Modified</c> (<c>Update</c>/<c>Attach</c> plus a state change) reports every non-key property as
-    /// modified with original equal to current.
-    /// </summary>
-    private static bool OriginalIsNotFromStore(EntityEntry entry)
-    {
-        var scalars = entry.Properties.Where(p => !p.Metadata.IsPrimaryKey()).ToList();
-        return scalars.Count > 0
-               && scalars.All(p => p.IsModified && Equals(p.OriginalValue, p.CurrentValue));
     }
 
     private static bool IsExcluded(IChangeRecordOptions options, string name) => options.IsExcluded(name);

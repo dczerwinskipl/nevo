@@ -16,6 +16,43 @@ internal sealed class AuditContextState
     public bool AuditOnly { get; set; }
 
     public PendingSave? Pending { get; set; }
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> _storeOriginals = new();
+    private int _subscribed;
+
+    /// <summary>
+    /// True when the original values of <paramref name="entity"/> are the store's: it was tracked by a query of this context, or
+    /// it was added and saved here. Attached, updated or detached-then-reattached entities carry client-supplied originals.
+    /// </summary>
+    public bool HasStoreOriginals(object entity) => _storeOriginals.TryGetValue(entity, out _);
+
+    /// <summary>Starts following the provenance of tracked entities; idempotent, and must run before the first query or save.</summary>
+    public void Follow(DbContext context)
+    {
+        if (Interlocked.Exchange(ref _subscribed, 1) == 1)
+        {
+            return;
+        }
+
+        context.ChangeTracker.Tracked += (_, e) =>
+        {
+            if (e.FromQuery)
+            {
+                _storeOriginals.AddOrUpdate(e.Entry.Entity, e.Entry.Entity);
+            }
+        };
+        context.ChangeTracker.StateChanged += (_, e) =>
+        {
+            if (e.NewState == EntityState.Detached)
+            {
+                _storeOriginals.Remove(e.Entry.Entity);
+            }
+            else if (e is { OldState: EntityState.Added, NewState: EntityState.Unchanged })
+            {
+                _storeOriginals.AddOrUpdate(e.Entry.Entity, e.Entry.Entity);
+            }
+        };
+    }
 }
 
 /// <summary>

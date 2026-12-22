@@ -41,12 +41,30 @@ internal static class AuditAppender
     }
 }
 
+/// <summary>
+/// Finds the open operation a write belongs to. An entry applies only to writes in <b>its own transaction</b>: a plain
+/// RequiresNew/Suppress child under an audited operation sees the entry (the scope tree is visible) but commits independently,
+/// so its changes and records must not be attributed to, or appended through, the parent's entry and transaction.
+/// </summary>
+internal static class AuditEntries
+{
+    public static AuditOperationEntry? Innermost(IExecutionScopeAccessor accessor, string? normalizedStoreKey = null)
+    {
+        var active = accessor.Current?.ActiveTransaction;
+        return ExecutionScopeEntries<AuditOperationEntry>.Innermost(accessor, e =>
+            (normalizedStoreKey is null || string.Equals(e.StoreKey, normalizedStoreKey, StringComparison.Ordinal))
+            && active is not null
+            && e.Transaction is { } own
+            && own.TransactionId == active.TransactionId);
+    }
+}
+
 internal sealed class AuditLog(IExecutionScopeAccessor accessor) : IAuditLog
 {
     private readonly IExecutionScopeAccessor _accessor = Check.Null(accessor);
 
     public Option<AuditOperationInfo> Current
-        => ExecutionScopeEntries<AuditOperationEntry>.Innermost(_accessor) is { } entry
+        => AuditEntries.Innermost(_accessor) is { } entry
             ? Option<AuditOperationInfo>.Some(entry.Info)
             : Option<AuditOperationInfo>.None;
 
@@ -58,7 +76,7 @@ internal sealed class AuditLog(IExecutionScopeAccessor accessor) : IAuditLog
             throw new ArgumentException($"{auditEvent.Outcome} is reserved for the failure path; record Succeeded or Denied events.", nameof(auditEvent));
         }
 
-        var entry = ExecutionScopeEntries<AuditOperationEntry>.Innermost(_accessor)
+        var entry = AuditEntries.Innermost(_accessor)
             ?? throw new AuditOperationRequiredException("An audit record needs an open audited operation.");
         AuditAppender.Append(entry, auditEvent);
     }
@@ -99,6 +117,6 @@ internal sealed class AuditChangeSink(IExecutionScopeAccessor accessor) : IAudit
     private AuditOperationEntry? Open(string storeKey)
     {
         var key = AuditStores.Normalize(storeKey);
-        return ExecutionScopeEntries<AuditOperationEntry>.Innermost(_accessor, e => string.Equals(e.StoreKey, key, StringComparison.Ordinal));
+        return AuditEntries.Innermost(_accessor, key);
     }
 }

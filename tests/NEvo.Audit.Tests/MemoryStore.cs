@@ -112,7 +112,6 @@ public sealed class MemoryHost : IAsyncDisposable
 
     public MemoryHost(Action<TransactionalOptions>? transactional = null, bool requireRecords = true)
     {
-        
         Services.AddSingleton(Db);
         Services.AddScoped<ITransactionProvider>(sp => new MemoryProvider(sp.GetRequiredService<MemoryDb>(), Key));
         Services.AddTransactionalExecution(o =>

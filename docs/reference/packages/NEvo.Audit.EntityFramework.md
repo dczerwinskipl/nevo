@@ -39,7 +39,13 @@ Pooled contexts (`AddDbContextPool`) are not supported by `AddEntityFrameworkLog
 - Admission rows 0-8 on every save and command: append-only, audit-only transactions, raw SQL, an open operation,
   recorded types, `RequireAuditedOperation`, exemptions, then reject. Bulk `ExecuteUpdate`/`ExecuteDelete` on the audit
   table is rejected at query compilation.
-- Change events are captured with final keys at `SavedChanges`; redaction evaluates original and current values.
+- An open operation applies only to writes **in its own transaction**: a plain `RequiresNew` or `Suppress` child under an
+  audited operation commits independently, so its saves of recorded types and its audit records are rejected (a joined
+  `Required` child is fine; an audited `RequiresNew` child gets its own operation).
+- Change events are captured with final keys at `SavedChanges`; redaction evaluates original and current values. Original
+  values are trusted only for entities loaded by a query of the context or added and saved in it. An attached, updated,
+  removed-while-detached or re-attached entity has client-supplied originals, so with `RedactValuesWhen` its values are
+  redacted and a warning is logged.
 
 ## Dependencies
 
