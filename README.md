@@ -420,11 +420,18 @@ dotnet test
 
 ## Working with AI
 
-NEvo is developed using **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** (`nevo-specflow`), our workbench for spec-driven development with AI coding agents.
+NEvo is built by a solo maintainer working alongside AI coding agents (Claude Code, Codex, and Antigravity) using **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** (`nevo-specflow`) for specifications, architectural design, task breakdowns, and independent reviews.
 
 - **Agent instructions:** [`AGENTS.md`](AGENTS.md) and [`.nevo/agent-instructions.md`](.nevo/agent-instructions.md)
 - **Docs CLI:** `nevo-specflow docs find|get|search|check`
 - **Local workbench:** `nevo-specflow start` (port `4319`)
+
+---
+
+## See also
+
+- **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** — spec-driven workbench and workflow engine used to develop NEvo.
+- **Nevo UI** *(planned standalone package)* — React design system and UI components (currently incubated inside [Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)).
 
 ---
 
