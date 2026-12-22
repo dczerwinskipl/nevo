@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -157,5 +157,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Verified Kestrel pipeline coverage, host and standard policy lookup, and corrected registration documentation. Build passed and all 937 solution tests passed, including 36 web authorization tests. Git diff whitespace and docs checks passed, and the documentation index is current. Blocking finding 0c57abca-38de-89a8-975a-93cd8af68a03: the new decoration factory removes container-managed disposal for disposable host providers registered by type or factory. Preserve container ownership and add a lifetime regression test."
+        artifacts: []
+    - step: implement
+      attempt: 3
+      sequence: 5
+      startedAt: 2026-12-22T06:15:53.510Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: e8a1ad28-cc49-4398-891a-2fadbaa72abc
+      hostData:
+        kind: agent-attempt
+        attemptId: 97368561-abee-4d13-be09-e47f26524cc1
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: da76b686cb77287f64e28217694eb03c36f495529cb7fec06eaaff3ff11cca9d
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T06:16:30.823Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: e8a1ad28-cc49-4398-891a-2fadbaa72abc
+      requestDigest: 6735e266b19a391becdcf44d64dc36e2c75131b844c1b2941c52d56ef1212b9f
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: Decoration now moves the original policy-provider registration to a keyed slot (same lifetime) and resolves it from the container, preserving disposal for type/factory/instance registrations. Added Container_still_disposes_a_host_policy_provider_registered_by_type_or_factory. Solution tests pass (37 in Web.Authorization.Tests).
         artifacts: []
   returns: []

@@ -37,14 +37,19 @@ public static class HttpIdentityServiceCollectionExtensions
         if (inner is null)
             return;
 
+        // The original registration moves to a keyed slot, so the container still creates and disposes it.
+        var key = new object();
         services.Remove(inner);
-        services.Add(ServiceDescriptor.Describe(typeof(IAuthorizationPolicyProvider), sp =>
-        {
-            var wrapped = (IAuthorizationPolicyProvider)(inner.ImplementationInstance
-                ?? (inner.ImplementationFactory is { } factory
-                    ? factory(sp)
-                    : ActivatorUtilities.CreateInstance(sp, inner.ImplementationType!)));
-            return new PermissionPolicyProvider(wrapped);
-        }, inner.Lifetime));
+        if (inner.ImplementationInstance is { } instance)
+            services.Add(ServiceDescriptor.DescribeKeyed(typeof(IAuthorizationPolicyProvider), key, (_, _) => instance, inner.Lifetime));
+        else if (inner.ImplementationFactory is { } factory)
+            services.Add(ServiceDescriptor.DescribeKeyed(typeof(IAuthorizationPolicyProvider), key, (sp, _) => factory(sp), inner.Lifetime));
+        else
+            services.Add(ServiceDescriptor.DescribeKeyed(typeof(IAuthorizationPolicyProvider), key, inner.ImplementationType!, inner.Lifetime));
+
+        services.Add(ServiceDescriptor.Describe(
+            typeof(IAuthorizationPolicyProvider),
+            sp => new PermissionPolicyProvider(sp.GetRequiredKeyedService<IAuthorizationPolicyProvider>(key)),
+            inner.Lifetime));
     }
 }

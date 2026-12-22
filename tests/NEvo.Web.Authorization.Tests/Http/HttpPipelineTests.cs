@@ -154,4 +154,40 @@ public class HttpPipelineTests
         var policies = provider.GetRequiredService<IAuthorizationPolicyProvider>();
         (await policies.GetPolicyAsync("named")).Should().NotBeNull();
     }
+
+    private sealed class DisposableHostPolicyProvider : IAuthorizationPolicyProvider, IDisposable
+    {
+        public static int Disposed;
+
+        public Task<AuthorizationPolicy> GetDefaultPolicyAsync() => Task.FromResult(new AuthorizationPolicyBuilder().RequireAssertion(_ => true).Build());
+
+        public Task<AuthorizationPolicy?> GetFallbackPolicyAsync() => Task.FromResult<AuthorizationPolicy?>(null);
+
+        public Task<AuthorizationPolicy?> GetPolicyAsync(string policyName) => Task.FromResult<AuthorizationPolicy?>(null);
+
+        public void Dispose() => Interlocked.Increment(ref Disposed);
+    }
+
+    [Fact]
+    public void Container_still_disposes_a_host_policy_provider_registered_by_type_or_factory()
+    {
+        foreach (var byFactory in new[] { false, true })
+        {
+            DisposableHostPolicyProvider.Disposed = 0;
+            var services = new ServiceCollection();
+            services.AddLogging();
+            if (byFactory)
+                services.AddSingleton<IAuthorizationPolicyProvider>(_ => new DisposableHostPolicyProvider());
+            else
+                services.AddSingleton<IAuthorizationPolicyProvider, DisposableHostPolicyProvider>();
+            services.AddSingleton<IAccessProvider>(new StubAccessProvider(Grant));
+            services.AddNevoAuthorization(b => b.AddPermission<ExportReportsPermission>().AddHttpIdentity());
+
+            var provider = services.BuildServiceProvider();
+            provider.GetRequiredService<IAuthorizationPolicyProvider>();
+            provider.Dispose();
+
+            DisposableHostPolicyProvider.Disposed.Should().Be(1);
+        }
+    }
 }
