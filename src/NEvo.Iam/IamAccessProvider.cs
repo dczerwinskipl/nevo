@@ -30,44 +30,7 @@ public sealed class IamAccessProvider(IDbContextFactory<IamDbContext> contexts) 
             await using var db = await _contexts.CreateDbContextAsync(cancellationToken);
             db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
 
-            var assignmentRows = await db.Set<RoleAssignmentEntity>()
-                .Where(a => a.SubjectKind == kind && a.SubjectId == subject.Id)
-                .ToListAsync(cancellationToken);
-            var grantRows = await db.Set<DirectGrantEntity>()
-                .Where(g => g.SubjectKind == kind && g.SubjectId == subject.Id)
-                .ToListAsync(cancellationToken);
-
-            var roleIds = assignmentRows.Select(a => a.RoleId).Distinct().ToArray();
-            var rolePermissions = roleIds.Length == 0
-                ? []
-                : await db.Set<RolePermission>().Where(p => roleIds.Contains(p.RoleId)).ToListAsync(cancellationToken);
-
-            var roles = roleIds
-                .Select(roleId => new RoleDefinition(
-                    roleId,
-                    rolePermissions.Where(p => p.RoleId == roleId)
-                        .Select(p => ScopeJson.TryParsePermission(p.PermissionId, out var id) ? (PermissionId?)id : null)
-                        .OfType<PermissionId>()
-                        .ToArray()))
-                .ToArray();
-
-            var assignments = assignmentRows
-                .Select(a => new RoleAssignment(
-                    a.AssignmentId.ToString("D"),
-                    a.RoleId,
-                    ScopeJson.Deserialize(a.Scope),
-                    ScopeJson.DeserializeRestrictions(a.Restrictions)))
-                .ToArray();
-
-            var grants = new List<Grant>();
-            foreach (var row in grantRows)
-            {
-                if (!ScopeJson.TryParsePermission(row.PermissionId, out var permission))
-                    continue;
-                grants.Add(new Grant(permission, ScopeJson.Deserialize(row.Constraints), new GrantProvenance("direct-grant", null, row.GrantId.ToString("D"))));
-            }
-
-            return new AccessSource(roles, assignments, grants, null);
+            return (await IamAccessReader.LoadAsync(db, kind, subject.Id, cancellationToken)).ToSource();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

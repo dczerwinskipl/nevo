@@ -7,6 +7,7 @@ using NEvo.Iam;
 using NEvo.Authorization;
 using NEvo.Iam.Management;
 using NEvo.Iam.Persistence;
+using NEvo.Messaging.Handling;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -42,6 +43,20 @@ public static class IamServiceCollectionExtensions
             // service registered after this one runs after provisioning completes.
             services.AddSingleton<IamCatalogSync>();
             services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp => sp.GetRequiredService<IamCatalogSync>());
+            services.AddSingleton<IamBootstrap>();
+            services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp => sp.GetRequiredService<IamBootstrap>());
+
+            // The management commands and queries: discovered by the host's messaging (AddCommands, AddQueries); each command
+            // handler is an IAM handler for startup validation (row 4).
+            services.TryAddScoped<IamManagementService>();
+            services.TryAddScoped<IamQueryService>();
+            services.Configure<MessageHandlerExtractorConfiguration>(o =>
+            {
+                foreach (var handler in IamHandlerTypes.Commands.Concat(IamHandlerTypes.Queries))
+                    o.Handlers.Add(handler);
+            });
+            foreach (var handler in IamHandlerTypes.Commands)
+                state.Handlers.Add(handler);
             services.AddOptions<IamOptions>().Configure(o => IamOptions.Bind(configuration, o)).ValidateOnStart();
             services.AddSingleton<IValidateOptions<IamOptions>>(sp => new IamStartupValidator(state, sp));
 

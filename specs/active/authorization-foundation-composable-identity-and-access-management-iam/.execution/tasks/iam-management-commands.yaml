@@ -1,0 +1,50 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-management-commands
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-22T13:52:45.763Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: claude-opus-5-5
+          modelTitle: Opus 5.5
+          sessionId: eb324851-8bad-486e-819f-cab112ad9e4d
+      hostData:
+        kind: agent-attempt
+        attemptId: 47d0556d-f550-489b-ae48-755e9461ed76
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: adbccb45da586aaae16cf5098691d3e775622af73631178cda721473c88112fe
+        launch:
+          session: fresh
+      endedAt: 2026-12-22T14:31:00.734Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: claude-opus-5-5
+          modelTitle: Opus 5.5
+          sessionId: eb324851-8bad-486e-819f-cab112ad9e4d
+      requestDigest: a4e4cae51b28f2f045cfaab4c191237da4404b4b22909c8e89c2e2d590944c23
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Implemented the 8 IAM commands and 4 queries (public records with [RequirePermission], DTOs finalized in src/NEvo.Iam/Management/IamMessages.cs). Handlers carry [Audited] and [Transactional(StoreKey=nevo-iam)] and also re-check their permission through IAuthorizer. Writes are validated against the catalog (DEC-03/04/15). Anti-escalation: actor needs iam.access.manage for resulting grants; every resulting grant (via GrantNormalizer) must be covered by the actor's own grants; role edits and proposal apply are checked per existing assignee; CreateRole needs the actor to hold each permission; no administrator exemption. Refusals are Left(PermissionDeniedException) and validation failures Left(ValidationException), with no direct failure writes. IamBootstrap hosted service runs after catalog sync: read-only validation, then one audited iam.bootstrap operation that claims BootstrapRuns first. A lost race returns Right with no records. OWNER DECISION taken in session: new opt-in NEvo.Audit contract IAuditFailureDetails, merged by the classifier into failure details (first in chain, never overrides 'error', redacted). IamBootstrapValidationException (public) implements it plus IAuditReasonCode 'bootstrap.validation-failed'; malformed entries are reported by position only. Tests: ManagementCommandTests, BootstrapTests (incl. two-provider race, stable over 6 runs), ManagementBoundaryTests (T11, T16, T22, T23), plus 5 NEvo.Audit regression tests. dotnet build NEvo.sln: 0 errors. dotnet test NEvo.sln: all 20 projects pass (IAM 127, Audit 19, 0 skipped). Docs updated: NEvo.Iam.md, NEvo.Audit.md, usage/audit.md. docs check reports only stale generated indexes (owner follow-up, not regenerated). Notes for review: (1) test-only ProjectReference NEvo.Messaging.Authorization added to NEvo.Iam.Tests; (2) T11 yields NEvo.Transactions.TransactionGuaranteeException, not EfTransactionGuaranteeException as §7b/old doc said (doc corrected); (3) GetAuditLog pages in memory on SQLite (DateTimeOffset ORDER BY unsupported), documented; (4) IamTestHost no longer deletes a caller-owned shared DB file; (5) api-draft not edited for the new public types; (6) note 550e2ab5 (target identity-server): the iam-administrator proposal adding identity permissions cannot be applied under strict anti-escalation."
+        artifacts: []
+  returns: []

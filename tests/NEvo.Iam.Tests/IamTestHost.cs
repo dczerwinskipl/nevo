@@ -25,12 +25,21 @@ namespace NEvo.Iam.Tests;
 /// </summary>
 public sealed class IamTestHost : IAsyncDisposable
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"nevo-iam-{Guid.NewGuid():N}.db");
+    private readonly string _path;
+    private readonly bool _ownsFile;
 
-    public IamTestHost()
+    /// <param name="path">A database file shared with other hosts and owned by the caller; null creates a new one, deleted on dispose.</param>
+    public IamTestHost(string? path = null)
     {
+        _ownsFile = path is null;
+        _path = path ?? Path.Combine(Path.GetTempPath(), $"nevo-iam-{Guid.NewGuid():N}.db");
         ConnectionString = $"Data Source={_path};Default Timeout=10;Pooling=False";
     }
+
+    public string DatabasePath => _path;
+
+    /// <summary>Additional EF interceptors of IamDbContext (added before <see cref="Build"/>).</summary>
+    public List<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor> Interceptors { get; } = [];
 
     public string ConnectionString { get; }
 
@@ -101,6 +110,7 @@ public sealed class IamTestHost : IAsyncDisposable
     public void ConfigureContext(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder options)
         => options.UseSqlite(ConnectionString)
             .AddInterceptors(Begins, new DeferredBegin(), Commits, Faults, Timeline, CompilationCounter.Shared)
+            .AddInterceptors(Interceptors)
             // The audit interceptor is a singleton interceptor per host (part of EF's internal service-provider key); a test run builds many hosts.
             .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
 
@@ -164,7 +174,8 @@ public sealed class IamTestHost : IAsyncDisposable
         if (Provider is not null)
             await Provider.DisposeAsync();
         SqliteConnection.ClearAllPools();
-        try { File.Delete(_path); } catch (IOException) { }
+        if (_ownsFile)
+            try { File.Delete(_path); } catch (IOException) { }
     }
 
     private static void Register(IamBuilder iam, Type handler)

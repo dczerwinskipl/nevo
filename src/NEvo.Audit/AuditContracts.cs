@@ -79,6 +79,18 @@ public interface IAuditReasonCode
     string AuditReasonCode { get; }
 }
 
+/// <summary>
+/// Implemented by exceptions that supply explicit, audit-safe details for the failure record of their operation (opt-in, like
+/// <see cref="IAuditReasonCode"/>). The first implementation in the error chain wins, searched in the same order as
+/// <see cref="IAuditReasonCode"/>. Its entries are added to the record's details next to the framework's own keys, which they never
+/// replace (<c>error</c>), and are redacted by key like every other detail (<see cref="AuditRedaction"/>). Exception messages,
+/// <see cref="Exception.Data"/> and other properties are never read: supply only values that are safe to persist.
+/// </summary>
+public interface IAuditFailureDetails
+{
+    IReadOnlyDictionary<string, string> AuditFailureDetails { get; }
+}
+
 /// <summary>A change or an explicit event needs an open audited operation with an active transaction on its store.</summary>
 public sealed class AuditOperationRequiredException(string message) : InvalidOperationException(message), IAuditReasonCode
 {

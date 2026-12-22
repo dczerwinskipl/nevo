@@ -59,8 +59,11 @@ Compiled versions of every snippet live in `samples/NEvo.Documentation.Samples/C
 | Cancelled before commit | None |
 | A retried attempt that was replaced | None; only the final attempt counts |
 
-A failure record carries the error kind and never the message or data. Detail values pass through redaction
-(property names such as `password` or `token` are always masked).
+A failure record carries the error kind and never the message or data. An exception can implement
+`IAuditReasonCode` to set the reason code, and `IAuditFailureDetails` to add explicit, audit-safe details (for example
+the offending ids of a rejected configuration). The first implementation in the error chain wins. Supplied keys never
+replace the framework's `error` key. Detail values pass through redaction (keys such as `password` or `token` are always
+masked).
 
 ## Failure modes
 

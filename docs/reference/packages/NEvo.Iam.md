@@ -14,8 +14,12 @@ dependencies:
 summary: >
   Composable Identity and Access Management: the single IamDbContext persistence and transaction
   boundary, audited through NEvo.Audit (log of store "nevo-iam", schema iam) with the IAM protocol rules
-  as one write exemption.
+  as one write exemption; the permission catalog, roles and templates, the authorized and audited
+  management commands and queries with anti-escalation, and the bootstrap and recovery runs.
 read_when:
+  - managing roles, assignments and grants through the IAM commands and queries
+  - diagnosing a refused IAM command (anti-escalation, validation) or a failed bootstrap
+  - configuring Iam:Bootstrap (administrator subject, nonce, bootstrap grants) or recovering lost administrators
   - inspecting the IAM persistence and transaction boundary (IamDbContext, store "nevo-iam")
   - inspecting the IAM rules on top of NEvo.Audit (RequireAuditedOperation, RejectRawSql, the protocol exemption)
   - diagnosing an AuditOperationRequiredException or AuditConfigurationException on IamDbContext
@@ -26,10 +30,10 @@ read_when:
 
 ## Purpose
 
-`NEvo.Iam` hosts IAM management for an application. This package currently supplies the persistence and
-transaction boundary that every IAM module builds on: one relational `IamDbContext`, one coordinator store
-(`"nevo-iam"`), and the security audit, which is `NEvo.Audit` applied to that store. The functional modules
-(catalog, roles, access, bootstrap) are built on this boundary.
+`NEvo.Iam` hosts IAM management for an application. It supplies the persistence and transaction boundary that
+every IAM module builds on: one relational `IamDbContext`, one coordinator store (`"nevo-iam"`), and the security
+audit, which is `NEvo.Audit` applied to that store. On this boundary it provides the permission catalog, roles and
+role templates, the IAM access provider, the authorized management commands and queries, and the bootstrap run.
 
 ## Responsibilities
 
@@ -156,6 +160,117 @@ transaction on another store never enlists the IAM store; it costs a second pool
 direct grants by both subject columns of the effective principal and returns raw roles, assignments and grants for
 `GrantNormalizer`. A store failure is a `Left`, never an empty `Right`.
 
+## Management commands and queries
+
+`AddNevoIam` registers the handlers with the host's messaging (`AddCommands()`, `AddQueries()`). Every message carries
+`[RequirePermission<…>]` (enforced at handler stage 200 when the host adds `AddMessageAuthorization()`), and its handler
+checks the same permission again through `IAuthorizer`, so the local provider authorizes it in-process even without
+the message stage. Wire types use string ids only: `SubjectRef(Kind, Id)` (`user`, `service` or `system`),
+`ScopeDto(Dimensions)` and `ScopeValueDto(Values, Unrestricted)` (`ScopeValueDto.Of("A")`, `ScopeValueDto.All`,
+`ScopeDto.None`).
+
+| Message | Permission | Audited operation | Success record (`Action`, `Target`) |
+|---|---|---|---|
+| `CreateRole(RoleId, DisplayName, Permissions)` | `iam.roles.manage` | `iam.roles.create` | `iam.role.created`, role |
+| `UpdateRolePermissions(RoleId, Permissions)` | `iam.roles.manage` | `iam.roles.update-permissions` | `iam.role.permissions-updated`, role |
+| `ApplyRoleTemplateProposal(ProposalId)` | `iam.roles.manage` | `iam.role-template-proposals.apply` | `iam.role-template.proposal-applied`, role |
+| `DismissRoleTemplateProposal(ProposalId)` | `iam.roles.manage` | `iam.role-template-proposals.dismiss` | `iam.role-template.proposal-dismissed`, role |
+| `AssignRole(Subject, RoleId, Scope, Restrictions)` | `iam.access.manage` | `iam.access.assign-role` | `iam.role.assigned`, `kind:id` |
+| `RevokeAssignment(AssignmentId)` | `iam.access.manage` | `iam.access.revoke-assignment` | `iam.role.assignment-revoked`, `kind:id` |
+| `GrantPermission(Subject, Permission, Scope)` | `iam.access.manage` | `iam.access.grant-permission` | `iam.permission.granted`, `kind:id` |
+| `RevokeGrant(GrantId)` | `iam.access.manage` | `iam.access.revoke-grant` | `iam.permission.grant-revoked`, `kind:id` |
+| `GetCatalog()` → `CatalogDto` | `iam.catalog.read` | — | — |
+| `GetRoles()` → `RoleDto[]` (with pending `RoleTemplateProposalDto`s) | `iam.roles.read` | — | — |
+| `GetSubjectAccess(Subject)` → `SubjectAccessDto` | `iam.access.read` | — | — |
+| `GetAuditLog(From, Take)` → `AuditEntryDto[]` | `iam.audit.read` | — | — |
+
+`GetSubjectAccess` returns the subject's assignments and direct grants (with their stored provenance: `management` or
+`bootstrap:<nonce>`) and its effective grants after normalization, each with its provenance (`role-assignment` with
+role and assignment id, or `direct-grant` with the grant id). `GetAuditLog` returns records with `RecordedAt >= From`,
+oldest first, at most `Take` (1–1000). Queries read through a read-only, non-tracking `IamDbContext` from the factory and
+are not audited operations.
+
+Each command handler carries `[Audited("<operation>")]` and `[Transactional(StoreKey = IamPersistence.StoreKey)]`
+(NEvo.Messaging.Audit stages 150 and 460, one coordinator transaction on `"nevo-iam"`, `Required`). Every check runs
+before the first write.
+
+**Write validation** (each failure is a `ValidationException`, reason `validation`):
+- a permission is well formed, registered in this host and `Active` in the catalog (not `Missing`);
+- a role id is new on `CreateRole` and existing elsewhere; a system role (`iam-administrator`) changes only through its
+  template proposals, never through `UpdateRolePermissions`;
+- a scope value is a non-empty set of values or `Unrestricted`, never both; values must parse for the dimension's type;
+- `GrantPermission` constrains exactly the permission's declared dimensions (an undeclared one is rejected, DEC-04; a
+  missing one would grant nothing, so it is rejected too);
+- `AssignRole`: every scope dimension is declared by a permission of the role (DEC-04); a restriction names a
+  permission of the role, constrains only its declared dimensions and is a subset of the assignment scope (DEC-03);
+- one subject can hold any number of assignments and grants (DEC-15).
+
+**Anti-escalation** (DEC-17), for every management operation, with no administrator exemption: holding
+`iam-administrator` gives the IAM management permissions only and never the right to grant business permissions.
+- The actor needs `iam.access.manage` whenever the change results in effective grants.
+- The actor can only grant what they hold: every resulting effective grant (computed with `GrantNormalizer`, as the
+  access provider would) must be covered by one of the actor's own effective grants, per dimension `Unrestricted` or a
+  superset.
+- Role edits (`UpdateRolePermissions`, `ApplyRoleTemplateProposal`) apply the rule to every existing assignee: each
+  added permission, through each existing assignment, must be covered.
+- Defining a role (`CreateRole`) and adding permissions to one need the actor to hold each named permission.
+- A refusal is `Left(PermissionDeniedException)` before any change.
+
+**Audit coverage.** Every successful change records its success event through `IAuditLog` in the same transaction,
+with the operation's own `OperationId`. A denied or failed command (authorization denial, validation failure,
+anti-escalation refusal) writes nothing directly: it returns its `Left`, and the NEvo.Audit observer writes the failure
+record once from the final outcome (`Denied`/`permission-denied` for denials and refusals, `Failed`/`validation` for
+invalid input). A handler-inbox duplicate writes no record. Records never contain credentials.
+
+**Dispatching IAM commands.** Dispatch each IAM command as its own message. IAM and business changes are never atomic
+with each other: an IAM command dispatched inside a transaction on another store fails with
+`TransactionGuaranteeException` (store mismatch on join) before any IAM write. Nested IAM commands dispatched from an IAM
+handler join its transaction; each keeps its own operation and records.
+
+## Bootstrap and recovery
+
+`IamBootstrap`, a hosted service registered after the catalog sync (so it runs once the catalog is synchronized and
+`iam-administrator` is provisioned), establishes the first administrator. It is host-controlled trust establishment,
+not a management operation and not a bypass. Settings:
+
+| Setting | Meaning |
+|---|---|
+| `Iam:Bootstrap:AdministratorSubject` | `kind:id` of the subject; unset disables bootstrap |
+| `Iam:Bootstrap:Nonce` | the run's identity, default `initial`; a new value means one recovery run |
+| `Iam:Bootstrap:Grants` (`IamOptions.BootstrapGrants`) | optional list of registered **business** permission ids granted directly to the subject |
+
+For a subject and an unconsumed nonce, the run:
+1. **Validates before any write**: the subject is a well-formed `kind:id`; every grant id is well formed, registered in
+   the catalog and not `Missing`, and a business permission. The IAM management permissions (those of `NEvo.Iam` and
+   `NEvo.Iam.Identity`, identified by their defining assembly, not by id prefix) are rejected: authority over them comes
+   only from `iam-administrator`. On failure nothing is written (no `BootstrapRuns` row, assignment, grant or success
+   record), the NEvo.Audit failure writer records exactly one `Failed` record with reason `bootstrap.validation-failed`,
+   and the host does not start (`IamBootstrapValidationException`). The record's details name the offending ids by
+   category (`unknown`, `missing`, `management`); malformed entries are reported by their position only (`malformed`),
+   never by value, and a malformed subject as `subject: malformed`.
+2. Runs **one audited operation** (`IAuditedExecutor`, operation `iam.bootstrap`, actor `system:iam-bootstrap`) in one
+   coordinator transaction on `"nevo-iam"`: it inserts `BootstrapRuns(nonce)` first (the claim, `AuditEntryId` = the
+   run's `OperationId`), assigns `iam-administrator` and writes one direct grant per configured permission
+   (`Unrestricted` on each declared dimension, an unscoped permission as a plain grant, provenance `bootstrap:<nonce>`).
+   Each assignment and grant has its success record (`iam.bootstrap.role-assigned`, `iam.bootstrap.permission-granted`)
+   with the nonce and `run` = `initial` or `recovery`. All of it commits or none of it does. Grants never bypass tenant
+   isolation or any other independent boundary.
+
+Afterwards:
+- **Replay:** a consumed nonce does nothing, even if the list changed (a warning names the grants not applied).
+- **Revocation is not undone:** a restart never restores a revoked assignment or grant; a warning is logged while the
+  setting remains configured.
+- **Recovery** (all administrators lost): set a **new** `Iam:Bootstrap:Nonce` (and the subject, and the grant list it
+  needs) and restart. Exactly one audited recovery run assigns the role and grants exactly its list; a second new nonce
+  for the same subject also runs once (no subject uniqueness conflict, DEC-15). Recovery requires configuration access to
+  the host, which is the trust anchor.
+- **No automatic grants:** a permission registered later is never granted automatically, to anyone (R-S7). It comes only
+  from a recovery run whose list names it, or from anti-escalation-checked delegation.
+- **Concurrent hosts:** two hosts racing on the same nonce both try to insert it. The loser fails on the nonce key
+  before writing anything else, leaves no records and no failure record (a lost race is not a failed security
+  operation), logs at Information and treats bootstrap as done.
+- Bootstrap never creates users or passwords.
+
 ## When to use
 
 When an application hosts IAM management (embedded or standalone) on a relational database.
@@ -164,7 +279,7 @@ When an application hosts IAM management (embedded or standalone) on a relationa
 
 - Business modules never use or reference `IamDbContext`; they keep their own contexts and stores. IAM and
   business changes are never atomic with each other: an IAM command dispatched inside another store's transaction
-  fails with `EfTransactionGuaranteeException` before any IAM write. Dispatch IAM commands as their own messages.
+  fails with `TransactionGuaranteeException` before any IAM write. Dispatch IAM commands as their own messages.
 - An application that only checks permissions needs `NEvo.Authorization` (and an access provider), not this package.
 
 ## Dependencies
@@ -183,17 +298,22 @@ database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. N
   `Iam:ApplicationSource` and `Iam:FailureAuditTimeout` are forwarded to `AuditOptions.ApplicationContext` and
   `AuditOptions.FailureWriteTimeout` when the host left those unset.
 - `IamPersistence.StoreKey` (`"nevo-iam"`), `IamDbContext`, `IIamModelContributor`, `SubjectRef`.
-- `IamPersistenceConfigurationException`.
+- Commands `CreateRole`, `UpdateRolePermissions`, `ApplyRoleTemplateProposal`, `DismissRoleTemplateProposal`, `AssignRole`,
+  `RevokeAssignment`, `GrantPermission`, `RevokeGrant`; queries `GetCatalog`, `GetRoles`, `GetSubjectAccess`, `GetAuditLog`;
+  DTOs `ScopeDto`, `ScopeValueDto`, `CatalogDto`, `CatalogPermissionDto`, `RoleDto`, `RoleTemplateProposalDto`,
+  `SubjectAccessDto`, `AssignmentDto`, `DirectGrantDto`, `EffectiveGrantDto`, `AuditEntryDto`.
+- `IamPersistenceConfigurationException`, `IamBootstrapValidationException` (`IAuditReasonCode`, `IAuditFailureDetails`).
 
 Audit types (`IAuditedExecutor`, `IAuditLog`, `AuditEvent`, `AuditOutcome`, `AuditOptions`, the audit exceptions,
-`AuditRecord` and `AuditRecords()`) are NEvo.Audit's; there are no IAM equivalents. Entities, stores and the
-protocol exemption are internal. See `src/NEvo.Iam/`.
+`AuditRecord` and `AuditRecords()`) are NEvo.Audit's; there are no IAM equivalents. Entities, stores, handlers, the
+bootstrap service and the protocol exemption are internal. See `src/NEvo.Iam/`.
 
 ## Configuration
 
 ```csharp
 services.AddMessages();
 services.AddCommands();
+services.AddQueries();                              // the IAM queries
 services.AddTransactionalMessaging();
 services.AddEntityFrameworkMessageTransactions();   // NEvo.Messaging.EntityFramework: the ITransactionProvider adapter
 services.AddNevoIam(configuration, iam => iam
@@ -201,6 +321,12 @@ services.AddNevoIam(configuration, iam => iam
         configuration.GetConnectionString("Iam"),
         sql => sql.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))));   // the assembly with the migrations
 services.AddMigrationWorker<IamDbContext>();        // optional: applies them at startup
+services.AddNevoAuthorization(a => a.UseNevoIam().AddMessageAuthorization() /* plus the application's permissions */);
+```
+
+```json
+{ "Iam": { "ApplicationSource": "shop",
+           "Bootstrap": { "AdministratorSubject": "user:alice", "Nonce": "initial", "Grants": [ "invoices.read" ] } } }
 ```
 
 `AddNevoIam` registers NEvo.Audit (`AddNevoAudit`, `AddMessageAudit`). `UseDbContext` (exactly once) registers
@@ -239,6 +365,10 @@ Database-level protection of the append-only audit table is a host obligation.
   commands fail closed there.
 - Relational verification uses SQLite file databases; SQL Server locking, RCSI and provider retry strategies are
   not verified (see `development.testing`).
+- SQLite cannot compare or order `DateTimeOffset` columns, so on SQLite `GetAuditLog` selects its page in memory; other
+  providers filter, order and page in the database.
+- Anti-escalation has no exemption for template proposals: applying a proposal that adds permissions needs an actor who
+  holds them (for the system role, the new IAM management permissions of a newly installed module).
 
 ## Related packages
 
@@ -263,6 +393,12 @@ handlers (`[Audited]`) and fault-injection interceptors, and verifies durable st
 - `FailureAuditWriterTests`: `Denied` final-outcome record in schema `iam`, failure-audit monitoring (T18);
 - `BulkCommandGuardTests`: per-execution enforcement with a warm query cache (T21);
 - `FoundationBoundaryTests`: one classification per root, engine commit ownership, interactive `RequiresNew`, and the
-  reference check (no moved type, no second interceptor, no transaction mechanics in `NEvo.Iam`).
+  reference check (no moved type, no second interceptor, no transaction mechanics in `NEvo.Iam`);
+- `ManagementCommandTests`: the fresh-host end-to-end flow, AC8 (denials, anti-escalation refusals, no credentials),
+  DEC-15, validation, revocation, template proposals and the queries;
+- `BootstrapTests`: DEC-17 bootstrap grants and delegation, replay, audited recovery, atomic validation failure with one
+  `bootstrap.validation-failed` record, no automatic grants, revoke-then-restart and two hosts racing on one file;
+- `ManagementBoundaryTests`: T11 (IAM command inside a business-store transaction), T16 (nested and joined IAM commands),
+  T22 (stage-200 denial with a message transaction) and T23 (handler-inbox duplicate).
 
 The real OpenIddict issuance, pruning and revocation rows of A22 are verified in `identity-server`.

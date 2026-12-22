@@ -228,8 +228,97 @@ public sealed class AuditRuntimeTests
         (await check.CheckHealthAsync(new HealthCheckContext())).Status.Should().Be(HealthStatus.Healthy);
     }
 
+    [Fact]
+    public async Task FailureDetails_AreAddedNextToTheFrameworkKeysAndRedactedByKey()
+    {
+        await using var host = new MemoryHost();
+        var result = await Run(host, "op", _ => Fail(new DetailedException(new Dictionary<string, string>
+        {
+            ["offending"] = "things.write",
+            ["api-token"] = "t0k3n",
+            ["error"] = "forged",
+            [" "] = "blank key"
+        })));
+
+        result.LeftOrNull().Should().BeOfType<DetailedException>("the caller keeps the original Left");
+        var failure = host.Db.Failures.Should().ContainSingle().Subject;
+        failure.ReasonCode.Should().Be("detailed");
+        failure.Details.Should().BeEquivalentTo(new Dictionary<string, string>
+        {
+            ["error"] = nameof(DetailedException),
+            ["offending"] = "things.write",
+            ["api-token"] = AuditRedaction.Redacted
+        });
+        failure.Details!.Values.Should().NotContain(v => v.Contains("secret message"), "the exception message is never serialized");
+    }
+
+    [Fact]
+    public async Task FailureDetails_OfAWrappedExceptionAreFoundAndTheFirstSupplierInTheChainWins()
+    {
+        await using var host = new MemoryHost();
+        var inner = new DetailedException(new Dictionary<string, string> { ["source"] = "inner" });
+        var outer = new DetailedException(new Dictionary<string, string> { ["source"] = "outer" }, inner);
+        await Run(host, "op", _ => Fail(new InvalidOperationException("wrapper", outer)));
+        await Run(host, "op", _ => Fail(new InvalidOperationException("wrapper", inner)));
+
+        host.Db.Failures.Should().HaveCount(2);
+        host.Db.Failures[0].Details!["source"].Should().Be("outer");
+        host.Db.Failures[1].Details!["source"].Should().Be("inner");
+        host.Db.Failures.Should().OnlyContain(f => f.Details!["error"] == nameof(InvalidOperationException) && f.ReasonCode == "detailed");
+    }
+
+    [Fact]
+    public async Task FailureDetails_AThrowingSupplierKeepsTheFrameworkDetailsAndTheRecord()
+    {
+        await using var host = new MemoryHost();
+        await Run(host, "op", _ => Fail(new ThrowingDetailsException()));
+
+        var failure = host.Db.Failures.Should().ContainSingle().Subject;
+        failure.Outcome.Should().Be(AuditOutcome.Failed);
+        failure.Details.Should().BeEquivalentTo(new Dictionary<string, string> { ["error"] = nameof(ThrowingDetailsException) });
+    }
+
+    [Fact]
+    public async Task FailureDetails_DoNotChangeTheDeniedClassification()
+    {
+        await using var host = new MemoryHost();
+        await Run(host, "op", _ => Fail(new DetailedDenial()));
+
+        var failure = host.Db.Failures.Should().ContainSingle().Subject;
+        failure.Outcome.Should().Be(AuditOutcome.Denied);
+        failure.ReasonCode.Should().Be("permission-denied");
+        failure.Details!["permission"].Should().Be("things.write");
+    }
+
+    [Fact]
+    public async Task WithoutASupplier_TheDetailsAreTheErrorKindOnly()
+    {
+        await using var host = new MemoryHost();
+        await Run(host, "op", _ => Fail(new CodedException()));
+
+        host.Db.Failures.Should().ContainSingle().Which.Details.Should().BeEquivalentTo(new Dictionary<string, string> { ["error"] = nameof(CodedException) });
+    }
+
     private sealed class CodedException : Exception, IAuditReasonCode
     {
         public string AuditReasonCode => "quota-exceeded";
+    }
+
+    private sealed class DetailedException(IReadOnlyDictionary<string, string> details, Exception? inner = null)
+        : Exception("secret message", inner), IAuditReasonCode, IAuditFailureDetails
+    {
+        public string AuditReasonCode => "detailed";
+
+        public IReadOnlyDictionary<string, string> AuditFailureDetails => details;
+    }
+
+    private sealed class ThrowingDetailsException : Exception, IAuditFailureDetails
+    {
+        public IReadOnlyDictionary<string, string> AuditFailureDetails => throw new InvalidOperationException("broken supplier");
+    }
+
+    private sealed class DetailedDenial() : UnauthorizedAccessException("denied"), IAuditFailureDetails
+    {
+        public IReadOnlyDictionary<string, string> AuditFailureDetails { get; } = new Dictionary<string, string> { ["permission"] = "things.write" };
     }
 }

@@ -39,7 +39,11 @@ and classified once per root from the engine's final outcome tree. The package k
 - Outcome classification, the failure writer (fresh DI scope, own audit-only transaction, own timeout, reconciliation by
   `OperationId`), `AuditRedaction`, health and metrics.
 - Exceptions: `AuditOperationRequiredException`, `AuditRecordMissingException`, `AuditConfigurationException`;
-  `IAuditReasonCode` lets any exception set its reason code.
+  `IAuditReasonCode` lets any exception set its reason code; `IAuditFailureDetails` lets it add explicit, audit-safe
+  details to its failure record (opt-in; the first implementation in the error chain wins, searched in the same order as
+  the reason code; supplied keys never replace the framework's `error` key and are redacted by key like every detail;
+  exception messages, `Exception.Data` and other properties are never read). A throwing supplier keeps the record with
+  the framework's details only.
 
 ## Dependencies
 

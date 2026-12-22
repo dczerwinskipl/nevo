@@ -125,7 +125,7 @@ internal static class AuditOutcomeClassifier
 
     public static AuditFailure ToFailure(AuditOperationEntry entry, AuditOutcome outcome, string reason, DateTimeOffset now)
     {
-        var details = entry.Error is null ? null : new Dictionary<string, string> { ["error"] = Innermost(entry.Error).GetType().Name };
+        var details = entry.Error is null ? null : FailureDetails(entry.Error);
         return new AuditFailure(
             entry.OperationId,
             entry.ParentOperationId,
@@ -137,6 +137,42 @@ internal static class AuditOutcomeClassifier
             entry.CompletedAt ?? now,
             details);
     }
+
+    /// <summary>The framework's <c>error</c> key, plus the explicit details of the first <see cref="IAuditFailureDetails"/> in the chain.</summary>
+    private static Dictionary<string, string> FailureDetails(Exception error)
+    {
+        var details = new Dictionary<string, string>(StringComparer.Ordinal) { [ErrorKey] = Innermost(error).GetType().Name };
+        if (Flatten(error).OfType<IAuditFailureDetails>().FirstOrDefault() is not { } supplier)
+        {
+            return details;
+        }
+
+        IReadOnlyDictionary<string, string>? supplied;
+        try
+        {
+            supplied = supplier.AuditFailureDetails;
+        }
+        catch (Exception)
+        {
+            // A failing supplier never prevents the failure record: the framework's own details are kept.
+            return details;
+        }
+
+        foreach (var (key, value) in supplied ?? new Dictionary<string, string>())
+        {
+            if (!string.IsNullOrWhiteSpace(key) && value is not null && !FrameworkKeys.Contains(key))
+            {
+                details.TryAdd(key, value);
+            }
+        }
+
+        return details;
+    }
+
+    private const string ErrorKey = "error";
+
+    /// <summary>Keys owned by the framework; supplied details never replace them.</summary>
+    private static readonly System.Collections.Generic.HashSet<string> FrameworkKeys = new(StringComparer.Ordinal) { ErrorKey };
 
     public static bool IsCancellationOnly(Exception exception) => exception switch
     {
