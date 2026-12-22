@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: breakdown-review
+    attempt: 8
   attempts:
     - step: requirements
       attempt: 1
@@ -2414,6 +2415,44 @@ run:
         transition: proposed
         feedback: "Both findings fixed; the other 8 drafts are unchanged. (1) identity-server, A22 real-server rows: added a tracked Identity-user save under the real protocol scope. Inside an IamProtocolScope opened by the real token endpoint pipeline (a test OpenIddict server event handler on the token request), a tracked change to a real IamUser through that request's IamDbContext, then SaveChanges, is rejected in SavingChanges with AuditOperationRequiredException, because IamProtocolExemption.AllowsSave admits only OpenIddict token and authorization entries. The command spy sees no UPDATE on the users table, and a fresh-scope re-read shows the user unchanged. The early test-entity fixture in iam-on-audit stays. (2) audit-foundation: A7 ownership is explicit. The direct-executor denial (EnsureAsync Left inside IAuditedExecutor.ExecuteAsync on the config store, before any change) is in NEvo.Audit.EntityFramework.Tests: one Denied FinalOutcome record (permission-denied) with the OperationId, written after the ROLLBACK, visible from a fresh scope, and no Operation-source record. The stage-200 case stays in NEvo.Messaging.Audit.Tests. No open Specification notes."
         artifacts: []
+    - step: breakdown-review
+      attempt: 8
+      sequence: 70
+      startedAt: 2026-12-22T09:09:02.395Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      hostData:
+        kind: agent-attempt
+        attemptId: 36868da5-b826-4e4b-9ffc-78c3bcc6ae36
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T09:09:34.148Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      requestDigest: 203d1f720c4f783952df023c713c787d34968e08b101f2dd69894d2360d00f9e
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Verified both DEC-22 coverage fixes in the revised drafts. Identity-server owns the real tracked Identity-user write under the token endpoint protocol scope and requires rejection before SQL and unchanged state from a fresh scope. Audit-foundation assigns A7 direct denial to NEvo.Audit.EntityFramework.Tests with a single durable post-rollback Denied record, and stage-200 denial to NEvo.Messaging.Audit.Tests. SpecFlow document validation passed. Two documentation-index follow-ups remain assigned to docs-auth-iam-audit and there are no open decision requests. Build, tests and docs check were not run for this planning review.
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
