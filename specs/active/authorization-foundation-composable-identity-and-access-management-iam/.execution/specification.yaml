@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -2650,3 +2650,25 @@ run:
         6. Required failure audit records survive rollback.
         7. Incompatible host persistence and store registrations are rejected.
         8. Internal Identity
+    - sequence: 73
+      at: 2026-12-22T15:33:02.584Z
+      from:
+        state: ready
+        step: design-review
+      to: api-and-design
+      feedback: |-
+        Owner decision on note 0980464d-3977-808c-8cc2-e250c3653949 "Concurrent AssignRole and role edit may bypass anti-escalation (write skew)": Approve addressing this issue within the current delivery. Although the race has not yet been reproduced, it concerns the approved anti-escalation invariant and must not be dismissed as a non-blocking optimization.
+
+        Prefer provider-independent optimistic concurrency on the role aggregate, using EF Core's existing concurrency-token support.
+
+        Both changes to role permissions and assignments of that role must participate in the same concurrency boundary. Review other operations affecting the same invariant, including role template updates and assignment restrictions.
+
+        Read the role revision before evaluating dependent authorization data, and update it within the same transaction as the management operation and its audit records.
+
+        A concurrency conflict must fail closed and roll back the entire operation. If retry is supported, it must repeat the complete validation against newly loaded state, not merely retry SaveChanges.
+
+        Do not change global transaction defaults or introduce another transaction mechanism.
+
+        Reproduce the race using a relational provider that permits the relevant concurrent execution. Add regression tests proving that the combined assignment and role modification cannot commit without valid anti-escalation checks.
+
+        Update the persistence model, architectural invariant and durable documentation accordingly.
