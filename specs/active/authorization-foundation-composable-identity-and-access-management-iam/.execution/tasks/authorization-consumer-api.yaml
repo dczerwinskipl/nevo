@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,42 @@ run:
         transition: implemented
         result: done
         feedback: "Implemented DEC-21: PermissionRequest.Query/IsAllowedAsync (request recipe bound to the frame at Query time; no identity -> Left(IdentityUnavailable), no SQL); typed Where/OrderBy(+ThenBy)/Skip/Take/Distinct/Select/GroupBy/SelectMany as quoted Then steps (AuthorizedOrderedQuery<T>); FirstOrNoneAsync/SingleOrNoneAsync, Min/Max -> Option<TValue>, AverageAsync decimal overload; EF AsNoTracking/Include; NEvo.Core RequireSome Task overload; Extensibility namespace move with all references; samples §0-§4, §6, LocalRoles+Endpoints; docs updated. Full solution build 0 errors; all 16 test projects pass; docs check OK. Note: AsNoTracking clears the mutation-safe flag (as in the existing validator)."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-22T06:50:14.790Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 0d7338e5-0f94-4f7d-885a-a8d9d4531d81
+      hostData:
+        kind: agent-attempt
+        attemptId: 4faa7fe7-24c2-4134-8a0f-608aa4e4d97f
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 658e61e9fbff9f6fda468d21ce1febae39d564e8fe6a182d04e86ca273d0beb8
+        launch:
+          session: fresh
+      endedAt: 2026-12-22T06:51:56.186Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 0d7338e5-0f94-4f7d-885a-a8d9d4531d81
+      requestDigest: ce0f91e3c7d5a42c2d8529e3a121b08f099f2f57c9d7e9be55c40514ea766bc0
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking (src/NEvo.Authorization/Enforcement/Authorizer.cs:97): request IsAllowedAsync resolves through GetAccessAsync and then resolves again through handle.IsAllowedAsync. The second freshness check can refresh again when the snapshot ages out between the two calls (including MaxAge zero), so one point check may perform two provider resolutions or fail after its initial resolution succeeded. Share the point-check path with the handle and acquire one snapshot per operation. Add a deterministic clock/provider regression. Blocking (src/NEvo.Authorization/Enforcement/Authorizer.cs:304): MissingIdentityAuthority binds to the absence of identity rather than the current frame. The execution-state contract exposes a frame-specific memo even for established anonymous message frames, so a recipe reused in a different anonymous frame silently returns IdentityUnavailable and records the permission in the new frame. Preserve frame identity for anonymous execution and cover same-frame failure without I/O and cross-frame rejection. Insufficient evidence for required section 4 SQLite sample coverage (tests/NEvo.Documentation.Samples.Tests/ConsumerApiSampleTests.cs:50): the delete, bulk delete and bulk update sample handlers are registered but never dispatched in the suite. Exercise them under local roles and assert durable state, including excluded rows. Verified dotnet build NEvo.sln -m:1 -v quiet (45 warnings, zero errors), dotnet test NEvo.sln -m:1 --no-build -v minimal (16 projects passed), nevo-specflow docs check and git diff --check. Search found no old recipe terminal names. No custom regression probes run and no source changes."
         artifacts: []
   returns: []
