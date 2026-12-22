@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -105,5 +105,53 @@ run:
         transition: implemented
         result: done
         feedback: "Review feedback addressed: management is now vertical feature slices with no service behind the handlers. Removed IamManagementService, IamQueryService and IamHandlers. Each command and query is one file under src/NEvo.Iam/Features/{Roles,Access,Catalog,Audit}/ holding the public message, its DTOs and an internal handler that implements the whole use case: permission check, validation, grant computation, anti-escalation, write, IAuditLog success record and SaveChanges. Each handler keeps its [Audited(operation)] and [Transactional(StoreKey=nevo-iam)] and owns its Operation and Action constants. Small shared scoped helpers live in Features/Shared: AntiEscalationGuard (RequireAsync, EnsureHeldAsync, EnsureCoveredAsync, Covers), CatalogPermissions (resolve to active catalog, permissions of a role), IamValidation, IamReadSide (permission-checked, non-enlisted read-only context for queries) and AuditDetails. Features/Roles/RolePermissionChange, with PendingProposals, is shared by UpdateRolePermissions/ApplyRoleTemplateProposal and Apply/Dismiss. IamManagement.Register wires helpers and handlers; bootstrap actions are now local IamBootstrap constants. Public message and DTO types, operations, actions, details and behavior are unchanged. dotnet build NEvo.sln: 0 errors, no new warnings. dotnet test NEvo.sln: all 20 projects passed (IAM 127, Audit 19). NEvo.Iam.md describes the slice layout. Follow-ups for the owner: docs/index.generated.* is still stale (owner regen), and agent note 550e2ab5 references the removed IamManagementService.cs; the logic is now in Features/Roles/RolePermissionChange.cs and Features/Shared/AntiEscalationGuard.cs."
+        artifacts: []
+    - step: review
+      attempt: 2
+      sequence: 4
+      startedAt: 2026-12-22T14:46:42.669Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 3b54ef67-8d86-417c-8a05-a64092959270
+      hostData:
+        kind: agent-attempt
+        attemptId: d8fa5f11-38a7-42d0-bc86-05e019069b97
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: adbccb45da586aaae16cf5098691d3e775622af73631178cda721473c88112fe
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-22T14:49:48.672Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 3b54ef67-8d86-417c-8a05-a64092959270
+      requestDigest: 644db1afce5341ead7cf96c6e3e4e246fdf4dcf9c48036ace764aa533b69585a
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          The slice refactor answers the attempt 1 feedback: IamManagementService, IamQueryService and IamHandlers are gone, each handler implements its use case, and comparison with the old service shows the behavior preserved. One blocking security defect remains; it was already in attempt 1 and was carried over.
+
+          BLOCKING: AssignRole skips anti-escalation for role permissions this host does not register.
+          Location: src/NEvo.Iam/Features/Shared/CatalogPermissions.cs OfRoleAsync (unregistered ones are skipped), used by src/NEvo.Iam/Features/Access/AssignRole.cs. The dropped ids never reach GrantNormalizer, so the UnknownPermission rejection in AssignRole can never fire, and EnsureCoveredAsync returns success for an empty grant list.
+          Impact: self-escalation (DEC-17, R-S8, task Write validation: the permission exists). Reproduced with a temporary probe on one SQLite file: host 1 registers invoices.export, root creates role exporters [invoices.export] and gives user:delegate only iam.access.manage. On host 1 the delegate's AssignRole(delegate, exporters) is refused. On host 2 (same database, invoices.export not registered) the same command succeeds, and host 1 then resolves an effective invoices.export grant for the delegate. This affects hosts with different permission sets sharing the IAM database (rolling deployment, another application source); by the same code path it also affects a Missing permission that is registered again later (not probed separately).
+          Expected fix: fail closed. AssignRole must return a validation Left when any stored permission of the role is malformed, not registered in this host or not Active in the catalog, naming the id, before any write; for example resolve the stored ids through the same rule as ResolveAsync instead of skipping. Add a regression test with the scenario above: refused, one failure record, no assignment, no effective grant on host 1. Also cover a Missing permission. State the rule under Write validation in docs/reference/packages/NEvo.Iam.md.
+
+          Non-blocking: the slice handlers use primary-constructor dependencies without Check.Null (development.coding-conventions), while the shared helpers guard them. A possible AssignRole versus role-edit race (from code reading, not reproduced) is in a separate agent note. Note 3af4d5e2 (concurrent sync on a fresh database) is still open: the race test starts the syncs one after the other and the package doc documents the limitation.
+
+          Verification: dotnet build NEvo.sln 0 errors (45 warnings). All 20 solution test projects passed with zero skips, run per project with --no-build after that build, IAM 127. Reviewed manually: the package doc, and the task test list against the tests. Not run: nevo-specflow docs check (outside the permitted CLI list), SQL Server.
         artifacts: []
   returns: []

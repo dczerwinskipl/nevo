@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 0980464d-3977-808c-8cc2-e250c3653949
+kind: issue
+title: Concurrent AssignRole and role edit may bypass anti-escalation (write skew)
+body: |-
+  Severity: non-blocking. From code reading only, not reproduced.
+
+  `RolePermissionChange` checks added permissions against the assignments it can see, and `AssignRole` checks the role permissions it can see. The handlers set no isolation level, and neither writes a row the other one checks. Under a database default such as read committed, an `AssignRole` that runs concurrently with a role edit can therefore commit an assignment whose resulting grant neither actor's check covered: the role editor did not see the new assignee, and the assigner did not see the new permission.
+
+  Possible handling: make both commands write or lock the role row (for example a concurrency token on `IamRoles` touched by both), or select a stricter isolation level for these commands. Changing transaction semantics or the schema needs the owner's approval. SQLite serializes writers, so the current tests cannot show it.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: d8fa5f11-38a7-42d0-bc86-05e019069b97
+  sessionId: 3b54ef67-8d86-417c-8a05-a64092959270
+  taskId: iam-management-commands
+target:
+  taskId: iam-management-commands
+refs:
+  - path: src/NEvo.Iam/Features/Roles/RolePermissionChange.cs
+  - path: src/NEvo.Iam/Features/Access/AssignRole.cs
+createdAt: 2026-12-22T14:49:40.312Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
