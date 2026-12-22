@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: 5b4cd5ab-dd11-86d2-a197-d72430e5fa81
+kind: issue
+title: IAM review findings for boundary cancellation and deferred failure audit
+body: |-
+  ## Blocking findings
+
+  - `src/NEvo.Iam/Outcomes/IamOutcomeObserver.cs:36` and `src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs:86`. Rule 5 in architecture §7b uses the result of the transaction boundary that rolled back. The observer instead supplies the root result to every entry. If a parent handles an independent child's cancellation before commit and then commits successfully, the observer records that child as `Failed`. Use the owning transaction's completion error, correlated by transaction ID through the foundation lifecycle. Cover a cancelled `RequiresNew` child under a successful root and verify there is no failure record for the cancellation.
+  - `src/NEvo.Iam/Operations/IamOperations.cs:66`. A nested call refused before its callback, such as a call with another store key, invokes the failure writer immediately. The enclosing transaction can still hold a SQLite write lock, so the failure audit can time out and be lost even though the store works once the root has completed. This also takes the entry outside the root's superseded-attempt filtering. Preserve the refusal in the enclosing execution tree when one exists and classify it at root completion. Cover a rejected nested call after an enclosing write has flushed and verify the refusal is audited after completion.
+
+  ## Verification
+
+  `dotnet build NEvo.sln -m:1 -v quiet` passed with 45 warnings and zero errors. `dotnet test NEvo.sln -m:1 --no-build -v minimal` passed all 16 projects with zero skips, including 66 IAM tests. `git diff --check 94b61d5^ 94b61d5` passed. `nevo-specflow docs check` reported only the two stale generated indexes, an owner follow-up. The findings come from code inspection. No additional regression probes were run and no tracked files were edited.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: f354b7d4-9dab-468c-8658-2da94dcd731d
+  sessionId: 1d2d5f13-40a3-4d13-861f-8196a41d85da
+  taskId: iam-boundary-on-transactions
+target:
+  taskId: iam-boundary-on-transactions
+refs:
+  - path: src/NEvo.Iam/Outcomes/IamOutcomeObserver.cs
+    line: 36
+  - path: src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs
+    line: 86
+  - path: src/NEvo.Iam/Operations/IamOperations.cs
+    line: 66
+createdAt: 2026-12-22T07:53:01.779Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

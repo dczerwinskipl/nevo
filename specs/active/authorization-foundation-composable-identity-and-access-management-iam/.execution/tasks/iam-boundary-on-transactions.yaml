@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,42 @@ run:
         transition: implemented
         result: done
         feedback: "NEvo.Iam reworked onto NEvo.Transactions. Removed: stage 350/410/510 middlewares, IamOutcomeCollector and its AsyncLocal node stack, the IamExecutionScope AsyncLocal, and the failure writer's direct coordinator use. Added: IamOutcomeObserver (IExecutionLifecycleObserver; one classification per root in OnOperationCompletedAsync; FinalView built from ExecutionOutcomeTree, discarding only the joined work of attempts replaced by a later attempt). IAM entries live in IExecutionScope.Items; the open operation is found via IExecutionScopeAccessor (IamDbContext.ScopeAccessor). IIamOperations.RunAsync is a thin wrapper over ExecuteAsync<IServiceProvider,T> with optional TransactionPolicy (default Required on nevo-iam; another store key rejected; one entry per execution; IamOperationContext.Services added). Failure writer uses ITransactionalExecutor, RequiresNew, audit-only mode. Commit ownership (note 17f942a0) partly closed: a commit is also rejected while the foundation scope still shows the coordinator transaction as active (engine detaches before commit). A commit on a transaction opened directly on the coordinator with no IAM scope open stays undetectable; documented in NEvo.Iam.md. Fail-closed protocol DML unchanged. Tests: 66 in NEvo.Iam.Tests (60 adapted, 6 new in FoundationBoundaryTests). Uncertain-commit tests now expect the foundation TransactionCommitOutcomeUncertainException. dotnet build NEvo.sln and dotnet test NEvo.sln pass (16 projects, 0 failures); docs check reports only the 2 stale generated indexes."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-22T07:51:27.345Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 1d2d5f13-40a3-4d13-861f-8196a41d85da
+      hostData:
+        kind: agent-attempt
+        attemptId: f354b7d4-9dab-468c-8658-2da94dcd731d
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 1a962c35fd6b1ae0a054ac280c20ad241db2e00e308179869f867d565a30ff38
+        launch:
+          session: fresh
+      endedAt: 2026-12-22T07:53:15.372Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 1d2d5f13-40a3-4d13-861f-8196a41d85da
+      requestDigest: 2ba03946ef7628c64e0cf3598335adf2537b23487eb4aedaee569048988e5a70
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Two blocking findings in note 5b4cd5ab-dd11-86d2-a197-d72430e5fa81. The observer uses the root error for rule 5, so a cancelled independent child can be falsely audited as Failed when the parent succeeds. Classify using the owning transaction completion error. RunAsync records nested refusals immediately, before the enclosing boundary releases locks and outside retry filtering. Place those entries in the enclosing execution tree and audit after root completion. Add regressions for both. Solution build passed with 45 warnings and zero errors. All 16 test projects passed with zero skips, including 66 IAM tests. Diff check passed. Docs check reported only the two stale generated indexes. Findings are based on code inspection. No extra probes or tracked file changes.
         artifacts: []
   returns: []
