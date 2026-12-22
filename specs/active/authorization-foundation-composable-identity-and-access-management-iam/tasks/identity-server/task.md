@@ -136,6 +136,15 @@ and client management are in `identity-admin-operations`.
   - the pruning hosted service run twice with a warm cache removes the expired rows, one
     command per permit;
   - administrative revocation inside an IAM operation commits with its operation record;
+  - **tracked Identity-user save under protocol scope:** inside an `IamProtocolScope`
+    opened by the real token endpoint pipeline (for example a test OpenIddict server event
+    handler on the token request), a tracked change to a real `IamUser` (through the
+    `IamDbContext` of that request, for example a changed `SecurityStamp` or
+    `AccessFailedCount`) followed by `SaveChanges` is rejected in `SavingChanges` with
+    `AuditOperationRequiredException`, because `IamProtocolExemption.AllowsSave` admits only
+    OpenIddict token and authorization entries. Assert that a command spy records no
+    `UPDATE` on the users table, and that a fresh-scope re-read shows the user unchanged.
+    This complements the early test-entity fixture in `iam-on-audit`, which stays;
   - a management write (`UserManager.UpdateAsync`) outside an audited operation and outside
     protocol scope is rejected before SQL with `AuditOperationRequiredException`: a command
     spy sees nothing and a fresh-scope re-read shows the rows unchanged;

@@ -79,13 +79,18 @@ against its own copies until then, but it must not change NEvo.Iam behaviour.
   final view under retry (A8), redaction and capture options (unit level of A19), the
   executor rows of A16, failure-write errors, counter and health (A10).
 - `NEvo.Audit.EntityFramework.Tests` (new, SQLite file database): A2–A5, A9, A11, A12,
-  A17–A21, A23.
+  A17–A21, A23, and **A7, direct-executor case**: a permission denial (`EnsureAsync`
+  returning `Left(PermissionDeniedException)`) inside `IAuditedExecutor.ExecuteAsync` on
+  the `config` store, before any change. Expect one `Denied` record (`permission-denied`,
+  `Source = FinalOutcome`) with the operation's `OperationId`, written after the
+  `ROLLBACK`, visible from a fresh scope, and no `Operation`-source record. The stage-200
+  case of A7 is in `NEvo.Messaging.Audit.Tests`.
   - **A19 fixture (note fac1fdac):** the rename-reclassification case must classify by a
     **mutable name property with a stable primary key**. For example, `Setting` with an
     immutable `Id` key and a mutable `Name`, `RedactValuesWhen` keyed on `Name`, renamed
     `smtp.password` → `ui.note` and back in one save each. A key rename is not an EF
     modification, so the fixture must not use one.
-- `NEvo.Messaging.Audit.Tests` (new): A6, A7, stages 150/460 and the inbox duplicate, the
+- `NEvo.Messaging.Audit.Tests` (new): A6, A7 (stage-200 denial), stages 150/460 and the inbox duplicate, the
   metadata enricher, the messaging path of A8, the A16 handler rows.
 - `NEvo.Audit.Independence.Tests` (new, pattern of `NEvo.Transactions.Independence.Tests`):
   A13.

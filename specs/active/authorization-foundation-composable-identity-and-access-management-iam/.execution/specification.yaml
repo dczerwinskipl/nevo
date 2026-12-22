@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown
+    step: breakdown-review
   attempts:
     - step: requirements
       attempt: 1
@@ -2378,6 +2378,41 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Blocking verification coverage: audit.md:790 (A22), tasks/iam-on-audit/task.md:56-64 and tasks/identity-server/task.md:131-143. The split assigns a tracked Identity-like save to an early fixture, but neither Task requires a tracked write to a real Identity user inside the installed OpenIddict protocol scope. The real-server Task covers bulk admission and UserManager outside both scopes, which exercise different paths. Keep the early fixture and assign the real tracked Identity-user case to identity-server, asserting rejection before SQL and unchanged state in a fresh scope. Also make ownership of audit.md A7's direct-executor denial case explicit in the audit-foundation test plan; A7 is currently listed only under the Messaging test project. SpecFlow document validation passed. The owner handled the prior Task cancellations, and the reopened 90bf2fef request was resolved after verifying its requirements in the replacement identity-server and iam-on-audit drafts. Two documentation-index follow-ups remain assigned. Build, tests and docs check were not run for this planning review."
+        artifacts: []
+    - step: breakdown
+      attempt: 9
+      sequence: 69
+      startedAt: 2026-12-22T09:08:07.609Z
+      actor:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      hostData:
+        kind: agent-attempt
+        attemptId: 7b469a28-6538-4a70-9f00-07d253338ae9
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T09:08:52.960Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: task-planner
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+      requestDigest: 85f75f2d61ad515b19afe91d10bbb25cae91569b0cc66b908972adbfe98016f5
+      outcome:
+        kind: transition
+        transition: proposed
+        feedback: "Both findings fixed; the other 8 drafts are unchanged. (1) identity-server, A22 real-server rows: added a tracked Identity-user save under the real protocol scope. Inside an IamProtocolScope opened by the real token endpoint pipeline (a test OpenIddict server event handler on the token request), a tracked change to a real IamUser through that request's IamDbContext, then SaveChanges, is rejected in SavingChanges with AuditOperationRequiredException, because IamProtocolExemption.AllowsSave admits only OpenIddict token and authorization entries. The command spy sees no UPDATE on the users table, and a fresh-scope re-read shows the user unchanged. The early test-entity fixture in iam-on-audit stays. (2) audit-foundation: A7 ownership is explicit. The direct-executor denial (EnsureAsync Left inside IAuditedExecutor.ExecuteAsync on the config store, before any change) is in NEvo.Audit.EntityFramework.Tests: one Denied FinalOutcome record (permission-denied) with the OperationId, written after the ROLLBACK, visible from a fresh scope, and no Operation-source record. The stage-200 case stays in NEvo.Messaging.Audit.Tests. No open Specification notes."
         artifacts: []
   returns:
     - sequence: 13
