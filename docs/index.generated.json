@@ -78,7 +78,8 @@
       "read_when": [
         "adding a new handler-type kind (not just a new handler)",
         "implementing a custom IMessageHandlerFactory",
-        "evaluating whether an extension approach is safe"
+        "evaluating whether an extension approach is safe",
+        "plugging storage or audit into NEvo.Transactions"
       ],
       "summary": "The IMessageHandlerFactory contract a third-party handler-type author must implement, and a consolidated list of extension approaches that look plausible but are unsafe or unsupported today.",
       "related": [
@@ -214,8 +215,9 @@
         "modifying persistence behavior",
         "working on transaction-related code"
       ],
-      "summary": "Local transaction ownership, propagation, EF checkpoints, visibility, retry policy and commit outcomes.",
+      "summary": "One transaction engine and policy model (NEvo.Transactions) shared by direct execution and Messaging: ownership, propagation, composition, retry in the engine, EF checkpoints, visibility, commit outcomes and lifecycle observers.",
       "related": [
+        "packages.nevo-transactions",
         "development.failure-semantics",
         "development.package-boundaries"
       ]
@@ -597,7 +599,22 @@
       "read_when": [
         "inspecting NEvo.EntityFramework shared persistence infrastructure"
       ],
-      "summary": "Provider-independent EF Core transaction coordination and startup migrations.",
+      "summary": "Provider-independent EF Core transaction coordination, the EF transaction provider for NEvo.Transactions, and startup migrations.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-iam",
+      "type": "reference",
+      "title": "NEvo.Iam",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Iam.md",
+      "read_when": [
+        "inspecting the IAM persistence and transaction boundary (IamDbContext, store \"nevo-iam\")",
+        "inspecting how IAM success and failure audit records are written",
+        "diagnosing an IamTransactionRequiredException, IamTransactionGuaranteeException or IamAuditMissingException",
+        "monitoring failure-audit writes (nevo-iam-audit)"
+      ],
+      "summary": "Composable Identity and Access Management: the single IamDbContext persistence and transaction boundary, its execution-time guards, IAM operations with atomic success audit, and failure audit written from the owning boundary's final outcome.",
       "related": []
     },
     {
@@ -691,6 +708,20 @@
       ]
     },
     {
+      "id": "packages.nevo-transactions",
+      "type": "reference",
+      "title": "NEvo.Transactions",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Transactions.md",
+      "read_when": [
+        "running transactional work outside a message handler",
+        "inspecting transaction policy types, defaults or the provider contract",
+        "writing an ITransactionProvider or IExecutionLifecycleObserver"
+      ],
+      "summary": "Transaction policy model, shared defaults, ITransactionalExecutor for direct execution without Messaging, and the single transaction engine (propagation, checkpoint, retry, ambient scope tree, lifecycle observers).",
+      "related": []
+    },
+    {
       "id": "packages.nevo-web",
       "type": "reference",
       "title": "NEvo.Web",
@@ -711,7 +742,7 @@
       "read_when": [
         "inspecting NEvo.Web.Authorization claims middleware and policies"
       ],
-      "summary": "Adapts ASP.NET Core's ClaimsPrincipal into NEvo.Authorization's IUserProvider/ IRoleProvider abstractions. Despite the name, does not depend on NEvo.Web.",
+      "summary": "HTTP adapter for NEvo.Authorization: an execution identity source from HttpContext.User, nevo:perm:<id> endpoint policies (RequirePermission<T>), and the legacy claims providers (IUserProvider/IRoleProvider). Despite the name, does not depend on NEvo.Web.",
       "related": []
     },
     {
