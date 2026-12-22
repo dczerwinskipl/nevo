@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: design-review
+    attempt: 21
   attempts:
     - step: requirements
       attempt: 1
@@ -2568,6 +2569,44 @@ run:
         transition: designed
         feedback: "Carried out owner decision 8af3287b (DEC-25, architecture 7d). Reproduced the anti-escalation race with the current code on SQL Server LocalDB, in both orders, with and without RCSI. Design: an application-managed EF Core concurrency token RoleEntity.Revision; AssignRole, UpdateRolePermissions, ApplyRoleTemplateProposal and the bootstrap assignment read the role first and advance the revision in the transaction of the change and its audit records; a conflict rolls back everything with the new public IamConcurrencyConflictException and is never retried by the engine. A scratch prototype stopped all four race cases and passed the 130 existing NEvo.Iam tests. No code under src changed: new Task iam-role-concurrency (code, tests C1-C8, docs) is to be created by the breakdown step, before every other open IAM Task. Asks to approve: the new public exception, a SqlServer provider reference in NEvo.Iam.Tests, and a SQL Server service container in CI. Document validation: Valid."
         artifacts: []
+    - step: design-review
+      attempt: 21
+      sequence: 75
+      startedAt: 2026-12-22T15:41:10.789Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 452d5a19-7448-4aa4-9c82-376ec3f46948
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T15:42:44.750Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 0e06ab7c4a2d8071aa5fa6f36ba4171c7966c727032626fcac8ea1d06d530cfa
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: DEC-25 is technically ready for breakdown. Architecture 7d and the API agree on role revision, transaction ownership, conflict rollback and fresh dispatch. Carry the migration, participant coverage, C1-C8 and durable documentation into iam-role-concurrency before the remaining IAM work. Decision request d1e2db96-388f-8bec-b7db-20d0ca4a2ce5 reserves the proposed public exception, test provider and CI service for owner confirmation. Specification validation passed. Runtime tests and SQL Server prototype were reported by the designer and were not rerun by this review.
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
