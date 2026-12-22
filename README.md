@@ -49,7 +49,7 @@
 
 ## Start small. Compose as you grow.
 
-Keep complexity in check on day one. Every capability is independent, so there is no fixed adoption order: you can start with `NEvo.Transactions` alone in a simple service, add `NEvo.Authorization` and `NEvo.Audit` to an existing ASP.NET Core monolith, or introduce `NEvo.Messaging` and outbox reliability as module boundaries grow.
+Keep complexity in check on day one. Every capability is independent, so you can start with a simple ASP.NET Core web service using authorization and auditing, evolve into a modular monolith with messaging, CQRS, transaction boundaries, and IAM, split into microservices with outbox and bounded contexts, or scale to an enterprise system with multi-tenancy and advanced patterns — without committing to a fixed order.
 
 <p align="center">
   <picture>
@@ -396,7 +396,7 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 ## Roadmap
 
 - **Available today:** `NEvo.Core`, `NEvo.Messaging` (+ CQRS, Web, Entity Framework), `NEvo.Transactions`, `NEvo.Authorization` (+ Entity Framework, Web), `NEvo.Iam` (permission catalog, roles, assignments, anti-escalation, bootstrap/recovery), and `NEvo.Audit` (+ Entity Framework, Messaging).
-- **Planned:** Identity module extensions (users, OAuth/OIDC integration), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), simplified handler registration and configuration, and NuGet distribution.
+- **Planned:** Architectural archetype presets and fluent capability builders (such as `AddNevoModularMonolith` or `AddNevoMicroservice`) to reduce DI boilerplate, simplified handler registration, Identity module extensions (users, OAuth/OIDC integration), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), and NuGet distribution.
 - **Experimental:** `NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`, `NEvo.Orchestrating.EntityFramework`.
 
 ---
@@ -420,11 +420,18 @@ dotnet test
 
 ## Working with AI
 
-NEvo is developed using **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** (`nevo-specflow`), our workbench for spec-driven development with AI coding agents.
+NEvo is built by a solo maintainer working alongside AI coding agents (Claude Code, Codex, and Antigravity) using **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** (`nevo-specflow`) for specifications, architectural design, task breakdowns, and independent reviews.
 
 - **Agent instructions:** [`AGENTS.md`](AGENTS.md) and [`.nevo/agent-instructions.md`](.nevo/agent-instructions.md)
 - **Docs CLI:** `nevo-specflow docs find|get|search|check`
 - **Local workbench:** `nevo-specflow start` (port `4319`)
+
+---
+
+## See also
+
+- **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** — spec-driven workbench and workflow engine used to develop NEvo.
+- **Nevo UI** *(planned standalone package)* — React design system and UI components (currently incubated inside [Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)).
 
 ---
 
