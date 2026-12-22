@@ -39,10 +39,12 @@ public static class IamServiceCollectionExtensions
             services.AddSingleton(state.Definitions);
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IIamModelContributor, IamManagementModelContributor>());
 
-            // Startup sync (catalog, templates, iam-administrator). Hosted services start in registration order, so a bootstrap
-            // service registered after this one runs after provisioning completes.
+            // Startup sync (catalog, templates, iam-administrator), then the host-approved system-role upgrade, then bootstrap.
+            // Hosted services start in registration order, so each one runs after the one registered before it completes.
             services.AddSingleton<IamCatalogSync>();
             services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp => sp.GetRequiredService<IamCatalogSync>());
+            services.AddSingleton<IamSystemRoleUpgrade>();
+            services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp => sp.GetRequiredService<IamSystemRoleUpgrade>());
             services.AddSingleton<IamBootstrap>();
             services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp => sp.GetRequiredService<IamBootstrap>());
 

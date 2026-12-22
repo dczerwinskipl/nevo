@@ -50,7 +50,8 @@ internal sealed class IamManagementModelContributor : IIamModelContributor
             e.Property(p => p.RoleId).HasMaxLength(200);
             e.Property(p => p.TemplateHash).HasMaxLength(64);
             e.Property(p => p.DisplayName).HasMaxLength(400);
-            e.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+            // A concurrency token (§7e): a dismissal cannot overwrite an applied proposal, nor the reverse. No column is added.
+            e.Property(p => p.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
             // The record's own business identity: one proposal per template definition.
             e.HasIndex(p => new { p.TemplateId, p.TemplateHash }).IsUnique();
         });

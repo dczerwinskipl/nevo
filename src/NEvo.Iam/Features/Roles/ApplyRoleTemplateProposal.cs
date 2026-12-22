@@ -59,7 +59,6 @@ internal sealed class ApplyRoleTemplateProposalHandler(
         _audit.Record(new AuditEvent(Action, role.RoleId, AuditDetails.Of(
             ("proposal", proposal.Id.ToString("D")), ("template", proposal.TemplateId), ("version", proposal.TemplateHash),
             ("previousVersion", previous), ("added", AuditDetails.Ids(changed.Added)), ("removed", AuditDetails.Ids(changed.Removed)))));
-        await _db.SaveChangesAsync(cancellationToken);
-        return Unit.Default;
+        return await PendingProposals.SaveResolutionAsync(_db, proposal, cancellationToken);
     }
 }

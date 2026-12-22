@@ -129,6 +129,19 @@ needed. Each lost attempt leaves one `Failed` audit record of `iam.catalog.sync`
 (`database-error`, or `concurrency-conflict` for a catalog update). They are expected and need no action. Migrations must
 still be complete before any host starts. Details: [`NEvo.Iam`](../reference/packages/NEvo.Iam.md), "Startup sync".
 
+**Upgrading the administrator role.** When a new module adds IAM management permissions to `iam-administrator`, an
+existing database only gets a pending proposal. To apply it:
+
+1. Take the version from the startup Warning ("... has a pending upgrade to version ...") or from the audit record
+   `iam.role-template.proposal-created`.
+2. Set `Iam:SystemRoleUpgrade` to that version and restart.
+3. Check for the audit record `iam.system-role.upgraded`.
+
+**Every current holder of `iam-administrator` gets the new permissions.** Assignments and revocations stay as they are. The
+approval is for that one version and is spent once applied; it also applies a proposal that was dismissed. Without it
+nothing is granted, and an administrator still cannot apply the proposal by command (anti-escalation). Details:
+[`NEvo.Iam`](../reference/packages/NEvo.Iam.md), "Upgrading the system role".
+
 ## Verification
 
 A request with a user holding the required permission succeeds (your handler runs); a

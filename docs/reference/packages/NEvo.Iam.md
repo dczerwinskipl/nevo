@@ -18,6 +18,7 @@ summary: >
   management commands and queries with anti-escalation, and the bootstrap and recovery runs.
 read_when:
   - managing roles, assignments and grants through the IAM commands and queries
+  - approving an upgrade of the system role iam-administrator (Iam:SystemRoleUpgrade)
   - diagnosing a refused IAM command (anti-escalation, validation) or a failed bootstrap
   - configuring Iam:Bootstrap (administrator subject, nonce, bootstrap grants) or recovering lost administrators
   - inspecting the IAM persistence and transaction boundary (IamDbContext, store "nevo-iam")
@@ -193,6 +194,51 @@ deleted or demoted: `IamDbContext` throws `IamSystemRoleException` (reason `syst
 also for a detached stub, because the reserved role id is protected whatever values the entry carries.
 Holding it neither exempts from anti-escalation nor grants business permissions.
 
+### Upgrading the system role
+
+A module can add IAM management permissions to the definition of `iam-administrator`. On an existing database the
+synchronization only proposes that change, and nobody can apply the proposal by command, because no one holds the added
+permissions yet. The host operator approves it in configuration (DEC-26, architecture §7e).
+
+**This changes the role's definition: every current holder of `iam-administrator` gets the new permissions.** No assignment
+is created, changed or restored, so a revoked administrator stays revoked. Business permissions are never granted this way,
+and application role templates still need an administrator.
+
+1. **Find the version.** While an upgrade is pending, every start logs one Warning with the version (64 hex characters, the
+   hash of the definition's display name and sorted permission ids), the permissions it adds and removes, and the setting
+   name. The audit record `iam.role-template.proposal-created` of `iam-administrator` has the same version. The same build
+   gives the same version in every environment, so a staging start shows the one for production.
+2. **Approve it** and restart:
+
+   ```json
+   { "Iam": { "SystemRoleUpgrade": "<version>" } }
+   ```
+
+3. **Verify.** The audit log has one `iam.system-role.upgraded` record (operation `iam.system-role.upgrade`, actor
+   `system:iam-system-role-upgrade`) with the proposal, the version, the previous version, the previous proposal status
+   (`Pending` or `Dismissed`), the approval (setting name and approved version) and the added and removed ids. The proposal is
+   `Applied` and `GetRoles` shows the new permissions.
+
+The upgrade (`IamSystemRoleUpgrade`, a startup step after the synchronization and before the bootstrap) applies only when
+the setting equals the version of **this host's own** definition:
+
+| State | Result |
+|---|---|
+| The role already has this version, or its proposal is `Applied` | Nothing: no change, no record |
+| The proposal is `Pending` or `Dismissed` | Applied. The approval names the version, so it supersedes a dismissal; the dismissal record stays |
+| Unset, or another value, while an upgrade is pending | Nothing. The Warning says when the configured value does not match |
+| A value that matches nothing, no pending upgrade | Nothing; an Information log |
+
+A value that does not match never fails the start. **The approval is spent once applied:** restarts with the setting left
+in place change nothing, and a later definition has another version and needs a new approval.
+
+The permissions come from the host's own definition, never from the stored proposal. The change, the revision of the role,
+the proposal status and the audit record commit or roll back together. A concurrent change of the role or the proposal
+(an assignment, another host) is a conflict: the upgrade repeats completely, at most 5 attempts, each lost one leaving one
+`Failed` / `concurrency-conflict` record. Any other failure fails the host start. `RoleTemplateProposal.Status` is a
+concurrency token (no new column), so `ApplyRoleTemplateProposal` and `DismissRoleTemplateProposal` return
+`Left(IamConcurrencyConflictException)` when the proposal was resolved after they read it.
+
 **`IamAccessProvider`** (`Grants | SubjectResolution`) reads through its own read-only, non-tracking
 `IamDbContext` from `IDbContextFactory<IamDbContext>`. That instance is not enlisted, so resolving access inside a
 transaction on another store never enlists the IAM store; it costs a second pooled connection. It looks up assignments and
@@ -291,7 +337,8 @@ before the first write.
 **Role concurrency** (architecture §7d). What a role gives, and to whom, depends on its permissions and on its
 assignments. Without protection, an `AssignRole` and a role edit that commit at the same time could each pass
 anti-escalation against the old state and together give a subject access that neither actor may give. The role is
-therefore one concurrency boundary. `AssignRole`, `UpdateRolePermissions`, `ApplyRoleTemplateProposal` and the bootstrap
+therefore one concurrency boundary. `AssignRole`, `UpdateRolePermissions`, `ApplyRoleTemplateProposal`, the system-role
+upgrade and the bootstrap
 run read the role first, validate, and then advance its revision before they write anything else. The one that finds the
 revision changed fails:
 
@@ -400,7 +447,7 @@ database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. N
 - `UseNevoIam(this NevoAuthorizationBuilder)`, `IamAccessProvider`, the six permission definitions (`ReadCatalog`, `ReadRoles`,
   `ManageRoles`, `ReadAccess`, `ManageAccess`, `ReadAudit`), `IamBuilder.AddRoleTemplate`,
   `IamSystemRoleException`, `IamConcurrencyConflictException`.
-- `IamOptions` (section `Iam`): `ApplicationSource`, `BootstrapAdministratorSubject`, `BootstrapNonce`, `BootstrapGrants`, `AuditRetention`.
+- `IamOptions` (section `Iam`): `ApplicationSource`, `BootstrapAdministratorSubject`, `BootstrapNonce`, `BootstrapGrants`, `SystemRoleUpgrade`, `AuditRetention`.
   `Iam:ApplicationSource` and `Iam:FailureAuditTimeout` are forwarded to `AuditOptions.ApplicationContext` and
   `AuditOptions.FailureWriteTimeout` when the host left those unset.
 - `IamPersistence.StoreKey` (`"nevo-iam"`), `IamDbContext`, `IIamModelContributor`, `SubjectRef`.
@@ -472,14 +519,15 @@ Database-level protection of the append-only audit table is a host obligation.
   commands fail closed there.
 - On SQL Server only role concurrency and startup synchronization are verified: an assignment against a role edit or a
   template proposal, in both orders under `READ COMMITTED` with `READ_COMMITTED_SNAPSHOT` off and on, a bootstrap run
-  against an administrator proposal with it off, and two and four hosts starting together on a fresh and on an existing
+  against an administrator proposal with it off, the system-role upgrade against hosts, an assignment and a dismissal with it
+  off and on, and two and four hosts starting together on a fresh and on an existing
   database, with it off and on. Other relational verification uses SQLite file databases. Other SQL Server locking behavior,
   deadlock handling, snapshot isolation levels and provider retry strategies are not verified, nor is any other
   provider (see `development.testing`).
 - SQLite cannot compare or order `DateTimeOffset` columns, so on SQLite `GetAuditLog` selects its page in memory; other
   providers filter, order and page in the database.
 - Anti-escalation has no exemption for template proposals: applying a proposal that adds permissions needs an actor who
-  holds them (for the system role, the new IAM management permissions of a newly installed module).
+  holds them. The system role is upgraded by host approval instead (see "Upgrading the system role").
 
 ## Related packages
 
@@ -517,6 +565,8 @@ handlers (`[Audited]`) and fault-injection interceptors, and verifies durable st
 - `RoleConcurrencyTests` (SQLite): a revision changed between read and advance for each participant, no retry inside the
   operation, the revision advances and two nested assignments in one transaction;
 - `RoleConcurrencySqlServerTests` (`Category=SqlServer`): the same races with concurrent transactions on SQL Server;
+- `SystemRoleUpgradeTests` (SQLite) and `SystemRoleUpgradeSqlServerTests` (`Category=SqlServer`): the approval states,
+  holders and revocations, atomic rollback, conflicts and repeats, and strict anti-escalation for the same proposal;
 - `StartupSyncSqlServerTests` (`Category=SqlServer`): two and four hosts starting together (barriers per kind of save, never a
   delay), a changed descriptor, and the failures that are no conflict (S1–S3);
 - `StartupSyncTests` (SQLite): a failed insert whose row does not exist, a failed save of a new role's permission rows, and a

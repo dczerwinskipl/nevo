@@ -18,11 +18,12 @@ internal static class RevisionAdvance
 }
 
 /// <summary>
-/// Holds one operation at its revision-advance save until it is released, so another operation can commit in between. The
+/// Holds one operation at its revision-advance save (or the save <c>when</c> selects) until it is released, so another operation can commit in between. The
 /// signals order the operations; the timeout only fails a hung test.
 /// </summary>
-internal sealed class HoldAtAdvance : SaveChangesInterceptor
+internal sealed class HoldAtAdvance(Func<DbContext?, bool>? when = null) : SaveChangesInterceptor
 {
+    private readonly Func<DbContext?, bool> _when = when ?? RevisionAdvance.IsSaving;
     private static readonly TimeSpan Hung = TimeSpan.FromSeconds(60);
     private readonly TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -55,7 +56,7 @@ internal sealed class HoldAtAdvance : SaveChangesInterceptor
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
-        if (RevisionAdvance.IsSaving(eventData.Context) && Interlocked.Exchange(ref _armed, 0) == 1)
+        if (_when(eventData.Context) && Interlocked.Exchange(ref _armed, 0) == 1)
         {
             _held.TrySetResult();
             await _released.Task.WaitAsync(Hung, cancellationToken);

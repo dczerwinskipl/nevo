@@ -39,7 +39,6 @@ internal sealed class DismissRoleTemplateProposalHandler(IamDbContext db, IAudit
         proposal.ResolvedAt = _clock.GetUtcNow();
         _audit.Record(new AuditEvent(Action, proposal.RoleId, AuditDetails.Of(
             ("proposal", proposal.Id.ToString("D")), ("template", proposal.TemplateId), ("version", proposal.TemplateHash))));
-        await _db.SaveChangesAsync(cancellationToken);
-        return Unit.Default;
+        return await PendingProposals.SaveResolutionAsync(_db, proposal, cancellationToken);
     }
 }

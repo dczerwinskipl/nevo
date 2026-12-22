@@ -18,6 +18,14 @@ public sealed class IamOptions
     /// <summary><c>Iam:Bootstrap:Grants</c>: registered business permission ids granted directly to the bootstrap subject.</summary>
     public IList<string> BootstrapGrants { get; } = new List<string>();
 
+    /// <summary>
+    /// <c>Iam:SystemRoleUpgrade</c>: the version (template hash) of the <c>iam-administrator</c> definition the host operator approves.
+    /// When it equals the version of this host's definition and the database has a pending or dismissed proposal for it, startup
+    /// applies it, so every current holder of the role gets its permissions. Unset or any other value changes nothing. An
+    /// approval is for that one definition only.
+    /// </summary>
+    public string? SystemRoleUpgrade { get; set; }
+
     /// <summary>Zero keeps audit records.</summary>
     public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;
 
@@ -39,6 +47,8 @@ public sealed class IamOptions
             options.BootstrapAdministratorSubject = subject;
         if (section["Bootstrap:Nonce"] is { } nonce)
             options.BootstrapNonce = nonce;
+        if (section[nameof(SystemRoleUpgrade)] is { Length: > 0 } upgrade)
+            options.SystemRoleUpgrade = upgrade;
 
         var grants = section.GetSection("Bootstrap:Grants").GetChildren().Select(c => c.Value).OfType<string>().ToArray();
         if (grants.Length > 0)

@@ -49,9 +49,10 @@ internal sealed class ManagementHost : IAsyncDisposable
         Action<IServiceCollection>? services = null,
         IInterceptor? interceptor = null,
         string? sqlServer = null,
-        Action<NEvo.Messaging.Transactions.TransactionalMessagingOptions>? messaging = null)
+        Action<NEvo.Messaging.Transactions.TransactionalMessagingOptions>? messaging = null,
+        params (string Key, string Value)[] settings)
     {
-        var config = new List<(string, string)>();
+        var config = new List<(string, string)>(settings);
         if (bootstrapSubject is not null)
             config.Add(("Iam:Bootstrap:AdministratorSubject", bootstrapSubject));
         if (nonce is not null)

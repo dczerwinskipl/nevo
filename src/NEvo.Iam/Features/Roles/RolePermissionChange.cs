@@ -53,9 +53,27 @@ internal sealed class RolePermissionChange(IamDbContext db, AntiEscalationGuard 
     }
 }
 
-/// <summary>The pending-proposal lookup shared by <see cref="ApplyRoleTemplateProposal"/> and <see cref="DismissRoleTemplateProposal"/>.</summary>
+/// <summary>The pending-proposal lookup and save shared by <see cref="ApplyRoleTemplateProposal"/> and <see cref="DismissRoleTemplateProposal"/>.</summary>
 internal static class PendingProposals
 {
+    /// <summary>
+    /// Saves a resolution of <paramref name="proposal"/>. Its status is a concurrency token (§7e): when another operation resolved
+    /// it after it was read, the result is <see cref="IamConcurrencyConflictException"/>.
+    /// </summary>
+    public static async Task<Either<Exception, Unit>> SaveResolutionAsync(IamDbContext db, RoleTemplateProposal proposal, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception) when (exception.Entries.Any(e => ReferenceEquals(e.Entity, proposal)))
+        {
+            return new IamConcurrencyConflictException(proposal.RoleId, exception);
+        }
+
+        return Unit.Default;
+    }
+
     public static async Task<Either<Exception, RoleTemplateProposal>> FindAsync(IamDbContext db, string proposalId, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(proposalId, out var id))
