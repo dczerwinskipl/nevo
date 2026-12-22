@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,27 @@ run:
         transition: implemented
         result: done
         feedback: "Implemented the 8 IAM commands and 4 queries (public records with [RequirePermission], DTOs finalized in src/NEvo.Iam/Management/IamMessages.cs). Handlers carry [Audited] and [Transactional(StoreKey=nevo-iam)] and also re-check their permission through IAuthorizer. Writes are validated against the catalog (DEC-03/04/15). Anti-escalation: actor needs iam.access.manage for resulting grants; every resulting grant (via GrantNormalizer) must be covered by the actor's own grants; role edits and proposal apply are checked per existing assignee; CreateRole needs the actor to hold each permission; no administrator exemption. Refusals are Left(PermissionDeniedException) and validation failures Left(ValidationException), with no direct failure writes. IamBootstrap hosted service runs after catalog sync: read-only validation, then one audited iam.bootstrap operation that claims BootstrapRuns first. A lost race returns Right with no records. OWNER DECISION taken in session: new opt-in NEvo.Audit contract IAuditFailureDetails, merged by the classifier into failure details (first in chain, never overrides 'error', redacted). IamBootstrapValidationException (public) implements it plus IAuditReasonCode 'bootstrap.validation-failed'; malformed entries are reported by position only. Tests: ManagementCommandTests, BootstrapTests (incl. two-provider race, stable over 6 runs), ManagementBoundaryTests (T11, T16, T22, T23), plus 5 NEvo.Audit regression tests. dotnet build NEvo.sln: 0 errors. dotnet test NEvo.sln: all 20 projects pass (IAM 127, Audit 19, 0 skipped). Docs updated: NEvo.Iam.md, NEvo.Audit.md, usage/audit.md. docs check reports only stale generated indexes (owner follow-up, not regenerated). Notes for review: (1) test-only ProjectReference NEvo.Messaging.Authorization added to NEvo.Iam.Tests; (2) T11 yields NEvo.Transactions.TransactionGuaranteeException, not EfTransactionGuaranteeException as §7b/old doc said (doc corrected); (3) GetAuditLog pages in memory on SQLite (DateTimeOffset ORDER BY unsupported), documented; (4) IamTestHost no longer deletes a caller-owned shared DB file; (5) api-draft not edited for the new public types; (6) note 550e2ab5 (target identity-server): the iam-administrator proposal adding identity permissions cannot be applied under strict anti-escalation."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-22T14:35:12.758Z
+      actor:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      endedAt: 2026-12-22T14:36:33.238Z
+      finishedBy:
+        class: human
+        details:
+          actorId: user:dominikczerwinski
+          trust: authenticated
+      requestDigest: 1336563166a43577850fc4f6b2ae6f52c27594b60b6c81b4a628a94742997403
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: This is not correct patter. Command handler are only thin wrapper around management service. Instead of splitting logic between command handler and correct cqrs pattern, we keep huge service with everything + additional layer of messenging. Lets make it more feature based, vertical slices.
         artifacts: []
   returns: []
