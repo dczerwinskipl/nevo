@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="#modular-architecture">Architecture</a> ·
+  <a href="#start-small-compose-as-you-grow">Architecture</a> ·
   <a href="#messaging--cqrs">Messaging</a> ·
   <a href="#transactions--reliability">Transactions</a> ·
   <a href="#authorization">Authorization</a> ·
@@ -36,15 +36,25 @@
 
 ---
 
+## Design principles
+
+- **Explicit configuration over hidden conventions:** handlers, pipelines, transaction boundaries, and audit rules are wired visibly in DI.
+- **Composable capabilities over mandatory architecture:** `NEvo.Core` has zero internal NEvo dependencies; adopt only the modules a service uses.
+- **Typed contracts and explicit execution outcomes:** operations return `Either<Exception, T>` rather than relying on exceptions for expected business failures.
+- **Consistent execution semantics across messaging and direct services:** the same transaction, authorization, and audit rules apply whether code runs inside a message handler or directly via `ITransactionalExecutor` / `IAuditedExecutor`.
+- **Built on standard .NET abstractions:** integrates with ASP.NET Core Minimal APIs, `Microsoft.Extensions.DependencyInjection`, `Options`, and Entity Framework Core.
+
+---
+
 ## Start small. Compose as you grow.
 
-Keep complexity in check on day one. Start with a plain ASP.NET Core monolith or service using foundational capabilities like authorization, IAM, and auditing. As the system grows, introduce messaging and CQRS, add transaction boundaries with inbox and outbox for reliability, and reach for event sourcing or sagas only when a workflow genuinely needs them.
+Keep complexity in check on day one. Start with a plain ASP.NET Core service or monolith using foundational capabilities like authorization, IAM, and auditing. As the system grows, introduce messaging and CQRS, add transaction boundaries with inbox and outbox for reliability, and reach for event sourcing or sagas only when a workflow genuinely needs them.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/start-small-compose-as-you-grow-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/readme/start-small-compose-as-you-grow-light.svg">
-    <img alt="Start small. Compose as you grow: illustrative incremental adoption path" src="./assets/readme/start-small-compose-as-you-grow-light.svg" width="820">
+    <img alt="Start small. Compose as you grow: modular incremental adoption path" src="./assets/readme/start-small-compose-as-you-grow-light.svg" width="820">
   </picture>
 </p>
 
@@ -52,7 +62,7 @@ Keep complexity in check on day one. Start with a plain ASP.NET Core monolith or
 
 ## Quick start
 
-This standalone `Program.cs` registers the messaging pipeline and CQRS commands, wires a `CreateInvoiceHandler`, dispatches a command, and exposes `POST /api/invoices` over HTTP:
+This standalone `Program.cs` registers the messaging pipeline and CQRS commands, wires a `CreateInvoiceHandler`, and exposes `POST /api/invoices` over HTTP:
 
 ```csharp
 using System.Collections.Concurrent;
@@ -75,13 +85,6 @@ builder.Services.Configure<MessageHandlerExtractorConfiguration>(o =>
 
 var app = builder.Build();
 app.MapCommandEndpoint<CreateInvoice>("/api/invoices");
-
-using (var scope = app.Services.CreateScope())
-{
-    var dispatcher = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
-    await dispatcher.DispatchAsync(new CreateInvoice("INV-001", 1250.00m), CancellationToken.None);
-}
-
 app.Run();
 
 public sealed record CreateInvoice(string Number, decimal Amount) : Command;
@@ -102,21 +105,15 @@ public sealed class CreateInvoiceHandler(InvoiceStore store) : ICommandHandler<C
 }
 ```
 
+Invoke the endpoint with `curl` (expects `200 OK`):
+
+```bash
+curl -i -X POST http://localhost:5000/api/invoices \
+  -H "Content-Type: application/json" \
+  -d '{"number":"INV-001","amount":1250.00}'
+```
+
 For `ProjectReference` setup and EF Core-backed handlers, see [Installation](docs/usage/installation.md), [Quick start](docs/usage/quick-start.md), and [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples).
-
----
-
-## Modular architecture
-
-`NEvo.Core` has zero internal NEvo dependencies. Other packages sit alongside it so a service only pulls in the capabilities it uses.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/compose-what-you-need-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/compose-what-you-need-light.svg">
-    <img alt="Compose what you need: modular NEvo architecture" src="./assets/readme/compose-what-you-need-light.svg" width="820">
-  </picture>
-</p>
 
 ---
 
@@ -201,11 +198,26 @@ To add idempotent inbox deduplication and transactional outbox storage for `Shop
   </picture>
 </p>
 
-1. **Permission definitions & scope bindings** declare what an operation requires (`ReadInvoices` scoped by `company`).
-2. **Operation enforcement** checks `[RequirePermission<T>]` on commands, queries, or endpoints before execution.
-3. **Resource filtering** (`NEvo.Authorization.EntityFramework`) compiles grants into server-side `WHERE` predicates and proves bulk `ExecuteUpdateAsync` calls cannot modify scope-bearing columns.
+Authorization follows three steps:
+
+1. **Define** — declare a typed permission with scope dimensions (`Permission.Define(...)`).
+2. **Enforce** — protect the operation (`[RequirePermission<ReadInvoices>]`).
+3. **Filter** — restrict queries and bulk updates to authorized rows (`authorizer.For<ReadInvoices>().Query(...)`). `NEvo.Authorization.EntityFramework` translates grants into server-side `WHERE` predicates and proves bulk `ExecuteUpdateAsync` calls cannot modify scope-bearing columns.
 
 ```csharp
+public static class InvoiceScopes
+{
+    public static readonly ScopeDimension<Guid> Company = new("company");
+}
+
+public sealed class ReadInvoices : IPermissionDefinition
+{
+    public static PermissionDescriptor Descriptor { get; } =
+        Permission.Define("invoices.read", "Read invoices")
+            .InGroup("invoices")
+            .ScopedBy(InvoiceScopes.Company);
+}
+
 [RequirePermission<ReadInvoices>]
 public sealed record GetInvoices(int Skip, int Take) : Query<InvoicePage>;
 
@@ -250,7 +262,7 @@ See [`NEvo.Iam`](docs/reference/packages/NEvo.Iam.md).
 
 ## Auditing
 
-`NEvo.Audit` and `NEvo.Audit.EntityFramework` record audited operations and entity changes in the same database transaction. Auditing works both via `AddMessageAudit(...)` for command handlers and directly via `IAuditedExecutor` outside messaging. Un-audited writes to protected `DbContext`s are rejected before SQL executes (`AuditOperationRequiredException`).
+`NEvo.Audit` and `NEvo.Audit.EntityFramework` record audited operations and entity changes, both via `AddMessageAudit(...)` for command handlers and directly via `IAuditedExecutor` outside messaging. Under a shared transaction boundary, **succeeded operations** commit atomically with the business changes they audited; **failed and denied operations** are persisted by the failure writer (`AuditRecordSource.FinalOutcome`) in its own audit-only transaction so they survive rollbacks. Un-audited writes to protected `DbContext`s are rejected before SQL executes (`AuditOperationRequiredException`).
 
 ```csharp
 builder.Services.AddNevoAudit(audit => audit
@@ -343,10 +355,11 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 
 ---
 
-## Development roadmap
+## Roadmap
 
-- **Implemented in `nevo-3`:** `NEvo.Transactions`, `NEvo.Authorization`, `NEvo.Authorization.EntityFramework`, `NEvo.Audit`, `NEvo.Audit.EntityFramework`, `NEvo.Messaging.Audit`, and `NEvo.Iam` (catalog, roles, assignments, anti-escalation, bootstrap/recovery).
-- **Planned next:** Identity module extensions (users, OAuth/OIDC integration on top of `IamDbContext`), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), and NuGet package publishing.
+- **Available today:** `NEvo.Core`, `NEvo.Messaging` (+ CQRS, Web, Entity Framework), `NEvo.Transactions`, `NEvo.Authorization` (+ Entity Framework, Web), `NEvo.Iam` (permission catalog, roles, assignments, anti-escalation, bootstrap/recovery), and `NEvo.Audit` (+ Entity Framework, Messaging).
+- **Planned:** Identity module extensions (users, OAuth/OIDC integration), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), handler-registration ergonomics, and NuGet distribution.
+- **Experimental:** `NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`, `NEvo.Orchestrating.EntityFramework`.
 
 ---
 
