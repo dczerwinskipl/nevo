@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -132,5 +132,42 @@ run:
         transition: implemented
         result: done
         feedback: "Both blocking review findings are fixed. (1) An open audited operation now applies only to writes in its own transaction: AuditEntries.Innermost (src/NEvo.Audit/Internal/AuditLog.cs) matches an entry only when the writing scope's ActiveTransaction has the entry's transaction id. It is used by IAuditLog.Current/Record and by IAuditChangeSink.Attribute/Record/Innermost, so EF admission (InOperation), attribution and recording all agree. A plain RequiresNew/Suppress child under an audited operation is now rejected before SQL with AuditOperationRequiredException and cannot record through the parent entry. A joined Required child and an audited RequiresNew child still work. (2) Original-value provenance: AuditContextState now follows ChangeTracker.Tracked/StateChanged (subscribed from SavingChanges and a new IMaterializationInterceptor hook on EfAuditInterceptor). Originals are trusted only for entities tracked by a query or added and saved in the context; Detached removes trust. Anything else (detached Update, partial Attach, detached Remove, Detach+Attach) is redacted with a warning when RedactValuesWhen is set. The old 'all properties modified and equal' heuristic is removed. New tests: tests/NEvo.Audit.EntityFramework.Tests/ReviewFixTests.cs (9 tests: unaudited RequiresNew save and record with parent rollback, joined Required, audited RequiresNew, detached update with a second change, partial attach, detached delete, detach/re-attach, and tracked-query and added-then-saved values staying visible). I checked that 6 of them fail when the fixes are disabled. Docs: NEvo.Audit.EntityFramework.md updated. Whitespace nit in MemoryStore.cs fixed; the NEvo.Messaging.csproj lines are not trailing whitespace (git diff --check is clean for them). dotnet build NEvo.sln: 0 errors. dotnet test NEvo.sln: all 20 projects pass, including the 70 IAM tests. nevo-specflow docs check: only the two stale generated indexes."
+        artifacts: []
+    - step: review
+      attempt: 2
+      sequence: 4
+      startedAt: 2026-12-22T09:57:30.370Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+      hostData:
+        kind: agent-attempt
+        attemptId: 0ff8c915-9d94-49e9-b5f7-eb6e427245c0
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 0f1d1222acea7c7287e9b8ab8d9a6cf79d7724e7ff36e77f50af900e637c472d
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T09:59:01.057Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+      requestDigest: a75e5b832b55b0f8489befa293046cd6e57b3c617f7d735d2e30ae5856a8efb5
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking A19, audit.md §4.5. src/NEvo.Audit.EntityFramework/EfAuditStore.cs:27-53 retains trust by object identity. EF Core 10 ChangeTracker.Clear explicitly emits no StateChanged events (verified in installed EF XML docs), and Tracked does nothing for FromQuery=false. Repeat ReviewFixTests.cs:194-210 using db.ChangeTracker.Clear() at line 203 instead of individual detach. After loading a secret, clear, set IsSecret=false, reattach the same object and modify only Value. The database row stays secret but both client snapshots look public. ChangeCapture.cs:101 trusts the stale marker and writes the value. Remove stale trust on every non-query tracking event, grant added-row trust only after a successful save (Added to Unchanged alone is possible without SQL), and add full-column warning/redaction regressions. Finding from inspection and EF documentation, no separate runtime probe. Transaction isolation fix verified by inspection and regression suite. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings and zero errors. dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 projects with zero skips. nevo-specflow docs check reported only two stale generated indexes. git diff --check clean for c7c9335b, cumulative check still flags NEvo.Messaging.csproj lines 18-19 (nonblocking).
         artifacts: []
   returns: []
