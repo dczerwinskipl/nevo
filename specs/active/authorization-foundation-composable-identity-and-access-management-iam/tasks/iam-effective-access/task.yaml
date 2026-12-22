@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: iam-effective-access
+title: "NEvo.Iam: one computation of effective access"
+type: implementation
+status: draft
+dependsOn:
+  - iam-role-concurrency
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 10
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7c-effective-access-one-computation-in-nevo-iam-owner-decision-f077bc80-on-d3fdce5b-dec-23
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7d-role-concurrency-anti-escalation-under-concurrent-changes-owner-decision-8af3287b-on-0980464d-dec-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 4-provider-contract-and-normalization
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Iam
+    required: true
+  - kind: path
+    path: src/NEvo.Authorization
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Tests
+    required: true
+  - kind: project-document
+    id: packages.nevo-iam
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

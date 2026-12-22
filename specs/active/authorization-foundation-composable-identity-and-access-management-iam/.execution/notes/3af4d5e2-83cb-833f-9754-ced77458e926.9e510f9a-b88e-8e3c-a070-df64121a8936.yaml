@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: 9e510f9a-b88e-8e3c-a070-df64121a8936
+noteId: 3af4d5e2-83cb-833f-9754-ced77458e926
+previous: null
+at: 2026-12-22T16:53:58.118Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 10
+  attemptId: 5bd32397-aaba-408e-8996-300026b6b0aa
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    To decide: what happens when two hosts start at the same moment on a fresh IAM database. Both can insert the same catalog or role rows. The loser then gets a unique-key error and fails to start, before bootstrap runs; a restart succeeds. This follows from the code and was not reproduced by a test. Architecture §7 expects the loser of the bootstrap race to continue, and its test covers the bootstrap race only.
+
+    1. Document it (suggested): the first start on a fresh database is done by one host, or the orchestrator restarts the failed one. No code change, and no data is wrong in either case.
+    2. Treat a lost insert race in the synchronization as "another host did it": after the rollback, read again in a new transaction and continue if the rows are there. This needs a small design addition, because the review of `iam-catalog-and-provider` required that retries stay with the transaction coordinator.
+
+    No Task covers either option yet.

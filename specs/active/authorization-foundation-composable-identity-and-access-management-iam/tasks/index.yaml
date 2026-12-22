@@ -23,3 +23,11 @@ tasks:
   - id: identity-admin-operations
   - id: reference-example-final
   - id: docs-auth-iam-audit
+  - id: iam-role-concurrency
+  - id: iam-effective-access
+  - id: iam-web-management
+  - id: identity-protocol-host
+  - id: identity-sign-in-mfa
+  - id: identity-management-ops
+  - id: reference-example-iam-full
+  - id: docs-auth-iam-final

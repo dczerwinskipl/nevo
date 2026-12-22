@@ -1,0 +1,28 @@
+schemaVersion: 2
+id: 65623ecc-c1bc-83e9-b986-a7249cb3755d
+noteId: 550e2ab5-3a6c-8a78-9e00-5a79b9007005
+previous: null
+at: 2026-12-22T16:53:56.528Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 10
+  attemptId: 5bd32397-aaba-408e-8996-300026b6b0aa
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    To decide: how the `iam-administrator` role gets the permissions of `NEvo.Iam.Identity` (`iam.accounts.read`, `iam.accounts.manage`, `iam.clients.manage`) on a database where the role already exists. Under the approved rules nobody can apply the proposal: the actor must hold every added permission, nobody does, and bootstrap grants reject IAM management permissions. Fresh databases are not affected.
+
+    1. Host-controlled alignment (suggested): an explicit configuration step, like a bootstrap run with a nonce, applies the pending proposal of the system role only. It is audited, never automatic, and follows the role-revision protocol of §7d. Administrator-driven operations keep strict anti-escalation, and configuration access stays the trust anchor.
+    2. Exemption: an `iam-administrator` holder may apply a proposal of the system template without holding the added permissions, audited. This is simpler, but it is the first exemption from anti-escalation (DEC-17 has none).
+    3. Keep the limitation and document it. Upgraded hosts cannot use the account and client management until a later Specification.
+
+    Options 1 and 2 change the approved design, so they need a design step before `identity-management-ops`. That draft follows this decision; without one it implements option 3.
+  recommendedReturn: api-and-design
+  stepTitle: Draft public API & design

@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 4cb1cc8c-2e6b-8ca0-9f67-db9e6de07c6c
+noteId: 8a4ba3d4-acee-81d1-b96a-0338edef4ba5
+previous: null
+at: 2026-12-22T16:53:39.852Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 10
+  attemptId: 5bd32397-aaba-408e-8996-300026b6b0aa
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The opt-out and the installOwnershipInterceptor parameter are already gone from src. Only the stale sentence in docs/development/transaction-model.md:239 remains; the Docs section of iam-role-concurrency removes it.
+  taskId: iam-role-concurrency
+  refs:
+    - path: docs/development/transaction-model.md
+      line: 239
+  taskTitle: "NEvo.Iam: role concurrency (anti-escalation under concurrent changes)"
