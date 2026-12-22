@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: api-and-design
+    step: design-review
   attempts:
     - step: requirements
       attempt: 1
@@ -2498,6 +2498,41 @@ run:
           Do not implement tenancy, organization hierarchies, external access aggregation or speculative public abstractions in this delivery. Document the architectural direction, remove the identified structural traps, and ensure the current implementation does not unnecessarily prevent these extensions.
 
           Preserve simple defaults, opt-in modularity, type safety and NEvo's existing developer experience. A small application must not pay the complexity cost of enterprise IAM.
+    - step: api-and-design
+      attempt: 21
+      sequence: 72
+      startedAt: 2026-12-22T15:23:41.748Z
+      actor:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      hostData:
+        kind: agent-attempt
+        attemptId: cc2d5d32-1843-404d-8ddd-ac82c4c0139c
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T15:29:02.311Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: solution-designer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+      requestDigest: 23e5c91fce9c728176b524c82bc5c88d7964930e978f60b5dfaee0748b625bf1
+      outcome:
+        kind: transition
+        transition: designed
+        feedback: "Owner decision f077bc80 (note d3fdce5b) carried out in architecture, decisions, overview and api-draft. (1) DEC-23, architecture 7c: one internal component IamEffectiveAccess computes effective grants for persisted and candidate access. Enforcement, GetSubjectAccess, AssignRole, GrantPermission, role edits/proposals and the MFA rule use it; Compose is the only place where IAM may expand access. Invariants (same semantics, candidate equals result, additive and monotone) and the before/after rule for future non-additive expansion are stated. No public contract, no behaviour change. Tests E1-E5. (2) Found while checking the code: PredicateComposer, GrantNormalizer validation, ScopeJson.ToWire and IamReadSide.ToDto treat any constraint that is not Values as unrestricted. Unreachable today, but a future constraint kind would fail open; 7c makes these branches explicit and fail closed. (3) DEC-24, architecture 8a, design only: a generic typed trusted execution context on the authorization frame replaces the planned Tenant property; it covers establishment from validated selections, snapshot isolation, cache fingerprint, isolation boundaries, async messages and D3. N5 is closed. (4) Requirements for later Specifications: overview R-X4 and architecture 9, with constraints, e.g. normalize each access source separately because the normalizer merges roles with the same id. For the breakdown: one new small Task iam-effective-access before identity-sign-in-flows (new dependency and MFA rule text there), and docs-auth-iam-audit adds docs/development/iam-extensibility.md. No implementation Task for 8a and 9. Not decided here: open note 0980464d (write skew between concurrent AssignRole and role edit) needs an owner decision on isolation level or schema. Document validation is Valid. No code was changed and no build or tests were run; the 7c signatures are not compiled."
+        artifacts: []
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z

@@ -903,6 +903,12 @@ public sealed record ScopeValueDto(IReadOnlyList<string>? Values, bool Unrestric
 
 The DTO shapes are finalized in the IAM Task. The command list above is binding.
 
+> **DEC-23, DEC-24.** Neither decision changes the public API of this delivery. The shared
+> effective-access computation is internal (architecture §7c). `ExecutionIdentity` gets no
+> tenant or other context property, and the trusted execution context has no public type yet
+> (architecture §8a). `IIamModelContributor` and the module hooks of `IamBuilder` stay
+> closed to hosts until a later Specification defines the module contract (architecture §9).
+
 ## DI registration & configuration
 
 All entry points are `ServiceCollectionExtensions` in `Microsoft.Extensions.DependencyInjection`,

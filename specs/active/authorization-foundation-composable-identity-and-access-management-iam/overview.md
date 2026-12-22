@@ -34,7 +34,9 @@ for the solution step. Their "Open" items are listed as open questions.
 ## Goal
 
 Redesign NEvo's authorization foundation. On top of it, build a composable IAM that
-serves applications from small standalone services to multi-tenant SaaS. Authentication,
+serves applications from small standalone services to multi-tenant SaaS and
+single-company organization structures. NEvo.Iam is an extensible framework with a built-in
+RBAC implementation, not a closed implementation of one access model. Authentication,
 access management, access resolution and enforcement stay separate concerns. Business
 code depends only on a typed, provider-independent authorization model.
 
@@ -234,11 +236,31 @@ lands, with regression tests.
 - R-X1 The design shows how a remote access provider (with optional cache) plugs in
   without business-code changes. It defines a language-neutral effective-access contract
   draft (no CLR type names) and the cache-key, failure and revocation trade-offs.
-- R-X2 It shows how tenant context integrates with execution context, persistence,
-  messaging, jobs and cache keys, independently of ordinary grants (R-S6).
+- R-X2 It shows how a generic trusted execution context, extended by tenancy, organization
+  or application packages, integrates with identity establishment, persistence, messaging,
+  jobs and cache keys, independently of ordinary grants (R-S6, DEC-24).
 - R-X3 It covers standalone IAM as a composition of the same modules (no second
   implementation), manifest-based catalog provisioning, and the federation and
   provisioning direction (verified issuer+subject linking, never email matching).
+- R-X4 **Extension requirements for later Specifications** (owner decision f077bc80). This
+  delivery documents them and does not prevent them; it does not build them. Extensions
+  must be composable, not mutually exclusive:
+  - generic authorization dimensions, with no assumptions about tenants, companies,
+    departments or projects;
+  - extensible assignment sources: membership, organizational position, external systems;
+  - extensible effective access computation, including hierarchical and inherited access,
+    with anti-escalation on the complete resulting effective access;
+  - extensible management policies: which principals, roles, scopes and assignments an
+    administrator may inspect or modify;
+  - several access sources composed without replacing the IAM implementation;
+  - extension points for more IAM modules, persistence contributions and management
+    capabilities;
+  - a role identity and partitioning model for tenant-specific and other independently
+    managed role namespaces;
+  - scalable representations of large scope sets and hierarchical access.
+
+  Execution identity, trusted execution context, assignment source, permission scope and
+  isolation boundary stay distinct concepts. A small application must not pay for them.
 
 ## Open questions
 
@@ -265,8 +287,9 @@ All blocking questions were decided by the owner on 2026-12-21. See `decisions.m
   (level 4).
 - N4 Federation and provisioning sequencing: JIT, invitations, group mapping, SCIM
   (level 5+).
-- N5 Tenant context abstraction details: dedicated vs a generalized isolation context
-  (level 5; R-X2 covers the design only).
+- N5 Tenant context abstraction details: dedicated vs a generalized isolation context.
+  **Decided** (DEC-24): a generic trusted execution context, with tenancy as an extension
+  (architecture.md §8a, design only).
 - N6 404 vs 403 for inaccessible resources. **Decided default** (architecture.md §5): a
   filtered lookup that finds nothing returns a `ResourceNotFoundException`-derived `Left`,
   which maps to 404 (architecture.md §6). Other errors, including `KeyNotFoundException`,
@@ -344,8 +367,9 @@ Status: Confirmed unless marked Draft. Verification uses automated tests (`dotne
 - AC11 (Constraints) Package-boundary checks hold: foundation packages do not reference
   EF, ASP.NET Core (except web adapters) or `NEvo.Iam.*`. A level-1 app runs with no IAM,
   database-for-access, Redis or broker.
-- AC12 (R-X1–X3) The architecture document covers levels 4–6: the remote access contract
-  draft (language-neutral), tenant isolation integration and standalone composition. The
+- AC12 (R-X1–X4) The architecture document covers levels 4–6: the remote access contract
+  draft (language-neutral), the trusted execution context with tenant isolation as an
+  extension, the extension direction (R-X4) and standalone composition. The
   owner approves it at the decisions step.
 - AC13 Documentation and known-issues are updated. The two resolved known-issue entries
   are removed or marked resolved.

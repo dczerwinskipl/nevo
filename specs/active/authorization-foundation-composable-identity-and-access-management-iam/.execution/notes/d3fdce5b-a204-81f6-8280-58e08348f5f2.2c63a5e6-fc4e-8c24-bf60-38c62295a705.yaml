@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: 2c63a5e6-fc4e-8c24-bf60-38c62295a705
+noteId: d3fdce5b-a204-81f6-8280-58e08348f5f2
+previous: f077bc80-fe82-8504-ad94-29945e3da1b2
+at: 2026-12-22T15:28:53.091Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 21
+  attemptId: cc2d5d32-1843-404d-8ddd-ac82c4c0139c
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: |-
+    Carried out in the design documents (api-and-design attempt 21):
+    1. One effective-access computation: architecture §7c and DEC-23. The internal `IamEffectiveAccess` serves enforcement, inspection, all anti-escalation paths and the MFA rule, for persisted and candidate access. The code change is specified as the new Task `iam-effective-access`, which the breakdown step creates.
+    2. Generic trusted execution context instead of `Tenant` in the core: architecture §8a and DEC-24 (identity establishment, snapshot isolation, cache identity, cross-process trust). Design only. Open question N5 is closed.
+    3. The requirements for later Specifications: overview R-X4 and architecture §9, with the constraints of this note.
+  decision: f077bc80-fe82-8504-ad94-29945e3da1b2

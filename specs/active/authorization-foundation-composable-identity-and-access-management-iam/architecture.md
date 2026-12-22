@@ -1,6 +1,6 @@
 # Architecture
 
-This document covers the approved model only (decisions.md DEC-01…DEC-17). Code identifiers
+This document covers the approved model only (decisions.md DEC-01…DEC-24). Code identifiers
 are fixed in `api-draft.md`. This document defines structure, flow, invariants and
 semantics.
 
@@ -71,6 +71,7 @@ the host:
 | Role management | `NEvo.Iam` | System roles, templated roles (G2) and administrator roles. Template proposals. |
 | Access management | `NEvo.Iam` | Assignments (subject → role, scope, narrowing restrictions), direct grants, validation against the catalog. |
 | Local access provider | `NEvo.Iam` | `IAccessProvider` with `Grants \| SubjectResolution`, using the shared normalizer. |
+| Effective access | `NEvo.Iam` (internal) | The one computation of effective grants for stored and candidate access, shared by the provider, inspection and anti-escalation (§7c). |
 | Audit | `NEvo.Iam` | An append-only security audit (§7a): every access, role, catalog and bootstrap change in the same transaction, failed security operations through a separate writer. Not optional. |
 | Bootstrap | `NEvo.Iam` | Assigns the first administrator to a configured subject once. No credentials are created. |
 | Management API | `NEvo.Iam.Web` | Minimal-API endpoints over IAM CQRS commands and queries. |
@@ -154,6 +155,8 @@ There are three ways to open a frame:
   trace of B's grants. This holds before expiry as well.
 - **Messages inherit the frame.** A message dispatched inside `Begin(B)` runs under B,
   even when it reuses the outer context object (§2).
+- **Context extensions follow the same rules.** A later trusted execution context (level 5,
+  for example tenancy) is pinned in the frame next to the identity (§8a).
 
 ### 1a. Principal kinds and subject keys
 
@@ -1053,7 +1056,8 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
 - **Anti-escalation.** The actor needs `iam.access.manage`, and **can only grant what they
   hold**. Every resulting effective grant must be covered by one of the actor's own
   effective grants (per dimension, a subset or `Unrestricted`). Role edits use the same
-  rule for every existing assignee. The rule applies to **every** management operation,
+  rule for every existing assignee. The resulting grants are computed by the same component
+  that enforcement and inspection use (§7c). The rule applies to **every** management operation,
   including those performed by holders of `iam-administrator` (DEC-17). Only the bootstrap
   run, which is host-controlled, is not a management operation.
 - **Bootstrap: durable, one-time, safe across concurrent hosts.**
@@ -1084,7 +1088,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
       and no secrets. The host fails to start, so the misconfiguration is visible.
     - Each permission is granted directly to the bootstrap subject, `Unrestricted` on every
       dimension the permission declares, and nothing more. The grant does not bypass
-      tenant isolation (level 5) or any other independent security boundary. An
+      any independent isolation boundary (level 5, for example a tenant; §8a). An
       unscoped permission is granted as a plain grant.
     - Provenance is `bootstrap:<nonce>`. Each grant is audited in the same transaction as
       the nonce consumption and the role assignment. If any part fails, everything rolls
@@ -1168,8 +1172,8 @@ and token security come from ASP.NET Core Identity and OpenIddict.
   known and unknown accounts);
 - account deactivation and reactivation;
 - session and refresh-token revocation;
-- MFA for privileged human accounts in production. A privileged account is one holding
-  any `iam.*` grant. Outside Development, such an account must use MFA (ASP.NET Core
+- MFA for privileged human accounts in production. A privileged account is one whose
+  effective access (§7c) contains any IAM management permission. Outside Development, such an account must use MFA (ASP.NET Core
   Identity TOTP) before a token or session is issued to it. When a trusted external IdP
   authenticates the account, its `amr`/`acr` claim must prove MFA. External federation is
   level 5, so only local accounts are built now.
@@ -1194,8 +1198,8 @@ External identity linking is audited once federation is built (level 5).
 Each record holds:
 - the actor and the affected subject or resource;
 - the operation and its outcome;
-- the timestamp, the application context (the tenant at level 5) and correlation data
-  when available.
+- the timestamp, the application context (a fixed label of the host) and correlation data
+  when available. Trusted context entries, for example a tenant, are added at level 5 (§8a).
 
 Records are append-only: IAM exposes no update or delete path for them, and reading them
 needs `iam.audit.read`. Database-level protection is a documented host obligation. Records
@@ -1719,6 +1723,19 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   the execution scope tree and the lifecycle observer, updates all repository references
   (including `NEvo.Messaging.Authorization` and the examples), and covers F1–F10. The
   usage examples become documentation samples.
+- **Effective access (DEC-23): one new small Task `iam-effective-access`**, after
+  `iam-management-commands` (finished) and before `identity-sign-in-flows`, which uses the
+  component for the MFA rule. It is an internal refactoring with no behaviour change:
+  - `IamEffectiveAccess` and its use on every §7c path, and the removal of the direct
+    `GrantNormalizer` calls and of `StoredAccess.ToSource()`;
+  - explicit constraint kinds that fail closed, in `NEvo.Authorization` and `NEvo.Iam`;
+  - tests E1–E5, and the computation section of `NEvo.Iam.md`.
+
+  `identity-sign-in-flows` changes its MFA rule text from "any `iam.*` grant, resolved
+  through `IamAccessProvider`" to the §7c wording, and depends on the new Task.
+- **Trusted context and extension direction (DEC-24, §8a, §9):** no implementation Task.
+  `docs-auth-iam-audit` adds `docs/development/iam-extensibility.md` and replaces its
+  "tenancy" design note with §8a.
 - **Audit extraction (DEC-22):** the new Tasks `audit-foundation` and `iam-on-audit`, and
   the dependency and text changes, are listed in `audit.md` §12.
 - **Consumer-API refinement (DEC-21), applied by the breakdown step:**
@@ -1754,7 +1771,98 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   - the management and bootstrap Task: the stage-150 and stage-460 middlewares, the
     bootstrap failure audit, T11, T16, T22 and T23.
 
-### 8. Designed only (levels 4–6, R-X1–R-X3)
+### 7c. Effective access: one computation in NEvo.Iam (owner decision f077bc80 on d3fdce5b, DEC-23)
+
+**Problem.** Enforcement reads grants through `IamAccessProvider` and the framework's
+`GrantNormalizer`. `AssignRole`, `GrantPermission`, `RolePermissionChange` and
+`GetSubjectAccess` each build an `AccessSource` themselves and call `GrantNormalizer`
+directly. The results agree today, because nothing expands access. A later expansion
+(inherited roles, a department and its sub-units) added to one path would be missed by the
+others: inspection would report wrong access, and anti-escalation could accept too much.
+
+**Component.** One internal static class, `NEvo.Iam.Management.IamEffectiveAccess`,
+replaces those four constructions and `StoredAccess.ToSource()`:
+
+```csharp
+internal static class IamEffectiveAccess
+{
+    // Persisted access of one subject: the stored rows and their composed source.
+    public static Task<SubjectAccess> ReadSubjectAsync(IamDbContext db, string kind, string id, CancellationToken cancellationToken);
+
+    // Candidate access: what a change would add.
+    public static AccessSource OfAssignment(RoleAssignment candidate, IReadOnlyCollection<PermissionId> rolePermissions);
+    public static AccessSource OfGrant(Grant candidate);
+    public static Task<AccessSource> OfRoleAdditionsAsync(IamDbContext db, string roleId, IReadOnlyCollection<PermissionId> added, CancellationToken cancellationToken);
+
+    // The only GrantNormalizer call in NEvo.Iam.
+    public static NormalizationResult Evaluate(AccessSource composed, IPermissionRegistry registry);
+}
+
+internal sealed record SubjectAccess(StoredAccess Stored, AccessSource Source);
+```
+
+Every `AccessSource` above is built by one private step, `Compose(roles, assignments,
+directGrants)`. **That step is the only place where NEvo.Iam may ever expand access.**
+
+| Path | Uses |
+|---|---|
+| Enforcement: `IamAccessProvider` | `ReadSubjectAsync(...).Source`, on its read-only context. The framework then normalizes it with the same `GrantNormalizer` and logs the diagnostics (§4) |
+| Inspection: `GetSubjectAccess` | `ReadSubjectAsync`, then `Evaluate` for the effective grants; `Stored` for the assignments and direct grants |
+| `AssignRole` | `OfAssignment`, then `Evaluate`, then `EnsureCoveredAsync` |
+| `GrantPermission` | `OfGrant`, then `Evaluate`, then `EnsureCoveredAsync` |
+| Role edits and template proposals: `RolePermissionChange` | `OfRoleAdditionsAsync` (it loads the affected assignments), then `Evaluate`, then `EnsureCoveredAsync` |
+| MFA rule of §7a (`identity-sign-in-flows`) | `ReadSubjectAsync` and `Evaluate`, then `IamDefinitions.IsManagementPermission` on the effective grants, never an id prefix |
+
+- **The actor's side** of anti-escalation stays the frame snapshot, through `IAuthorizer`.
+  It comes from the same component through the provider.
+- **What stays in the handlers:** resolving role permissions against the catalog (fail
+  closed), DEC-03/DEC-04 validation, and which diagnostics reject a write. Each handler
+  keeps its current rejection rules.
+- **`CreateRole` and bootstrap do not use it.** A new role has no assignee, so it gives
+  nobody access; the "actor holds each permission" check applies. Bootstrap is
+  host-controlled and has no anti-escalation (DEC-17).
+- **No public contract and no behaviour change.** `IamAccessProvider` keeps its public
+  constructor. There is no expansion hook and no new registration. The component becomes a
+  service with contributors only when a later Specification brings a real expansion.
+
+**Invariants.** They hold today, and they define when a candidate may be evaluated alone:
+1. **Same semantics.** For any stored state, the grants enforcement uses, the grants
+   `GetSubjectAccess` reports and `Evaluate(ReadSubjectAsync)` are equal.
+2. **Candidate equals result.** The grants evaluated for a change are exactly the
+   effective grants the subject gains once it commits.
+3. **Additive and monotone.** The effective access of a union of elements is the union of
+   their effective access, and adding an element never removes a grant. This is why
+   checking the candidate alone is sufficient, and why a revocation needs no coverage check.
+
+**Rule for future expansion.** A mechanism that breaks invariant 3 (a rule that depends on
+several assignments, an exclusion or a deny) must not reuse the candidate-only check. It
+compares the **complete effective access of every affected principal before and after the
+change**, for revocations too, and requires the actor to cover everything gained.
+
+**Unknown constraint kinds fail closed.** `ScopeConstraint` has two kinds, `Values` and
+`Unrestricted`. Four places treat "not `Values`" as unrestricted: `PredicateComposer`, the
+validation step of `GrantNormalizer`, `ScopeJson.ToWire` and `IamReadSide.ToDto`. A later
+kind for hierarchies or large sets would silently become unrestricted access there. Each
+place names both kinds explicitly, and the default is failure:
+- `GrantNormalizer` drops the grant, and `PredicateComposer` treats it as not applicable;
+- the serializer and the DTO mapping throw `NotSupportedException`;
+- `GrantNormalizer.Intersect` returns an empty `Values` set for a pair it does not know.
+
+The default is unreachable now, because the type is closed. This changes no result.
+
+**Verification** (existing `NEvo.Iam.Tests` and `NEvo.Authorization.Tests`):
+
+| # | Test | Expected |
+|---|---|---|
+| E1 | A stored matrix: several scoped assignments, restrictions, direct grants, an invalid restriction, an unregistered permission, an empty set | The snapshot grants of `IAuthorizer`, `GetSubjectAccess.EffectiveGrants` and `Evaluate(ReadSubjectAsync)` are equal, provenance included |
+| E2 | `AssignRole`, `GrantPermission`, `UpdateRolePermissions` and `ApplyRoleTemplateProposal` on subjects with and without existing access | The evaluated candidate grants equal the subject's grants after the commit minus those before it, compared by provenance and permission |
+| E3 | Property test over generated sets A and B of assignments and direct grants, over one set of roles | `Evaluate(A ∪ B)` = `Evaluate(A) ∪ Evaluate(B)` |
+| E4 | A source check over `src/NEvo.Iam` | `GrantNormalizer.Normalize` and `new AccessSource(` occur only in `IamEffectiveAccess` |
+| E5 | The existing management, bootstrap and provider suites | Pass unchanged |
+
+E4 is what guarantees that an expansion added to `Compose` reaches every path.
+
+### 8. Designed only (levels 4–6, R-X1–R-X4)
 
 - **Remote access provider (level 4).** `RemoteIamAccessProvider : IAccessProvider` calls
   IAM over HTTP as an authenticated service. The effective-access **wire contract v1
@@ -1769,7 +1877,8 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
                   "constraints": { "company": {"unrestricted": true} } } ] }
   ```
 
-  - The cache key is `issuer + subject + tenant + application + revision`.
+  - The cache key is `issuer + subject + context fingerprint + application + revision`. The
+    fingerprint covers the trusted execution context and is constant without extensions (§8a).
   - An expired or missing cache entry triggers resolution. A resolution failure returns
     `Left`, never allow.
   - The freshness bound is configurable.
@@ -1777,13 +1886,149 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   carries `Subject` in an `nevo-auth-delegation` header, with an audience and TTL. It
   would populate `ExecutionIdentity.Subject` only after verification, and needs an
   outbound header policy, which is added then.
-- **Tenancy (level 5).** `ExecutionIdentity` gains `Tenant`, established from validated
-  membership. Snapshots, caches and audit are keyed by tenant. Isolation is enforced by EF
-  named query filters (C2) independently of grants. A cross-tenant operation needs an
-  explicit administrative context.
+- **Trusted execution context (level 5).** See §8a. Tenancy is one extension of it.
+  Neither `ExecutionIdentity` nor any other core type gains a `Tenant` property.
 - **Standalone IAM.** A thin host composes the same `NEvo.Iam*` modules. Manifest
   provisioning (registry export → authenticated catalog import) replaces in-process sync.
   Federation links `(issuer, subject)` external identities, never by email.
+
+### 8a. Trusted execution context (level 5, design only; DEC-24)
+
+This answers open question N5: a generic, typed context instead of a dedicated tenant.
+**Nothing in this section is built in this delivery.** Type names are working names, and
+the public contract is decided in the Specification that delivers the first extension.
+
+**Five separate concepts:**
+
+| Concept | Question it answers | Example | Where it lives |
+|---|---|---|---|
+| Execution identity | Who executes, and for whom? | `user:anna` | `ExecutionIdentity` (actor and optional subject). It never carries a tenant, an organization or a position |
+| Trusted execution context | In which validated setting does it run? | tenant `T1`; acting for organization unit `sales` | The authorization frame, next to the identity |
+| Assignment source | Why does a principal have access? | an IAM role, a membership, a position in an HR system | Behind the access provider |
+| Permission scope | Which data does a grant cover? | `company` in {A, B} | Grant constraints (dimensions) |
+| Isolation boundary | What can no grant ever cross? | rows of tenant `T1` only | A separate filter and write check that reads the trusted context |
+
+One business term can appear in several rows. A department can be a scope dimension, an
+assignment source and a context value, and each use is modelled separately.
+
+**Shape.** The trusted context is an immutable set of typed entries, held by the frame:
+- An extension declares a **typed key** with a stable, language-neutral id and an
+  invariant wire form. This is the `ScopeDimension<T>` pattern, so reading a value is type
+  safe and involves no CLR names.
+- Each key belongs to one extension. A duplicate key id fails startup.
+- The core knows only keys, wire values and a canonical fingerprint. It gives no key a
+  meaning. A first-party tenancy package, an organization extension and an application's
+  own key all use the same mechanism and can be active together.
+- With no extension installed the context is empty. There is nothing to configure, no
+  extra call and no tenant placeholder (R-S6).
+
+**Establishment (R-S3).**
+1. A request may carry a *selection*, such as a route value, a host name, a header or a
+   token claim. A selection is always untrusted input.
+2. The extension validates it for the **effective principal** against its authority, for
+   example "is `user:anna` a member of `T1`?", and only then produces the entry. A failure
+   returns `Left` before the handler runs. It never falls back to another value or to
+   "none".
+3. Validation can need I/O, while a frame's identity is read synchronously. So the
+   extension establishes the context at an asynchronous entry point and opens a frame that
+   has it:
+   - over HTTP, in a middleware after authentication;
+   - in a job or consumer, through an explicit trusted scope, like
+     `IExecutionIdentityScope.Begin`;
+   - a message reuses the frame it is dispatched in (stage 300). Headers never select a
+     context.
+4. An extension can declare its key **required**. An operation without the entry then fails
+   closed. This also covers a forgotten middleware.
+5. An entry that depends on another one (an organization unit within a tenant) declares
+   that dependency and is validated after it.
+
+The DEC-09 rule stays: establishing the identity and context never calls the access
+provider.
+
+**Snapshot isolation.** The context is pinned in the frame. The §1 isolation rules apply to
+it exactly as to the identity:
+- A different entry means a different frame with its own memo. A snapshot resolved in `T1`
+  is never used in `T2`, and leaving the inner frame restores the outer one.
+- **A frame opened for another identity inherits no context**, because the entries were
+  validated for the previous principal. The code that opens it states the context again.
+- `AccessRequest` and `AccessSnapshot` carry the context. The provider resolves access for
+  the identity in that context.
+- **Grants that depend on a key.** A key declares whether access depends on it. If it does,
+  the active provider must declare that it resolves by that key, or startup fails. This is
+  the DEC-06 capability pattern. A provider therefore never ignores a tenant silently.
+
+**Cache identity (level 4 onwards).** The cache key is `issuer + subject + context
+fingerprint + application + revision`:
+- The fingerprint covers **every** entry, in key-id order, with an unambiguous encoding. No
+  entry can opt out. A value that need not separate access, such as a correlation id, does
+  not belong in the trusted context.
+- An empty context has one fixed fingerprint, so simple applications gain no variants.
+- The remote contract carries the entries as a language-neutral map, for example
+  `"context": {"tenant": "T1"}`. IAM returns the subject, application and context it
+  resolved for, and the caller rejects a response that does not match its request. IAM
+  rejects a key it does not know.
+
+**Isolation boundaries (R-S6).** An extension can turn an entry into a boundary: an EF
+named query filter for reads (C2) and a check of the written rows. A boundary is enforced
+independently of grants, so an `Unrestricted` grant stays inside it. Crossing it needs an
+explicit administrative context with its own permission and audit. Not every entry is a
+boundary: an "acting organization unit" can only select access. Raw SQL stays outside, as
+in §5.
+
+**Across processes and asynchronous messages.**
+- **Today (D1).** Neither identity nor context crosses a process. In-process children
+  inherit the frame. A message handled from the outbox or a broker has no context, because
+  reserved headers are stripped on persist and at ingress.
+- **Without delegation.** The consumer runs under its own identity. A tenant id in the
+  message body is ordinary data, so it is a *selection*. The consumer's extension validates
+  it for the consumer's own principal and opens a frame. This needs no new trust mechanism.
+- **With signed delegation (D3).** The token carries the entries next to the subject, bound
+  to the audience and lifetime. The receiver verifies the token, accepts only keys it
+  knows, and validates each entry again under its own rules, because membership may have
+  ended while the message waited. An expired token is rejected. An entry never travels as a
+  plain header.
+
+**Audit.** The context entries of the frame are captured when the audited operation starts,
+as the actor is, so failure records have them too. They become additional audit metadata.
+`ApplicationContext` stays what it is now, a fixed label of the host.
+
+**Fit with the current code.** Everything above is additive, so no level 5 code or
+placeholder is needed now:
+
+| Current element | Later change |
+|---|---|
+| `ExecutionIdentity`, `Principal` | none |
+| Frame, `AuthorizationFeature` | both are created internally and gain the context. Frames are already compared by memo, not by identity |
+| `IExecutionIdentityScope.Begin(identity)` | gains an overload with a context. The current one means "empty context" |
+| `AccessRequest`, `AccessSnapshot`, `ConditionContext` | gain an optional property |
+| `IAuthorizationExecutionState` | gains the context. Implementations are framework packages |
+| Predicate cache | none: it is stored on the snapshot, which belongs to one context |
+| `AuditMetadata`, `AuditMetadataBuilder` | gain the context entries |
+
+### 9. Extension direction of NEvo.Iam (requirements for later Specifications)
+
+NEvo.Iam is an extensible IAM framework with a built-in RBAC implementation, not a closed
+implementation of one access model (DEC-23). The same foundation must serve simple
+applications, multi-tenant SaaS, single-company organization structures, project-based and
+hierarchical access, and application-specific models. Extensions must combine with each
+other. **None of them is built here, and no public abstraction is added for them.** This
+section records what a later design must meet (overview R-X4) and which current choices it
+starts from.
+
+| Requirement | Starting point now | Constraint on the later design |
+|---|---|---|
+| **Generic dimensions** | `ScopeDimension<T>` is application-defined. The core names no tenant, company, department or project | Keep it that way. First-party dimensions belong in extension packages |
+| **Assignment sources** (membership, position, external systems) | Assignments and direct grants name a principal `(kind, id)` | Model the assignee (group, unit, position) separately, and resolve it to principals. Do not extend `PrincipalKind`: it names who executes an operation. Provenance names the source |
+| **Effective access computation** (hierarchy, inheritance) | `IamEffectiveAccess.Compose` is the single place (§7c) | Expansion happens there. Anti-escalation evaluates the complete resulting effective access, by the §7c rule |
+| **Management policies** (whom, which roles, scopes and assignments an administrator may inspect or change) | `iam.access.manage` and `iam.access.read` are unscoped. All commands and queries pass `AntiEscalationGuard` or `IamReadSide` | A policy is an extra check that can only narrow, combined as AND with the permission and anti-escalation. It covers reads and revocations. **Do not add a dimension to the existing `iam.*` permissions:** under DEC-04, existing grants would stop applying |
+| **Several access sources** (IAM and an HR system) | Exactly one `IAccessProvider`; `UseNevoIam()` registers IAM's | One composing provider over named sources. **Normalize each source separately, then take the union of the grants.** Concatenating raw sources is unsafe: the normalizer merges roles with the same id, so two systems' `admin` roles would add up. If any source fails, resolution fails. Anti-escalation and inspection must see the combined access |
+| **More IAM modules** (persistence, permissions, operations) | The module hooks of `IamBuilder` are internal, `IIamModelContributor` is for NEvo.Iam modules, and management permissions must come from IAM assemblies. `NEvo.Iam.Identity` is the first consumer | Open these hooks as one module contract once a second real module exists. An external module must not be able to remove audit, transaction or anti-escalation rules, or to make its permissions join `iam-administrator` on existing databases without a proposal (R-S7) |
+| **Role identity and partitions** (roles per tenant or other owner) | `RoleId` is one global, opaque string key | Identify a role by a partition and an id, and give current roles the default partition. Add the partition as its own column and field. No code may parse meaning out of `RoleId`. An assignment may use only roles of its own or the shared partition |
+| **Large scope sets and hierarchies** | Constraints are value sets translated to `IN` | A new constraint kind (a subtree, or a reference to a stored set) is a deliberate core change: algebra, coverage check, predicate, storage and wire form together. Unknown kinds already fail closed (§7c), and a remote reader must reject a kind it does not know |
+
+**Simple applications stay simple.** Every extension is opt-in and lives in its own package
+or registration. Levels 1–3 keep their current API and defaults, and an application that
+installs nothing meets none of these concepts.
 
 ## Failure & transaction semantics
 
@@ -1846,6 +2091,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | `docs/reference/packages/NEvo.{Authorization,Messaging.Authorization,Web.Authorization,Messaging,Messaging.Web,Messaging.EntityFramework}.md` | Updated |
 | new `docs/reference/packages/NEvo.Iam.md`, `NEvo.Iam.Web.md`, `NEvo.Iam.Identity.md` | New. `NEvo.Iam.md` and `NEvo.Iam.Identity.md` document the single `IamDbContext` boundary, the registration, the rejected configurations, the guard, the success and failure audit paths, and that the login UI must use `IIamSignInService`/`IIamAccountSelfService` (§7b) |
 | `docs/usage/authorization.md` (IAM deployment section) | The supported persistence: a relational provider, the IAM database same as or separate from business data, migrations, no business use of `IamDbContext`, no IAM/business atomicity, IAM commands dispatched as their own messages, failure-audit monitoring (`nevo-iam-audit` health, counter) |
+| new `docs/development/iam-extensibility.md` | The direction, marked as not built: the five separate concepts and the trusted execution context (§8a), the extension requirements and their constraints (§9), and the effective-access rule for contributors (§7c) |
 | `docs/project/known-issues.md` | Remove "PermissionName not checked", "validator-type check disabled" and "500 not 403". Update the ServiceB entry. |
 | `docs/decisions/ADR-0002-authorization-model.md` | New: DEC-01, DEC-03, DEC-08 |
 
@@ -1860,6 +2106,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | Startup validation | AC7 |
 | Catalog sync | AC7: idempotency, `Missing`, no auto-grant |
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
+| Effective access (§7c) | E1–E5: enforcement, inspection and candidate evaluation agree; additivity; a single computation; unknown constraint kinds fail closed |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
 | Transactional execution foundation (§2b) | F1–F11 (F11: the compiled consumer samples): Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
 | Audit packages (audit.md §10) | A1–A15: IAM suite on NEvo.Audit, a non-IAM log, automatic change events, required operations, two logs, command convention, denial, retry preservation, reconciliation, failure-store outage, append-only, authorized reading, package independence, foundation refinements (outcome-tree helper, per-scope entries, commit ownership), compiled examples |
