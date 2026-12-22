@@ -382,6 +382,21 @@
       ]
     },
     {
+      "id": "guides.audit",
+      "type": "product",
+      "title": "Audit",
+      "status": "current",
+      "file": "docs/usage/audit.md",
+      "read_when": [
+        "adding an audit trail to a module or a handler",
+        "recording who changed what, including denied and failed attempts",
+        "choosing between AuditAllCommands, [Audited] and IAuditedExecutor",
+        "reading the audit trail with the authorization query API"
+      ],
+      "summary": "Auditing application operations with NEvo.Audit: one success record atomic with the change, one failure record after the final outcome, automatic change events for recorded entities, direct and message-handler use.",
+      "related": []
+    },
+    {
       "id": "guides.authorization",
       "type": "product",
       "title": "Authorization",
@@ -539,6 +554,35 @@
       "related": []
     },
     {
+      "id": "packages.nevo-audit",
+      "type": "reference",
+      "title": "NEvo.Audit",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Audit.md",
+      "read_when": [
+        "auditing operations without choosing a storage first",
+        "implementing an IAuditStore or IAuditMetadataEnricher",
+        "diagnosing audit-missing, operation-required or a degraded nevo-audit check"
+      ],
+      "summary": "Storage-agnostic audit runtime: IAuditedExecutor, IAuditLog, the final-outcome classification (rules 1-8), the failure writer, redaction, the nevo-audit health check and the IAuditStore extension point.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-audit-entityframework",
+      "type": "reference",
+      "title": "NEvo.Audit.EntityFramework",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Audit.EntityFramework.md",
+      "read_when": [
+        "mapping the audit table into a DbContext",
+        "recording entity changes automatically (RecordChangesOf)",
+        "diagnosing a save or bulk command rejected before SQL",
+        "writing an IAuditWriteExemption"
+      ],
+      "summary": "The EF Core audit store: the append-only audit table, automatic change events, execution-time admission of every save and command, write exemptions and the authorized-query source AuditRecords().",
+      "related": []
+    },
+    {
       "id": "packages.nevo-authorization",
       "type": "reference",
       "title": "NEvo.Authorization",
@@ -610,11 +654,11 @@
       "file": "docs/reference/packages/NEvo.Iam.md",
       "read_when": [
         "inspecting the IAM persistence and transaction boundary (IamDbContext, store \"nevo-iam\")",
-        "inspecting how IAM success and failure audit records are written",
-        "diagnosing an IamTransactionRequiredException, IamTransactionGuaranteeException or IamAuditMissingException",
-        "monitoring failure-audit writes (nevo-iam-audit)"
+        "inspecting the IAM rules on top of NEvo.Audit (RequireAuditedOperation, RejectRawSql, the protocol exemption)",
+        "diagnosing an AuditOperationRequiredException or AuditConfigurationException on IamDbContext",
+        "monitoring failure-audit writes (nevo-audit, store nevo-iam)"
       ],
-      "summary": "Composable Identity and Access Management: the single IamDbContext persistence and transaction boundary, its execution-time guards, IAM operations with atomic success audit, and failure audit written from the owning boundary's final outcome.",
+      "summary": "Composable Identity and Access Management: the single IamDbContext persistence and transaction boundary, audited through NEvo.Audit (log of store \"nevo-iam\", schema iam) with the IAM protocol rules as one write exemption.",
       "related": []
     },
     {
@@ -627,6 +671,19 @@
         "inspecting NEvo.Messaging pipeline, middleware, and context contracts"
       ],
       "summary": "Message processing pipeline: dispatch, middleware chain, handler resolution, context propagation, and opt-in inbox/outbox abstractions. The foundation every NEvo.Messaging.* extension package builds on.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-messaging-audit",
+      "type": "reference",
+      "title": "NEvo.Messaging.Audit",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.Audit.md",
+      "read_when": [
+        "auditing command handlers",
+        "diagnosing why a handler is or is not audited"
+      ],
+      "summary": "Message-handler integration for NEvo.Audit: [Audited] handlers and AuditAllCommands become audited operations, with the message id, correlation id and causation id on every record.",
       "related": []
     },
     {
