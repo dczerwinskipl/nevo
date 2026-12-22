@@ -18,23 +18,28 @@ public sealed record DismissRoleTemplateProposal(string ProposalId) : Command;
 internal sealed class DismissRoleTemplateProposalHandler(IamDbContext db, IAuditLog audit, AntiEscalationGuard guard, TimeProvider clock)
     : ICommandHandler<DismissRoleTemplateProposal>
 {
+    private readonly IamDbContext _db = Check.Null(db);
+    private readonly IAuditLog _audit = Check.Null(audit);
+    private readonly AntiEscalationGuard _guard = Check.Null(guard);
+    private readonly TimeProvider _clock = Check.Null(clock);
+
     internal const string Operation = "iam.role-template-proposals.dismiss";
     internal const string Action = "iam.role-template.proposal-dismissed";
 
     public async Task<Either<Exception, Unit>> HandleAsync(DismissRoleTemplateProposal message, IMessageContext messageContext, CancellationToken cancellationToken)
     {
-        if (await guard.RequireAsync(ManageRoles.Descriptor, cancellationToken) is { } denied)
+        if (await _guard.RequireAsync(ManageRoles.Descriptor, cancellationToken) is { } denied)
             return denied;
 
         Check.Null(message);
-        if ((await PendingProposals.FindAsync(db, message.ProposalId, cancellationToken)).Failed(out var proposalError, out var proposal))
+        if ((await PendingProposals.FindAsync(_db, message.ProposalId, cancellationToken)).Failed(out var proposalError, out var proposal))
             return proposalError;
 
         proposal.Status = ProposalStatus.Dismissed;
-        proposal.ResolvedAt = clock.GetUtcNow();
-        audit.Record(new AuditEvent(Action, proposal.RoleId, AuditDetails.Of(
+        proposal.ResolvedAt = _clock.GetUtcNow();
+        _audit.Record(new AuditEvent(Action, proposal.RoleId, AuditDetails.Of(
             ("proposal", proposal.Id.ToString("D")), ("template", proposal.TemplateId), ("version", proposal.TemplateHash))));
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
         return Unit.Default;
     }
 }

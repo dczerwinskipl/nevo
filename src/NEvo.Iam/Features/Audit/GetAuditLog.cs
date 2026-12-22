@@ -35,6 +35,8 @@ public sealed record AuditEntryDto(
 
 internal sealed class GetAuditLogHandler(IamReadSide reads) : IQueryHandler<GetAuditLog, IReadOnlyList<AuditEntryDto>>
 {
+    private readonly IamReadSide _reads = Check.Null(reads);
+
     internal const int MaxTake = 1000;
 
     public async Task<Either<Exception, IReadOnlyList<AuditEntryDto>>> HandleAsync(GetAuditLog query, IMessageContext messageContext, CancellationToken cancellationToken)
@@ -43,7 +45,7 @@ internal sealed class GetAuditLogHandler(IamReadSide reads) : IQueryHandler<GetA
         if (query.Take is < 1 or > MaxTake)
             return new ValidationException($"Take must be between 1 and {MaxTake}.");
 
-        return await reads.ReadAsync<IReadOnlyList<AuditEntryDto>>(ReadAudit.Descriptor, async db =>
+        return await _reads.ReadAsync<IReadOnlyList<AuditEntryDto>>(ReadAudit.Descriptor, async db =>
         {
             var page = await PageAsync(db, query, cancellationToken);
             return [.. page.Select(r => new AuditEntryDto(

@@ -32,16 +32,19 @@ public sealed record EffectiveGrantDto(string Permission, ScopeDto Scope, string
 
 internal sealed class GetSubjectAccessHandler(IamReadSide reads, IPermissionRegistry registry) : IQueryHandler<GetSubjectAccess, SubjectAccessDto>
 {
+    private readonly IamReadSide _reads = Check.Null(reads);
+    private readonly IPermissionRegistry _registry = Check.Null(registry);
+
     public async Task<Either<Exception, SubjectAccessDto>> HandleAsync(GetSubjectAccess query, IMessageContext messageContext, CancellationToken cancellationToken)
     {
         var subject = Check.Null(query).Subject;
         if (IamValidation.Subject(subject) is { } invalid)
             return invalid;
 
-        return await reads.ReadAsync<SubjectAccessDto>(ReadAccess.Descriptor, async db =>
+        return await _reads.ReadAsync<SubjectAccessDto>(ReadAccess.Descriptor, async db =>
         {
             var stored = await IamAccessReader.LoadAsync(db, subject.Kind, subject.Id, cancellationToken);
-            var effective = GrantNormalizer.Normalize(stored.ToSource(), registry).Grants;
+            var effective = GrantNormalizer.Normalize(stored.ToSource(), _registry).Grants;
             return new SubjectAccessDto(
                 subject,
                 [.. stored.Assignments.OrderBy(a => a.CreatedAt).ThenBy(a => a.AssignmentId).Select(a => new AssignmentDto(

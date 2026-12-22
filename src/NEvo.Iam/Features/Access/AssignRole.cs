@@ -24,23 +24,32 @@ internal sealed class AssignRoleHandler(
     IamDbContext db, IAuditLog audit, AntiEscalationGuard guard, CatalogPermissions catalog, IPermissionRegistry registry, TimeProvider clock)
     : ICommandHandler<AssignRole>
 {
+    private readonly IamDbContext _db = Check.Null(db);
+    private readonly IAuditLog _audit = Check.Null(audit);
+    private readonly AntiEscalationGuard _guard = Check.Null(guard);
+    private readonly CatalogPermissions _catalog = Check.Null(catalog);
+    private readonly IPermissionRegistry _registry = Check.Null(registry);
+    private readonly TimeProvider _clock = Check.Null(clock);
+
     internal const string Operation = "iam.access.assign-role";
     internal const string Action = "iam.role.assigned";
 
     public async Task<Either<Exception, Unit>> HandleAsync(AssignRole message, IMessageContext messageContext, CancellationToken cancellationToken)
     {
-        if (await guard.RequireAsync(ManageAccess.Descriptor, cancellationToken) is { } denied)
+        if (await _guard.RequireAsync(ManageAccess.Descriptor, cancellationToken) is { } denied)
             return denied;
 
         Check.Null(message);
         if (IamValidation.Subject(message.Subject) is { } invalidSubject)
             return invalidSubject;
 
-        var role = await db.Set<RoleEntity>().AsNoTracking().FirstOrDefaultAsync(r => r.RoleId == message.RoleId, cancellationToken);
+        var role = await _db.Set<RoleEntity>().AsNoTracking().FirstOrDefaultAsync(r => r.RoleId == message.RoleId, cancellationToken);
         if (role is null)
             return IamValidation.Invalid($"Role '{message.RoleId}' does not exist.");
 
-        var rolePermissions = await catalog.OfRoleAsync(role.RoleId, cancellationToken);
+        // Fail closed: every stored permission of the role must resolve here, or its grants would escape anti-escalation.
+        if ((await _catalog.OfRoleAsync(role.RoleId, cancellationToken)).Failed(out var rolePermissionsError, out var rolePermissions))
+            return rolePermissionsError;
         if (IamValidation.Scope(message.Scope, "scope").Failed(out var scopeError, out var scope))
             return scopeError;
 
@@ -57,16 +66,16 @@ internal sealed class AssignRoleHandler(
         var assignmentId = Guid.NewGuid();
         var candidate = new RoleAssignment(assignmentId.ToString("D"), role.RoleId, scope, restrictions);
         var normalized = GrantNormalizer.Normalize(
-            new AccessSource([new RoleDefinition(role.RoleId, [.. rolePermissions.Select(p => p.Id)])], [candidate], [], null), registry);
+            new AccessSource([new RoleDefinition(role.RoleId, [.. rolePermissions.Select(p => p.Id)])], [candidate], [], null), _registry);
         if (IamValidation.Rejected(normalized, GrantDiagnosticKind.UnparseableValue, GrantDiagnosticKind.RestrictionNotSubset, GrantDiagnosticKind.UnknownPermission) is { } rejected)
             return rejected;
-        if (await guard.EnsureCoveredAsync(normalized.Grants, cancellationToken) is { } escalation)
+        if (await _guard.EnsureCoveredAsync(normalized.Grants, cancellationToken) is { } escalation)
             return escalation;
 
         var subject = message.Subject;
         var storedScope = ScopeJson.Serialize(scope);
         var storedRestrictions = ScopeJson.SerializeRestrictions(restrictions);
-        db.Add(new RoleAssignmentEntity
+        _db.Add(new RoleAssignmentEntity
         {
             AssignmentId = assignmentId,
             SubjectKind = subject.Kind,
@@ -75,11 +84,11 @@ internal sealed class AssignRoleHandler(
             Scope = storedScope,
             Restrictions = storedRestrictions,
             Provenance = IamManagement.Provenance,
-            CreatedAt = clock.GetUtcNow()
+            CreatedAt = _clock.GetUtcNow()
         });
-        audit.Record(new AuditEvent(Action, subject.ToString(), AuditDetails.Of(
+        _audit.Record(new AuditEvent(Action, subject.ToString(), AuditDetails.Of(
             ("role", role.RoleId), ("assignment", assignmentId.ToString("D")), ("scope", storedScope), ("restrictions", storedRestrictions))));
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
         return Unit.Default;
     }
 

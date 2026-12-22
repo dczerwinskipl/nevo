@@ -21,39 +21,46 @@ internal sealed class ApplyRoleTemplateProposalHandler(
     IamDbContext db, IAuditLog audit, AntiEscalationGuard guard, CatalogPermissions catalog, RolePermissionChange change, TimeProvider clock)
     : ICommandHandler<ApplyRoleTemplateProposal>
 {
+    private readonly IamDbContext _db = Check.Null(db);
+    private readonly IAuditLog _audit = Check.Null(audit);
+    private readonly AntiEscalationGuard _guard = Check.Null(guard);
+    private readonly CatalogPermissions _catalog = Check.Null(catalog);
+    private readonly RolePermissionChange _change = Check.Null(change);
+    private readonly TimeProvider _clock = Check.Null(clock);
+
     internal const string Operation = "iam.role-template-proposals.apply";
     internal const string Action = "iam.role-template.proposal-applied";
 
     public async Task<Either<Exception, Unit>> HandleAsync(ApplyRoleTemplateProposal message, IMessageContext messageContext, CancellationToken cancellationToken)
     {
-        if (await guard.RequireAsync(ManageRoles.Descriptor, cancellationToken) is { } denied)
+        if (await _guard.RequireAsync(ManageRoles.Descriptor, cancellationToken) is { } denied)
             return denied;
 
         Check.Null(message);
-        if ((await PendingProposals.FindAsync(db, message.ProposalId, cancellationToken)).Failed(out var proposalError, out var proposal))
+        if ((await PendingProposals.FindAsync(_db, message.ProposalId, cancellationToken)).Failed(out var proposalError, out var proposal))
             return proposalError;
 
-        var role = await db.Set<RoleEntity>().FirstOrDefaultAsync(r => r.RoleId == proposal.RoleId, cancellationToken);
+        var role = await _db.Set<RoleEntity>().FirstOrDefaultAsync(r => r.RoleId == proposal.RoleId, cancellationToken);
         if (role is null || role.TemplateId != proposal.TemplateId)
             return IamValidation.Invalid($"The role of proposal '{message.ProposalId}' no longer exists or is no longer created from template '{proposal.TemplateId}'.");
 
         var proposed = JsonSerializer.Deserialize<string[]>(proposal.Permissions) ?? [];
-        if ((await catalog.ResolveAsync(proposed, cancellationToken)).Failed(out var permissionsError, out var permissions))
+        if ((await _catalog.ResolveAsync(proposed, cancellationToken)).Failed(out var permissionsError, out var permissions))
             return permissionsError;
 
-        if ((await change.ApplyAsync(role, permissions, cancellationToken)).Failed(out var changeError, out var changed))
+        if ((await _change.ApplyAsync(role, permissions, cancellationToken)).Failed(out var changeError, out var changed))
             return changeError;
 
         var previous = role.TemplateHash ?? string.Empty;
         role.DisplayName = proposal.DisplayName;
         role.TemplateHash = proposal.TemplateHash;
         proposal.Status = ProposalStatus.Applied;
-        proposal.ResolvedAt = clock.GetUtcNow();
+        proposal.ResolvedAt = _clock.GetUtcNow();
 
-        audit.Record(new AuditEvent(Action, role.RoleId, AuditDetails.Of(
+        _audit.Record(new AuditEvent(Action, role.RoleId, AuditDetails.Of(
             ("proposal", proposal.Id.ToString("D")), ("template", proposal.TemplateId), ("version", proposal.TemplateHash),
             ("previousVersion", previous), ("added", AuditDetails.Ids(changed.Added)), ("removed", AuditDetails.Ids(changed.Removed)))));
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
         return Unit.Default;
     }
 }

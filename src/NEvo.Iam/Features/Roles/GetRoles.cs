@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
+using NEvo.Core;
 using NEvo.Iam.Features;
 using NEvo.Iam.Management;
 using NEvo.Messaging.Context;
@@ -24,8 +25,10 @@ public sealed record RoleTemplateProposalDto(string ProposalId, string TemplateI
 
 internal sealed class GetRolesHandler(IamReadSide reads) : IQueryHandler<GetRoles, IReadOnlyList<RoleDto>>
 {
+    private readonly IamReadSide _reads = Check.Null(reads);
+
     public Task<Either<Exception, IReadOnlyList<RoleDto>>> HandleAsync(GetRoles query, IMessageContext messageContext, CancellationToken cancellationToken)
-        => reads.ReadAsync<IReadOnlyList<RoleDto>>(ReadRoles.Descriptor, async db =>
+        => _reads.ReadAsync<IReadOnlyList<RoleDto>>(ReadRoles.Descriptor, async db =>
         {
             var roles = await db.Set<RoleEntity>().ToListAsync(cancellationToken);
             var permissions = await db.Set<RolePermission>().ToListAsync(cancellationToken);

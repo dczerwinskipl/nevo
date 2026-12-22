@@ -20,19 +20,26 @@ internal sealed class GrantPermissionHandler(
     IamDbContext db, IAuditLog audit, AntiEscalationGuard guard, CatalogPermissions catalog, IPermissionRegistry registry, TimeProvider clock)
     : ICommandHandler<GrantPermission>
 {
+    private readonly IamDbContext _db = Check.Null(db);
+    private readonly IAuditLog _audit = Check.Null(audit);
+    private readonly AntiEscalationGuard _guard = Check.Null(guard);
+    private readonly CatalogPermissions _catalog = Check.Null(catalog);
+    private readonly IPermissionRegistry _registry = Check.Null(registry);
+    private readonly TimeProvider _clock = Check.Null(clock);
+
     internal const string Operation = "iam.access.grant-permission";
     internal const string Action = "iam.permission.granted";
 
     public async Task<Either<Exception, Unit>> HandleAsync(GrantPermission message, IMessageContext messageContext, CancellationToken cancellationToken)
     {
-        if (await guard.RequireAsync(ManageAccess.Descriptor, cancellationToken) is { } denied)
+        if (await _guard.RequireAsync(ManageAccess.Descriptor, cancellationToken) is { } denied)
             return denied;
 
         Check.Null(message);
         if (IamValidation.Subject(message.Subject) is { } invalidSubject)
             return invalidSubject;
 
-        if ((await catalog.ResolveAsync([message.Permission], cancellationToken)).Failed(out var resolvedError, out var resolved))
+        if ((await _catalog.ResolveAsync([message.Permission], cancellationToken)).Failed(out var resolvedError, out var resolved))
             return resolvedError;
         var permission = resolved[0];
 
@@ -49,15 +56,15 @@ internal sealed class GrantPermissionHandler(
         // Anti-escalation on the grant as the access provider would normalize it.
         var grantId = Guid.NewGuid();
         var normalized = GrantNormalizer.Normalize(
-            new AccessSource([], [], [new Grant(permission.Id, scope, new GrantProvenance("direct-grant", null, grantId.ToString("D")))], null), registry);
+            new AccessSource([], [], [new Grant(permission.Id, scope, new GrantProvenance("direct-grant", null, grantId.ToString("D")))], null), _registry);
         if (IamValidation.Rejected(normalized, Enum.GetValues<GrantDiagnosticKind>()) is { } rejected)
             return rejected;
-        if (await guard.EnsureCoveredAsync(normalized.Grants, cancellationToken) is { } escalation)
+        if (await _guard.EnsureCoveredAsync(normalized.Grants, cancellationToken) is { } escalation)
             return escalation;
 
         var subject = message.Subject;
         var storedScope = ScopeJson.Serialize(scope);
-        db.Add(new DirectGrantEntity
+        _db.Add(new DirectGrantEntity
         {
             GrantId = grantId,
             SubjectKind = subject.Kind,
@@ -65,11 +72,11 @@ internal sealed class GrantPermissionHandler(
             PermissionId = permission.Id.Value,
             Constraints = storedScope,
             Provenance = IamManagement.Provenance,
-            CreatedAt = clock.GetUtcNow()
+            CreatedAt = _clock.GetUtcNow()
         });
-        audit.Record(new AuditEvent(Action, subject.ToString(),
+        _audit.Record(new AuditEvent(Action, subject.ToString(),
             AuditDetails.Of(("permission", permission.Id.Value), ("grant", grantId.ToString("D")), ("scope", storedScope))));
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
         return Unit.Default;
     }
 }

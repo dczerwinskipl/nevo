@@ -206,6 +206,10 @@ before the first write.
 
 **Write validation** (each failure is a `ValidationException`, reason `validation`):
 - a permission is well formed, registered in this host and `Active` in the catalog (not `Missing`);
+- `AssignRole` fails closed on the role's stored permissions: each one must be well formed, registered in this host and
+  `Active` in the catalog. Otherwise the command is refused, the message names the offending id, and nothing is written.
+  A permission is never skipped. Skipping it would hide the grants it gives from anti-escalation, so a host that does not
+  register it (another application source, or a rolling deployment sharing the IAM database) could hand it out;
 - a role id is new on `CreateRole` and existing elsewhere; a system role (`iam-administrator`) changes only through its
   template proposals, never through `UpdateRolePermissions`;
 - a scope value is a non-empty set of values or `Unrestricted`, never both; values must parse for the dimension's type;
@@ -406,6 +410,9 @@ handlers (`[Audited]`) and fault-injection interceptors, and verifies durable st
   reference check (no moved type, no second interceptor, no transaction mechanics in `NEvo.Iam`);
 - `ManagementCommandTests`: the fresh-host end-to-end flow, AC8 (denials, anti-escalation refusals, no credentials),
   DEC-15, validation, revocation, template proposals and the queries;
+- `AssignRoleFailClosedTests`: `AssignRole` refuses a role whose stored permission is not registered in the executing host
+  (another source on the same database) or is `Missing` in the catalog. Each refusal leaves one `validation` failure
+  record, no assignment and no effective grant;
 - `BootstrapTests`: DEC-17 bootstrap grants and delegation, replay, audited recovery, atomic validation failure with one
   `bootstrap.validation-failed` record, no automatic grants, revoke-then-restart and two hosts racing on one file;
 - `ManagementBoundaryTests`: T11 (IAM command inside a business-store transaction), T16 (nested and joined IAM commands),

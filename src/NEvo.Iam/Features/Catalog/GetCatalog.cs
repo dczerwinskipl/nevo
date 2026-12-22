@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
+using NEvo.Core;
 using NEvo.Iam.Features;
 using NEvo.Iam.Management;
 using NEvo.Messaging.Context;
@@ -20,8 +21,10 @@ public sealed record CatalogPermissionDto(
 
 internal sealed class GetCatalogHandler(IamReadSide reads) : IQueryHandler<GetCatalog, CatalogDto>
 {
+    private readonly IamReadSide _reads = Check.Null(reads);
+
     public Task<Either<Exception, CatalogDto>> HandleAsync(GetCatalog query, IMessageContext messageContext, CancellationToken cancellationToken)
-        => reads.ReadAsync<CatalogDto>(ReadCatalog.Descriptor, async db =>
+        => _reads.ReadAsync<CatalogDto>(ReadCatalog.Descriptor, async db =>
         {
             var rows = await db.Set<CatalogPermission>().ToListAsync(cancellationToken);
             return new CatalogDto([.. rows
