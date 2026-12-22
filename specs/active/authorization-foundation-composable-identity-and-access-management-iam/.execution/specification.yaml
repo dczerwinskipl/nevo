@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown-review
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -2342,6 +2342,42 @@ run:
         kind: transition
         transition: proposed
         feedback: "Applied audit.md section 12 (DEC-22). New: audit-foundation (after transactions-foundation and the completed iam-boundary-on-transactions; foundation refinements 8.1-8.3; the three NEvo.Audit packages extracted from the implemented NEvo.Iam code; A2-A21 and A23 in the four new test projects plus A14 in the existing Transactions and EntityFramework suites; A15 samples; audit docs and the package naming rule; A19 fixture per note fac1fdac) and iam-on-audit (section 9: IamProtocolExemption replaces IamCommandGuard, the replaced types removed, A1, A22 rows that need no OpenIddict server). Replacement drafts for the 8 approved, unstarted Tasks: iam-catalog-and-provider (depends on iam-on-audit), iam-management-commands, iam-web-api, identity-server (NEvo.Audit admission, A22 real-server rows, decision 90bf2fef kept, mechanism lives in IamProtocolExemption), identity-sign-in-flows (IAuditedExecutor RequiresNew, Denied events, A18), identity-admin-operations, reference-example-final (AC11 adds NEvo.Audit rules), docs-auth-iam-audit. All use IAuditedExecutor/IAuditLog. The agent finish cannot cancel approved Tasks, so their cancellation is decision request e9aae256 (alternative: the owner edits them). Notes: 105e6841, 669c8605, 118ca8b8, 18d04d42 and fac1fdac resolved to audit-foundation; 6bcab939 and bd478cf3 moved to docs-auth-iam-audit. Deviation to check: A22 is split, because NEvo.Iam.Tests has no OpenIddict server before identity-server; the server rows are in identity-server."
+        artifacts: []
+    - step: breakdown-review
+      attempt: 7
+      sequence: 68
+      startedAt: 2026-12-22T09:07:06.195Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      hostData:
+        kind: agent-attempt
+        attemptId: b4a1c0ef-4a2f-49dc-b75f-e59ec9aa8739
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T09:07:57.463Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      requestDigest: de78a7acf697ffb41644ca56ed845b8d09cbfc4bc65ebc15f049c379f0966d6b
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Blocking verification coverage: audit.md:790 (A22), tasks/iam-on-audit/task.md:56-64 and tasks/identity-server/task.md:131-143. The split assigns a tracked Identity-like save to an early fixture, but neither Task requires a tracked write to a real Identity user inside the installed OpenIddict protocol scope. The real-server Task covers bulk admission and UserManager outside both scopes, which exercise different paths. Keep the early fixture and assign the real tracked Identity-user case to identity-server, asserting rejection before SQL and unchanged state in a fresh scope. Also make ownership of audit.md A7's direct-executor denial case explicit in the audit-foundation test plan; A7 is currently listed only under the Messaging test project. SpecFlow document validation passed. The owner handled the prior Task cancellations, and the reopened 90bf2fef request was resolved after verifying its requirements in the replacement identity-server and iam-on-audit drafts. Two documentation-index follow-ups remain assigned. Build, tests and docs check were not run for this planning review."
         artifacts: []
   returns:
     - sequence: 13

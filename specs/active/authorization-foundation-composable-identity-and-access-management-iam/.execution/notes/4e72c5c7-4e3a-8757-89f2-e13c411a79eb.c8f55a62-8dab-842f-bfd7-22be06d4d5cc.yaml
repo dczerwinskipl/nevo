@@ -1,0 +1,24 @@
+schemaVersion: 2
+id: c8f55a62-8dab-842f-bfd7-22be06d4d5cc
+noteId: 4e72c5c7-4e3a-8757-89f2-e13c411a79eb
+previous: 661be31a-0fa3-80a8-9cc1-7c9a23d828b9
+at: 2026-12-22T09:07:42.753Z
+author:
+  kind: attempt
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 7
+  attemptId: b4a1c0ef-4a2f-49dc-b75f-e59ec9aa8739
+  sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: Verified that the replacement identity-server Task carries the owner instruction, with fail-closed admission, provider verification, tracked-update evaluation and escalation if needed. The iam-on-audit Task preserves fail-closed behavior and the regression test during extraction.
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/identity-server/task.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/iam-on-audit/task.md
+  decision: 90bf2fef-bb9d-8f34-8379-296ac21ca3c0
