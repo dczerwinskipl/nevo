@@ -122,6 +122,13 @@ the client sends the request again. The repeated command is authorized and valid
 now be denied, so do not treat the conflict as a success that is merely delayed. A bounded loop is in
 [`NEvo.Iam`](../reference/packages/NEvo.Iam.md), "Management commands and queries".
 
+**Starting several hosts together.** Hosts of one application may start at the same moment, on a new database and when a
+new version adds a permission or changes a template. The IAM startup synchronization repeats itself, at most 5 attempts in
+total, only after a recognized conflict with another host; every host starts, and no restart or staggered rollout is
+needed. Each lost attempt leaves one `Failed` audit record of `iam.catalog.sync` or `iam.role-templates.provision`
+(`database-error`, or `concurrency-conflict` for a catalog update). They are expected and need no action. Migrations must
+still be complete before any host starts. Details: [`NEvo.Iam`](../reference/packages/NEvo.Iam.md), "Startup sync".
+
 ## Verification
 
 A request with a user holding the required permission succeeds (your handler runs); a

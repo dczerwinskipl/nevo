@@ -64,10 +64,12 @@ The server is the one named by `NEVO_TEST_SQLSERVER` (a connection string of a s
 otherwise LocalDB when it is installed. With neither, the tests are reported as skipped with the reason, and a skipped
 test verifies nothing. When the variable is set, an unreachable server fails them. CI sets it, with a SQL Server service
 container in `.github/workflows/dotnet.yml`, so they run on every pull request. `SqlServerDatabase` is reusable by tests
-that need several hosts on one database. Operations are ordered by signals, never by delays.
+that need several hosts on one database (role concurrency, and IAM hosts starting together). Operations are ordered by
+signals, never by delays: a `SaveChangesInterceptor` barrier holds every host at the first save of a kind until all have read
+the old state.
 
 See [Behaviors not verified by SQLite](../../tests/NEvo.EntityFramework.Tests/README.md#behaviors-not-verified-by-sqlite).
-Outside IAM role concurrency (above), SQL Server locking and RCSI, deadlock victim error
+Outside IAM role concurrency and startup synchronization (above), SQL Server locking and RCSI, deadlock victim error
 1205, identity-generated outbox order, schema enforcement and real provider
 execution strategy retries need separate integration tests.
 

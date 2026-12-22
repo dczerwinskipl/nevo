@@ -161,9 +161,31 @@ the bootstrap service, start after it completes). Each step is an audited operat
 | `iam.catalog.sync` | Upserts the registry's descriptors by `(source, permission id)`, the descriptor hash being the version (`permission-added`, `permission-updated`, `permission-restored`). Permissions of **its own source** that are absent become `Missing` (`permission-missing`), never deleted; other sources are untouched. Idempotent, and it never grants anything. |
 | `iam.role-templates.provision` | For each template (the application's `IamBuilder.AddRoleTemplate(id, name, r => r.Grants<T>())`, and the system template) it creates an editable role **only when no role has that template id** (`role.created-from-template`). When the template hash changed it writes a `RoleTemplateProposal` once per hash (`role-template.proposal-created`) and leaves the role unchanged. |
 
-Each step is invoked once; the service has no retry of its own (retries are the transaction coordinator's). A failed step
-fails the host start and the following step does not run. Hosts that start at the same moment against an empty database
-can collide on the same insert; the losing host fails to start and succeeds when restarted.
+**Several hosts starting together (DEC-27, architecture §7e).** Hosts that start at the same moment read the same state and
+insert the same rows, on a fresh database and also when a new version adds a permission or changes a template or a descriptor.
+All of them start; none needs a restart, a delay or a one-at-a-time rollout. Migrations must still be complete before any
+host starts (see above).
+
+- **Order of writes.** Each step reads and decides first, then writes in one transaction: the inserts, **one row per save** in
+  a fixed key order (the system role first, then by id; a new role's permission rows follow in a separate save), then the
+  catalog updates in one save that contains only them, then the audit records in a last save. `CatalogPermission.DescriptorHash`
+  and `Status` are concurrency tokens, so two hosts updating one row conflict (no column is added).
+- **Bounded repeat.** After a **recognized** conflict the complete synchronization (catalog, then templates) runs again, from
+  the start, in new DI scopes, contexts and transactions, against fresh state. At most **5 attempts** in total (an internal
+  constant, not an option), no delay. A step that already committed finds nothing to do and writes nothing. This is separate
+  from the transaction coordinator's retry of transient failures, and it changes no isolation level or lock.
+- **Recognition**, decided only after the attempt has rolled back completely, without provider error codes: a failed insert of
+  one catalog permission, role or proposal is a conflict only when a new read-only context finds a row with **that row's own
+  key** (no other planned key is looked at); the update save's `DbUpdateConcurrencyException` is always a conflict. Everything
+  else is never one: a new role's permission rows, the audit save, another error of the update save, the commit, a read,
+  cancellation. Such a failure fails the host start at once, with that error as the cause; so does the last attempt, with the
+  database error of that attempt (never an internal carrier exception).
+- **Audit.** Each change has exactly one success record, from the host that made it. Each lost attempt leaves one `Failed`
+  record of its operation: reason `database-error` for an insert, `concurrency-conflict` for an update. These records are
+  expected when hosts start together; they are not a sign of a fault. An Information log names the operation, the attempt and
+  the repeat.
+
+Apart from that, a failed step fails the host start and the following step does not run.
 
 **System role `iam-administrator`.** Provisioned from NEvo.Iam's system template by the same sync, holding only the IAM
 management permissions, unscoped; created once, and a changed definition becomes an audited proposal. It cannot be
@@ -448,9 +470,10 @@ Database-level protection of the append-only audit table is a host obligation.
   NEvo.Messaging.Audit's startup validation rejects the others.
 - `TagWith` is not rendered for `ExecuteUpdate` by the SQLite provider, so tagged protocol `ExecuteUpdate`
   commands fail closed there.
-- On SQL Server only role concurrency is verified: an assignment against a role edit or a template proposal, in both
-  orders under `READ COMMITTED` with `READ_COMMITTED_SNAPSHOT` off and on, and a bootstrap run against an administrator
-  proposal with it off. Other relational verification uses SQLite file databases. Other SQL Server locking behavior,
+- On SQL Server only role concurrency and startup synchronization are verified: an assignment against a role edit or a
+  template proposal, in both orders under `READ COMMITTED` with `READ_COMMITTED_SNAPSHOT` off and on, a bootstrap run
+  against an administrator proposal with it off, and two and four hosts starting together on a fresh and on an existing
+  database, with it off and on. Other relational verification uses SQLite file databases. Other SQL Server locking behavior,
   deadlock handling, snapshot isolation levels and provider retry strategies are not verified, nor is any other
   provider (see `development.testing`).
 - SQLite cannot compare or order `DateTimeOffset` columns, so on SQLite `GetAuditLog` selects its page in memory; other
@@ -493,6 +516,10 @@ handlers (`[Audited]`) and fault-injection interceptors, and verifies durable st
   T22 (stage-200 denial with a message transaction) and T23 (handler-inbox duplicate);
 - `RoleConcurrencyTests` (SQLite): a revision changed between read and advance for each participant, no retry inside the
   operation, the revision advances and two nested assignments in one transaction;
-- `RoleConcurrencySqlServerTests` (`Category=SqlServer`): the same races with concurrent transactions on SQL Server.
+- `RoleConcurrencySqlServerTests` (`Category=SqlServer`): the same races with concurrent transactions on SQL Server;
+- `StartupSyncSqlServerTests` (`Category=SqlServer`): two and four hosts starting together (barriers per kind of save, never a
+  delay), a changed descriptor, and the failures that are no conflict (S1–S3);
+- `StartupSyncTests` (SQLite): a failed insert whose row does not exist, a failed save of a new role's permission rows, and a
+  conflict injected into every attempt (S3c, S3d, S4).
 
 The real OpenIddict issuance, pruning and revocation rows of A22 are verified in `identity-server`.

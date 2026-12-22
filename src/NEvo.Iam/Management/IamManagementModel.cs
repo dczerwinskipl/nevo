@@ -15,8 +15,10 @@ internal sealed class IamManagementModelContributor : IIamModelContributor
             e.Property(p => p.PermissionId).HasMaxLength(200);
             e.Property(p => p.DisplayName).HasMaxLength(400);
             e.Property(p => p.Group).HasMaxLength(200);
-            e.Property(p => p.DescriptorHash).HasMaxLength(64);
-            e.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+            // Concurrency tokens (§7e): every catalog update changes one of them, so two hosts updating the same row conflict.
+            // No column is added.
+            e.Property(p => p.DescriptorHash).HasMaxLength(64).IsConcurrencyToken();
+            e.Property(p => p.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<RoleEntity>(e =>
