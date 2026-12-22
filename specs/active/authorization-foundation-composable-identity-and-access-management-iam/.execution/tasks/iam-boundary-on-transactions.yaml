@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -194,5 +194,42 @@ run:
         transition: implemented
         result: done
         feedback: "Fixed blocking finding 546a96a0 (resolved). RunAsync's sticky attachment flag no longer hides a final attempt that fails before its callback after an earlier attempt ran: IamOutcomeClassifier.RestoreRefusedFinalAttempts (called from FinalView) finds, per operation scope, a last attempt with a Left result and no IAM entry, and re-creates a completed, never-invoked entry from the earlier RunAsync entry's metadata (IamOperationEntry.IsRunAsyncCall / Refused) in that attempt, so it is classified at root completion under the normal rules. Handler entries are not affected (only RunAsync entries are templates). Regression FinalAttemptRefusedBeforeItsCallbackIsAuditedAfterAnEarlierAttemptRan on SQLite with a new BeginFaults interceptor (fails the 2nd BEGIN); verified it fails with the restore disabled. NEvo.Iam.md updated. Build 0 errors, 16 test projects pass (69 IAM tests); docs check only the 2 stale generated indexes."
+        artifacts: []
+    - step: review
+      attempt: 3
+      sequence: 6
+      startedAt: 2026-12-22T08:05:23.759Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 1d2d5f13-40a3-4d13-861f-8196a41d85da
+      hostData:
+        kind: agent-attempt
+        attemptId: d3ffe223-f487-4250-9fc1-0649c4cf24f4
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 1a962c35fd6b1ae0a054ac280c20ad241db2e00e308179869f867d565a30ff38
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T08:06:49.608Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 1d2d5f13-40a3-4d13-861f-8196a41d85da
+      requestDigest: 887a74cd68dbe277bb59db17664c03627d2123578f9993ea04cbb46d37bd3824
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Verified the direct retry regression in 17f60ca. Blocking finding 854bd15e-dbef-824f-becc-0a866c7e04ec: RunAsync marks a refusal attached to the caller scope as a reconstruction template. If that caller is a retried message attempt, reconstruction can turn a superseded nested refusal into a new audit with the final message attempt error even though the nested call did not run in that attempt. Restrict templates to entries created by the callback in its own direct attempt and add regression coverage. Finding from code inspection. Solution build passed with 45 warnings and zero errors, all 16 test projects passed with zero skips including 69 IAM tests, cumulative diff check passed, and docs check reported only the two stale generated indexes. No extra probes or tracked file changes."
         artifacts: []
   returns: []
