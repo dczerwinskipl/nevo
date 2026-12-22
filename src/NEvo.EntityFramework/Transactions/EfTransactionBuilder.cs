@@ -18,20 +18,9 @@ public sealed class EfTransactionBuilder
     }
 
     public EfTransactionBuilder AddDbContext<TDbContext>(string? storeKey = null)
-        where TDbContext : DbContext => AddDbContext<TDbContext>(storeKey, installOwnershipInterceptor: true);
-
-    /// <param name="installOwnershipInterceptor">
-    /// False only for a consumer that installs its own transaction guard in its single options configuration and rejects any
-    /// additional <c>ConfigureDbContext</c> (NEvo.Iam until it moves to the generic guard).
-    /// </param>
-    internal EfTransactionBuilder AddDbContext<TDbContext>(string? storeKey, bool installOwnershipInterceptor)
         where TDbContext : DbContext
     {
         _registry.AddDbContext(typeof(TDbContext), storeKey);
-        if (!installOwnershipInterceptor)
-        {
-            return this;
-        }
 
         // Commit ownership: every enlisted context rejects a begin, commit or rollback the coordinator did not issue.
         _services?.ConfigureDbContext<TDbContext>(options => options.AddInterceptors(EfCommitOwnershipInterceptor.Instance));

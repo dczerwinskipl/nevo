@@ -1,6 +1,7 @@
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
-using NEvo.Iam.Persistence;
+using NEvo.Audit;
+using NEvo.EntityFramework.Transactions;
 using NEvo.Transactions;
 using NEvo.Transactions.Extensibility;
 using static NEvo.Iam.Tests.TestHandlers;
@@ -42,7 +43,7 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
         failed.IsRight.Should().BeTrue();
         _observer.Roots.Should().Be(2, "the command root and the failure-audit root, one notification each");
         _observer.TransactionsFinalAtNotification.Should().BeTrue("classification runs after every commit or rollback");
-        _host.Failures().Should().ContainSingle(f => f.Operation == "test.isolated-work").Which.Outcome.Should().Be(IamAuditOutcome.Failed);
+        _host.Failures().Should().ContainSingle(f => f.Operation == "test.isolated-work").Which.Outcome.Should().Be(AuditOutcome.Failed);
         _host.Roles().Select(r => r.Id).Should().Equal("r1");
     }
 
@@ -51,12 +52,13 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
     {
         _observer.Throw = true;
         await using var scope = _host.Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<int>("test.observed", (_, _) =>
-        {
-            scope.ServiceProvider.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "kept", Name = "x" });
-            scope.ServiceProvider.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("test.observed", IamAuditOutcome.Succeeded, null, null, null, null));
-            return Task.FromResult<Either<Exception, int>>(7);
-        }, default);
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, int>(
+            "test.observed", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), (inner, _) =>
+            {
+                inner.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "kept", Name = "x" });
+                inner.GetRequiredService<IAuditLog>().Record(new AuditEvent("test.observed"));
+                return Task.FromResult<Either<Exception, int>>(7);
+            });
 
         result.Match(value => value, e => throw e).Should().Be(7);
         _host.Roles().Select(r => r.Id).Should().Equal("kept");
@@ -78,7 +80,7 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
             });
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
+        result.IfLeft(e => e.Should().BeAssignableTo<TransactionGuaranteeException>());
         _host.Audits().Should().BeEmpty();
     }
 
@@ -87,7 +89,7 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
     {
         await using var scope = _host.Scope();
         var executor = scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>();
-        var operations = scope.ServiceProvider.GetRequiredService<IIamOperations>();
+        var operations = scope.ServiceProvider.GetRequiredService<IAuditedExecutor>();
         Guid? innerTransaction = null;
         Guid? outerTransaction = null;
 
@@ -96,13 +98,14 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
             async (services, token) =>
             {
                 outerTransaction = services.GetRequiredService<ITransactionContext>().CurrentTransaction!.TransactionId;
-                var inner = await operations.RunAsync<Unit>("test.interactive", (op, _) =>
-                {
-                    innerTransaction = op.Services.GetRequiredService<ITransactionContext>().CurrentTransaction!.TransactionId;
-                    op.Services.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "inner", Name = "x" });
-                    op.Services.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("test.interactive", IamAuditOutcome.Succeeded, null, null, null, null));
-                    return Task.FromResult<Either<Exception, Unit>>(Unit.Default);
-                }, token, TransactionPolicy.RequiresNew);
+                var inner = await operations.ExecuteAsync<IServiceProvider, Unit>(
+                    "test.interactive", TransactionPolicy.RequiresNew with { StoreKey = IamPersistence.StoreKey }, (op, _) =>
+                    {
+                        innerTransaction = op.GetRequiredService<ITransactionContext>().CurrentTransaction!.TransactionId;
+                        op.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "inner", Name = "x" });
+                        op.GetRequiredService<IAuditLog>().Record(new AuditEvent("test.interactive"));
+                        return Task.FromResult<Either<Exception, Unit>>(Unit.Default);
+                    }, token);
                 inner.IsRight.Should().BeTrue();
                 return (Either<Exception, Unit>)new InvalidOperationException("outer fails");
             });
@@ -114,15 +117,21 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task OperationOnAnotherStoreIsRejectedAndRecorded()
+    public async Task OperationOnAStoreWithoutAnAuditLogDoesNotRun()
     {
+        var ran = false;
         await using var scope = _host.Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>(
-            "test.other-store", (_, _) => Ok(), default, new TransactionPolicy(StoreKey: "business"));
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+            "test.other-store", new TransactionPolicy(StoreKey: "business"), (_, _) =>
+            {
+                ran = true;
+                return Ok();
+            });
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
-        _host.Failures().Should().ContainSingle(f => f.Operation == "test.other-store").Which.ReasonCode.Should().Be("transaction-guarantee");
+        result.IfLeft(e => e.Should().BeOfType<AuditConfigurationException>());
+        ran.Should().BeFalse();
+        _host.Audits().Should().BeEmpty("nothing was entered, so no record is written");
     }
 
     [Fact]
@@ -151,8 +160,9 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
             s.Record("P");
             await s.Db.SaveChangesAsync(s.Token); // the enclosing transaction now holds the SQLite write lock
 
-            var refused = await s.Services.GetRequiredService<IIamOperations>().RunAsync<Unit>(
-                "test.nested-refused", (_, _) => Ok(), s.Token, new TransactionPolicy(StoreKey: "business"));
+            _host.Begins.FailNthBegin(1); // the nested RequiresNew transaction cannot be opened: the executor refuses before the work runs
+            var refused = await s.Services.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+                "test.nested-refused", TransactionPolicy.RequiresNew with { StoreKey = IamPersistence.StoreKey }, (_, _) => Ok(), s.Token);
             refused.IsLeft.Should().BeTrue();
             return Unit.Default;
         }));
@@ -160,8 +170,7 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
         result.IsRight.Should().BeTrue();
         _host.Roles().Select(r => r.Id).Should().Equal(["parent"]);
         var failure = _host.Failures().Should().ContainSingle(f => f.Operation == "test.nested-refused").Subject;
-        failure.Outcome.Should().Be(IamAuditOutcome.Failed);
-        failure.ReasonCode.Should().Be("transaction-guarantee");
+        failure.Outcome.Should().Be(AuditOutcome.Failed);
         _host.Failures().Should().HaveCount(1);
     }
 
@@ -171,30 +180,28 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
         var calls = 0;
         _host.Begins.FailNthBegin(2);
         await using var scope = _host.Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>(
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
             "test.retry-refusal",
+            new TransactionPolicy(StoreKey: IamPersistence.StoreKey, RetryMode: TransactionRetryMode.Enabled),
             (op, _) =>
             {
                 Interlocked.Increment(ref calls);
-                op.Services.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "attempt-1", Name = "x" });
-                op.Services.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("test.retry-refusal", IamAuditOutcome.Succeeded, null, null, null, null));
+                op.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "attempt-1", Name = "x" });
+                op.GetRequiredService<IAuditLog>().Record(new AuditEvent("test.retry-refusal"));
                 return Fail(new TimeoutException("transient"));
-            },
-            default,
-            new TransactionPolicy(RetryMode: TransactionRetryMode.Enabled));
+            });
 
         result.IsLeft.Should().BeTrue();
         calls.Should().Be(1, "the second attempt failed while opening its transaction, before the callback");
         _host.Roles().Should().BeEmpty();
         var failure = _host.Failures().Should().ContainSingle().Subject;
         failure.Operation.Should().Be("test.retry-refusal");
-        failure.Outcome.Should().Be(IamAuditOutcome.Failed);
+        failure.Outcome.Should().Be(AuditOutcome.Failed);
     }
 
     [Fact]
     public async Task SupersededNestedRefusalIsNotRebuiltFromTheCallersFinalAttemptError()
     {
-        _host.Begins.FailNthBegin(2);
         await using var scope = _host.Scope();
         var calls = 0;
         var result = await scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>().ExecuteAsync<IServiceProvider, Unit>(
@@ -202,9 +209,11 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
             async (services, token) =>
             {
                 Interlocked.Increment(ref calls);
-                var refused = await services.GetRequiredService<IIamOperations>().RunAsync<Unit>(
-                    "test.nested-refused", (_, _) => Ok(), token, new TransactionPolicy(StoreKey: "business"));
+                _host.Begins.FailNthBegin(1); // refuses the nested RequiresNew call...
+                var refused = await services.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+                    "test.nested-refused", TransactionPolicy.RequiresNew with { StoreKey = IamPersistence.StoreKey }, (_, _) => Ok(), token);
                 refused.IsLeft.Should().BeTrue();
+                _host.Begins.FailNthBegin(1); // ...and the retry's own BEGIN
                 return new TimeoutException("transient");
             });
 
@@ -222,6 +231,15 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
         root.Should().NotBeNull();
 
         var forbidden = new[] { "ExecuteInTransactionAsync", "BeginTransaction", "CommitAsync", "RollbackAsync", "IamOutcomeCollector", "AsyncLocal<IamExecutionScope" };
+        var removed = new[]
+        {
+            "IIamOperations", "IamOperationContext", "IIamAuditWriter", "IamAuditRecord", "IamAuditOutcome", "IamFailureAuditEntry",
+            "IIamFailureAuditWriter", "IamOutcomeObserver", "IamOutcomeClassifier", "IamRuntime", "IamOperationEntry", "IamScopes",
+            "IamOperationEntryMiddleware", "IamOperationExecutionMiddleware", "IamAuditRecordEntity", "IamTransactionGuard",
+            "IamCommandGuard", "IamTransactionOwnershipGuard", "IamAuditHealth", "nevo.iam.audit.failure_write_errors", "nevo-iam-audit",
+            "IamTransactionRequiredException", "IamTransactionGuaranteeException", "IamAuditMissingException"
+        };
+        var interceptors = new[] { "SaveChangesInterceptor", "ISaveChangesInterceptor", "DbCommandInterceptor", "IDbCommandInterceptor", "DbTransactionInterceptor", "IDbTransactionInterceptor", "IQueryExpressionInterceptor", "AddInterceptors" };
         var sources = Directory.EnumerateFiles(Path.Combine(root!.FullName, "src", "NEvo.Iam"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
         foreach (var file in sources)
@@ -229,6 +247,10 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
             var text = File.ReadAllText(file);
             foreach (var word in forbidden)
                 text.Should().NotContain(word, $"{Path.GetFileName(file)} must not carry its own transaction mechanics");
+            foreach (var word in removed)
+                text.Should().NotContain(word, $"{Path.GetFileName(file)} must not use a type that moved to NEvo.Audit (audit.md §9)");
+            foreach (var word in interceptors)
+                text.Should().NotContain(word, $"{Path.GetFileName(file)}: one admission decision covers IamDbContext, no second interceptor");
         }
 
         typeof(IamDbContext).Assembly.GetTypes().Select(t => t.Name)

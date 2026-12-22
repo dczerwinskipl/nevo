@@ -1,6 +1,8 @@
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Audit;
 using NEvo.EntityFramework.Transactions;
+using NEvo.Transactions;
 
 namespace NEvo.Iam.Tests;
 
@@ -17,6 +19,8 @@ public sealed class BulkCommandGuardTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
+    private static TransactionPolicy Policy => new(StoreKey: IamPersistence.StoreKey);
+
     private static Task<int> Execute(IamDbContext db, string command, CancellationToken token = default)
         => command == "delete"
             ? db.Set<TestRole>().Where(r => r.Name == "target").ExecuteDeleteAsync(token)
@@ -25,23 +29,23 @@ public sealed class BulkCommandGuardTests : IAsyncLifetime
     [Theory]
     [InlineData("delete")]
     [InlineData("update")]
-    public async Task T21_WarmCachedBulkCommandIsRejectedBeforeSqlInAuditOnlyModeAndOutsideAnyScope(string command)
+    public async Task T21_WarmCachedBulkCommandIsRejectedBeforeSqlOutsideAnOperationAndInsideABareTransaction(string command)
     {
         var verb = command == "delete" ? "DELETE Roles" : "UPDATE Roles";
         int compilationsAfterFirst = 0, compilationsAfterSecond = 0;
 
         await using (var scope = _host.Scope())
         {
-            var inside = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.bulk", async (_, token) =>
+            var inside = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>("test.bulk", Policy, async (inner, token) =>
             {
-                var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
+                var db = inner.GetRequiredService<IamDbContext>();
                 (await Execute(db, command, token)).Should().Be(2, "allowed inside the operation");
                 compilationsAfterFirst = _host.Compilations.Count;
                 await Execute(db, command, token);
                 compilationsAfterSecond = _host.Compilations.Count;
-                scope.ServiceProvider.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("test.bulk", IamAuditOutcome.Succeeded, null, null, null, null));
+                inner.GetRequiredService<IAuditLog>().Record(new AuditEvent("test.bulk"));
                 return new InvalidOperationException("roll back to keep the rows");
-            }, default);
+            });
             inside.IsLeft.Should().BeTrue();
         }
 
@@ -51,22 +55,21 @@ public sealed class BulkCommandGuardTests : IAsyncLifetime
         await using (var scope = _host.Scope())
         {
             var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
-            db.Mode = IamTransactionMode.AuditOnly;
-            var auditOnly = await scope.ServiceProvider.GetRequiredService<IEfTransactionCoordinator>().ExecuteInTransactionAsync(
+            var bare = await scope.ServiceProvider.GetRequiredService<IEfTransactionCoordinator>().ExecuteInTransactionAsync(
                 new EfTransactionOptions(StoreKey: IamPersistence.StoreKey),
                 async (_, token) =>
                 {
                     await Execute(db, command, token);
                     return Unit.Default;
                 });
-            auditOnly.IsLeft.Should().BeTrue();
-            auditOnly.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
+            bare.IsLeft.Should().BeTrue("a coordinator transaction without an audited operation is not enough");
+            bare.IfLeft(e => e.Should().BeOfType<AuditOperationRequiredException>());
         }
 
         await using (var scope = _host.Scope())
         {
             var outside = () => Execute(scope.ServiceProvider.GetRequiredService<IamDbContext>(), command);
-            await outside.Should().ThrowAsync<IamTransactionRequiredException>();
+            await outside.Should().ThrowAsync<AuditOperationRequiredException>();
         }
 
         _host.Compilations.Count.Should().Be(compilationsAfterFirst, "the rejected executions were cache hits as well");
@@ -78,14 +81,14 @@ public sealed class BulkCommandGuardTests : IAsyncLifetime
     public async Task BulkCommandInsideAnOperationIsAttributedAndNeedsItsOwnAudit()
     {
         await using var scope = _host.Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.bulk", async (_, token) =>
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>("test.bulk", Policy, async (inner, token) =>
         {
-            await Execute(scope.ServiceProvider.GetRequiredService<IamDbContext>(), "delete", token);
+            await Execute(inner.GetRequiredService<IamDbContext>(), "delete", token);
             return Unit.Default;
-        }, default);
+        });
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamAuditMissingException>());
+        result.IfLeft(e => e.Should().BeOfType<AuditRecordMissingException>());
         _host.Roles().Should().HaveCount(3);
     }
 }

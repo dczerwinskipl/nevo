@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NEvo.Audit;
+using NEvo.Audit.EntityFramework;
+using NEvo.Transactions;
 using NEvo.Iam.Persistence;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Events;
@@ -83,9 +86,13 @@ public sealed class IamTestHost : IAsyncDisposable
         Services.AddNevoIam(configuration ?? Configuration(), iam =>
         {
             if (useDbContext)
+            {
                 iam.UseDbContext(ConfigureContext);
-            foreach (var (handler, operation) in TestHandlers.Operations)
-                Register(iam, handler, operation);
+                iam.IgnoreChangesOf<TestToken>();
+            }
+
+            foreach (var handler in TestHandlers.Audited)
+                Register(iam, handler);
             configure?.Invoke(iam);
         });
         return this;
@@ -93,7 +100,9 @@ public sealed class IamTestHost : IAsyncDisposable
 
     public void ConfigureContext(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder options)
         => options.UseSqlite(ConnectionString)
-            .AddInterceptors(Begins, new DeferredBegin(), Commits, Faults, Timeline, CompilationCounter.Shared);
+            .AddInterceptors(Begins, new DeferredBegin(), Commits, Faults, Timeline, CompilationCounter.Shared)
+            // The audit interceptor is a singleton interceptor per host (part of EF's internal service-provider key); a test run builds many hosts.
+            .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
 
     public IamTestHost Build()
     {
@@ -128,23 +137,23 @@ public sealed class IamTestHost : IAsyncDisposable
         return read(db);
     }
 
-    internal List<IamAuditRecordEntity> Audits() => Read(db => db.Set<IamAuditRecordEntity>().AsNoTracking().ToList());
+    internal List<AuditRecord> Audits() => Read(db => db.AuditRecords().ToList());
 
     public List<TestRole> Roles() => Read(db => db.Set<TestRole>().AsNoTracking().OrderBy(r => r.Id).ToList());
 
-    internal List<IamAuditRecordEntity> Failures() => Audits().Where(a => a.Outcome != IamAuditOutcome.Succeeded).ToList();
+    internal List<AuditRecord> Failures() => Audits().Where(a => a.Outcome != AuditOutcome.Succeeded).ToList();
 
     /// <summary>Seeds rows through an IAM operation (the only write path).</summary>
     public async Task Seed(params TestRole[] roles)
     {
         await using var scope = Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.seed", (_, token) =>
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
-            db.AddRange(roles);
-            scope.ServiceProvider.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("test.seed", IamAuditOutcome.Succeeded, null, null, null, null));
-            return Task.FromResult<Either<Exception, Unit>>(Unit.Default);
-        }, default);
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+            "test.seed", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), (inner, _) =>
+            {
+                inner.GetRequiredService<IamDbContext>().AddRange(roles);
+                inner.GetRequiredService<IAuditLog>().Record(new AuditEvent("test.seed"));
+                return Task.FromResult<Either<Exception, Unit>>(Unit.Default);
+            });
         result.IsRight.Should().BeTrue(result.Match(_ => "", e => e.ToString()));
         Faults.Reset();
         Timeline.Clear();
@@ -158,9 +167,9 @@ public sealed class IamTestHost : IAsyncDisposable
         try { File.Delete(_path); } catch (IOException) { }
     }
 
-    private static void Register(IamBuilder iam, Type handler, string operation)
+    private static void Register(IamBuilder iam, Type handler)
         => typeof(IamBuilder).GetMethod(nameof(IamBuilder.AddOperationHandler), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .MakeGenericMethod(handler).Invoke(iam, [operation]);
+            .MakeGenericMethod(handler).Invoke(iam, []);
 }
 
 /// <summary>SQLite file databases: deferred BEGIN, so an outer transaction does not hold a write lock before it writes.</summary>
@@ -208,7 +217,7 @@ public sealed class CommandFaults : DbCommandInterceptor
 
     private void Fault(DbCommand command)
     {
-        if (!command.CommandText.Contains("INSERT INTO \"AuditRecords\"", StringComparison.Ordinal))
+        if (!command.CommandText.Contains("INSERT INTO \"audit_records\"", StringComparison.Ordinal))
             return;
 
         while (true)
@@ -378,8 +387,8 @@ public sealed class Timeline : DbCommandInterceptor, IDbTransactionInterceptor
     private void Record(DbCommand command, CommandExecutedEventData eventData)
     {
         var text = command.CommandText;
-        if (text.Contains("INSERT INTO \"AuditRecords\"", StringComparison.Ordinal))
-            _events.Enqueue("INSERT AuditRecords");
+        if (text.Contains("INSERT INTO \"audit_records\"", StringComparison.Ordinal))
+            _events.Enqueue("INSERT audit_records");
         else if (text.Contains("DELETE FROM \"Roles\"", StringComparison.Ordinal) || text.Contains("DELETE FROM \"r\"", StringComparison.Ordinal) || text.StartsWith("DELETE", StringComparison.Ordinal) && text.Contains("Roles", StringComparison.Ordinal))
             _events.Enqueue($"DELETE Roles ({eventData.CommandSource})");
         else if (text.Contains("UPDATE \"Roles\"", StringComparison.Ordinal))

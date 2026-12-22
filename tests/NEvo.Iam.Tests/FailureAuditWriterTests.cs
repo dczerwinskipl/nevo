@@ -5,15 +5,17 @@ using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
+using NEvo.Audit;
+using NEvo.Audit.EntityFramework;
+using NEvo.Audit.Extensibility;
+using NEvo.Audit.Internal;
 using NEvo.Authorization;
-using NEvo.EntityFramework.Transactions;
-using NEvo.Iam.Audit;
-using NEvo.Iam.Persistence;
+using NEvo.Transactions;
 using static NEvo.Iam.Tests.TestHandlers;
 
 namespace NEvo.Iam.Tests;
 
-/// <summary>Failure-only persistence, audit-only mode, no recursion and failure-audit monitoring (T18).</summary>
+/// <summary>Failure-only persistence in schema <c>iam</c>, no recursion and failure-audit monitoring on store <c>nevo-iam</c> (T18).</summary>
 public sealed class FailureAuditWriterTests : IAsyncLifetime
 {
     private readonly IamTestHost _host = new();
@@ -23,28 +25,39 @@ public sealed class FailureAuditWriterTests : IAsyncLifetime
     {
         _host.Services.AddSingleton<ILoggerProvider>(_logs);
         _host.Services.AddNevoAuthorization(a => a.UseLocalRoles(_ => { }));
-        _host.WithMessaging().WithIam().Build();
+        _host.WithMessaging().WithIam();
+        _host.Services.AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name);
+        _host.Build();
         return Task.CompletedTask;
     }
 
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
-    private static IamFailureAuditEntry Entry(IamAuditOutcome outcome, Guid? id = null) => new(
-        id ?? Guid.NewGuid(), null, "test.failure", outcome, "test", new SubjectRef("user", "alice"), "role:r1",
-        null, "corr-1", null, "tests", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null);
+    private static AuditFailure Failure(AuditOutcome outcome, Guid? id = null) => new(
+        id ?? Guid.NewGuid(), null, "test.failure", outcome, "test", "role:r1",
+        new AuditMetadata(new Principal(PrincipalKind.User, "alice"), null, "corr-1", null, "tests", DateTimeOffset.UtcNow),
+        DateTimeOffset.UtcNow, null);
+
+    private async Task<Either<Exception, Unit>> WriteFailure(AuditFailure failure)
+    {
+        await using var scope = _host.Scope();
+        var store = scope.ServiceProvider.GetServices<IAuditStore>().Single(s => s.StoreKey == IamPersistence.StoreKey);
+        return await store.WriteFailureAsync(failure, CancellationToken.None);
+    }
 
     [Fact]
-    public async Task T18_DeniedOperationLeavesExactlyTheFailureRecordWithTheCapturedActor()
+    public async Task T18_DeniedOperationLeavesExactlyTheFinalOutcomeRecordWithTheCapturedActor()
     {
         Guid id = default;
         await using var scope = _host.Scope();
         using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(new Principal(PrincipalKind.User, "alice"))))
         {
-            var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.denied", (op, _) =>
-            {
-                id = op.OperationId;
-                return Fail(new PermissionDeniedException(PermissionId.Parse("iam.roles.manage")));
-            }, default);
+            var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+                "test.denied", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), (inner, _) =>
+                {
+                    id = inner.GetRequiredService<IAuditLog>().Current.Match(c => c.OperationId, () => Guid.Empty);
+                    return Fail(new PermissionDeniedException(PermissionId.Parse("iam.roles.manage")));
+                });
 
             result.IsLeft.Should().BeTrue();
             result.IfLeft(e => e.Should().BeOfType<PermissionDeniedException>());
@@ -52,56 +65,10 @@ public sealed class FailureAuditWriterTests : IAsyncLifetime
 
         _host.Roles().Should().BeEmpty();
         var record = _host.Audits().Should().ContainSingle().Subject;
-        record.Should().Match<IamAuditRecordEntity>(r =>
-            r.OperationId == id && r.Outcome == IamAuditOutcome.Denied && r.ReasonCode == "permission-denied"
+        record.Should().Match<AuditRecord>(r =>
+            r.OperationId == id && r.Outcome == AuditOutcome.Denied && r.ReasonCode == "permission-denied" && r.Source == AuditRecordSource.FinalOutcome
             && r.ActorKind == "user" && r.ActorId == "alice" && r.Operation == "test.denied" && r.ApplicationContext == "tests");
-    }
-
-    [Fact]
-    public async Task T18_AuditOnlyModeRejectsEverythingButAddedFailureRecords()
-    {
-        await _host.Seed(new TestRole { Id = "r1", Name = "x" });
-        var before = _host.Audits().Count;
-
-        async Task<Either<Exception, Unit>> AuditOnly(Func<IamDbContext, CancellationToken, Task> write)
-        {
-            await using var scope = _host.Scope();
-            var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
-            db.Mode = IamTransactionMode.AuditOnly;
-            return await scope.ServiceProvider.GetRequiredService<IEfTransactionCoordinator>().ExecuteInTransactionAsync(
-                new EfTransactionOptions(StoreKey: IamPersistence.StoreKey),
-                async (_, token) =>
-                {
-                    await write(db, token);
-                    return Unit.Default;
-                });
-        }
-
-        var addRole = await AuditOnly(async (db, token) =>
-        {
-            db.Add(new TestRole { Id = "r2", Name = "x" });
-            await db.SaveChangesAsync(token);
-        });
-        var modifyAudit = await AuditOnly(async (db, token) =>
-        {
-            (await db.Set<IamAuditRecordEntity>().FirstAsync(token)).ReasonCode = "tampered";
-            await db.SaveChangesAsync(token);
-        });
-        var executeDelete = await AuditOnly(async (db, token) => await db.Set<TestRole>().ExecuteDeleteAsync(token));
-        var successRecord = await AuditOnly(async (db, token) =>
-        {
-            db.Add(new IamAuditRecordEntity { Id = Guid.NewGuid(), OperationId = Guid.NewGuid(), Operation = "x", Outcome = IamAuditOutcome.Succeeded });
-            await db.SaveChangesAsync(token);
-        });
-
-        foreach (var result in new[] { addRole, modifyAudit, executeDelete, successRecord })
-        {
-            result.IsLeft.Should().BeTrue();
-            result.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
-        }
-
-        _host.Roles().Select(r => r.Id).Should().Equal("r1");
-        _host.Audits().Should().HaveCount(before).And.NotContain(a => a.ReasonCode == "tampered");
+        _host.Read(db => db.Model.FindEntityType(typeof(AuditRecord))!.GetSchema()).Should().Be("iam");
     }
 
     [Fact]
@@ -111,10 +78,14 @@ public sealed class FailureAuditWriterTests : IAsyncLifetime
         using var listener = new MeterListener();
         listener.InstrumentPublished = (instrument, l) =>
         {
-            if (instrument.Meter.Name == IamAuditTelemetry.MeterName && instrument.Name == "nevo.iam.audit.failure_write_errors")
+            if (instrument.Meter.Name == "NEvo.Audit" && instrument.Name == "nevo.audit.failure_write_errors")
                 l.EnableMeasurementEvents(instrument);
         };
-        listener.SetMeasurementEventCallback<long>((_, value, _, _) => measurements.Enqueue(value));
+        listener.SetMeasurementEventCallback<long>((_, value, tags, _) =>
+        {
+            if (tags.ToArray().Any(t => t.Key == "store" && Equals(t.Value, IamPersistence.StoreKey)))
+                measurements.Enqueue(value);
+        });
         listener.Start();
 
         _host.Faults.FailAuditInserts();
@@ -129,14 +100,16 @@ public sealed class FailureAuditWriterTests : IAsyncLifetime
         _host.Audits().Should().BeEmpty("the failed failure write is not retried and never audited itself");
         _host.Roles().Should().BeEmpty();
         measurements.Sum().Should().BeGreaterThanOrEqualTo(1, "the meter is process-wide; other test classes may add to it");
-        _logs.Entries.Should().Contain(e => e.Level == LogLevel.Error && e.Message.Contains("test.work") && e.Message.Contains("IAM failure audit write failed"));
+        _logs.Entries.Should().Contain(e => e.Level == LogLevel.Error && e.Message.Contains("test.work") && e.Message.Contains("Audit failure write failed"));
 
         var health = await _host.Provider.GetRequiredService<HealthCheckService>().CheckHealthAsync();
-        health.Entries["nevo-iam-audit"].Status.Should().Be(HealthStatus.Degraded);
+        health.Entries["nevo-audit"].Status.Should().Be(HealthStatus.Degraded);
 
-        (await _host.Provider.GetRequiredService<IIamFailureAuditWriter>().RecordAsync(Entry(IamAuditOutcome.Failed))).IsRight.Should().BeTrue();
+        // A later failure write on the store succeeds: the check recovers.
+        (await _host.Dispatch(new Work(_ => Fail(new ValidationException("again"))))).IsLeft.Should().BeTrue();
+        _host.Failures().Should().ContainSingle();
         health = await _host.Provider.GetRequiredService<HealthCheckService>().CheckHealthAsync();
-        health.Entries["nevo-iam-audit"].Status.Should().Be(HealthStatus.Healthy);
+        health.Entries["nevo-audit"].Status.Should().Be(HealthStatus.Healthy);
     }
 
     [Fact]
@@ -145,29 +118,22 @@ public sealed class FailureAuditWriterTests : IAsyncLifetime
         Guid committed = default;
         await using (var scope = _host.Scope())
         {
-            (await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.committed", (op, _) =>
-            {
-                committed = op.OperationId;
-                scope.ServiceProvider.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "r1", Name = "x" });
-                scope.ServiceProvider.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("P", IamAuditOutcome.Succeeded, null, null, null, null));
-                return Ok();
-            }, default)).IsRight.Should().BeTrue();
+            (await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+                "test.committed", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), (inner, _) =>
+                {
+                    var log = inner.GetRequiredService<IAuditLog>();
+                    committed = log.Current.Match(c => c.OperationId, () => Guid.Empty);
+                    inner.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "r1", Name = "x" });
+                    log.Record(new AuditEvent("P"));
+                    return Ok();
+                })).IsRight.Should().BeTrue();
         }
 
-        var writer = _host.Provider.GetRequiredService<IIamFailureAuditWriter>();
-        (await writer.RecordAsync(Entry(IamAuditOutcome.OutcomeUnknown, committed))).IsRight.Should().BeTrue();
+        (await WriteFailure(Failure(AuditOutcome.OutcomeUnknown, committed))).IsRight.Should().BeTrue();
         var missing = Guid.NewGuid();
-        (await writer.RecordAsync(Entry(IamAuditOutcome.OutcomeUnknown, missing))).IsRight.Should().BeTrue();
+        (await WriteFailure(Failure(AuditOutcome.OutcomeUnknown, missing))).IsRight.Should().BeTrue();
 
         _host.Failures().Select(f => f.OperationId).Should().Equal(missing);
-    }
-
-    [Fact]
-    public async Task FailureWriterRejectsSuccessOutcomes()
-    {
-        var result = await _host.Provider.GetRequiredService<IIamFailureAuditWriter>().RecordAsync(Entry(IamAuditOutcome.Succeeded));
-        result.IsLeft.Should().BeTrue();
-        _host.Audits().Should().BeEmpty();
     }
 
     private sealed class CapturingLoggerProvider : ILoggerProvider

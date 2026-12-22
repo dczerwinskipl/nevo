@@ -6,9 +6,6 @@ namespace NEvo.Iam;
 /// <summary>IAM host options, bound from the <c>Iam</c> configuration section by <c>AddNevoIam</c>.</summary>
 public sealed class IamOptions
 {
-    /// <summary>Catalog source id of this host.</summary>
-    public string ApplicationSource { get; set; } = default!;
-
     /// <summary><c>Iam:Bootstrap:AdministratorSubject</c>, <c>kind:id</c>.</summary>
     public string? BootstrapAdministratorSubject { get; set; }
 
@@ -21,17 +18,18 @@ public sealed class IamOptions
     /// <summary>Zero keeps audit records.</summary>
     public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;
 
-    /// <summary>Bound of the independent failure-audit write; never the caller's token.</summary>
-    public TimeSpan FailureAuditTimeout { get; set; } = TimeSpan.FromSeconds(10);
-
     internal const string SectionName = "Iam";
+
+    /// <summary><c>Iam:ApplicationSource</c>: forwarded to <c>AuditOptions.ApplicationContext</c> when that is unset.</summary>
+    internal const string ApplicationSourceKey = "ApplicationSource";
+
+    /// <summary><c>Iam:FailureAuditTimeout</c>: forwarded to <c>AuditOptions.FailureWriteTimeout</c> while that has its default.</summary>
+    internal const string FailureAuditTimeoutKey = "FailureAuditTimeout";
 
     /// <summary>Binds the <c>Iam</c> section without a configuration-binder dependency.</summary>
     internal static void Bind(IConfiguration configuration, IamOptions options)
     {
         var section = configuration.GetSection(SectionName);
-        if (section[nameof(ApplicationSource)] is { } source)
-            options.ApplicationSource = source;
         if (section["Bootstrap:AdministratorSubject"] is { } subject)
             options.BootstrapAdministratorSubject = subject;
         if (section["Bootstrap:Nonce"] is { } nonce)
@@ -47,7 +45,5 @@ public sealed class IamOptions
 
         if (section[nameof(AuditRetention)] is { } retention)
             options.AuditRetention = TimeSpan.Parse(retention, CultureInfo.InvariantCulture);
-        if (section[nameof(FailureAuditTimeout)] is { } timeout)
-            options.FailureAuditTimeout = TimeSpan.Parse(timeout, CultureInfo.InvariantCulture);
     }
 }

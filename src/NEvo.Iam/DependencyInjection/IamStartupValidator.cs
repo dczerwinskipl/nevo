@@ -1,7 +1,9 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NEvo.Audit;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.Transactions;
 
@@ -14,8 +16,6 @@ namespace NEvo.Iam;
 /// </summary>
 internal sealed class IamStartupValidator(IamRegistrationState state, IServiceProvider services) : IValidateOptions<IamOptions>
 {
-    private const string OptionsConfigurationTypeName = "Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration`1";
-
     public ValidateOptionsResult Validate(string? name, IamOptions options)
     {
         var errors = new List<string>();
@@ -57,11 +57,9 @@ internal sealed class IamStartupValidator(IamRegistrationState state, IServicePr
 
         var options = descriptors.Where(d => d.ServiceType == typeof(DbContextOptions<IamDbContext>)).ToArray();
         if (options.Length != 1 || !ReferenceEquals(options[0], state.OptionsDescriptor))
-            errors.Add("[7] The IamDbContext options were replaced or registered again after IamBuilder.UseDbContext.");
+            errors.Add("[7] The IamDbContext options were replaced or registered again after IamBuilder.UseDbContext (AddDbContext<IamDbContext> conflicts with it).");
 
-        if (descriptors.Any(d => d.ServiceType is { IsGenericType: true } type
-                && type.GetGenericTypeDefinition().FullName == OptionsConfigurationTypeName
-                && type.GetGenericArguments()[0] == typeof(IamDbContext)))
+        if (descriptors.Any(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<IamDbContext>) && !state.NevoOptionsConfigurations.Contains(d)))
             errors.Add("[7] Additional IamDbContext options configuration (AddDbContext/ConfigureDbContext) conflicts with IamBuilder.UseDbContext.");
     }
 
@@ -104,17 +102,17 @@ internal sealed class IamStartupValidator(IamRegistrationState state, IServicePr
         }
     }
 
-    // Row 5: only the built-in audit writers.
+    // Row 5: only NEvo.Audit's own log and executor.
     private void ValidateWriters(ServiceDescriptor[] descriptors, List<string> errors)
     {
-        Check(typeof(IIamAuditWriter), state.AuditWriterDescriptor);
-        Check(typeof(IIamFailureAuditWriter), state.FailureWriterDescriptor);
+        Check(typeof(IAuditLog), state.AuditLogDescriptor);
+        Check(typeof(IAuditedExecutor), state.AuditedExecutorDescriptor);
 
         void Check(Type service, ServiceDescriptor? own)
         {
             var registered = descriptors.Where(d => d.ServiceType == service).ToArray();
             if (registered.Length != 1 || !ReferenceEquals(registered[0], own))
-                errors.Add($"[5] {service.Name} was replaced or decorated; only the built-in writer is supported.");
+                errors.Add($"[5] {service.Name} was replaced or decorated; only the built-in NEvo.Audit implementation is supported.");
         }
     }
 

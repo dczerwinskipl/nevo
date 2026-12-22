@@ -3,7 +3,8 @@ using System.ComponentModel.DataAnnotations;
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.EntityFramework.Transactions;
-using NEvo.Iam.Persistence;
+using NEvo.Audit;
+using NEvo.Audit.EntityFramework;
 using NEvo.Messaging.Transactions;
 using static NEvo.Iam.Tests.TestHandlers;
 using NEvo.Transactions;
@@ -23,8 +24,8 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
-    private List<IamAuditRecordEntity> Successes(string operation)
-        => _host.Audits().Where(a => a.Outcome == IamAuditOutcome.Succeeded && a.Operation == operation).ToList();
+    private List<AuditRecord> Successes(string action)
+        => _host.Audits().Where(a => a.Outcome == AuditOutcome.Succeeded && a.Action == action).ToList();
 
     private static string Describe(Either<Exception, Unit> result) => result.Match(_ => "Right", e => e.ToString());
 
@@ -59,17 +60,19 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
         Guid id = default;
 
         await using var scope = _host.Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.commit-fault", (op, _) =>
-        {
-            id = op.OperationId;
-            scope.ServiceProvider.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "r1", Name = "x" });
-            scope.ServiceProvider.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("P", IamAuditOutcome.Succeeded, null, null, null, null));
-            return Ok();
-        }, cancellation.Token);
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+            "test.commit-fault", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), (inner, _) =>
+            {
+                var log = inner.GetRequiredService<IAuditLog>();
+                id = log.Current.Match(c => c.OperationId, () => Guid.Empty);
+                inner.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "r1", Name = "x" });
+                log.Record(new AuditEvent("P"));
+                return Ok();
+            }, cancellation.Token);
 
         result.IsLeft.Should().BeTrue();
         result.IfLeft(e => e.Should().BeOfType<NEvo.Transactions.TransactionCommitOutcomeUncertainException>());
-        _host.Audits().Should().NotContain(a => a.Outcome == IamAuditOutcome.Failed);
+        _host.Audits().Should().NotContain(a => a.Outcome == AuditOutcome.Failed);
 
         if (fault == CommitFault.CommitThenThrow)
         {
@@ -81,7 +84,7 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
         {
             _host.Roles().Should().BeEmpty();
             var unknown = _host.Failures().Should().ContainSingle().Subject;
-            unknown.Outcome.Should().Be(IamAuditOutcome.OutcomeUnknown);
+            unknown.Outcome.Should().Be(AuditOutcome.OutcomeUnknown);
             unknown.OperationId.Should().Be(id);
             unknown.ReasonCode.Should().Be("commit-uncertain");
         }
@@ -135,9 +138,9 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
             failures.Should().HaveCount(2);
             var a = failures.Should().ContainSingle(f => f.OperationId == outerIds.Last()).Subject;
             var b = failures.Should().ContainSingle(f => f.OperationId == innerIds.Last()).Subject;
-            a.Outcome.Should().Be(IamAuditOutcome.Failed);
+            a.Outcome.Should().Be(AuditOutcome.Failed);
             a.ReasonCode.Should().Be("timeout");
-            b.Outcome.Should().Be(IamAuditOutcome.Failed);
+            b.Outcome.Should().Be(AuditOutcome.Failed);
             b.ReasonCode.Should().Be("rolled-back-with-enclosing");
             b.ParentOperationId.Should().Be(a.OperationId);
         }
@@ -166,7 +169,7 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
 
         result.IsLeft.Should().BeTrue();
         result.IfLeft(e => e.Should().BeOfType<TransactionCommitOutcomeUncertainException>());
-        _host.Audits().Should().NotContain(a => a.Outcome == IamAuditOutcome.Failed);
+        _host.Audits().Should().NotContain(a => a.Outcome == AuditOutcome.Failed);
 
         if (fault == CommitFault.CommitThenThrow)
         {
@@ -177,7 +180,7 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
         else
         {
             var unknown = _host.Failures();
-            unknown.Should().HaveCount(2).And.OnlyContain(f => f.Outcome == IamAuditOutcome.OutcomeUnknown);
+            unknown.Should().HaveCount(2).And.OnlyContain(f => f.Outcome == AuditOutcome.OutcomeUnknown);
             unknown.Select(f => f.OperationId).Should().BeEquivalentTo([outer, inner]);
             unknown.Single(f => f.OperationId == inner).ParentOperationId.Should().Be(outer);
         }
@@ -204,7 +207,7 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
         Successes("S1").Should().ContainSingle();
         var failure = _host.Failures().Should().ContainSingle().Subject;
         failure.Operation.Should().Be("test.second-sibling");
-        failure.Outcome.Should().Be(IamAuditOutcome.Failed);
+        failure.Outcome.Should().Be(AuditOutcome.Failed);
         failure.ReasonCode.Should().Be("validation");
     }
 
@@ -306,8 +309,8 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
         {
             case CommitFault.None:
                 _host.Roles().Select(r => r.Id).Should().Equal("k2", "p");
-                failures.Should().ContainSingle().Which.Should().Match<IamAuditRecordEntity>(f =>
-                    f.OperationId == firstChild && f.Outcome == IamAuditOutcome.Failed && f.ReasonCode == "audit-write-failed");
+                failures.Should().ContainSingle().Which.Should().Match<AuditRecord>(f =>
+                    f.OperationId == firstChild && f.Outcome == AuditOutcome.Failed && f.ReasonCode == "audit-write-failed");
                 break;
             case CommitFault.CommitThenThrow:
                 _host.Roles().Select(r => r.Id).Should().Equal("k1", "k2", "p");
@@ -315,8 +318,8 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
                 break;
             default:
                 _host.Roles().Select(r => r.Id).Should().Equal("k2", "p");
-                failures.Should().ContainSingle().Which.Should().Match<IamAuditRecordEntity>(f =>
-                    f.OperationId == firstChild && f.Outcome == IamAuditOutcome.OutcomeUnknown);
+                failures.Should().ContainSingle().Which.Should().Match<AuditRecord>(f =>
+                    f.OperationId == firstChild && f.Outcome == AuditOutcome.OutcomeUnknown);
                 break;
         }
 

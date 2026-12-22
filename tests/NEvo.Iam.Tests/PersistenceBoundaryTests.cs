@@ -2,9 +2,12 @@ using System.Data.Common;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Audit;
+using NEvo.Audit.EntityFramework;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Iam.Guards;
 using NEvo.Iam.Persistence;
+using NEvo.Transactions;
 
 namespace NEvo.Iam.Tests;
 
@@ -42,32 +45,32 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task IamRegistersOnlyHandlerStages150And460AndHandlerStagesApplyOnlyToIamHandlers()
+    public async Task IamRegistersNoMiddlewareOfItsOwnAndUsesTheMessageAuditStages150And460()
     {
         await using var scope = _host.Scope();
-        var message = scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingMiddlewareConfig>()
-            .Where(c => c.Middleware.GetType().Namespace == "NEvo.Iam.Operations")
-            .ToDictionary(c => c.Middleware.GetType().Name, c => c.Order);
-        message.Should().BeEmpty("outcomes come from the lifecycle observer, not from message stages 350, 410 or 510");
+        scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingMiddlewareConfig>()
+            .Where(c => c.Middleware.GetType().Namespace!.StartsWith("NEvo.Iam", StringComparison.Ordinal))
+            .Should().BeEmpty();
+        scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingHandlerMiddlewareConfig>()
+            .Where(c => c.Middleware.GetType().Namespace!.StartsWith("NEvo.Iam", StringComparison.Ordinal))
+            .Should().BeEmpty();
 
-        var handler = scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingHandlerMiddlewareConfig>()
-            .Where(c => c.Middleware.GetType().Namespace == "NEvo.Iam.Operations")
-            .ToArray();
-        handler.ToDictionary(c => c.Middleware.GetType().Name, c => c.Order).Should().BeEquivalentTo(new Dictionary<string, int>
-        {
-            ["IamOperationEntryMiddleware"] = 150,
-            ["IamOperationExecutionMiddleware"] = 460
-        });
+        scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingHandlerMiddlewareConfig>()
+            .Where(c => c.Middleware.GetType().Namespace == "NEvo.Messaging.Audit")
+            .ToDictionary(c => c.Middleware.GetType().Name, c => c.Order)
+            .Should().BeEquivalentTo(new Dictionary<string, int> { ["AuditEntryMiddleware"] = 150, ["AuditExecutionMiddleware"] = 460 });
 
+        // The audit stage 460 applies to audited IAM handlers only.
         var registry = scope.ServiceProvider.GetRequiredService<NEvo.Messaging.Handling.IMessageHandlerRegistry>();
         var iamHandler = registry.GetMessageHandler(new Work(_ => TestHandlers.Ok())).Match(h => h, e => throw e);
-        foreach (var config in handler)
-        {
-            config.ShouldApply!((iamHandler, new Work(_ => TestHandlers.Ok()), null!)).Should().BeTrue();
-            var foreign = new Moq.Mock<NEvo.Messaging.Handling.IMessageHandler>();
-            foreign.SetupGet(h => h.HandlerDescription).Returns(new NEvo.Messaging.Handling.MessageHandlerDescription("x", typeof(ForeignWorkHandler), typeof(ForeignWork), null));
-            config.ShouldApply!((foreign.Object, new ForeignWork(), null!)).Should().BeFalse();
-        }
+        var execution = scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingHandlerMiddlewareConfig>()
+            .Single(c => c.Order == 460);
+        var context = new Moq.Mock<NEvo.Messaging.Context.IMessageContext>();
+        context.SetupGet(c => c.ServiceProvider).Returns(scope.ServiceProvider);
+        execution.ShouldApply!((iamHandler, new Work(_ => TestHandlers.Ok()), context.Object)).Should().BeTrue();
+        var foreign = new Moq.Mock<NEvo.Messaging.Handling.IMessageHandler>();
+        foreign.SetupGet(h => h.HandlerDescription).Returns(new NEvo.Messaging.Handling.MessageHandlerDescription("x", typeof(ForeignWorkHandler), typeof(ForeignWork), null));
+        execution.ShouldApply!((foreign.Object, new ForeignWork(), context.Object)).Should().BeFalse();
     }
 
     [Fact]
@@ -79,7 +82,7 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
 
         var act = () => db.SaveChangesAsync();
 
-        await act.Should().ThrowAsync<IamTransactionRequiredException>();
+        await act.Should().ThrowAsync<AuditOperationRequiredException>();
         _host.Timeline.Events.Should().NotContain(e => e.Contains("Roles"));
         _host.Roles().Should().BeEmpty();
     }
@@ -98,7 +101,7 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
         });
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamTransactionRequiredException>());
+        result.IfLeft(e => e.Should().BeOfType<AuditOperationRequiredException>());
         _host.Roles().Should().BeEmpty();
     }
 
@@ -111,10 +114,10 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
 
         readOnly.Add(new TestRole { Id = "written", Name = "x" });
         var save = () => readOnly.SaveChangesAsync();
-        await save.Should().ThrowAsync<IamTransactionRequiredException>();
+        await save.Should().ThrowAsync<AuditOperationRequiredException>();
 
         var delete = () => readOnly.Set<TestRole>().ExecuteDeleteAsync();
-        await delete.Should().ThrowAsync<IamTransactionRequiredException>();
+        await delete.Should().ThrowAsync<AuditOperationRequiredException>();
         _host.Roles().Select(r => r.Id).Should().Equal("seeded");
     }
 
@@ -122,42 +125,34 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
     public async Task BeginOrCommitNotIssuedByTheCoordinatorIsRejected()
     {
         await using var scope = _host.Scope();
-        var operations = scope.ServiceProvider.GetRequiredService<IIamOperations>();
+        var operations = scope.ServiceProvider.GetRequiredService<IAuditedExecutor>();
+        var policy = new TransactionPolicy(StoreKey: IamPersistence.StoreKey);
 
         // While the coordinator owns the transaction EF itself refuses a second begin (before any interceptor runs).
-        var begin = await operations.RunAsync<Unit>("test.begin", async (_, token) =>
+        var begin = await operations.ExecuteAsync<IServiceProvider, Unit>("test.begin", policy, async (inner, token) =>
         {
-            var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
-            await db.Database.BeginTransactionAsync(token);
+            await inner.GetRequiredService<IamDbContext>().Database.BeginTransactionAsync(token);
             return Unit.Default;
-        }, default);
+        });
         begin.IsLeft.Should().BeTrue();
         begin.IfLeft(e => e.Should().BeAssignableTo<InvalidOperationException>());
 
-        // Inside an operation without a coordinator transaction, the guard rejects a store-initiated begin.
-        var loose = await _host.Dispatch(new LooseWork(async s =>
+        // The NEvo.EntityFramework commit-ownership interceptor rejects a commit the coordinator did not issue.
+        var commit = await operations.ExecuteAsync<IServiceProvider, Unit>("test.commit", policy, async (inner, token) =>
         {
-            await s.Db.Database.BeginTransactionAsync(s.Token);
-            return Unit.Default;
-        }));
-        loose.IsLeft.Should().BeTrue();
-        loose.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
-
-        var commit = await operations.RunAsync<Unit>("test.commit", async (_, token) =>
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
+            var db = inner.GetRequiredService<IamDbContext>();
             db.Add(new TestRole { Id = "committed-early", Name = "x" });
-            scope.ServiceProvider.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("test.commit", IamAuditOutcome.Succeeded, null, null, null, null));
+            inner.GetRequiredService<IAuditLog>().Record(new AuditEvent("test.commit"));
             await db.SaveChangesAsync(token);
             await db.Database.CommitTransactionAsync(token);
             return Unit.Default;
-        }, default);
+        });
         commit.IsLeft.Should().BeTrue();
-        commit.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
+        commit.IfLeft(e => e.Should().BeAssignableTo<TransactionGuaranteeException>());
 
         _host.Roles().Should().BeEmpty();
-        _host.Audits().Where(a => a.Outcome == IamAuditOutcome.Succeeded).Should().BeEmpty();
-        _host.Failures().Select(f => f.ReasonCode).Should().BeEquivalentTo(["error", "transaction-guarantee", "transaction-guarantee"]);
+        _host.Audits().Where(a => a.Outcome == AuditOutcome.Succeeded).Should().BeEmpty();
+        _host.Failures().Select(f => f.ReasonCode).Should().BeEquivalentTo(["error", "transaction-guarantee"]);
     }
 
     [Fact]
@@ -165,17 +160,18 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
     {
         await _host.Seed();
         await using var scope = _host.Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.tamper", async (_, token) =>
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
-            var record = await db.Set<IamAuditRecordEntity>().FirstAsync(token);
-            record.ReasonCode = "tampered";
-            await db.SaveChangesAsync(token);
-            return Unit.Default;
-        }, default);
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+            "test.tamper", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), async (inner, token) =>
+            {
+                var db = inner.GetRequiredService<IamDbContext>();
+                var record = await db.Set<AuditRecord>().FirstAsync(token);
+                db.Entry(record).Property(r => r.ReasonCode).CurrentValue = "tampered";
+                await db.SaveChangesAsync(token);
+                return Unit.Default;
+            });
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
+        result.IfLeft(e => e.Should().BeOfType<AuditConfigurationException>());
         _host.Audits().Should().NotContain(a => a.ReasonCode == "tampered");
     }
 
@@ -185,43 +181,49 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
         await using var scope = _host.Scope();
         var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
         var outside = () => db.Database.ExecuteSqlRawAsync("DELETE FROM \"Roles\"");
-        await outside.Should().ThrowAsync<IamTransactionRequiredException>();
+        await outside.Should().ThrowAsync<AuditConfigurationException>("RejectRawSql is decided before the operation rows (row 3)");
 
-        var inside = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.raw", async (_, token) =>
-        {
-            await db.Database.ExecuteSqlRawAsync("DELETE FROM \"Roles\"", token);
-            return Unit.Default;
-        }, default);
+        var inside = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+            "test.raw", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), async (inner, token) =>
+            {
+                await inner.GetRequiredService<IamDbContext>().Database.ExecuteSqlRawAsync("DELETE FROM \"Roles\"", token);
+                return Unit.Default;
+            });
         inside.IsLeft.Should().BeTrue();
-        inside.IfLeft(e => e.Should().BeOfType<IamTransactionGuaranteeException>());
+        inside.IfLeft(e => e.Should().BeOfType<AuditConfigurationException>());
     }
 
     [Fact]
     public async Task AuditDetailsAreRedacted()
     {
         await using var scope = _host.Scope();
-        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>("test.redact", (_, _) =>
-        {
-            scope.ServiceProvider.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "r", Name = "x" });
-            scope.ServiceProvider.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord(
-                "test.redact", IamAuditOutcome.Succeeded, new SubjectRef("user", "alice"), "role:r", null,
-                new Dictionary<string, string> { ["password"] = "p@ss", ["ClientSecret"] = "s3cr3t", ["refresh_token"] = "t0k", ["role"] = "r" }));
-            return TestHandlers.Ok();
-        }, default);
+        var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+            "test.redact", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), (inner, _) =>
+            {
+                inner.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "r", Name = "x" });
+                inner.GetRequiredService<IAuditLog>().Record(new AuditEvent(
+                    "test.redact", "role:r",
+                    new Dictionary<string, string> { ["password"] = "p@ss", ["ClientSecret"] = "s3cr3t", ["refresh_token"] = "t0k", ["role"] = "r" })
+                {
+                    Actor = new NEvo.Authorization.Principal(NEvo.Authorization.PrincipalKind.User, "alice")
+                });
+                return TestHandlers.Ok();
+            });
 
         result.IsRight.Should().BeTrue();
-        var details = _host.Audits().Single().Details!;
-        details.Should().NotContain("p@ss").And.NotContain("s3cr3t").And.NotContain("t0k");
-        details.Should().Contain("\"role\":\"r\"");
+        var record = _host.Audits().Single();
+        record.Details!.Should().NotContain("p@ss").And.NotContain("s3cr3t").And.NotContain("t0k");
+        record.Details.Should().Contain("\"role\":\"r\"");
+        record.Target.Should().Be("role:r");
+        record.ActorId.Should().Be("alice");
     }
 
     [Fact]
-    public void AuditWriterNeedsAnOpenOperation()
+    public void AuditLogNeedsAnOpenOperation()
     {
         using var scope = _host.Provider.CreateScope();
-        var act = () => scope.ServiceProvider.GetRequiredService<IIamAuditWriter>()
-            .Record(new IamAuditRecord("x", IamAuditOutcome.Succeeded, null, null, null, null));
-        act.Should().Throw<IamTransactionRequiredException>();
+        var act = () => scope.ServiceProvider.GetRequiredService<IAuditLog>().Record(new AuditEvent("x"));
+        act.Should().Throw<AuditOperationRequiredException>();
     }
 
     /// <summary>[hyp] EF Core 10 reports ExecuteUpdate/ExecuteDelete through a distinct CommandSource on every execution.</summary>
@@ -231,7 +233,8 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
         await _host.Seed(new TestRole { Id = "a", Name = "x" }, new TestRole { Id = "b", Name = "x" });
         var spy = new SourceSpy();
         await using var provider = new ServiceCollection().BuildServiceProvider();
-        var options = new DbContextOptionsBuilder<IamDbContext>().UseSqlite(_host.ConnectionString).AddInterceptors(spy);
+        var options = new DbContextOptionsBuilder<IamDbContext>().UseSqlite(_host.ConnectionString).AddInterceptors(spy)
+            .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.ManyServiceProvidersCreatedWarning));
         ((Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsBuilderInfrastructure)options).AddOrUpdateExtension(
             new IamModelExtension([new TestModelContributor()]));
 
@@ -261,7 +264,7 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
 
         plain.Model.FindEntityType(typeof(TestExtra)).Should().BeNull();
         withExtra.Model.FindEntityType(typeof(TestExtra)).Should().NotBeNull();
-        plain.Model.FindEntityType(typeof(IamAuditRecordEntity)).Should().NotBeNull();
+        plain.Model.FindEntityType(typeof(AuditRecord)).Should().NotBeNull();
         withExtra.ModelKey.Should().NotBe(plain.ModelKey);
 
         // Created again after the other host built its model: the cached models stay apart.
@@ -280,32 +283,73 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
         using (IamProtocolScope.Begin())
         {
             var untagged = () => db.Set<TestRole>().Where(r => r.Id == "a").ExecuteDeleteAsync();
-            await untagged.Should().ThrowAsync<IamTransactionGuaranteeException>("the protocol scope alone permits no bulk DML");
+            await untagged.Should().ThrowAsync<AuditOperationRequiredException>("the protocol scope alone permits no bulk DML");
 
             using (IamProtocolOperation.Begin("token-prune", "Roles"))
             {
                 (await db.Set<TestRole>().TagWith(tag).Where(r => r.Id == "a").ExecuteDeleteAsync()).Should().Be(1);
                 var second = () => db.Set<TestRole>().TagWith(tag).Where(r => r.Id == "b").ExecuteDeleteAsync();
-                await second.Should().ThrowAsync<IamTransactionGuaranteeException>("a used permit allows no second command");
+                await second.Should().ThrowAsync<AuditOperationRequiredException>("a used permit allows no second command");
             }
 
             using (IamProtocolOperation.Begin("token-revoke", "Roles"))
             {
                 var mismatched = () => db.Set<TestRole>().TagWith(tag).Where(r => r.Id == "b").ExecuteDeleteAsync();
-                await mismatched.Should().ThrowAsync<IamTransactionGuaranteeException>("the tag must be the active operation's tag");
+                await mismatched.Should().ThrowAsync<AuditOperationRequiredException>("the tag must be the active operation's tag");
             }
 
             using (IamProtocolOperation.Begin("token-prune", "Roles"))
             {
-                // EF Core 10 (SQLite) does not render TagWith for ExecuteUpdate: the untagged command fails closed.
+                // EF Core 10 (SQLite) does not render TagWith for ExecuteUpdate: the untagged command fails closed (decision 90bf2fef).
                 var update = () => db.Set<TestRole>().TagWith(tag).Where(r => r.Id == "c").ExecuteUpdateAsync(s => s.SetProperty(r => r.Name, "y"));
-                await update.Should().ThrowAsync<IamTransactionGuaranteeException>();
+                await update.Should().ThrowAsync<AuditOperationRequiredException>();
             }
         }
 
         var outside = () => db.Set<TestRole>().TagWith(tag).Where(r => r.Id == "b").ExecuteDeleteAsync();
-        await outside.Should().ThrowAsync<IamTransactionRequiredException>("outside every scope bulk DML needs an operation");
+        await outside.Should().ThrowAsync<AuditOperationRequiredException>("outside every scope bulk DML needs an operation");
         _host.Roles().Select(r => (r.Id, r.Name)).Should().Equal(("b", "x"), ("c", "x"));
+    }
+
+    [Fact]
+    public async Task ProtocolScopeAdmitsOnlyProtocolStateSavesAsAWhole()
+    {
+        await _host.Seed(new TestRole { Id = "r1", Name = "before" });
+        await using var scope = _host.Scope();
+        var db = scope.ServiceProvider.GetRequiredService<IamDbContext>();
+
+        // Protocol state outside the protocol scope is an unaudited write: rejected.
+        db.Add(new TestToken { Id = Guid.NewGuid(), Value = "outside" });
+        var outside = () => db.SaveChangesAsync();
+        await outside.Should().ThrowAsync<AuditOperationRequiredException>();
+        db.ChangeTracker.Clear();
+
+        using (IamProtocolScope.Begin())
+        {
+            // A management entity (modified or added) is rejected before SQL, also next to protocol state.
+            var role = await db.Set<TestRole>().SingleAsync(r => r.Id == "r1");
+            role.Name = "after";
+            var modified = () => db.SaveChangesAsync();
+            await modified.Should().ThrowAsync<AuditOperationRequiredException>();
+            db.ChangeTracker.Clear();
+
+            db.Add(new TestToken { Id = Guid.NewGuid(), Value = "mixed" });
+            db.Add(new TestRole { Id = "r2", Name = "x" });
+            var mixed = () => db.SaveChangesAsync();
+            await mixed.Should().ThrowAsync<AuditOperationRequiredException>("a save is admitted as a whole");
+            db.ChangeTracker.Clear();
+
+            // Issuance, redemption and rotation: protocol state only.
+            var tokenId = Guid.NewGuid();
+            db.Add(new TestToken { Id = tokenId, Value = "issued" });
+            await db.SaveChangesAsync();
+            (await db.Set<TestToken>().SingleAsync(t => t.Id == tokenId)).Value = "redeemed";
+            await db.SaveChangesAsync();
+        }
+
+        _host.Roles().Select(r => (r.Id, r.Name)).Should().Equal(("r1", "before"));
+        _host.Read(d => d.Set<TestToken>().Select(t => t.Value).ToList()).Should().Equal("redeemed");
+        _host.Audits().Should().NotContain(a => a.Outcome != AuditOutcome.Succeeded, "protocol writes outside an operation produce no audit record");
     }
 
     private sealed class SourceSpy : DbCommandInterceptor

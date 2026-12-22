@@ -38,7 +38,8 @@ NEvo.Core                       (no project dependencies)
   │     ├── NEvo.Authorization.EntityFramework  (EF Core Relational only)
   │     ├── NEvo.Messaging.Authorization
   │     ├── NEvo.Web.Authorization
-  │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework
+  │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework,
+  │                                           NEvo.Audit, NEvo.Audit.EntityFramework, NEvo.Messaging.Audit
   │
   ├── NEvo.Audit                    ──── NEvo.Transactions, NEvo.Authorization
   │     ├── NEvo.Audit.EntityFramework    ──── NEvo.EntityFramework

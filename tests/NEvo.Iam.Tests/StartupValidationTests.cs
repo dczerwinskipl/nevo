@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NEvo.Audit;
 
 namespace NEvo.Iam.Tests;
 
@@ -63,23 +64,23 @@ public sealed class StartupValidationTests
 
     [Fact]
     public async Task Row4_IamHandlerOnAnotherStoreKey()
-        => (await Rejected(_ => { }, iam => iam.AddOperationHandler<ForeignWorkHandler>("test.foreign")))
+        => (await Rejected(_ => { }, iam => iam.AddOperationHandler<ForeignWorkHandler>()))
             .Message.Should().Contain("[4]").And.Contain(nameof(ForeignWorkHandler)).And.Contain("business");
 
     [Fact]
-    public async Task Row5_ReplacedSuccessAuditWriter()
-        => (await Rejected(h => h.Services.AddScoped<IIamAuditWriter, CustomAuditWriter>()))
-            .Message.Should().Contain("[5]").And.Contain(nameof(IIamAuditWriter));
+    public async Task Row5_ReplacedAuditLog()
+        => (await Rejected(h => h.Services.Replace(ServiceDescriptor.Scoped<IAuditLog, CustomAuditLog>())))
+            .Message.Should().Contain("[5]").And.Contain(nameof(IAuditLog));
 
     [Fact]
-    public async Task Row5_DecoratedFailureAuditWriter()
+    public async Task Row5_DecoratedAuditedExecutor()
         => (await Rejected(h =>
             {
-                var inner = h.Services.Single(d => d.ServiceType == typeof(IIamFailureAuditWriter));
-                h.Services.Replace(ServiceDescriptor.Singleton<IIamFailureAuditWriter>(sp =>
-                    new DecoratingFailureWriter((IIamFailureAuditWriter)inner.ImplementationFactory!(sp))));
+                var inner = h.Services.Last(d => d.ServiceType == typeof(IAuditedExecutor));
+                h.Services.Replace(ServiceDescriptor.Scoped<IAuditedExecutor>(sp =>
+                    new DecoratingExecutor((IAuditedExecutor)inner.ImplementationFactory!(sp))));
             }))
-            .Message.Should().Contain("[5]").And.Contain(nameof(IIamFailureAuditWriter));
+            .Message.Should().Contain("[5]").And.Contain(nameof(IAuditedExecutor));
 
     [Fact]
     public async Task Row6_NonRelationalOrUnconfiguredPersistence()
@@ -111,15 +112,29 @@ public sealed class StartupValidationTests
 
     private sealed class OtherDbContext(DbContextOptions<OtherDbContext> options) : DbContext(options);
 
-    private sealed class CustomAuditWriter : IIamAuditWriter
+    private sealed class CustomAuditLog : IAuditLog
     {
-        public void Record(IamAuditRecord record)
+        public LanguageExt.Option<AuditOperationInfo> Current => LanguageExt.Option<AuditOperationInfo>.None;
+
+        public void Record(AuditEvent auditEvent)
         {
         }
     }
 
-    private sealed class DecoratingFailureWriter(IIamFailureAuditWriter inner) : IIamFailureAuditWriter
+    private sealed class DecoratingExecutor(IAuditedExecutor inner) : IAuditedExecutor
     {
-        public Task<LanguageExt.Either<Exception, LanguageExt.Unit>> RecordAsync(IamFailureAuditEntry entry) => inner.RecordAsync(entry);
+        public Task<LanguageExt.Either<Exception, T>> ExecuteAsync<T>(string operation, Func<CancellationToken, Task<LanguageExt.Either<Exception, T>>> work, CancellationToken cancellationToken = default)
+            => inner.ExecuteAsync(operation, work, cancellationToken);
+
+        public Task<LanguageExt.Either<Exception, T>> ExecuteAsync<T>(string operation, NEvo.Transactions.TransactionPolicy policy, Func<CancellationToken, Task<LanguageExt.Either<Exception, T>>> work, CancellationToken cancellationToken = default)
+            => inner.ExecuteAsync(operation, policy, work, cancellationToken);
+
+        public Task<LanguageExt.Either<Exception, T>> ExecuteAsync<TService, T>(string operation, Func<TService, CancellationToken, Task<LanguageExt.Either<Exception, T>>> work, CancellationToken cancellationToken = default)
+            where TService : notnull
+            => inner.ExecuteAsync(operation, work, cancellationToken);
+
+        public Task<LanguageExt.Either<Exception, T>> ExecuteAsync<TService, T>(string operation, NEvo.Transactions.TransactionPolicy policy, Func<TService, CancellationToken, Task<LanguageExt.Either<Exception, T>>> work, CancellationToken cancellationToken = default)
+            where TService : notnull
+            => inner.ExecuteAsync(operation, policy, work, cancellationToken);
     }
 }

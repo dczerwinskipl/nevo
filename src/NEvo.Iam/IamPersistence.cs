@@ -10,16 +10,6 @@ public static class IamPersistence
     internal const string Schema = "iam";
 }
 
-/// <summary>A security-managed write outside the boundary: no open IAM operation or no coordinator transaction.</summary>
-public sealed class IamTransactionRequiredException(string message) : InvalidOperationException(message);
-
-/// <summary>An independent begin or commit, raw SQL or a write the current transaction mode does not allow.</summary>
-public sealed class IamTransactionGuaranteeException(string message) : InvalidOperationException(message);
-
-/// <summary>An IAM operation changed security-managed state without a success audit record of its own.</summary>
-public sealed class IamAuditMissingException(string operation)
-    : InvalidOperationException($"IAM operation '{operation}' changed security-managed state without a success audit record of its own.");
-
 /// <summary>A rejected IAM persistence configuration, detected at startup.</summary>
 public sealed class IamPersistenceConfigurationException(string message) : InvalidOperationException(message);
 

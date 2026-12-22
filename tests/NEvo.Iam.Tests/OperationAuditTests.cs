@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using LanguageExt;
-using NEvo.Iam.Persistence;
+using NEvo.Audit;
+using NEvo.Audit.EntityFramework;
 using static NEvo.Iam.Tests.TestHandlers;
 
 namespace NEvo.Iam.Tests;
@@ -18,8 +19,8 @@ public sealed class OperationAuditTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
-    private List<IamAuditRecordEntity> Successes(string operation = "test.audit")
-        => _host.Audits().Where(a => a.Outcome == IamAuditOutcome.Succeeded && a.Operation == operation).ToList();
+    private List<AuditRecord> Successes(string action = "test.audit")
+        => _host.Audits().Where(a => a.Outcome == AuditOutcome.Succeeded && a.Action == action).ToList();
 
     [Fact]
     public async Task AuditedChangeCommitsAtomicallyWithItsSuccessRecord()
@@ -54,10 +55,10 @@ public sealed class OperationAuditTests : IAsyncLifetime
         }));
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamAuditMissingException>());
+        result.IfLeft(e => e.Should().BeOfType<AuditRecordMissingException>());
         _host.Roles().Should().BeEmpty();
-        _host.Audits().Should().ContainSingle().Which.Should().Match<IamAuditRecordEntity>(a =>
-            a.Outcome == IamAuditOutcome.Failed && a.ReasonCode == "audit-missing" && a.Operation == "test.work");
+        _host.Audits().Should().ContainSingle().Which.Should().Match<AuditRecord>(a =>
+            a.Outcome == AuditOutcome.Failed && a.ReasonCode == "audit-missing" && a.Operation == "test.work");
     }
 
     [Fact]
@@ -76,36 +77,30 @@ public sealed class OperationAuditTests : IAsyncLifetime
         result.IsLeft.Should().BeTrue();
         _host.Roles().Should().BeEmpty();
         Successes().Should().BeEmpty();
-        _host.Audits().Should().ContainSingle().Which.Should().Match<IamAuditRecordEntity>(a =>
-            a.Outcome == IamAuditOutcome.Failed && a.ReasonCode == "audit-write-failed");
+        _host.Audits().Should().ContainSingle().Which.Should().Match<AuditRecord>(a =>
+            a.Outcome == AuditOutcome.Failed && a.ReasonCode == "audit-write-failed");
 
         var events = _host.Timeline.Events.ToList();
         events.IndexOf("ROLLBACK").Should().BeGreaterThanOrEqualTo(0);
-        events.LastIndexOf("INSERT AuditRecords").Should().BeGreaterThan(events.IndexOf("ROLLBACK"), "the failure record is written after the rollback");
+        events.LastIndexOf("INSERT audit_records").Should().BeGreaterThan(events.IndexOf("ROLLBACK"), "the failure record is written after the rollback");
     }
 
     [Fact]
-    public async Task T17_RecordOfAnotherOperationOnlyCannotMaskMissingAudit()
+    public async Task T17_ForgedRecordOfAnotherOperationIsRejectedAndNeverCountsTowardCompleteness()
     {
         var result = await _host.Dispatch(new Work(async s =>
         {
             s.AddRole("r1");
-            s.Db.Add(new IamAuditRecordEntity
-            {
-                Id = Guid.NewGuid(),
-                OperationId = Guid.NewGuid(),
-                Operation = "test.foreign",
-                Outcome = IamAuditOutcome.Succeeded,
-                RecordedAt = DateTimeOffset.UtcNow
-            });
+            // A record NEvo.Audit did not create (here: another operation's id would be needed to mask the missing audit).
+            s.Db.Add((AuditRecord)Activator.CreateInstance(typeof(AuditRecord), nonPublic: true)!);
             await s.Db.SaveChangesAsync(s.Token);
             return Unit.Default;
         }));
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamAuditMissingException>());
+        result.IfLeft(e => e.Should().BeOfType<AuditConfigurationException>());
         _host.Roles().Should().BeEmpty();
-        Successes("test.foreign").Should().BeEmpty();
+        _host.Audits().Should().NotContain(a => a.Outcome == AuditOutcome.Succeeded);
     }
 
     [Theory]
@@ -133,7 +128,7 @@ public sealed class OperationAuditTests : IAsyncLifetime
         else
         {
             result.IsLeft.Should().BeTrue();
-            result.IfLeft(e => e.Should().BeOfType<IamAuditMissingException>());
+            result.IfLeft(e => e.Should().BeOfType<AuditRecordMissingException>());
             _host.Roles().Single().Name.Should().Be("before");
             Successes().Should().BeEmpty();
         }
@@ -186,7 +181,7 @@ public sealed class OperationAuditTests : IAsyncLifetime
         }));
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamAuditMissingException>());
+        result.IfLeft(e => e.Should().BeOfType<AuditRecordMissingException>());
         _host.Roles().Single().Name.Should().Be("before");
         _host.Read(db => db.Set<TestGrant>().Count()).Should().Be(0);
         Successes("B").Should().BeEmpty();
@@ -215,11 +210,11 @@ public sealed class OperationAuditTests : IAsyncLifetime
         }));
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<IamAuditMissingException>());
+        result.IfLeft(e => e.Should().BeOfType<AuditRecordMissingException>());
         _host.Roles().Single().Name.Should().Be("before");
         Successes("A").Should().BeEmpty();
         var failures = _host.Failures();
-        failures.Should().ContainSingle(f => f.OperationId == inner).Which.Should().Match<IamAuditRecordEntity>(f =>
+        failures.Should().ContainSingle(f => f.OperationId == inner).Which.Should().Match<AuditRecord>(f =>
             f.ReasonCode == "audit-missing" && f.ParentOperationId == outer);
         failures.Should().ContainSingle(f => f.OperationId == outer);
     }

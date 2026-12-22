@@ -1,16 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NEvo.Audit;
 using NEvo.Core;
 using NEvo.Iam;
-using NEvo.Iam.Audit;
-using NEvo.Iam.Operations;
 using NEvo.Iam.Persistence;
-using NEvo.Messaging.Handling;
-using NEvo.Iam.Outcomes;
-using NEvo.Transactions.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -18,9 +12,12 @@ public static class IamServiceCollectionExtensions
 {
     /// <summary>
     /// Registers NEvo.Iam: <see cref="IamOptions"/> (section <c>Iam</c>), the persistence boundary configured through
-    /// <see cref="IamBuilder.UseDbContext"/>, the success and failure audit writers, <see cref="IIamOperations"/>, the IAM
-    /// lifecycle observer and handler middlewares (stages 150 and 460), the <c>nevo-iam-audit</c> health check and the startup validation of the rejected
-    /// persistence configurations. Messaging, transactional messaging and its EF transaction provider are composed by the host.
+    /// <see cref="IamBuilder.UseDbContext"/>, NEvo.Audit with the message integration (<c>AddNevoAudit</c>, <c>AddMessageAudit</c>), the
+    /// audit log of store <see cref="IamPersistence.StoreKey"/> and the startup validation of the rejected persistence
+    /// configurations. <c>AuditOptions.ApplicationContext</c> and <c>FailureWriteTimeout</c> are set from
+    /// <c>Iam:ApplicationSource</c> and <c>Iam:FailureAuditTimeout</c> when the host left them unset. Messaging, transactional
+    /// messaging and its EF transaction provider are composed by the host, which also registers the <c>nevo-audit</c> health check
+    /// (<c>AddHealthChecks().AddCheck&lt;NevoAuditHealthCheck&gt;(NevoAuditHealthCheck.Name)</c>).
     /// </summary>
     public static IServiceCollection AddNevoIam(this IServiceCollection services, IConfiguration configuration, Action<IamBuilder> configure)
     {
@@ -40,50 +37,30 @@ public static class IamServiceCollectionExtensions
             services.AddSingleton<IValidateOptions<IamOptions>>(sp => new IamStartupValidator(state, sp));
 
             services.TryAddSingleton(TimeProvider.System);
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<IIamModelContributor, IamAuditModelContributor>());
 
-            state.AuditWriterDescriptor = ServiceDescriptor.Scoped<IIamAuditWriter>(sp => new IamAuditWriter(sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IExecutionScopeAccessor>()));
-            services.Add(state.AuditWriterDescriptor);
-            state.FailureWriterDescriptor = ServiceDescriptor.Singleton<IIamFailureAuditWriter>(sp => new IamFailureAuditWriter(
-                sp.GetRequiredService<IServiceScopeFactory>(),
-                sp.GetRequiredService<IOptions<IamOptions>>(),
-                sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<IamAuditHealth>(),
-                sp.GetService<ILoggerFactory>()));
-            services.Add(state.FailureWriterDescriptor);
+            services.AddNevoAudit(audit =>
+            {
+                audit.Configure(options => ApplyDefaults(options, configuration));
+                audit.AddMessageAudit();
+            });
 
-            services.TryAddSingleton<IamAuditHealth>();
-            services.AddHealthChecks().AddCheck<IamAuditHealthCheck>(IamAuditHealthCheck.Name, HealthStatus.Degraded);
-
-            services.TryAddSingleton(sp => new IamRuntime(
-                sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<IOptions<IamOptions>>(),
-                sp.GetRequiredService<IIamFailureAuditWriter>(),
-                state.Handlers,
-                sp.GetService<ILoggerFactory>()));
-            services.TryAddScoped<IIamOperations>(sp => new IamOperations(sp, sp.GetRequiredService<IamRuntime>()));
-            services.TryAddSingleton(sp => new IamOutcomeObserver(sp.GetRequiredService<IamRuntime>(), sp.GetService<ILoggerFactory>()));
-            services.AddSingleton<IExecutionLifecycleObserver>(sp => sp.GetRequiredService<IamOutcomeObserver>());
-
-            AddMiddlewares(services, state);
+            // Startup row 5 compares against what NEvo.Audit registered.
+            state.AuditLogDescriptor = services.Last(d => d.ServiceType == typeof(IAuditLog));
+            state.AuditedExecutorDescriptor = services.Last(d => d.ServiceType == typeof(IAuditedExecutor));
         }
 
         configure(new IamBuilder(services, state));
         return services;
     }
 
-    private static void AddMiddlewares(IServiceCollection services, IamRegistrationState state)
+    private static void ApplyDefaults(AuditOptions options, IConfiguration configuration)
     {
-        // Handler stages 150 and 460 apply to IAM handlers only.
-        services.TryAddScoped(sp => new IamOperationEntryMiddleware(sp.GetRequiredService<IamRuntime>(), sp.GetRequiredService<IExecutionScopeAccessor>()));
-        services.TryAddScoped(sp => new IamOperationExecutionMiddleware(sp.GetRequiredService<IamRuntime>(), sp.GetRequiredService<IExecutionScopeAccessor>()));
-        services.AddScoped(sp => new MessageProcessingHandlerMiddlewareConfig(
-            sp.GetRequiredService<IamOperationEntryMiddleware>(),
-            input => state.Handlers.Contains(input.MessageHandler.HandlerDescription.HandlerType),
-            IamOperationEntryMiddleware.Order));
-        services.AddScoped(sp => new MessageProcessingHandlerMiddlewareConfig(
-            sp.GetRequiredService<IamOperationExecutionMiddleware>(),
-            input => state.Handlers.Contains(input.MessageHandler.HandlerDescription.HandlerType),
-            IamOperationExecutionMiddleware.Order));
+        var section = configuration.GetSection(IamOptions.SectionName);
+        if (options.ApplicationContext is null && section[IamOptions.ApplicationSourceKey] is { } source)
+            options.ApplicationContext = source;
+
+        if (options.FailureWriteTimeout == new AuditOptions().FailureWriteTimeout
+            && section[IamOptions.FailureAuditTimeoutKey] is { } timeout)
+            options.FailureWriteTimeout = TimeSpan.Parse(timeout, System.Globalization.CultureInfo.InvariantCulture);
     }
 }

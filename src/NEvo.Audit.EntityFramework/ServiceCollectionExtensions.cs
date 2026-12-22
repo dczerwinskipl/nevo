@@ -58,7 +58,29 @@ internal sealed class EfAuditLogValidator(IEnumerable<EfAuditLog> logs, EfStoreR
     public ValidateOptionsResult Validate(string? name, EfAuditLogStartup options)
     {
         var errors = new List<string>();
-        using var scope = services.CreateScope();
+
+        // A coordinator-enlisted context resolves EfConnectionScope, which is IAsyncDisposable only; it holds no connection here
+        // (no I/O), so disposal completes synchronously.
+        var scope = services.CreateAsyncScope();
+        try
+        {
+            Collect(scope.ServiceProvider, errors);
+        }
+        finally
+        {
+            scope.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new AuditConfigurationException("The EF audit configuration is rejected:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
+        }
+
+        return ValidateOptionsResult.Success;
+    }
+
+    private void Collect(IServiceProvider scopedServices, List<string> errors)
+    {
         foreach (var log in logs)
         {
             if (log.Exemptions.Count > 0 && !log.RequireAuditedOperation)
@@ -77,7 +99,7 @@ internal sealed class EfAuditLogValidator(IEnumerable<EfAuditLog> logs, EfStoreR
                 DbContext context;
                 try
                 {
-                    context = (DbContext)scope.ServiceProvider.GetRequiredService(contextType);
+                    context = (DbContext)scopedServices.GetRequiredService(contextType);
                 }
                 catch (Exception exception)
                 {
@@ -94,7 +116,7 @@ internal sealed class EfAuditLogValidator(IEnumerable<EfAuditLog> logs, EfStoreR
             foreach (var recorded in log.Recorded)
             {
                 var entityType = log.AllContexts
-                    .Select(t => ((DbContext)scope.ServiceProvider.GetRequiredService(t)).Model.FindEntityType(recorded.EntityType))
+                    .Select(t => ((DbContext)scopedServices.GetRequiredService(t)).Model.FindEntityType(recorded.EntityType))
                     .FirstOrDefault(e => e is not null);
                 if (entityType is null)
                 {
@@ -106,13 +128,6 @@ internal sealed class EfAuditLogValidator(IEnumerable<EfAuditLog> logs, EfStoreR
                 }
             }
         }
-
-        if (errors.Count > 0)
-        {
-            throw new AuditConfigurationException("The EF audit configuration is rejected:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
-        }
-
-        return ValidateOptionsResult.Success;
     }
 
     private static string Display(string key) => string.IsNullOrEmpty(key) ? "(default)" : key;
