@@ -38,6 +38,8 @@ internal sealed class IamBootstrap(
 {
     internal const string Operation = "iam.bootstrap";
     internal const int MaxNonceLength = 200;
+    internal const string RoleAssignedAction = "iam.bootstrap.role-assigned";
+    internal const string PermissionGrantedAction = "iam.bootstrap.permission-granted";
 
     private static readonly TransactionPolicy Policy = new(StoreKey: IamPersistence.StoreKey);
     private static readonly ExecutionIdentity Identity = ExecutionIdentity.System("iam-bootstrap");
@@ -177,7 +179,7 @@ internal sealed class IamBootstrap(
             Provenance = provenance,
             CreatedAt = now
         });
-        audit.Record(Event(IamAuditActions.BootstrapRoleAssigned, subject, ("nonce", nonce), ("run", run),
+        audit.Record(Event(RoleAssignedAction, subject, ("nonce", nonce), ("run", run),
             ("role", IamDefinitions.AdministratorTemplateId), ("assignment", assignmentId.ToString("D"))));
 
         foreach (var permission in granted)
@@ -195,7 +197,7 @@ internal sealed class IamBootstrap(
                 Provenance = provenance,
                 CreatedAt = now
             });
-            audit.Record(Event(IamAuditActions.BootstrapPermissionGranted, subject, ("nonce", nonce), ("run", run),
+            audit.Record(Event(PermissionGrantedAction, subject, ("nonce", nonce), ("run", run),
                 ("permission", permission.Id.Value), ("grant", grantId.ToString("D")), ("scope", constraints)));
         }
 

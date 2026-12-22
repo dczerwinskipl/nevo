@@ -169,6 +169,16 @@ the message stage. Wire types use string ids only: `SubjectRef(Kind, Id)` (`user
 `ScopeDto(Dimensions)` and `ScopeValueDto(Values, Unrestricted)` (`ScopeValueDto.Of("A")`, `ScopeValueDto.All`,
 `ScopeDto.None`).
 
+The management side is organized as vertical feature slices under `src/NEvo.Iam/Features/` (`Roles`, `Access`,
+`Catalog`, `Audit`): one file per command or query, holding the message, its handler and the use case itself:
+validation, grant computation, anti-escalation, the write and the success record. There is no management service behind
+the handlers. The slices share only small internal helpers in `Features/Shared`:
+- the anti-escalation guard;
+- catalog permission resolution;
+- scope and subject validation;
+- the read side of the queries;
+- the role permission change that `UpdateRolePermissions` and `ApplyRoleTemplateProposal` both apply.
+
 | Message | Permission | Audited operation | Success record (`Action`, `Target`) |
 |---|---|---|---|
 | `CreateRole(RoleId, DisplayName, Permissions)` | `iam.roles.manage` | `iam.roles.create` | `iam.role.created`, role |
