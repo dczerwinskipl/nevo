@@ -1,0 +1,56 @@
+schemaVersion: 2
+id: 095726b4-2a69-4f09-8e65-61b20a217154
+noteId: d3fdce5b-a204-81f6-8280-58e08348f5f2
+previous: null
+at: 2026-12-22T15:19:00.426Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 0c19fbc8-3465-4ca7-9c16-4eb3dad0dca0
+  sessionId: 3b54ef67-8d86-417c-8a05-a64092959270
+  taskId: iam-management-commands
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    ## Context
+
+    The owner stated the framework goal in the review session: the same packages must serve (a) a small home application with simple authorization, (b) a large multi-tenant SaaS, and (c) a single-company system whose access follows the organization structure (departments and similar). Tenancy and organization scopes must be **extensions, not core**. The owner asked for architectural traps, not for these features now, and agreed to escalate them to design once `iam-management-commands` is accepted.
+
+    Assessment: nothing blocks these uses outright. Scope dimensions are generic, `IAccessProvider` is replaceable, and `UseLocalRoles` works without IAM. Two traps should be decided before more code builds on them.
+
+    ## To decide
+
+    ### 1. One place that computes effective access in IAM
+
+    Enforcement resolves grants through `IAccessProvider`. `AssignRole`, `GrantPermission`, `RolePermissionChange` and `GetSubjectAccess` call `GrantNormalizer` directly on stored or candidate data. If an extension later expands grants (a department to its sub-units, roles derived from a position; DEC-05 places hierarchy "inside provider normalization"), enforcement sees the expansion and these paths do not. `GetSubjectAccess` would then report wrong access, and anti-escalation could compare the actor's expanded grants with unexpanded candidate grants and accept too much.
+
+    Today there is no expansion, so there is no defect in the current behavior.
+
+    **Proposal:** one internal component in NEvo.Iam that computes effective grants for stored and candidate access, used by the provider and all four paths. No public interface yet.
+
+    ### 2. Generic trusted execution context instead of `Tenant` in core
+
+    Architecture §8 (level 5) says "`ExecutionIdentity` gains `Tenant`". That puts tenancy in the core package. Open question N5 in the overview (dedicated versus generalized isolation context) is the same question.
+
+    **Proposal:** change the level 5 design to a generic, trusted context to which tenancy or organization is added by an extension package. The design must say how the context is established from validated data (R-S3), how it takes part in the snapshot and cache identity, and what happens to it across asynchronous messages, because identity does not cross processes today (D1). Design text only; no level 5 code.
+
+    ## Constraints to record for a later, separate Specification
+
+    - **Management policy extension:** limit whom an actor may manage and which assignments they may see or revoke (for example only their own department). Today `iam.access.manage` is unscoped and revocation has no scope check. Do not add a dimension to the existing `iam.access.manage`: under DEC-04 existing grants without that dimension would stop applying.
+    - **Roles for a department or position:** model the assignee separately. Do not extend `PrincipalKind`, which names who executes an operation.
+    - **Combining access sources** (for example IAM and an HR system): exactly one `IAccessProvider` is allowed and `UseNevoIam()` registers its own, so a decoration point is needed.
+    - **Opening NEvo.Iam to extension packages:** `IIamModelContributor` is documented as not a host extension point, and the module hooks of `IamBuilder` are internal.
+    - **Role ids per tenant:** `RoleId` is a global key.
+    - **Large scope sets:** scopes are value lists translated to `IN`.
+
+    ## Recommendation
+
+    Return to "Draft public API & design" to decide points 1 and 2 and record the constraints. Point 1 would then be a small refactoring Task; point 2 is a design text change.
+  recommendedReturn: api-and-design
+  stepTitle: Draft public API & design
