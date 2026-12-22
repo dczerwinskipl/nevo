@@ -19,6 +19,7 @@
     <ProjectReference Include="../NEvo.Authorization/NEvo.Authorization.csproj" />
     <ProjectReference Include="../NEvo.Messaging.Cqrs/NEvo.Messaging.Cqrs.csproj" />
     <ProjectReference Include="../NEvo.EntityFramework/NEvo.EntityFramework.csproj" />
+    <ProjectReference Include="../NEvo.Transactions/NEvo.Transactions.csproj" />
   </ItemGroup>
 
 </Project>

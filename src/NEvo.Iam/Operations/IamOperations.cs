@@ -1,15 +1,16 @@
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Core;
-using NEvo.EntityFramework.Transactions;
 using NEvo.Iam.Outcomes;
 using NEvo.Messaging.Context;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Iam.Operations;
 
 /// <summary>
-/// <see cref="IIamOperations"/> for interactive and hosted operations: allocates the entry first, joins the caller's
-/// coordinator transaction on <see cref="IamPersistence.StoreKey"/> or opens one, and owns the outcome tree when it is the
-/// outermost boundary.
+/// <see cref="IIamOperations"/>: allocates the entry, then delegates the transaction, propagation and retry decisions to
+/// <see cref="ITransactionalExecutor"/>. The entry is attached to the execution scope the executor opened for the work, so the
+/// lifecycle observer classifies it from the outcome tree.
 /// </summary>
 internal sealed class IamOperations(IServiceProvider services, IamRuntime runtime) : IIamOperations
 {
@@ -19,50 +20,42 @@ internal sealed class IamOperations(IServiceProvider services, IamRuntime runtim
     public async Task<Either<Exception, TResult>> RunAsync<TResult>(
         string operation,
         Func<IamOperationContext, CancellationToken, Task<Either<Exception, TResult>>> body,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TransactionPolicy? policy = null)
     {
         Check.NullOrEmpty(operation);
         Check.Null(body);
 
-        IamBoundaryNode? owned = null;
-        if (IamOutcomeCollector.Position is null)
-            owned = IamOutcomeCollector.EnterBoundary(out _);
-
-        var messageContext = _services.GetService<IMessageContextAccessor>()?.MessageContext;
-        var entry = _runtime.Allocate(operation, _services, messageContext, null);
-
-        Either<Exception, TResult>? own = null;
+        var accessor = _services.GetRequiredService<IExecutionScopeAccessor>();
         Either<Exception, TResult> result;
+        var attached = false;
         try
         {
-            var coordinator = _services.GetRequiredService<IEfTransactionCoordinator>();
-            if (coordinator.CurrentTransaction is { } active)
+            if (policy?.StoreKey is { } key && !string.Equals(key, IamPersistence.StoreKey, StringComparison.Ordinal))
             {
-                if (!string.Equals(active.StoreKey, IamPersistence.StoreKey, StringComparison.Ordinal))
-                {
-                    result = new EfTransactionGuaranteeException(
-                        $"IAM operation '{operation}' cannot join the active transaction on store '{active.StoreKey}'; IAM writes run only on store '{IamPersistence.StoreKey}'.");
-                }
-                else
-                {
-                    var context = _services.GetRequiredService<IamDbContext>();
-                    entry.MarkInvoked(active);
-                    result = await _runtime.ExecuteScopeAsync(entry, context, () => body(entry.ToContext(), cancellationToken), cancellationToken);
-                    own = result;
-                    result.IfLeft(error => active.MarkRollbackOnly(error));
-                }
+                result = new IamTransactionGuaranteeException(
+                    $"IAM operation '{operation}' runs only on store '{IamPersistence.StoreKey}', not '{key}'.");
             }
             else
             {
-                result = await coordinator.ExecuteInTransactionAsync(
-                    new EfTransactionOptions(StoreKey: IamPersistence.StoreKey),
-                    async (transaction, token) =>
+                var effective = (policy ?? TransactionPolicy.Required) with { StoreKey = IamPersistence.StoreKey };
+                result = await _services.GetRequiredService<ITransactionalExecutor>().ExecuteAsync<IServiceProvider, TResult>(
+                    effective,
+                    async (inner, token) =>
                     {
-                        var context = _services.GetRequiredService<IamDbContext>();
-                        entry.MarkInvoked(transaction);
-                        var scoped = await _runtime.ExecuteScopeAsync(entry, context, () => body(entry.ToContext(), token), token);
-                        own = scoped;
-                        return scoped;
+                        // One entry per execution: a retried attempt allocates its own, the superseded one is discarded.
+                        var entry = _runtime.Allocate(operation, accessor, inner, inner.GetService<IMessageContextAccessor>()?.MessageContext, null);
+                        attached = IamScopes.Attach(accessor, entry);
+                        if (!attached)
+                            return new IamTransactionRequiredException("The IAM operation has no execution scope.");
+
+                        var context = inner.GetRequiredService<IamDbContext>();
+                        entry.MarkInvoked(inner.GetService<ITransactionContext>()?.CurrentTransaction);
+                        var scopeResult = await _runtime.ExecuteScopeAsync(entry, context, () => body(entry.ToContext(inner), token), token);
+
+                        // Completed before the root finishes: the observer classifies after the outermost commit or rollback.
+                        entry.Complete(scopeResult.LeftOrNull(), duplicate: false, _runtime.Now);
+                        return scopeResult;
                     },
                     cancellationToken);
             }
@@ -72,10 +65,13 @@ internal sealed class IamOperations(IServiceProvider services, IamRuntime runtim
             result = exception;
         }
 
-        entry.Complete((own ?? result).LeftOrNull(), duplicate: false, _runtime.Now);
-
-        if (owned is not null)
-            await _runtime.FinishOwnerAsync(owned, result.LeftOrNull());
+        // The executor refused or failed before the work ran: the entry is not in any outcome tree, so record its failure here.
+        if (!attached && result.IsLeft)
+        {
+            var entry = _runtime.Allocate(operation, accessor, _services, _services.GetService<IMessageContextAccessor>()?.MessageContext, null);
+            entry.Complete(result.LeftOrNull(), duplicate: false, _runtime.Now);
+            await _runtime.RecordUnattachedAsync(entry, result.LeftOrNull());
+        }
 
         return result;
     }

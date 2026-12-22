@@ -7,10 +7,11 @@ dependencies:
   - NEvo.Authorization
   - NEvo.Messaging.Cqrs
   - NEvo.EntityFramework
+  - NEvo.Transactions
 summary: >
   Composable Identity and Access Management: the single IamDbContext persistence and transaction
-  boundary, its execution-time guards, IAM operations with atomic success audit, and failure audit
-  written from the owning boundary's final outcome.
+  boundary, its execution-time guards, IAM operations (a thin wrapper over ITransactionalExecutor) with
+  atomic success audit, and failure audit written by a lifecycle observer from the foundation's final outcome tree.
 read_when:
   - inspecting the IAM persistence and transaction boundary (IamDbContext, store "nevo-iam")
   - inspecting how IAM success and failure audit records are written
@@ -34,12 +35,20 @@ committed with their change, failure records written after the final outcome). T
   context for IAM-managed state. Its model is composed from the registered `IIamModelContributor`s. The model
   cache key includes the contributor set, so hosts with and without a module get the right model. No navigation
   crosses modules; each module reads and writes only its own entities through its own internal stores.
-- **Transaction ownership.** The NEvo coordinator owns every IAM transaction on `IamPersistence.StoreKey`. IAM
-  handlers carry `[Transactional(StoreKey = IamPersistence.StoreKey)]`; interactive and hosted operations use
-  `IIamOperations.RunAsync`, which joins the caller's coordinator transaction on that store or opens one.
+- **Transaction ownership.** `NEvo.Transactions` owns every IAM transaction on `IamPersistence.StoreKey`; `NEvo.Iam`
+  contains no transaction begin or commit, retry loop or outcome tree of its own. IAM handlers carry
+  `[Transactional(StoreKey = IamPersistence.StoreKey)]`. Interactive and hosted operations use
+  `IIamOperations.RunAsync`, a thin wrapper over `ITransactionalExecutor`: it runs the body through
+  `ExecuteAsync<IServiceProvider, T>` with the policy you pass (default `TransactionPolicy.Required`) on the store
+  `"nevo-iam"`. **Interactive flows pass `TransactionPolicy.RequiresNew`**, so the operation commits or rolls back on its
+  own, independently of the caller's transaction. Another store key in the policy is rejected
+  (`IamTransactionGuaranteeException`). `IamOperationContext.Services` is the DI scope the engine chose (the caller's, an
+  isolated scope or a retry attempt's scope).
 - **IAM operations, the unit of audit.**
   - A *logical entry* is allocated before enforcement: handler stage 150 (`IamOperationEntryMiddleware`) for IAM
-    handlers, or the first step of `RunAsync`. It holds a fresh `OperationId`, the parent operation, the actor
+    handlers, or the first step inside the executor's work for `RunAsync` (one entry per execution, so a retried attempt
+    allocates its own). The entry is kept in the `Items` of the foundation execution scope that was current when it was
+    allocated. It holds a fresh `OperationId`, the parent operation, the actor
     from the authorization frame, the message, correlation and causation ids, `IamOptions.ApplicationSource` and
     the start time from `TimeProvider`.
   - An *execution scope* opens only for an actual invocation: handler stage 460 (`IamOperationExecutionMiddleware`,
@@ -59,16 +68,16 @@ committed with their change, failure records written after the final outcome). T
 
 ### Final outcome and failure audit
 
-- `IamOperationOutcomeMiddleware` (message stage 350) pushes a message-boundary node of the outcome tree; the first
-  one on an empty stack (or the outermost `RunAsync`) owns it. `IamAttemptMiddleware` (stage 410, inside
-  `TransactionRetry`) starts a new attempt per execution; `IamAttemptTransactionMiddleware` (stage 510, inside the
-  message transaction) stores the attempt's coordinator transaction. The tree's position flows through an
-  `AsyncLocal` node stack, so parallel siblings, isolated `RequiresNew` boundaries and nested in-process messages
-  attach to the right node.
-- After the whole boundary completed (retries done, committed or rolled back) the owner builds the final view: the
-  last attempt of every boundary is kept whole; in a superseded attempt, entries that ran in that attempt's
-  boundary transaction or in no transaction are discarded, and entries of an independently finalized transaction
-  (an isolated `RequiresNew` child) are kept. Each kept entry is classified once, rules in order:
+- `IamOutcomeObserver` is an `IExecutionLifecycleObserver`. The engine calls it once per root
+  (`OnOperationCompletedAsync`), after every commit or rollback and every retry under that root, with the root's
+  `ExecutionOutcomeTree`. IAM registers no message stage 350, 410 or 510 middleware and keeps no `AsyncLocal` node stack;
+  the foundation's tree already holds the attempts, the transaction of every scope and its final state, and
+  `IExecutionScopeAccessor` finds the open IAM operation of the current flow (guards, audit writer). Observer failures
+  are logged by the engine and never change the operation's result.
+- The observer builds the final view from the tree: the last attempt of every operation is kept whole; for an attempt
+  followed by a later attempt (`IsSuperseded`), only the *joined* work is discarded (entries that ran in that
+  attempt's boundary transaction or in no transaction), and entries of an independently finalized transaction (an
+  isolated `RequiresNew` child) are kept. Each kept entry is classified once, rules in order:
   1. handler-inbox duplicate → none;
   2. the operation's own denial (`PermissionDeniedException`, `IdentityUnavailableException`) before any change →
      `Denied`;
@@ -80,10 +89,10 @@ committed with their change, failure records written after the final outcome). T
   7. invoked, own `Right`, `RolledBack` with an enclosing transaction → `Failed` (`rolled-back-with-enclosing`);
   8. any other failure (not invoked, or invoked without a transaction) → `Failed`.
 - `IIamFailureAuditWriter.RecordAsync` writes each entry in a **new DI scope with a fresh `IamDbContext`** and its
-  own coordinator transaction in **audit-only mode**: only added `Denied`/`Failed`/`OutcomeUnknown` audit records
+  own `RequiresNew` transaction (through `ITransactionalExecutor`, never retried) in **audit-only mode**: only added `Denied`/`Failed`/`OutcomeUnknown` audit records
   pass; anything else, any `ExecuteUpdate`/`ExecuteDelete` and raw SQL throw `IamTransactionGuaranteeException`. For
   `OutcomeUnknown` it first looks up a success record with the entry's `OperationId` and writes nothing when one
-  exists. It opens no IAM operation, is never classified (no recursion), and is bounded by
+  exists. It opens no IAM operation, so the observer finds nothing to classify for its own root (no recursion), and is bounded by
   `IamOptions.FailureAuditTimeout`, not the caller's token. The caller always receives the original result.
 
 ### Guards
@@ -91,7 +100,7 @@ committed with their change, failure records written after the final outcome). T
 | Guard | What it enforces |
 |---|---|
 | `SavingChanges` | Security-managed changes need an active coordinator transaction on `"nevo-iam"` that this instance is enlisted in, and an open execution scope; otherwise `IamTransactionRequiredException` before any SQL. Audit records are append-only (`IamTransactionGuaranteeException` for a modified or deleted record). Read-only factory instances are never written. |
-| `TransactionStarting` / `TransactionCommitting` | Only the coordinator begins and commits. A begin while the coordinator owns the transaction is refused (by EF itself, before interceptors run); a begin or commit issued from inside an open IAM execution scope throws `IamTransactionGuaranteeException`. |
+| `TransactionStarting` / `TransactionCommitting` | Only the coordinator begins and commits. A begin while the coordinator owns the transaction is refused (by EF itself, before interceptors run); a begin or commit issued from inside an open IAM execution scope throws `IamTransactionGuaranteeException`. A commit is also rejected while the foundation's execution scope still shows that transaction as active (the engine detaches it before it commits), so a store committing during the body of an owned transaction is caught even outside an IAM operation. |
 | Command guard (`DbCommandInterceptor`, every execution) | By `CommandSource`: `ExecuteUpdate`/`ExecuteDelete` are allowed and attributed inside an execution scope, allowed under the protocol scope only for the active protocol operation's tagged command (once), and rejected otherwise and in audit-only mode. Raw SQL (`ExecuteSqlRaw`, `FromSqlQuery`) and unknown sources are always rejected. Reads, migrations and `SaveChanges` pass. |
 
 The internal protocol primitives `IamProtocolScope` (an `AsyncLocal` flag) and `IamProtocolOperation` (one permit
@@ -118,7 +127,7 @@ When an application hosts IAM management (embedded or standalone) on a relationa
 
 ## Dependencies
 
-References `NEvo.Authorization`, `NEvo.Messaging.Cqrs` and `NEvo.EntityFramework`, plus
+References `NEvo.Authorization`, `NEvo.Messaging.Cqrs`, `NEvo.EntityFramework` and `NEvo.Transactions`, plus
 `Microsoft.EntityFrameworkCore.Relational` and `Microsoft.Extensions.Diagnostics.HealthChecks`. It references no
 database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. No package references `NEvo.Iam`.
 
@@ -128,12 +137,13 @@ database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. N
 - `IamOptions` (section `Iam`): `ApplicationSource`, `BootstrapAdministratorSubject`, `BootstrapNonce`,
   `BootstrapGrants`, `AuditRetention`, `FailureAuditTimeout` (default 10 s).
 - `IamPersistence.StoreKey` (`"nevo-iam"`), `IamDbContext`, `IIamModelContributor`.
-- `IIamOperations.RunAsync`, `IamOperationContext` (`OperationId`, `ParentOperationId`, `Operation`).
+- `IIamOperations.RunAsync(operation, body, cancellationToken, TransactionPolicy? policy = null)`, `IamOperationContext`
+  (`OperationId`, `ParentOperationId`, `Operation`, `Services`).
 - `IIamAuditWriter`, `IamAuditRecord`, `IamAuditOutcome`, `IIamFailureAuditWriter`, `IamFailureAuditEntry`, `SubjectRef`.
 - `IamTransactionRequiredException`, `IamTransactionGuaranteeException`, `IamAuditMissingException`,
   `IamPersistenceConfigurationException`.
 
-Entities, stores, guards, the outcome tree and the middlewares are internal. See `src/NEvo.Iam/`.
+Entities, stores, guards, the outcome observer and the handler middlewares (stages 150 and 460) are internal. See `src/NEvo.Iam/`.
 
 ## Configuration
 
@@ -174,10 +184,14 @@ Database-level protection of the append-only audit table is a host obligation.
 
 ## Limitations
 
-- The commit-ownership guard distinguishes the coordinator's commit by position: the coordinator commits only after
-  the operation's execution scope has been popped. A commit issued while a coordinator transaction is active but no
-  IAM execution scope is open (for example from a non-IAM handler sharing the message transaction) is not
-  intercepted. Inside an IAM operation, every independent begin or commit is rejected.
+- **Commit ownership.** The guard rejects a commit issued while an IAM execution scope is open, and a commit issued while
+  the foundation's execution scope still shows the coordinator transaction as active (the engine is the only completer of
+  a transaction it owns and detaches it first). A commit on a transaction opened directly on the coordinator (not by the
+  engine) with no IAM scope open cannot be told from the coordinator's own commit and is not intercepted.
+- **Fail-closed protocol DML (decision 90bf2fef).** Untagged bulk DML is rejected; no weaker source-and-table fallback
+  exists. The protocol mechanism itself is evaluated in `identity-openiddict-server`.
+- An IAM handler needs transactional messaging (an execution scope); without it the handler returns
+  `IamTransactionRequiredException`.
 - `TagWith` is not rendered for `ExecuteUpdate` by the SQLite provider, so tagged protocol `ExecuteUpdate`
   commands fail closed there (see "Guards").
 - Relational verification uses SQLite file databases; SQL Server locking, RCSI and provider retry strategies are
@@ -185,6 +199,7 @@ Database-level protection of the append-only audit table is a host obligation.
 
 ## Related packages
 
+- [`NEvo.Transactions`](NEvo.Transactions.md): the engine, `ITransactionalExecutor`, the execution scope tree and the lifecycle observer.
 - [`NEvo.EntityFramework`](NEvo.EntityFramework.md): the transaction coordinator `IamDbContext` is registered with.
 - [`NEvo.Authorization`](NEvo.Authorization.md): the authorization frame the actor is captured from.
 - [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md) and [`NEvo.Messaging.EntityFramework`](NEvo.Messaging.EntityFramework.md):
@@ -202,4 +217,6 @@ operations and test IAM handlers, and verifies durable state from a fresh scope:
 - `FinalOutcomeTests`: retries, uncertain commits, nested, parallel and `RequiresNew` outcomes (T14, T15, T24, T25,
   T29, T31);
 - `FailureAuditWriterTests`: audit-only mode, no recursion and failure-audit monitoring (T18);
-- `BulkCommandGuardTests`: per-execution enforcement with a warm query cache (T21).
+- `BulkCommandGuardTests`: per-execution enforcement with a warm query cache (T21);
+- `FoundationBoundaryTests`: one classification per root, observer failure, engine commit ownership, interactive
+  `RequiresNew`, and the check that `NEvo.Iam` has no transaction mechanics of its own.

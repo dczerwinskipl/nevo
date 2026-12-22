@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Iam.Operations;
 using NEvo.Iam.Persistence;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Iam;
 
@@ -23,6 +24,9 @@ public sealed class IamDbContext : DbContext
 
     /// <summary>The coordinator of the DI scope that created this instance; null for read-only instances.</summary>
     internal IEfTransactionCoordinator? Coordinator { get; set; }
+
+    /// <summary>The foundation's execution scope accessor: how the guards find the open IAM operation of the current flow.</summary>
+    internal IExecutionScopeAccessor? ScopeAccessor { get; set; }
 
     /// <summary>The store this instance was enlisted under by the IAM registration; null when it was not enlisted.</summary>
     internal string? EnlistedStoreKey { get; set; }

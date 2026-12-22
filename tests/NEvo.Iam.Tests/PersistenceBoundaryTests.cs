@@ -42,18 +42,13 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task IamMiddlewaresRunAtTheirStagesAndHandlerStagesApplyOnlyToIamHandlers()
+    public async Task IamRegistersOnlyHandlerStages150And460AndHandlerStagesApplyOnlyToIamHandlers()
     {
         await using var scope = _host.Scope();
         var message = scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingMiddlewareConfig>()
             .Where(c => c.Middleware.GetType().Namespace == "NEvo.Iam.Operations")
             .ToDictionary(c => c.Middleware.GetType().Name, c => c.Order);
-        message.Should().BeEquivalentTo(new Dictionary<string, int>
-        {
-            ["IamOperationOutcomeMiddleware"] = 350,
-            ["IamAttemptMiddleware"] = 410,
-            ["IamAttemptTransactionMiddleware"] = 510
-        });
+        message.Should().BeEmpty("outcomes come from the lifecycle observer, not from message stages 350, 410 or 510");
 
         var handler = scope.ServiceProvider.GetServices<NEvo.Messaging.Handling.MessageProcessingHandlerMiddlewareConfig>()
             .Where(c => c.Middleware.GetType().Namespace == "NEvo.Iam.Operations")

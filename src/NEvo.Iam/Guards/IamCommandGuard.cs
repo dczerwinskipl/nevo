@@ -95,10 +95,10 @@ internal sealed class IamCommandGuard : DbCommandInterceptor
         if (command.CommandText.Contains(IamAuditModelContributor.TableName, StringComparison.Ordinal))
             throw new IamTransactionGuaranteeException("Audit records are append-only; bulk updates and deletes of them are rejected.");
 
-        if (IamExecutionScope.FindFor(iam) is { } scope)
+        if (IamScopes.FindFor(iam) is { } open)
         {
             IamTransactionGuard.RequireCoordinatorTransaction(iam);
-            scope.Entry.AddAttributedChanges(1);
+            open.AddAttributedChanges(1);
             return;
         }
 
@@ -118,7 +118,7 @@ internal sealed class IamCommandGuard : DbCommandInterceptor
     private static void RejectRaw(IamDbContext iam, CommandSource source)
     {
         var message = $"Raw or unknown SQL ({source}) is rejected on IamDbContext.";
-        if (iam.Mode == IamTransactionMode.AuditOnly || IamExecutionScope.FindFor(iam) is not null || IamProtocolScope.IsActive)
+        if (iam.Mode == IamTransactionMode.AuditOnly || IamScopes.FindFor(iam) is not null || IamProtocolScope.IsActive)
             throw new IamTransactionGuaranteeException(message);
 
         throw new IamTransactionRequiredException(message);

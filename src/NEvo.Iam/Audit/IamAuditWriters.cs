@@ -7,7 +7,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NEvo.Core;
-using NEvo.EntityFramework.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 using NEvo.Iam.Guards;
 using NEvo.Iam.Operations;
 using NEvo.Iam.Outcomes;
@@ -16,22 +17,22 @@ using NEvo.Iam.Persistence;
 namespace NEvo.Iam.Audit;
 
 /// <summary>Success-path writer: adds the record to the current operation's <see cref="IamDbContext"/>.</summary>
-internal sealed class IamAuditWriter(TimeProvider timeProvider) : IIamAuditWriter
+internal sealed class IamAuditWriter(TimeProvider timeProvider, IExecutionScopeAccessor accessor) : IIamAuditWriter
 {
     private readonly TimeProvider _time = Check.Null(timeProvider);
+    private readonly IExecutionScopeAccessor _accessor = Check.Null(accessor);
 
     public void Record(IamAuditRecord record)
     {
         Check.Null(record);
-        var scope = IamExecutionScope.Current
+        var entry = IamScopes.Innermost(_accessor)
             ?? throw new IamTransactionRequiredException("An IAM audit record needs an open IAM operation.");
-        var context = scope.Context;
+        var context = entry.Context!;
         if (context.Mode == IamTransactionMode.AuditOnly)
             throw new IamTransactionGuaranteeException("Success audit records cannot be written in an audit-only transaction.");
 
         IamTransactionGuard.RequireCoordinatorTransaction(context);
 
-        var entry = scope.Entry;
         var actor = record.Actor ?? entry.Actor;
         context.Add(new IamAuditRecordEntity
         {
@@ -76,10 +77,8 @@ internal sealed class IamFailureAuditWriter(
     {
         Check.Null(entry);
 
-        // No open operation, no collector: the write is never attributed, checked or classified (no recursion).
-        using var hidden = IamExecutionScope.Suppress();
-        IamOutcomeCollector.Clear();
-
+        // The observer runs after the root completed: no execution scope is current, so this write is never attributed, checked or
+        // classified as an IAM operation (no recursion).
         Either<Exception, Unit> result;
         try
         {
@@ -88,14 +87,15 @@ internal sealed class IamFailureAuditWriter(
 
             using var timeout = new CancellationTokenSource(_options.Value.FailureAuditTimeout);
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var context = scope.ServiceProvider.GetRequiredService<IamDbContext>();
-            context.Mode = IamTransactionMode.AuditOnly;
-            var coordinator = scope.ServiceProvider.GetRequiredService<IEfTransactionCoordinator>();
 
-            result = await coordinator.ExecuteInTransactionAsync(
-                new EfTransactionOptions(StoreKey: IamPersistence.StoreKey),
-                async (_, token) =>
+            // RequiresNew: a fresh audit-only transaction even when called inside a running flow; never retried.
+            var policy = new TransactionPolicy(TransactionPropagation.RequiresNew, StoreKey: IamPersistence.StoreKey, RetryMode: TransactionRetryMode.Disabled);
+            result = await scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>().ExecuteAsync<IServiceProvider, Unit>(
+                policy,
+                async (services, token) =>
                 {
+                    var context = services.GetRequiredService<IamDbContext>();
+                    context.Mode = IamTransactionMode.AuditOnly;
                     if (entry.Outcome == IamAuditOutcome.OutcomeUnknown)
                     {
                         var committed = await context.Set<IamAuditRecordEntity>().AsNoTracking()

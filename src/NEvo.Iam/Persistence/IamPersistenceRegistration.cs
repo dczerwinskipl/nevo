@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Iam.Guards;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Iam.Persistence;
 
@@ -39,7 +40,7 @@ internal static class IamPersistenceRegistration
     private static IamDbContext CreateEnlisted(IServiceProvider services)
     {
         var coordinator = services.GetRequiredService<IEfTransactionCoordinator>();
-        var context = new IamDbContext(services.GetRequiredService<DbContextOptions<IamDbContext>>()) { Coordinator = coordinator };
+        var context = new IamDbContext(services.GetRequiredService<DbContextOptions<IamDbContext>>()) { Coordinator = coordinator, ScopeAccessor = services.GetRequiredService<IExecutionScopeAccessor>() };
         try
         {
             coordinator.EnlistDbContext(context, IamPersistence.StoreKey);

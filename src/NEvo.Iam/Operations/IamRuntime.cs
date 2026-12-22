@@ -7,6 +7,7 @@ using NEvo.Core;
 using NEvo.Messaging;
 using NEvo.Messaging.Context;
 using NEvo.Iam.Outcomes;
+using NEvo.Transactions.Extensibility;
 using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Iam.Operations;
@@ -31,12 +32,14 @@ internal sealed class IamRuntime(
 
     public DateTimeOffset Now => _time.GetUtcNow();
 
-    /// <summary>Allocates a logical entry with captured metadata and attaches it to the current attempt node.</summary>
-    public IamOperationEntry Allocate(string operation, IServiceProvider services, IMessageContext? context, IMessage? message)
-    {
-        var entry = new IamOperationEntry(
+    /// <summary>
+    /// Allocates a logical entry with captured metadata. The parent is the innermost open entry of the flow; the caller attaches
+    /// the entry to its execution scope (<see cref="IamScopes.Attach"/>).
+    /// </summary>
+    public IamOperationEntry Allocate(string operation, IExecutionScopeAccessor accessor, IServiceProvider services, IMessageContext? context, IMessage? message)
+        => new(
             operation,
-            IamExecutionScope.Current?.Entry.OperationId,
+            IamScopes.Innermost(accessor)?.OperationId,
             CaptureActor(services),
             message?.Id.ToString(),
             context?.CorrelationId.IfNoneUnsafe((string?)null),
@@ -44,13 +47,9 @@ internal sealed class IamRuntime(
             _options.Value.ApplicationSource,
             _time.GetUtcNow());
 
-        IamOutcomeCollector.CurrentAttempt()?.Attach(entry);
-        return entry;
-    }
-
     /// <summary>
     /// Runs <paramref name="body"/> as the execution scope of <paramref name="entry"/>: flushes pending tracked changes under
-    /// the parent scope, pushes the scope, flushes again under the ending scope and decides completeness.
+    /// the parent scope, opens the scope, flushes again under the ending scope and decides completeness.
     /// </summary>
     public async Task<Either<Exception, T>> ExecuteScopeAsync<T>(
         IamOperationEntry entry, IamDbContext context, Func<Task<Either<Exception, T>>> body, CancellationToken cancellationToken)
@@ -65,7 +64,7 @@ internal sealed class IamRuntime(
             return exception;
         }
 
-        var scope = IamExecutionScope.Push(entry, context);
+        entry.Open(context);
         try
         {
             var result = await body();
@@ -86,17 +85,17 @@ internal sealed class IamRuntime(
         }
         finally
         {
-            scope.Pop();
+            entry.Close();
         }
     }
 
     /// <summary>
-    /// Owner only, after the whole boundary completed: classifies the final view and writes one failure record per failed
-    /// entry. Failure-writer errors never change the caller's result.
+    /// Once per root, after the whole operation completed: classifies each kept entry and writes one failure record per failed
+    /// entry. Classification and writer errors never change the caller's result.
     /// </summary>
-    public async Task FinishOwnerAsync(IamBoundaryNode boundary, Exception? boundaryError)
+    public async Task FinishAsync(IEnumerable<IamOperationEntry> entries, Exception? boundaryError)
     {
-        foreach (var entry in IamOutcomeClassifier.FinalView(boundary))
+        foreach (var entry in entries)
         {
             (IamAuditOutcome Outcome, string Reason)? classification;
             try
@@ -119,6 +118,9 @@ internal sealed class IamRuntime(
             await _failureWriter.RecordAsync(IamOutcomeClassifier.ToFailureEntry(entry, failure.Outcome, failure.Reason, Now));
         }
     }
+
+    /// <summary>An entry that never reached an execution scope (the executor refused the work): classified on its own.</summary>
+    public Task RecordUnattachedAsync(IamOperationEntry entry, Exception? error) => FinishAsync([entry], error);
 
     private static SubjectRef? CaptureActor(IServiceProvider services)
     {

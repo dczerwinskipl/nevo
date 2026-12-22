@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Data.Common;
 using NEvo.Authorization;
 using NEvo.EntityFramework.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 using NEvo.Iam.Operations;
 
 namespace NEvo.Iam.Outcomes;
@@ -19,40 +21,44 @@ internal static class IamOutcomeClassifier
     public const string RolledBackWithEnclosing = "rolled-back-with-enclosing";
 
     /// <summary>
-    /// The final view: the last attempt of every boundary is kept whole. A superseded attempt's entries are discarded when
-    /// they never ran in a transaction or ran in that attempt's boundary transaction (the joined work the retry
-    /// re-executed); entries of any other, independently finalized transaction are preserved.
+    /// The final view of a root's outcome tree: the entries of the last attempt of every operation are kept whole. The joined
+    /// work of a superseded attempt is discarded: entries that never ran in a transaction or ran in the transaction that attempt
+    /// opened (re-executed by the retry); entries of any other, independently finalized transaction are preserved.
     /// </summary>
-    public static IReadOnlyList<IamOperationEntry> FinalView(IamBoundaryNode boundary)
+    public static IReadOnlyList<IamOperationEntry> FinalView(ExecutionOutcomeTree tree)
     {
+        var attempts = tree.Scopes.Where(o => o.Scope.Kind == ExecutionScopeKind.Attempt && o.Scope.Parent is not null).ToArray();
+        var latest = attempts
+            .GroupBy(o => o.Scope.Parent!.ScopeId)
+            .ToDictionary(g => g.Key, g => g.Max(o => o.Scope.AttemptNumber));
+        var replaced = attempts
+            .Where(o => o.Scope.AttemptNumber < latest[o.Scope.Parent!.ScopeId])
+            .Select(o => o.Scope.ScopeId)
+            .ToHashSet();
+
         var kept = new List<IamOperationEntry>();
-        Walk(boundary, [], false, kept);
-        return kept;
-    }
-
-    private static void Walk(IamBoundaryNode boundary, IReadOnlyList<IEfTransaction> superseding, bool underSuperseded, List<IamOperationEntry> kept)
-    {
-        var attempts = boundary.Attempts;
-        for (var i = 0; i < attempts.Count; i++)
+        foreach (var outcome in tree.Scopes)
         {
-            var attempt = attempts[i];
-            var superseded = i < attempts.Count - 1;
-            var discardTransactions = superseded && attempt.BoundaryTransaction is { } own
-                ? [.. superseding, own]
-                : superseding;
-            var discarding = underSuperseded || superseded;
+            if (!outcome.Scope.Items.TryGet<IamScopeEntries>(out var entries))
+                continue;
 
-            foreach (var entry in attempt.Entries)
+            var discardTransactions = new System.Collections.Generic.HashSet<Guid>();
+            for (var scope = outcome.Scope; scope is not null; scope = scope.Parent)
             {
-                if (discarding && (entry.Transaction is null || discardTransactions.Any(t => ReferenceEquals(t, entry.Transaction))))
+                if (replaced.Contains(scope.ScopeId) && scope.BoundaryTransaction is { } boundary)
+                    discardTransactions.Add(boundary.TransactionId);
+            }
+
+            foreach (var entry in entries.Snapshot())
+            {
+                if (outcome.IsSuperseded && (entry.Transaction is null || discardTransactions.Contains(entry.Transaction.TransactionId)))
                     continue;
 
                 kept.Add(entry);
             }
-
-            foreach (var child in attempt.Children)
-                Walk(child, discardTransactions, discarding, kept);
         }
+
+        return kept;
     }
 
     /// <summary>Applies rules 1–8 in order; null means no failure record.</summary>
@@ -69,25 +75,25 @@ internal static class IamOutcomeClassifier
         var state = entry.Transaction?.State;
 
         // 3. Uncertain commit, including cancellation during COMMIT: never Failed.
-        if (entry.Invoked && state == EfTransactionCompletionState.CommitOutcomeUncertain)
+        if (entry.Invoked && state == TransactionCompletionState.CommitOutcomeUncertain)
             return (IamAuditOutcome.OutcomeUnknown, CommitUncertain);
 
         // 4. Committed success: its success record committed with it.
-        if (entry.Invoked && entry.Result == IamEntryResult.Right && state == EfTransactionCompletionState.Committed)
+        if (entry.Invoked && entry.Result == IamEntryResult.Right && state == TransactionCompletionState.Committed)
             return null;
 
         // 5. Cancellation before COMMIT: not a security failure.
-        if (state == EfTransactionCompletionState.RolledBack
+        if (state == TransactionCompletionState.RolledBack
             && boundaryError is not null && IsCancellationOnly(boundaryError)
             && (entry.Error is null || IsCancellationOnly(entry.Error)))
             return null;
 
         // 6. Invoked, rolled back, own failure.
-        if (entry.Invoked && state == EfTransactionCompletionState.RolledBack && entry.Result != IamEntryResult.Right)
+        if (entry.Invoked && state == TransactionCompletionState.RolledBack && entry.Result != IamEntryResult.Right)
             return (IamAuditOutcome.Failed, ReasonOf(entry));
 
         // 7. Invoked, own success, rolled back with an enclosing transaction.
-        if (entry.Invoked && entry.Result == IamEntryResult.Right && state == EfTransactionCompletionState.RolledBack)
+        if (entry.Invoked && entry.Result == IamEntryResult.Right && state == TransactionCompletionState.RolledBack)
             return (IamAuditOutcome.Failed, RolledBackWithEnclosing);
 
         // 8. Any other failure: not invoked, invoked without a transaction, or never completed.
@@ -135,7 +141,7 @@ internal static class IamOutcomeClassifier
             return "validation";
         if (chain.OfType<IamTransactionRequiredException>().Any())
             return "transaction-required";
-        if (chain.Any(e => e is IamTransactionGuaranteeException or EfTransactionGuaranteeException || e.GetType().Name == "TransactionGuaranteeException"))
+        if (chain.Any(e => e is IamTransactionGuaranteeException or EfTransactionGuaranteeException or TransactionGuaranteeException || e.GetType().Name == "TransactionGuaranteeException"))
             return "transaction-guarantee";
         if (chain.OfType<OperationCanceledException>().Any())
             return "cancelled";

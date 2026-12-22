@@ -61,7 +61,7 @@ public sealed record WorkScope(
     CancellationToken Token)
 {
     /// <summary>The OperationId of the innermost open IAM operation (this handler's own).</summary>
-    public Guid OperationId => NEvo.Iam.Operations.IamExecutionScope.Current!.Entry.OperationId;
+    public Guid OperationId => NEvo.Iam.Operations.IamScopes.Innermost(Services.GetRequiredService<NEvo.Transactions.Extensibility.IExecutionScopeAccessor>())!.OperationId;
 
     public void Record(string operation = "test.audit")
         => Audit.Record(new IamAuditRecord(operation, IamAuditOutcome.Succeeded, null, null, null, null));

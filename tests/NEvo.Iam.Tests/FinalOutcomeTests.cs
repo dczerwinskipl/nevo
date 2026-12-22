@@ -68,7 +68,7 @@ public sealed class FinalOutcomeTests : IAsyncLifetime
         }, cancellation.Token);
 
         result.IsLeft.Should().BeTrue();
-        result.IfLeft(e => e.Should().BeOfType<EfTransactionCommitOutcomeUncertainException>());
+        result.IfLeft(e => e.Should().BeOfType<NEvo.Transactions.TransactionCommitOutcomeUncertainException>());
         _host.Audits().Should().NotContain(a => a.Outcome == IamAuditOutcome.Failed);
 
         if (fault == CommitFault.CommitThenThrow)

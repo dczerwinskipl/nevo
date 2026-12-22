@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using NEvo.EntityFramework.Transactions;
+using NEvo.Transactions.Extensibility;
 using NEvo.Iam.Operations;
 using NEvo.Iam.Persistence;
 
@@ -107,8 +108,8 @@ internal sealed class IamTransactionGuard : SaveChangesInterceptor
 
         RequireCoordinatorTransaction(iam);
 
-        var scope = IamExecutionScope.FindFor(iam);
-        if (scope is null)
+        var open = IamScopes.FindFor(iam);
+        if (open is null)
         {
             if (IamProtocolScope.IsActive && pending.All(IsProtocolState))
                 return;
@@ -120,12 +121,12 @@ internal sealed class IamTransactionGuard : SaveChangesInterceptor
         var audits = pending.Where(e => e.Entity is IamAuditRecordEntity).Select(e => (IamAuditRecordEntity)e.Entity).ToArray();
         var ownAudits = audits
             .GroupBy(a => a.OperationId)
-            .Select(g => (Scope: IamExecutionScope.FindByOperation(g.Key), Count: g.Count()))
+            .Select(g => (Scope: IamScopes.FindByOperation(iam, g.Key), Count: g.Count()))
             .Where(x => x.Scope is not null)
-            .Select(x => (x.Scope!.Entry, x.Count))
+            .Select(x => (x.Scope!, x.Count))
             .ToArray();
 
-        iam.PendingSave = new IamPendingSave(scope, pending.Count - audits.Length, ownAudits, audits.Length > 0);
+        iam.PendingSave = new IamPendingSave(open, pending.Count - audits.Length, ownAudits, audits.Length > 0);
     }
 
     internal static void RequireCoordinatorTransaction(IamDbContext iam)
@@ -150,8 +151,8 @@ internal sealed class IamTransactionGuard : SaveChangesInterceptor
             return;
 
         iam.PendingSave = null;
-        if (save.Scope is { } scope && save.Changes > 0)
-            scope.Entry.AddAttributedChanges(save.Changes);
+        if (save.Entry is { } open && save.Changes > 0)
+            open.AddAttributedChanges(save.Changes);
         foreach (var (entry, count) in save.OwnAudits)
             entry.AddOwnAuditRecords(count);
     }
@@ -172,7 +173,7 @@ internal sealed class IamTransactionGuard : SaveChangesInterceptor
         }
         else
         {
-            save.Scope?.Entry.MarkAuditWriteFailed();
+            save.Entry?.MarkAuditWriteFailed();
         }
     }
 
@@ -229,7 +230,7 @@ internal sealed class IamTransactionOwnershipGuard : DbTransactionInterceptor
             throw new IamTransactionGuaranteeException(
                 "The NEvo transaction coordinator owns the transaction of this IamDbContext; an independent begin is rejected.");
 
-        if (IamExecutionScope.FindFor(iam) is not null)
+        if (IamScopes.FindFor(iam) is not null)
             throw new IamTransactionGuaranteeException(
                 "A transaction cannot be started from inside an IAM operation; only the NEvo coordinator begins IAM transactions.");
     }
@@ -239,8 +240,14 @@ internal sealed class IamTransactionOwnershipGuard : DbTransactionInterceptor
         if (context is not IamDbContext iam)
             return;
 
-        // The coordinator commits only after the operation's execution scope has been popped.
-        if (IamExecutionScope.FindFor(iam) is not null)
+        // The coordinator commits only after the operation's execution scope has been popped, and the engine (the only completer
+        // of a transaction it owns) only after it detached the transaction from the execution scope tree. A commit while an
+        // execution scope still shows this transaction as active was issued by someone else, wherever it comes from.
+        var transaction = iam.Coordinator?.CurrentTransaction;
+        var engineHasIt = transaction is not null
+            && iam.ScopeAccessor?.Current?.ActiveTransaction is { } visible
+            && visible.TransactionId == transaction.TransactionId;
+        if (engineHasIt || IamScopes.FindFor(iam) is not null)
         {
             iam.Coordinator?.CurrentTransaction?.MarkRollbackOnly(
                 new IamTransactionGuaranteeException("An IAM transaction was committed independently of the NEvo coordinator."));

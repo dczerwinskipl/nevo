@@ -1,0 +1,50 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-boundary-on-transactions
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-22T07:30:20.939Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+      hostData:
+        kind: agent-attempt
+        attemptId: 5c7ba4f6-ba8d-42b6-abae-a44713140eef
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 1a962c35fd6b1ae0a054ac280c20ad241db2e00e308179869f867d565a30ff38
+        launch:
+          session: fresh
+      endedAt: 2026-12-22T07:38:27.377Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+      requestDigest: d7001ecda5578cdeb28675e55bbd7f63fc95d4ba5aed91680fada766c98f836e
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "NEvo.Iam reworked onto NEvo.Transactions. Removed: stage 350/410/510 middlewares, IamOutcomeCollector and its AsyncLocal node stack, the IamExecutionScope AsyncLocal, and the failure writer's direct coordinator use. Added: IamOutcomeObserver (IExecutionLifecycleObserver; one classification per root in OnOperationCompletedAsync; FinalView built from ExecutionOutcomeTree, discarding only the joined work of attempts replaced by a later attempt). IAM entries live in IExecutionScope.Items; the open operation is found via IExecutionScopeAccessor (IamDbContext.ScopeAccessor). IIamOperations.RunAsync is a thin wrapper over ExecuteAsync<IServiceProvider,T> with optional TransactionPolicy (default Required on nevo-iam; another store key rejected; one entry per execution; IamOperationContext.Services added). Failure writer uses ITransactionalExecutor, RequiresNew, audit-only mode. Commit ownership (note 17f942a0) partly closed: a commit is also rejected while the foundation scope still shows the coordinator transaction as active (engine detaches before commit). A commit on a transaction opened directly on the coordinator with no IAM scope open stays undetectable; documented in NEvo.Iam.md. Fail-closed protocol DML unchanged. Tests: 66 in NEvo.Iam.Tests (60 adapted, 6 new in FoundationBoundaryTests). Uncertain-commit tests now expect the foundation TransactionCommitOutcomeUncertainException. dotnet build NEvo.sln and dotnet test NEvo.sln pass (16 projects, 0 failures); docs check reports only the 2 stale generated indexes."
+        artifacts: []
+  returns: []

@@ -9,6 +9,8 @@ using NEvo.Iam.Audit;
 using NEvo.Iam.Operations;
 using NEvo.Iam.Persistence;
 using NEvo.Messaging.Handling;
+using NEvo.Iam.Outcomes;
+using NEvo.Transactions.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -17,7 +19,7 @@ public static class IamServiceCollectionExtensions
     /// <summary>
     /// Registers NEvo.Iam: <see cref="IamOptions"/> (section <c>Iam</c>), the persistence boundary configured through
     /// <see cref="IamBuilder.UseDbContext"/>, the success and failure audit writers, <see cref="IIamOperations"/>, the IAM
-    /// message and handler middlewares, the <c>nevo-iam-audit</c> health check and the startup validation of the rejected
+    /// lifecycle observer and handler middlewares (stages 150 and 460), the <c>nevo-iam-audit</c> health check and the startup validation of the rejected
     /// persistence configurations. Messaging, transactional messaging and its EF transaction provider are composed by the host.
     /// </summary>
     public static IServiceCollection AddNevoIam(this IServiceCollection services, IConfiguration configuration, Action<IamBuilder> configure)
@@ -40,7 +42,7 @@ public static class IamServiceCollectionExtensions
             services.TryAddSingleton(TimeProvider.System);
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IIamModelContributor, IamAuditModelContributor>());
 
-            state.AuditWriterDescriptor = ServiceDescriptor.Scoped<IIamAuditWriter>(sp => new IamAuditWriter(sp.GetRequiredService<TimeProvider>()));
+            state.AuditWriterDescriptor = ServiceDescriptor.Scoped<IIamAuditWriter>(sp => new IamAuditWriter(sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IExecutionScopeAccessor>()));
             services.Add(state.AuditWriterDescriptor);
             state.FailureWriterDescriptor = ServiceDescriptor.Singleton<IIamFailureAuditWriter>(sp => new IamFailureAuditWriter(
                 sp.GetRequiredService<IServiceScopeFactory>(),
@@ -60,6 +62,8 @@ public static class IamServiceCollectionExtensions
                 state.Handlers,
                 sp.GetService<ILoggerFactory>()));
             services.TryAddScoped<IIamOperations>(sp => new IamOperations(sp, sp.GetRequiredService<IamRuntime>()));
+            services.TryAddSingleton(sp => new IamOutcomeObserver(sp.GetRequiredService<IamRuntime>(), sp.GetService<ILoggerFactory>()));
+            services.AddSingleton<IExecutionLifecycleObserver>(sp => sp.GetRequiredService<IamOutcomeObserver>());
 
             AddMiddlewares(services, state);
         }
@@ -70,16 +74,9 @@ public static class IamServiceCollectionExtensions
 
     private static void AddMiddlewares(IServiceCollection services, IamRegistrationState state)
     {
-        services.TryAddScoped(sp => new IamOperationOutcomeMiddleware(sp.GetRequiredService<IamRuntime>()));
-        services.TryAddScoped<IamAttemptMiddleware>();
-        services.TryAddScoped<IamAttemptTransactionMiddleware>();
-        services.AddMessageProcessingMiddleware<IamOperationOutcomeMiddleware>(IamOperationOutcomeMiddleware.Order);
-        services.AddMessageProcessingMiddleware<IamAttemptMiddleware>(IamAttemptMiddleware.Order);
-        services.AddMessageProcessingMiddleware<IamAttemptTransactionMiddleware>(IamAttemptTransactionMiddleware.Order);
-
         // Handler stages 150 and 460 apply to IAM handlers only.
-        services.TryAddScoped(sp => new IamOperationEntryMiddleware(sp.GetRequiredService<IamRuntime>()));
-        services.TryAddScoped(sp => new IamOperationExecutionMiddleware(sp.GetRequiredService<IamRuntime>()));
+        services.TryAddScoped(sp => new IamOperationEntryMiddleware(sp.GetRequiredService<IamRuntime>(), sp.GetRequiredService<IExecutionScopeAccessor>()));
+        services.TryAddScoped(sp => new IamOperationExecutionMiddleware(sp.GetRequiredService<IamRuntime>(), sp.GetRequiredService<IExecutionScopeAccessor>()));
         services.AddScoped(sp => new MessageProcessingHandlerMiddlewareConfig(
             sp.GetRequiredService<IamOperationEntryMiddleware>(),
             input => state.Handlers.Contains(input.MessageHandler.HandlerDescription.HandlerType),
