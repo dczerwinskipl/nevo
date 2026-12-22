@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: bc25ded3-0970-8a0b-9551-2d3516480ecd
+noteId: ac72d3f1-55ab-8f4e-ba42-b18e891a699b
+previous: null
+at: 2026-12-22T11:03:35.938Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 25286a68-557c-455a-854e-6fad5cf2ea43
+  sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+  taskId: iam-on-audit
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: 3185e317 adds the protocol callback read-only checks, fixes startup rows 5 and 7, and restores warm-cache audit-only command coverage. The separate audit-record save admission gap is tracked in 75bbf42f.
+  refs:
+    - path: src/NEvo.Iam/Guards/IamProtocolExemption.cs
+      line: 31
+    - path: src/NEvo.Iam/DependencyInjection/IamStartupValidator.cs
+      line: 108
+    - path: tests/NEvo.Audit.EntityFramework.Tests/EnforcementTests.cs
+      line: 170
