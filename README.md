@@ -39,7 +39,7 @@
 ## Design principles
 
 - **Explicit configuration over hidden conventions:** handlers, pipelines, transaction boundaries, and audit rules are wired visibly in DI.
-- **Composable capabilities over mandatory architecture:** `NEvo.Core` has zero internal NEvo dependencies; adopt only the modules a service uses.
+- **Composable capabilities over mandatory architecture:** adopt individual capabilities without introducing unnecessary dependencies.
 - **Extensible foundations over closed abstractions:** built-in patterns such as CQRS and events sit on the same `IMessageHandlerFactory` and `IMessageProcessingStrategy` contracts you can use for your own execution models.
 - **Typed contracts and explicit execution outcomes:** operations return `Either<Exception, T>` rather than relying on exceptions for expected business failures.
 - **Consistent execution semantics across messaging and direct services:** the same transaction, authorization, and audit rules apply whether code runs inside a message handler or directly via `ITransactionalExecutor` / `IAuditedExecutor`.
@@ -63,7 +63,7 @@ Keep complexity in check on day one. Every capability is independent, so there i
 
 ## Quick start
 
-This standalone `Program.cs` registers the messaging pipeline and CQRS commands, wires a `CreateInvoiceHandler`, and exposes `POST /api/invoices` over HTTP:
+Expose your first business operation over HTTP:
 
 ```csharp
 using System.Collections.Concurrent;
@@ -106,7 +106,7 @@ public sealed class CreateInvoiceHandler(InvoiceStore store) : ICommandHandler<C
 }
 ```
 
-Invoke the endpoint with `curl` (expects `200 OK`):
+Create your first invoice:
 
 ```bash
 curl -i -X POST http://localhost:5000/api/invoices \
@@ -236,7 +236,7 @@ Authorization follows three steps:
 
 1. **Define** — declare a typed permission with scope dimensions (`Permission.Define(...)`).
 2. **Enforce** — protect the operation (`[RequirePermission<ReadInvoices>]`).
-3. **Filter** — restrict queries and bulk updates to authorized rows (`authorizer.For<ReadInvoices>().Query(...)`). `NEvo.Authorization.EntityFramework` translates grants into server-side `WHERE` predicates and proves bulk `ExecuteUpdateAsync` calls cannot modify scope-bearing columns.
+3. **Filter** — restrict queries and bulk updates to authorized rows (`authorizer.For<ReadInvoices>().Query(...)`). `NEvo.Authorization.EntityFramework` translates grants into server-side `WHERE` predicates and protects scope-defining properties when performing authorized bulk updates.
 
 ```csharp
 public static class InvoiceScopes
@@ -283,7 +283,7 @@ See [Authorization](docs/usage/authorization.md) and [`NEvo.Authorization.Entity
 When an application outgrows static role configuration, `NEvo.Iam` plugs into `NEvo.Authorization` (`AddNevoAuthorization(a => a.UseNevoIam())`) without changing your domain handlers:
 
 - **Permission catalog:** exposes registered `IPermissionDefinition` metadata and groups for management UIs.
-- **Roles & templates:** creates, updates, and assigns scoped roles on top of a dedicated `IamDbContext` (`"nevo-iam"` store).
+- **Roles & templates:** creates, updates, and assigns scoped roles in a dedicated IAM module.
 - **Anti-escalation:** prevents callers from granting permissions or scopes they do not hold themselves.
 - **Bootstrap & recovery:** seeds initial administrator access via configuration and supports controlled recovery when admin access is lost.
 - **Audited by default:** every IAM write runs through `NEvo.Audit` and rejects un-audited or raw-SQL mutations.
@@ -296,7 +296,7 @@ See [`NEvo.Iam`](docs/reference/packages/NEvo.Iam.md).
 
 ## Auditing
 
-`NEvo.Audit` and `NEvo.Audit.EntityFramework` record audited operations and entity changes, both via `AddMessageAudit(...)` for command handlers and directly via `IAuditedExecutor` outside messaging. Under a shared transaction boundary, **succeeded operations** commit atomically with the business changes they audited; **failed and denied operations** are persisted by the failure writer (`AuditRecordSource.FinalOutcome`) in its own audit-only transaction so they survive rollbacks. Un-audited writes to protected `DbContext`s are rejected before SQL executes (`AuditOperationRequiredException`).
+`NEvo.Audit` and `NEvo.Audit.EntityFramework` record audited operations and entity changes, both via `AddMessageAudit(...)` for command handlers and directly via `IAuditedExecutor` outside messaging. Under a shared transaction boundary, **succeeded operations** commit atomically with the business changes they audited; **failed and denied operations** are recorded separately so their audit trail survives a rollback. Unaudited writes to protected data are rejected before any SQL executes.
 
 ```csharp
 builder.Services.AddNevoAudit(audit => audit
@@ -310,7 +310,11 @@ builder.Services.AddNevoAudit(audit => audit
     .AddMessageAudit(o => o.AuditAllCommands = true));
 ```
 
-In the verified `ConfigurationAuditSampleTests` run, importing `ui.theme = "dark"` and `db.password = "hunter2"` through `IAuditedExecutor` (`"configuration.import"`) produces two `AuditRecord` rows in the store:
+### See auditing in action
+
+When an application imports configuration settings, NEvo records the operation and the affected data. Regular values remain visible in the audit trail, while sensitive values are automatically redacted according to your configured rules.
+
+For example, importing a UI theme and a database password produces the following audit records:
 
 | Field | `ui.theme` record | `db.password` record |
 | --- | --- | --- |
@@ -392,14 +396,14 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 ## Roadmap
 
 - **Available today:** `NEvo.Core`, `NEvo.Messaging` (+ CQRS, Web, Entity Framework), `NEvo.Transactions`, `NEvo.Authorization` (+ Entity Framework, Web), `NEvo.Iam` (permission catalog, roles, assignments, anti-escalation, bootstrap/recovery), and `NEvo.Audit` (+ Entity Framework, Messaging).
-- **Planned:** Identity module extensions (users, OAuth/OIDC integration), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), handler-registration ergonomics, and NuGet distribution.
+- **Planned:** Identity module extensions (users, OAuth/OIDC integration), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), simplified handler registration and configuration, and NuGet distribution.
 - **Experimental:** `NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`, `NEvo.Orchestrating.EntityFramework`.
 
 ---
 
 ## Examples & documentation
 
-- [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Compiled, test-verified code samples for Invoicing, direct transactions, scoped authorization, and auditing.
+- [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Runnable examples covering invoicing, transactions, scoped authorization, and auditing.
 - [`examples/ExampleApp`](examples/ExampleApp): A 5-project .NET Aspire topology (`Identity.Api`, `ServiceA.Api`, `ServiceB.Api`, `Orchestration.AppHost`, `Orchestration.ServiceDefaults`) demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch (also exercises experimental `NEvo.Ddd.EventSourcing`). See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 
@@ -416,7 +420,7 @@ dotnet test
 
 ## Working with AI
 
-Specification, planning, review, and documentation discovery in this repository are driven externally by **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** (`nevo-specflow`), keeping the .NET codebase decoupled from AI tooling.
+NEvo is developed using **[Nevo SpecFlow](https://github.com/dczerwinskipl/nevo-specflow)** (`nevo-specflow`), our workbench for spec-driven development with AI coding agents.
 
 - **Agent instructions:** [`AGENTS.md`](AGENTS.md) and [`.nevo/agent-instructions.md`](.nevo/agent-instructions.md)
 - **Docs CLI:** `nevo-specflow docs find|get|search|check`
