@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -280,5 +280,42 @@ run:
         transition: implemented
         result: done
         feedback: "Fixed the blocking automatic-event loss. Records appended through the EF store (explicit IAuditLog.Record and automatic change events) are now also kept in AuditContextState.UnpersistedRecords, outside the change tracker; SavedChanges settles the ones that were written. IAuditStore gained two default members, AttachPendingRecords() and PendingRecords. AuditRuntime.ExecuteScopeAsync calls AttachPendingRecords() before each of its two post-body flushes, so a record dropped by ChangeTracker.Clear() is re-added and the flush saves it (EfTransaction.CheckpointAsync skips contexts without changes, so the interceptor alone could not do this), and after the final flush it fails closed with AuditRecordMissingException (audit-missing, rollback) if PendingRecords > 0. This is a small addition to the IAuditStore extension point (defaults are no-ops); documented in extension-points.md. Tests in ReviewFixTests.cs: the added-entity regression now asserts both Setting.added (redacted) and Setting.modified; new tests clear the tracker after the sole save and after explicit records, expecting each record exactly once. All three fail without the re-attach. dotnet build NEvo.sln: 0 errors; all 20 test projects pass (70 IAM); docs check: only the two stale generated indexes."
+        artifacts: []
+    - step: review
+      attempt: 4
+      sequence: 8
+      startedAt: 2026-12-22T10:11:22.123Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+      hostData:
+        kind: agent-attempt
+        attemptId: 26b4508e-0764-4a8f-ba7f-7b53d05d0398
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 097d5d6b89833ce91361b37a63828dab82200a81e289e55b971bcc4345db2466
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T10:14:06.038Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+      requestDigest: 24e2e55bb6ee8ef64935cc6ccc271c97b5311d94e0c4b537de00e9716ccdc3cc
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking A2 regression in src/NEvo.Audit.EntityFramework/EfAuditStore.cs:18-35,138-155 and src/NEvo.Audit/Internal/AuditRuntime.cs:155-170. UnpersistedRecords outlives its transaction. Reproduced twice with dotnet test .nevo/local/scratch/a19probe --filter FullyQualifiedName~RollbackThenReuse. In one DI scope use two sequential closure IAuditedExecutor calls. First Record(rolled.back) then return Left before flushing. Second Record(good) then return Right. Actual actions were rolled.back, operation.failed, good. Only operation.failed and good should exist. Coordinator rollback clears the tracker but the next transaction reattaches the stale success. Bind pending records to their originating transaction, discard them on rollback or transaction change and restore only within that same transaction. Add same-scope reuse regressions for explicit records and automatic events pending after SaveChanges then Left. Prior Clear loss probe A19_AnAddedEntity now passes. dotnet build NEvo.sln -m:1 -v quiet passed with 39 warnings and zero errors. dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 projects. git diff --check passed for this commit. nevo-specflow docs check reported only the two known stale indexes.
         artifacts: []
   returns: []
