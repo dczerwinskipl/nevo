@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -51,5 +51,53 @@ run:
           Proof first: with MaxAttempts temporarily 1 (no repeat), S1 (2 hosts, RCSI off) and S2 (2 hosts, RCSI off and on) fail: hosts fail to start. The 4-host cases and S1 RCSI-on were not run without the repeat. MaxAttempts restored to 5.
           Checks: dotnet build NEvo.sln 0 errors; dotnet test NEvo.sln all projects passed, 0 skipped, NEvo.Iam.Tests 168; Category=SqlServer 21 passed, 0 skipped, on LocalDB (SQL Server 15.0.4382). Not run: SQL Server 2022 container, the GitHub workflow. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up).
           Notes: S1 counts Failed records of the two sync operations only (equal to the Info-logged repeats, reason database-error; S2 update-only: concurrency-conflict). The barrier tests wait on signals (120 s hang guard only).
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-22T20:55:34.724Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 06005f03-d35d-433a-8e22-65c3b4bba677
+      hostData:
+        kind: agent-attempt
+        attemptId: 498179a7-3d79-40a2-8049-a1a09a5d2161
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 3648a62188b1b0e9ce943f23e54cc33a4ee8e751955f5045c7cb7962fbc8d977
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-22T20:59:10.511Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 06005f03-d35d-433a-8e22-65c3b4bba677
+      requestDigest: 63413d4e22a64fd5973b30fe2bde1cc3078f0b227040ef282935185a2792de04
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Changes requested: one blocking finding. Everything else reviewed conforms to task.md and architecture 7e.
+
+          BLOCKING - the insert carrier disables the transaction coordinator retry of transient failures.
+          Location: src/NEvo.Iam/Management/IamCatalogSync.cs, SyncSaveException (base class InvalidOperationException), thrown by SaveInsertAsync. Cause: TransactionEngine.IsTransient and EfTransactionProvider.IsTransientFailure return false for any InvalidOperationException in the error chain, so a transient DbException or TimeoutException below the carrier is never retried.
+          Impact: on a host with DefaultRetryMode = Enabled, one transient fault (timeout, transient connection error) in the insert of a catalog permission, role or proposal now stops the start; before this change such a save threw a plain DbUpdateException, which the coordinator retries. It contradicts 7e (the coordinator repeats transient failures by host policy; this repeat is separate), the StartAsync summary and docs/reference/packages/NEvo.Iam.md (Bounded repeat).
+          Evidence: temporary probe on SQLite (removed), retry enabled, one TimeoutException injected into one INSERT. CatalogPermissions and IamRoles (carried): start fails. IamRolePermissions and audit_records (not carried): retried, host starts.
+          Expected fix: the insert carrier must not be an InvalidOperationException, e.g. derive SyncSaveException from Exception. Tried temporarily: the 4 probe cases and all 16 StartupSync tests (13 on SQL Server) pass; reverted. Do not change the engine or the provider. Decide deliberately for SyncUpdateConflictException: with an Exception base, RetryOnConcurrencyConflict = true lets the coordinator repeat the update conflict too, and a superseded coordinator attempt may leave no Failed record; keeping InvalidOperationException for that carrier only keeps one Failed record per lost attempt. Add a regression test: retry enabled, one transient fault in a catalog insert and in a role insert, the host starts with no synchronization repeat (Repeats = 0).
+
+          Verified: dotnet build NEvo.sln 0 errors, 45 warnings. All 20 test projects passed, 0 skipped (run in three parallel parts): NEvo.Iam.Tests 147 + 21 Category=SqlServer on LocalDB 15.0.4382. git diff --check clean. docs check fails only on the two stale generated indexes (owner follow-up). Read: order of writes, own-key recognition after rollback, cause of the failed start, tokens, audit reasons, S1-S4, docs.
+          Not run: the fail-first run of S1/S2 without the repeat (implementer report only; it did not cover the 4-host cases or S1 with RCSI on), a SQL Server 2022 container, the GitHub workflow.
         artifacts: []
   returns: []
