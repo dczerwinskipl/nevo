@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 23
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -2828,7 +2827,14 @@ run:
         feedback: Attempt 22 finding resolved. Architecture 7e and DEC-27 tie insert conflict recognition to the failed row and its own key after rollback. Only the catalog update save qualifies for update concurrency retry during synchronization. Audit, commit and unrelated failures propagate. S3 covers both negative cases and the same-key positive control. DEC-26, the API option and U7 reflect owner decision 6b4a619e, including one-time approval and preservation of the historical dismissal. Carry S1-S4 and U1-U8 into iam-startup-sync and iam-system-role-upgrade respectively, with corrected C4 in iam-role-concurrency. SpecFlow document validation passed. Runtime tests were not rerun in review.
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-22T18:53:37.408Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 0c6e0c37cfe991b2b8f24cc70fc50fb5ad22b03748702713be4641c06574dad2
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
