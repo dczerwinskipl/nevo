@@ -68,11 +68,6 @@ internal sealed class IamRegistrationState
 
     public System.Collections.Generic.HashSet<ServiceDescriptor> NevoOptionsConfigurations { get; set; } = [];
 
-    /// <summary>The NEvo.Audit descriptors captured at registration (startup row 5: not replaced, not decorated).</summary>
-    public ServiceDescriptor? AuditLogDescriptor { get; set; }
-
-    public ServiceDescriptor? AuditedExecutorDescriptor { get; set; }
-
     public EntityFrameworkAuditLogBuilder<IamDbContext>? Log { get; set; }
 
     public IamHandlerRegistry Handlers { get; } = new();

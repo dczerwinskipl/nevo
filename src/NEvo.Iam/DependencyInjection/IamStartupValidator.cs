@@ -59,8 +59,11 @@ internal sealed class IamStartupValidator(IamRegistrationState state, IServicePr
         if (options.Length != 1 || !ReferenceEquals(options[0], state.OptionsDescriptor))
             errors.Add("[7] The IamDbContext options were replaced or registered again after IamBuilder.UseDbContext (AddDbContext<IamDbContext> conflicts with it).");
 
-        if (descriptors.Any(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<IamDbContext>) && !state.NevoOptionsConfigurations.Contains(d)))
-            errors.Add("[7] Additional IamDbContext options configuration (AddDbContext/ConfigureDbContext) conflicts with IamBuilder.UseDbContext.");
+        var configurations = descriptors.Where(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<IamDbContext>)).ToArray();
+        if (configurations.Any(d => !state.NevoOptionsConfigurations.Contains(d)))
+            errors.Add("[7] Additional IamDbContext options configuration (AddDbContext/ConfigureDbContext), registered before or after IamBuilder.UseDbContext, conflicts with it.");
+        if (state.NevoOptionsConfigurations.Any(d => !configurations.Contains(d)))
+            errors.Add("[7] An options configuration installed by IamBuilder.UseDbContext (commit ownership or audit interceptors) was removed.");
     }
 
     // Rows 3 and 4: the store registry holds exactly IamDbContext under "nevo-iam" and no shared-connection factory.
@@ -105,13 +108,14 @@ internal sealed class IamStartupValidator(IamRegistrationState state, IServicePr
     // Row 5: only NEvo.Audit's own log and executor.
     private void ValidateWriters(ServiceDescriptor[] descriptors, List<string> errors)
     {
-        Check(typeof(IAuditLog), state.AuditLogDescriptor);
-        Check(typeof(IAuditedExecutor), state.AuditedExecutorDescriptor);
+        Check(typeof(IAuditLog));
+        Check(typeof(IAuditedExecutor));
 
-        void Check(Type service, ServiceDescriptor? own)
+        // The descriptor must be NEvo.Audit's own (its factory is compiled in that assembly), wherever the host registered its own.
+        void Check(Type service)
         {
             var registered = descriptors.Where(d => d.ServiceType == service).ToArray();
-            if (registered.Length != 1 || !ReferenceEquals(registered[0], own))
+            if (registered.Length != 1 || registered[0].ImplementationFactory?.Method.DeclaringType?.Assembly != typeof(IAuditLog).Assembly)
                 errors.Add($"[5] {service.Name} was replaced or decorated; only the built-in NEvo.Audit implementation is supported.");
         }
     }

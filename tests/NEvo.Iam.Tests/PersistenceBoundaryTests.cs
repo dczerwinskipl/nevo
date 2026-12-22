@@ -352,6 +352,28 @@ public sealed class PersistenceBoundaryTests : IAsyncLifetime
         _host.Audits().Should().NotContain(a => a.Outcome != AuditOutcome.Succeeded, "protocol writes outside an operation produce no audit record");
     }
 
+    [Fact]
+    public async Task ProtocolExemptionNeverAdmitsAReadOnlyFactoryInstance()
+    {
+        using var readOnly = _host.Provider.GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
+        using (IamProtocolScope.Begin())
+        {
+            readOnly.Add(new TestToken { Id = Guid.NewGuid(), Value = "x" });
+            var save = () => readOnly.SaveChangesAsync();
+            await save.Should().ThrowAsync<AuditOperationRequiredException>();
+            readOnly.ChangeTracker.Clear();
+
+            using (IamProtocolOperation.Begin("token-prune", "Tokens"))
+            {
+                var tag = IamProtocolOperation.TagFor("token-prune", "Tokens");
+                var bulk = () => readOnly.Set<TestToken>().TagWith(tag).ExecuteDeleteAsync();
+                await bulk.Should().ThrowAsync<AuditOperationRequiredException>();
+            }
+        }
+
+        _host.Read(d => d.Set<TestToken>().Count()).Should().Be(0);
+    }
+
     private sealed class SourceSpy : DbCommandInterceptor
     {
         public List<CommandSource> Sources { get; } = [];

@@ -83,6 +83,54 @@ public sealed class StartupValidationTests
             .Message.Should().Contain("[5]").And.Contain(nameof(IAuditedExecutor));
 
     [Fact]
+    public async Task Row5_AuditLogRegisteredByTheHostBeforeAddNevoIam()
+    {
+        await using var host = new IamTestHost();
+        host.WithMessaging();
+        host.Services.AddScoped<IAuditLog, CustomAuditLog>();
+        host.WithIam();
+        var provider = host.Services.BuildServiceProvider();
+        await using var _ = provider;
+        var act = () => provider.GetRequiredService<Microsoft.Extensions.Options.IStartupValidator>().Validate();
+        act.Should().Throw<IamPersistenceConfigurationException>().Which.Message.Should().Contain("[5]").And.Contain(nameof(IAuditLog));
+    }
+
+    [Fact]
+    public async Task Row5_ExecutorRegisteredByTheHostBeforeAddNevoIam()
+    {
+        await using var host = new IamTestHost();
+        host.WithMessaging();
+        host.Services.AddScoped<IAuditedExecutor>(_ => new DecoratingExecutor(null!));
+        host.WithIam();
+        var provider = host.Services.BuildServiceProvider();
+        await using var _ = provider;
+        var act = () => provider.GetRequiredService<Microsoft.Extensions.Options.IStartupValidator>().Validate();
+        act.Should().Throw<IamPersistenceConfigurationException>().Which.Message.Should().Contain("[5]").And.Contain(nameof(IAuditedExecutor));
+    }
+
+    [Fact]
+    public async Task Row7_OptionsConfigurationRegisteredBeforeUseDbContext()
+    {
+        await using var host = new IamTestHost();
+        host.WithMessaging();
+        host.Services.ConfigureDbContext<IamDbContext>(o => o.UseSqlite("Data Source=other.db"));
+        host.WithIam();
+        var provider = host.Services.BuildServiceProvider();
+        await using var _ = provider;
+        var act = () => provider.GetRequiredService<Microsoft.Extensions.Options.IStartupValidator>().Validate();
+        act.Should().Throw<IamPersistenceConfigurationException>().Which.Message.Should().Contain("[7]");
+    }
+
+    [Fact]
+    public async Task Row7_OptionsConfigurationRegisteredAfterUseDbContext()
+        => (await Rejected(h => h.Services.ConfigureDbContext<IamDbContext>(o => o.UseSqlite("Data Source=other.db")))).Message.Should().Contain("[7]");
+
+    [Fact]
+    public async Task Row7_InstalledOptionsConfigurationRemoved()
+        => (await Rejected(h => h.Services.Remove(h.Services.Last(d => d.ServiceType == typeof(Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptionsConfiguration<IamDbContext>)))))
+            .Message.Should().Contain("[7]").And.Contain("removed");
+
+    [Fact]
     public async Task Row6_NonRelationalOrUnconfiguredPersistence()
     {
         await using var host = new IamTestHost();

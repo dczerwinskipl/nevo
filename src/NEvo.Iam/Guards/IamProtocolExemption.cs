@@ -29,12 +29,14 @@ internal static class IamModelAnnotations
 internal sealed class IamProtocolExemption : IAuditWriteExemption
 {
     public bool AllowsSave(AuditSaveRequest request)
-        => IamProtocolScope.IsActive
+        => request.Context is IamDbContext { IsReadOnly: false }
+           && IamProtocolScope.IsActive
            && request.Changes.Count > 0
            && request.Changes.All(entry => entry.Metadata.FindAnnotation(IamModelAnnotations.ProtocolState)?.Value is true);
 
     public bool AllowsCommand(AuditCommandRequest request)
-        => IamProtocolScope.IsActive
+        => request.Context is IamDbContext { IsReadOnly: false }
+           && IamProtocolScope.IsActive
            && request.Source is CommandSource.ExecuteUpdate or CommandSource.ExecuteDelete
            && IamProtocolOperation.TryConsume(request.Command.CommandText);
 }

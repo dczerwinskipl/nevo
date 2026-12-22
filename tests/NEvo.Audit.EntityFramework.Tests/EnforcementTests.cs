@@ -163,4 +163,33 @@ public sealed class EnforcementTests
         var raw = async () => await db.Database.ExecuteSqlRawAsync("DELETE FROM \"Settings\"");
         await raw.Should().ThrowAsync<AuditConfigurationException>();
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A17_AuditOnlyTransaction_RejectsWarmCachedBulkCommands(bool delete)
+    {
+        await using var host = new ConfigHost().WithAudit(log => log.RequireAuditedOperation()).Build();
+        await using var scope = host.Scope();
+        var db = scope.ServiceProvider.GetRequiredService<ConfigDbContext>();
+        var executor = scope.ServiceProvider.GetRequiredService<IAuditedExecutor>();
+
+        Task<int> Run(ConfigDbContext c, CancellationToken token = default) => delete
+            ? c.Settings.Where(s => s.Name == "x").ExecuteDeleteAsync(token)
+            : c.Settings.Where(s => s.Name == "x").ExecuteUpdateAsync(u => u.SetProperty(s => s.Name, "y"), token);
+
+        // Warm the query cache inside an operation (allowed there).
+        var warm = await executor.ExecuteAsync<IServiceProvider, Unit>("warm", async (sp, token) =>
+        {
+            await Run(sp.GetRequiredService<ConfigDbContext>(), token);
+            await Run(sp.GetRequiredService<ConfigDbContext>(), token);
+            sp.GetRequiredService<IAuditLog>().Record(new AuditEvent("warmed"));
+            return Unit.Default;
+        });
+        warm.Should().BeRight();
+
+        AuditContextState.Of(db).AuditOnly = true;
+        var cached = async () => await Run(db);
+        await cached.Should().ThrowAsync<AuditConfigurationException>();
+    }
 }

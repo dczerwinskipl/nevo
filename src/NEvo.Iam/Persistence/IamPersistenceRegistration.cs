@@ -11,6 +11,9 @@ internal static class IamPersistenceRegistration
 {
     public static void Register(IServiceCollection services, IamRegistrationState state, Action<DbContextOptionsBuilder> configure)
     {
+        var configurationsBefore = services
+            .Where(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<IamDbContext>))
+            .ToHashSet();
         var options = ServiceDescriptor.Singleton(sp => BuildOptions(sp, configure));
         services.Add(options);
         state.OptionsDescriptor = options;
@@ -29,7 +32,7 @@ internal static class IamPersistenceRegistration
 
         // The options configurations NEvo registered for this context (ownership and audit); startup row 7 rejects any other.
         state.NevoOptionsConfigurations = services
-            .Where(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<IamDbContext>))
+            .Where(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<IamDbContext>) && !configurationsBefore.Contains(d))
             .ToHashSet();
 
         var context = ServiceDescriptor.Scoped(CreateEnlisted);

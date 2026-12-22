@@ -43,10 +43,6 @@ public static class IamServiceCollectionExtensions
                 audit.Configure(options => ApplyDefaults(options, configuration));
                 audit.AddMessageAudit();
             });
-
-            // Startup row 5 compares against what NEvo.Audit registered.
-            state.AuditLogDescriptor = services.Last(d => d.ServiceType == typeof(IAuditLog));
-            state.AuditedExecutorDescriptor = services.Last(d => d.ServiceType == typeof(IAuditedExecutor));
         }
 
         configure(new IamBuilder(services, state));
