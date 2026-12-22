@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: design-review
+    attempt: 20
   attempts:
     - step: requirements
       attempt: 1
@@ -2263,6 +2264,44 @@ run:
         transition: designed
         feedback: "All three design-review 19 items fixed in audit.md (wins for audit). (1) Composition of guards: section 4.2 now makes one ordered admission decision per save and per command, in the NEvo.Audit.EntityFramework interceptors only. Rows: 0 reads/migrations; 1 append-only (unconditional); 2 audit-only failure writer (only NEvo-created FinalOutcome adds; RequireAuditedOperation and exemptions are never consulted, so failure-only records persist); 3 RejectRawSql; 4 open audited operation plus coordinator transaction (attributed); 5 recorded types outside an operation; 6 no RequireAuditedOperation; 7 exemptions via the new AllowOutsideOperation<TExemption>() / IAuditWriteExemption (AllowsSave over the whole pending set, AllowsCommand per execution with a one-shot permit, consulted last, a throw rejects); 8 reject. An exemption can only lift row 8. IgnoreChangesOf governs only attribution and completeness. IamCommandGuard is replaced by IamProtocolExemption (section 9), so there is no second admission interceptor on IamDbContext. Following owner decision 90bf2fef (note 4e72c5c7), query tags are not used for generic admission, and IAM protocol matching stays fail-closed and is owned by identity-openiddict-server. Tests A21 (generic composition, including a persisted failure-only record) and A22 (IAM: issuance, pruning, revocation, prohibited management writes, failure-only record). (2) RedactValuesWhen is evaluated on the current and the original instance (OriginalValues.ToObject); either true redacts old and new. Unknown originals (no materialization, predicate throws, entry attached as Modified) redact the entry. A19 is extended with reclassification in both directions, key renames and unknown originals. (3) A recorded change needs an audited operation: row 5 rejects it in SavingChanges before SQL with or without RequireAuditedOperation; bulk DML on a log with RecordChangesOf outside an operation is rejected (fail-closed, no tags). No implicit framework boundary. Test A23. AuditOperationRequiredException has reason code operation-required. New compiled example A8 (an exemption for a maintenance job). The DxCheck net10 harness builds with warnings as errors (0/0); document validation is Valid; no runtime tests were run."
         artifacts: []
+    - step: design-review
+      attempt: 20
+      sequence: 66
+      startedAt: 2026-12-22T08:57:24.217Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 2174f583-8491-413b-9d4b-3cb7bc20b623
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T08:58:16.664Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 16046ae9f0e81db74af524f70e186ebdbb9ffebd453b4a8ca353b7d4df783c36
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Design approved for breakdown. Verified all three attempt-19 blockers in audit.md: the ordered admission rules isolate the failure writer and constrain IAM protocol exemptions; original and current classification drive redaction with conservative handling of unavailable originals; recorded saves outside an audited transaction are rejected before SQL even without RequireAuditedOperation. A19 and A21-A23 specify verification. Carry the owner decision on SQLite/OpenIddict into the Identity task; generic admission does not rely on diagnostic tags. Non-blocking test-fixture note fac1fdac: test name reclassification on a mutable name with a stable primary key. Document validation passed. Verified ExamplesAudit.cs is embedded in audit.md and built DxCheck net10 with warnings as errors, zero warnings/errors against the draft stubs. No runtime tests executed. Apply section 12 to the task breakdown."
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
