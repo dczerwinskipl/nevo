@@ -65,7 +65,8 @@ internal static class ScopeJson
     private static Wire ToWire(ScopeConstraint constraint) => constraint switch
     {
         ScopeConstraint.Values values => new Wire([.. values.Items.Order(StringComparer.Ordinal)], false),
-        _ => new Wire(null, true)
+        ScopeConstraint.Unrestricted => new Wire(null, true),
+        _ => throw new NotSupportedException("Unknown scope constraint kind.")
     };
 
     private static ScopeConstraint FromWire(Wire wire)

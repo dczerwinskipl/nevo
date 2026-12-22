@@ -177,6 +177,25 @@ transaction on another store never enlists the IAM store; it costs a second pool
 direct grants by both subject columns of the effective principal and returns raw roles, assignments and grants for
 `GrantNormalizer`. A store failure is a `Left`, never an empty `Right`.
 
+### How access is computed
+
+NEvo.Iam computes effective access in one place, the internal `IamEffectiveAccess`. Enforcement (`IamAccessProvider`),
+inspection (`GetSubjectAccess`) and anti-escalation (`AssignRole`, `GrantPermission`, role edits and template proposals)
+all take their `AccessSource` from it, and its `Evaluate` holds the only `GrantNormalizer` call in the package. One private
+step, `Compose`, builds every source; it is the only place where NEvo.Iam may ever expand access (for example inherited
+roles), so an expansion reaches every path. A source check in the tests fails if `GrantNormalizer.Normalize` or
+`new AccessSource(` appears anywhere else. `CreateRole` and bootstrap do not use it. There is no public type, hook or
+registration for it. Three invariants hold:
+
+1. **Same semantics.** Enforcement, `GetSubjectAccess` and `Evaluate` of the stored access give equal grants.
+2. **Candidate equals result.** The grants evaluated for a change are exactly what the subject gains on commit.
+3. **Additive and monotone.** The access of a union of elements is the union of their access, and adding an element never
+   removes a grant. This is why a candidate is checked alone and a revocation needs no check. A mechanism that breaks it
+   (an exclusion, a deny) must compare the complete access of every affected principal before and after the change.
+
+A scope constraint kind other than `Values` or `Unrestricted` fails closed: `GrantNormalizer` drops the grant,
+`PredicateComposer` treats it as not applicable, and the serializer and the DTO mapping throw `NotSupportedException`.
+
 ## Management commands and queries
 
 `AddNevoIam` registers the handlers with the host's messaging (`AddCommands()`, `AddQueries()`). Every message carries

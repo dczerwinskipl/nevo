@@ -65,8 +65,8 @@ internal sealed class AssignRoleHandler(
         // Anti-escalation on the grants the assignment results in, computed as the access provider would.
         var assignmentId = Guid.NewGuid();
         var candidate = new RoleAssignment(assignmentId.ToString("D"), role.RoleId, scope, restrictions);
-        var normalized = GrantNormalizer.Normalize(
-            new AccessSource([new RoleDefinition(role.RoleId, [.. rolePermissions.Select(p => p.Id)])], [candidate], [], null), _registry);
+        var normalized = IamEffectiveAccess.Evaluate(
+            IamEffectiveAccess.OfAssignment(candidate, [.. rolePermissions.Select(p => p.Id)]), _registry);
         if (IamValidation.Rejected(normalized, GrantDiagnosticKind.UnparseableValue, GrantDiagnosticKind.RestrictionNotSubset, GrantDiagnosticKind.UnknownPermission) is { } rejected)
             return rejected;
         if (await _guard.EnsureCoveredAsync(normalized.Grants, cancellationToken) is { } escalation)

@@ -55,8 +55,8 @@ internal sealed class GrantPermissionHandler(
 
         // Anti-escalation on the grant as the access provider would normalize it.
         var grantId = Guid.NewGuid();
-        var normalized = GrantNormalizer.Normalize(
-            new AccessSource([], [], [new Grant(permission.Id, scope, new GrantProvenance("direct-grant", null, grantId.ToString("D")))], null), _registry);
+        var normalized = IamEffectiveAccess.Evaluate(
+            IamEffectiveAccess.OfGrant(new Grant(permission.Id, scope, IamEffectiveAccess.DirectProvenance(grantId))), _registry);
         if (IamValidation.Rejected(normalized, Enum.GetValues<GrantDiagnosticKind>()) is { } rejected)
             return rejected;
         if (await _guard.EnsureCoveredAsync(normalized.Grants, cancellationToken) is { } escalation)

@@ -36,13 +36,8 @@ internal sealed class RolePermissionChange(IamDbContext db, AntiEscalationGuard 
             if (await _guard.EnsureHeldAsync(added, cancellationToken) is { } notHeld)
                 return notHeld;
 
-            var assignments = await _db.Set<RoleAssignmentEntity>().AsNoTracking().Where(a => a.RoleId == role.RoleId).ToListAsync(cancellationToken);
-            var source = new AccessSource(
-                [new RoleDefinition(role.RoleId, [.. added.Select(p => p.Id)])],
-                [.. assignments.Select(a => new RoleAssignment(a.AssignmentId.ToString("D"), a.RoleId, ScopeJson.Deserialize(a.Scope), ScopeJson.DeserializeRestrictions(a.Restrictions)))],
-                [],
-                null);
-            if (await _guard.EnsureCoveredAsync(GrantNormalizer.Normalize(source, _registry).Grants, cancellationToken) is { } escalation)
+            var source = await IamEffectiveAccess.OfRoleAdditionsAsync(_db, role.RoleId, [.. added.Select(p => p.Id)], cancellationToken);
+            if (await _guard.EnsureCoveredAsync(IamEffectiveAccess.Evaluate(source, _registry).Grants, cancellationToken) is { } escalation)
                 return escalation;
         }
 

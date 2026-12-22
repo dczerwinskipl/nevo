@@ -117,7 +117,7 @@ public static class GrantNormalizer
                     (ScopeConstraint.Unrestricted, _) => restricted,
                     (_, ScopeConstraint.Unrestricted) => current,
                     (ScopeConstraint.Values a, ScopeConstraint.Values b) => new ScopeConstraint.Values(a.Items.Where(b.Items.Contains).ToHashSet(StringComparer.Ordinal)),
-                    _ => restricted
+                    _ => new ScopeConstraint.Values(new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal)) // Unknown pair: fail closed.
                 };
         }
 
@@ -161,8 +161,10 @@ public static class GrantNormalizer
 
         foreach (var (dimension, constraint) in constraints)
         {
-            if (constraint is not ScopeConstraint.Values values)
+            if (constraint is ScopeConstraint.Unrestricted)
                 continue;
+            if (constraint is not ScopeConstraint.Values values)
+                return; // An unknown kind fails closed: the grant is dropped.
 
             var hasInvalid = values.Items.Any(v => !declared[dimension].IsValidWireValue(v));
             if (hasInvalid)

@@ -30,7 +30,7 @@ public sealed class IamAccessProvider(IDbContextFactory<IamDbContext> contexts) 
             await using var db = await _contexts.CreateDbContextAsync(cancellationToken);
             db.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
 
-            return (await IamAccessReader.LoadAsync(db, kind, subject.Id, cancellationToken)).ToSource();
+            return (await IamEffectiveAccess.ReadSubjectAsync(db, kind, subject.Id, cancellationToken)).Source;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

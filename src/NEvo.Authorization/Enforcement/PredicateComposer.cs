@@ -36,7 +36,12 @@ internal static class PredicateComposer
     }
 
     private static bool IsApplicable(Grant grant, PermissionDescriptor permission)
-        => permission.Dimensions.All(d => grant.Constraints.TryGetValue(d.Id, out var c) && c is not ScopeConstraint.Values { Items.Count: 0 });
+        => permission.Dimensions.All(d => grant.Constraints.TryGetValue(d.Id, out var c) && c switch
+        {
+            ScopeConstraint.Values values => values.Items.Count > 0,
+            ScopeConstraint.Unrestricted => true,
+            _ => false // An unknown kind fails closed: the grant is not applicable.
+        });
 
     private static ComposedPredicate<T> Compose<T>(AccessSnapshot snapshot, PermissionDescriptor permission, ResourceBindings<T>? bindings)
     {
@@ -56,8 +61,10 @@ internal static class PredicateComposer
                 Expression? clause = null;
                 foreach (var dimension in permission.Dimensions)
                 {
-                    if (grant.Constraints[dimension.Id] is not ScopeConstraint.Values values)
+                    if (grant.Constraints[dimension.Id] is ScopeConstraint.Unrestricted)
                         continue; // Unrestricted: true.
+                    if (grant.Constraints[dimension.Id] is not ScopeConstraint.Values values)
+                        throw new NotSupportedException("Unknown scope constraint kind."); // Unreachable: IsApplicable excluded it.
 
                     var membership = bindings!.Dimensions[dimension.Id].Contains(x, values.Items);
                     clause = clause is null ? membership : Expression.AndAlso(clause, membership);

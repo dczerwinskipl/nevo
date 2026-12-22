@@ -42,8 +42,11 @@ internal sealed class IamReadSide(IDbContextFactory<IamDbContext> contexts, IAut
     public static ScopeDto ToDto(IReadOnlyDictionary<string, ScopeConstraint> constraints)
         => new(constraints.ToDictionary(
             c => c.Key,
-            c => c.Value is ScopeConstraint.Values values
-                ? new ScopeValueDto([.. values.Items.Order(StringComparer.Ordinal)], false)
-                : ScopeValueDto.All,
+            c => c.Value switch
+            {
+                ScopeConstraint.Values values => new ScopeValueDto([.. values.Items.Order(StringComparer.Ordinal)], false),
+                ScopeConstraint.Unrestricted => ScopeValueDto.All,
+                _ => throw new NotSupportedException("Unknown scope constraint kind.")
+            },
             StringComparer.Ordinal));
 }

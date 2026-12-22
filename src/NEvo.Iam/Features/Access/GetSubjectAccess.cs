@@ -43,8 +43,9 @@ internal sealed class GetSubjectAccessHandler(IamReadSide reads, IPermissionRegi
 
         return await _reads.ReadAsync<SubjectAccessDto>(ReadAccess.Descriptor, async db =>
         {
-            var stored = await IamAccessReader.LoadAsync(db, subject.Kind, subject.Id, cancellationToken);
-            var effective = GrantNormalizer.Normalize(stored.ToSource(), _registry).Grants;
+            var access = await IamEffectiveAccess.ReadSubjectAsync(db, subject.Kind, subject.Id, cancellationToken);
+            var stored = access.Stored;
+            var effective = IamEffectiveAccess.Evaluate(access.Source, _registry).Grants;
             return new SubjectAccessDto(
                 subject,
                 [.. stored.Assignments.OrderBy(a => a.CreatedAt).ThenBy(a => a.AssignmentId).Select(a => new AssignmentDto(
