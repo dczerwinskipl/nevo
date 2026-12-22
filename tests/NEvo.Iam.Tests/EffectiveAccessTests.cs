@@ -91,14 +91,20 @@ public sealed class EffectiveAccessTests
 
         var enforced = Keys(await Enforced(host, "user:m"));
         var evaluated = Keys(Inspected(host, "user:m"));
-        var reported = (await host.Query(Root, new GetSubjectAccess(User("m")))).Match(a => a, e => throw e).EffectiveGrants
-            .Select(g => $"{g.Permission}|{g.Source}|{g.RoleId}|{g.SourceId}").Order(StringComparer.Ordinal).ToList();
+        var access = (await host.Query(Root, new GetSubjectAccess(User("m")))).Match(a => a, e => throw e);
+        var reported = access.EffectiveGrants
+            .Select(g => $"{g.Permission}{{{string.Join(",", g.Scope.Dimensions.OrderBy(d => d.Key, StringComparer.Ordinal).Select(d => $"{d.Key}=" + (d.Value.Unrestricted ? "*" : "[" + string.Join("|", d.Value.Values!.Order(StringComparer.Ordinal)) + "]")))}}}@{g.Source}/{g.RoleId}/{g.SourceId}")
+            .Order(StringComparer.Ordinal).ToList();
+
+        // The raw rows are really read: 5 assignments, 4 direct grants, and the two diagnostics they cause.
+        access.Assignments.Should().HaveCount(5);
+        access.Grants.Should().HaveCount(4);
+        var diagnostics = IamEffectiveAccess.Evaluate(Stored(host, "user", "m").Source, Registry(host)).Diagnostics.Select(d => d.Kind).ToList();
+        diagnostics.Should().Contain([GrantDiagnosticKind.RestrictionNotSubset, GrantDiagnosticKind.UnknownPermission]);
 
         enforced.Should().NotBeEmpty();
         evaluated.Should().Equal(enforced);
-        var evaluatedGrants = Inspected(host, "user:m");
-        reported.Should().Equal(evaluatedGrants.Select(g => $"{g.Permission.Value}|{g.Provenance?.Source ?? "direct-grant"}|{g.Provenance?.RoleId}|{g.Provenance?.AssignmentId}")
-            .Order(StringComparer.Ordinal));
+        reported.Should().Equal(evaluated, "scope and provenance of the inspection equal those of enforcement");
         evaluated.Should().NotContain(k => k.StartsWith("ghost.permission", StringComparison.Ordinal), "an unregistered permission gives nothing");
     }
 
