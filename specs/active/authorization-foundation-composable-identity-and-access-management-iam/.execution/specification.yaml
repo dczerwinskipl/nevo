@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: breakdown
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -2847,3 +2847,28 @@ run:
         Keep the existing SQLite test coverage and use SQL Server for the scenarios that require realistic concurrent relational transactions.
 
         Proceed with C1–C8 in the iam-role-concurrency Task.
+    - sequence: 79
+      at: 2026-12-22T18:11:19.849Z
+      from:
+        state: ready
+        step: breakdown
+      to: api-and-design
+      feedback: |-
+        Owner decision on note 550e2ab5-3a6c-8a78-9e00-5a79b9007005 "iam-administrator template proposal from NEvo.Iam.Identity cannot be applied under strict anti-escalation": **Decision.** Explicitly approving the system-role upgrade grants the new IAM management permissions to all existing holders of the `iam-administrator` system role. This is an intentional update to the system-role definition, not an individual grant migration.
+
+        - The upgrade must be explicitly enabled by the host operator, audited, atomic and idempotent. Merely deploying a new version, registering new permissions or restarting the host must not silently expand existing access.
+        - Approval must be specific to the intended system-role upgrade, rather than a permanent opt-in to arbitrary future permission additions.
+        - Preserve the distinction between IAM-owned management permissions and business permissions. Business permissions must never be granted automatically through system-role upgrades.
+        - Preserve existing assignments and revocations.
+
+        **C4.** Correct the C4 synchronization point so that the test exercises the actual concurrency conflict rather than stopping before the relevant race can occur.
+
+        **Workflow.** Return to api-and-design once, incorporate both architectural decisions (this one and the one on note 3af4d5e2), and then proceed with breakdown.
+
+        **For the design step to settle:**
+        - What an approval names, so that it matches exactly one upgrade (for example the definition version of the pending proposal), and how the operator learns that value. Prefer the smallest public surface.
+        - What happens when the approval matches no pending upgrade, or one that is already applied.
+        - That the role change, the proposal status and the audit records commit in one transaction, following the role-revision protocol of §7d, including against concurrent assignments, role edits and other hosts starting.
+        - That administrator-driven operations keep strict anti-escalation without an exemption (DEC-17), and that the mechanism needs no infrastructure beyond host configuration.
+        - The Task that implements it, ordered before `identity-management-ops`, whose text then uses this mechanism instead of documenting the limitation.
+        - C4 in §7d (finding of breakdown review 9): bootstrap's first save is the nonce claim, and the role revision is read only afterwards. The held operation must therefore stop after it has read the role and finished validation, immediately before the revision advance. For bootstrap the nonce claim is already flushed then. C4 checks from a fresh scope that the losing run left the nonce unconsumed, and that the next start completes. The breakdown carries the same wording into `iam-role-concurrency`.
