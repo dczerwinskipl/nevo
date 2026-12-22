@@ -1,81 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="332" viewBox="0 0 820 332" role="img" aria-labelledby="title-pipe">
-  <title id="title-pipe">A unified execution pipeline: message-level and handler-level stages</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="426" viewBox="0 0 820 426" role="img" aria-labelledby="title-pipe">
+  <title id="title-pipe">A unified execution pipeline: built-in concepts and consumer extensions</title>
   <style>
     .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #f4f4f6; }
     .sub { font: 400 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #a1a1b5; }
     .cap { font: 600 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #8c65ff; }
     .box { font: 600 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #f4f4f6; }
     .ord { font: 400 11px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #a1a1b5; }
+    .entry { font: 600 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #f4f4f6; }
+    .entrySub { font: 400 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #a1a1b5; }
   </style>
-  <rect x="1" y="1" width="818" height="330" rx="16" fill="#16161d" stroke="#2d2d3a" stroke-width="1.5"/>
+  <rect x="1" y="1" width="818" height="424" rx="16" fill="#16161d" stroke="#2d2d3a" stroke-width="1.5"/>
   <text x="28" y="40" class="title">A unified execution pipeline</text>
-  <text x="28" y="64" class="sub">Message-level and handler-level stages run in deterministic order (lower numbers wrap outer).</text>
+  <text x="28" y="64" class="sub">Built-in concepts and custom consumer abstractions share the same pipeline, context and guarantees.</text>
 
-  <rect x="28" y="84" width="764" height="96" rx="12" fill="#1a1826" stroke="#5c3ec9" stroke-width="1.25"/>
-  <text x="44" y="106" class="cap">MESSAGE PIPELINE (MessageProcessingStage)</text>
+  <rect x="28" y="84" width="372" height="62" rx="12" fill="#262138" stroke="#7d4efa" stroke-width="1.5"/>
+  <text x="214" y="110" text-anchor="middle" class="entry">Built-in concepts</text>
+  <text x="214" y="130" text-anchor="middle" class="entrySub">Commands &#183; Queries &#183; Events</text>
 
-  <rect x="44" y="118" width="94" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="91" y="138" text-anchor="middle" class="box">Context</text>
-  <text x="91" y="154" text-anchor="middle" class="ord">100</text>
+  <rect x="420" y="84" width="372" height="62" rx="12" fill="#21212a" stroke="#7d4efa" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="606" y="110" text-anchor="middle" class="entry">Consumer-defined extensions</text>
+  <text x="606" y="130" text-anchor="middle" class="entrySub">IMessageHandlerFactory &#183; IMessageProcessingStrategy</text>
 
-  <rect x="148" y="118" width="104" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="200" y="138" text-anchor="middle" class="box">Observability</text>
-  <text x="200" y="154" text-anchor="middle" class="ord">200</text>
+  <path d="M 214 146 V 162 H 606 V 146 M 410 162 V 176 M 404 170 L 410 177 L 416 170" fill="none" stroke="#8c65ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <rect x="262" y="118" width="104" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="314" y="138" text-anchor="middle" class="box">Authorization</text>
-  <text x="314" y="154" text-anchor="middle" class="ord">300</text>
+  <rect x="28" y="180" width="764" height="96" rx="12" fill="#1a1826" stroke="#5c3ec9" stroke-width="1.25"/>
+  <text x="44" y="202" class="cap">MESSAGE PIPELINE (MessageProcessingStage)</text>
 
-  <rect x="376" y="118" width="84" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="418" y="138" text-anchor="middle" class="box">Tx Retry</text>
-  <text x="418" y="154" text-anchor="middle" class="ord">400</text>
+  <rect x="44" y="214" width="94" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="91" y="234" text-anchor="middle" class="box">Context</text>
+  <text x="91" y="250" text-anchor="middle" class="ord">100</text>
 
-  <rect x="470" y="118" width="96" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="518" y="138" text-anchor="middle" class="box">Transaction</text>
-  <text x="518" y="154" text-anchor="middle" class="ord">500</text>
+  <rect x="148" y="214" width="104" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="200" y="234" text-anchor="middle" class="box">Observability</text>
+  <text x="200" y="250" text-anchor="middle" class="ord">200</text>
 
-  <rect x="576" y="118" width="88" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="620" y="138" text-anchor="middle" class="box">Inbox</text>
-  <text x="620" y="154" text-anchor="middle" class="ord">600</text>
+  <rect x="262" y="214" width="104" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="314" y="234" text-anchor="middle" class="box">Authorization</text>
+  <text x="314" y="250" text-anchor="middle" class="ord">300</text>
 
-  <rect x="674" y="118" width="102" height="46" rx="8" fill="#21212a" stroke="#454556" stroke-width="1.25" stroke-dasharray="4 3"/>
-  <text x="725" y="138" text-anchor="middle" class="box">Custom</text>
-  <text x="725" y="154" text-anchor="middle" class="ord">700+</text>
+  <rect x="376" y="214" width="84" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="418" y="234" text-anchor="middle" class="box">Tx Retry</text>
+  <text x="418" y="250" text-anchor="middle" class="ord">400</text>
 
-  <path d="M 410 180 V 202 M 404 196 L 410 203 L 416 196" fill="none" stroke="#8c65ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="470" y="214" width="96" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="518" y="234" text-anchor="middle" class="box">Transaction</text>
+  <text x="518" y="250" text-anchor="middle" class="ord">500</text>
 
-  <rect x="28" y="206" width="764" height="104" rx="12" fill="#1a1826" stroke="#7d4efa" stroke-width="1.5"/>
-  <text x="44" y="228" class="cap">HANDLER PIPELINE (MessageProcessingHandlerStage &#8212; per matched handler)</text>
+  <rect x="576" y="214" width="88" height="46" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="620" y="234" text-anchor="middle" class="box">Inbox</text>
+  <text x="620" y="250" text-anchor="middle" class="ord">600</text>
 
-  <rect x="44" y="242" width="90" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="89" y="263" text-anchor="middle" class="box">Observ.</text>
-  <text x="89" y="279" text-anchor="middle" class="ord">100</text>
+  <rect x="674" y="214" width="102" height="46" rx="8" fill="#21212a" stroke="#454556" stroke-width="1.25" stroke-dasharray="4 3"/>
+  <text x="725" y="234" text-anchor="middle" class="box">Custom</text>
+  <text x="725" y="250" text-anchor="middle" class="ord">700+</text>
 
-  <rect x="142" y="242" width="84" height="50" rx="8" fill="#262138" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="184" y="263" text-anchor="middle" class="box">Audit</text>
-  <text x="184" y="279" text-anchor="middle" class="ord">150</text>
+  <path d="M 410 276 V 298 M 404 292 L 410 299 L 416 292" fill="none" stroke="#8c65ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <rect x="234" y="242" width="84" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="276" y="263" text-anchor="middle" class="box">Auth</text>
-  <text x="276" y="279" text-anchor="middle" class="ord">200</text>
+  <rect x="28" y="302" width="764" height="104" rx="12" fill="#1a1826" stroke="#7d4efa" stroke-width="1.5"/>
+  <text x="44" y="324" class="cap">HANDLER PIPELINE (MessageProcessingHandlerStage &#8212; per matched handler)</text>
 
-  <rect x="326" y="242" width="84" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="368" y="263" text-anchor="middle" class="box">Tx</text>
-  <text x="368" y="279" text-anchor="middle" class="ord">300</text>
+  <rect x="44" y="338" width="90" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="89" y="359" text-anchor="middle" class="box">Observ.</text>
+  <text x="89" y="375" text-anchor="middle" class="ord">100</text>
 
-  <rect x="418" y="242" width="76" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="456" y="263" text-anchor="middle" class="box">Inbox</text>
-  <text x="456" y="279" text-anchor="middle" class="ord">400</text>
+  <rect x="142" y="338" width="84" height="50" rx="8" fill="#262138" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="184" y="359" text-anchor="middle" class="box">Audit</text>
+  <text x="184" y="375" text-anchor="middle" class="ord">150</text>
 
-  <rect x="502" y="242" width="84" height="50" rx="8" fill="#262138" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="544" y="263" text-anchor="middle" class="box">AuditScope</text>
-  <text x="544" y="279" text-anchor="middle" class="ord">460</text>
+  <rect x="234" y="338" width="84" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="276" y="359" text-anchor="middle" class="box">Auth</text>
+  <text x="276" y="375" text-anchor="middle" class="ord">200</text>
 
-  <rect x="594" y="242" width="88" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
-  <text x="638" y="263" text-anchor="middle" class="box">Resilience</text>
-  <text x="638" y="279" text-anchor="middle" class="ord">500</text>
+  <rect x="326" y="338" width="84" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="368" y="359" text-anchor="middle" class="box">Tx</text>
+  <text x="368" y="375" text-anchor="middle" class="ord">300</text>
 
-  <rect x="690" y="242" width="86" height="50" rx="8" fill="#21212a" stroke="#7d4efa" stroke-width="1.5"/>
-  <text x="733" y="263" text-anchor="middle" class="box">Handler</text>
-  <text x="733" y="279" text-anchor="middle" class="ord">600+</text>
+  <rect x="418" y="338" width="76" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="456" y="359" text-anchor="middle" class="box">Inbox</text>
+  <text x="456" y="375" text-anchor="middle" class="ord">400</text>
+
+  <rect x="502" y="338" width="84" height="50" rx="8" fill="#262138" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="544" y="359" text-anchor="middle" class="box">AuditScope</text>
+  <text x="544" y="375" text-anchor="middle" class="ord">460</text>
+
+  <rect x="594" y="338" width="88" height="50" rx="8" fill="#1e1b2c" stroke="#7d4efa" stroke-width="1.25"/>
+  <text x="638" y="359" text-anchor="middle" class="box">Resilience</text>
+  <text x="638" y="375" text-anchor="middle" class="ord">500</text>
+
+  <rect x="690" y="338" width="86" height="50" rx="8" fill="#21212a" stroke="#7d4efa" stroke-width="1.5"/>
+  <text x="733" y="359" text-anchor="middle" class="box">Handler</text>
+  <text x="733" y="375" text-anchor="middle" class="ord">600+</text>
 </svg>

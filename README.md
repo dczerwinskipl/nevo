@@ -15,7 +15,7 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#start-small-compose-as-you-grow">Architecture</a> ·
-  <a href="#messaging--cqrs">Messaging</a> ·
+  <a href="#extensible-messaging--execution">Messaging</a> ·
   <a href="#transactions--reliability">Transactions</a> ·
   <a href="#authorization">Authorization</a> ·
   <a href="#iam">IAM</a> ·
@@ -26,7 +26,7 @@
 **At a glance**
 
 - **Composable architecture:** adopt individual capabilities without replacing your existing application stack.
-- **Unified message processing:** commands, queries, events and extensible middleware.
+- **Extensible message execution:** an open messaging foundation with built-in commands, queries, and events, plus extension points for custom execution models.
 - **Transactional consistency:** coordinated persistence, inbox and outbox.
 - **Fine-grained authorization:** typed permissions, scoped grants and resource-level access.
 - **Composable IAM:** permission catalog, role management and access assignments.
@@ -40,6 +40,7 @@
 
 - **Explicit configuration over hidden conventions:** handlers, pipelines, transaction boundaries, and audit rules are wired visibly in DI.
 - **Composable capabilities over mandatory architecture:** `NEvo.Core` has zero internal NEvo dependencies; adopt only the modules a service uses.
+- **Extensible foundations over closed abstractions:** built-in patterns such as CQRS and events sit on the same `IMessageHandlerFactory` and `IMessageProcessingStrategy` contracts you can use for your own execution models.
 - **Typed contracts and explicit execution outcomes:** operations return `Either<Exception, T>` rather than relying on exceptions for expected business failures.
 - **Consistent execution semantics across messaging and direct services:** the same transaction, authorization, and audit rules apply whether code runs inside a message handler or directly via `ITransactionalExecutor` / `IAuditedExecutor`.
 - **Built on standard .NET abstractions:** integrates with ASP.NET Core Minimal APIs, `Microsoft.Extensions.DependencyInjection`, `Options`, and Entity Framework Core.
@@ -117,38 +118,50 @@ For `ProjectReference` setup and EF Core-backed handlers, see [Installation](doc
 
 ---
 
-## Messaging & CQRS
+## Extensible messaging & execution
 
-`NEvo.Messaging` provides the message processing pipeline, `IMessageContext`, correlation/causation tracking, and **events** (`AddEvents()`). `NEvo.Messaging.Cqrs` adds **commands** (`AddCommands()`) and **queries** (`AddQueries()`) on top of that pipeline.
+`NEvo.Messaging` is an extensible message execution foundation, not a CQRS-only library. Commands and queries (`NEvo.Messaging.Cqrs`) and events (`NEvo.Messaging`) are built-in concepts, not an exhaustive list of supported execution models.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/unified-execution-pipeline-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/readme/unified-execution-pipeline-light.svg">
-    <img alt="A unified execution pipeline: message-level and handler-level stages" src="./assets/readme/unified-execution-pipeline-light.svg" width="820">
+    <img alt="A unified execution pipeline: built-in concepts and consumer extensions" src="./assets/readme/unified-execution-pipeline-light.svg" width="820">
   </picture>
 </p>
 
-You can extend both levels with custom middleware (`AddMessageProcessingMiddleware<T>` and `AddMessageProcessingHandlerMiddleware<T>`) and place them at any stage via `MessageProcessingStage` and `MessageProcessingHandlerStage`.
+By implementing `IMessage`, `IMessageHandlerFactory`, and `IMessageProcessingStrategy` (or `IMessageProcessingStrategyWithResult`), you can build your own execution abstractions on top of `NEvo.Messaging` — such as queue-based message consumers, scheduled jobs and background workers, workflow activities, or application-specific handler contracts. Those custom concepts reuse the same `IMessageContext`, handler resolution, middleware pipelines (`MessageProcessingStage` and `MessageProcessingHandlerStage`), correlation/causation tracking, transaction management, authorization, and auditing when configured.
+
+For example, adapting a custom `IJobHandler<TJob>` contract into the shared pipeline takes one `IMessageHandlerFactory`:
 
 ```csharp
-public sealed record GetInvoices(int Skip, int Take) : Query<InvoicePage>;
-
-public sealed class GetInvoicesHandler(ShopDbContext db) : IQueryHandler<GetInvoices, InvoicePage>
+public interface IJob : IMessage;
+public interface IJobHandler<in TJob> where TJob : IJob
 {
-    public async Task<Either<Exception, InvoicePage>> HandleAsync(
-        GetInvoices query, IMessageContext context, CancellationToken ct)
-    {
-        var items = await db.Invoices
-            .OrderBy(i => i.Number)
-            .Skip(query.Skip).Take(query.Take)
-            .Select(i => new InvoiceDto(i.Id, i.Number, i.Amount))
-            .ToListAsync(ct);
+    Task<Either<Exception, Unit>> ExecuteAsync(TJob job, IMessageContext context, CancellationToken ct);
+}
 
-        return new InvoicePage(items, await db.Invoices.CountAsync(ct));
+public sealed class JobHandlerAdapterFactory(ILogger<MessageHandlerAdapter> logger) : IMessageHandlerFactory
+{
+    public Type ForInterface => typeof(IJobHandler<>);
+
+    public IMessageHandler Create(MessageHandlerDescription description)
+        => new MessageHandlerAdapter(description, logger);
+
+    public IEnumerable<MessageHandlerDescription> GetMessageHandlerDescriptions(Type handlerType, Type handlerInterface)
+    {
+        yield return new MessageHandlerDescription(
+            Key: $"{handlerType.FullName}-{handlerInterface.GetGenericArguments()[0]}",
+            HandlerType: handlerType,
+            MessageType: handlerInterface.GetGenericArguments()[0],
+            InterfaceType: handlerInterface,
+            ReturnType: typeof(Unit),
+            Method: InterfaceMethodResolver.Resolve(handlerType, handlerInterface, nameof(IJobHandler<IJob>.ExecuteAsync)));
     }
 }
 ```
+
+You can also extend both pipeline levels with custom middleware via `AddMessageProcessingMiddleware<T>` and `AddMessageProcessingHandlerMiddleware<T>`.
 
 See [Commands](docs/usage/commands.md), [Queries](docs/usage/queries.md), and [Events](docs/usage/events.md).
 
