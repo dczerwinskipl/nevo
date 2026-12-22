@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 21
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -2606,7 +2605,14 @@ run:
         feedback: DEC-25 is technically ready for breakdown. Architecture 7d and the API agree on role revision, transaction ownership, conflict rollback and fresh dispatch. Carry the migration, participant coverage, C1-C8 and durable documentation into iam-role-concurrency before the remaining IAM work. Decision request d1e2db96-388f-8bec-b7db-20d0ca4a2ce5 reserves the proposed public exception, test provider and CI service for owner confirmation. Specification validation passed. Runtime tests and SQL Server prototype were reported by the designer and were not rerun by this review.
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-22T16:45:51.487Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 7909f0cee2acc091818f1914366ba53604f413f720bf3c3a1601df43d30e345d
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
