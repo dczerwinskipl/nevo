@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,42 @@ run:
         transition: implemented
         result: done
         feedback: "Implemented NEvo.Iam catalog sync, role templates, iam-administrator system role, IamAccessProvider, UseNevoIam(). 15 new tests in NEvo.Iam.Tests (CatalogAndProviderTests); full solution tests pass (NEvo.Iam.Tests 90), docs check OK. Notes: (1) added InternalsVisibleTo NEvo.Iam to NEvo.Authorization.csproj so IamBuilder.AddRoleTemplate can use the existing LocalRoleBuilder per api-draft (no API change). (2) New public surface beyond the draft: IamBuilder.AddManagementPermission<T>() (hook for NEvo.Iam.Identity), IamOptions.ApplicationSource, IamSystemRoleException. (3) Table names are CatalogPermissions/IamRoles/IamRolePermissions/RoleTemplateProposals/RoleAssignments/DirectGrants/BootstrapRuns (IamRoles because the existing test model already owns 'Roles'). (4) The audit table is NEvo.Audit's (ActorKind/ActorId), so no IAM-owned subject-pair index there. (5) System-role delete refusal lives in IamDbContext.SaveChanges (IamSystemRoleException); no delete command exists yet. (6) Catalog sync and template provisioning are hosted service IamCatalogSync, registered in AddNevoIam, so a later-registered bootstrap service starts after it."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-22T13:13:52.947Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 743d4c78-f8a2-4eb0-8394-6733e5c22a55
+      hostData:
+        kind: agent-attempt
+        attemptId: a52be2b0-b57a-4c14-baa9-5c32e382bf0e
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: e3a91657a5b9576bb4ba8609729d8368a4b901a4d47c4bc17ed4da43fd067c79
+        launch:
+          session: fresh
+      endedAt: 2026-12-22T13:15:27.945Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.3-astra
+          modelTitle: GPT-6.3-Astra
+          sessionId: 743d4c78-f8a2-4eb0-8394-6733e5c22a55
+      requestDigest: aa83597f6b5c4a209458ec4d7105255944090949101922de827c281e3ab2d310
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: Blocking 1. src/NEvo.Iam/Management/IamCatalogSync.cs:38-67 retries every Left three times in fresh audited operations, including permanent failures. The task explicitly forbids local retries. Invoke each step once, propagate failure and leave retries to the coordinator. Test that a failed catalog operation stops startup before provisioning. Blocking 2. src/NEvo.Iam/IamBuilder.cs:60-63 and Management/IamDefinitions.cs:29-35,62-70 accept any IPermissionDefinition and classify by listed ID alone. AddManagementPermission<Archive>() would put a business permission into the fresh administrator role and classify it as management for bootstrap. Restrict contributions to trusted IAM defining assemblies, enforce unscoped definitions and verify registered definition identity. Test rejection of application and scoped contributions. Blocking 3. src/NEvo.Iam/Persistence/IamDbContext.cs:46-55 trusts EF OriginalValues. In a fresh audited context Remove(new RoleEntity { RoleId = 'iam-administrator' }) attaches a stub with IsSystem false and deletes an unassigned system role by key, cascading permissions. Protect the reserved key independently of supplied flags and test detached deletion and demotion. Insufficient evidence for required migration AC. tests/NEvo.Iam.Tests/CatalogAndProviderTests.cs:290-295 only calls GenerateCreateScript. docs/reference/packages/NEvo.Iam.md:101 mentions a worker that applies existing migrations (MigrationBackgroundService.cs:35). Supply a design-time factory or the specified documented test-host worker setup and verify migration scaffolding. dotnet build NEvo.sln and dotnet test NEvo.sln passed including 90 IAM tests. Git diff --check with cr-at-eol passed. Reviewed package docs manually. docs check is outside the brief's allowed CLI operations. Findings from static inspection, no new regression tests run.
         artifacts: []
   returns: []
