@@ -10,6 +10,7 @@ using NEvo.Authorization;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Transporting;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Messaging.Web.Tests;
 

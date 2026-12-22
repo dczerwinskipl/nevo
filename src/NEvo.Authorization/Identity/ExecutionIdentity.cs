@@ -18,16 +18,3 @@ public sealed record ExecutionIdentity(Principal Actor, Option<Principal> Subjec
     public static ExecutionIdentity System(string jobName)
         => For(new Principal(PrincipalKind.System, jobName));
 }
-
-public interface IExecutionIdentitySource
-{
-    /// <summary>Lower value = asked first.</summary>
-    int Priority { get; }
-
-    Option<ExecutionIdentity> TryGetIdentity();
-}
-
-public interface IExecutionIdentityAccessor
-{
-    Option<ExecutionIdentity> Identity { get; }
-}

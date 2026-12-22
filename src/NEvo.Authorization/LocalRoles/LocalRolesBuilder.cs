@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using NEvo.Core;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Authorization;
 

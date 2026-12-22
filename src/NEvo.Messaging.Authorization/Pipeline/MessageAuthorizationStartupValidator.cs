@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Messaging.Handling;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Messaging.Authorization;
 

@@ -1,3 +1,4 @@
+using NEvo.Authorization.Extensibility;
 using FluentAssertions;
 using Xunit;
 using static NEvo.Authorization.Tests.TestData;

@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
 using System.Reflection;
 
-namespace NEvo.Authorization;
+using NEvo.Authorization;
+
+namespace NEvo.Authorization.Extensibility;
 
 /// <summary>
 /// Extension point: one executor per query provider, selected by <c>source.Provider</c>. Third-party executors are

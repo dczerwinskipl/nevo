@@ -4,6 +4,7 @@ using Xunit;
 using System.Linq.Expressions;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Authorization.TestExecutor;
+using NEvo.Authorization.Extensibility;
 using static NEvo.Authorization.Tests.Harness;
 using static NEvo.Authorization.Tests.TestData;
 
@@ -122,15 +123,15 @@ public class AuthorizedQueryTests
         (await r.AnyAsync(default)).Right().Should().BeTrue();
         (await r.Then(q => q.Where(i => i.Amount > 1000)).AnyAsync(default)).Right().Should().BeFalse();
         (await r.SumAsync(i => i.Amount, default)).Right().Should().Be(60m);
-        (await r.MinAsync(i => i.Amount, default)).Right().Should().Be(10m);
-        (await r.MaxAsync(i => i.Amount, default)).Right().Should().Be(30m);
-        (await r.AverageAsync(i => i.Amount, default)).Right().IfNone(-1).Should().Be(20.0);
+        (await r.MinAsync(i => i.Amount, default)).Right().IfNone(-1m).Should().Be(10m);
+        (await r.MaxAsync(i => i.Amount, default)).Right().IfNone(-1m).Should().Be(30m);
+        (await r.AverageAsync(i => i.Amount, default)).Right().IfNone(-1m).Should().Be(20m);
         (await r.Then(q => q.Where(i => i.Amount > 1000)).AverageAsync(i => i.Amount, default)).Right().IsNone.Should().BeTrue();
-        (await r.Then(q => q.OrderBy(i => i.Amount)).FirstOrDefaultAsync(default)).Right().IfNoneUnsafe((Invoice?)null)!.Amount.Should().Be(10m);
-        (await r.Then(q => q.Where(i => i.Amount > 1000)).FirstOrDefaultAsync(default)).Right().IsNone.Should().BeTrue();
-        (await r.Then(q => q.Where(i => i.Amount > 1000)).SingleOrDefaultAsync(default)).Right().IsNone.Should().BeTrue();
-        (await r.Then(q => q.Where(i => i.Amount == 20)).SingleOrDefaultAsync(default)).Right().IfNoneUnsafe((Invoice?)null)!.Owner.Should().Be("o2");
-        (await r.SingleOrDefaultAsync(default)).Left().Should().BeOfType<InvalidOperationException>();
+        (await r.Then(q => q.OrderBy(i => i.Amount)).FirstOrNoneAsync(default)).Right().IfNoneUnsafe((Invoice?)null)!.Amount.Should().Be(10m);
+        (await r.Then(q => q.Where(i => i.Amount > 1000)).FirstOrNoneAsync(default)).Right().IsNone.Should().BeTrue();
+        (await r.Then(q => q.Where(i => i.Amount > 1000)).SingleOrNoneAsync(default)).Right().IsNone.Should().BeTrue();
+        (await r.Then(q => q.Where(i => i.Amount == 20)).SingleOrNoneAsync(default)).Right().IfNoneUnsafe((Invoice?)null)!.Owner.Should().Be("o2");
+        (await r.SingleOrNoneAsync(default)).Left().Should().BeOfType<InvalidOperationException>();
         (await r.ToListAsync(default)).Right().Should().BeOfType<List<Invoice>>();
     }
 

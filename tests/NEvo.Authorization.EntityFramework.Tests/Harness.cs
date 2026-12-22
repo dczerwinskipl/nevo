@@ -1,3 +1,4 @@
+using NEvo.Authorization.Extensibility;
 using System.Data.Common;
 using System.Linq.Expressions;
 
@@ -202,7 +203,7 @@ internal sealed class EfHarness<TContext> : IDisposable
 
     private readonly SqliteConnection _connection;
 
-    public EfHarness(Action<ScopeBindingBuilder> bindings, bool createSchema = true, bool seed = true)
+    public EfHarness(Action<ScopeBindingBuilder> bindings, bool createSchema = true, bool seed = true, bool withIdentity = true)
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
@@ -226,7 +227,7 @@ internal sealed class EfHarness<TContext> : IDisposable
             .AddEntityFrameworkQueries());
         Root = services.BuildServiceProvider();
         Scope = Root.CreateScope();
-        Frame = Frames.Begin(ExecutionIdentity.For(Anna));
+        Frame = withIdentity ? Frames.Begin(ExecutionIdentity.For(Anna)) : new NoFrame();
     }
 
     public TContext Db { get; }
@@ -301,6 +302,13 @@ internal sealed class EfHarness<TContext> : IDisposable
         Root.Dispose();
         Db.Dispose();
         _connection.Dispose();
+    }
+}
+
+internal sealed class NoFrame : IDisposable
+{
+    public void Dispose()
+    {
     }
 }
 

@@ -12,6 +12,7 @@ using NEvo.Messaging.Transactions;
 using AuthPermissionDenied = NEvo.Authorization.PermissionDeniedException;
 using NEvo.Transactions;
 using NEvo.Transactions.Extensibility;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Messaging.Authorization.Tests;
 

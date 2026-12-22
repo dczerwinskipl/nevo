@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Core;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Web.Authorization;
 

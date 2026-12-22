@@ -1,4 +1,8 @@
-namespace NEvo.Authorization;
+using NEvo.Core;
+
+using NEvo.Authorization;
+
+namespace NEvo.Authorization.Extensibility;
 
 public abstract record ScopeConstraint
 {
@@ -21,11 +25,6 @@ public abstract record ScopeConstraint
 }
 
 public sealed record GrantProvenance(string Source, string? RoleId, string? AssignmentId);
-
-public sealed record Grant(
-    PermissionId Permission,
-    IReadOnlyDictionary<string, ScopeConstraint> Constraints,
-    GrantProvenance? Provenance = null);
 
 public sealed record AccessSnapshot(
     ExecutionIdentity Identity,

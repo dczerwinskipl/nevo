@@ -15,6 +15,7 @@ using NEvo.Messaging.Handling;
 using NEvo.Messaging.Publishing.External;
 using NEvo.Messaging.Transporting;
 using NEvo.Messaging.Web;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Messaging.EntityFramework.Tests;
 

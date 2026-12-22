@@ -6,6 +6,7 @@ using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Messaging.Authorization;
 

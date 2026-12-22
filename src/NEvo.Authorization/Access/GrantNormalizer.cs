@@ -1,6 +1,8 @@
 using NEvo.Core;
 
-namespace NEvo.Authorization;
+using NEvo.Authorization;
+
+namespace NEvo.Authorization.Extensibility;
 
 public sealed record NormalizationResult(IReadOnlyList<Grant> Grants, IReadOnlyList<GrantDiagnostic> Diagnostics);
 

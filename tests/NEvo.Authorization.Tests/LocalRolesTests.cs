@@ -1,3 +1,4 @@
+using NEvo.Authorization.Extensibility;
 using System.Security.Claims;
 using FluentAssertions;
 using LanguageExt;

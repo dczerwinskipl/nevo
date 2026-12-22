@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Core;
+using NEvo.Authorization.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
 

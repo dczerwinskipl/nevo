@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
 using NEvo.Core;
 using NEvo.Web.Authorization;
+using NEvo.Authorization.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
 

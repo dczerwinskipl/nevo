@@ -5,6 +5,7 @@ using NEvo.Core;
 using NEvo.Messaging.Authorization;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
+using NEvo.Authorization.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
 

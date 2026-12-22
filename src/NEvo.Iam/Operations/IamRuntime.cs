@@ -7,6 +7,7 @@ using NEvo.Core;
 using NEvo.Messaging;
 using NEvo.Messaging.Context;
 using NEvo.Iam.Outcomes;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Iam.Operations;
 

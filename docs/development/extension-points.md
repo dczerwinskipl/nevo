@@ -82,6 +82,28 @@ the root completes, with `CancellationToken.None`; their exceptions are logged a
 never change the result. Per-scope state for observers lives in
 `IExecutionScope.Items`, reachable through `IExecutionScopeAccessor.Current`.
 
+### `NEvo.Authorization.Extensibility` — authorization extension points
+
+Application code uses the `NEvo.Authorization` namespace only. The types that extend authorization live in
+`NEvo.Authorization.Extensibility` (`src/NEvo.Authorization/`), so ordinary development never sees snapshot
+management or executors:
+
+- `IAccessProvider` (with `AccessRequest`, `AccessSource`, `RoleDefinition`, `RoleAssignment`, `ScopeConstraint`,
+  `GrantProvenance`, `AccessProviderCapabilities`): supplies raw access input for an identity. Return `Left`, never
+  `Right`, on an outage. `GrantNormalizer` (and its results) normalizes that input; `AccessSnapshot` and
+  `AccessSnapshotMemo` hold one frame's snapshot (lazy, refreshed on expiry, fail closed).
+- `IAuthorizationExecutionState` and `IAuthorizationExecutionStateProvider`: the innermost authorization frame;
+  `IExecutionIdentitySource` and `IExecutionIdentityAccessor`: where the identity comes from; `IPermissionRegistry`.
+- `IAuthorizedQueryExecutor` with `AuthorizedUpdatePlan<T>`, `AuthorizedAssignment<T>`,
+  `IAuthorizedAssignmentVisitor<T, TResult>`, `ProtectedPath` and `UpdateDisjointness`: one executor per query provider.
+  It must finish materialization and dispose every reader before its task completes, never retain an expression, and
+  return `Proven` from `ProveUpdateDisjoint` only for a real proof. See
+  [`NEvo.Authorization`](../reference/packages/NEvo.Authorization.md) and
+  [`NEvo.Authorization.EntityFramework`](../reference/packages/NEvo.Authorization.EntityFramework.md).
+
+`Grant`, `IAuthorizer`, `PermissionRequest`, `AuthorizedQuery<T>` and the other application types stay in
+`NEvo.Authorization`.
+
 ### New processing strategies
 
 See `docs/development/processing-model.md` § "Intended extension points" — implement

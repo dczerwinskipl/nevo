@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
+using NEvo.Authorization.Extensibility;
 using Xunit;
 
 namespace NEvo.Web.Authorization.Tests.Http;

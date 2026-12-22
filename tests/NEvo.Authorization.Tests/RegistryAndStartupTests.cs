@@ -1,3 +1,4 @@
+using NEvo.Authorization.Extensibility;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

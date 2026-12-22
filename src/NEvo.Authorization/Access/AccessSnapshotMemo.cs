@@ -1,6 +1,8 @@
 using NEvo.Core;
 
-namespace NEvo.Authorization;
+using NEvo.Authorization;
+
+namespace NEvo.Authorization.Extensibility;
 
 /// <summary>
 /// Thread-safe holder of ONE frame's snapshot (DEC-09: lazy, refresh on expiry, fail closed).

@@ -104,8 +104,19 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
 - **Resolution pipeline.** Delegated subject without `SubjectResolution` → `SubjectResolutionNotSupported`; provider
   call (a `Left` or exception → `AccessResolutionException`); `GrantNormalizer`; diagnostics logged as warnings;
   grants for unregistered permissions dropped.
-- **Direct checks.** `IAuthorizer.For<TPermission>()` (or `For(descriptor)`; an unregistered permission throws)
-  returns a `PermissionRequest`: `GetAccessAsync`, `EnsureGrantedAsync` (presence) and `EnsureAsync(resource)`.
+- **API audiences (DEC-21).** Application code uses the `NEvo.Authorization` namespace only. Extension points
+  live in `NEvo.Authorization.Extensibility`: `IAccessProvider`, `AccessRequest`, `AccessSource`, `RoleDefinition`,
+  `RoleAssignment`, `AccessProviderCapabilities`, `GrantNormalizer` (and `NormalizationResult`, `GrantDiagnostic`,
+  `GrantDiagnosticKind`), `AccessSnapshot`, `AccessSnapshotMemo`, `IAuthorizationExecutionState(Provider)`,
+  `IExecutionIdentitySource`, `IExecutionIdentityAccessor`, `IPermissionRegistry`, `ScopeConstraint`,
+  `GrantProvenance`, `IAuthorizedQueryExecutor`, `AuthorizedUpdatePlan<T>`, `AuthorizedAssignment<T>`,
+  `IAuthorizedAssignmentVisitor<T, TResult>`, `ProtectedPath` and `UpdateDisjointness`. `Grant` and the application
+  types (`IAuthorizer`, `PermissionRequest`, `PermissionAccess`, `AuthorizedQuery<T>`, `AuthorizedOrderedQuery<T>`,
+  `AuthorizedUpdateSetters<T>`, identities, exceptions, builders) stay in `NEvo.Authorization`.
+- **Direct checks (common path, no handle).** `IAuthorizer.For<TPermission>()` (or `For(descriptor)`; an unregistered
+  permission throws) returns a `PermissionRequest`. Every operation uses the current frame and a snapshot fresh at its
+  start: `EnsureGrantedAsync` (presence), `EnsureAsync(resource)` (scope, kind-2, kind-3), `IsAllowedAsync(resource)`
+  (scope and kind-2) and `Query(source)` (below). `GetAccessAsync` returns the advanced handle.
   `PermissionAccess` is a handle bound to `(frame, permission)`, not to a snapshot: every operation
   (`IsGrantedAsync`, `GetGrantsAsync`, `IsAllowedAsync`, `EnsureAsync`) obtains a fresh snapshot, so a retained handle
   never evaluates expired grants. Using a handle outside its frame throws `AuthorizationConfigurationException`.
@@ -120,12 +131,22 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
   evaluates scope and kind-2 and throws when kind-3 conditions exist; `EnsureAsync` also evaluates every kind-3 condition
   after the predicate. A declared dimension without a binding for `T` throws `AuthorizationConfigurationException`.
 
-- **Authorized queries.** `access.Query(source)` returns an `AuthorizedQuery<T>`: an immutable, grant-free recipe with
-  no I/O. It exposes no `IQueryable`, `IEnumerable`, `IAsyncEnumerable` or enumerator, so user code never holds an
+- **Authorized queries.** `authorizer.For<T>().Query(source)` (or the advanced `access.Query(source)`, which returns
+  the same recipe) returns an `AuthorizedQuery<T>`: an immutable, grant-free recipe with no I/O. The recipe is bound
+  to the frame current when `Query` is called: executed under another innermost frame it throws
+  `AuthorizationConfigurationException`. Created without an identity it is still returned, and every terminal returns
+  `Left(IdentityUnavailableException)` with no snapshot resolution and no SQL. It exposes no `IQueryable`, `IEnumerable`, `IAsyncEnumerable` or enumerator, so user code never holds an
   authorized sequence (not even in a callback) and nothing deferred survives a call. `Query` throws
   `AuthorizationConfigurationException` for a missing binding, a kind-3 condition for `(permission, T)`, or a source
   whose `IQueryProvider` has no registered `IAuthorizedQueryExecutor` (the message names the provider type).
-  - **`Then`.** `Then(q => q.OrderBy(..).Skip(..).Take(..))` adds a quoted shaping step. The expression is never
+  - **Typed operators.** `Where`, `OrderBy`/`OrderByDescending` (returning `AuthorizedOrderedQuery<T>`, which adds
+    `ThenBy`/`ThenByDescending`), `Skip`, `Take`, `Distinct`, `Select`, `GroupBy` and `SelectMany` (a navigation of the
+    element only) are each exactly a quoted `Then` step: the same expression, the same allowlist validation (rules 1-5
+    below; additional roots only in `Where`) and the same mutation-safe flag (`Where` keeps it, every other operator
+    clears it). An operator the allowlist rejects has no method, and the recipe has no `IQueryable`, enumerator or
+    `AsQueryable()`; query syntax works through the matching method names.
+  - **`Then`.** `Then` stays the escape hatch for the remaining allowlisted operators (`SkipWhile`, `TakeWhile`,
+    `TakeLast`, `DistinctBy`, `ThenInclude`, ...). `Then(q => q.OrderBy(..).Skip(..).Take(..))` adds a quoted shaping step. The expression is never
     invoked: at execution its parameter is replaced by `source.Where(P)`. It is validated at once, before any snapshot
     or I/O, and does not depend on grants. Rules: (1) a call chain whose innermost source is the parameter, used exactly
     once; (2) only allowlisted operators (`Where`, `SkipWhile`, `TakeWhile`, `Skip`, `Take`, `SkipLast`, `TakeLast`,
@@ -138,10 +159,13 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
     through a lambda's own parameter are allowed. Every output element therefore derives from an authorized row, a
     group of authorized rows or a navigation of one. Combine two authorized sets with two recipes joined in memory.
   - **Terminals** are closed and each is one authorization operation: `ToListAsync` (a buffered `List<T>`),
-    `FirstOrDefaultAsync` and `SingleOrDefaultAsync` (`Option<T>`; more than one row for `Single` is
-    `Left(InvalidOperationException)`), `CountAsync`, `LongCountAsync`, `AnyAsync`, `SumAsync`, `MinAsync`, `MaxAsync`,
-    `AverageAsync` (`Option<double>`), `ExecuteDeleteAsync` and `ExecuteUpdateAsync`. `Either` cannot carry a null
-    result, so "no row" is `None`, never `Left`. A terminal checks the frame (a handle outside its frame throws), gets a
+    `FirstOrNoneAsync` and `SingleOrNoneAsync` (`Option<T>`; more than one row for `Single` is
+    `Left(InvalidOperationException)`), `CountAsync`, `LongCountAsync`, `AnyAsync`, `SumAsync` (empty is 0),
+    `MinAsync` and `MaxAsync` (`Option<TValue>`), `AverageAsync` (`Option<double>`, `Option<decimal>` for a `decimal`
+    selector), `ExecuteDeleteAsync` and `ExecuteUpdateAsync`. `Either` cannot carry a null result, so "no row" is
+    `None`, never `Left`, and a projected `null` element is `None` too (a value of 0 is `Some(0)`).
+    `RequireSome(() => new NotFoundException(..))` from `NEvo.Core` turns `Right(None)` of a single-row read into
+    `Left`, so absent and invisible rows look the same. A terminal checks the frame (a handle outside its frame throws), gets a
     fresh snapshot (`Left(AccessResolutionException)` or `OperationCanceledException` on failure, never an empty
     result), builds `Where(P)` on the root first, then the shapes, then the terminal operator, and runs the executor,
     which must finish materialization and dispose every reader before the task completes. Provider and database errors
@@ -172,13 +196,15 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
     `executor.ProveUpdateDisjoint(source, paths, plan)`; an exception counts as `Unprovable`. Only `Proven` runs the
     update; `Overlap` and `Unprovable` (and any unanalyzable path) throw `AuthorizationConfigurationException` naming the
     protected path, the target and the reason. The proof examines targets, never values, so both setter forms are
-    covered. Scope-changing updates use the checked per-resource path: load with `Query(..).SingleOrDefaultAsync`,
+    covered. Scope-changing updates use the checked per-resource path: load with `Query(..).SingleOrNoneAsync`,
     `EnsureAsync` on the destination, mutate the entity and save in the handler transaction.
   - **Lazy-loading caveat.** Related data reached through a navigation of an authorized row is not authorized
     separately. Lazy-loading proxies load it with no authorization filter, so they are outside the contract; use
     explicit `Include` or a projection.
 
-The EF Core executor and the messaging and HTTP adapters are added by later Tasks.
+Compiled consumer examples (api-draft §0-§4, §6, and the local-roles registration of §7) live in
+`samples/NEvo.Documentation.Samples` and run on SQLite in `tests/NEvo.Documentation.Samples.Tests`. The EF Core
+executor is documented in [`NEvo.Authorization.EntityFramework`](NEvo.Authorization.EntityFramework.md).
 
 ## Public surface (legacy)
 

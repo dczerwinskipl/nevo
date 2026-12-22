@@ -1,5 +1,6 @@
 using LanguageExt;
 using NEvo.Authorization;
+using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Messaging.Authorization;
 

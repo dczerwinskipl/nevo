@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
+using NEvo.Messaging.Context;
 
 namespace Shop.Invoicing;
 
 // ===================================================================================================================
-// 0. Domain, permissions and bindings (the pieces §5 needs; the full §0 arrives with the authorization consumer API)
+// 0. Domain, permissions and bindings (shared by every example)
 // ===================================================================================================================
 public enum InvoiceStatus { Draft, Issued, Paid, Archived }
 
@@ -31,8 +32,16 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
 
 public static class InvoiceScopes { public static readonly ScopeDimension<Guid> Company = new("company"); }
 
+public sealed class ReadInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.read", "Read invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
 public sealed class CreateInvoices : IPermissionDefinition
 { public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.create", "Create invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class UpdateInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.update", "Update invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class DeleteInvoices : IPermissionDefinition
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.delete", "Delete invoices").InGroup("invoices").ScopedBy(InvoiceScopes.Company); }
+public sealed class ExportReports : IPermissionDefinition   // unscoped
+{ public static PermissionDescriptor Descriptor { get; } = Permission.Define("reports.export", "Export reports"); }
 
 public sealed record InvoiceTarget(Guid CompanyId);           // a destination checked with EnsureAsync
 
@@ -42,5 +51,12 @@ public sealed class InvoiceBindings : IScopeBindingProvider
     {
         b.For<Invoice>().Dimension(InvoiceScopes.Company, i => i.CompanyId);
         b.For<InvoiceTarget>().Dimension(InvoiceScopes.Company, t => t.CompanyId);
+        b.For<CreateInvoice>().Dimension(InvoiceScopes.Company, c => c.CompanyId);   // checked on the message, before the handler
     }
 }
+
+public sealed class InvoiceNotFoundException(Guid id) : ResourceNotFoundException($"Invoice {id} not found.");
+
+public sealed record InvoiceDto(Guid Id, string Number, decimal Amount);
+public sealed record InvoicePage(IReadOnlyList<InvoiceDto> Items, int Total);
+public sealed record CompanyTotal(Guid CompanyId, decimal Total);

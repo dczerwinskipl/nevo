@@ -2,6 +2,7 @@ using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Authorization;
 using NEvo.Messaging.Context;
+using NEvo.Authorization.Extensibility;
 using AuthPermissionDenied = NEvo.Authorization.PermissionDeniedException;
 
 namespace NEvo.Messaging.Authorization.Tests;

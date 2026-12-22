@@ -8,7 +8,7 @@ using NEvo.Transactions;
 namespace Shop.Invoicing;
 
 // ===================================================================================================================
-// 7. Registration
+// 7. Registration: local roles (levels 1-2); the embedded-IAM registration and MapNevoIam arrive with reference-example-iam
 // ===================================================================================================================
 public static class Registration
 {
@@ -28,20 +28,29 @@ public static class Registration
         builder.Services.AddTransactionalMessaging();                         // same engine, same defaults
     }
 
-    // Interim registration of this slice: Common plus local roles with the authorization API that exists today. The full
-    // LocalRoles and EmbeddedIam registrations of §7 (HTTP identity, message authorization, embedded IAM) replace it later.
     public static void LocalRoles(WebApplicationBuilder builder)
     {
         Common(builder);
         builder.Services.AddNevoAuthorization(auth => auth
-            .AddPermissionsFrom(typeof(CreateInvoices).Assembly)
+            .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
             .AddScopeBindings<InvoiceBindings>()
+            .AddEntityFrameworkQueries()
+            .AddMessageAuthorization()
+            .AddHttpIdentity()
             .UseLocalRoles(roles =>
             {
-                roles.Role("accountant").Grants<CreateInvoices>();
+                roles.Role("accountant").Grants<ReadInvoices>().Grants<CreateInvoices>().Grants<UpdateInvoices>();
+                roles.Role("reporter").Grants<ExportReports>();
                 roles.AssignFromClaim("role");                                 // unscoped roles from the token
                 roles.Assign(new Principal(PrincipalKind.User, "anna"), "accountant", a => a
-                    .Scope(InvoiceScopes.Company, CompanyA, CompanyB));
+                    .Scope(InvoiceScopes.Company, CompanyA, CompanyB)
+                    .Restrict<UpdateInvoices, Guid>(InvoiceScopes.Company, CompanyA));
             }));
+    }
+
+    public static void Endpoints(WebApplication app)
+    {
+        app.MapGet("/reports/export", (ReportService reports, CancellationToken ct) => reports.ExportAsync(ct))
+           .RequirePermission<ExportReports>();                                // HTTP edge check, complements message checks
     }
 }

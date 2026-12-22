@@ -31,6 +31,10 @@ package leaves `NEvo.Authorization` free of EF Core.
 - Shape pass-through operators (they do not change row membership): `AsNoTracking`,
   `AsNoTrackingWithIdentityResolution`, `AsTracking`, `AsSplitQuery`, `AsSingleQuery`, `Include`,
   `ThenInclude`, `TagWith`. `IgnoreQueryFilters` and `FromSql*` stay rejected.
+- `AuthorizedQueryEntityFrameworkExtensions` (namespace `NEvo.Authorization.EntityFramework`): `AsNoTracking()` and
+  `Include(navigation)` on recipes. Each is a validated `Then` step over the executor's pass-through operators, so the
+  authorization `WHERE` stays first. `AsNoTracking` clears the mutation-safe flag, so a recipe that is bulk-deleted or
+  bulk-updated is not shaped with it.
 - Bulk operations: `ExecuteDeleteAsync` and `ExecuteUpdateAsync`. Both setter forms (constant and
   expression) map one-to-one onto `UpdateSettersBuilder<T>.SetProperty`.
 - `ProveUpdateDisjoint`: the model-aware bulk-setter proof (below).
@@ -52,8 +56,12 @@ database provider. See `src/NEvo.Authorization.EntityFramework/NEvo.Authorizatio
 
 - `AddEntityFrameworkQueries(this NevoAuthorizationBuilder)` (namespace `NEvo.Authorization`).
 - `EntityFrameworkQueryExecutor`.
+- `AuthorizedQueryEntityFrameworkExtensions.AsNoTracking` and `.Include` (namespace `NEvo.Authorization.EntityFramework`).
 
 ## Configuration
+
+The extension-point types the executor implements (`IAuthorizedQueryExecutor`, `AuthorizedUpdatePlan<T>`,
+`ProtectedPath`, `UpdateDisjointness`, ...) live in `NEvo.Authorization.Extensibility`.
 
 ```csharp
 services.AddNevoAuthorization(auth => auth
@@ -98,5 +106,6 @@ before any SQL.
 
 ## Examples and tests
 
-`tests/NEvo.Authorization.EntityFramework.Tests/` runs the executor and the proof on SQLite. There is
-no example application.
+`tests/NEvo.Authorization.EntityFramework.Tests/` runs the executor, the proof and the typed consumer API
+(typed operators, `Option` terminals, frame binding of request recipes, `AsNoTracking`/`Include`) on SQLite.
+`samples/NEvo.Documentation.Samples` holds the compiled consumer examples.

@@ -63,10 +63,3 @@ public sealed class RequirePermissionAttribute<TPermission> : Attribute, IRequir
 {
     public PermissionDescriptor Permission => TPermission.Descriptor;
 }
-
-public interface IPermissionRegistry
-{
-    IReadOnlyCollection<PermissionDescriptor> All { get; }
-
-    Option<PermissionDescriptor> Find(PermissionId id);
-}

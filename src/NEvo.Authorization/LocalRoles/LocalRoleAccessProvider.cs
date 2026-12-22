@@ -1,3 +1,5 @@
+using NEvo.Authorization.Extensibility;
+
 namespace NEvo.Authorization;
 
 /// <summary>

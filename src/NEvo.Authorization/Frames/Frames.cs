@@ -1,5 +1,7 @@
 using NEvo.Core;
 
+using NEvo.Authorization.Extensibility;
+
 namespace NEvo.Authorization;
 
 /// <summary>Trusted code only: background jobs, hosted consumers, tests.</summary>
@@ -16,23 +18,6 @@ public interface IExecutionIdentityScope
 public interface ICurrentIdentity
 {
     ExecutionIdentity Identity { get; }
-}
-
-/// <summary>The innermost authorization frame.</summary>
-public interface IAuthorizationExecutionState
-{
-    Option<ExecutionIdentity> Identity { get; }
-
-    /// <summary>Belongs to this frame only.</summary>
-    AccessSnapshotMemo Memo { get; }
-
-    /// <summary>No-op when no handler invocation is tracked.</summary>
-    void RecordAccessUse(PermissionId permission);
-}
-
-public interface IAuthorizationExecutionStateProvider
-{
-    IAuthorizationExecutionState Current { get; }
 }
 
 internal sealed class AuthorizationFrame(Option<ExecutionIdentity> identity, AccessSnapshotMemo memo, AuthorizationFrame? parent)

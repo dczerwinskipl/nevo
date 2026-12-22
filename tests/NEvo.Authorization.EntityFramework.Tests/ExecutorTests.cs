@@ -99,7 +99,7 @@ public class ExecutorTests
         rows.Should().BeOfType<List<Invoice>>();
         rows.Select(i => i.Number).Should().Contain("a1");
 
-        (await r.FirstOrDefaultAsync(default)).Right().IsSome.Should().BeTrue();
+        (await r.FirstOrNoneAsync(default)).Right().IsSome.Should().BeTrue();
         (await r.CountAsync(default)).Right().Should().Be(3);
         (await r.SumAsync(i => i.Amount, default)).Right().Should().Be(60);
         h.Sql.ReadersDisposed.Should().Be(h.Sql.ReadersOpened);
@@ -280,7 +280,7 @@ public class ExecutorTests
         using var h = Create();
         h.Grant<UpdateInvoices>(A);
         var access = await h.AccessAsync<UpdateInvoices>();
-        var invoice = (await access.Query(h.Db.Invoices).Then(q => q.Where(i => i.Number == "a1")).SingleOrDefaultAsync(default)).Right().IfNone(() => throw new InvalidOperationException());
+        var invoice = (await access.Query(h.Db.Invoices).Then(q => q.Where(i => i.Number == "a1")).SingleOrNoneAsync(default)).Right().IfNone(() => throw new InvalidOperationException());
 
         invoice.CompanyId = B;
         (await access.EnsureAsync(invoice, default)).Left().Should().BeOfType<PermissionDeniedException>();

@@ -1,3 +1,4 @@
+using NEvo.Authorization.Extensibility;
 using System.Linq.Expressions;
 
 using Microsoft.EntityFrameworkCore;

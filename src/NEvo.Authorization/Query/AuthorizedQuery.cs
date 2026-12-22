@@ -1,4 +1,5 @@
 using NEvo.Core;
+using NEvo.Authorization.Extensibility;
 
 using System.Linq.Expressions;
 using System.Numerics;
@@ -38,13 +39,13 @@ internal sealed class RecipeRoot<TRoot>(IQueryable<TRoot> source, PermissionDesc
 /// spliced shapes, terminal operator, then the provider executor, which buffers or reads and DISPOSES the reader before the
 /// task completes. Repeated calls re-authorize. Results are materialized data.
 /// </summary>
-public sealed class AuthorizedQuery<T>
+public class AuthorizedQuery<T>
 {
     private static readonly MethodInfo CountMethod = QueryableMethod(nameof(Queryable.Count), 1);
     private static readonly MethodInfo LongCountMethod = QueryableMethod(nameof(Queryable.LongCount), 1);
     private static readonly MethodInfo AnyMethod = QueryableMethod(nameof(Queryable.Any), 1);
 
-    private readonly PermissionAccess _access;
+    private readonly IQueryAuthority _authority;
     private readonly RecipeRoot _root;
     private readonly IAuthorizedQueryExecutor _executor;
     private readonly ParameterExpression _parameter;
@@ -52,10 +53,10 @@ public sealed class AuthorizedQuery<T>
     private readonly bool _mutationSafe;
 
     internal AuthorizedQuery(
-        PermissionAccess access, RecipeRoot root, IAuthorizedQueryExecutor executor,
+        IQueryAuthority authority, RecipeRoot root, IAuthorizedQueryExecutor executor,
         ParameterExpression parameter, Expression body, bool mutationSafe)
     {
-        _access = access;
+        _authority = authority;
         _root = root;
         _executor = executor;
         _parameter = parameter;
@@ -64,10 +65,10 @@ public sealed class AuthorizedQuery<T>
     }
 
     internal static AuthorizedQuery<T> Create(
-        PermissionAccess access, IQueryable<T> source, IAuthorizedQueryExecutor executor, ResourceBindings<T>? bindings)
+        IQueryAuthority authority, IQueryable<T> source, IAuthorizedQueryExecutor executor, ResourceBindings<T>? bindings)
     {
         var parameter = Expression.Parameter(typeof(IQueryable<T>), "q");
-        return new AuthorizedQuery<T>(access, new RecipeRoot<T>(source, access.Permission, bindings), executor, parameter, parameter, true);
+        return new AuthorizedQuery<T>(authority, new RecipeRoot<T>(source, authority.Permission, bindings), executor, parameter, parameter, true);
     }
 
     /// <summary>
@@ -78,27 +79,114 @@ public sealed class AuthorizedQuery<T>
     public AuthorizedQuery<TOut> Then<TOut>(Expression<Func<IQueryable<T>, IQueryable<TOut>>> shape)
     {
         Check.Null(shape);
+        var (body, mutationSafe) = Compose(shape);
+        return new AuthorizedQuery<TOut>(_authority, _root, _executor, _parameter, body, mutationSafe);
+    }
+
+    private (Expression Body, bool MutationSafe) Compose(LambdaExpression shape)
+    {
         var step = ShapeValidator.Validate(shape, _executor);
         var body = new ParameterReplacer(shape.Parameters[0], _body).Visit(shape.Body)!;
-        return new AuthorizedQuery<TOut>(_access, _root, _executor, _parameter, body, _mutationSafe && step);
+        return (body, _mutationSafe && step);
     }
+
+    // ---- Typed shaping: each operator IS a quoted Then step (same validation, same mutation-safe flag).
+
+    /// <summary>Additional <c>IQueryable</c> roots are allowed only here.</summary>
+    public AuthorizedQuery<T> Where(Expression<Func<T, bool>> predicate)
+    {
+        Check.Null(predicate);
+        return Step<T>(q => Expression.Call(Op(nameof(Queryable.Where), 2, Lambda2).MakeGenericMethod(typeof(T)), q, Expression.Quote(predicate)));
+    }
+
+    public AuthorizedOrderedQuery<T> OrderBy<TKey>(Expression<Func<T, TKey>> key)
+    {
+        Check.Null(key);
+        return Ordered(q => Expression.Call(Op(nameof(Queryable.OrderBy), 2).MakeGenericMethod(typeof(T), typeof(TKey)), q, Expression.Quote(key)));
+    }
+
+    public AuthorizedOrderedQuery<T> OrderByDescending<TKey>(Expression<Func<T, TKey>> key)
+    {
+        Check.Null(key);
+        return Ordered(q => Expression.Call(Op(nameof(Queryable.OrderByDescending), 2).MakeGenericMethod(typeof(T), typeof(TKey)), q, Expression.Quote(key)));
+    }
+
+    public AuthorizedQuery<T> Skip(int count)
+        => Step<T>(q => Expression.Call(Op(nameof(Queryable.Skip), 2, p => p == typeof(int)).MakeGenericMethod(typeof(T)), q, Expression.Constant(count)));
+
+    public AuthorizedQuery<T> Take(int count)
+        => Step<T>(q => Expression.Call(Op(nameof(Queryable.Take), 2, p => p == typeof(int)).MakeGenericMethod(typeof(T)), q, Expression.Constant(count)));
+
+    public AuthorizedQuery<T> Distinct()
+        => Step<T>(q => Expression.Call(Op(nameof(Queryable.Distinct), 1).MakeGenericMethod(typeof(T)), q));
+
+    public AuthorizedQuery<TOut> Select<TOut>(Expression<Func<T, TOut>> selector)
+    {
+        Check.Null(selector);
+        return Step<TOut>(q => Expression.Call(Op(nameof(Queryable.Select), 2, Lambda2).MakeGenericMethod(typeof(T), typeof(TOut)), q, Expression.Quote(selector)));
+    }
+
+    public AuthorizedQuery<IGrouping<TKey, T>> GroupBy<TKey>(Expression<Func<T, TKey>> key)
+    {
+        Check.Null(key);
+        return Step<IGrouping<TKey, T>>(q => Expression.Call(Op(nameof(Queryable.GroupBy), 2, Lambda2).MakeGenericMethod(typeof(T), typeof(TKey)), q, Expression.Quote(key)));
+    }
+
+    /// <summary>The collection selector must be a navigation of the element.</summary>
+    public AuthorizedQuery<TOut> SelectMany<TOut>(Expression<Func<T, IEnumerable<TOut>>> navigation)
+    {
+        Check.Null(navigation);
+        return Step<TOut>(q => Expression.Call(Op(nameof(Queryable.SelectMany), 2, Lambda2).MakeGenericMethod(typeof(T), typeof(TOut)), q, Expression.Quote(navigation)));
+    }
+
+    private AuthorizedQuery<TOut> Step<TOut>(Func<ParameterExpression, Expression> build)
+    {
+        var parameter = Expression.Parameter(typeof(IQueryable<T>), "q");
+        var shape = Expression.Lambda<Func<IQueryable<T>, IQueryable<TOut>>>(build(parameter), parameter);
+        return Then(shape);
+    }
+
+    private AuthorizedOrderedQuery<T> Ordered(Func<ParameterExpression, Expression> build)
+    {
+        var parameter = Expression.Parameter(typeof(IQueryable<T>), "q");
+        var (body, mutationSafe) = Compose(Expression.Lambda<Func<IQueryable<T>, IQueryable<T>>>(build(parameter), parameter));
+        return new AuthorizedOrderedQuery<T>(_authority, _root, _executor, _parameter, body, mutationSafe);
+    }
+
+    /// <summary>Appends a ThenBy or ThenByDescending step to an ordered recipe.</summary>
+    internal AuthorizedOrderedQuery<T> ThenOrdered(string name, Type keyType, LambdaExpression key)
+    {
+        var parameter = Expression.Parameter(typeof(IOrderedQueryable<T>), "q");
+        var call = Expression.Call(Op(name, 2).MakeGenericMethod(typeof(T), keyType), parameter, Expression.Quote(key));
+        var (body, mutationSafe) = Compose(Expression.Lambda<Func<IOrderedQueryable<T>, IOrderedQueryable<T>>>(call, parameter));
+        return new AuthorizedOrderedQuery<T>(_authority, _root, _executor, _parameter, body, mutationSafe);
+    }
+
+    private static bool Lambda2(Type parameter)
+        => parameter.IsGenericType && parameter.GetGenericTypeDefinition() == typeof(Expression<>)
+           && parameter.GetGenericArguments()[0].GetGenericArguments().Length == 2;
+
+    private static MethodInfo Op(string name, int parameters, Func<Type, bool>? second = null)
+        => typeof(Queryable).GetMethods().Single(m =>
+            m.Name == name && m.IsGenericMethodDefinition && m.GetParameters().Length == parameters
+            && (second is null || second(m.GetParameters()[1].ParameterType)));
 
     public Task<Either<Exception, IReadOnlyList<T>>> ToListAsync(CancellationToken cancellationToken)
         => RunAsync<IReadOnlyList<T>>(async q => await _executor.ToListAsync(q, cancellationToken).ConfigureAwait(false), cancellationToken);
 
     /// <summary>The first row, or <c>None</c> for no row (<c>Either</c> cannot carry a null result).</summary>
-    public Task<Either<Exception, Option<T>>> FirstOrDefaultAsync(CancellationToken cancellationToken)
+    public Task<Either<Exception, Option<T>>> FirstOrNoneAsync(CancellationToken cancellationToken)
         => RunAsync(async q => Single(await _executor.ToListAsync(q.Take(1), cancellationToken).ConfigureAwait(false)), cancellationToken);
 
     /// <summary>The only row, or <c>None</c> for no row. More than one row gives <c>Left(InvalidOperationException)</c>.</summary>
-    public Task<Either<Exception, Option<T>>> SingleOrDefaultAsync(CancellationToken cancellationToken)
+    public Task<Either<Exception, Option<T>>> SingleOrNoneAsync(CancellationToken cancellationToken)
         => RunAsync(async q =>
         {
             var rows = await _executor.ToListAsync(q.Take(2), cancellationToken).ConfigureAwait(false);
             return rows.Count > 1 ? throw new InvalidOperationException("Sequence contains more than one element.") : Single(rows);
         }, cancellationToken);
 
-    private static Option<T> Single(List<T> rows) => rows.Count == 0 ? Option<T>.None : Option<T>.Some(rows[0]);
+    private static Option<T> Single(List<T> rows) => rows.Count == 0 || rows[0] is null ? Option<T>.None : Option<T>.Some(rows[0]);
 
     public Task<Either<Exception, int>> CountAsync(CancellationToken cancellationToken)
         => RunAsync(q => Scalar<int>(q, Expression.Call(CountMethod.MakeGenericMethod(typeof(T)), q.Expression), cancellationToken), cancellationToken);
@@ -119,20 +207,44 @@ public sealed class AuthorizedQuery<T>
         return RunAsync(q => Scalar<TValue>(q, Expression.Call(method, q.Expression, Expression.Quote(selector)), cancellationToken), cancellationToken);
     }
 
-    public Task<Either<Exception, TValue?>> MinAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
+    /// <summary>The smallest selected value; <c>None</c> for no rows or a null value.</summary>
+    public Task<Either<Exception, Option<TValue>>> MinAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
+        => ExtremeAsync(nameof(Queryable.Min), selector, cancellationToken);
+
+    /// <summary>The largest selected value; <c>None</c> for no rows or a null value.</summary>
+    public Task<Either<Exception, Option<TValue>>> MaxAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
+        => ExtremeAsync(nameof(Queryable.Max), selector, cancellationToken);
+
+    private Task<Either<Exception, Option<TValue>>> ExtremeAsync<TValue>(string name, Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
     {
         Check.Null(selector);
         ShapeValidator.ValidateSelector(selector);
-        var method = GenericSelectorMethod(nameof(Queryable.Min), typeof(TValue));
-        return RunAsync<TValue?>(q => Scalar<TValue?>(q, Expression.Call(method, q.Expression, Expression.Quote(selector)), cancellationToken), cancellationToken);
+
+        if (typeof(TValue).IsValueType && Nullable.GetUnderlyingType(typeof(TValue)) is null)
+        {
+            // A non-nullable value cannot signal an empty set: select it as nullable.
+            var method = typeof(AuthorizedQuery<T>).GetMethod(nameof(ExtremeOfStructAsync), BindingFlags.Instance | BindingFlags.NonPublic)!;
+            return (Task<Either<Exception, Option<TValue>>>)method.MakeGenericMethod(typeof(TValue)).Invoke(this, [name, selector, cancellationToken])!;
+        }
+
+        var generic = GenericSelectorMethod(name, typeof(TValue));
+        return RunAsync(async q =>
+        {
+            var value = await Scalar<TValue>(q, Expression.Call(generic, q.Expression, Expression.Quote(selector)), cancellationToken).ConfigureAwait(false);
+            return value is null ? Option<TValue>.None : Option<TValue>.Some(value);
+        }, cancellationToken);
     }
 
-    public Task<Either<Exception, TValue?>> MaxAsync<TValue>(Expression<Func<T, TValue>> selector, CancellationToken cancellationToken)
+    private Task<Either<Exception, Option<TStruct>>> ExtremeOfStructAsync<TStruct>(string name, Expression<Func<T, TStruct>> selector, CancellationToken cancellationToken)
+        where TStruct : struct
     {
-        Check.Null(selector);
-        ShapeValidator.ValidateSelector(selector);
-        var method = GenericSelectorMethod(nameof(Queryable.Max), typeof(TValue));
-        return RunAsync<TValue?>(q => Scalar<TValue?>(q, Expression.Call(method, q.Expression, Expression.Quote(selector)), cancellationToken), cancellationToken);
+        var lifted = Expression.Lambda(Expression.Convert(selector.Body, typeof(TStruct?)), selector.Parameters);
+        var generic = GenericSelectorMethod(name, typeof(TStruct?));
+        return RunAsync(async q =>
+        {
+            var value = await Scalar<TStruct?>(q, Expression.Call(generic, q.Expression, Expression.Quote(lifted)), cancellationToken).ConfigureAwait(false);
+            return value is { } found ? Option<TStruct>.Some(found) : Option<TStruct>.None;
+        }, cancellationToken);
     }
 
     /// <summary>Average of the selected values; <c>None</c> for no rows.</summary>
@@ -146,6 +258,21 @@ public sealed class AuthorizedQuery<T>
         var method = SelectorMethod(nameof(Queryable.Average), nullable);
         var lifted = Expression.Lambda(Expression.Convert(selector.Body, nullable), selector.Parameters);
         return RunAsync(q => AverageScalar<TValue>(q, Expression.Call(method, q.Expression, Expression.Quote(lifted)), cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Average of decimal values; <c>None</c> for no rows.</summary>
+    public Task<Either<Exception, Option<decimal>>> AverageAsync(Expression<Func<T, decimal>> selector, CancellationToken cancellationToken)
+    {
+        Check.Null(selector);
+        ShapeValidator.ValidateSelector(selector);
+
+        var method = SelectorMethod(nameof(Queryable.Average), typeof(decimal?));
+        var lifted = Expression.Lambda(Expression.Convert(selector.Body, typeof(decimal?)), selector.Parameters);
+        return RunAsync(async q =>
+        {
+            var value = await Scalar<decimal?>(q, Expression.Call(method, q.Expression, Expression.Quote(lifted)), cancellationToken).ConfigureAwait(false);
+            return value is { } average ? Option<decimal>.Some(average) : Option<decimal>.None;
+        }, cancellationToken);
     }
 
     /// <summary>Bulk delete: single-statement, mutation-safe (Where-only) recipes on a bulk executor only.</summary>
@@ -195,7 +322,7 @@ public sealed class AuthorizedQuery<T>
     private async Task<Either<Exception, TResult>> RunAsync<TResult>(Func<IQueryable<T>, Task<TResult>> run, CancellationToken cancellationToken)
     {
         // Frame check and a fresh snapshot (refreshing an expired one); this also records usage for the guard.
-        var resolved = await _access.SnapshotAsync(cancellationToken).ConfigureAwait(false);
+        var resolved = await _authority.SnapshotAsync(cancellationToken).ConfigureAwait(false);
         if (resolved.TryGetLeft(out var failure, out var snapshot))
             return failure;
 
@@ -238,14 +365,14 @@ public sealed class AuthorizedQuery<T>
     private AuthorizationConfigurationException Rejection(UpdateDisjointness proof, IReadOnlyList<ProtectedPath> paths, AuthorizedUpdatePlan<T> plan)
     {
         const string Alternative =
-            "Scope-changing updates use the checked per-resource path: load with Query(...).SingleOrDefaultAsync, EnsureAsync on the destination, mutate the entity and save in the handler transaction.";
+            "Scope-changing updates use the checked per-resource path: load with Query(...).SingleOrNoneAsync, EnsureAsync on the destination, mutate the entity and save in the handler transaction.";
 
         var detail = proof switch
         {
             UpdateDisjointness.Overlap o =>
                 $"the update target '{o.Target}' overlaps the protected path '{o.Protected}' ({o.Protected.Origin}) in column '{o.Column}'",
             UpdateDisjointness.Unprovable u =>
-                $"it could not be proven that the update targets ({string.Join(", ", plan.Assignments.Select(a => $"'{a.Target}'"))}) leave the {paths.Count} protected path(s) of '{_access.Permission.Id}' unchanged: {u.Reason}"
+                $"it could not be proven that the update targets ({string.Join(", ", plan.Assignments.Select(a => $"'{a.Target}'"))}) leave the {paths.Count} protected path(s) of '{_authority.Permission.Id}' unchanged: {u.Reason}"
                 + (paths.FirstOrDefault(p => p.IsUnanalyzable) is { } bad ? $" (unanalyzable: {bad.Origin})" : string.Empty),
             _ => "the disjointness proof returned an unknown result"
         };
@@ -285,4 +412,35 @@ public sealed class AuthorizedQuery<T>
             && m.GetParameters()[1].ParameterType.GetGenericTypeDefinition() == typeof(Expression<>));
         return method.MakeGenericMethod(typeof(T), valueType);
     }
+}
+
+/// <summary>An ordered recipe: adds <c>ThenBy</c> and <c>ThenByDescending</c>.</summary>
+public sealed class AuthorizedOrderedQuery<T> : AuthorizedQuery<T>
+{
+    internal AuthorizedOrderedQuery(
+        IQueryAuthority authority, RecipeRoot root, IAuthorizedQueryExecutor executor,
+        ParameterExpression parameter, Expression body, bool mutationSafe)
+        : base(authority, root, executor, parameter, body, mutationSafe)
+    {
+    }
+
+    public AuthorizedOrderedQuery<T> ThenBy<TKey>(Expression<Func<T, TKey>> key)
+    {
+        Check.Null(key);
+        return ThenOrdered(nameof(Queryable.ThenBy), typeof(TKey), key);
+    }
+
+    public AuthorizedOrderedQuery<T> ThenByDescending<TKey>(Expression<Func<T, TKey>> key)
+    {
+        Check.Null(key);
+        return ThenOrdered(nameof(Queryable.ThenByDescending), typeof(TKey), key);
+    }
+}
+
+/// <summary>What a recipe needs from its bound frame: the permission and a fresh snapshot per terminal.</summary>
+internal interface IQueryAuthority
+{
+    PermissionDescriptor Permission { get; }
+
+    Task<Either<Exception, AccessSnapshot>> SnapshotAsync(CancellationToken cancellationToken);
 }

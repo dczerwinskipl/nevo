@@ -1,4 +1,5 @@
 using NEvo.Core;
+using NEvo.Authorization.Extensibility;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -75,6 +76,37 @@ public readonly struct PermissionRequest
         return snapshot.Match<Either<Exception, PermissionAccess>>(Right: _ => access, Left: e => e);
     }
 
+    /// <summary>
+    /// Grant-free recipe over <paramref name="source"/>; synchronous, no I/O, nothing authorized yet. Bound to the frame
+    /// current at this call: executed under another innermost frame it throws <see cref="AuthorizationConfigurationException"/>.
+    /// Without an identity the recipe is still returned and every terminal gives <c>Left(IdentityUnavailableException)</c>.
+    /// </summary>
+    public AuthorizedQuery<T> Query<T>(IQueryable<T> source)
+    {
+        var authorizer = _authorizer ?? throw new InvalidOperationException("The permission request is not initialized.");
+        Check.Null(source);
+        var state = authorizer.StateProvider.Current;
+
+        IQueryAuthority authority = state.Identity.IfNoneUnsafe((ExecutionIdentity?)null) is { } identity
+            ? new PermissionAccess(authorizer, Permission, identity, state.Memo)
+            : new MissingIdentityAuthority(authorizer, Permission);
+        return PermissionAccess.CreateQuery(authorizer, authority, source);
+    }
+
+    /// <summary>Scope and kind-2 conditions for one resource, current frame, fresh snapshot.</summary>
+    public async Task<Either<Exception, bool>> IsAllowedAsync<TResource>(TResource resource, CancellationToken cancellationToken)
+    {
+        var authorizer = _authorizer ?? throw new InvalidOperationException("The permission request is not initialized.");
+        Check.Null(resource);
+        PermissionAccess.ValidateForPoint(authorizer, Permission, resource);
+
+        var access = await GetAccessAsync(cancellationToken).ConfigureAwait(false);
+        if (access.TryGetLeft(out var failure, out var handle))
+            return failure;
+
+        return await handle.IsAllowedAsync(resource, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<Either<Exception, Unit>> EnsureGrantedAsync(CancellationToken cancellationToken)
     {
         var access = await GetAccessAsync(cancellationToken).ConfigureAwait(false);
@@ -107,7 +139,7 @@ public readonly struct PermissionRequest
 /// Handle bound to (frame, permission), not to a snapshot. Every operation obtains the frame's snapshot fresh at its
 /// start (refreshing an expired one; DEC-09) and fails closed when that fails. No synchronous checks exist.
 /// </summary>
-public sealed class PermissionAccess
+public sealed class PermissionAccess : IQueryAuthority
 {
     private readonly Authorizer _authorizer;
     private readonly AccessSnapshotMemo _memo;
@@ -148,18 +180,33 @@ public sealed class PermissionAccess
     public AuthorizedQuery<T> Query<T>(IQueryable<T> source)
     {
         Check.Null(source);
-        var bindings = _authorizer.BindingsFor<T>();
-        PredicateComposer.ValidateForPredicate(Permission, bindings);
-        if (bindings is not null && bindings.PointConditions.TryGetValue(Permission.Id, out var pointOnly) && pointOnly.Count > 0)
+        return CreateQuery(_authorizer, this, source);
+    }
+
+    internal static AuthorizedQuery<T> CreateQuery<T>(Authorizer authorizer, IQueryAuthority authority, IQueryable<T> source)
+    {
+        var permission = authority.Permission;
+        var bindings = authorizer.BindingsFor<T>();
+        PredicateComposer.ValidateForPredicate(permission, bindings);
+        if (bindings is not null && bindings.PointConditions.TryGetValue(permission.Id, out var pointOnly) && pointOnly.Count > 0)
             throw new AuthorizationConfigurationException(
-                $"Permission '{Permission.Id}' has point-only conditions for '{typeof(T).FullName}'; a query cannot express them. Load with Query and call EnsureAsync per resource.");
+                $"Permission '{permission.Id}' has point-only conditions for '{typeof(T).FullName}'; a query cannot express them. Load with Query and call EnsureAsync per resource.");
 
         var provider = source.Provider;
-        var executor = _authorizer.Executors.FirstOrDefault(e => e.CanExecute(provider))
+        var executor = authorizer.Executors.FirstOrDefault(e => e.CanExecute(provider))
             ?? throw new AuthorizationConfigurationException(
                 $"No IAuthorizedQueryExecutor is registered for the query provider '{provider.GetType().FullName}'.");
 
-        return AuthorizedQuery<T>.Create(this, source, executor, bindings);
+        return AuthorizedQuery<T>.Create(authority, source, executor, bindings);
+    }
+
+    internal static void ValidateForPoint<T>(Authorizer authorizer, PermissionDescriptor permission, T resource)
+    {
+        var bindings = authorizer.BindingsFor<T>();
+        PredicateComposer.ValidateForPredicate(permission, bindings);
+        if (bindings is not null && bindings.PointConditions.TryGetValue(permission.Id, out var pointOnly) && pointOnly.Count > 0)
+            throw new AuthorizationConfigurationException(
+                $"Permission '{permission.Id}' has point-only conditions for '{typeof(T).FullName}'; use EnsureAsync.");
     }
 
     /// <summary>Scope and kind-2 conditions. Throws <see cref="AuthorizationConfigurationException"/> when kind-3 conditions exist for (permission, T).</summary>
@@ -229,6 +276,9 @@ public sealed class PermissionAccess
         return Unit.Default;
     }
 
+    async Task<Either<Exception, AccessSnapshot>> IQueryAuthority.SnapshotAsync(CancellationToken cancellationToken)
+        => await SnapshotAsync(cancellationToken).ConfigureAwait(false);
+
     internal async Task<Either<Exception, AccessSnapshot>> SnapshotAsync(CancellationToken cancellationToken)
     {
         var state = EnsureCurrentFrame();
@@ -243,6 +293,26 @@ public sealed class PermissionAccess
             throw new AuthorizationConfigurationException(
                 $"The access handle for '{Permission.Id}' was used outside the frame it was created in.");
         return state;
+    }
+}
+
+/// <summary>
+/// The authority of a recipe created without an identity. Such a frame has no memo to compare (the root frame of an
+/// identity-less scope is not cached), so the binding is "no identity": every terminal fails closed while that holds, and
+/// executing the recipe once an identity exists is a frame switch.
+/// </summary>
+internal sealed class MissingIdentityAuthority(Authorizer authorizer, PermissionDescriptor permission) : IQueryAuthority
+{
+    public PermissionDescriptor Permission => permission;
+
+    public Task<Either<Exception, AccessSnapshot>> SnapshotAsync(CancellationToken cancellationToken)
+    {
+        var state = authorizer.StateProvider.Current;
+        if (state.Identity.IsSome)
+            throw new AuthorizationConfigurationException(
+                $"The query recipe for '{permission.Id}' was created before an identity was established and is executed under another frame.");
+        state.RecordAccessUse(permission.Id);
+        return Task.FromResult<Either<Exception, AccessSnapshot>>(new IdentityUnavailableException("No execution identity is established for this execution."));
     }
 }
 

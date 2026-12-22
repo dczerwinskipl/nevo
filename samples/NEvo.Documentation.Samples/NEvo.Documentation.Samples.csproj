@@ -23,6 +23,9 @@
     <ProjectReference Include="..\..\src\NEvo.EntityFramework\NEvo.EntityFramework.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Authorization\NEvo.Authorization.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Authorization.EntityFramework\NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
   </ItemGroup>
 
 </Project>

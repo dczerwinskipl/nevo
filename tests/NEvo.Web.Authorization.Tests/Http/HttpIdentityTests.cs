@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Authorization;
 using NEvo.Web.Authorization;
+using NEvo.Authorization.Extensibility;
 using Xunit;
 
 namespace NEvo.Web.Authorization.Tests.Http;
