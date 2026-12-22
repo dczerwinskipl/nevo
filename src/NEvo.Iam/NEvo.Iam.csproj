@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Iam.Identity" />
     <InternalsVisibleTo Include="NEvo.Iam.Tests" />
   </ItemGroup>
 

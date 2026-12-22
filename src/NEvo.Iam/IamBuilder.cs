@@ -53,13 +53,13 @@ public sealed class IamBuilder
     }
 
     /// <summary>
-    /// For NEvo.Iam modules (<c>NEvo.Iam.Identity</c>): declares an IAM management permission. It joins the system role
-    /// <c>iam-administrator</c> and is identified as a management (not business) permission by its defining type. Register the
-    /// definition with authorization as well.
+    /// For NEvo.Iam modules only (<c>NEvo.Iam.Identity</c>): declares an IAM management permission. It joins the system role
+    /// <c>iam-administrator</c> and is identified as a management (not business) permission. The definition must be unscoped
+    /// and defined in an IAM assembly; register it with authorization as well.
     /// </summary>
-    public IamBuilder AddManagementPermission<TPermission>() where TPermission : IPermissionDefinition
+    internal IamBuilder AddManagementPermission<TPermission>() where TPermission : IPermissionDefinition
     {
-        State.Definitions.AddManagementPermission(typeof(TPermission));
+        State.Definitions.AddManagementPermission<TPermission>();
         return this;
     }
 

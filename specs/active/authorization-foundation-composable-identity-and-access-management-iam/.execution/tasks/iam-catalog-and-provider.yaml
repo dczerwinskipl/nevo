@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -83,5 +83,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: Blocking 1. src/NEvo.Iam/Management/IamCatalogSync.cs:38-67 retries every Left three times in fresh audited operations, including permanent failures. The task explicitly forbids local retries. Invoke each step once, propagate failure and leave retries to the coordinator. Test that a failed catalog operation stops startup before provisioning. Blocking 2. src/NEvo.Iam/IamBuilder.cs:60-63 and Management/IamDefinitions.cs:29-35,62-70 accept any IPermissionDefinition and classify by listed ID alone. AddManagementPermission<Archive>() would put a business permission into the fresh administrator role and classify it as management for bootstrap. Restrict contributions to trusted IAM defining assemblies, enforce unscoped definitions and verify registered definition identity. Test rejection of application and scoped contributions. Blocking 3. src/NEvo.Iam/Persistence/IamDbContext.cs:46-55 trusts EF OriginalValues. In a fresh audited context Remove(new RoleEntity { RoleId = 'iam-administrator' }) attaches a stub with IsSystem false and deletes an unassigned system role by key, cascading permissions. Protect the reserved key independently of supplied flags and test detached deletion and demotion. Insufficient evidence for required migration AC. tests/NEvo.Iam.Tests/CatalogAndProviderTests.cs:290-295 only calls GenerateCreateScript. docs/reference/packages/NEvo.Iam.md:101 mentions a worker that applies existing migrations (MigrationBackgroundService.cs:35). Supply a design-time factory or the specified documented test-host worker setup and verify migration scaffolding. dotnet build NEvo.sln and dotnet test NEvo.sln passed including 90 IAM tests. Git diff --check with cr-at-eol passed. Reviewed package docs manually. docs check is outside the brief's allowed CLI operations. Findings from static inspection, no new regression tests run.
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-22T13:21:15.170Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: cf680be7-7ea1-469e-8947-349a98aa6df9
+      hostData:
+        kind: agent-attempt
+        attemptId: bae3d475-805b-40b9-837b-beb064bc13e0
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: e3a91657a5b9576bb4ba8609729d8368a4b901a4d47c4bc17ed4da43fd067c79
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T13:35:18.542Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: cf680be7-7ea1-469e-8947-349a98aa6df9
+      requestDigest: c12ad2915a42cd7d12cffe2921d1d2d3f510dfaeeb83213b4dc0cd9a95e0266b
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "All review findings addressed. (1) No local retries: each sync step runs once, a Left fails startup before the next step (test AFailedCatalogOperationStopsStartupBeforeProvisioningWithoutARetry). (2) AddManagementPermission is now internal (IVT NEvo.Iam.Identity), accepts only unscoped definitions from the NEvo.Iam/NEvo.Iam.Identity assemblies, and startup requires the registry to hold each management permission's own descriptor instance, so AddNevoIam hosts must call UseNevoIam(). Tests cover application, scoped and impostor definitions. The accepted case for NEvo.Iam.Identity is untestable until that assembly exists. (3) The reserved iam-administrator key is guarded whatever the entry claims (detached delete, demote, template detach tested). The guard covers SaveChanges, not ExecuteUpdate/ExecuteDelete by internal code. (4) Migration evidence: IamMigrationTests uses a design-time factory and scaffolds a migration (scaffolded in memory, not compiled or applied); package docs show the factory. It adds a test-only reference to Microsoft.EntityFrameworkCore.Design (version already in Directory.Packages.props). dotnet test NEvo.sln passes (96 IAM tests), docs check OK. Follow-up note recorded for iam-management-commands: concurrent hosts on an empty database can fail sync on a unique key."
         artifacts: []
   returns: []

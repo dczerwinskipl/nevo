@@ -92,13 +92,34 @@ primitives used by the identity module's OpenIddict stores. Application code can
 permissions, all unscoped: `iam.catalog.read` (`ReadCatalog`), `iam.roles.read`, `iam.roles.manage`, `iam.access.read`,
 `iam.access.manage` and `iam.audit.read`. They are the IAM management permissions, identified **by their defining type**
 (not by id prefix; DEC-17), which bootstrap validation uses to refuse them in `Iam:Bootstrap:Grants`.
-`IamBuilder.AddManagementPermission<T>()` lets another NEvo.Iam module (`NEvo.Iam.Identity`) add its permissions to that
-set and to the `iam-administrator` template. `Iam:ApplicationSource` (`IamOptions.ApplicationSource`, default `default`) is
-this host's catalog source id.
+An internal hook (`IamBuilder.AddManagementPermission<T>()`, visible to `NEvo.Iam.Identity` only) adds that module's
+permissions to the set and to the `iam-administrator` template; it refuses a scoped definition or one from another
+assembly. Startup fails (`AuthorizationConfigurationException`) unless the permission registry holds each management
+permission from its IAM definition, so call `UseNevoIam()` and never define those ids elsewhere.
+`Iam:ApplicationSource` (`IamOptions.ApplicationSource`, default `default`) is this host's catalog source id.
 
 **Management entities** (internal, schema `iam`, contributed through `IIamModelContributor`): `CatalogPermissions`,
 `IamRoles`, `IamRolePermissions`, `RoleTemplateProposals`, `RoleAssignments`, `DirectGrants`, `BootstrapRuns`. The host
-generates the migration for `IamDbContext` (for example `AddMigrationWorker<IamDbContext>()`); NEvo.Iam ships no migrations.
+generates and applies the migrations of `IamDbContext`; NEvo.Iam ships none. For generation (`dotnet ef migrations add`,
+package `Microsoft.EntityFrameworkCore.Design` in the host) supply a design-time factory that composes `AddNevoIam`, so
+the model has the registered contributors:
+
+```csharp
+public sealed class IamDesignTimeFactory : IDesignTimeDbContextFactory<IamDbContext>
+{
+    public IamDbContext CreateDbContext(string[] args)
+    {
+        var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddNevoIam(configuration, iam => iam.UseDbContext(o => o.UseSqlServer(configuration.GetConnectionString("Iam"))));
+        return services.BuildServiceProvider().GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
+    }
+}
+```
+
+The host applies the generated migrations, for example with `services.AddMigrationWorker<IamDbContext>()`.
+`IamMigrationTests` scaffolds a migration this way.
 
 **Subject keys (DEC-15).** `SubjectKind` (`user`, `service`, `system`) and `SubjectId` are separate columns. In assignments, direct
 grants and bootstrap runs the pair is a **non-unique** composite lookup index; a unique constraint only expresses a
@@ -114,11 +135,14 @@ the bootstrap service, start after it completes). Each step is an audited operat
 | `iam.catalog.sync` | Upserts the registry's descriptors by `(source, permission id)`, the descriptor hash being the version (`permission-added`, `permission-updated`, `permission-restored`). Permissions of **its own source** that are absent become `Missing` (`permission-missing`), never deleted; other sources are untouched. Idempotent, and it never grants anything. |
 | `iam.role-templates.provision` | For each template (the application's `IamBuilder.AddRoleTemplate(id, name, r => r.Grants<T>())`, and the system template) it creates an editable role **only when no role has that template id** (`role.created-from-template`). When the template hash changed it writes a `RoleTemplateProposal` once per hash (`role-template.proposal-created`) and leaves the role unchanged. |
 
-A failed step is retried a few times (a concurrent host may have won the same insert); if it still fails the host does not start.
+Each step is invoked once; the service has no retry of its own (retries are the transaction coordinator's). A failed step
+fails the host start and the following step does not run. Hosts that start at the same moment against an empty database
+can collide on the same insert; the losing host fails to start and succeeds when restarted.
 
 **System role `iam-administrator`.** Provisioned from NEvo.Iam's system template by the same sync, holding only the IAM
 management permissions, unscoped; created once, and a changed definition becomes an audited proposal. It cannot be
-deleted or demoted: `IamDbContext` throws `IamSystemRoleException` (reason `system-role-protected`) on `SaveChanges`.
+deleted or demoted: `IamDbContext` throws `IamSystemRoleException` (reason `system-role-protected`) on `SaveChanges`,
+also for a detached stub, because the reserved role id is protected whatever values the entry carries.
 Holding it neither exempts from anti-escalation nor grants business permissions.
 
 **`IamAccessProvider`** (`Grants | SubjectResolution`) reads through its own read-only, non-tracking
@@ -148,7 +172,7 @@ database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. N
 
 - `AddNevoIam(this IServiceCollection, IConfiguration, Action<IamBuilder>)`; `IamBuilder.UseDbContext(Action<DbContextOptionsBuilder>)`.
 - `UseNevoIam(this NevoAuthorizationBuilder)`, `IamAccessProvider`, the six permission definitions (`ReadCatalog`, `ReadRoles`,
-  `ManageRoles`, `ReadAccess`, `ManageAccess`, `ReadAudit`), `IamBuilder.AddRoleTemplate` and `IamBuilder.AddManagementPermission<T>`,
+  `ManageRoles`, `ReadAccess`, `ManageAccess`, `ReadAudit`), `IamBuilder.AddRoleTemplate`,
   `IamSystemRoleException`.
 - `IamOptions` (section `Iam`): `ApplicationSource`, `BootstrapAdministratorSubject`, `BootstrapNonce`, `BootstrapGrants`, `AuditRetention`.
   `Iam:ApplicationSource` and `Iam:FailureAuditTimeout` are forwarded to `AuditOptions.ApplicationContext` and

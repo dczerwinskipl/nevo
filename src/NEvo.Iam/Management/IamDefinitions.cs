@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using NEvo.Authorization;
-using NEvo.Authorization.Extensibility;
 
 namespace NEvo.Iam.Management;
 
@@ -19,20 +18,38 @@ internal sealed class IamDefinitions
 {
     public const string AdministratorTemplateId = "iam-administrator";
 
-    private readonly List<Type> _managementTypes =
+    /// <summary>The only assemblies that may define IAM management permissions.</summary>
+    private static readonly string[] ManagementAssemblies = ["NEvo.Iam", "NEvo.Iam.Identity"];
+
+    private readonly List<PermissionDescriptor> _management =
     [
-        typeof(ReadCatalog), typeof(ReadRoles), typeof(ManageRoles), typeof(ReadAccess), typeof(ManageAccess), typeof(ReadAudit)
+        ReadCatalog.Descriptor, ReadRoles.Descriptor, ManageRoles.Descriptor, ReadAccess.Descriptor, ManageAccess.Descriptor, ReadAudit.Descriptor
     ];
 
     private readonly List<RoleTemplate> _templates = [];
 
-    public void AddManagementPermission(Type definition)
+    /// <summary>Adds an unscoped permission of a trusted IAM assembly; anything else is a programmer error.</summary>
+    public void AddManagementPermission<TPermission>() where TPermission : IPermissionDefinition
     {
-        lock (_managementTypes)
+        var descriptor = TPermission.Descriptor;
+        RequireUnscoped(descriptor);
+
+        var assembly = typeof(TPermission).Assembly.GetName().Name;
+        if (!ManagementAssemblies.Contains(assembly, StringComparer.Ordinal))
+            throw new ArgumentException(
+                $"'{typeof(TPermission).FullName}' is not an IAM management permission: its assembly '{assembly}' is not an IAM assembly.", nameof(TPermission));
+
+        lock (_management)
         {
-            if (!_managementTypes.Contains(definition))
-                _managementTypes.Add(definition);
+            if (!_management.Contains(descriptor))
+                _management.Add(descriptor);
         }
+    }
+
+    internal static void RequireUnscoped(PermissionDescriptor descriptor)
+    {
+        if (descriptor.IsScoped)
+            throw new ArgumentException($"IAM management permission '{descriptor.Id}' declares scope dimensions; it must be unscoped.");
     }
 
     public void AddTemplate(RoleTemplate template)
@@ -52,28 +69,22 @@ internal sealed class IamDefinitions
         get { lock (_templates) { return [.. _templates]; } }
     }
 
-    /// <summary>The definition types of the IAM management permissions.</summary>
-    public IReadOnlyList<Type> ManagementTypes
+    /// <summary>The definitions of the IAM management permissions.</summary>
+    public IReadOnlyList<PermissionDescriptor> ManagementDescriptors
     {
-        get { lock (_managementTypes) { return [.. _managementTypes]; } }
+        get { lock (_management) { return [.. _management]; } }
     }
 
-    /// <summary>The ids of the IAM management permissions, by defining type.</summary>
+    /// <summary>The ids of the IAM management permissions.</summary>
     public IReadOnlyList<PermissionId> ManagementPermissions
-        => [.. ManagementTypes.Select(ReadId)];
+        => [.. ManagementDescriptors.Select(d => d.Id)];
 
-    /// <summary>Whether a permission is an IAM management permission (not a business permission), by its defining type.</summary>
+    /// <summary>Whether a permission is an IAM management permission (not a business permission).</summary>
     public bool IsManagementPermission(PermissionId id) => ManagementPermissions.Contains(id);
 
     /// <summary>The system template: only the IAM management permissions, unscoped.</summary>
     public RoleTemplate AdministratorTemplate()
         => new(AdministratorTemplateId, "IAM administrator", ManagementPermissions, IsSystem: true);
-
-    private static PermissionId ReadId(Type definition)
-        => ((PermissionDescriptor)typeof(IamDefinitions).GetMethod(nameof(ReadDescriptor), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-            .MakeGenericMethod(definition).Invoke(null, null)!).Id;
-
-    private static PermissionDescriptor ReadDescriptor<T>() where T : IPermissionDefinition => T.Descriptor;
 }
 
 internal static class IamHashing

@@ -41,18 +41,23 @@ public sealed class IamDbContext : DbContext
     }
 
     // A system role (iam-administrator) cannot be deleted or demoted, whoever calls: the rule lives at the persistence boundary.
+    // The reserved key is protected whatever the entry claims: a detached stub carries the caller's values as "original" ones.
     private void GuardSystemRoles()
     {
         foreach (var entry in ChangeTracker.Entries<Management.RoleEntity>())
         {
-            var isSystem = entry.State switch
+            var role = entry.Entity;
+            var reserved = role.RoleId == Management.IamDefinitions.AdministratorTemplateId;
+            var demoted = !role.IsSystem || (reserved && role.TemplateId != Management.IamDefinitions.AdministratorTemplateId);
+            var forbidden = entry.State switch
             {
-                EntityState.Deleted => entry.OriginalValues.GetValue<bool>(nameof(Management.RoleEntity.IsSystem)),
-                EntityState.Modified => entry.OriginalValues.GetValue<bool>(nameof(Management.RoleEntity.IsSystem)) && !entry.Entity.IsSystem,
+                EntityState.Deleted => reserved || entry.OriginalValues.GetValue<bool>(nameof(Management.RoleEntity.IsSystem)),
+                EntityState.Modified => demoted && (reserved || entry.OriginalValues.GetValue<bool>(nameof(Management.RoleEntity.IsSystem))),
+                EntityState.Added => reserved && demoted,
                 _ => false
             };
-            if (isSystem)
-                throw new IamSystemRoleException(entry.Entity.RoleId);
+            if (forbidden)
+                throw new IamSystemRoleException(role.RoleId);
         }
     }
 

@@ -26,17 +26,21 @@ internal sealed class IamCatalogSync(
 {
     internal const string CatalogOperation = "iam.catalog.sync";
     internal const string TemplatesOperation = "iam.role-templates.provision";
-    private const int Attempts = 3;
 
     private static readonly TransactionPolicy Policy = new(StoreKey: IamPersistence.StoreKey);
     private static readonly Principal SyncActor = new(PrincipalKind.System, "iam-sync");
 
     public string Source => options.Value.ApplicationSource;
 
+    /// <summary>
+    /// Runs each step once: retries are the transaction coordinator's, never this service's. A failed step fails the host start,
+    /// and the following step does not run.
+    /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await RunWithRetryAsync(CatalogOperation, SyncCatalogAsync, cancellationToken);
-        await RunWithRetryAsync(TemplatesOperation, ProvisionTemplatesAsync, cancellationToken);
+        VerifyManagementPermissions();
+        ThrowIfFailed(CatalogOperation, await SyncCatalogAsync(cancellationToken));
+        ThrowIfFailed(TemplatesOperation, await ProvisionTemplatesAsync(cancellationToken));
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -49,22 +53,20 @@ internal sealed class IamCatalogSync(
     public Task<Either<Exception, Unit>> ProvisionTemplatesAsync(CancellationToken cancellationToken)
         => ExecuteAsync(TemplatesOperation, TemplatesAsync, cancellationToken);
 
-    private async Task RunWithRetryAsync(string operation, Func<CancellationToken, Task<Either<Exception, Unit>>> run, CancellationToken cancellationToken)
+    private static void ThrowIfFailed(string operation, Either<Exception, Unit> result)
+        => result.IfLeft(error => throw new InvalidOperationException($"IAM operation '{operation}' failed at startup; the host does not start.", error));
+
+    // Management permissions are classified by id, so the registry must hold the very definitions of the trusted types:
+    // an application's permission with a management id must never join iam-administrator.
+    private void VerifyManagementPermissions()
     {
-        Exception? last = null;
-        for (var attempt = 1; attempt <= Attempts; attempt++)
+        var registry = services.GetRequiredService<IPermissionRegistry>();
+        foreach (var descriptor in definitions.ManagementDescriptors)
         {
-            var result = await run(cancellationToken);
-            if (result.IsRight)
-                return;
-
-            last = result.Match(_ => null!, e => e);
-            // A concurrent host may have won the same insert; the next attempt then finds the rows and writes nothing.
-            logger.LogWarning(last, "IAM operation {Operation} failed (attempt {Attempt} of {Attempts}).", operation, attempt, Attempts);
-            await Task.Delay(TimeSpan.FromMilliseconds(50 * attempt), cancellationToken);
+            if (!registry.Find(descriptor.Id).Match(registered => ReferenceEquals(registered, descriptor), () => false))
+                throw new AuthorizationConfigurationException(
+                    $"IAM management permission '{descriptor.Id}' is not registered from its IAM definition. Register IAM with UseNevoIam() and do not define that id elsewhere.");
         }
-
-        throw new InvalidOperationException($"IAM operation '{operation}' failed at startup; the host does not start.", last);
     }
 
     private async Task<Either<Exception, Unit>> ExecuteAsync(

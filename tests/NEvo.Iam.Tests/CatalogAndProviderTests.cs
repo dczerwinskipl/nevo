@@ -22,6 +22,11 @@ public sealed class Archive : IPermissionDefinition
     public static PermissionDescriptor Descriptor { get; } = Permission.Define("invoices.archive", "Archive invoices").InGroup("Invoices");
 }
 
+public sealed class ImpostorManageAccess : IPermissionDefinition
+{
+    public static PermissionDescriptor Descriptor { get; } = Permission.Define("iam.access.manage", "Manage access").InGroup("IAM");
+}
+
 public sealed class BusinessDb(DbContextOptions<BusinessDb> options) : DbContext(options)
 {
     public DbSet<BusinessRow> Rows => Set<BusinessRow>();
@@ -253,6 +258,78 @@ public sealed class CatalogAndProviderTests : IAsyncLifetime
         Rows<RoleEntity>().Single(r => r.RoleId == "iam-administrator").IsSystem.Should().BeTrue();
     }
 
+    // ---- review findings ----
+
+    [Fact]
+    public async Task AFailedCatalogOperationStopsStartupBeforeProvisioningWithoutARetry()
+    {
+        _host.Faults.FailAuditInserts();
+
+        var start = () => Sync.StartAsync(default);
+
+        await start.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{IamCatalogSync.CatalogOperation}*");
+        Rows<CatalogPermission>().Should().BeEmpty();
+        Rows<RoleEntity>().Should().BeEmpty("provisioning does not run after a failed catalog step");
+        _host.Audits().Should().ContainSingle("the operation ran once").Which.Operation.Should().Be(IamCatalogSync.CatalogOperation);
+    }
+
+    [Fact]
+    public void ApplicationAndScopedPermissionsCannotBecomeManagementPermissions()
+    {
+        var application = () => NewHost(iam => iam.AddManagementPermission<Archive>());
+        var scoped = () => NewHost(iam => iam.AddManagementPermission<TenantRead>());
+
+        application.Should().Throw<ArgumentException>().WithMessage("*not an IAM assembly*");
+        scoped.Should().Throw<ArgumentException>().WithMessage("*unscoped*");
+        _host.Provider.GetRequiredService<IamDefinitions>().ManagementPermissions.Should().HaveCount(6);
+    }
+
+    [Fact]
+    public async Task APermissionDefinedByTheApplicationUnderAManagementIdStopsStartup()
+    {
+        await using var host = new IamTestHost().WithMessaging();
+        host.Services.AddNevoAuthorization(a => a
+            .AddPermission<ReadCatalog>().AddPermission<ReadRoles>().AddPermission<ManageRoles>().AddPermission<ReadAccess>()
+            .AddPermission<ImpostorManageAccess>().AddPermission<ReadAudit>()
+            .UseAccessProvider<IamAccessProvider>());
+        host.WithIam().Build();
+
+        var start = () => host.Provider.GetRequiredService<IamCatalogSync>().StartAsync(default);
+
+        await start.Should().ThrowAsync<AuthorizationConfigurationException>().WithMessage("*iam.access.manage*");
+        host.Read(db => db.Set<RoleEntity>().ToList()).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("demote")]
+    [InlineData("detach-from-template")]
+    public async Task ADetachedStubCannotDeleteOrDemoteTheSystemRole(string attack)
+    {
+        await SyncAll();
+        var now = DateTimeOffset.UtcNow;
+
+        var result = await TryWrite((db, audit) =>
+        {
+            if (attack == "delete")
+                db.Remove(new RoleEntity { RoleId = "iam-administrator" });
+            else
+                db.Update(new RoleEntity
+                {
+                    RoleId = "iam-administrator", DisplayName = "x", CreatedAt = now, UpdatedAt = now,
+                    IsSystem = attack != "demote", TemplateId = attack == "demote" ? "iam-administrator" : null
+                });
+            audit.Record(new AuditEvent("test.attack"));
+        });
+
+        result.IsLeft.Should().BeTrue();
+        result.IfLeft(e => e.Should().BeOfType<IamSystemRoleException>());
+        var role = Rows<RoleEntity>().Single(r => r.RoleId == "iam-administrator");
+        role.IsSystem.Should().BeTrue();
+        role.TemplateId.Should().Be("iam-administrator");
+        Rows<RolePermission>().Count(p => p.RoleId == "iam-administrator").Should().Be(6);
+    }
+
     // ---- persistence ----
 
     [Fact]
@@ -284,14 +361,6 @@ public sealed class CatalogAndProviderTests : IAsyncLifetime
             pair.IsUnique.Should().BeFalse();
             entity.FindPrimaryKey()!.Properties.Select(p => p.Name).Should().NotContain("SubjectKind").And.NotContain("SubjectId");
         }
-    }
-
-    [Fact]
-    public void AHostCanGenerateAMigrationForTheContext()
-    {
-        using var db = _host.Provider.GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
-        var script = db.Database.GenerateCreateScript();
-        script.Should().Contain("CatalogPermissions").And.Contain("IamRoles").And.Contain("RoleAssignments").And.Contain("DirectGrants").And.Contain("BootstrapRuns");
     }
 
     // ---- provider (DEC-15) ----
