@@ -9,7 +9,7 @@
   </style>
   <rect x="1" y="1" width="818" height="282" rx="16" fill="#16161d" stroke="#2d2d3a" stroke-width="1.5"/>
   <text x="28" y="40" class="title">Start small. Compose as you grow.</text>
-  <text x="28" y="64" class="sub">Start with a simple web service and add complexity only when your domain calls for it.</text>
+  <text x="28" y="64" class="sub">One possible path &#8212; start with any capability (Transactions, Auth, or Messaging) in any order.</text>
 
   <rect x="28" y="92" width="174" height="162" rx="12" fill="#21212a" stroke="#454556" stroke-width="1.5"/>
   <text x="44" y="118" class="step">START</text>
@@ -41,11 +41,11 @@
 
   <path d="M 602 173 H 618 M 612 167 L 619 173 L 612 179" fill="none" stroke="#8c65ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <rect x="622" y="92" width="170" height="162" rx="12" fill="#262138" stroke="#7d4efa" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="622" y="92" width="170" height="162" rx="12" fill="#262138" stroke="#7d4efa" stroke-width="1.5"/>
   <text x="638" y="118" class="step">EVOLVE</text>
-  <text x="638" y="142" class="label">+ Advanced</text>
-  <text x="638" y="160" class="label">patterns</text>
-  <text x="638" y="188" class="small">Event sourcing and</text>
-  <text x="638" y="204" class="small">sagas / orchestration</text>
-  <text x="638" y="220" class="small">(experimental)</text>
+  <text x="638" y="142" class="label">+ Cross-service</text>
+  <text x="638" y="160" class="label">&amp; IAM</text>
+  <text x="638" y="188" class="small">REST dispatch, managed</text>
+  <text x="638" y="204" class="small">roles, anti-escalation</text>
+  <text x="638" y="220" class="small">and full audit trail</text>
 </svg>

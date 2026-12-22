@@ -11,15 +11,15 @@
   </style>
   <rect x="1" y="1" width="818" height="424" rx="16" fill="#f8f8fc" stroke="#e2e2ee" stroke-width="1.5"/>
   <text x="28" y="40" class="title">A unified execution pipeline</text>
-  <text x="28" y="64" class="sub">Built-in concepts and custom consumer abstractions share the same pipeline, context and guarantees.</text>
+  <text x="28" y="64" class="sub">Middleware stages are optional; custom middleware can plug into any stage (lower numbers wrap outer).</text>
 
   <rect x="28" y="84" width="372" height="62" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
   <text x="214" y="110" text-anchor="middle" class="entry">Built-in concepts</text>
   <text x="214" y="130" text-anchor="middle" class="entrySub">Commands &#183; Queries &#183; Events</text>
 
   <rect x="420" y="84" width="372" height="62" rx="12" fill="#ffffff" stroke="#6d42e8" stroke-width="1.5" stroke-dasharray="5 4"/>
-  <text x="606" y="110" text-anchor="middle" class="entry">Consumer-defined extensions</text>
-  <text x="606" y="130" text-anchor="middle" class="entrySub">IMessageHandlerFactory &#183; IMessageProcessingStrategy</text>
+  <text x="606" y="110" text-anchor="middle" class="entry">Your own concepts</text>
+  <text x="606" y="130" text-anchor="middle" class="entrySub">Queue jobs &#183; Scheduled jobs &#183; Workflow activities</text>
 
   <path d="M 214 146 V 162 H 606 V 146 M 410 162 V 176 M 404 170 L 410 177 L 416 170" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
@@ -52,7 +52,7 @@
 
   <rect x="674" y="214" width="102" height="46" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" stroke-dasharray="4 3"/>
   <text x="725" y="234" text-anchor="middle" class="box">Custom</text>
-  <text x="725" y="250" text-anchor="middle" class="ord">700+</text>
+  <text x="725" y="250" text-anchor="middle" class="ord">any stage</text>
 
   <path d="M 410 276 V 298 M 404 292 L 410 299 L 416 292" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 

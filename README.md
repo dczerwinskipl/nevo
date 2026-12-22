@@ -49,7 +49,7 @@
 
 ## Start small. Compose as you grow.
 
-Keep complexity in check on day one. Start with a plain ASP.NET Core service or monolith using foundational capabilities like authorization, IAM, and auditing. As the system grows, introduce messaging and CQRS, add transaction boundaries with inbox and outbox for reliability, and reach for event sourcing or sagas only when a workflow genuinely needs them.
+Keep complexity in check on day one. Every capability is independent, so there is no fixed adoption order: you can start with `NEvo.Transactions` alone in a simple service, add `NEvo.Authorization` and `NEvo.Audit` to an existing ASP.NET Core monolith, or introduce `NEvo.Messaging` and outbox reliability as module boundaries grow.
 
 <p align="center">
   <picture>
@@ -132,15 +132,34 @@ For `ProjectReference` setup and EF Core-backed handlers, see [Installation](doc
 
 By implementing `IMessage`, `IMessageHandlerFactory`, and `IMessageProcessingStrategy` (or `IMessageProcessingStrategyWithResult`), you can build your own execution abstractions on top of `NEvo.Messaging` — such as queue-based message consumers, scheduled jobs and background workers, workflow activities, or application-specific handler contracts. Those custom concepts reuse the same `IMessageContext`, handler resolution, middleware pipelines (`MessageProcessingStage` and `MessageProcessingHandlerStage`), correlation/causation tracking, transaction management, authorization, and auditing when configured.
 
-For example, adapting a custom `IJobHandler<TJob>` contract into the shared pipeline takes one `IMessageHandlerFactory`:
+For example, a consumer can define `IJob` and `IJobHandler<TJob>` contracts and write handlers in the exact same style as commands or queries:
 
 ```csharp
 public interface IJob : IMessage;
+
 public interface IJobHandler<in TJob> where TJob : IJob
 {
     Task<Either<Exception, Unit>> ExecuteAsync(TJob job, IMessageContext context, CancellationToken ct);
 }
 
+public sealed record GenerateMonthlyInvoices(Guid CompanyId, DateOnly Month) : IJob
+{
+    public Guid Id { get; } = Guid.NewGuid();
+    public DateTime CreatedAt { get; } = DateTime.UtcNow;
+}
+
+public sealed class GenerateMonthlyInvoicesHandler : IJobHandler<GenerateMonthlyInvoices>
+{
+    public Task<Either<Exception, Unit>> ExecuteAsync(
+        GenerateMonthlyInvoices job, IMessageContext context, CancellationToken ct)
+        => UnitExt.DefaultEitherTask;
+}
+```
+
+<details>
+  <summary>Adapter wiring (<code>IMessageHandlerFactory</code>)</summary>
+
+```csharp
 public sealed class JobHandlerAdapterFactory(ILogger<MessageHandlerAdapter> logger) : IMessageHandlerFactory
 {
     public Type ForInterface => typeof(IJobHandler<>);
@@ -161,7 +180,9 @@ public sealed class JobHandlerAdapterFactory(ILogger<MessageHandlerAdapter> logg
 }
 ```
 
-You can also extend both pipeline levels with custom middleware via `AddMessageProcessingMiddleware<T>` and `AddMessageProcessingHandlerMiddleware<T>`.
+</details>
+
+Middleware stages are optional, and you can plug custom middleware into any stage of either pipeline via `AddMessageProcessingMiddleware<T>` and `AddMessageProcessingHandlerMiddleware<T>`.
 
 See [Commands](docs/usage/commands.md), [Queries](docs/usage/queries.md), and [Events](docs/usage/events.md).
 
