@@ -10,9 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: awaiting-confirmation
-    step: breakdown-review
-    attempt: 10
+    state: active
+    step: implementation
+    attempt: 4
   attempts:
     - step: requirements
       attempt: 1
@@ -2908,7 +2908,18 @@ run:
         feedback: Verified C4 now pauses at the role revision-advance save after the nonce claim and validation. DEC-27 startup synchronization owns S1-S4 and precedes DEC-26 system-role upgrades, which own U1-U8 and precede the Identity management test with real permissions. The API draft limits the new public surface to IamOptions.SystemRoleUpgrade for these decisions and durable documentation is assigned. Confirmed all six superseded Tasks are cancelled. SpecFlow document validation passed and no decision requests remain open. One documentation-index follow-up remains assigned to docs-auth-iam-final. Build, tests and docs check were not run for this planning review.
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-22T19:10:55.217Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: 1c37e2788470f2ce0210d0bc6d55d6e24434a30737ec322e3ae7ee54bd56ce70
+    - step: implementation
+      attempt: 4
+      sequence: 86
+      startedAt: 2026-12-22T19:10:55.217Z
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z

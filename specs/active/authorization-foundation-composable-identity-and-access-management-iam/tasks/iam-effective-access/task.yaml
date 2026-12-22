@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-effective-access
 title: "NEvo.Iam: one computation of effective access"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-role-concurrency
 origin:

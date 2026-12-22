@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-role-concurrency
 title: "NEvo.Iam: role concurrency (anti-escalation under concurrent changes)"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-management-commands
 origin:

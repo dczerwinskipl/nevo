@@ -2,7 +2,7 @@ schemaVersion: 1
 id: identity-protocol-host
 title: "NEvo.Iam.Identity: Identity and OpenIddict on the IAM boundary, protocol server and identity host"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-role-concurrency
   - web-authorization-http-identity

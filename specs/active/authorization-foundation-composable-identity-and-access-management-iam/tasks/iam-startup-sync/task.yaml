@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-startup-sync
 title: "NEvo.Iam: startup synchronization when several hosts start together"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-role-concurrency
 origin:

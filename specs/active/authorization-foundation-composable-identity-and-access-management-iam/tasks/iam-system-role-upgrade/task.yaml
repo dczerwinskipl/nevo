@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-system-role-upgrade
 title: "NEvo.Iam: host-approved upgrade of the system role"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-startup-sync
 origin:
