@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 8a4ba3d4-acee-81d1-b96a-0338edef4ba5
+kind: issue
+title: Remove the IAM opt-out of the EF commit-ownership interceptor
+body: |-
+  `audit-foundation` added an EF commit-ownership interceptor, installed by `AddDbContext<T>(storeKey)` in `NEvo.EntityFramework` through `ConfigureDbContext<T>`. NEvo.Iam's startup validator (row [7]) rejects any extra `ConfigureDbContext<IamDbContext>`. Without a workaround 49 of 70 IAM tests failed.
+
+  To keep IAM behaviour unchanged, `IamPersistenceRegistration` now calls `AddDbContext<IamDbContext>(IamPersistence.StoreKey, installOwnershipInterceptor: false)`. The flag is internal to `NEvo.EntityFramework` (InternalsVisibleTo).
+
+  For `iam-on-audit`:
+  - Remove the opt-out. Either let the validator accept the ownership interceptor (an allow-list entry for `EfCommitOwnershipInterceptor`, or a validator rule that ignores it), or install it through a path the validator permits.
+  - Then remove the internal `installOwnershipInterceptor` parameter from `EfTransactionBuilder.AddDbContext<T>` if nothing else uses it.
+  - Update the sentence in `docs/development/transaction-model.md` (section "Commit ownership (EF)") that names IAM as the one opt-out.
+  - Check that the 70 NEvo.Iam tests still pass with the interceptor active, including the commit-ownership guarantee on `IamDbContext`.
+source:
+  kind: session
+  sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+target:
+  taskId: iam-on-audit
+refs:
+  - path: src/NEvo.Iam/Persistence/IamPersistenceRegistration.cs
+  - path: src/NEvo.EntityFramework/Transactions/EfTransactionBuilder.cs
+createdAt: 2026-12-22T09:52:56.766Z
+actor:
+  provider: claude
+  model: sonnet
