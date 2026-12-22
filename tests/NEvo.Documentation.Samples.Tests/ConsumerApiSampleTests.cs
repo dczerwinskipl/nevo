@@ -7,7 +7,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
+using NEvo.Authorization.Extensibility;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Handling;
@@ -38,6 +40,7 @@ public sealed class ConsumerApiSampleTests : IAsyncDisposable
         builder.Configuration["ConnectionStrings:Shop"] = _keeper.ConnectionString;
         Registration.LocalRoles(builder);
 
+        GrantDeleteForCompanyA(builder.Services);
         builder.Services.ConfigureDbContext<ShopDbContext>(o => o.AddInterceptors(_transactions));
         builder.Services.AddScoped<InvoiceService>();
         builder.Services.AddScoped<InvoiceImport>();
@@ -133,6 +136,57 @@ public sealed class ConsumerApiSampleTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task DeleteInvoice_RemovesAVisibleInvoice_AndHidesOtherCompanies()
+    {
+        var own = await SeedAsync(CompanyA, "A-1", 10m);
+        var other = await SeedAsync(CompanyB, "B-1", 10m);
+        await using var scope = _app.Services.CreateAsyncScope();
+        var commands = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+
+        (await commands.DispatchAsync(new DeleteInvoice(other), default)).Should().BeLeft().Which.Should().BeOfType<InvoiceNotFoundException>();
+        (await commands.DispatchAsync(new DeleteInvoice(own), default)).Should().BeRight();
+
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-1'").Should().Be(0);
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'B-1'").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task PurgeDrafts_DeletesOnlyAuthorizedDraftRowsInOneStatement()
+    {
+        await SeedAsync(CompanyA, "A-draft", 1m);
+        await SeedAsync(CompanyA, "A-issued", 1m);
+        await SeedAsync(CompanyB, "B-draft", 1m);
+        await SeedAsync(CompanyC, "C-draft", 1m);
+        Execute("UPDATE Invoices SET Status = 0 WHERE Number LIKE '%-draft'");
+        Execute("UPDATE Invoices SET Status = 1 WHERE Number = 'A-issued'");
+        await using var scope = _app.Services.CreateAsyncScope();
+
+        (await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(new PurgeDrafts(), default)).Should().BeRight();
+
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-draft'").Should().Be(0);
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number IN ('A-issued', 'B-draft', 'C-draft')").Should().Be(3, "issued and other companies' rows stay");
+    }
+
+    [Fact]
+    public async Task ArchivePaid_UpdatesOnlyPaidRowsOfCompaniesTheCallerMayUpdate()
+    {
+        await SeedAsync(CompanyA, "A-paid", 1m);
+        await SeedAsync(CompanyA, "A-issued", 1m);
+        await SeedAsync(CompanyB, "B-paid", 1m);
+        await SeedAsync(CompanyC, "C-paid", 1m);
+        Execute("UPDATE Invoices SET Status = 2 WHERE Number LIKE '%-paid'");
+        Execute("UPDATE Invoices SET Status = 1 WHERE Number = 'A-issued'");
+        await using var scope = _app.Services.CreateAsyncScope();
+
+        (await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(new ArchivePaid(), default)).Should().BeRight();
+
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 3").Should().Be(1);
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-paid' AND Status = 3").Should().Be(1);
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Status = 2").Should().Be(2, "company B (restricted) and C (no grant) stay paid");
+        Scalar("SELECT COUNT(*) FROM Invoices WHERE Number = 'A-issued' AND Status = 1").Should().Be(1);
+    }
+
+    [Fact]
     public async Task IssueInvoice_ADirectCallInsideTheHandlerJoinsTheMessageTransaction()
     {
         await using var scope = _app.Services.CreateAsyncScope();
@@ -172,6 +226,40 @@ public sealed class ConsumerApiSampleTests : IAsyncDisposable
         _transactions.Committed.Should().Be(0);
         Scalar("SELECT COUNT(*) FROM Invoices WHERE Number LIKE 'X-%'").Should().Be(0, "the whole import rolled back");
         Scalar("SELECT COUNT(*) FROM Invoices").Should().Be(3);
+    }
+
+    /// <summary>
+    /// The sample's accountant role has no delete permission, so the tests decorate the local-roles provider with a direct
+    /// delete grant for company A (everything else still comes from <see cref="Registration.LocalRoles"/>).
+    /// </summary>
+    private static void GrantDeleteForCompanyA(IServiceCollection services)
+    {
+        var original = services.Single(d => d.ServiceType == typeof(IAccessProvider) && !d.IsKeyedService);
+        services.Remove(original);
+        services.AddSingleton<IAccessProvider>(sp =>
+        {
+            IAccessProvider inner = original.ImplementationInstance as IAccessProvider
+                ?? (original.ImplementationFactory?.Invoke(sp) as IAccessProvider)
+                ?? (IAccessProvider)ActivatorUtilities.CreateInstance(sp, original.ImplementationType!);
+            return new DeleteGrantProvider(inner);
+        });
+    }
+
+    private sealed class DeleteGrantProvider(IAccessProvider inner) : IAccessProvider
+    {
+        public AccessProviderCapabilities Capabilities => inner.Capabilities;
+
+        public async Task<Either<Exception, AccessSource>> ResolveAsync(AccessRequest request, CancellationToken cancellationToken)
+        {
+            var source = await inner.ResolveAsync(request, cancellationToken);
+            return source.Map(s => s with
+            {
+                DirectGrants = [.. s.DirectGrants, new Grant(DeleteInvoices.Descriptor.Id, new Dictionary<string, ScopeConstraint>
+                {
+                    [InvoiceScopes.Company.Id] = new ScopeConstraint.Values(new System.Collections.Generic.HashSet<string> { CompanyA.ToString("D", System.Globalization.CultureInfo.InvariantCulture) })
+                })]
+            });
+        }
     }
 
     public async ValueTask DisposeAsync()

@@ -89,7 +89,7 @@ public readonly struct PermissionRequest
 
         IQueryAuthority authority = state.Identity.IfNoneUnsafe((ExecutionIdentity?)null) is { } identity
             ? new PermissionAccess(authorizer, Permission, identity, state.Memo)
-            : new MissingIdentityAuthority(authorizer, Permission);
+            : new MissingIdentityAuthority(authorizer, Permission, state.Memo);
         return PermissionAccess.CreateQuery(authorizer, authority, source);
     }
 
@@ -100,11 +100,13 @@ public readonly struct PermissionRequest
         Check.Null(resource);
         PermissionAccess.ValidateForPoint(authorizer, Permission, resource);
 
-        var access = await GetAccessAsync(cancellationToken).ConfigureAwait(false);
-        if (access.TryGetLeft(out var failure, out var handle))
-            return failure;
+        // One snapshot per operation: the handle's own check resolves it (no eager resolution here).
+        var state = authorizer.StateProvider.Current;
+        state.RecordAccessUse(Permission.Id);
+        if (state.Identity.IfNoneUnsafe((ExecutionIdentity?)null) is not { } identity)
+            return new IdentityUnavailableException("No execution identity is established for this execution.");
 
-        return await handle.IsAllowedAsync(resource, cancellationToken).ConfigureAwait(false);
+        return await new PermissionAccess(authorizer, Permission, identity, state.Memo).IsAllowedAsync(resource, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Either<Exception, Unit>> EnsureGrantedAsync(CancellationToken cancellationToken)
@@ -297,20 +299,20 @@ public sealed class PermissionAccess : IQueryAuthority
 }
 
 /// <summary>
-/// The authority of a recipe created without an identity. Such a frame has no memo to compare (the root frame of an
-/// identity-less scope is not cached), so the binding is "no identity": every terminal fails closed while that holds, and
-/// executing the recipe once an identity exists is a frame switch.
+/// The authority of a recipe created in a frame without an identity. It is bound to that frame like a handle: every
+/// terminal fails closed with <see cref="IdentityUnavailableException"/> inside the frame, and executing it under another
+/// frame throws <see cref="AuthorizationConfigurationException"/>.
 /// </summary>
-internal sealed class MissingIdentityAuthority(Authorizer authorizer, PermissionDescriptor permission) : IQueryAuthority
+internal sealed class MissingIdentityAuthority(Authorizer authorizer, PermissionDescriptor permission, AccessSnapshotMemo memo) : IQueryAuthority
 {
     public PermissionDescriptor Permission => permission;
 
     public Task<Either<Exception, AccessSnapshot>> SnapshotAsync(CancellationToken cancellationToken)
     {
         var state = authorizer.StateProvider.Current;
-        if (state.Identity.IsSome)
+        if (!ReferenceEquals(state.Memo, memo))
             throw new AuthorizationConfigurationException(
-                $"The query recipe for '{permission.Id}' was created before an identity was established and is executed under another frame.");
+                $"The query recipe for '{permission.Id}' was created in another frame and is executed outside it.");
         state.RecordAccessUse(permission.Id);
         return Task.FromResult<Either<Exception, AccessSnapshot>>(new IdentityUnavailableException("No execution identity is established for this execution."));
     }

@@ -11,7 +11,15 @@ internal sealed class FakeTime : TimeProvider
 {
     private DateTimeOffset _now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
-    public override DateTimeOffset GetUtcNow() => _now;
+    /// <summary>When set, every read of the clock advances it afterwards (time passes between two checks of one operation).</summary>
+    public TimeSpan Tick { get; set; }
+
+    public override DateTimeOffset GetUtcNow()
+    {
+        var now = _now;
+        _now += Tick;
+        return now;
+    }
 
     public void Advance(TimeSpan by) => _now += by;
 }

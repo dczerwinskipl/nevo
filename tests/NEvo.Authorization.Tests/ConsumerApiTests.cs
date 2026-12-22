@@ -91,6 +91,36 @@ public class ConsumerApiTests
     }
 
     [Fact]
+    public async Task Request_IsAllowedAsync_acquires_one_snapshot_even_when_time_passes_during_the_operation()
+    {
+        using var h = new Harness();
+        GrantA(h);
+        using var frame = h.Frames.Begin(Identity(Anna));
+        h.Time.Tick = TimeSpan.FromMinutes(10);
+
+        (await h.Authorizer.For<UpdateInvoices>().IsAllowedAsync(Rows()[0], default)).Right().Should().BeTrue();
+
+        h.Provider.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task An_anonymous_recipe_fails_without_io_in_its_own_frame_and_is_rejected_in_another()
+    {
+        using var h = new Harness();
+        GrantA(h);
+        var recipe = h.Authorizer.For<UpdateInvoices>().Query(Rows().AsQueryable());
+
+        (await recipe.ToListAsync(default)).Left().Should().BeOfType<IdentityUnavailableException>();
+        (await recipe.CountAsync(default)).Left().Should().BeOfType<IdentityUnavailableException>();
+        h.Provider.Calls.Should().Be(0);
+
+        using (h.Frames.Begin(Identity(Anna)))
+            await recipe.Invoking(r => r.ToListAsync(default)).Should().ThrowAsync<AuthorizationConfigurationException>();
+
+        (await recipe.ToListAsync(default)).Left().Should().BeOfType<IdentityUnavailableException>();
+    }
+
+    [Fact]
     public async Task Only_Where_keeps_the_recipe_mutation_safe()
     {
         var executor = new RecordingExecutor();

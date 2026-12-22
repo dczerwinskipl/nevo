@@ -90,6 +90,7 @@ internal sealed class FrameExecutionStateProvider(
 {
     private readonly object _gate = new();
     private AuthorizationFrame? _root;
+    private AuthorizationFrame? _anonymous;
 
     public IAuthorizationExecutionState Current
     {
@@ -107,12 +108,13 @@ internal sealed class FrameExecutionStateProvider(
                     .Select(s => s.TryGetIdentity())
                     .FirstOrDefault(o => o.IsSome);
 
-                var created = new AuthorizationFrame(identity, new AccessSnapshotMemo(timeProvider), null);
+                // Without an identity the anonymous frame is kept (a stable frame for recipes bound to it) until the host
+                // establishes one later in the scope; that identity then gets its own root frame.
+                if (identity.IsNone)
+                    return _anonymous ??= new AuthorizationFrame(identity, new AccessSnapshotMemo(timeProvider), null);
 
-                // Without an identity nothing is cached: the host may establish one later in the scope.
-                if (identity.IsSome)
-                    _root = created;
-                return created;
+                _anonymous = null;
+                return _root = new AuthorizationFrame(identity, new AccessSnapshotMemo(timeProvider), null);
             }
         }
     }
