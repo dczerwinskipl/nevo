@@ -165,6 +165,31 @@ public sealed class EnforcementTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A17_GenuineAuditRecordsOutsideAnOperation_AreRejectedBeforeSqlEvenWithAnExemption(bool mixed)
+    {
+        var exemption = new TestMaintenanceExemption { SavesAllowed = true };
+        var host = new ConfigHost();
+        host.Services.AddSingleton(exemption);
+        await using var _ = host.WithAudit(log => log.RequireAuditedOperation().AllowOutsideOperation<TestMaintenanceExemption>()).Build();
+        await using var scope = host.Scope();
+        var db = scope.ServiceProvider.GetRequiredService<ConfigDbContext>();
+
+        db.Add(AuditRecord.Create(
+            new AuditOperationInfo(Guid.NewGuid(), null, "x", ""), "a", AuditOutcome.Succeeded, AuditRecordSource.Operation, null, null, null, null, null,
+            new Audit.Extensibility.AuditMetadata(null, null, null, null, null, DateTimeOffset.UtcNow), DateTimeOffset.UtcNow));
+        if (mixed)
+            db.FeatureFlags.Add(new FeatureFlag { Name = "beta" });
+
+        var save = async () => await db.SaveChangesAsync();
+        await save.Should().ThrowAsync<AuditOperationRequiredException>();
+        host.Spy.Commands.Should().NotContain(c => c.Contains("INSERT", StringComparison.Ordinal));
+        exemption.Consulted.Should().Be(0);
+        host.Audits().Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task A17_AuditOnlyTransaction_RejectsWarmCachedBulkCommands(bool delete)

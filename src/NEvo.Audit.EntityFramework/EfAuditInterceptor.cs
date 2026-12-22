@@ -171,6 +171,15 @@ internal sealed class EfAuditInterceptor : DbCommandInterceptor, ISaveChangesInt
             return;
         }
 
+        // Audit rows are written only by an audited operation or the audit-only failure transaction (rows 2 and 4): a save carrying
+        // them anywhere else is never admitted, and no exemption sees or lifts it.
+        if (records > 0)
+        {
+            state.Pending = null;
+            throw new AuditOperationRequiredException(
+                $"Audit records are written only inside an audited operation of store '{AuditRuntimeKey(_log.StoreKey)}'; the save was rejected before SQL.");
+        }
+
         // Row 7: an exemption admits the whole save.
         var request = new AuditSaveRequest(_log.StoreKey, context, others);
         if (others.Count == 0 || _log.Exemptions.Any(type => ((IAuditWriteExemption)ServicesOf(context).GetRequiredService(type)).AllowsSave(request)))

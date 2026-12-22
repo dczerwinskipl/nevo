@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -157,5 +157,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: Verified 3185e317 fixes the protocol read-only callbacks, startup rows 5 and 7, and restores warm-cache audit-only command coverage. Resolved ac72d3f1. Blocking finding 75bbf42f remains in EfAuditInterceptor.cs:176. A genuine audit-record-only save bypasses operation and exemption checks and can be admitted on an unenlisted read-only factory context. Mixed saves also remove audit rows from the pending set passed to the exemption. Reject saves containing audit rows outside the audited operation or audit-only failure transaction, and add before-SQL regression coverage for audit-record-only and mixed saves. Finding from code inspection. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings and zero errors. dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 test projects with zero skips, including 75 IAM and 45 Audit EF tests. Docs check passed, 58 documents and current index. Cumulative git diff --check passed with cr-at-eol. Live OpenIddict scenarios remain assigned to identity-server.
+        artifacts: []
+    - step: implement
+      attempt: 3
+      sequence: 5
+      startedAt: 2026-12-22T12:16:43.943Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 29a1561d-1d6d-40dc-8035-059289d1b695
+      hostData:
+        kind: agent-attempt
+        attemptId: 6e60896d-1468-4cbd-9e36-eb8db38e2146
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 047b14a0dfa57cf85ce9d1a7d90099a328b384d5a2540f4b39afe145bfe8a61c
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T12:18:15.163Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 29a1561d-1d6d-40dc-8035-059289d1b695
+      requestDigest: 24f6488bf958b32600efa134b56358f027cd3671954abe5e03fabe0e93887122
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Fixed finding 75bbf42f in EfAuditInterceptor.Inspect: after row 6, a save carrying audit rows outside an audited operation or the audit-only transaction is rejected before SQL (AuditOperationRequiredException) and never reaches an exemption (previously an audit-row-only save was admitted by the others.Count==0 shortcut, and mixed saves hid the rows from the exemption). Regression A17_GenuineAuditRecordsOutsideAnOperation_AreRejectedBeforeSqlEvenWithAnExemption (record-only and mixed, exemption not consulted, no INSERT sent) in NEvo.Audit.EntityFramework.Tests. Full solution build 0 errors and all tests pass."
         artifacts: []
   returns: []
