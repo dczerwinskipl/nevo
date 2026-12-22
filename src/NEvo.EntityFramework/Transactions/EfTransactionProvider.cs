@@ -1,28 +1,29 @@
 using System.Data;
 using System.Data.Common;
 using LanguageExt;
+using Microsoft.EntityFrameworkCore;
 using NEvo.Core;
-using NEvo.EntityFramework.Transactions;
-using NEvo.Messaging.EntityFramework.Transactions;
-using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
-namespace NEvo.Messaging.EntityFramework;
+namespace NEvo.EntityFramework.Transactions;
 
 /// <summary>
-/// Thin adapter bridging NEvo.Messaging's <see cref="ITransactionProvider"/> to NEvo.EntityFramework's
-/// <see cref="IEfTransactionCoordinator"/>. EF-layer exceptions and completion states are mapped to their messaging counterparts.
+/// Thin adapter bridging NEvo.Transactions' <see cref="ITransactionProvider"/> to <see cref="IEfTransactionCoordinator"/>, the
+/// only coordinator. EF-layer exceptions and completion states are mapped to their NEvo.Transactions counterparts.
+/// Registered by <c>AddEntityFrameworkTransactions()</c>.
 /// </summary>
-public sealed class EfMessagingTransactionProvider : ITransactionProvider
+public sealed class EfTransactionProvider : ITransactionProvider
 {
     private readonly IEfTransactionCoordinator _coordinator;
     private readonly TransactionRetryOptions? _retryOptions;
 
-    public EfMessagingTransactionProvider(IEfTransactionCoordinator coordinator)
+    public EfTransactionProvider(IEfTransactionCoordinator coordinator)
         : this(coordinator, null)
     {
     }
 
-    internal EfMessagingTransactionProvider(IEfTransactionCoordinator coordinator, TransactionRetryOptions? retryOptions)
+    internal EfTransactionProvider(IEfTransactionCoordinator coordinator, TransactionRetryOptions? retryOptions)
     {
         _coordinator = Check.Null(coordinator);
         _retryOptions = retryOptions;
@@ -55,7 +56,8 @@ public sealed class EfMessagingTransactionProvider : ITransactionProvider
     /// Retryable only for a confirmed rollback (<see cref="TransactionCompletionState.RolledBack"/>) of a transient failure:
     /// a transient <see cref="DbException"/> or <see cref="TimeoutException"/>, or a <see cref="DbUpdateConcurrencyException"/>
     /// when <see cref="TransactionRetryOptions.RetryOnConcurrencyConflict"/> is enabled. Cancellation, configuration,
-    /// guarantee, duplicate-processing and uncertain-commit failures are never retryable.
+    /// guarantee and uncertain-commit failures, and any other <see cref="InvalidOperationException"/> in the chain (business
+    /// rules, duplicate processing) except an aborted transaction, are never retryable.
     /// </summary>
     public bool IsTransientFailure(Exception exception, TransactionCompletionState completionState)
     {
@@ -70,10 +72,11 @@ public sealed class EfMessagingTransactionProvider : ITransactionProvider
                 case TransactionGuaranteeException:
                 case TransactionConfigurationException:
                 case TransactionCommitOutcomeUncertainException:
-                case DuplicateMessageProcessingException:
                     return false;
                 case DbUpdateConcurrencyException:
                     return _retryOptions?.RetryOnConcurrencyConflict ?? false;
+                case InvalidOperationException when current is not (TransactionAbortedException or EfTransactionAbortedException):
+                    return false;
             }
         }
 

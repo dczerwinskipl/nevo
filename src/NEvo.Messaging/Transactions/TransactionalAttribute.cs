@@ -23,4 +23,7 @@ public sealed class TransactionalAttribute(TransactionPropagation propagation = 
     public string? StoreKey { get; set; }
 
     public TransactionRetryMode Retry { get; set; } = TransactionRetryMode.Default;
+
+    /// <summary>The same policy as an equal <see cref="TransactionPolicy"/> argument of <c>ITransactionalExecutor</c>.</summary>
+    public TransactionPolicy ToPolicy() => new(Propagation, GetEffectiveIsolationLevel(), StoreKey, Retry);
 }

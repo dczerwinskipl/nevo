@@ -1,0 +1,51 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: transactions-foundation
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-22T05:02:48.886Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 60e54b91-9b53-4338-8af0-59506deb4481
+      hostData:
+        kind: agent-attempt
+        attemptId: 41fbaff8-1648-416f-92a3-86039b7565cb
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 63c26c24bc6a9a18881adcc9bd791acd7e119db9f47045484d3df318dc4052df
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-22T05:34:15.785Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 60e54b91-9b53-4338-8af0-59506deb4481
+      requestDigest: 3d1ffe74ced45bd1e4b08fcafa47f9958c9b0dc66ded5bb6807479008dade172
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Implemented NEvo.Transactions (policy types, TransactionalOptions, ITransactionalExecutor with 4 overloads, single internal TransactionEngine with execution hosts, one AsyncLocal scope tree, retry loop, IExecutionLifecycleObserver), moved types per DEC-21, renamed ResolvedTransactionPolicy->TransactionPolicy, removed TransactionExecutionContext, Messaging stages 500/300/400 are engine adapters, EfTransactionProvider moved to NEvo.EntityFramework (AddEntityFrameworkTransactions registers provider+executor; AddEntityFrameworkMessageTransactions forwards). New projects in NEvo.sln: src/NEvo.Transactions, tests/NEvo.Transactions.Tests (F2-F8, F10; 58 tests), tests/NEvo.Transactions.Independence.Tests (F9; refs only Transactions+EntityFramework, no Messaging assembly loaded), samples/NEvo.Documentation.Samples (nullable, warnings as errors; api-draft s5 + s7 Common + s0 subset, interim AddNevoAuthorization local roles) and tests/NEvo.Documentation.Samples.Tests (F11 on SQLite, 4 tests). Verification: dotnet build NEvo.sln 0 errors (only pre-existing warnings in examples/Web/Authorization tests); dotnet test NEvo.sln all 16 projects pass (F1 existing suites unchanged except namespace/type-name updates and an AmbientTransactionTestSupport helper replacing the removed feature in Messaging tests). docs check: only stale docs/index.generated.* (owner follow-up). Docs: transaction-model rewritten, NEvo.Transactions.md added, EF/Messaging/Messaging.EF/Cqrs/queries/inbox-outbox/package-boundaries/extension-points/classification updated. Deviations for review: (1) AddTransactionalExecution lives in namespace Microsoft.Extensions.DependencyInjection (repo DI convention), class TransactionalExecutionServiceCollectionExtensions; (2) EfTransactionProvider.IsTransientFailure treats any InvalidOperationException except aborted as non-transient (it can no longer reference the Messaging DuplicateMessageProcessingException); (3) ITransactionContext / message-context views are filtered to the same DI scope to keep the old per-context semantics; (4) parallel event handlers run in an isolated Operation scope; (5) the samples IAuditLog implementation lives in the samples test project; samples use Microsoft.EntityFrameworkCore.Sqlite (already central). Remaining stale-name hits are intentional migration-table rows in docs (NEvo.EntityFramework.md, NEvo.Messaging.md, NEvo.Messaging.EntityFramework.md, usage/inbox-outbox.md) naming the old ResolvedTransactionPolicy/EfMessagingTransactionProvider; no code references remain. git diff --check hits are CRLF lines in files that were already CRLF."
+        artifacts: []
+  returns: []

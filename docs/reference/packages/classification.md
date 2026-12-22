@@ -23,6 +23,12 @@ drawn from.
 |---|---|
 | [`NEvo.Core`](NEvo.Core.md) | Middleware pipeline primitives, functional types. No dependencies on other NEvo packages. |
 
+## Transactions
+
+| Package | Responsibility |
+|---|---|
+| [`NEvo.Transactions`](NEvo.Transactions.md) | Transaction policy model, `ITransactionalExecutor` and the single transaction engine shared by direct execution and Messaging. |
+
 ## Messaging core
 
 | Package | Responsibility |

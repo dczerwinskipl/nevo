@@ -9,11 +9,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NEvo.Core\NEvo.Core.csproj" />
+    <ProjectReference Include="..\NEvo.Transactions\NEvo.Transactions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- NEvo.Iam's startup validator reads the store registry (rejected configuration 4); no behaviour is shared. -->
     <InternalsVisibleTo Include="NEvo.Iam" />
+    <!-- Inbox/outbox participation maps EF-layer failures with the same exception mapper as EfTransactionProvider. -->
+    <InternalsVisibleTo Include="NEvo.Messaging.EntityFramework" />
   </ItemGroup>
 
 </Project>

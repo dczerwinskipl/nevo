@@ -9,6 +9,8 @@ using NEvo.Messaging.EntityFramework.Configurations;
 using NEvo.Messaging.EntityFramework.Models;
 using NEvo.Messaging.Transactions;
 using NEvo.Messaging.Transporting;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.EntityFramework.Tests;
 
@@ -274,7 +276,7 @@ public sealed class TransactionalInboxOutboxTests : IDisposable
         {
             await using var scope = provider.CreateAsyncScope();
             var sp = scope.ServiceProvider;
-            sp.GetRequiredService<ITransactionProvider>().Should().BeOfType<EfMessagingTransactionProvider>();
+            sp.GetRequiredService<ITransactionProvider>().Should().BeOfType<EfTransactionProvider>();
 
             var result = await sp.GetRequiredService<ITransactionProvider>().ExecuteInTransactionAsync(new TransactionOptions(StoreKey: storeKey), (_, _) =>
             {
@@ -291,7 +293,7 @@ public sealed class TransactionalInboxOutboxTests : IDisposable
     [Fact]
     public async Task AddEntityFrameworkMessageTransactions_KeepsCustomProvider()
     {
-        var custom = new EfMessagingTransactionProvider(new NoopCoordinator());
+        var custom = new EfTransactionProvider(new NoopCoordinator());
         var services = new ServiceCollection();
         services.AddDbContext<OrdersMessagingDbContext>(o => o.UseSqlite(_connectionString));
         services.AddScoped<ITransactionProvider>(_ => custom);

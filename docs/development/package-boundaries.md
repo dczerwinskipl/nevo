@@ -23,7 +23,11 @@ Derived from each `src/*/*.csproj`'s `ProjectReference` entries.
 ```
 NEvo.Core                       (no project dependencies)
   │
-  ├── NEvo.Messaging
+  ├── NEvo.Transactions             (NEvo.Core + DI/logging/options abstractions only)
+  │     ├── NEvo.Messaging
+  │     └── NEvo.EntityFramework
+  │
+  ├── NEvo.Messaging                ──── NEvo.Transactions
   │     ├── NEvo.Messaging.Cqrs
   │     │     └── NEvo.Ddd.EventSourcing  [experimental]
   │     ├── NEvo.Messaging.Authorization  ──── NEvo.Authorization
@@ -38,7 +42,7 @@ NEvo.Core                       (no project dependencies)
   │
   ├── NEvo.Web
   │
-  ├── NEvo.EntityFramework
+  ├── NEvo.EntityFramework          ──── NEvo.Transactions
   │
   └── NEvo.Orchestrating
         └── NEvo.Orchestrating.EntityFramework
@@ -48,9 +52,16 @@ NEvo.Core                       (no project dependencies)
 for reachability (already transitively reached via `NEvo.Messaging`), so not drawn as a
 separate edge above.
 
+`NEvo.Transactions` owns the transaction policy types, `ITransactionalExecutor` and the
+single transaction engine. `NEvo.Messaging` adapts its transactional stages to it, and
+`NEvo.EntityFramework` implements its `ITransactionProvider` (`EfTransactionProvider`).
+`NEvo.Transactions` references no other NEvo package except `NEvo.Core`; a host can run
+transactional work with only `NEvo.Transactions` and `NEvo.EntityFramework`
+(`tests/NEvo.Transactions.Independence.Tests` checks that no Messaging assembly is loaded).
+
 The `NEvo.Messaging.EntityFramework` → `NEvo.EntityFramework` reference supplies
-`IDbContext` and transaction coordination. The EF foundation remains independent
-of messaging. Neither messaging core nor CQRS references EF.
+`IDbContext`, transaction coordination and the EF transaction provider. The EF
+foundation remains independent of messaging. Neither messaging core nor CQRS references EF.
 
 ## Rules
 
@@ -64,6 +75,8 @@ of messaging. Neither messaging core nor CQRS references EF.
    each other" clause.
 5. A consuming application must be able to include only `NEvo.Messaging.Cqrs` without
    pulling in EF, web, or auth.
+6. `NEvo.Transactions` must not reference `NEvo.Messaging` or any storage package; storage
+   plugs in through `ITransactionProvider`.
 
 ## Known unresolved decisions
 
@@ -84,5 +97,7 @@ Do not add `Version` attributes to `PackageReference` elements. New external pac
 require owner approval before being added to `Directory.Packages.props`.
 
 `Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`,
-`NEvo.Messaging.EntityFramework.Tests` and `NEvo.Iam.Tests`. Production EF packages use relational
+`NEvo.Messaging.EntityFramework.Tests`, `NEvo.Iam.Tests`, the `NEvo.Transactions*.Tests`
+projects and `NEvo.Documentation.Samples.Tests`, and is used by the non-packable
+`samples/NEvo.Documentation.Samples` project. Production EF packages use relational
 APIs and leave the provider to the application.

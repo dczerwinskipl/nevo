@@ -1,4 +1,4 @@
-namespace NEvo.Messaging.Transactions;
+namespace NEvo.Transactions;
 
 /// <summary>How an operation relates to an already active local transaction.</summary>
 public enum TransactionPropagation
@@ -14,12 +14,4 @@ public enum TransactionRetryMode
     Default = 0,
     Disabled = 1,
     Enabled = 2
-}
-
-public enum TransactionCompletionState
-{
-    Active = 0,
-    Committed = 1,
-    RolledBack = 2,
-    CommitOutcomeUncertain = 3
 }

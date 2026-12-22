@@ -84,8 +84,9 @@ services.AddEntityFrameworkOutbox<MyDbContext>();
 services.AddOutbox();
 ```
 
-The generic transaction helper registers the context for coordination and connects
-`ITransactionProvider` to `IEfTransactionCoordinator` via `EfMessagingTransactionProvider`.
+The generic transaction helper forwards to `AddEntityFrameworkTransactions<TDbContext>()`
+(`NEvo.EntityFramework`), which registers the coordinator, `EfTransactionProvider` and
+`ITransactionalExecutor`, and then adds the messaging participation (inbox and outbox enlistment).
 Use the non-generic overload for [shared connections](../../usage/choosing-packages.md).
 Both EF store helpers use `TryAddScoped` for the store and context interface.
 
@@ -121,8 +122,9 @@ public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxD
 | Synchronous inbox checks and bare `Unit` writes | Await `IsAlreadyProcessedAsync` and `RegisterProcessedAsync`. Pass the cancellation token and handle `Either` failures. |
 | Streaming outbox reads and bare `Unit` writes | Await `GetMessagesToPublishAsync` for an `Either` containing a list and `SaveMessageAsync` for an `Either` containing `Unit`. Forward cancellation to both. |
 | Static calls to `Configurations.ServiceCollectionExtensions` | Use `Configurations.ModelBuilderExtensions`. Extension method syntax is unchanged. |
-| Public `TransactionExecutionContext` | Use `context.GetTransactionContext()` to inspect the active transaction. |
-| Custom `ResolvedTransactionPolicy` | Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
+| Public `TransactionExecutionContext` | Removed; the engine scope tree is the only holder. Use `context.GetTransactionContext()` or the scoped `ITransactionContext`. |
+| `EfMessagingTransactionProvider` | Now `NEvo.EntityFramework.Transactions.EfTransactionProvider`, registered by `AddEntityFrameworkTransactions<TDbContext>()`. Registration through `AddEntityFrameworkMessageTransactions<TDbContext>()` is unchanged. |
+| Custom `ResolvedTransactionPolicy` | Renamed `NEvo.Transactions.TransactionPolicy`. Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
 | 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
 
 To retain the previous SQL Server layout, follow ExampleApp in `OnModelCreating`.

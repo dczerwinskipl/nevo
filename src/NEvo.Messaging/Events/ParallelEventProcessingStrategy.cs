@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
+using NEvo.Transactions.Engine;
 
 namespace NEvo.Messaging.Events;
 
@@ -42,7 +43,11 @@ public class ParallelEventProcessingStrategy(
             var middleware = new MiddlewareHandler<(IMessageHandler MessageHandler, IMessage Message, IMessageContext Context), Either<Exception, object>>(
                 scope.ServiceProvider.GetServices<MessageProcessingHandlerMiddlewareConfig>());
 
-            return await HandleAsync(middleware, handler, message, childContext, cancellationToken);
+            // A transaction of the publisher is never visible in the handler's own scope.
+            return await TransactionEngine.RunIsolatedAsync(
+                () => handler.HandlerDescription?.HandlerType.Name,
+                scope.ServiceProvider,
+                () => HandleAsync(middleware, handler, message, childContext, cancellationToken));
         }
         catch (Exception exception)
         {

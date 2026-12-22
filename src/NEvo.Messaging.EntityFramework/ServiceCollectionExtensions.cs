@@ -2,33 +2,25 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Core;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.EntityFramework;
-using NEvo.Messaging.Transactions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Connects NEvo.Messaging's <see cref="ITransactionProvider"/> to NEvo.EntityFramework's <see cref="IEfTransactionCoordinator"/>.
-    /// Repeated calls are additive: every call adds its store registrations, while the coordinator and the provider adapter
-    /// are registered once (TryAdd), so a consumer can still override either.
+    /// Forwards to <c>AddEntityFrameworkTransactions(configure)</c>, which registers the coordinator, <see cref="EfTransactionProvider"/>
+    /// and the transaction engine. Kept so existing registrations keep working.
     /// </summary>
     public static IServiceCollection AddEntityFrameworkMessageTransactions(
         this IServiceCollection services,
         Action<EfTransactionBuilder>? configure = null)
     {
         Check.Null(services);
-
-        services.AddEntityFrameworkTransactions(configure);
-        services.TryAddScoped<ITransactionProvider>(sp => new EfMessagingTransactionProvider(
-            sp.GetRequiredService<IEfTransactionCoordinator>(),
-            sp.GetService<TransactionalMessagingOptions>()?.Retry));
-        return services;
+        return services.AddEntityFrameworkTransactions(configure);
     }
 
     /// <summary>
-    /// Single-DbContext shorthand: registers <typeparamref name="TDbContext"/> on <paramref name="storeKey"/> for EF transaction
-    /// coordination and the <see cref="ITransactionProvider"/> adapter. Additive like the builder overload.
+    /// Single-DbContext shorthand: forwards to <c>AddEntityFrameworkTransactions&lt;TDbContext&gt;(storeKey)</c>.
     /// </summary>
     public static IServiceCollection AddEntityFrameworkMessageTransactions<TDbContext>(
         this IServiceCollection services,

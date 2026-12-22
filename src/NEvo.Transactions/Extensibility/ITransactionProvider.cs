@@ -1,9 +1,9 @@
 using System.Data;
 
-namespace NEvo.Messaging.Transactions;
+namespace NEvo.Transactions.Extensibility;
 
 /// <summary>
-/// Active local transaction handle exposed to nested middleware and handlers.
+/// Active local transaction handle exposed to nested work.
 /// Commit, rollback, and disposal are lexically owned by <see cref="ITransactionProvider.ExecuteInTransactionAsync{TResult}"/>.
 /// </summary>
 public interface ITransactionBoundary
@@ -19,6 +19,7 @@ public interface ITransactionBoundary
     Task<Either<Exception, Unit>> CheckpointAsync(CancellationToken cancellationToken = default);
 }
 
+/// <summary>Provider-neutral local transaction mechanics (for example <c>EfTransactionProvider</c> in NEvo.EntityFramework).</summary>
 public interface ITransactionProvider
 {
     /// <summary>
@@ -33,6 +34,10 @@ public interface ITransactionProvider
     bool IsTransientFailure(Exception exception, TransactionCompletionState completionState);
 }
 
+/// <summary>
+/// View of the ambient transaction of the current execution (injectable, and <c>context.GetTransactionContext()</c> in
+/// Messaging). It shows a transaction only when it belongs to the DI scope the view was taken from.
+/// </summary>
 public interface ITransactionContext
 {
     ITransactionBoundary? CurrentTransaction { get; }
@@ -40,3 +45,9 @@ public interface ITransactionContext
     bool IsRollbackOnly => CurrentTransaction?.IsRollbackOnly ?? false;
     void MarkRollbackOnly(Exception? reason = null);
 }
+
+/// <summary>Provider input for one transaction.</summary>
+public sealed record TransactionOptions(
+    IsolationLevel? IsolationLevel = null,
+    string? StoreKey = null,
+    TransactionRetryMode RetryMode = TransactionRetryMode.Default);

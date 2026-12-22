@@ -5,6 +5,8 @@ using NEvo.Authorization;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 using AuthPermissionDenied = NEvo.Authorization.PermissionDeniedException;
 
 namespace NEvo.Messaging.Authorization.Tests;

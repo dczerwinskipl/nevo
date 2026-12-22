@@ -1,9 +1,9 @@
-using NEvo.EntityFramework.Transactions;
-using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
-namespace NEvo.Messaging.EntityFramework.Transactions;
+namespace NEvo.EntityFramework.Transactions;
 
-/// <summary>Maps the EF-layer transaction exceptions and states of NEvo.EntityFramework to their NEvo.Messaging counterparts.</summary>
+/// <summary>Maps the EF-layer transaction exceptions and states of NEvo.EntityFramework to their NEvo.Transactions counterparts.</summary>
 internal static class EfTransactionExceptionMapper
 {
     public static Exception Map(Exception exception) => exception switch

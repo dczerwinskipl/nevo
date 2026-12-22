@@ -133,8 +133,8 @@ See the [full contracts](../development/inbox-outbox.md).
 | Synchronous inbox checks and bare `Unit` writes | Await `IsAlreadyProcessedAsync` and `RegisterProcessedAsync`. Pass the cancellation token and handle `Either` failures. |
 | Streaming outbox reads and bare `Unit` writes | Await `GetMessagesToPublishAsync` for an `Either` containing a list and `SaveMessageAsync` for an `Either` containing `Unit`. Forward cancellation to both. |
 | Static calls to `Configurations.ServiceCollectionExtensions` | Use `Configurations.ModelBuilderExtensions`. Extension method syntax is unchanged. |
-| Public `TransactionExecutionContext` | Use `context.GetTransactionContext()` to inspect the active transaction. |
-| Custom `ResolvedTransactionPolicy` | Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
+| Public `TransactionExecutionContext` | Removed. Use `context.GetTransactionContext()` or the scoped `ITransactionContext`. |
+| Custom `ResolvedTransactionPolicy` | Renamed `NEvo.Transactions.TransactionPolicy`. Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
 | 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
 
 To retain the previous SQL Server layout, follow ExampleApp in `OnModelCreating`.

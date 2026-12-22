@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NEvo.Core\NEvo.Core.csproj" />
+    <ProjectReference Include="..\NEvo.Transactions\NEvo.Transactions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -7,7 +7,7 @@ using NEvo.Messaging.Events;
 namespace NEvo.Messaging.Transactions;
 
 /// <summary>
-/// Resolves the effective <see cref="ResolvedTransactionPolicy"/> for the message boundary and the handler boundary
+/// Resolves the effective <see cref="TransactionPolicy"/> for the message boundary and the handler boundary
 /// and applies the fail-fast contradiction rules. Never throws for runtime configuration problems; returns <c>Left</c>.
 /// </summary>
 internal sealed class TransactionPolicyResolver(
@@ -22,7 +22,7 @@ internal sealed class TransactionPolicyResolver(
     /// (Command / Query) so the handler's rule and attribute take part. <paramref name="activeTransaction"/> is the
     /// transaction a joining operation would participate in.
     /// </summary>
-    public Either<Exception, ResolvedTransactionPolicy> ResolveMessagePolicy(
+    public Either<Exception, TransactionPolicy> ResolveMessagePolicy(
         IMessage message,
         EventExecutionMode? eventExecutionMode,
         Type? singleHandlerType = null,
@@ -112,7 +112,7 @@ internal sealed class TransactionPolicyResolver(
     }
 
     /// <summary>Handler-boundary resolution for multi-handler event handlers.</summary>
-    public Either<Exception, ResolvedTransactionPolicy> ResolveHandlerPolicy(
+    public Either<Exception, TransactionPolicy> ResolveHandlerPolicy(
         Type handlerType,
         EventExecutionMode eventExecutionMode,
         MethodInfo? handlerMethod = null,
@@ -200,7 +200,7 @@ internal sealed class TransactionPolicyResolver(
         return (_options.DefaultMessagePropagation, isolation, storeKey, retry);
     }
 
-    private static Either<Exception, ResolvedTransactionPolicy> Finish(
+    private static Either<Exception, TransactionPolicy> Finish(
         TransactionPropagation propagation,
         IsolationLevel? isolation,
         string? storeKey,
@@ -228,7 +228,7 @@ internal sealed class TransactionPolicyResolver(
             storeKey = active.StoreKey;
         }
 
-        return new ResolvedTransactionPolicy(
+        return new TransactionPolicy(
             propagation,
             isolation,
             storeKey,
@@ -238,8 +238,8 @@ internal sealed class TransactionPolicyResolver(
     private static TransactionRule ToRule(TransactionalAttribute a)
         => new(a.Propagation, a.GetEffectiveIsolationLevel(), a.StoreKey, a.Retry);
 
-    private static Either<Exception, ResolvedTransactionPolicy> Left(Exception e)
-        => Either<Exception, ResolvedTransactionPolicy>.Left(e);
+    private static Either<Exception, TransactionPolicy> Left(Exception e)
+        => Either<Exception, TransactionPolicy>.Left(e);
 
     private static Exception? RejectEventHandlerRetry(Type handlerType, TransactionalAttribute? attribute, TransactionalMessagingOptions options, bool forceEventHandler = false)
     {
@@ -267,11 +267,11 @@ internal sealed class TransactionPolicyResolver(
         return conflicts.Count == 0 ? null : string.Join(", ", conflicts);
     }
 
-    private static Either<Exception, ResolvedTransactionPolicy> Configuration(string message)
-        => Either<Exception, ResolvedTransactionPolicy>.Left(new TransactionConfigurationException(message));
+    private static Either<Exception, TransactionPolicy> Configuration(string message)
+        => Either<Exception, TransactionPolicy>.Left(new TransactionConfigurationException(message));
 
-    private static Either<Exception, ResolvedTransactionPolicy> Guarantee(string message)
-        => Either<Exception, ResolvedTransactionPolicy>.Left(new TransactionGuaranteeException(message));
+    private static Either<Exception, TransactionPolicy> Guarantee(string message)
+        => Either<Exception, TransactionPolicy>.Left(new TransactionGuaranteeException(message));
 }
 
 /// <summary>Cached per-type <see cref="TransactionalAttribute"/> metadata.</summary>

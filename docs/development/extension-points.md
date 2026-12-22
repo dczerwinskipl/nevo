@@ -7,6 +7,7 @@ read_when:
   - adding a new handler-type kind (not just a new handler)
   - implementing a custom IMessageHandlerFactory
   - evaluating whether an extension approach is safe
+  - plugging storage or audit into NEvo.Transactions
 summary: >
   The IMessageHandlerFactory contract a third-party handler-type author must implement,
   and a consolidated list of extension approaches that look plausible but are unsafe or
@@ -54,6 +55,32 @@ implementing `IMessageHandlerFactory` and registering it in DI alongside NEvo's 
 factories (e.g. `CommandHandlerAdapterFactory`, registered by `NEvo.Messaging.Cqrs`'s
 `AddCommands()`) — there is no separate discovery mechanism to configure beyond normal DI
 registration.
+
+### `ITransactionProvider` — plugging storage into the transaction engine
+
+Defined in `src/NEvo.Transactions/Extensibility/ITransactionProvider.cs`
+(`NEvo.Transactions.Extensibility`). The engine calls `ExecuteInTransactionAsync` to open
+a boundary (one call per owned transaction) and `IsTransientFailure` to classify failures
+for retry. The `ITransactionBoundary` it passes to the action is what nested units join;
+its `CheckpointAsync` flushes pending work (e.g. dirty EF contexts) before a nested unit
+reads, and `MarkRollbackOnly` records a joined failure. Register it scoped. `NEvo.EntityFramework` ships
+`EfTransactionProvider` through `AddEntityFrameworkTransactions<TDbContext>()`; a custom
+store implements the same interface and must report `TransactionCompletionState`
+faithfully (`Committed`, `RolledBack`, `CommitOutcomeUncertain`). The provider never
+decides propagation or retry; the engine does. See the
+[transaction model](transaction-model.md).
+
+### `IExecutionLifecycleObserver` — audit and diagnostics of transactional work
+
+Defined in `src/NEvo.Transactions/Extensibility/ExecutionLifecycle.cs`. Register any
+number of implementations in DI. For every root operation, from Messaging or
+`ITransactionalExecutor`, the engine reports `TransactionCompleted` per opened
+transaction, `AttemptCompleted` per attempt (with `WillRetry`) and one
+`OperationCompleted` with the `ExecutionOutcomeTree` (superseded attempts marked
+`IsSuperseded`). All methods have empty defaults. Observers run sequentially after
+the root completes, with `CancellationToken.None`; their exceptions are logged and
+never change the result. Per-scope state for observers lives in
+`IExecutionScope.Items`, reachable through `IExecutionScopeAccessor.Current`.
 
 ### New processing strategies
 
