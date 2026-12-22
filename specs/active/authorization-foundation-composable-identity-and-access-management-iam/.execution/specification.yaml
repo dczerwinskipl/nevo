@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: awaiting-confirmation
-    step: design-review
-    attempt: 20
+    state: ready
+    step: breakdown
   attempts:
     - step: requirements
       attempt: 1
@@ -2301,7 +2300,14 @@ run:
         feedback: "Design approved for breakdown. Verified all three attempt-19 blockers in audit.md: the ordered admission rules isolate the failure writer and constrain IAM protocol exemptions; original and current classification drive redaction with conservative handling of unavailable originals; recorded saves outside an audited transaction are rejected before SQL even without RequireAuditedOperation. A19 and A21-A23 specify verification. Carry the owner decision on SQLite/OpenIddict into the Identity task; generic admission does not rely on diagnostic tags. Non-blocking test-fixture note fac1fdac: test name reclassification on a mutable name with a stable primary key. Document validation passed. Verified ExamplesAudit.cs is embedded in audit.md and built DxCheck net10 with warnings as errors, zero warnings/errors against the draft stubs. No runtime tests executed. Apply section 12 to the task breakdown."
         artifacts: []
       confirmation:
-        state: pending
+        state: confirmed
+        at: 2026-12-22T08:59:09.440Z
+        actor:
+          class: human
+          details:
+            actorId: user:dominikczerwinski
+            trust: authenticated
+        requestDigest: b02dcfa635a244d10519ebec8cdf8a0c1cd7a3745401cdd9654fd9ba0c34a59f
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
