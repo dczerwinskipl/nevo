@@ -2,7 +2,11 @@ schemaVersion: 1
 id: identity-admin-operations
 title: "NEvo.Iam.Identity: account, session and OAuth client management"
 type: implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T18:10:52.366Z
+  reason: Superseded by its replacement from breakdown attempt 10 (note 99397e47)
 dependsOn:
   - identity-sign-in-flows
   - iam-management-commands

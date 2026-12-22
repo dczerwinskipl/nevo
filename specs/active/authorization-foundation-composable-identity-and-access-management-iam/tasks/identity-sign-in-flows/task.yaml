@@ -2,7 +2,11 @@ schemaVersion: 1
 id: identity-sign-in-flows
 title: "NEvo.Iam.Identity: sign-in, MFA two-step, account self-service and the reference login UI"
 type: implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T18:10:56.656Z
+  reason: Superseded by its replacement from breakdown attempt 10 (note 99397e47)
 dependsOn:
   - identity-server
 origin:

@@ -2,7 +2,11 @@ schemaVersion: 1
 id: reference-example-final
 title: Reference example on embedded IAM, completed samples and package-boundary verification
 type: implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T18:10:48.058Z
+  reason: Superseded by its replacement from breakdown attempt 10 (note 99397e47)
 dependsOn:
   - legacy-removal-and-invoice
   - iam-web-api

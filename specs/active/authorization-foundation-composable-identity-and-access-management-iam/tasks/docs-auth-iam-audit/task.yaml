@@ -2,7 +2,11 @@ schemaVersion: 1
 id: docs-auth-iam-audit
 title: Durable documentation for authorization, transactions, audit and IAM
 type: documentation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T18:10:43.333Z
+  reason: Superseded by its replacement from breakdown attempt 10 (note 99397e47)
 dependsOn:
   - reference-example-final
 origin:

@@ -2,7 +2,11 @@ schemaVersion: 1
 id: identity-server
 title: "NEvo.Iam.Identity: Identity and OpenIddict on the IAM boundary, protocol server and identity host"
 type: implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T18:11:01.099Z
+  reason: Superseded by its replacement from breakdown attempt 10 (note 99397e47)
 dependsOn:
   - iam-catalog-and-provider
   - web-authorization-http-identity
