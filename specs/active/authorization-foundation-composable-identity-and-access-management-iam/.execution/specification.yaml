@@ -10,9 +10,8 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: active
-    step: implementation
-    attempt: 3
+    state: ready
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -2464,6 +2463,41 @@ run:
       attempt: 3
       sequence: 71
       startedAt: 2026-12-22T09:12:03.823Z
+      endedAt: 2026-12-22T15:23:23.086Z
+      outcome:
+        kind: returned
+        to: api-and-design
+        feedback: |-
+          Owner decision on note d3fdce5b-a204-81f6-8280-58e08348f5f2 "Keep tenancy and organization scopes as extensions: shared effective access and generic context": Approve the recommended return to Draft public API & design, with the following architectural clarification.
+
+          NEvo.Iam must be an extensible IAM framework with a useful built-in RBAC implementation, not a closed implementation of a single access model.
+
+          The same foundation should support simple applications, multi-tenant SaaS, single-company organizational structures, project-based access, hierarchical access and application-specific authorization models. Extensions must be composable rather than mutually exclusive.
+
+          Approve the following changes for the current delivery:
+
+          1. Centralize effective access computation within NEvo.Iam. Enforcement, access inspection and management validation, including anti-escalation, must use the same semantics for both persisted and candidate access. Keep the component internal for now unless a concrete public extension contract is already justified.
+
+          2. Replace the planned hardcoded Tenant property in the authorization core with a design for extensible, trusted execution context. Tenancy can be provided by a first-party NEvo extension, but organization-specific and application-specific context must also be possible. Context extensions must participate correctly in identity establishment, snapshot isolation, cache identity and future cross-process trust.
+
+          Record the following architectural requirements for future specifications:
+
+          - Generic authorization dimensions, without assumptions about tenants, companies, departments or projects.
+          - Extensible assignment sources, including membership, organizational position and external systems.
+          - Extensible effective access computation, including hierarchical and inherited access.
+          - Extensible management policies controlling which principals, roles, scopes and assignments an administrator may inspect or modify.
+          - Support for composing multiple access sources without replacing the entire IAM implementation.
+          - Extension points for additional IAM modules, persistence contributions and management capabilities.
+          - A role identity and partitioning model that can accommodate tenant-specific and other independently managed role namespaces.
+          - Scalable representations of large scope sets and hierarchical access.
+
+          Keep these concepts distinct: execution identity, trusted execution context, assignment source, permission scope and independent isolation boundaries.
+
+          Future access-expansion mechanisms must preserve anti-escalation guarantees by evaluating the complete resulting effective access, not only the unexpanded assignment data.
+
+          Do not implement tenancy, organization hierarchies, external access aggregation or speculative public abstractions in this delivery. Document the architectural direction, remove the identified structural traps, and ensure the current implementation does not unnecessarily prevent these extensions.
+
+          Preserve simple defaults, opt-in modularity, type safety and NEvo's existing developer experience. A small application must not pay the complexity cost of enterprise IAM.
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
