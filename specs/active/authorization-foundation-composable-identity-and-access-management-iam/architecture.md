@@ -1,6 +1,6 @@
 # Architecture
 
-This document covers the approved model only (decisions.md DEC-01…DEC-25). Code identifiers
+This document covers the approved model only (decisions.md DEC-01…DEC-27). Code identifiers
 are fixed in `api-draft.md`. This document defines structure, flow, invariants and
 semantics.
 
@@ -73,6 +73,7 @@ the host:
 | Local access provider | `NEvo.Iam` | `IAccessProvider` with `Grants \| SubjectResolution`, using the shared normalizer. |
 | Effective access | `NEvo.Iam` (internal) | The one computation of effective grants for stored and candidate access, shared by the provider, inspection and anti-escalation (§7c). |
 | Role revision | `NEvo.Iam` (internal) | The concurrency boundary of a role's permissions and assignments: every operation that changes either reads and advances it (§7d). |
+| System-role upgrade | `NEvo.Iam` (internal) | Applies a new definition of `iam-administrator` at startup, only when the host configuration approves that exact version (§7e). |
 | Audit | `NEvo.Iam` | An append-only security audit (§7a): every access, role, catalog and bootstrap change in the same transaction, failed security operations through a separate writer. Not optional. |
 | Bootstrap | `NEvo.Iam` | Assigns the first administrator to a configured subject once. No credentials are created. |
 | Management API | `NEvo.Iam.Web` | Minimal-API endpoints over IAM CQRS commands and queries. |
@@ -1013,7 +1014,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   - A permission absent from the current registry for **its own source** is marked
     `Missing`, never deleted.
   - Other sources are untouched.
-  - Sync is idempotent.
+  - Sync is idempotent, and safe when several hosts start together (§7e).
   - **Nothing is granted automatically** (R-S7).
 - **Templates (G2).**
   - The application registers role templates.
@@ -1025,7 +1026,7 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   permissions of §7a when `NEvo.Iam.Identity` is installed), unscoped. Startup sync
   provisions it **before** the bootstrap service runs, with the G2 rules: it is created
   once, and a later change of its definition becomes an audited proposal, never a silent
-  escalation (R-S7). Administrators cannot delete it. The role holds **only** the IAM
+  escalation (R-S7). The host operator can approve that exact version in configuration (§7e). Administrators cannot delete it. The role holds **only** the IAM
   management permissions named here. Holding it neither exempts a principal from
   anti-escalation nor authorizes granting business permissions (DEC-17). Business authority
   comes from explicit bootstrap grants (see "Bootstrap") or from normal delegation by a
@@ -1060,8 +1061,9 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
   rule for every existing assignee. The resulting grants are computed by the same component
   that enforcement and inspection use (§7c). Concurrent role edits and assignments of the same
   role cannot bypass the rule (§7d). The rule applies to **every** management operation,
-  including those performed by holders of `iam-administrator` (DEC-17). Only the bootstrap
-  run, which is host-controlled, is not a management operation.
+  including those performed by holders of `iam-administrator` (DEC-17). The bootstrap
+  run and the approved system-role upgrade (§7e) are host-controlled and are not management
+  operations.
 - **Bootstrap: durable, one-time, safe across concurrent hosts.**
   - **State.** The table `iam.BootstrapRuns` has primary key `Nonce`, plus `CompletedAt`,
     `Subject` and `AuditEntryId`. A completed run is a row. The current role assignments
@@ -1099,8 +1101,10 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
       list has changed.
     - **No automatic grants:** a permission registered later is never granted
       automatically: not to bootstrap subjects, not to `iam-administrator`, not to anyone
-      (R-S7). It is granted either by a recovery run with a new nonce whose list names it,
-      or by normal delegation from a principal who holds it (anti-escalation applies).
+      (R-S7). A business permission is granted either by a recovery run with a new nonce whose
+      list names it, or by normal delegation from a principal who holds it (anti-escalation
+      applies). A new IAM management permission reaches `iam-administrator` only through a
+      proposal or the approved upgrade of §7e.
   - **Concurrency.** Two hosts racing both try to insert the same primary key. The loser
     gets a unique-key violation and rolls back its whole transaction: no assignment, no
     grant, no audit. It treats bootstrap as completed. A lost race is not a failed
@@ -1302,7 +1306,7 @@ capabilities stay subject to the approved scope.
     boundary (stage 500) with the store key `IamPersistence.StoreKey`, through the
     `[Transactional(StoreKey = …)]` metadata. It uses the same engine (§2b).
   - **Hosted operations** (catalog sync, template and system-role provisioning,
-    bootstrap) and **interactive account flows** (password and two-factor sign-in,
+    the approved system-role upgrade, bootstrap) and **interactive account flows** (password and two-factor sign-in,
     self-service password change and reset, MFA enrollment, removal and recovery) call
     `IIamOperations.RunAsync`. That is a **thin IAM wrapper** over
     `ITransactionalExecutor.ExecuteAsync<IServiceProvider, T>` (the `TService` overload, so the
@@ -1732,18 +1736,29 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
     in `AssignRole`, `RolePermissionChange` and `IamBootstrap`;
   - tests C1–C8, the SQL Server test setup and the CI service container (§7d);
   - the documentation rows marked §7d below.
+- **Startup (DEC-26, DEC-27, §7e): two new small Tasks**, after `iam-role-concurrency`, whose
+  revision, public exception and SQL Server test setup they use:
+  1. `iam-startup-sync`: the bounded repeat of the synchronization, the catalog concurrency
+     tokens, the separate audit save, and tests S1–S4;
+  2. `iam-system-role-upgrade`, after it: the option, the step, the proposal status token, and
+     tests U1–U8. Ordered **before `identity-management-ops`**, whose text then uses this
+     mechanism instead of documenting the limitation, and tests the upgrade with the real
+     permissions of `NEvo.Iam.Identity`.
+
+  Both come before `reference-example-iam-full`. `iam-role-concurrency` takes the corrected C4 and
+  synchronization text of §7d. The documentation rows marked §7e below belong to these Tasks.
 - **Effective access (DEC-23): one new small Task `iam-effective-access`**, after
-  `iam-role-concurrency` (same handlers) and before `identity-sign-in-flows`, which uses the
+  `iam-role-concurrency` (same handlers) and before `identity-sign-in-mfa`, which uses the
   component for the MFA rule. It is an internal refactoring with no behaviour change:
   - `IamEffectiveAccess` and its use on every §7c path, and the removal of the direct
     `GrantNormalizer` calls and of `StoredAccess.ToSource()`;
   - explicit constraint kinds that fail closed, in `NEvo.Authorization` and `NEvo.Iam`;
   - tests E1–E5, and the computation section of `NEvo.Iam.md`.
 
-  `identity-sign-in-flows` changes its MFA rule text from "any `iam.*` grant, resolved
+  `identity-sign-in-mfa` changes its MFA rule text from "any `iam.*` grant, resolved
   through `IamAccessProvider`" to the §7c wording, and depends on the new Task.
 - **Trusted context and extension direction (DEC-24, §8a, §9):** no implementation Task.
-  `docs-auth-iam-audit` adds `docs/development/iam-extensibility.md` and replaces its
+  `docs-auth-iam-final` adds `docs/development/iam-extensibility.md` and replaces its
   "tenancy" design note with §8a.
 - **Audit extraction (DEC-22):** the new Tasks `audit-foundation` and `iam-on-audit`, and
   the dependency and text changes, are listed in `audit.md` §12.
@@ -1820,7 +1835,7 @@ directGrants)`. **That step is the only place where NEvo.Iam may ever expand acc
 | `AssignRole` | `OfAssignment`, then `Evaluate`, then `EnsureCoveredAsync` |
 | `GrantPermission` | `OfGrant`, then `Evaluate`, then `EnsureCoveredAsync` |
 | Role edits and template proposals: `RolePermissionChange` | `OfRoleAdditionsAsync` (it loads the affected assignments), then `Evaluate`, then `EnsureCoveredAsync` |
-| MFA rule of §7a (`identity-sign-in-flows`) | `ReadSubjectAsync` and `Evaluate`, then `IamDefinitions.IsManagementPermission` on the effective grants, never an id prefix |
+| MFA rule of §7a (`identity-sign-in-mfa`) | `ReadSubjectAsync` and `Evaluate`, then `IamDefinitions.IsManagementPermission` on the effective grants, never an id prefix |
 
 - **The actor's side** of anti-escalation stays the frame snapshot, through `IAuthorizer`.
   It comes from the same component through the provider.
@@ -1888,7 +1903,7 @@ it serializes the writers.
 
 **Invariant.** *Every committed combination of a role's permissions and assignments was
 checked as a whole by the operation that completed it, or was established by the host's
-bootstrap.* The role is the concurrency boundary, and its revision is the only token.
+bootstrap or approved system-role upgrade (§7e).* The role is the concurrency boundary, and its revision is the only token.
 
 **Model.** `RoleEntity` gets `long Revision`, mapped with `IsConcurrencyToken()`. The
 application increments it. It is not a provider `rowversion`, and `UpdatedAt` is not used
@@ -1925,10 +1940,11 @@ participant:
 | `AssignRole` | **Yes** | Checks the role's permissions, adds an assignment with its scope and restrictions. It now reads the role tracked and advances it |
 | `UpdateRolePermissions`, `ApplyRoleTemplateProposal` | **Yes**, through `RolePermissionChange` | Checks the assignments, changes the permissions. It always advances, also when it only removes permissions or changes nothing |
 | `IamBootstrap` | **Yes** | It assigns `iam-administrator`. Without the advance, a concurrent proposal for that role would not see the new assignee. It reads and advances the role after the nonce claim, so the lost-race rule is unchanged. A conflict rolls the claim back and fails the start; the next start runs it again |
+| `IamSystemRoleUpgrade` (§7e) | **Yes** | It changes the permissions of `iam-administrator` under a host approval |
 | `RevokeAssignment`, `RevokeGrant` | No | They only remove access, and access is additive (§7c, invariant 3). A concurrent role edit checks at most one assignment too many. A revocation must not fail because of a role edit |
 | `GrantPermission` | No | A direct grant does not depend on a role |
 | `CreateRole` | No | A new role has no assignee. The primary key settles two creations with one id |
-| `DismissRoleTemplateProposal` | No | It does not change the role |
+| `DismissRoleTemplateProposal` | No | It does not change the role. The proposal's own status is a concurrency token (§7e) |
 | Template synchronization | No | It creates roles once and adds proposals. It never changes an existing role's permissions |
 | Catalog synchronization | No | It changes the catalog state, not grants. `AssignRole` still rejects a role with an unresolved permission |
 
@@ -1952,7 +1968,8 @@ reuse the actor's snapshot, up to `AccessSnapshotMaxAge` old. That is not the co
 validation the owner requires. So the conflict is deliberately not retryable: the engine
 never retries an `InvalidOperationException`, whatever `RetryMode`,
 `RetryOnConcurrencyConflict` or `ShouldRetry` say. The caller may send the command again in a
-new scope and frame. It then passes authorization and all validation against new state.
+new scope and frame. It then passes authorization and all validation against new state. The
+system-role upgrade has no actor and may repeat itself (§7e).
 
 **Accepted consequences.**
 - Two concurrent assignments of the **same** role also conflict, and one caller must repeat.
@@ -1968,25 +1985,185 @@ new scope and frame. It then passes authorization and all validation against new
 | C1 | `AssignRole` held after validation while `UpdateRolePermissions` commits | SQL Server, RCSI off and on | The assignment fails with the conflict. The role has the new permission and no new assignee. Repeated, the assignment is denied |
 | C2 | The reverse: the role edit held while `AssignRole` commits | SQL Server, RCSI off and on | The edit fails with the conflict. The assignee keeps only the old permissions. Repeated, the edit is denied |
 | C3 | C2 with `ApplyRoleTemplateProposal`; the proposal stays `Pending` | SQL Server | As C2 |
-| C4 | A proposal for `iam-administrator` that the actor may apply (one that only removes a permission) held while a bootstrap run commits, and the reverse | SQL Server | One of them commits. In the reverse case the nonce stays unconsumed, and the next start completes |
+| C4 | A proposal for `iam-administrator` that the actor may apply (one that only removes a permission) held while a bootstrap run commits, and the reverse | SQL Server | The operation that commits first wins, and the held one fails with the conflict. When bootstrap is held: its nonce claim was already flushed, a fresh scope shows the nonce unconsumed and no new assignment, and the next start completes. When the proposal is held: it stays `Pending`, and repeating the command succeeds |
 | C5 | The revision changes between the read and the advance (test interceptor on the same connection), for each participant | SQLite | Conflict; no role, permission, assignment, proposal or nonce change; no success record; one `Failed` / `concurrency-conflict` record |
 | C6 | C5 with retry and `RetryOnConcurrencyConflict` enabled | SQLite | Exactly one attempt. A new dispatch loads the new state and evaluates it |
 | C7 | Each participant advances the revision by one per operation, also for a role edit that changes nothing. Revocation and dismissal do not | SQLite | As stated |
 | C8 | Two nested assignments of one role in one transaction | SQLite | Both succeed |
 
-C1–C3 first run against the code without the token and must fail there. The held operation is
-stopped at its first save by a `SaveChangesInterceptor`, never by a delay.
+**Synchronization.** A `SaveChangesInterceptor` holds the operation at its **revision-advance
+save**: the save in which a tracked `RoleEntity` has a modified `Revision`. At that point the
+operation has read the role and finished its validation. It is released by a signal once the
+other operation has committed, never by a delay. Holding it at its *first* save would be wrong for
+bootstrap: that save is the nonce claim, before the role is read, so there would be no conflict
+to observe. C1–C3 first run against the code without the token and must fail there. That code
+has no advance save, so there the two commands are held at their only save.
 
 **Where the SQL Server tests run.** They are in `NEvo.Iam.Tests` with the trait
 `Category=SqlServer`. They use a new database per test, on the server named by
 `NEVO_TEST_SQLSERVER`, or else on LocalDB when it is installed. With neither, they are reported
 as skipped with the reason, so local `dotnet test` still needs no Docker. When the variable is
 set, an unreachable server is a failure. CI sets it, with a SQL Server service container in
-`.github/workflows/dotnet.yml`, so the race is tested on every pull request. This needs
-**two additions that this design asks to approve**: a reference to
-`Microsoft.EntityFrameworkCore.SqlServer` in the test project (the version is already in
-`Directory.Packages.props`), and that CI service container. No package under `src` gets a
+`.github/workflows/dotnet.yml`, so the race is tested on every pull request. The owner approved
+(decision d70e41da) the public exception, the test-only reference to
+`Microsoft.EntityFrameworkCore.SqlServer` (the version is already in
+`Directory.Packages.props`) and that CI service container. No package under `src` gets a
 provider reference.
+
+### 7e. Host startup: concurrent synchronization and the approved system-role upgrade (DEC-26, DEC-27)
+
+Startup runs three steps in this order, each an audited operation in its own coordinator
+transaction on `"nevo-iam"`: synchronization (`IamCatalogSync`: catalog, then role
+templates), the system-role upgrade (`IamSystemRoleUpgrade`, new) and bootstrap
+(`IamBootstrap`). Several hosts may start at the same moment.
+
+#### Concurrent synchronization (owner decision 5122a385 on 3af4d5e2, DEC-27)
+
+**Problem, reproduced** on SQL Server with the current code, with two and with four hosts: hosts
+that read the same state insert the same rows, and all but one fail to start. The keys are
+`(Source, PermissionId)`, `RoleId` and `(TemplateId, TemplateHash)`. It happens on a fresh
+database and also when a new version adds a permission or changes a template.
+
+**Rule.** After a **recognized** conflict, `IamCatalogSync` repeats the **complete**
+synchronization, catalog and templates, from the start. Each attempt uses new DI scopes, new
+contexts and new transactions, and reads the persisted state again. There are at most
+**5 attempts** in total (an internal constant, no option) and no delay: a loser learns of the
+conflict only after the winner has committed. A step that already committed finds nothing to
+do when it is repeated, so it writes nothing and records nothing.
+
+**Recognizing a conflict**, without provider error codes. After the failed attempt has
+rolled back completely:
+
+| Failure in the exception chain | Recognized when |
+|---|---|
+| `DbUpdateConcurrencyException` (an update matched no row) | Always |
+| Another `DbUpdateException` (an insert failed) | A new read-only context finds at least one row with a key that **this attempt tried to insert**. The attempt had read that key as absent, so another host committed it |
+| Anything else | Never |
+
+An unrecognized failure stops the start at once. When the attempts are used up, the start fails
+with the database error of the last attempt as the cause. The check runs only after the
+rollback: before it, the failed transaction could still hold locks on those rows.
+
+**Updates need a token too.** Two hosts can also update the same catalog row (a changed,
+restored or missing permission). Today both succeed, and both write a success record.
+`CatalogPermission.DescriptorHash` and `Status` therefore become EF Core concurrency tokens.
+Every catalog update changes one of them. No column is added.
+
+**Audit.**
+- Each step saves its state rows first, then records its events and saves them, in the same
+  transaction. Today they share one save, so a lost insert is recorded as
+  `audit-write-failed`, which wrongly points to the audit store.
+- The losing attempt rolls back with its success records. Each change has exactly one success
+  record, from the host that made it.
+- Each lost attempt leaves exactly one `Failed` record of its operation, written by the NEvo.Audit
+  observer. The reason is `database-error` for an insert, because the conflict is not yet
+  confirmed when the record is written. For an update it is `concurrency-conflict`, from an
+  internal exception with `IAuditReasonCode`. An Information log names the operation, the attempt
+  and the repeat.
+
+**Why the retry belongs here and not to the transaction coordinator.** The coordinator repeats
+only *transient* failures, by host policy. To it, a duplicate key is a permanent error, and
+that is right in general. Only the synchronization knows that its work is idempotent, that it
+is derived from the persisted state, and that the row it wanted now exists. The retry removed
+by an earlier review repeated *any* failure, in competition with the coordinator. This one
+starts after the coordinator has returned its final result, and only for a recognized
+conflict. No lock hint, advisory lock, isolation level or global transaction semantics changes.
+
+#### Approved system-role upgrade (owner decision 25271b4d on 550e2ab5, DEC-26)
+
+**Problem.** When `NEvo.Iam.Identity` adds its permissions to the definition of
+`iam-administrator`, an existing database only gets a proposal. Nobody can apply it: the actor
+must hold every added permission, and nobody does.
+
+**Approval.** The operator names the exact version of the new definition in host configuration:
+
+```json
+{ "Iam": { "SystemRoleUpgrade": "3f6c…64 hex characters…a1" } }
+```
+
+- **The version** is the template hash of the definition: its display name and its sorted
+  permission ids. The same build gives the same value on every host and in every environment, so a
+  staging start shows the value for production. A later definition has another version and needs
+  a new approval.
+- **How the operator learns it.** While an upgrade is pending, each start logs one Warning with
+  the version, the permissions it adds and removes, and the setting name. The audit record
+  `iam.role-template.proposal-created` contains the same version.
+- **Public surface:** one property, `IamOptions.SystemRoleUpgrade`. There is no command,
+  endpoint or extra infrastructure. Configuration access to the host is the trust anchor, as
+  for bootstrap recovery.
+
+**What it does.** It changes the role's **definition**. All current holders of
+`iam-administrator` get the new management permissions, as the owner decided. No assignment is
+created, changed or restored, so a revoked administrator stays revoked.
+
+**When it applies.** The approval must equal the version that **this host's own definition**
+has. Then, by the state of the database:
+
+| State | Result |
+|---|---|
+| The role already has this version, or its proposal is `Applied` | Nothing to do: no change, no audit record. This also covers every restart with the setting left in place |
+| The proposal is `Pending` | The upgrade is applied |
+| The proposal is `Dismissed` | The upgrade is applied. The operator names the version explicitly, and synchronization never proposes a version twice, so a dismissal would otherwise block it for good. The audit record names the previous status |
+| No setting, or a value other than this host's version, while an upgrade is pending | Nothing is changed. The Warning above also states that the configured value does not match |
+| A value that matches nothing, and no pending upgrade | Nothing is changed; an Information log |
+
+A value that does not match never fails the start. Nothing is granted in that case, and in a
+rolling deployment or a rollback the older hosts read the same configuration.
+
+**Only management permissions.** The new permission set comes from the host's verified
+`IamDefinitions` (`AdministratorTemplate()`), never from the JSON stored in the proposal. That
+set contains only permissions defined by the IAM assemblies, and startup already refuses an
+application permission registered under such an id. The step works only on
+`iam-administrator`. Application templates still need an administrator.
+
+**Transaction.** Operation `iam.system-role.upgrade`, actor `system:iam-system-role-upgrade`, one
+transaction, with the §7d protocol:
+1. read the role first, tracked, and check that it is the system role of this template;
+2. read the proposal and the role's permissions, and decide by the table above;
+3. advance `RoleEntity.Revision`;
+4. replace the permission rows, set the role's display name and `TemplateHash`, set the proposal
+   to `Applied`, and record `iam.system-role.upgraded` with the proposal, the version, the
+   previous version and status, and the added and removed ids.
+
+All of it commits or rolls back together.
+
+**Concurrency.** A concurrent assignment, administrator-applied proposal, bootstrap or upgrade
+of the same role conflicts on the revision. The step then rolls back and repeats completely, in a
+new scope, for at most 5 attempts. On the repeat, a host that lost to another host finds the
+version applied and continues. Repeating is safe here, unlike for commands (§7d), because the
+step has no actor whose access snapshot could be old. Each lost attempt leaves one `Failed` /
+`concurrency-conflict` record. Any other failure stops the start.
+
+`RoleTemplateProposal.Status` also becomes a concurrency token, with no new column. Otherwise a
+concurrent dismissal could mark a proposal `Dismissed` although it was applied. For
+`ApplyRoleTemplateProposal` and `DismissRoleTemplateProposal`, such a conflict is
+`Left(IamConcurrencyConflictException)`.
+
+**Unchanged.** `ApplyRoleTemplateProposal` keeps strict anti-escalation, also for
+`iam-administrator` and its holders (DEC-17). Bootstrap grants still reject IAM management
+permissions. Without the setting, a new version, a new permission or a restart grants nothing
+(R-S7).
+
+#### Verification (`NEvo.Iam.Tests`)
+
+| # | Test | Provider | Expected |
+|---|---|---|---|
+| S1 | Two hosts, and four, start together on a fresh database | SQL Server, RCSI off and on | All start. One row and one success record per change, one bootstrap run. One `Failed` record per lost attempt |
+| S2 | As S1 on an existing database: the same new permission, the same changed template and the same changed descriptor | SQL Server, RCSI off and on | As S1, with one proposal |
+| S3 | A failure that is no conflict: an injected audit fault, and a failed insert whose row does not exist afterwards | SQLite | One attempt; the start fails with that error |
+| S4 | A conflict injected into every attempt | SQLite | Five attempts; the start fails with the last database error; nothing partial remains |
+| U1 | A pending upgrade with no setting, with another value, and with a restart | SQLite | The role is unchanged; the Warning names the version; the host starts |
+| U2 | The matching approval, then a restart | SQLite | Every holder has the new permissions. A revoked holder does not, and assignments are unchanged. The proposal is `Applied`, with one success record. The restart changes and records nothing |
+| U3 | After U2, a further definition with the old approval still set | SQLite | The role is unchanged, with a new pending upgrade |
+| U4 | A fault between the revision advance and the commit | SQLite | Role, proposal, revision and success records unchanged; the next start applies it |
+| U5 | Two hosts, and four, start together with the approval | SQL Server | All start; applied once, with one success record |
+| U6 | The step held at its advance while `AssignRole` of `iam-administrator` commits, and the reverse | SQL Server | The step repeats and applies. In the reverse case the assignment conflicts |
+| U7 | A dismissed proposal; a dismissal racing the upgrade; a business permission added to the stored proposal JSON | SQLite | Applied; the final status matches the role; the business permission is not granted |
+| U8 | An administrator applies the same adding proposal by command | SQLite | Still denied |
+
+In S1, S2 and U5 a barrier per kind of save holds every host until all have read the old state.
+It is a `SaveChangesInterceptor`, never a delay. S1 and S2 first run against the code without
+the retry and must fail there.
 
 ### 8. Designed only (levels 4–6, R-X1–R-X4)
 
@@ -2172,6 +2349,8 @@ installs nothing meets none of these concepts.
 | Registry duplicates or invalid ids, an attribute referencing an unregistered permission, local-RBAC diagnostics in strict mode | Startup failure (options validation on start) | n/a |
 | Guard violation (actual invocation only; the guard sits inside the handler inbox) | `Left(ScopedAccessNotEnforcedException)`. Rolls back the handler transaction and a joined message transaction. The handler inbox is not registered. | 500 |
 | A role was changed by a concurrent operation after this one read it (§7d) | `Left(IamConcurrencyConflictException)`. Rolls back the whole operation, including its audit records; one `Failed` record with `concurrency-conflict`. Never retried by the engine | 500 |
+| Hosts starting together write the same catalog, role or proposal rows (§7e) | The loser rolls back and repeats the complete synchronization, at most 5 attempts. Then, or for any other failure, the host start fails with the database error | n/a |
+| A system-role upgrade is pending without a matching approval (§7e) | The role is unchanged, a Warning names the version, and the host starts | n/a |
 | Cancellation | `OperationCanceledException` propagates unwrapped as `Left` (consistent with `TransactionExceptions.cs:12`) and is not memoized | n/a |
 
 **Transactions.**
@@ -2220,6 +2399,7 @@ installs nothing meets none of these concepts.
 | `docs/usage/authorization.md` (IAM deployment section) | The supported persistence: a relational provider, the IAM database same as or separate from business data, migrations, no business use of `IamDbContext`, no IAM/business atomicity, IAM commands dispatched as their own messages, failure-audit monitoring (`nevo-iam-audit` health, counter) |
 | new `docs/development/iam-extensibility.md` | The direction, marked as not built: the five separate concepts and the trusted execution context (§8a), the extension requirements and their constraints (§9), and the effective-access rule for contributors (§7c) |
 | `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7d) | The role concurrency boundary, the conflict and how to repeat a command, `READ COMMITTED` as the minimum, the `Revision` column in the host's migration |
+| `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7e) | Starting several hosts together, the bounded repeat and its audit records; the system-role upgrade: how to find the version, approve and verify it. The limitations "a proposal nobody can apply" and "concurrent first start" are removed |
 | `docs/development/architecture-overview.md`, `persistence-development.md` (§7d) | The invariant and the rule for later operations that change a role's permissions or assignments |
 | `docs/development/testing-strategy.md`, `local-setup.md` (§7d) | The SQL Server tests: `NEVO_TEST_SQLSERVER`, LocalDB, when they are skipped, and the CI service |
 | `docs/project/known-issues.md` | Remove "PermissionName not checked", "validator-type check disabled" and "500 not 403". Update the ServiceB entry. |
@@ -2238,6 +2418,7 @@ installs nothing meets none of these concepts.
 | IAM management | AC8: anti-escalation, audit, distinct `user:x` / `service:x` subjects |
 | Effective access (§7c) | E1–E5: enforcement, inspection and candidate evaluation agree; additivity; a single computation; unknown constraint kinds fail closed |
 | Role concurrency (§7d) | C1–C8: the race on SQL Server in both orders, with bootstrap and template proposals; fail-closed rollback with audit; no engine retry; every participant advances the revision |
+| Host startup (§7e) | S1–S4: hosts starting together on a fresh and on an existing database, unrecognized failures, bounded attempts. U1–U8: the approved system-role upgrade, its replay, atomicity, races and strict anti-escalation for administrators |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
 | Transactional execution foundation (§2b) | F1–F11 (F11: the compiled consumer samples): Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
 | Audit packages (audit.md §10) | A1–A15: IAM suite on NEvo.Audit, a non-IAM log, automatic change events, required operations, two logs, command convention, denial, retry preservation, reconciliation, failure-store outage, append-only, authorized reading, package independence, foundation refinements (outcome-tree helper, per-scope entries, commit ownership), compiled examples |

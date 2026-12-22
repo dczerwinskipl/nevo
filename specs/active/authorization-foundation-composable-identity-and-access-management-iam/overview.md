@@ -127,7 +127,9 @@ must validate.
   this delivery). A broad grant never crosses a tenant boundary. The level 1–3 design
   must leave room for this without needing a dummy tenant in tenantless apps.
 - R-S7 Newly discovered or catalogued permissions are **never auto-granted**. Updating a
-  role archetype must not silently escalate existing assignments.
+  role archetype must not silently escalate existing assignments. An upgrade of the
+  `iam-administrator` system role needs the host operator's approval of that exact version
+  (DEC-26).
 - R-S8 Secure IAM bootstrap: no default credentials, a controlled first-administrator
   process, and no self-escalation through management operations.
 - R-S9 Standard flows only. Authorization code + PKCE and client credentials. Password
@@ -356,7 +358,8 @@ Status: Confirmed unless marked Draft. Verification uses automated tests (`dotne
 - AC6 (R-F3, R-I4) The same business handlers run unchanged under (a) claims/local
   permissions, (b) local RBAC and (c) embedded IAM. Only composition differs.
 - AC7 (R-F2, R-I1, R-S7) Duplicate permission IDs fail at startup. Catalog sync is
-  idempotent, never deletes entries for an absent module and never auto-grants.
+  idempotent, never deletes entries for an absent module and never auto-grants. Hosts that
+  start together all start, and each change is made and audited once (DEC-27).
 - AC8 (R-I2, R-I3, R-I7, R-S8) Role and assignment management is authorized and audited.
   The bootstrap creates no default credentials, and an administrator cannot escalate
   beyond their own authority.

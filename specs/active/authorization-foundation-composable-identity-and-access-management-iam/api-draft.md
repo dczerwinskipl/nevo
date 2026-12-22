@@ -789,6 +789,9 @@ public sealed class IamOptions
                                                                         // management permission (NEvo.Iam/NEvo.Iam.Identity) → validation fails, no state and
                                                                         // no success audit written, one independent bootstrap.validation-failed failure record;
                                                                         // consumed nonce → no grants; never applied to later-registered permissions
+    public string? SystemRoleUpgrade { get; set; }                      // Iam:SystemRoleUpgrade: approves ONE version (template hash) of the
+                                                                        // iam-administrator definition (DEC-26); unset or not matching → nothing
+                                                                        // changes and the host starts; the version is in the startup Warning
     public TimeSpan AuditRetention { get; set; } = TimeSpan.Zero;       // zero = keep
     public TimeSpan FailureAuditTimeout { get; set; } = TimeSpan.FromSeconds(10);  // independent failure-audit write; not the request token
 }
@@ -921,6 +924,11 @@ The DTO shapes are finalized in the IAM Task. The command list above is binding.
 >     public string AuditReasonCode { get; }   // "concurrency-conflict"
 > }
 > ```
+
+> **DEC-26, DEC-27.** One new public member, `IamOptions.SystemRoleUpgrade`. The startup
+> synchronization, its bounded repeat and the upgrade step are internal and have no other
+> option (architecture §7e). `DismissRoleTemplateProposal` can also return
+> `IamConcurrencyConflictException`.
 
 ## DI registration & configuration
 
