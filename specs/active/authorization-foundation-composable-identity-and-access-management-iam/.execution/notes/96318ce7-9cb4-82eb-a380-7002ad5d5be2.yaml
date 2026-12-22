@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 96318ce7-9cb4-82eb-a380-7002ad5d5be2
+kind: issue
+title: IAM role conflict result is only verified under READ COMMITTED
+body: |-
+  Non-blocking, from code reading only (not reproduced). Found in review of iam-role-concurrency.
+
+  The docs and architecture §7d say role concurrency needs `READ COMMITTED` or stronger. The protection holds under stronger levels, but the documented result (`IamConcurrencyConflictException`, never retried) is verified only under `READ COMMITTED`.
+
+  - `REPEATABLE READ` / `SERIALIZABLE` on SQL Server: two participants can both keep a shared lock on the role row, so the loser may be a deadlock victim (1205) instead. With retry enabled the engine treats that as transient and repeats the handler in the same authorization frame.
+  - `SNAPSHOT`: the loser may get the provider's update-conflict error (3960) as a `DbUpdateException`, not the public conflict exception.
+
+  Neither commits an unchecked combination of role permissions and assignments. Possible follow-up: state in `NEvo.Iam.md` that the conflict result is verified under `READ COMMITTED` only, or add tests for the stronger levels.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 9d66cb3b-e702-4e27-aa60-f01de0b9799f
+  sessionId: e2942b51-83fc-42ef-8351-c50fe4d3b9d4
+  taskId: iam-role-concurrency
+target: {}
+refs:
+  - path: src/NEvo.Iam/Features/Shared/RoleRevision.cs
+  - path: docs/reference/packages/NEvo.Iam.md
+createdAt: 2026-12-22T19:48:56.771Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: sonnet
