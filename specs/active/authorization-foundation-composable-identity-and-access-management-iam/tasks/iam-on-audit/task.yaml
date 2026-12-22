@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-on-audit
 title: NEvo.Iam on NEvo.Audit
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - audit-foundation
   - iam-boundary-on-transactions

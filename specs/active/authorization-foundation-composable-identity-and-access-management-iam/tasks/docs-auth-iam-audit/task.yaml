@@ -2,7 +2,7 @@ schemaVersion: 1
 id: docs-auth-iam-audit
 title: Durable documentation for authorization, transactions, audit and IAM
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - reference-example-final
 origin:

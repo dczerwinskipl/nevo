@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-management-commands
 title: "NEvo.Iam: authorized management commands, anti-escalation, audit queries and bootstrap"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-catalog-and-provider
 origin:

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: audit-foundation
 title: NEvo.Audit packages and foundation refinements (DEC-22)
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - transactions-foundation
   - iam-boundary-on-transactions
