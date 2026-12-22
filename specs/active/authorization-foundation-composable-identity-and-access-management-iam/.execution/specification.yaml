@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -2191,6 +2191,42 @@ run:
         kind: transition
         transition: designed
         feedback: "All five design-review 18 items fixed in audit.md, which wins over the other documents for audit. (1) Audited work needs an effective transaction on its log's store before it runs. IAuditedExecutor throws ArgumentException for Supports/Suppress; audited handlers (including AuditAllCommands commands) resolving to Supports/Suppress fail startup validation. At stage 460 and before the executor callback, an active transaction on the log store is verified, else Left without entering the code. Store selection = the effective transaction store key (explicit, then TransactionalOptions.DefaultStoreKey, then default); the config example sets DefaultStoreKey=config alongside IAM's explicit nevo-iam. Test A16. (2) Section 4.2 is rewritten with enforcement at execution time. SaveChanges interceptor: append-only, RequireAuditedOperation, audit-only, attribution. Query-compilation interceptor rejects ExecuteUpdate/ExecuteDelete on AuditRecord; a failed compilation is never cached, so every execution is rejected. Per-execution command interceptor by CommandSource: bulk DML needs an open operation and a coordinator transaction and is rejected in audit-only mode; raw SQL per RejectRawSql. The trust boundary for raw/direct SQL and a DB-permission recommendation are stated. Test A17 covers cache hits and writes outside an operation. (3) New AuditRecord.Source (Operation | FinalOutcome); reconciliation looks for any Operation-source record for the OperationId, whatever its outcome. Test A18: a Denied-only commit-then-throw produces no OutcomeUnknown. (4) Values are off by default; ChangeRecordOptions adds IncludeValues/Exclude/Redact/RedactValuesWhen (per entry, applied at capture before serialization) and AuditRedaction.IsSensitiveName for dynamic names. The example marks api-key settings IsSecret. Test A19 asserts neither the old nor the new secret persists. (5) Changes are captured at SavingChanges; at SavedChanges the finalized keys are read (single or composite target format) and records added to the log context, flushed in the same transaction before commit (scope-end and pre-commit checkpoint flush). Temporary key = programmer error; a failed flush = audit-write-failed and rollback. Test A20 covers generated, composite and Guid keys. Also added: the package naming rationale (store adapter suffix, host-integration prefix) and a per-package test-project table (NEvo.Audit.Tests, NEvo.Audit.EntityFramework.Tests, NEvo.Messaging.Audit.Tests, NEvo.Audit.Independence.Tests plus existing projects) mapping A1-A20. The section 11 examples were updated and recompiled with all earlier examples (net10.0, warnings as errors)."
+        artifacts: []
+    - step: design-review
+      attempt: 19
+      sequence: 64
+      startedAt: 2026-12-22T08:45:46.186Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: 7008751c-d357-4e14-8545-03e797dbcae6
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T08:46:34.654Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: bcf5489bd936bbbe588c365d701f90a455eb70fb356d7966b2d95208fa5e3d5f
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Three blocking contract interactions in audit.md. (1) Sections 4.2 and 9: IAM enables RequireAuditedOperation; the generic tracked-save and per-execution bulk guards reject writes outside an audited transaction, including valid OpenIddict issuance/pruning in protocol scope. IgnoreChangesOf is specified only for completeness; IamCommandGuard allowing a command cannot override a rejection by another interceptor. Specify the composition of generic and IAM guards, including the independent audit-only writer with no audited operation. Keep append-only enforcement unconditional. Verify ordinary protocol saves and the approved permitted maintenance path with both guards installed, prohibited management writes, and persistence of a failure-only record. (2) Section 4.5: RedactValuesWhen examines the current entity for modifications. Changing IsSecret from true to false together with Value can persist the previous secret under an innocuous setting name. Evaluate sensitivity on original and current values, redact both if either qualifies, and define conservative behavior when an original classification is unavailable. Extend A19 with reclassification in both directions. (3) Sections 4.1/4.2: an ordinary RecordChangesOf store without optional RequireAuditedOperation has no defined behavior for a save outside an audited operation. SavedChanges may already be after EF's implicit commit and no operation exists to append/flush its record. Explicitly require an audited operation before SQL for auto-recorded changes, or specify an atomic framework-owned boundary. Test a standalone SaveChanges with RecordChangesOf only and require either an atomic event with the final key or rejection before the business change. The new transaction preflight, Source-based reconciliation and final-key design inside an audited transaction address their respective previous findings. Document validation and net10 DxCheck build with warnings as errors passed (draft stubs, zero warnings/errors); runtime tests were not run."
         artifacts: []
   returns:
     - sequence: 13
