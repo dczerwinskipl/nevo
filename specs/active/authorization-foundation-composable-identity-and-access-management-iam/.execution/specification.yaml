@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: breakdown-review
+    attempt: 10
   attempts:
     - step: requirements
       attempt: 1
@@ -2870,6 +2871,44 @@ run:
         transition: proposed
         feedback: "10 drafts. New: iam-startup-sync (DEC-27, S1-S4) and iam-system-role-upgrade (DEC-26, U1-U8, before identity-management-ops). iam-role-concurrency has the corrected C4: held at the revision-advance save. identity-management-ops depends on the upgrade and tests it with the real permissions. docs-auth-iam-final covers 7e. The six superseded Tasks are cancelled; no draft depends on them."
         artifacts: []
+    - step: breakdown-review
+      attempt: 10
+      sequence: 85
+      startedAt: 2026-12-22T18:58:36.877Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      hostData:
+        kind: agent-attempt
+        attemptId: 1472e5d7-0fc8-4fae-b5cb-f8b946ebcd39
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T18:59:37.149Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      requestDigest: 28ba03376e9eaeb16c658cd25a1764317f92b4d7058f662894108f8136a42cb4
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Verified C4 now pauses at the role revision-advance save after the nonce claim and validation. DEC-27 startup synchronization owns S1-S4 and precedes DEC-26 system-role upgrades, which own U1-U8 and precede the Identity management test with real permissions. The API draft limits the new public surface to IamOptions.SystemRoleUpgrade for these decisions and durable documentation is assigned. Confirmed all six superseded Tasks are cancelled. SpecFlow document validation passed and no decision requests remain open. One documentation-index follow-up remains assigned to docs-auth-iam-final. Build, tests and docs check were not run for this planning review.
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
