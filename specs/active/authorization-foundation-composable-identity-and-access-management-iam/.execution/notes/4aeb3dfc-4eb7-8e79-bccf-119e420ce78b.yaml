@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 4aeb3dfc-4eb7-8e79-bccf-119e420ce78b
+kind: issue
+title: "NEvo.Iam.Web docs: binding failures (400) and new test project not listed"
+body: |-
+  Non-blocking documentation gaps found while reviewing `iam-web-management` (commit a9b857ac):
+
+  1. `docs/reference/packages/NEvo.Iam.Web.md`, "Responses": says a success is 200 and lists 403, 404 and 500 only. A request that ASP.NET Core cannot bind (malformed JSON body, missing or non-numeric `take`, missing `kind` or `id`) is rejected before dispatch, normally with 400. A caller cannot tell this from the table. Also, a missing command permission is audited, but a request rejected at binding is not. Expected fix: add a line for binding failures.
+  2. `docs/development/package-boundaries.md`, "External dependency ownership": the list of projects using `Microsoft.EntityFrameworkCore.Sqlite` does not name the new `NEvo.Iam.Web.Tests`. Expected fix: add it.
+  3. `docs/development/testing-strategy.md`: the test project list and the Authorization row do not name `NEvo.Iam.Web.Tests` (nor `NEvo.Iam.Tests` in the list). Expected fix: add the IAM test projects.
+
+  The 400 behavior is from reading the endpoint signatures and ASP.NET Core's binding rules; it was not run.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: f98489c1-7c32-47ef-87da-8f29e81f54a3
+  sessionId: 57ab9715-3952-41d1-8200-5e6aaf212991
+  taskId: iam-web-management
+target:
+  taskId: docs-auth-iam-final
+refs:
+  - path: docs/reference/packages/NEvo.Iam.Web.md
+  - path: docs/development/package-boundaries.md
+  - path: docs/development/testing-strategy.md
+createdAt: 2026-12-22T22:09:20.838Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
