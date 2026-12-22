@@ -73,8 +73,11 @@ public sealed class TransactionHandlerMiddleware : IMessageProcessingHandlerMidd
                 var result = await _engine.ExecuteBoundaryAsync(
                     new BoundaryRequest(
                         handlerType.Name,
-                        resolved,
+                        resolved with { RetryMode = TransactionRetryMode.Disabled },
                         active,
+                        // An owned handler transaction runs as one attempt and never retries (full-transaction retry belongs
+                        // to the message boundary), so observers see its Attempt with WillRetry = false.
+                        UseAttempts: true,
                         Isolated: active is null && TransactionEngine.HasForeignTransaction(context.ServiceProvider),
                         KeepsJoinedTransaction: MessagingTransactionSupport.IsIsolatedOnlyFailure),
                     MessagingExecutionHost.ForHandler(messageHandler, message, context, next, _contextAccessor),

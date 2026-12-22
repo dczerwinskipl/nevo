@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -85,5 +85,43 @@ run:
         transition: changes-requested
         result: fail
         feedback: Blocking F2/F4 composition. src/NEvo.Transactions/Engine/ExecutionHost.cs:70-78 creates a fresh direct scope but the ambient message context still points to the caller. src/NEvo.Messaging.Cqrs/Commands/CommandDispatcher.cs:15-20 reuses it, TransactionMessageProcessingMiddleware.cs:50,94 filters out the direct owner, and MessageHandlerAdapter.cs:40 activates the handler from the old provider. In an outer command calling service-resolved RequiresNew then dispatching Required from that service, the nested command tries to open on the outer coordinator (already active) instead of joining RequiresNew. With an existing nontransactional message context it can commit independently of the direct rollback. Bind a child message context to the chosen direct scope in the Messaging integration, preserving inherited metadata and restoring the parent. Cover command -> direct RequiresNew -> Required command and fresh retries with transaction IDs, inner Left and rollback assertions. Blocking F8 lifecycle. src/NEvo.Messaging/Handling/Middleware/TransactionHandlerMiddleware.cs:74-79 leaves UseAttempts false, so TransactionEngine.cs:209-213 opens handler-owned transactions without an Attempt or AttemptCompleted. Architecture 2b requires one even without retry. Route owned handler boundaries through one disabled-retry attempt, preserve handler retry restrictions and assert both parallel RequiresNew handlers and sequential isolated handlers report attempt 1, final state and WillRetry false under one root. Verified by source tracing, no new repro tests run. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings, dotnet test NEvo.sln -m:1 --no-restore -v quiet passed. nevo-specflow docs check reported only both stale generated indexes. Old names remain in migration docs only among searched code and docs.
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-22T05:49:00.292Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 60e54b91-9b53-4338-8af0-59506deb4481
+      hostData:
+        kind: agent-attempt
+        attemptId: f9989d36-1a14-4a17-a1f0-f35e168da599
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: d9c583021f3c1d7275eb0727a0c5b48baed074c529c3bea02732b81d13123ba1
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-22T05:53:08.831Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.5
+          sessionId: 60e54b91-9b53-4338-8af0-59506deb4481
+      requestDigest: 78c3b524cacf92d66f12e541d10f76b7c01cf3219cad5ccd24d60dc1ae6bd350
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Addressed both blocking review findings. (1) F2/F4 composition: new internal hook IAmbientScopeBinder (src/NEvo.Transactions/Engine/AmbientScopeBinding.cs). Direct hosts (closure RunAsync, service-resolved InvokeAsync, ExecutionHost.cs) apply it for the DI scope the unit runs in. Messaging registers MessageContextScopeBinder (AddMessages, TryAddEnumerable; MessagingTransactionSupport.cs): when the ambient message context belongs to another scope, it binds a child context (headers + inheritable features kept, CreateChildContext) to the unit's scope via IMessageContextAccessor.BeginScope and restores the parent on dispose. Dispatches from RequiresNew/Suppress/retry-attempt work now activate handlers in that scope and join the work's transaction. Tests: ScopeBindingCompositionTests: command -> direct RequiresNew -> Required command joins the RequiresNew transaction (same id, not outer; same scope marker), with inner Right (both commit) and inner Left (inner+nested rolled back, outer commits); retries under a non-transactional context dispatch into each fresh attempt (nested tx id == attempt tx id, distinct scopes, attempt 1 RolledBack, attempt 2 Committed, only attempt-2 row); failed work rolls back what it dispatched; parent context restored and headers inherited. (2) F8: TransactionHandlerMiddleware passes UseAttempts: true with RetryMode forced Disabled (resolver already rejects handler retry), so every handler-owned transaction runs in one Attempt. Tests: parallel RequiresNew handlers and sequential [Transactional(RequiresNew)] handlers each report AttemptCompleted number 1, Committed, WillRetry false, the TransactionCompleted on that attempt, all under one root OperationCompleted (last event). Without the fixes, all 7 new tests fail (checked by temporarily disabling both fixes, then restored). transaction-model.md documents the binding and the per-transaction attempt. Verification: dotnet build NEvo.sln 0 errors; dotnet test NEvo.sln all 16 projects pass (NEvo.Transactions.Tests 65, stable over 3 runs); docs check reports only the stale generated indexes (owner follow-up)."
         artifacts: []
   returns: []

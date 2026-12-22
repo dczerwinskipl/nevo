@@ -86,6 +86,37 @@ internal sealed class MessagingExecutionHost : ExecutionHost<object>
     }
 }
 
+/// <summary>
+/// Binds a child message context to the DI scope a direct unit (<see cref="ITransactionalExecutor"/>) runs in, when the ambient
+/// context belongs to another scope (a fresh scope for <c>RequiresNew</c>, <c>Suppress</c> or a retry attempt). Messages the unit
+/// dispatches then resolve their handlers in that scope and join the unit's transaction instead of the caller's. Headers and
+/// inheritable features are kept; disposing the binding restores the parent context.
+/// </summary>
+internal sealed class MessageContextScopeBinder(IMessageContextAccessor accessor) : IAmbientScopeBinder
+{
+    public IDisposable? Bind(IServiceProvider services)
+    {
+        var current = accessor.MessageContext;
+        if (current is null || IsSameScope(current.ServiceProvider, services))
+        {
+            return null;
+        }
+
+        return accessor.BeginScope(current.CreateChildContext(services));
+    }
+
+    private static bool IsSameScope(IServiceProvider? contextServices, IServiceProvider services)
+    {
+        if (ReferenceEquals(contextServices, services))
+        {
+            return true;
+        }
+
+        var token = TransactionEngine.TokenOf(services);
+        return token is not null && ReferenceEquals(token, TransactionEngine.TokenOf(contextServices));
+    }
+}
+
 /// <summary>Message-specific rules of the transaction middlewares.</summary>
 internal static class MessagingTransactionSupport
 {

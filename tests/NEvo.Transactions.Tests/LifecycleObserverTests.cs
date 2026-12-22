@@ -114,6 +114,65 @@ public sealed class LifecycleObserverTests
     }
 
     [Fact]
+    public async Task ParallelRequiresNewHandlers_EachReportOneAttempt_UnderOneRoot()
+    {
+        await using var harness = new Harness();
+        await using var scope = harness.Start(messaging: o => o.DefaultParallelEventHandlerPropagation = TransactionPropagation.RequiresNew).CreateAsyncScope();
+
+        var result = await scope.ServiceProvider.GetRequiredService<NEvo.Messaging.Events.IEventPublisher>()
+            .PublishAsync(new Fanned(Write("first"), Write("second")), CancellationToken.None);
+
+        result.Should().BeRight();
+        AssertHandlerAttempts(harness.Observer, nameof(FannedFirst), nameof(FannedSecond));
+    }
+
+    [Fact]
+    public async Task SequentialIsolatedHandlers_EachReportOneAttempt_UnderOneRoot()
+    {
+        await using var harness = new Harness();
+        await using var scope = harness.Start().CreateAsyncScope();
+
+        var result = await scope.ServiceProvider.GetRequiredService<NEvo.Messaging.Events.IEventPublisher>()
+            .PublishAsync(new Sequenced(Write("first"), Write("second")), CancellationToken.None);
+
+        result.Should().BeRight();
+        harness.Notes().Should().Equal("first", "second");
+        AssertHandlerAttempts(harness.Observer, nameof(SequencedFirst), nameof(SequencedSecond));
+    }
+
+    private static Work Write(string text) => (s, _) =>
+    {
+        s.Write(text);
+        return Task.FromResult(WorkExtensions.Ok);
+    };
+
+    /// <summary>
+    /// Every handler that owns a transaction reports exactly one Attempt (number 1, its transaction's final state, no retry),
+    /// and all of them belong to the single reported root.
+    /// </summary>
+    private static void AssertHandlerAttempts(RecordingObserver observer, params string[] handlers)
+    {
+        var operation = observer.Operations.Should().ContainSingle().Subject;
+        observer.Events.Last().Should().BeSameAs(operation);
+
+        foreach (var handler in handlers)
+        {
+            var attempt = observer.Attempts.Should().ContainSingle(a => a.Attempt.Name == handler).Subject;
+            attempt.Attempt.Kind.Should().Be(ExecutionScopeKind.Attempt);
+            attempt.Attempt.AttemptNumber.Should().Be(1);
+            attempt.WillRetry.Should().BeFalse();
+            attempt.Result.Should().BeRight();
+            attempt.BoundaryTransactionState.Should().Be(TransactionCompletionState.Committed);
+            attempt.Attempt.Root.Should().BeSameAs(operation.Root);
+
+            var transaction = observer.Transactions.Should().ContainSingle(t => ReferenceEquals(t.Scope, attempt.Attempt)).Subject;
+            transaction.State.Should().Be(TransactionCompletionState.Committed);
+            operation.Tree.Scopes.Should().ContainSingle(o => ReferenceEquals(o.Scope, attempt.Attempt))
+                .Which.TransactionState.Should().Be(TransactionCompletionState.Committed);
+        }
+    }
+
+    [Fact]
     public async Task AThrowingObserver_ChangesNothing()
     {
         await using var harness = new Harness();

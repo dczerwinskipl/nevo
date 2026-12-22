@@ -36,6 +36,7 @@ internal sealed class ClosureExecutionHost<T>(
     {
         try
         {
+            using var binding = AmbientScopeBinding.Bind(Services);
             return await work(cancellationToken);
         }
         catch (Exception exception)
@@ -50,7 +51,10 @@ internal sealed class ClosureExecutionHost<T>(
         => throw new InvalidOperationException("A closure runs in the caller's DI scope and is never isolated or retried.");
 }
 
-/// <summary>A service-resolved unit: <typeparamref name="TService"/> comes from the scope the engine chose.</summary>
+/// <summary>
+/// A service-resolved unit: <typeparamref name="TService"/> comes from the scope the engine chose, and integrations bind their
+/// ambient state (the message context) to that scope while the unit runs (<see cref="IAmbientScopeBinder"/>).
+/// </summary>
 internal sealed class ServiceResolvedExecutionHost<TService, T>(
     IServiceProvider services,
     Func<TService, CancellationToken, Task<Either<Exception, T>>> work) : ExecutionHost<T>
@@ -76,6 +80,7 @@ internal sealed class ServiceResolvedExecutionHost<TService, T>(
     {
         try
         {
+            using var binding = AmbientScopeBinding.Bind(services);
             return await work(services.GetRequiredService<TService>(), cancellationToken);
         }
         catch (Exception exception)

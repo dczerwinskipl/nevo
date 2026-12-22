@@ -66,6 +66,23 @@ public sealed class FannedSecond(IServiceProvider services) : IEventHandler<Fann
         => message.Second(services, cancellationToken);
 }
 
+/// <summary>A sequential event whose two handlers each run in their own <c>RequiresNew</c> transaction.</summary>
+public sealed record Sequenced(Work First, Work Second) : Event;
+
+[Transactional(TransactionPropagation.RequiresNew)]
+public sealed class SequencedFirst(IServiceProvider services) : IEventHandler<Sequenced>
+{
+    public Task<Outcome> HandleAsync(Sequenced message, IMessageContext context, CancellationToken cancellationToken)
+        => message.First(services, cancellationToken);
+}
+
+[Transactional(TransactionPropagation.RequiresNew)]
+public sealed class SequencedSecond(IServiceProvider services) : IEventHandler<Sequenced>
+{
+    public Task<Outcome> HandleAsync(Sequenced message, IMessageContext context, CancellationToken cancellationToken)
+        => message.Second(services, cancellationToken);
+}
+
 public static class Probes
 {
     public static Probe For(TransactionPropagation propagation, bool retry, Work body) => (propagation, retry) switch
@@ -85,7 +102,8 @@ public static class Probes
         typeof(ProbeHandler<DefaultProbe>), typeof(ProbeHandler<RequiredProbe>), typeof(ProbeHandler<RequiredRetryProbe>),
         typeof(ProbeHandler<SupportsProbe>), typeof(ProbeHandler<SupportsRetryProbe>), typeof(ProbeHandler<RequiresNewProbe>),
         typeof(ProbeHandler<RequiresNewRetryProbe>), typeof(ProbeHandler<SuppressProbe>), typeof(ProbeHandler<SuppressRetryProbe>),
-        typeof(ProbeHandler<AttributedProbe>), typeof(ProbeHandler<ReadUncommittedProbe>), typeof(FannedFirst), typeof(FannedSecond)
+        typeof(ProbeHandler<AttributedProbe>), typeof(ProbeHandler<ReadUncommittedProbe>), typeof(FannedFirst), typeof(FannedSecond),
+        typeof(SequencedFirst), typeof(SequencedSecond)
     ];
 }
 

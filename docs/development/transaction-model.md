@@ -97,7 +97,13 @@ Composition works in both directions under one scope tree:
   default, isolates for `RequiresNew`/`Suppress`, and fails the guarantee for a
   closure only when the transaction belongs to another DI scope.
 - Executor work may dispatch messages. Nested dispatches see the executor's
-  transaction exactly as they would see a handler's.
+  transaction exactly as they would see a handler's. When service-resolved work
+  runs in a fresh DI scope (`RequiresNew`, `Suppress`, a retry attempt) while a
+  message context is ambient, Messaging binds a child message context (same
+  headers and inherited features) to that scope for the duration of the work and
+  restores the parent afterwards. A command dispatched from the work therefore
+  activates its handler in the work's scope and joins the work's transaction,
+  never the caller's.
 
 The engine keeps one `AsyncLocal` tree of `Operation` and `Attempt` scopes
 (`IExecutionScopeAccessor`). Isolation (`RequiresNew`, `Suppress`, a parallel
@@ -208,7 +214,9 @@ engine calls them for every root operation, from either entry point:
 
 - `TransactionCompletedAsync` once per transaction the engine opened, with its
   completion state;
-- `AttemptCompletedAsync` per attempt, with `WillRetry`;
+- `AttemptCompletedAsync` per attempt, with `WillRetry`. Every owned
+  transaction runs in at least one attempt, including handler-owned transactions
+  of event handlers, which never retry (`WillRetry` is false);
 - `OperationCompletedAsync` once per root, with an `ExecutionOutcomeTree` whose
   scopes mark superseded attempts (`IsSuperseded`).
 
