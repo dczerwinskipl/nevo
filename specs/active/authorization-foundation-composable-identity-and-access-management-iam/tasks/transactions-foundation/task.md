@@ -79,10 +79,21 @@ mechanics, through **one** policy model (`TransactionPolicy`), **one** set of de
 - **Documentation samples project (F11, first part):** create
   `samples/NEvo.Documentation.Samples` (or a `tests` project if the repository conventions
   require it; add it to `NEvo.sln`), built with nullable enabled and warnings as errors against
-  the real packages. This Task adds api-draft examples **§5, §6 and the `Common` registration
-  of §7**, with the minimal §0 domain they need. `authorization-consumer-api` adds §0–§4 and
-  the local-roles registration; `reference-example-iam` adds the embedded-IAM registration.
-  The examples may be split into files but keep the api-draft code.
+  the real packages. This Task adds api-draft example **§5** (`InvoiceService`,
+  `LoginAuditService`, `StockReservation`, `ReservationJob`) and the `Common` registration of
+  §7, with exactly the §0 pieces §5 needs: `Invoice`, `ShopDbContext`, the `CreateInvoices`
+  permission and `InvoiceTarget` with its binding, plus an `IAuditLog` test implementation.
+  §5 compiles against the authorization API that exists today
+  (`authorizer.For<P>().EnsureAsync`). The samples registration in this slice is an interim,
+  buildable one: `Common` plus `AddNevoAuthorization` with local roles and **no**
+  `AddHttpIdentity`, `RequirePermission` or IAM calls, so it does not wait for
+  `web-authorization-http-identity`.
+  - **§6 is not in this slice.** Its `InvoiceImport` dispatches `CreateInvoice`, which the
+    later §0–§4 slice declares, so `authorization-consumer-api` adds §6 and its runtime check.
+    The composition behaviour of §6 is still verified here by F4 with test messages.
+  - `authorization-consumer-api` adds §0–§4, §6 and the local-roles registration;
+    `reference-example-iam` adds the embedded-IAM registration. The examples may be split into
+    files but keep the api-draft code.
 
 ## Tests
 
@@ -101,8 +112,10 @@ mechanics, through **one** policy model (`TransactionPolicy`), **one** set of de
 - **F9:** a test project that references only `NEvo.Transactions` and `NEvo.EntityFramework`
   (SQLite) runs direct execution including retry, asserting no `NEvo.Messaging` assembly is
   loaded.
-- **F11 (this Task's part):** the samples project builds with warnings as errors; §5–§6 run on
-  SQLite and assert one transaction in both nesting directions.
+- **F11 (this Task's part):** the samples project (§5, `Common`, interim registration) builds
+  with warnings as errors; §5 runs on SQLite: the closure `CreateAsync` commits one invoice,
+  `RecordFailedLoginAsync` with `RequiresNew` survives an outer rollback, and `ReservationJob`
+  retries a transient failure in a fresh scope.
 
 ## Docs
 

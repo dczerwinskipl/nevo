@@ -6,10 +6,11 @@ status: draft
 dependsOn:
   - transactions-foundation
   - authorization-ef-executor
+  - web-authorization-http-identity
 origin:
   kind: produced
   step: breakdown
-  attempt: 6
+  attempt: 7
 documents:
   - id: task
     path: task.md

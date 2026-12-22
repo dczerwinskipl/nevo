@@ -53,11 +53,14 @@ policy do not change: this Task adds typed entry points over them.
   Update every reference in `src`, `tests` and `examples` (including
   `NEvo.Messaging.Authorization`, `NEvo.Web.Authorization`,
   `NEvo.Authorization.EntityFramework` and `NEvo.Iam`).
-- **Samples (F11, second part):** add api-draft examples **§0–§4** and the `LocalRoles`
+- **Samples (F11, second part):** add api-draft examples **§0–§4**, **§6** (both nesting
+  directions; `InvoiceImport` needs `CreateInvoice` from this slice), and the `LocalRoles`
   registration and `Endpoints` HTTP edge check of §7 (without `UseNevoIam`/`AddNevoIam`/
   `MapNevoIam`, which `reference-example-iam` adds) to the samples project created by
-  `transactions-foundation`. They use application namespaces only and compile with warnings as
-  errors.
+  `transactions-foundation`. Replace that Task's interim registration with `LocalRoles`.
+  `AddHttpIdentity` and `RequirePermission<T>()` come from `web-authorization-http-identity`,
+  which this Task depends on. The samples use application namespaces only and compile with
+  warnings as errors.
 
 ## Tests
 
@@ -76,8 +79,11 @@ policy do not change: this Task adds typed entry points over them.
   with the handle's.
 - `RequireSome` overload: `Some` → `Right`, `None` → `Left(onNone())`, `Left` passes through.
 - The existing §3b table (steps 1–20) and the EF executor suite pass after the rename.
-- **F11 (this Task's part):** the samples project builds with §0–§4 and the local-roles
-  registration; §3 (read by id, `RequireSome` → 404) and §4 run on SQLite under local roles.
+- **F11 (this Task's part):** the samples project builds with §0–§6 and the local-roles
+  registration; §3 (read by id, `RequireSome` → 404) and §4 run on SQLite under local roles;
+  §6 runs on SQLite and asserts one transaction in both nesting directions (`IssueInvoiceHandler`
+  calling `InvoiceService`, and `InvoiceImport` dispatching `CreateInvoice`, where one failing
+  line rolls back the whole import).
 
 ## Docs
 
