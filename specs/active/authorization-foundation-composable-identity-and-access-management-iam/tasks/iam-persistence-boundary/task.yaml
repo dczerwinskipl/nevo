@@ -2,7 +2,11 @@ schemaVersion: 1
 id: iam-persistence-boundary
 title: "NEvo.Iam: persistence and transaction boundary, guards, audit writers and outcome tree"
 type: implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T03:03:33.260Z
+  reason: Superseded by the DEC-19/20/21 replacement Task iam-boundary-on-transactions; retain the existing implementation for adaptation.
 dependsOn:
   - authorization-frames-and-point-checks
   - message-authorization-pipeline
