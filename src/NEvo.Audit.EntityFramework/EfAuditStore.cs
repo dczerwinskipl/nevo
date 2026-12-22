@@ -15,23 +15,62 @@ internal sealed class AuditContextState
 
     public bool AuditOnly { get; set; }
 
+    private readonly List<(AuditRecord Record, object Transaction)> _unpersisted = [];
+
     /// <summary>Operation records appended and not yet persisted; kept outside the change tracker, which the application may clear.</summary>
-    public List<AuditRecord> UnpersistedRecords { get; } = [];
+    public int UnpersistedCount => _unpersisted.Count;
+
+    /// <summary>Remembers a record together with the transaction it was appended in.</summary>
+    public void Remember(DbContext context, AuditRecord record)
+    {
+        Prune(context);
+        var transaction = CurrentTransaction(context)
+            ?? throw new AuditOperationRequiredException("An audit record needs an active transaction of the store.");
+        _unpersisted.Add((record, transaction));
+    }
 
     /// <summary>Forgets the records the save that just completed wrote.</summary>
     public void SettleRecords(DbContext context)
-        => UnpersistedRecords.RemoveAll(r => context.Entry(r).State == EntityState.Unchanged);
+    {
+        Prune(context);
+        _unpersisted.RemoveAll(e => context.Entry(e.Record).State == EntityState.Unchanged);
+    }
 
-    /// <summary>Re-adds records that are no longer tracked (the tracker was cleared before they were saved).</summary>
+    /// <summary>Re-adds records of the current transaction that are no longer tracked (the tracker was cleared before they were saved).</summary>
     public void ReattachRecords(DbContext context)
     {
-        foreach (var record in UnpersistedRecords)
+        Prune(context);
+        foreach (var (record, _) in _unpersisted)
         {
             if (context.Entry(record).State == EntityState.Detached)
             {
                 context.Add(record);
             }
         }
+    }
+
+    /// <summary>
+    /// A record belongs to the transaction it was appended in. Once that transaction is over (rolled back or committed) or another
+    /// one is current, the record is dropped, never carried into a later transaction of the same context.
+    /// </summary>
+    private void Prune(DbContext context)
+    {
+        var current = CurrentTransaction(context);
+        foreach (var (record, transaction) in _unpersisted.Where(e => !ReferenceEquals(e.Transaction, current)).ToList())
+        {
+            if (context.Entry(record).State == EntityState.Added)
+            {
+                context.Entry(record).State = EntityState.Detached;
+            }
+
+            _unpersisted.RemoveAll(e => ReferenceEquals(e.Record, record) && ReferenceEquals(e.Transaction, transaction));
+        }
+    }
+
+    private static object? CurrentTransaction(DbContext context)
+    {
+        var transaction = NEvo.EntityFramework.Transactions.EfCommitOwnershipInterceptor.CoordinatorOf(context)?.CurrentTransaction;
+        return transaction is { State: NEvo.EntityFramework.Transactions.EfTransactionCompletionState.Active } ? transaction : null;
     }
 
     public PendingSave? Pending { get; set; }
@@ -135,7 +174,7 @@ internal sealed class EfAuditStore<TContext>(
             metadata,
             _time.GetUtcNow());
         context.Add(record);
-        AuditContextState.Of(context).UnpersistedRecords.Add(record);
+        AuditContextState.Of(context).Remember(context, record);
     }
 
     public void AttachPendingRecords()
@@ -151,7 +190,7 @@ internal sealed class EfAuditStore<TContext>(
             var context = _services.GetRequiredService<TContext>();
             var state = AuditContextState.Of(context);
             state.SettleRecords(context);
-            return state.UnpersistedRecords.Count;
+            return state.UnpersistedCount;
         }
     }
 

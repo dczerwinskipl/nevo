@@ -293,6 +293,53 @@ public sealed class ReviewFixTests
     }
 
     [Fact]
+    public async Task A2_ARolledBackExplicitRecord_IsNotCarriedIntoTheNextTransactionOfTheSameScope()
+    {
+        await using var host = Host().Build();
+        await using var scope = host.Scope();
+        var audited = scope.ServiceProvider.GetRequiredService<IAuditedExecutor>();
+        var log = scope.ServiceProvider.GetRequiredService<IAuditLog>();
+
+        (await audited.ExecuteAsync<Unit>("first", _ =>
+        {
+            log.Record(new AuditEvent("rolled.back"));
+            return Task.FromResult(Left<Exception, Unit>(new InvalidOperationException("fails before any flush")));
+        })).Should().BeLeft();
+        (await audited.ExecuteAsync<Unit>("second", _ =>
+        {
+            log.Record(new AuditEvent("good"));
+            return Task.FromResult<Either<Exception, Unit>>(Unit.Default);
+        })).Should().BeRight();
+
+        host.Audits().Select(a => a.Action).Should().BeEquivalentTo("operation.failed", "good");
+    }
+
+    [Fact]
+    public async Task A2_ARolledBackAutomaticEvent_IsNotCarriedIntoTheNextTransactionOfTheSameScope()
+    {
+        await using var host = Host().Build();
+        await using var scope = host.Scope();
+        var audited = scope.ServiceProvider.GetRequiredService<IAuditedExecutor>();
+        var log = scope.ServiceProvider.GetRequiredService<IAuditLog>();
+        var db = scope.ServiceProvider.GetRequiredService<ConfigDbContext>();
+
+        (await audited.ExecuteAsync<Unit>("first", async token =>
+        {
+            db.Settings.Add(new Setting { Name = "rolled-back", Value = "v" });
+            await db.SaveChangesAsync(token);                               // the automatic event is pending after this save
+            return Left<Exception, Unit>(new InvalidOperationException("then fails"));
+        })).Should().BeLeft();
+        (await audited.ExecuteAsync<Unit>("second", _ =>
+        {
+            log.Record(new AuditEvent("good"));
+            return Task.FromResult<Either<Exception, Unit>>(Unit.Default);
+        })).Should().BeRight();
+
+        host.Settings().Should().BeEmpty();
+        host.Audits().Select(a => a.Action).Should().BeEquivalentTo("operation.failed", "good");
+    }
+
+    [Fact]
     public async Task A19_TrackedEntitiesLoadedByAQueryOrAddedAndSaved_KeepTheirPublicValues()
     {
         await using var host = Host(c => c.IncludeValues().RedactValuesWhen(s => s.IsSecret)).Build();
