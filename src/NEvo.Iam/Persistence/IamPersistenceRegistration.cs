@@ -16,7 +16,7 @@ internal static class IamPersistenceRegistration
         services.Add(options);
         state.OptionsDescriptor = options;
 
-        services.AddEntityFrameworkTransactions(builder => builder.AddDbContext<IamDbContext>(IamPersistence.StoreKey));
+        services.AddEntityFrameworkTransactions(builder => builder.AddDbContext<IamDbContext>(IamPersistence.StoreKey, installOwnershipInterceptor: false));
 
         var context = ServiceDescriptor.Scoped(CreateEnlisted);
         services.Add(context);

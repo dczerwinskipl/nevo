@@ -1,0 +1,62 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: audit-foundation
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-22T09:12:21.563Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+      hostData:
+        kind: agent-attempt
+        attemptId: e0cd34a6-e805-4167-9a83-b83e90fcfb57
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: c1836d8e0a8bb450686af8dc2e4d9057df046f24f2c6e1578c24461b6828ef59
+        launch:
+          session: fresh
+      endedAt: 2026-12-22T09:45:20.739Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+      requestDigest: 30a67b0e87a9a4c4bd5251937f3d7257e98038de96bf444a2bd4382699bfe2c4
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: |-
+          Implemented audit-foundation: §8 refinements (IsReplacedAttempt/IsReplacedWork, ExecutionScopeEntries, EF commit-ownership interceptor), the packages NEvo.Audit, NEvo.Audit.EntityFramework and NEvo.Messaging.Audit, four new test projects, the §11 samples with tests, usage and reference docs, and the package-boundaries, extension-points and transaction-model updates. dotnet build NEvo.sln has 0 errors. dotnet test NEvo.sln passes in every project, including the 70 NEvo.Iam tests. nevo-specflow docs check reports only the two stale generated indexes (owner follow-up).
+
+          Deviations from audit.md:
+          - The health check is registered by the host: AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name). The Abstractions package has no IHealthChecksBuilder. The status is Degraded, not Unhealthy.
+          - IAuditChangeSink has two extra members: Record(storeKey, event) and Innermost(storeKey).
+          - IAuditStore.RequireRecords is a default interface member (true), with a public AuditStoreRegistration and NevoAuditBuilder.AddStore.
+          - AllowOutsideOperation<T>() also TryAdds the exemption as a singleton.
+          - Pooled contexts are not supported by AddEntityFrameworkLog.
+          - Commit ownership: AddDbContext<T>(storeKey) installs the interceptor through ConfigureDbContext. NEvo.Iam opts out via an internal flag (installOwnershipInterceptor: false) in IamPersistenceRegistration, because its startup validator rejects extra ConfigureDbContext. This is the only NEvo.Iam edit and it is behaviour-neutral. iam-on-audit should remove it.
+          - NEvo.Messaging.Audit detects commands by interface name, so it has no reference to NEvo.Messaging.Cqrs.
+          - Tests: the A19 seed fixtures now use trusted SQL, and the EF test host ignores EF's ManyServiceProvidersCreatedWarning (many hosts per process).
+          - In the samples test, SQLite cannot translate DateTimeOffset comparisons, so DraftCleanupJob's own query is not run; the save it ends with is tested.
+        artifacts: []
+  returns: []

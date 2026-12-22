@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Messaging.Audit.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../NEvo.Audit/NEvo.Audit.csproj" />
+    <ProjectReference Include="../NEvo.Messaging/NEvo.Messaging.csproj" />
+  </ItemGroup>
+
+</Project>

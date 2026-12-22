@@ -82,6 +82,29 @@ the root completes, with `CancellationToken.None`; their exceptions are logged a
 never change the result. Per-scope state for observers lives in
 `IExecutionScope.Items`, reachable through `IExecutionScopeAccessor.Current`.
 
+### `ExecutionScopeEntries<T>` — per-scope state with an open/closed flag
+
+`NEvo.Transactions.Extensibility.ExecutionScopeEntries<T>` attaches entries that implement `IExecutionScopeEntry`
+(`IsOpen`) to the current `IExecutionScope`, and finds the visible or innermost one (innermost scope first, newest first).
+`NEvo.Audit` uses it for audited operations. An entry is open while its body runs; code that needs "the current entry"
+must check `IsOpen`.
+
+### `NEvo.Audit.Extensibility` — audit extension points
+
+Defined in `src/NEvo.Audit/Extensibility/`.
+
+- `IAuditStore`: one per store key. `Append` adds a record to the open transaction; `WriteFailureAsync` writes a final
+  failure record in its own transaction and reconciles an `OutcomeUnknown` record by operation id. `RequireRecords` (default
+  true) turns off the completeness check for stores that do not require a record per change.
+- `IAuditMetadataEnricher`: adds message, correlation and causation ids (`NEvo.Messaging.Audit` registers one).
+- `IAuditChangeSink`: how a store adapter attributes automatic changes and records change events to the innermost open
+  operation of its store.
+- `IAuditWriteExemption` (`NEvo.Audit.EntityFramework`): a narrow write outside an audited operation, consulted last, per
+  execution; it can never admit audit rows or recorded types.
+
+See [`NEvo.Audit`](../reference/packages/NEvo.Audit.md) and
+[`NEvo.Audit.EntityFramework`](../reference/packages/NEvo.Audit.EntityFramework.md).
+
 ### `NEvo.Authorization.Extensibility` — authorization extension points
 
 Application code uses the `NEvo.Authorization` namespace only. The types that extend authorization live in

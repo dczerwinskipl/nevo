@@ -33,7 +33,7 @@ public static partial class ServiceCollectionExtensions
         Check.Null(services);
 
         var registry = services.GetOrAddRegistry();
-        configure?.Invoke(new EfTransactionBuilder(registry));
+        configure?.Invoke(new EfTransactionBuilder(registry, services));
 
         services.TryAddScoped<IEfConnectionScope>(sp =>
             new EfConnectionScope(sp, sp.GetRequiredService<EfStoreRegistry>()));

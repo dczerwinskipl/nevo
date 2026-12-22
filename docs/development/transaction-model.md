@@ -224,6 +224,20 @@ Observers run sequentially after the root completes, with
 `CancellationToken.None`. Their exceptions are logged and never change the
 result.
 
+### Replaced work
+
+An attempt is *replaced* when the same parent ran a later attempt (`ExecutionScopeOutcome.IsReplacedAttempt`).
+`ExecutionOutcomeTree.IsReplacedWork(scope, transactionId)` is true for a scope that is, or sits under, a replaced
+attempt, and for a transaction owned by one. Observers that classify the final outcome (such as audit) ignore replaced work:
+only the last attempt counts.
+
+### Commit ownership (EF)
+
+While `EfTransactionCoordinator` owns a transaction, application code cannot begin, commit or roll back that connection's
+transaction. `AddDbContext<T>(storeKey)` installs an interceptor that throws `EfTransactionGuaranteeException` for such a call
+and lets the coordinator's own calls through. Opt out per context with
+`installOwnershipInterceptor: false` only when the context's options are validated elsewhere.
+
 ## Execution strategy and completion
 
 When the primary EF context's execution strategy retries on failure, the

@@ -516,12 +516,12 @@ internal sealed class TransactionEngine
 
         void Visit(ExecutionScope scope, bool superseded)
         {
-            outcomes.Add(new ExecutionScopeOutcome(scope, scope.Result, scope.TransactionId, scope.TransactionState, superseded));
-            var children = scope.Children;
-            var lastAttempt = children.Where(c => c.Kind == ExecutionScopeKind.Attempt).Select(c => c.AttemptNumber).DefaultIfEmpty(0).Max();
-            foreach (var child in children)
+            var parentAttempts = scope.Parent?.Children.Where(c => c.Kind == ExecutionScopeKind.Attempt).Select(c => c.AttemptNumber).DefaultIfEmpty(0).Max() ?? 0;
+            var replaced = scope.Kind == ExecutionScopeKind.Attempt && scope.AttemptNumber < parentAttempts;
+            outcomes.Add(new ExecutionScopeOutcome(scope, scope.Result, scope.TransactionId, scope.TransactionState, superseded || replaced, replaced));
+            foreach (var child in scope.Children)
             {
-                Visit(child, superseded || (child.Kind == ExecutionScopeKind.Attempt && child.AttemptNumber < lastAttempt));
+                Visit(child, superseded || replaced);
             }
         }
     }

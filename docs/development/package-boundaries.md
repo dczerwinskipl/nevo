@@ -40,6 +40,10 @@ NEvo.Core                       (no project dependencies)
   │     ├── NEvo.Web.Authorization
   │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework
   │
+  ├── NEvo.Audit                    ──── NEvo.Transactions, NEvo.Authorization
+  │     ├── NEvo.Audit.EntityFramework    ──── NEvo.EntityFramework
+  │     └── NEvo.Messaging.Audit          ──── NEvo.Messaging
+  │
   ├── NEvo.Web
   │
   ├── NEvo.EntityFramework          ──── NEvo.Transactions
@@ -63,6 +67,16 @@ The `NEvo.Messaging.EntityFramework` → `NEvo.EntityFramework` reference suppli
 `IDbContext`, transaction coordination and the EF transaction provider. The EF
 foundation remains independent of messaging. Neither messaging core nor CQRS references EF.
 
+`NEvo.Audit` is storage- and messaging-agnostic: it flushes through `ITransactionBoundary.CheckpointAsync` and stores through
+`IAuditStore`. `NEvo.Audit.EntityFramework` is the EF store adapter; `NEvo.Messaging.Audit` is the Messaging integration.
+`tests/NEvo.Audit.Independence.Tests` runs `NEvo.Audit` and `NEvo.Audit.EntityFramework` with no Messaging assembly loaded.
+
+### Naming rule
+
+A **storage adapter** is named `NEvo.<Capability>.<Store>` (`NEvo.Audit.EntityFramework`, `NEvo.Authorization.EntityFramework`).
+A **host integration** is named `NEvo.<Host>.<Capability>` (`NEvo.Messaging.Audit`, `NEvo.Messaging.Authorization`,
+`NEvo.Web.Authorization`). A package that is both is split in two.
+
 ## Rules
 
 1. Dependencies flow **downward only** — no reverse references.
@@ -77,6 +91,7 @@ foundation remains independent of messaging. Neither messaging core nor CQRS ref
    pulling in EF, web, or auth.
 6. `NEvo.Transactions` must not reference `NEvo.Messaging` or any storage package; storage
    plugs in through `ITransactionProvider`.
+7. `NEvo.Audit` must not reference `NEvo.Messaging` or any storage package; storage plugs in through `IAuditStore`.
 
 ## Known unresolved decisions
 
@@ -97,7 +112,7 @@ Do not add `Version` attributes to `PackageReference` elements. New external pac
 require owner approval before being added to `Directory.Packages.props`.
 
 `Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`,
-`NEvo.Messaging.EntityFramework.Tests`, `NEvo.Iam.Tests`, the `NEvo.Transactions*.Tests`
+`NEvo.Messaging.EntityFramework.Tests`, `NEvo.Iam.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests`, the `NEvo.Transactions*.Tests`
 projects and `NEvo.Documentation.Samples.Tests`, and is used by the non-packable
 `samples/NEvo.Documentation.Samples` project. Production EF packages use relational
 APIs and leave the provider to the application.
