@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using NEvo.Audit;
 using NEvo.Core;
 using NEvo.Authorization;
@@ -37,7 +36,7 @@ internal sealed class UpdateRolePermissionsHandler(
             return denied;
 
         Check.Null(message);
-        var role = await _db.Set<RoleEntity>().FirstOrDefaultAsync(r => r.RoleId == message.RoleId, cancellationToken);
+        var role = await RoleRevision.ReadAsync(_db, message.RoleId, cancellationToken);
         if (role is null)
             return IamValidation.Invalid($"Role '{message.RoleId}' does not exist.");
         if (role.IsSystem)

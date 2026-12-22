@@ -51,6 +51,12 @@ internal sealed class RoleEntity
     /// <summary>A system role: it cannot be deleted.</summary>
     public bool IsSystem { get; set; }
 
+    /// <summary>
+    /// The concurrency token of the role's permissions and assignments, incremented by the application (architecture §7d):
+    /// see <see cref="Features.RoleRevision"/>. Not exposed by any query, command or audit record.
+    /// </summary>
+    public long Revision { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

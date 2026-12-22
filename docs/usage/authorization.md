@@ -110,6 +110,18 @@ message header is ignored.
 - `AddClaimsAuthorization` does not register `IHttpContextAccessor` — you must call
   `AddHttpContextAccessor()` yourself, or DI resolution fails at first use.
 
+## IAM management (`NEvo.Iam`)
+
+When the application manages roles and access with [`NEvo.Iam`](../reference/packages/NEvo.Iam.md), an operation that
+changes a role's permissions or assignments (`AssignRole`, `UpdateRolePermissions`, `ApplyRoleTemplateProposal`) can
+return `Left(IamConcurrencyConflictException)`: another operation changed the same role after this one read it. Nothing
+was saved, and NEvo does not retry it.
+
+To repeat it, send the command again in a new DI scope, under the actor's identity. Over HTTP the failure is a `500`, so
+the client sends the request again. The repeated command is authorized and validated against the current state and can
+now be denied, so do not treat the conflict as a success that is merely delayed. A bounded loop is in
+[`NEvo.Iam`](../reference/packages/NEvo.Iam.md), "Management commands and queries".
+
 ## Verification
 
 A request with a user holding the required permission succeeds (your handler runs); a

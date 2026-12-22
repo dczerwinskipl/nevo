@@ -51,10 +51,25 @@ and failure. The suite includes nested reads, shared rollback after swallowed
 checkpoint and handler inbox errors, and isolated event handlers. Outbox
 storage tests do not establish end-to-end external delivery or HTTP behavior.
 
+### SQL Server tests
+
+SQLite serializes writers, so it cannot show races between concurrent transactions. `NEvo.Iam.Tests` runs those on SQL
+Server, with the trait `Category=SqlServer`, a new database per test, dropped afterwards:
+
+```bash
+dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
+```
+
+The server is the one named by `NEVO_TEST_SQLSERVER` (a connection string of a server that may create databases),
+otherwise LocalDB when it is installed. With neither, the tests are reported as skipped with the reason, and a skipped
+test verifies nothing. When the variable is set, an unreachable server fails them. CI sets it, with a SQL Server service
+container in `.github/workflows/dotnet.yml`, so they run on every pull request. `SqlServerDatabase` is reusable by tests
+that need several hosts on one database. Operations are ordered by signals, never by delays.
+
 See [Behaviors not verified by SQLite](../../tests/NEvo.EntityFramework.Tests/README.md#behaviors-not-verified-by-sqlite).
-SQL Server locking and RCSI, deadlock victim error 1205, identity-generated
-outbox order, schema enforcement and real provider execution strategy retries
-need separate integration tests.
+Outside IAM role concurrency (above), SQL Server locking and RCSI, deadlock victim error
+1205, identity-generated outbox order, schema enforcement and real provider
+execution strategy retries need separate integration tests.
 
 ## Required tests per subsystem
 

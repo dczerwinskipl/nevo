@@ -47,7 +47,9 @@ internal sealed class ManagementHost : IAsyncDisposable
         bool inbox = false,
         Action<NevoAuthorizationBuilder>? permissions = null,
         Action<IServiceCollection>? services = null,
-        IInterceptor? interceptor = null)
+        IInterceptor? interceptor = null,
+        string? sqlServer = null,
+        Action<NEvo.Messaging.Transactions.TransactionalMessagingOptions>? messaging = null)
     {
         var config = new List<(string, string)>();
         if (bootstrapSubject is not null)
@@ -57,7 +59,7 @@ internal sealed class ManagementHost : IAsyncDisposable
         for (var i = 0; i < (grants?.Length ?? 0); i++)
             config.Add(($"Iam:Bootstrap:Grants:{i}", grants![i]));
 
-        var host = new IamTestHost(path).WithMessaging();
+        var host = new IamTestHost(path, sqlServer).WithMessaging(messaging);
         var management = new ManagementHost(host);
         host.Services.AddSingleton<ILoggerProvider>(management.Logs);
         host.Services.AddQueries();

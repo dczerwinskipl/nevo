@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using NEvo.Audit;
 using NEvo.Core;
 using NEvo.Authorization;
@@ -40,7 +39,7 @@ internal sealed class ApplyRoleTemplateProposalHandler(
         if ((await PendingProposals.FindAsync(_db, message.ProposalId, cancellationToken)).Failed(out var proposalError, out var proposal))
             return proposalError;
 
-        var role = await _db.Set<RoleEntity>().FirstOrDefaultAsync(r => r.RoleId == proposal.RoleId, cancellationToken);
+        var role = await RoleRevision.ReadAsync(_db, proposal.RoleId, cancellationToken);
         if (role is null || role.TemplateId != proposal.TemplateId)
             return IamValidation.Invalid($"The role of proposal '{message.ProposalId}' no longer exists or is no longer created from template '{proposal.TemplateId}'.");
 

@@ -127,8 +127,25 @@ public sealed class IamDesignTimeFactory : IDesignTimeDbContextFactory<IamDbCont
 **Set `MigrationsAssembly` to the assembly that holds the host's migrations**, in the factory and in the runtime
 `UseDbContext` alike (see "Configuration" below). EF defaults to the assembly of `IamDbContext` (`NEvo.Iam`):
 `dotnet ef` then fails with a migrations assembly mismatch and the runtime migrator finds no host migrations.
-The host applies the generated migrations, for example with `services.AddMigrationWorker<IamDbContext>()`.
 `IamMigrationTests` scaffolds a migration this way.
+
+**Apply the migrations before the host starts.** Catalog synchronization queries the tables at startup, so the schema
+must be complete by then. Run them in a deployment step (`dotnet ef database update`, or a migration bundle), or await
+them before the host starts:
+
+```csharp
+var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+    await scope.ServiceProvider.GetRequiredService<IamDbContext>().Database.MigrateAsync();
+
+await app.RunAsync();   // the IAM hosted services start here
+```
+
+A background migration worker gives no completion guarantee, so do not use one to create the IAM schema.
+
+`IamRoles` has a `Revision` column (see "Role concurrency" below). A host that already has IAM migrations adds it with its
+next one: `bigint`, not null, default 0.
 
 **Subject keys (DEC-15).** `SubjectKind` (`user`, `service`, `system`) and `SubjectId` are separate columns. In assignments, direct
 grants and bootstrap runs the pair is a **non-unique** composite lookup index; a unique constraint only expresses a
@@ -230,6 +247,40 @@ before the first write.
 - Defining a role (`CreateRole`) and adding permissions to one need the actor to hold each named permission.
 - A refusal is `Left(PermissionDeniedException)` before any change.
 
+**Role concurrency** (architecture §7d). What a role gives, and to whom, depends on its permissions and on its
+assignments. Without protection, an `AssignRole` and a role edit that commit at the same time could each pass
+anti-escalation against the old state and together give a subject access that neither actor may give. The role is
+therefore one concurrency boundary. `AssignRole`, `UpdateRolePermissions`, `ApplyRoleTemplateProposal` and the bootstrap
+run read the role first, validate, and then advance its revision before they write anything else. The one that finds the
+revision changed fails:
+
+- `Left(IamConcurrencyConflictException)` (`RoleId`; an `InvalidOperationException`; audit reason
+  `concurrency-conflict`; HTTP `500` like other errors);
+- the whole operation rolls back: no change, no success record, exactly one `Failed` record;
+- it is never retried inside the operation, whatever `RetryMode`, `RetryOnConcurrencyConflict` or `ShouldRetry` say,
+  because a retry would keep the message's authorization frame.
+
+**To repeat an operation, send the command again** in a new DI scope and authorization frame (a new request). It passes
+authorization and every validation against the current state, so it can now be denied:
+
+```csharp
+for (var attempt = 1; ; attempt++)
+{
+    await using var scope = services.CreateAsyncScope();   // and the actor's identity, as for any dispatch
+    var result = await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(command, cancellationToken);
+    if (attempt == 3 || !result.Match(_ => false, error => error is IamConcurrencyConflictException))
+        return result;
+}
+```
+
+Two concurrent assignments of the same role also conflict, so one caller repeats. A failed bootstrap run fails the host
+start and runs again at the next one. Revocations, direct grants, `CreateRole`, proposal dismissal and startup
+synchronization do not take part, so a revocation never fails because of a role edit. The actor's own grants still come
+from the frame snapshot, which may be as old as `AccessSnapshotMaxAge`.
+
+The protection needs `READ COMMITTED` or stronger, the default of the supported providers; `READ UNCOMMITTED` is not
+supported for the IAM store. A write to the role tables by the host outside NEvo.Iam is not protected.
+
 **Audit coverage.** Every successful change records its success event through `IAuditLog` in the same transaction,
 with the operation's own `OperationId`. A denied or failed command (authorization denial, validation failure,
 anti-escalation refusal) writes nothing directly: it returns its `Left`, and the NEvo.Audit observer writes the failure
@@ -307,7 +358,7 @@ database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. N
 - `AddNevoIam(this IServiceCollection, IConfiguration, Action<IamBuilder>)`; `IamBuilder.UseDbContext(Action<DbContextOptionsBuilder>)`.
 - `UseNevoIam(this NevoAuthorizationBuilder)`, `IamAccessProvider`, the six permission definitions (`ReadCatalog`, `ReadRoles`,
   `ManageRoles`, `ReadAccess`, `ManageAccess`, `ReadAudit`), `IamBuilder.AddRoleTemplate`,
-  `IamSystemRoleException`.
+  `IamSystemRoleException`, `IamConcurrencyConflictException`.
 - `IamOptions` (section `Iam`): `ApplicationSource`, `BootstrapAdministratorSubject`, `BootstrapNonce`, `BootstrapGrants`, `AuditRetention`.
   `Iam:ApplicationSource` and `Iam:FailureAuditTimeout` are forwarded to `AuditOptions.ApplicationContext` and
   `AuditOptions.FailureWriteTimeout` when the host left those unset.
@@ -334,7 +385,6 @@ services.AddNevoIam(configuration, iam => iam
     .UseDbContext(options => options.UseSqlServer(
         configuration.GetConnectionString("Iam"),
         sql => sql.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))));   // the assembly with the migrations
-services.AddMigrationWorker<IamDbContext>();        // optional: applies them at startup
 services.AddNevoAuthorization(a => a.UseNevoIam().AddMessageAuthorization() /* plus the application's permissions */);
 ```
 
@@ -342,6 +392,8 @@ services.AddNevoAuthorization(a => a.UseNevoIam().AddMessageAuthorization() /* p
 { "Iam": { "ApplicationSource": "shop",
            "Bootstrap": { "AdministratorSubject": "user:alice", "Nonce": "initial", "Grants": [ "invoices.read" ] } } }
 ```
+
+The migrations must be applied before the host starts (see "Management entities" above).
 
 `AddNevoIam` registers NEvo.Audit (`AddNevoAudit`, `AddMessageAudit`). `UseDbContext` (exactly once) registers
 `IamDbContext` as scoped, registers it with transaction coordination under `"nevo-iam"` and enlists every instance,
@@ -377,8 +429,11 @@ Database-level protection of the append-only audit table is a host obligation.
   NEvo.Messaging.Audit's startup validation rejects the others.
 - `TagWith` is not rendered for `ExecuteUpdate` by the SQLite provider, so tagged protocol `ExecuteUpdate`
   commands fail closed there.
-- Relational verification uses SQLite file databases; SQL Server locking, RCSI and provider retry strategies are
-  not verified (see `development.testing`).
+- On SQL Server only role concurrency is verified: an assignment against a role edit or a template proposal, in both
+  orders under `READ COMMITTED` with `READ_COMMITTED_SNAPSHOT` off and on, and a bootstrap run against an administrator
+  proposal with it off. Other relational verification uses SQLite file databases. Other SQL Server locking behavior,
+  deadlock handling, snapshot isolation levels and provider retry strategies are not verified, nor is any other
+  provider (see `development.testing`).
 - SQLite cannot compare or order `DateTimeOffset` columns, so on SQLite `GetAuditLog` selects its page in memory; other
   providers filter, order and page in the database.
 - Anti-escalation has no exemption for template proposals: applying a proposal that adds permissions needs an actor who
@@ -416,6 +471,9 @@ handlers (`[Audited]`) and fault-injection interceptors, and verifies durable st
 - `BootstrapTests`: DEC-17 bootstrap grants and delegation, replay, audited recovery, atomic validation failure with one
   `bootstrap.validation-failed` record, no automatic grants, revoke-then-restart and two hosts racing on one file;
 - `ManagementBoundaryTests`: T11 (IAM command inside a business-store transaction), T16 (nested and joined IAM commands),
-  T22 (stage-200 denial with a message transaction) and T23 (handler-inbox duplicate).
+  T22 (stage-200 denial with a message transaction) and T23 (handler-inbox duplicate);
+- `RoleConcurrencyTests` (SQLite): a revision changed between read and advance for each participant, no retry inside the
+  operation, the revision advances and two nested assignments in one transaction;
+- `RoleConcurrencySqlServerTests` (`Category=SqlServer`): the same races with concurrent transactions on SQL Server.
 
 The real OpenIddict issuance, pruning and revocation rows of A22 are verified in `identity-server`.

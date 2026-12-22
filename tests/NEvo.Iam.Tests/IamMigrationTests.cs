@@ -2,8 +2,11 @@ using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Design;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Sqlite.Design.Internal;
 using Microsoft.Extensions.DependencyInjection;
+using NEvo.Iam.Management;
 
 namespace NEvo.Iam.Tests;
 
@@ -55,5 +58,34 @@ public sealed class IamMigrationTests
         }
 
         migration.SnapshotCode.Should().Contain("HasDefaultSchema(\"iam\")");
+    }
+
+    /// <summary>A host that generated its migrations before the role revision (architecture §7d): its next one adds the column.</summary>
+    [Fact]
+    public void TheNextMigrationOfAHostAddsTheRoleRevisionWithDefaultZero()
+    {
+        using var current = new IamDesignTimeFactory().CreateDbContext([]);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddNevoIam(IamTestHost.Configuration(), iam => iam.UseDbContext(o => o.UseSqlite("Data Source=design-time.db")));
+        services.AddSingleton<IIamModelContributor, WithoutRoleRevision>();
+        using var provider = services.BuildServiceProvider();
+        using var previous = provider.GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
+
+        var operations = current.GetService<IMigrationsModelDiffer>().GetDifferences(
+            previous.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
+            current.GetService<IDesignTimeModel>().Model.GetRelationalModel());
+
+        var column = operations.Should().ContainSingle().Which.Should().BeOfType<AddColumnOperation>().Subject;
+        column.Table.Should().Be("IamRoles");
+        column.Name.Should().Be("Revision");
+        column.ClrType.Should().Be(typeof(long));
+        column.IsNullable.Should().BeFalse();
+        column.DefaultValue.Should().Be(0L);
+    }
+
+    private sealed class WithoutRoleRevision : IIamModelContributor
+    {
+        public void Configure(ModelBuilder modelBuilder) => modelBuilder.Entity<RoleEntity>().Ignore(r => r.Revision);
     }
 }

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using NEvo.Audit;
 using NEvo.Authorization;
 using NEvo.Authorization.Extensibility;
+using NEvo.Iam.Features;
 using NEvo.Transactions;
 
 namespace NEvo.Iam.Management;
@@ -166,6 +167,13 @@ internal sealed class IamBootstrap(
                 return BootstrapOutcome.LostRace;
             return exception;
         }
+
+        // The assignment changes who holds the role, so it takes part in the role's concurrency boundary (§7d). After the claim:
+        // a host that lost the race never gets here. A conflict rolls the claim back and fails this start.
+        if (await RoleRevision.ReadAsync(db, IamDefinitions.AdministratorTemplateId, cancellationToken) is not { } administrator)
+            return new InvalidOperationException($"The system role '{IamDefinitions.AdministratorTemplateId}' is not provisioned; the IAM bootstrap cannot run.");
+        if ((await RoleRevision.AdvanceAsync(db, administrator, cancellationToken)).Failed(out var conflict, out _))
+            return conflict;
 
         var run = recovery ? "recovery" : "initial";
         var provenance = $"bootstrap:{nonce}";

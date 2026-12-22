@@ -72,6 +72,15 @@ priorities until the messaging and persistence layers are stabilized.
 
 This order is context, not approved implementation scope. Each step requires its own specification.
 
+## Invariants of the IAM store
+
+The role is the concurrency boundary of IAM grants: every committed combination of a role's permissions and assignments
+was checked as a whole by the operation that completed it, or was established by the host's bootstrap. An operation that
+changes what a role gives, or to whom, advances the revision of every role its evaluation depends on, and the role
+tables are never written with bulk DML. The rule for new operations is in
+[Persistence development](persistence-development.md#role-concurrency-in-nevoiam); the behavior is in
+[`NEvo.Iam`](../reference/packages/NEvo.Iam.md).
+
 ## What this is not
 
 NEvo is not intended to become a production-grade universal framework without an explicit

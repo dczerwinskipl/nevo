@@ -14,6 +14,22 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    # The Category=SqlServer tests (NEvo.Iam.Tests) run against this container. Its password is a throwaway value of the
+    # container, which only this job reaches, not a secret.
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Ci-Only-Passw0rd"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P Ci-Only-Passw0rd -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+
     steps:
     - uses: actions/checkout@v4
     - name: Setup .NET
@@ -26,6 +42,8 @@ jobs:
       run: dotnet build --no-restore
     - name: Test
       run: dotnet test --no-build --verbosity normal
+      env:
+        NEVO_TEST_SQLSERVER: "Server=localhost,1433;User ID=sa;Password=Ci-Only-Passw0rd;TrustServerCertificate=true"
     - name: Restore standalone event sourcing project
       run: dotnet restore tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
     - name: Build standalone event sourcing project

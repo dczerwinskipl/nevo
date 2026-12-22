@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using NEvo.Audit;
 using NEvo.Authorization;
 using NEvo.Authorization.Extensibility;
@@ -43,7 +42,8 @@ internal sealed class AssignRoleHandler(
         if (IamValidation.Subject(message.Subject) is { } invalidSubject)
             return invalidSubject;
 
-        var role = await _db.Set<RoleEntity>().AsNoTracking().FirstOrDefaultAsync(r => r.RoleId == message.RoleId, cancellationToken);
+        // The role first: a change of its permissions or assignments from here on fails the advance below (§7d).
+        var role = await RoleRevision.ReadAsync(_db, message.RoleId, cancellationToken);
         if (role is null)
             return IamValidation.Invalid($"Role '{message.RoleId}' does not exist.");
 
@@ -71,6 +71,8 @@ internal sealed class AssignRoleHandler(
             return rejected;
         if (await _guard.EnsureCoveredAsync(normalized.Grants, cancellationToken) is { } escalation)
             return escalation;
+        if ((await RoleRevision.AdvanceAsync(_db, role, cancellationToken)).Failed(out var conflict, out _))
+            return conflict;
 
         var subject = message.Subject;
         var storedScope = ScopeJson.Serialize(scope);

@@ -23,6 +23,7 @@ CI reads [global.json](../../global.json). Its `latestPatch` policy selects the
 highest installed 10.0.4xx patch at or above 10.0.405. The same file pins
 `Aspire.AppHost.Sdk` to 17.0.2. NuGet restore supplies the SDK and its launch
 tooling. No Aspire workload, container engine or SQL Server is needed to build or test.
+Without a SQL Server, the `Category=SqlServer` tests are skipped (see "Test").
 
 All projects inherit `net10.0` from [Directory.Build.props](../../Directory.Build.props).
 Keep package versions in [Directory.Packages.props](../../Directory.Packages.props)
@@ -43,6 +44,10 @@ dotnet build --no-restore
 ```bash
 dotnet test --no-build --verbosity normal
 ```
+
+The `Category=SqlServer` tests of `NEvo.Iam.Tests` use the server named by `NEVO_TEST_SQLSERVER`,
+or SQL Server LocalDB when it is installed, and are reported as skipped when there is neither. CI provides a SQL Server
+service container. See [Testing strategy](testing-strategy.md#sql-server-tests).
 
 This runs nine suites, including both SQLite relational suites. The solution uses
 the event-sourcing project in `tests/NEvo.Ddd.EventSourcing.Tests/`. CI also

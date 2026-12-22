@@ -235,8 +235,7 @@ only the last attempt counts.
 
 While `EfTransactionCoordinator` owns a transaction, application code cannot begin, commit or roll back that connection's
 transaction. `AddDbContext<T>(storeKey)` installs an interceptor that throws `EfTransactionGuaranteeException` for such a call
-and lets the coordinator's own calls through. Opt out per context with
-`installOwnershipInterceptor: false` only when the context's options are validated elsewhere.
+and lets the coordinator's own calls through.
 
 ## Execution strategy and completion
 

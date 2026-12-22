@@ -27,6 +27,7 @@ internal sealed class IamManagementModelContributor : IIamModelContributor
             e.Property(r => r.DisplayName).HasMaxLength(400);
             e.Property(r => r.TemplateId).HasMaxLength(200);
             e.Property(r => r.TemplateHash).HasMaxLength(64);
+            e.Property(r => r.Revision).IsConcurrencyToken();
             e.HasIndex(r => r.TemplateId);
         });
 

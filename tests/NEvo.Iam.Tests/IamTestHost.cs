@@ -28,12 +28,16 @@ public sealed class IamTestHost : IAsyncDisposable
     private readonly string _path;
     private readonly bool _ownsFile;
 
+    private readonly bool _sqlServer;
+
     /// <param name="path">A database file shared with other hosts and owned by the caller; null creates a new one, deleted on dispose.</param>
-    public IamTestHost(string? path = null)
+    /// <param name="sqlServer">The connection string of a SQL Server database owned by the caller, instead of SQLite.</param>
+    public IamTestHost(string? path = null, string? sqlServer = null)
     {
-        _ownsFile = path is null;
+        _sqlServer = sqlServer is not null;
+        _ownsFile = path is null && !_sqlServer;
         _path = path ?? Path.Combine(Path.GetTempPath(), $"nevo-iam-{Guid.NewGuid():N}.db");
-        ConnectionString = $"Data Source={_path};Default Timeout=10;Pooling=False";
+        ConnectionString = sqlServer ?? $"Data Source={_path};Default Timeout=10;Pooling=False";
     }
 
     public string DatabasePath => _path;
@@ -108,11 +112,17 @@ public sealed class IamTestHost : IAsyncDisposable
     }
 
     public void ConfigureContext(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder options)
-        => options.UseSqlite(ConnectionString)
-            .AddInterceptors(Begins, new DeferredBegin(), Commits, Faults, Timeline, CompilationCounter.Shared)
+    {
+        if (_sqlServer)
+            options.UseSqlServer(ConnectionString);
+        else
+            options.UseSqlite(ConnectionString).AddInterceptors(new DeferredBegin());
+
+        options.AddInterceptors(Begins, Commits, Faults, Timeline, CompilationCounter.Shared)
             .AddInterceptors(Interceptors)
             // The audit interceptor is a singleton interceptor per host (part of EF's internal service-provider key); a test run builds many hosts.
             .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
+    }
 
     public IamTestHost Build()
     {

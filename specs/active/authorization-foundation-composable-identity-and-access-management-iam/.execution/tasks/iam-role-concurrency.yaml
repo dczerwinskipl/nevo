@@ -1,0 +1,55 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-role-concurrency
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-22T19:11:51.351Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: db6f5f3f-a1ea-4636-8d35-11182b2b9767
+      hostData:
+        kind: agent-attempt
+        attemptId: 180de6db-a0f5-4467-bf00-9edba2124baa
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: a69c99515f4680d23956d72b7187b7928058d429e0bfc688684c7e3e7e692a2c
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-22T19:28:19.904Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: db6f5f3f-a1ea-4636-8d35-11182b2b9767
+      requestDigest: f77f0542db32eb42969eff90269ddb29008ecdb8693ddb7642096ba1d403fc7e
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: |-
+          Role concurrency (DEC-25, §7d) is implemented: RoleEntity.Revision (concurrency token), Features/Shared/RoleRevision (ReadAsync/AdvanceAsync), public IamConcurrencyConflictException, participants AssignRole, RolePermissionChange (UpdateRolePermissions, ApplyRoleTemplateProposal) and IamBootstrap. ReadAsync reloads an already tracked role so nested operations see the current revision. No src project references SQL Server; the test project does, and pull-request CI has a SQL Server service container. Docs updated as listed in task.md.
+          Proof first: the six C1-C3 cases (RCSI off and on) ran against the code without the token, held at their only save, and all failed on the conflict assertion (both operations committed). With the token they pass.
+          Checks: dotnet build NEvo.sln 0 errors, 45 warnings. dotnet test NEvo.sln: all 20 test projects passed, 0 skipped, NEvo.Iam.Tests 148. Category=SqlServer (8 tests) passed on LocalDB (SQL Server 15.0.4382) and on SQL Server 2022 CU26 Linux in a local container with the CI image, password and health command. With NEVO_TEST_SQLSERVER pointing at an unreachable server the 8 tests fail, not skip. The skip path (no server at all) was not run, and the GitHub workflow itself has not run. nevo-specflow docs check reports only the two stale generated indexes (owner follow-up).
+          Review hint: the C6 retry setting must be passed through AddTransactionalMessaging; a control test (TheRetryConfigurationOfTheConflictTestIsInEffect) shows that retry is really on.
+        artifacts: []
+  returns: []

@@ -9,7 +9,8 @@ namespace NEvo.Iam.Features;
 /// <summary>
 /// Replaces a role's permission rows; shared by <see cref="UpdateRolePermissions"/> and <see cref="ApplyRoleTemplateProposal"/>.
 /// Anti-escalation for every existing assignee: the actor must hold each added permission, and the grants it gives through
-/// each existing assignment must be covered by the actor's own grants.
+/// each existing assignment must be covered by the actor's own grants. The role comes from <see cref="RoleRevision.ReadAsync"/>,
+/// and its revision advances on every change, also one that only removes permissions or changes nothing (§7d).
 /// </summary>
 internal sealed class RolePermissionChange(IamDbContext db, AntiEscalationGuard guard, IPermissionRegistry registry, TimeProvider clock)
 {
@@ -44,6 +45,9 @@ internal sealed class RolePermissionChange(IamDbContext db, AntiEscalationGuard 
             if (await _guard.EnsureCoveredAsync(GrantNormalizer.Normalize(source, _registry).Grants, cancellationToken) is { } escalation)
                 return escalation;
         }
+
+        if ((await RoleRevision.AdvanceAsync(_db, role, cancellationToken)).Failed(out var conflict, out _))
+            return conflict;
 
         foreach (var row in removed)
             _db.Remove(row);
