@@ -13,6 +13,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="NEvo.Iam.Identity" />
     <InternalsVisibleTo Include="NEvo.Iam.Tests" />
+    <InternalsVisibleTo Include="NEvo.Iam.Web" />
   </ItemGroup>
 
   <ItemGroup>

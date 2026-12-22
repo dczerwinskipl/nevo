@@ -40,6 +40,7 @@ NEvo.Core                       (no project dependencies)
   │     ├── NEvo.Web.Authorization
   │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework,
   │                                           NEvo.Audit, NEvo.Audit.EntityFramework, NEvo.Messaging.Audit
+  │           └── NEvo.Iam.Web              ──── NEvo.Messaging.Web, NEvo.Web.Authorization
   │
   ├── NEvo.Audit                    ──── NEvo.Transactions, NEvo.Authorization
   │     ├── NEvo.Audit.EntityFramework    ──── NEvo.EntityFramework

@@ -76,12 +76,12 @@ namespace Microsoft.AspNetCore.Routing
             return handler;
         }
 
-        // Shared Right→200/Left→Problem mapping for the command, query and /dispatch endpoints.
+        // Shared Right→200/Left→Problem mapping for the command, query and /dispatch endpoints, and for NEvo.Iam.Web.
         // Matches on the BCL UnauthorizedAccessException (403) and NEvo.Messaging's
         // ResourceNotFoundException (404), not on NEvo.Messaging.Authorization's derived types —
         // this file has, and gains, no project reference to that package. Everything else,
         // including KeyNotFoundException, stays a 500.
-        private static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result)
+        internal static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result)
             => result.Match(
                 Right: value => Results.Ok(value),
                 Left: ex => ex switch

@@ -1,0 +1,51 @@
+version: 3
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-web-management
+run:
+  workflow:
+    id: task-standard
+    version: 1
+    revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
+  position:
+    state: ready
+    step: review
+  attempts:
+    - step: implement
+      attempt: 1
+      sequence: 1
+      startedAt: 2026-12-22T21:54:34.842Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: 82a12350-dde3-438a-80d5-e6a44ad4c3a5
+      hostData:
+        kind: agent-attempt
+        attemptId: 6f19e013-ab0e-4139-af6d-9cc52140a784
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: d3d6851f5f0528607578e8a917135fa7ab70d97f976d1908691afa658abae409
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-22T21:59:55.367Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: 82a12350-dde3-438a-80d5-e6a44ad4c3a5
+      requestDigest: 7e3aadcc79759aac4f1e7bd69f9d0a99e219eee3507f9be962721f63b115b256
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "New src/NEvo.Iam.Web (MapNevoIam, 12 endpoints), tests/NEvo.Iam.Web.Tests (20 tests, loopback Kestrel, no new packages), docs/reference/packages/NEvo.Iam.Web.md, both projects in NEvo.sln. Review these choices: (1) routes: commands are POSTs with the command record as body (MapCommandEndpoint), queries are GET /catalog, /roles, /access?kind=&id=, /audit?take=&from=; (2) RequirePermission edge check on queries only, so a denied command still reaches the pipeline and gets its Denied audit record; (3) queries do not use MapQueryEndpoint, which would bind the message id and createdAt from the query string; (4) two small changes outside the new project, no public API change: InternalsVisibleTo NEvo.Iam.Web in NEvo.Messaging.Web (ToHttpResult private to internal, to share the status mapping) and in NEvo.Iam (to detect a missing AddNevoIam); (5) one line added to docs/development/package-boundaries.md. MapNevoIam also throws without AddCommands or AddQueries. As the shared mapping does, validation failures are 500 and the problem detail is the exception message. Checks: dotnet build NEvo.sln 0 errors, 44 warnings; dotnet test NEvo.sln all projects passed, 0 skipped; docs check reports only the two stale generated indexes. git diff --check flags only the CRLF lines of NEvo.sln, which is a CRLF file."
+        artifacts: []
+  returns: []
