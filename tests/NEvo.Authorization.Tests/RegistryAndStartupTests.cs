@@ -145,6 +145,32 @@ public class RegistryAndStartupTests
     }
 
     [Fact]
+    public void Strict_mode_accepts_scoped_claim_values_whose_scope_is_only_known_at_request_time()
+    {
+        Validate(a => a
+                .AddPermission<ReadInvoices>()
+                .Configure(o => o.StrictGrantDiagnostics = true)
+                .UseLocalRoles(r =>
+                {
+                    r.Role("reader").Grants<ReadInvoices>();
+                    r.AssignFromScopedClaim();
+                })).Should().NotThrow();
+    }
+
+    [Fact]
+    public void Strict_mode_validates_the_configured_claim_scope()
+    {
+        Validate(a => a
+                .AddPermission<ReadInvoices>()
+                .Configure(o => o.StrictGrantDiagnostics = true)
+                .UseLocalRoles(r =>
+                {
+                    r.Role("reader").Grants<ReadInvoices>();
+                    r.AssignFromClaim("role", c => c.Scope(InvoiceScopes.Company, TestData.CompanyA));
+                })).Should().NotThrow();
+    }
+
+    [Fact]
     public void Single_custom_provider_is_valid()
     {
         Validate(a => a.AddPermission<ReadInvoices>().UseAccessProvider<StubProvider>()).Should().NotThrow();

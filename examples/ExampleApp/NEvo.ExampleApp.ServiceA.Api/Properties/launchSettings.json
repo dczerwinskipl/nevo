@@ -1,10 +1,20 @@
 {
   "profiles": {
-    "NEvo.ExampleApp.ServiceA.Api": {
+    "claims-roles": {
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Authorization__Mode": "claims-roles"
+      },
+      "applicationUrl": "http://localhost:7205"
+    },
+    "local-roles": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Authorization__Mode": "local-roles"
       },
       "applicationUrl": "http://localhost:7205"
     }

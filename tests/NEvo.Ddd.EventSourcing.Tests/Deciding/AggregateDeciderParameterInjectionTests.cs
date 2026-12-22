@@ -1,9 +1,9 @@
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using NEvo.Authorization.Users;
+using NEvo.Authorization;
+using NEvo.Authorization.Extensibility;
 using NEvo.Ddd.EventSourcing.Deciding;
-using NEvo.Messaging.Authorization;
 using NEvo.Messaging.Context;
 
 namespace NEvo.Ddd.EventSourcing.Tests.Deciding;
@@ -18,6 +18,7 @@ public class AggregateDeciderParameterInjectionTests : IDisposable
     // design — see MessageContextAccessor.cs), so a scope entered here must be cleared
     // afterward or it can leak into an unrelated test's own ambient message context.
     private readonly List<MessageContextAccessor> _accessors = [];
+    private readonly TestIdentitySource IdentitySource = new();
 
     public void Dispose()
     {
@@ -33,13 +34,15 @@ public class AggregateDeciderParameterInjectionTests : IDisposable
         _accessors.Add(accessor);
         var services = new ServiceCollection();
         // Registered so a scoped capability resolved from within the current message
-        // scope (e.g. CurrentUser<,>) can itself depend on IMessageContextAccessor,
+        // scope (e.g. CurrentIdentity) can itself depend on IMessageContextAccessor,
         // exactly as it does in production DI — singleton, matching its ambient,
         // AsyncLocal-backed lifetime, not scoped.
         services.AddSingleton<IMessageContextAccessor>(accessor);
         services.AddScoped<IParameterInjectionDependency, ParameterInjectionDependency>();
         services.AddScoped<IActivationThrowingDependency>(_ => throw new InvalidOperationException("Activation always fails for this test dependency."));
-        services.AddCurrentUser<Guid, User<Guid>>();
+        services.AddSingleton<IExecutionIdentitySource>(IdentitySource);
+        services.AddSingleton<IAccessProvider, NoAccessProvider>();
+        services.AddNevoAuthorization(_ => { });
         var rootProvider = services.BuildServiceProvider();
 
         var configuration = new AggregateExtractorConfiguration { AggregateTypes = { aggregateType } };
@@ -183,13 +186,13 @@ public class AggregateDeciderParameterInjectionTests : IDisposable
         error.InnerException.Should().NotBeNull();
     }
 
-    // ICurrentUser<,> is the real-world case a required contextual capability that
-    // resolves as a type but has no current value must satisfy: CurrentUser<,> validates
-    // user availability during its own construction, so DI activation itself throws and
+    // ICurrentIdentity is the real-world case a required contextual capability that
+    // resolves as a type but has no current value must satisfy: CurrentIdentity validates
+    // identity availability during its own construction, so DI activation itself throws and
     // the decision method is never entered — proven here by the invocation counter
     // staying at zero and no event being produced, not merely by the Left's shape.
     [Fact]
-    public async Task DecideAsync_RequiredCurrentUserUnavailableAtActivation_FailsBeforeInvocation()
+    public async Task DecideAsync_RequiredCurrentIdentityUnavailableAtActivation_FailsBeforeInvocation()
     {
         var (decider, rootProvider, accessor) = CreateDecider(typeof(ParameterInjectingAggregate));
         using var scope = rootProvider.CreateScope();
@@ -199,16 +202,16 @@ public class AggregateDeciderParameterInjectionTests : IDisposable
 
         var result = await decider.DecideAsync<ParameterInjectingAggregate, Guid>(
             Option<ParameterInjectingAggregate>.Some(aggregate),
-            new MutateParameterInjectingAggregateWithCurrentUser(id),
+            new MutateParameterInjectingAggregateWithCurrentIdentity(id),
             CancellationToken.None);
 
         var error = result.Should().BeLeft().Which.Should().BeOfType<DecisionMethodParameterResolutionException>().Which;
         error.Message.Should()
-            .Contain(nameof(ParameterInjectingAggregate.MutateWithCurrentUser))
-            .And.Contain(nameof(ICurrentUser<Guid, User<Guid>>));
+            .Contain(nameof(ParameterInjectingAggregate.MutateWithCurrentIdentity))
+            .And.Contain(nameof(ICurrentIdentity));
         error.InnerException.Should().NotBeNull();
-        ExceptionChain(error.InnerException!).Should().Contain(e => e is CurrentUserUnavailableException);
-        aggregate.MutateWithCurrentUserInvocationCount.Should().Be(0);
+        ExceptionChain(error.InnerException!).Should().Contain(e => e is IdentityUnavailableException);
+        aggregate.MutateWithCurrentIdentityInvocationCount.Should().Be(0);
 
         static IEnumerable<Exception> ExceptionChain(Exception exception)
         {
@@ -220,6 +223,27 @@ public class AggregateDeciderParameterInjectionTests : IDisposable
     }
 
     [Fact]
+    public async Task DecideAsync_RequiredCurrentIdentityAvailable_InjectsTheEstablishedIdentity()
+    {
+        var (decider, rootProvider, accessor) = CreateDecider(typeof(ParameterInjectingAggregate));
+        var id = Guid.NewGuid();
+        IdentitySource.Identity = ExecutionIdentity.For(new Principal(PrincipalKind.User, id.ToString()));
+        using var scope = rootProvider.CreateScope();
+        EnterScope(accessor, scope.ServiceProvider);
+        var aggregate = new ParameterInjectingAggregate(Guid.NewGuid());
+
+        var result = await decider.DecideAsync<ParameterInjectingAggregate, Guid>(
+            Option<ParameterInjectingAggregate>.Some(aggregate),
+            new MutateParameterInjectingAggregateWithCurrentIdentity(aggregate.Id),
+            CancellationToken.None);
+
+        var events = result.Should().BeRight().Which.ToList();
+        events.Should().ContainSingle().Which.Should().BeOfType<ParameterInjectingAggregateMutated>()
+            .Which.ResolvedDependencyValue.Should().Be(id);
+        aggregate.MutateWithCurrentIdentityInvocationCount.Should().Be(1);
+    }
+
+    [Fact]
     public void ExtractDeciders_CommandParameterNotFirst_ThrowsWithASpecificMessage()
     {
         Action act = () => AggregateDeciderExtractor.ExtractDeciders(typeof(MisplacedCommandParameterAggregate)).ToList();
@@ -227,5 +251,22 @@ public class AggregateDeciderParameterInjectionTests : IDisposable
         act.Should().Throw<InvalidOperationException>()
             .WithMessage($"*{nameof(MisplacedCommandParameterAggregate.Create)}*")
             .WithMessage("*first parameter*");
+    }
+
+    private sealed class TestIdentitySource : IExecutionIdentitySource
+    {
+        public ExecutionIdentity? Identity { get; set; }
+
+        public int Priority => 0;
+
+        public Option<ExecutionIdentity> TryGetIdentity() => Identity is null ? Option<ExecutionIdentity>.None : Option<ExecutionIdentity>.Some(Identity);
+    }
+
+    private sealed class NoAccessProvider : IAccessProvider
+    {
+        public AccessProviderCapabilities Capabilities => AccessProviderCapabilities.Grants;
+
+        public Task<Either<Exception, AccessSource>> ResolveAsync(AccessRequest request, CancellationToken cancellationToken)
+            => Task.FromResult<Either<Exception, AccessSource>>(new AccessSource([], [], [], "none"));
     }
 }

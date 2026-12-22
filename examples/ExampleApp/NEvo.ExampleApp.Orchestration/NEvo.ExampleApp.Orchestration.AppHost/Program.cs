@@ -29,11 +29,10 @@ var servicASql = sqlServer.AddDatabase("ServiceASql");
 builder.AddProject<Projects.NEvo_ExampleApp_ServiceA_Api>("ServiceA")
     // owned resources
     .WithReference(servicASql)
-    // generic services
-    .WithEnvironment("IdentityUrl", identityHttps)
+    // authorization mode: claims-roles or local-roles (see ServiceA WALKTHROUGH)
+    .WithEnvironment("Authorization__Mode", "local-roles")
     // deps
     .WithReference(serviceB)
-    .WaitFor(identity)
     .WaitFor(serviceB)
     .WaitFor(servicASql);
 

@@ -7,7 +7,7 @@ namespace NEvo.Authorization;
 public sealed class LocalRolesBuilder
 {
     private readonly Dictionary<string, LocalRoleBuilder> _roles = new(StringComparer.Ordinal);
-    private readonly List<string> _claimTypes = [];
+    private readonly List<ClaimAssignmentSource> _claimSources = [];
     private readonly List<PrincipalAssignment> _assignments = [];
     private readonly List<PrincipalGrant> _grants = [];
 
@@ -19,12 +19,45 @@ public sealed class LocalRolesBuilder
         return role;
     }
 
-    /// <summary>Claim value = role id (unscoped). Subject resolution is then unavailable.</summary>
+    /// <summary>
+    /// Claim value = role id (unscoped). An unscoped assignment grants scoped permissions nothing (fail closed); use
+    /// <see cref="AssignFromClaim(string, Action{AssignmentBuilder})"/> or <see cref="AssignFromScopedClaim"/> for those.
+    /// Subject resolution is then unavailable.
+    /// </summary>
     public LocalRolesBuilder AssignFromClaim(string claimType = "role")
+        => AddClaimSource(new ClaimAssignmentSource(claimType, ClaimAssignmentMode.Unscoped, null));
+
+    /// <summary>
+    /// Claim value = role id; every role taken from this claim type gets the scope (and restrictions) configured here.
+    /// The scope is configuration, never derived from other claims. Subject resolution is then unavailable.
+    /// </summary>
+    public LocalRolesBuilder AssignFromClaim(string claimType, Action<AssignmentBuilder> configure)
     {
         Check.NullOrEmpty(claimType);
-        if (!_claimTypes.Contains(claimType))
-            _claimTypes.Add(claimType);
+        Check.Null(configure);
+        var builder = new AssignmentBuilder();
+        configure(builder);
+        return AddClaimSource(new ClaimAssignmentSource(claimType, ClaimAssignmentMode.ConfiguredScope, builder));
+    }
+
+    /// <summary>
+    /// Each claim value carries one role and that role's own scope, so the relationship between a role and its scope is
+    /// kept per value and independent claims are never crossed. Format: <c>roleId[;segment]*</c> where a segment is
+    /// <c>dimension=v1,v2</c> (scope; <c>*</c> = explicitly unrestricted) or <c>permission.id:dimension=v1,v2</c>
+    /// (restriction; must be a subset of the scope). A bare <c>roleId</c> is an unscoped assignment. A malformed value
+    /// contributes nothing. Subject resolution is then unavailable.
+    /// </summary>
+    public LocalRolesBuilder AssignFromScopedClaim(string claimType = "role")
+        => AddClaimSource(new ClaimAssignmentSource(claimType, ClaimAssignmentMode.ScopedValue, null));
+
+    private LocalRolesBuilder AddClaimSource(ClaimAssignmentSource source)
+    {
+        Check.NullOrEmpty(source.ClaimType);
+        var existing = _claimSources.FindIndex(s => s.ClaimType == source.ClaimType);
+        if (existing < 0)
+            _claimSources.Add(source);
+        else if (_claimSources[existing].Mode != source.Mode || source.Mode == ClaimAssignmentMode.ConfiguredScope)
+            throw new AuthorizationConfigurationException($"Claim type '{source.ClaimType}' is assigned from more than once with different scoping.");
         return this;
     }
 
@@ -62,6 +95,10 @@ public sealed class LocalRolesBuilder
             var claimType = section["ClaimType"];
             if (!string.IsNullOrEmpty(claimType))
                 AssignFromClaim(claimType);
+
+            var scopedClaimType = section["ScopedClaimType"];
+            if (!string.IsNullOrEmpty(scopedClaimType))
+                AssignFromScopedClaim(scopedClaimType);
 
             foreach (var role in section.GetSection("Roles").GetChildren())
             {
@@ -102,7 +139,7 @@ public sealed class LocalRolesBuilder
 
     internal LocalRolesDefinition Build() => new(
         _roles.Values.Select(r => new RoleDefinition(r.RoleId, r.Permissions.ToList())).ToList(),
-        [.. _claimTypes],
+        [.. _claimSources],
         [.. _assignments],
         [.. _grants]);
 
@@ -197,10 +234,14 @@ internal sealed record PrincipalAssignment(
     IReadOnlyDictionary<string, ScopeConstraint> Scope,
     IReadOnlyDictionary<PermissionId, IReadOnlyDictionary<string, ScopeConstraint>> Restrictions);
 
+internal enum ClaimAssignmentMode { Unscoped, ConfiguredScope, ScopedValue }
+
+internal sealed record ClaimAssignmentSource(string ClaimType, ClaimAssignmentMode Mode, AssignmentBuilder? Configured);
+
 internal sealed record PrincipalGrant(Principal Principal, PermissionId Permission, IReadOnlyDictionary<string, ScopeConstraint> Constraints);
 
 internal sealed record LocalRolesDefinition(
     IReadOnlyList<RoleDefinition> Roles,
-    IReadOnlyList<string> ClaimTypes,
+    IReadOnlyList<ClaimAssignmentSource> ClaimSources,
     IReadOnlyList<PrincipalAssignment> Assignments,
     IReadOnlyList<PrincipalGrant> Grants);

@@ -1,0 +1,22 @@
+{
+  "profiles": {
+    "claims-roles": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Authorization__Mode": "claims-roles"
+      },
+      "applicationUrl": "http://localhost:5299"
+    },
+    "local-roles": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Authorization__Mode": "local-roles"
+      },
+      "applicationUrl": "http://localhost:5299"
+    }
+  }
+}

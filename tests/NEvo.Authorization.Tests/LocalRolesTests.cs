@@ -214,6 +214,164 @@ public class LocalRolesTests
         provider.GetRequiredService<IAccessProvider>().Capabilities.Should().Be(AccessProviderCapabilities.Grants);
     }
 
+    private static void AccountantRole(LocalRolesBuilder roles)
+        => roles.Role("accountant").Grants<ReadInvoices>().Grants<CreateInvoices>().Grants<UpdateInvoices>().Grants<ApproveInvoices>();
+
+    [Fact]
+    public async Task Scoped_claim_value_keeps_the_role_and_its_scope_together()
+    {
+        using var provider = Build(roles =>
+        {
+            AccountantRole(roles);
+            roles.AssignFromScopedClaim();
+        });
+        var value = $"accountant;company={CompanyA},{CompanyB};invoices.create:company={CompanyA};invoices.update:company={CompanyA};invoices.approve:company={CompanyB}";
+
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", value)));
+
+        result.Diagnostics.Should().BeEmpty();
+        result.Grants.Single(g => g.Permission == Id<ReadInvoices>()).Constraints["company"].Should().Be(Values(CompanyA, CompanyB));
+        result.Grants.Single(g => g.Permission == Id<CreateInvoices>()).Constraints["company"].Should().Be(Values(CompanyA));
+        result.Grants.Single(g => g.Permission == Id<UpdateInvoices>()).Constraints["company"].Should().Be(Values(CompanyA));
+        result.Grants.Single(g => g.Permission == Id<ApproveInvoices>()).Constraints["company"].Should().Be(Values(CompanyB));
+    }
+
+    [Fact]
+    public async Task Independent_claims_are_never_crossed_into_a_scope()
+    {
+        using var provider = Build(roles =>
+        {
+            AccountantRole(roles);
+            roles.AssignFromScopedClaim();
+        });
+        var claims = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim("role", "accountant"), new Claim("company", CompanyA.ToString())], "test"));
+
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, claims));
+
+        result.Grants.Should().BeEmpty();   // the bare role is unscoped, the company claim is not a scope source
+    }
+
+    [Fact]
+    public async Task Two_scoped_claim_values_stay_two_separate_grants()
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.AssignFromScopedClaim();
+        });
+
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", $"reader;company={CompanyA}", $"reader;company={CompanyB}")));
+
+        result.Grants.Should().HaveCount(2);
+        result.Grants.Select(g => ((ScopeConstraint.Values)g.Constraints["company"]).Items.Single())
+            .Should().BeEquivalentTo([CompanyA.ToString(), CompanyB.ToString()]);
+    }
+
+    [Theory]
+    [InlineData("reader;company")]
+    [InlineData("reader;company=")]
+    [InlineData("reader;company=,")]
+    [InlineData("reader;=a")]
+    [InlineData("reader;company=a;company=b")]
+    [InlineData("reader;Bad.Perm:company=a")]
+    [InlineData("reader;invoices.read:company=a;invoices.read:company=b")]
+    [InlineData(";company=a")]
+    [InlineData(" reader;company=a")]
+    [InlineData("unknown;company=a")]
+    public async Task Malformed_or_unknown_scoped_claim_values_grant_nothing(string value)
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.AssignFromScopedClaim();
+        });
+
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", value)));
+
+        result.Grants.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Scoped_claim_value_needs_an_explicit_star_for_unrestricted()
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.AssignFromScopedClaim();
+        });
+
+        (await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "reader")))).Result.Grants.Should().BeEmpty();
+        (await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "reader;company=*")))).Result.Grants
+            .Should().ContainSingle().Which.Constraints["company"].Should().BeOfType<ScopeConstraint.Unrestricted>();
+    }
+
+    [Fact]
+    public async Task Restriction_outside_the_claim_scope_ignores_the_whole_value()
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.AssignFromScopedClaim();
+        });
+
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", $"reader;company={CompanyA};invoices.read:company={CompanyB}")));
+
+        result.Grants.Should().BeEmpty();
+        result.Diagnostics.Should().ContainSingle(d => d.Kind == GrantDiagnosticKind.RestrictionNotSubset);
+    }
+
+    [Fact]
+    public async Task Configured_claim_scope_applies_to_every_role_of_the_claim_type()
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.AssignFromClaim("role", a => a.Scope(InvoiceScopes.Company, CompanyA));
+        });
+
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "reader")));
+
+        result.Grants.Should().ContainSingle().Which.Constraints["company"].Should().Be(Values(CompanyA));
+    }
+
+    [Fact]
+    public async Task Scoped_claims_are_ignored_for_a_delegated_subject()
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.AssignFromScopedClaim();
+        });
+
+        var delegated = ExecutionIdentity.For(Anna, ClaimsWith("role", $"reader;company={CompanyA}")) with { Subject = Bob };
+        var response = await provider.GetRequiredService<IAccessProvider>().ResolveAsync(new AccessRequest(delegated), CancellationToken.None);
+
+        response.IsLeft.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Claim_type_cannot_be_assigned_with_two_different_scopings()
+    {
+        var act = () => new LocalRolesBuilder().AssignFromClaim("role").AssignFromScopedClaim("role");
+
+        act.Should().Throw<AuthorizationConfigurationException>();
+    }
+
+    [Fact]
+    public async Task BindConfiguration_reads_the_scoped_claim_type()
+    {
+        var root = new FakeSection("Auth");
+        root.Set("ScopedClaimType", "role");
+        root.Section("Roles").Section("reader").Array("Permissions", "invoices.read");
+
+        using var provider = Build(roles => roles.BindConfiguration(root));
+
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", $"reader;company={CompanyA}")));
+
+        result.Grants.Should().ContainSingle().Which.Constraints["company"].Should().Be(Values(CompanyA));
+    }
+
     [Fact]
     public void BindConfiguration_rejects_malformed_principal_keys()
     {

@@ -3,21 +3,36 @@
 This walkthrough demonstrates the Documents Event Sourcing example end to end.
 
 Run the service directly — no other example project or Identity.Api needs to be
-running:
+running. One launch profile per authorization mode (the mode is the configuration key
+`Authorization:Mode`; the domain code is identical in both):
 
 ```
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Documents.Api
+cd examples/ExampleApp/NEvo.ExampleApp.Documents.Api
+dotnet run --launch-profile claims-roles     # roles come from validated `role` claims
+dotnet run --launch-profile local-roles      # roles are assigned to `sub` from configuration
 ```
 
-It listens on the URL printed at startup (`http://localhost:<port>` by default). The
-commands below use `http://localhost:5299` — substitute your own port.
+It listens on `http://localhost:5299`. Tokens are validated JWTs. In Development the issuer
+is this host's own `dotnet user-jwts` signing key; outside Development the host needs an
+external trusted issuer (`Authentication:Schemes:Bearer:Authority` and `ValidAudiences`).
+Roles are trusted only because the host validated the token's signature — headers never supply
+roles. Create tokens from the project folder:
+
+```
+# claims-roles: the `role` claim names the role
+dotnet user-jwts create --name 22222222-2222-2222-2222-222222222222 --role approver -o token
+# local-roles: only `sub` matters; this subject is assigned `approver` in appsettings.Development.json
+dotnet user-jwts create --name 22222222-2222-2222-2222-222222222222 -o token
+# a caller without the permission (either mode)
+dotnet user-jwts create --name 11111111-1111-1111-1111-111111111111 -o token
+```
 
 ## What this demonstrates
 
 | Concept | Where |
 |---|---|
 | Aggregate-method convention | `CreateDocument`, `ChangeDocument`, `ApproveDocument` (`Document.cs`) |
-| Message-level permission metadata | `[AllowPermission]` on `ApproveDocument` (`DocumentCommands.cs`) |
+| Message-level permission requirement | `[RequirePermission<ApproveDocuments>]` on `ApproveDocument` (`DocumentCommands.cs`) |
 | `AddEventSourcing(options => {...})` | `Program.cs` |
 | `MapCommandEndpoint` / `MapQueryEndpoint` | `Routes.cs` |
 | Reload-after-write reconstructing concrete state | Query steps 2 and 4 below |
@@ -25,7 +40,7 @@ commands below use `http://localhost:5299` — substitute your own port.
 Every Document command is handled through the aggregate-method convention — no explicit
 Event Sourced handler is demonstrated in this example. `EditableDocument.Approve`
 receives the current user's identity as a framework-resolved additional parameter
-(`ICurrentUser<Guid, DemoUser>`, aggregate-method convention parameter injection) rather
+(`ICurrentIdentity`, aggregate-method convention parameter injection) rather
 than through an explicit handler — see "About the resolved `approvedBy`" below.
 
 Aggregate-aware authorization (`IAggregateAuthorization<TCommand, TAggregate>`, e.g.
@@ -75,7 +90,7 @@ before applying the change, not from an in-memory shortcut.
 
 ### 4. Approve without the required permission (message-level permission, denied)
 
-First, with no authentication at all:
+First, with no token at all:
 
 ```
 curl -i -X POST http://localhost:5299/api/documents/approve \
@@ -84,31 +99,30 @@ curl -i -X POST http://localhost:5299/api/documents/approve \
 ```
 
 Expect `401` — `RequireAuthorization()` on the endpoint rejects an unauthenticated
-request outright (see `Routes.cs`).
+request outright (see `Routes.cs`). A token signed by any other key gets `401` too.
 
-Then, authenticated but without the `Approver` role:
+Then, authenticated but without the permission (the third token above):
 
 ```
 curl -X POST http://localhost:5299/api/documents/approve \
   -H "Content-Type: application/json" \
-  -H "X-Demo-User-Id: 11111111-1111-1111-1111-111111111111" \
+  -H "Authorization: Bearer $(cat token)" \
   -d "{\"documentId\":\"$DOC_ID\"}"
 ```
 
-Expect a `403` Problem response with `"detail":"Permission denied."` —
-`ValidatePermissionMiddleware` denies the request because `ApproveDocument`'s
-`[AllowPermission(DocumentPermissions.ApproveDocument, ...)]` requirement isn't met (no
-`Approver` role, hence no `APPROVE_DOCUMENT` permission), returning a
-`PermissionDeniedException` (`UnauthorizedAccessException`-derived) that
-`NEvo.Messaging.Web`'s HTTP mapping recognizes by type and maps to `403`.
+Expect a `403` Problem response — `PermissionEnforcementMiddleware` denies the request
+because `ApproveDocument`'s `[RequirePermission<ApproveDocuments>]` requirement isn't met,
+returning a `PermissionDeniedException` (`UnauthorizedAccessException`-derived) that
+`NEvo.Messaging.Web`'s HTTP mapping recognizes by type and maps to `403`. Sending an
+`X-Roles`-style header or a `role` header does not change that: only validated token claims
+(`claims-roles`) or configured assignments of `sub` (`local-roles`) grant anything.
 
 ### 5. Approve with the required permission
 
 ```
 curl -X POST http://localhost:5299/api/documents/approve \
   -H "Content-Type: application/json" \
-  -H "X-Demo-User-Id: 22222222-2222-2222-2222-222222222222" \
-  -H "X-Demo-Roles: Approver" \
+  -H "Authorization: Bearer $(cat approver-token)" \
   -d "{\"documentId\":\"$DOC_ID\"}"
 ```
 
@@ -121,10 +135,10 @@ curl http://localhost:5299/api/documents/$DOC_ID
 ```
 
 Expect a response shaped like
-`{"documentId":"...","data":"updated","approved":true,"approvedBy":"22222222-2222-2222-2222-222222222222"}`
+`{"documentId":"...","data":"updated","approved":true,"approvedBy":"user:22222222-2222-2222-2222-222222222222"}`
 — `approved: true`, proving the aggregate reloaded from its event stream as
-`ApprovedDocument`, not the previous `EditableDocument` state, and `approvedBy` matches
-the authenticated caller's id from step 5 (see below), not a fabricated value.
+`ApprovedDocument`, not the previous `EditableDocument` state, and `approvedBy` is the
+key of the authenticated caller from step 5 (see below), not a fabricated value.
 
 ### 7. Query a non-existent document (ordinary application failure)
 
@@ -137,23 +151,15 @@ Expect `500` with `"detail":"Document '...' was not found."` —
 `UnauthorizedAccessException`-derived, so it still maps to `500`, unchanged by the 403
 mapping added above.
 
-### About the demo authentication scheme
-
-`Authorization/DemoAuthentication.cs` treats any request carrying `X-Demo-User-Id` as
-authenticated, with `X-Demo-Roles` (comma-separated) mapped to roles and, from there, to
-NEvo permissions (`Authorization/DocumentPermissions.cs`). This exists only so the
-walkthrough is self-contained, with no Identity.Api/JWT bearer dependency. A real service
-should use a real authentication scheme.
-
 ### About the resolved `approvedBy`
 
-`EditableDocument.Approve(ApproveDocument command, ICurrentUser<Guid, DemoUser> currentUser)`
-resolves `currentUser` per-invocation through the aggregate-method convention's
-parameter-injection mechanism; `ApprovedBy` is set from `currentUser.User.Id` — the same
-id `DemoUserProvider` resolved from the request's `X-Demo-User-Id` header (see
-`Document.cs`). Declaring `ICurrentUser<Guid, DemoUser>` means the decision requires a
-current user: if none is available, the framework never invokes `Approve` at all, rather
-than the aggregate fabricating an identity or handling the absence itself.
+`EditableDocument.Approve(ApproveDocument command, ICurrentIdentity currentIdentity)`
+resolves `currentIdentity` per-invocation through the aggregate-method convention's
+parameter-injection mechanism; `ApprovedBy` is set from
+`currentIdentity.Identity.Effective.ToKey()` — the principal the host built from the
+validated token's `sub` (see `Document.cs`). Declaring `ICurrentIdentity` means the decision
+requires an identity: if none is available, the framework never invokes `Approve` at all,
+rather than the aggregate fabricating an identity or handling the absence itself.
 
 ## Optimistic concurrency
 

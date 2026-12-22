@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../src/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Authorization.EntityFramework/NEvo.Authorization.EntityFramework.csproj" />
     <ProjectReference Include="../../../src/NEvo.Messaging.Authorization/NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="../../../src/NEvo.Web.Authorization/NEvo.Web.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Core\NEvo.Core.csproj" />
@@ -40,10 +41,6 @@
     <ProjectReference Include="..\..\..\src\NEvo.Web\NEvo.Web.csproj" />
     <ProjectReference Include="..\NEvo.ExampleApp.Orchestration\NEvo.ExampleApp.Orchestration.ServiceDefaults\NEvo.ExampleApp.Orchestration.ServiceDefaults.csproj" />
     <ProjectReference Include="..\NEvo.ExampleApp.ServiceB.Api\NEvo.ExampleApp.ServiceB.Api.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="ExampleDomain/Documents/" />
   </ItemGroup>
 
 </Project>

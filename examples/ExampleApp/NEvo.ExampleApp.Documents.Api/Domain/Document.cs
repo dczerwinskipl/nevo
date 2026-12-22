@@ -1,7 +1,6 @@
 using LanguageExt;
 using NEvo.Ddd.EventSourcing;
-using NEvo.ExampleApp.Documents.Api.Authorization;
-using NEvo.Messaging.Authorization;
+using NEvo.Authorization;
 
 namespace NEvo.ExampleApp.Documents.Api.Domain;
 
@@ -39,14 +38,13 @@ public sealed class EditableDocument(Guid id, string data) : Document(id, data)
 
     /// <summary>Approves an editable document by emitting a <see cref="DocumentApproved"/> event.</summary>
     /// <remarks>
-    /// <see cref="DocumentApproved.ApprovedBy"/> is the resolved <see
-    /// cref="ICurrentUser{TId, TUser}"/>'s id — resolved per-invocation through the
-    /// aggregate-method convention's parameter injection. Declaring
-    /// <see cref="ICurrentUser{TId, TUser}"/> here means this decision requires a current
-    /// user: the framework resolves one or does not invoke this method at all.
+    /// <see cref="DocumentApproved.ApprovedBy"/> is the key of the resolved <see cref="ICurrentIdentity"/>'s
+    /// effective principal — resolved per-invocation through the aggregate-method convention's parameter
+    /// injection. Declaring <see cref="ICurrentIdentity"/> here means this decision requires an identity: the
+    /// framework resolves one or does not invoke this method at all.
     /// </remarks>
-    public Either<Exception, IEnumerable<DocumentDomainEvent>> Approve(ApproveDocument command, ICurrentUser<Guid, DemoUser> currentUser)
-        => new[] { new DocumentApproved(Id, ApprovedBy: currentUser.User.Id) };
+    public Either<Exception, IEnumerable<DocumentDomainEvent>> Approve(ApproveDocument command, ICurrentIdentity currentIdentity)
+        => new[] { new DocumentApproved(Id, ApprovedBy: currentIdentity.Identity.Effective.ToKey()) };
 
     /// <summary>Applies <see cref="DocumentChanged"/>, returning the updated state.</summary>
     public EditableDocument Apply(DocumentChanged @event)
@@ -58,7 +56,7 @@ public sealed class EditableDocument(Guid id, string data) : Document(id, data)
 }
 
 /// <summary>A document that has been approved.</summary>
-public sealed class ApprovedDocument(Guid id, string data, Guid approvedBy) : Document(id, data)
+public sealed class ApprovedDocument(Guid id, string data, string approvedBy) : Document(id, data)
 {
-    public Guid ApprovedBy { get; } = approvedBy;
+    public string ApprovedBy { get; } = approvedBy;
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using NEvo.ExampleApp.ServiceA.Api.Invoicing;
 using NEvo.Messaging.EntityFramework;
 using NEvo.Messaging.EntityFramework.Configurations;
 using NEvo.Messaging.EntityFramework.Models;
@@ -10,6 +11,7 @@ public class ExampleDbContext : DbContext, IInboxDbContext, IOutboxDbContext
     public DbSet<InboxProcessedHandler> InboxProcessedHandlers { get; set; }
     public DbSet<InboxProcessedMessage> InboxProcessedMessages { get; set; }
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
+    public DbSet<Invoice> Invoices => Set<Invoice>();
 
     public ExampleDbContext(DbContextOptions<ExampleDbContext> options) : base(options)
     {
@@ -21,6 +23,14 @@ public class ExampleDbContext : DbContext, IInboxDbContext, IOutboxDbContext
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyInboxConfiguration();
         modelBuilder.ApplyOutboxConfiguration();
+        modelBuilder.Entity<Invoice>(builder =>
+        {
+            builder.ToTable("Invoices");
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Number).HasMaxLength(64).IsRequired();
+            builder.Property(x => x.Amount).HasPrecision(18, 2);
+            builder.HasIndex(x => x.CompanyId);
+        });
         ApplySqlServerClustering(modelBuilder);
     }
 

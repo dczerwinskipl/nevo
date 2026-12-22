@@ -15,6 +15,9 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: note
+    path: spec-update-dec-28.md
+    type: note
 context:
   - kind: specification-document
     id: api-draft

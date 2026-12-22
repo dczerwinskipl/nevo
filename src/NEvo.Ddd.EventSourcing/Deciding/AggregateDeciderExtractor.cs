@@ -158,7 +158,7 @@ public static class AggregateDeciderExtractor
 
     // A resolved parameter's own type can still fail once actually read (e.g. a
     // contextual capability whose value getter reports "no current value available" for
-    // this invocation, such as ICurrentUser<TId,TUser>). Reflection wraps any such
+    // this invocation, such as ICurrentIdentity). Reflection wraps any such
     // exception in TargetInvocationException — unwrapped here so it surfaces as the same
     // typed Left the resolver itself uses, never a partially-produced result and never an
     // uncontrolled reflection exception escaping the call.

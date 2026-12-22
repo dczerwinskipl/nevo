@@ -1,6 +1,6 @@
 using NEvo.Ddd.EventSourcing;
+using NEvo.Authorization;
 using NEvo.ExampleApp.Documents.Api.Authorization;
-using NEvo.Messaging.Authorization;
 using NEvo.Messaging.Cqrs.Commands;
 
 namespace NEvo.ExampleApp.Documents.Api.Domain;
@@ -17,8 +17,7 @@ public record CreateDocument(Guid DocumentId, string Data) : DocumentCommand(Doc
 public record ChangeDocument(Guid DocumentId, string Data) : DocumentCommand(DocumentId);
 
 /// <summary>
-/// Requests approval of a document. Requires the <see
-/// cref="DocumentPermissions.ApproveDocument"/> permission.
+/// Requests approval of a document. Requires the <see cref="ApproveDocuments"/> permission.
 /// </summary>
-[AllowPermission(DocumentPermissions.ApproveDocument, typeof(ApproveDocumentPermissionValidator))]
+[RequirePermission<ApproveDocuments>]
 public record ApproveDocument(Guid DocumentId) : DocumentCommand(DocumentId);
