@@ -10,8 +10,9 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: ready
+    state: awaiting-confirmation
     step: breakdown-review
+    attempt: 6
   attempts:
     - step: requirements
       attempt: 1
@@ -2032,6 +2033,44 @@ run:
         transition: proposed
         feedback: "Both F11 dependency gaps fixed; other 10 drafts unchanged. (1) transactions-foundation now adds only sample section 5 (InvoiceService, LoginAuditService, StockReservation, ReservationJob), the Common registration and the section-0 pieces it needs (Invoice, ShopDbContext, CreateInvoices, InvoiceTarget and its binding, a test IAuditLog). Section 5 compiles against the existing PermissionRequest.EnsureAsync (src/NEvo.Authorization/Enforcement/Authorizer.cs:91), with an interim local-roles registration without AddHttpIdentity, RequirePermission or IAM calls. Its runtime gate on SQLite: closure commit, RequiresNew surviving an outer rollback, ReservationJob retry in a fresh scope. Section 6 moved out because InvoiceImport needs CreateInvoice; composition in both directions stays covered by F4 with test messages. (2) authorization-consumer-api adds sections 0-4, section 6 (both nesting directions on SQLite; a failing import line rolls back the whole import) and the section-7 LocalRoles/Endpoints registration, replacing the interim one. It now depends on web-authorization-http-identity for AddHttpIdentity and RequirePermission. reference-example-iam still completes F11 with the embedded-IAM registration. No open Specification notes."
         artifacts: []
+    - step: breakdown-review
+      attempt: 6
+      sequence: 59
+      startedAt: 2026-12-22T03:23:34.713Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      hostData:
+        kind: agent-attempt
+        attemptId: 4de205fe-b04d-4366-b851-40335ebae10d
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T03:24:03.203Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+      requestDigest: 18300d9965948ce30d44b83329acf69dea9e1bff24a28d863dc1ac44b185dd73
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: Verified both F11 fixes against the Task texts and registered dependencies. The foundation slice supplies its section 5 prerequisites and interim registration, with F4 retaining independent composition coverage. The consumer API slice owns CreateInvoice and the section 6 SQLite composition tests and waits for HTTP identity before compiling the HTTP samples. The embedded IAM Task completes section 7. Specification document validation passed. No open decision requests were listed; two existing documentation-index follow-ups remain assigned to docs-authorization-iam. Build, tests and docs check were not run in this planning review.
+        artifacts: []
+      confirmation:
+        state: pending
   returns:
     - sequence: 13
       at: 2026-12-21T11:32:35.776Z
