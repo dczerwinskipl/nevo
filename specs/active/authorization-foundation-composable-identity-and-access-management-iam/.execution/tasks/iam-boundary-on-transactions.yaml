@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -157,5 +157,42 @@ run:
         transition: changes-requested
         result: fail
         feedback: "Verified both attempt 1 fixes and regressions in 473bbbb. Blocking finding 546a96a0-1aba-88eb-a02e-ead899fc7d79: RunAsync tracks attachment across the whole call. When a transient first attempt invokes the callback and the final attempt fails opening the transaction before invoking it, retry filtering discards the first entry and the sticky attachment flag suppresses the fallback. Preserve and audit the final pre-invocation failure at root completion and add a SQLite regression. This finding comes from code inspection. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings and zero errors. dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 16 projects with zero skips, including 68 IAM tests. Cumulative git diff --check passed. Docs check reported only the two stale generated indexes. No extra probes or tracked file changes."
+        artifacts: []
+    - step: implement
+      attempt: 3
+      sequence: 5
+      startedAt: 2026-12-22T08:01:51.460Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+      hostData:
+        kind: agent-attempt
+        attemptId: 6397b4c4-a27d-4d67-8124-e282d0e47f76
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 1a962c35fd6b1ae0a054ac280c20ad241db2e00e308179869f867d565a30ff38
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T08:04:20.789Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.5
+          sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+      requestDigest: e5c9de7459b893e5bc72f352a0ae68eda8b825ff179ae8eb34f86ccd786f0651
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Fixed blocking finding 546a96a0 (resolved). RunAsync's sticky attachment flag no longer hides a final attempt that fails before its callback after an earlier attempt ran: IamOutcomeClassifier.RestoreRefusedFinalAttempts (called from FinalView) finds, per operation scope, a last attempt with a Left result and no IAM entry, and re-creates a completed, never-invoked entry from the earlier RunAsync entry's metadata (IamOperationEntry.IsRunAsyncCall / Refused) in that attempt, so it is classified at root completion under the normal rules. Handler entries are not affected (only RunAsync entries are templates). Regression FinalAttemptRefusedBeforeItsCallbackIsAuditedAfterAnEarlierAttemptRan on SQLite with a new BeginFaults interceptor (fails the 2nd BEGIN); verified it fails with the restore disabled. NEvo.Iam.md updated. Build 0 errors, 16 test projects pass (69 IAM tests); docs check only the 2 stale generated indexes."
         artifacts: []
   returns: []

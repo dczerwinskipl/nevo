@@ -91,6 +91,9 @@ committed with their change, failure records written after the final outcome). T
 - A `RunAsync` call the executor refuses before its work runs (for example another store key) is kept in the enclosing
   execution scope when there is one, and classified at root completion, after the enclosing transaction released its
   locks and under the same retry filtering. Only a call with no enclosing scope is recorded immediately.
+  When a retried `RunAsync` ran its callback in an earlier attempt but its final attempt failed before the callback
+  (for example the transaction could not be opened), the observer re-creates the refusal from the earlier entry's
+  metadata in the final attempt and audits it.
 - `IIamFailureAuditWriter.RecordAsync` writes each entry in a **new DI scope with a fresh `IamDbContext`** and its
   own `RequiresNew` transaction (through `ITransactionalExecutor`, never retried) in **audit-only mode**: only added `Denied`/`Failed`/`OutcomeUnknown` audit records
   pass; anything else, any `ExecuteUpdate`/`ExecuteDelete` and raw SQL throw `IamTransactionGuaranteeException`. For

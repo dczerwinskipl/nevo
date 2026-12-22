@@ -25,8 +25,10 @@ internal static class IamOutcomeClassifier
     /// work of a superseded attempt is discarded: entries that never ran in a transaction or ran in the transaction that attempt
     /// opened (re-executed by the retry); entries of any other, independently finalized transaction are preserved.
     /// </summary>
-    public static IReadOnlyList<IamOperationEntry> FinalView(ExecutionOutcomeTree tree)
+    public static IReadOnlyList<IamOperationEntry> FinalView(ExecutionOutcomeTree tree, DateTimeOffset now)
     {
+        RestoreRefusedFinalAttempts(tree, now);
+
         var attempts = tree.Scopes.Where(o => o.Scope.Kind == ExecutionScopeKind.Attempt && o.Scope.Parent is not null).ToArray();
         var latest = attempts
             .GroupBy(o => o.Scope.Parent!.ScopeId)
@@ -59,6 +61,32 @@ internal static class IamOutcomeClassifier
         }
 
         return kept;
+    }
+
+    /// <summary>
+    /// A <c>RunAsync</c> whose final attempt failed before its callback (the transaction could not be opened) after an earlier
+    /// attempt ran: that attempt has no entry, and the earlier one is discarded as superseded. Re-creates the refusal from the
+    /// earlier entry's metadata in the final attempt, so it is classified like any other pre-invocation failure.
+    /// </summary>
+    private static void RestoreRefusedFinalAttempts(ExecutionOutcomeTree tree, DateTimeOffset now)
+    {
+        var attempts = tree.Scopes.Where(o => o.Scope.Kind == ExecutionScopeKind.Attempt && o.Scope.Parent is not null);
+        foreach (var group in attempts.GroupBy(o => o.Scope.Parent!.ScopeId))
+        {
+            var last = group.OrderBy(o => o.Scope.AttemptNumber).Last();
+            if (last.Result.IsRight || last.Scope.Items.TryGet<IamScopeEntries>(out _))
+                continue;
+
+            var template = group
+                .Where(o => o != last && o.Scope.Items.TryGet<IamScopeEntries>(out _))
+                .SelectMany(o => o.Scope.Items.TryGet<IamScopeEntries>(out var e) ? e.Snapshot() : [])
+                .FirstOrDefault(e => e.IsRunAsyncCall);
+            var error = last.Result.MatchUnsafe(_ => (Exception?)null, e => e);
+            if (template is null || error is null)
+                continue;
+
+            last.Scope.Items.GetOrAdd(() => new IamScopeEntries()).Add(template.Refused(error, now));
+        }
     }
 
     /// <summary>Applies rules 1–8 in order; null means no failure record.</summary>

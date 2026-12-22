@@ -166,6 +166,32 @@ public sealed class FoundationBoundaryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task FinalAttemptRefusedBeforeItsCallbackIsAuditedAfterAnEarlierAttemptRan()
+    {
+        var calls = 0;
+        _host.Begins.FailNthBegin(2);
+        await using var scope = _host.Scope();
+        var result = await scope.ServiceProvider.GetRequiredService<IIamOperations>().RunAsync<Unit>(
+            "test.retry-refusal",
+            (op, _) =>
+            {
+                Interlocked.Increment(ref calls);
+                op.Services.GetRequiredService<IamDbContext>().Add(new TestRole { Id = "attempt-1", Name = "x" });
+                op.Services.GetRequiredService<IIamAuditWriter>().Record(new IamAuditRecord("test.retry-refusal", IamAuditOutcome.Succeeded, null, null, null, null));
+                return Fail(new TimeoutException("transient"));
+            },
+            default,
+            new TransactionPolicy(RetryMode: TransactionRetryMode.Enabled));
+
+        result.IsLeft.Should().BeTrue();
+        calls.Should().Be(1, "the second attempt failed while opening its transaction, before the callback");
+        _host.Roles().Should().BeEmpty();
+        var failure = _host.Failures().Should().ContainSingle().Subject;
+        failure.Operation.Should().Be("test.retry-refusal");
+        failure.Outcome.Should().Be(IamAuditOutcome.Failed);
+    }
+
+    [Fact]
     public void NEvoIamHasNoTransactionLoopOrOutcomeTreeOfItsOwn()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

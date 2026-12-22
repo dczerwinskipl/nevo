@@ -43,6 +43,24 @@ internal sealed class IamOperationEntry
 
     public Guid OperationId { get; } = Guid.NewGuid();
 
+    /// <summary>Allocated by <c>IIamOperations.RunAsync</c> (one per execution); a refused final attempt can be re-created from it.</summary>
+    public bool IsRunAsyncCall { get; set; }
+
+    /// <summary>
+    /// A new, completed, never invoked entry with this entry's metadata: the final attempt of the same call failed before the
+    /// callback ran (for example while opening its transaction).
+    /// </summary>
+    public IamOperationEntry Refused(Exception error, DateTimeOffset completedAt)
+    {
+        var refused = new IamOperationEntry(Operation, ParentOperationId, Actor, MessageId, CorrelationId, CausationId, ApplicationContext, StartedAt)
+        {
+            IsRunAsyncCall = true,
+            Affected = Affected
+        };
+        refused.Complete(error, duplicate: false, completedAt);
+        return refused;
+    }
+
     public string Operation { get; }
 
     public Guid? ParentOperationId { get; }

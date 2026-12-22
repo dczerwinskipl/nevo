@@ -39,6 +39,8 @@ public sealed class IamTestHost : IAsyncDisposable
 
     public CommitFaults Commits { get; } = new();
 
+    public BeginFaults Begins { get; } = new();
+
     public Timeline Timeline { get; } = new();
 
     public CompilationScope Compilations => new(ConnectionString);
@@ -91,7 +93,7 @@ public sealed class IamTestHost : IAsyncDisposable
 
     public void ConfigureContext(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder options)
         => options.UseSqlite(ConnectionString)
-            .AddInterceptors(new DeferredBegin(), Commits, Faults, Timeline, CompilationCounter.Shared);
+            .AddInterceptors(Begins, new DeferredBegin(), Commits, Faults, Timeline, CompilationCounter.Shared);
 
     public IamTestHost Build()
     {
@@ -226,6 +228,34 @@ public enum CommitFault
     CommitThenThrow,
     ThrowWithoutCommit,
     CancelDuringCommit
+}
+
+/// <summary>Fails the BEGIN of the n-th transaction started after arming (before the transaction exists).</summary>
+public sealed class BeginFaults : DbTransactionInterceptor
+{
+    private int _remaining;
+
+    public void FailNthBegin(int n) => Volatile.Write(ref _remaining, n);
+
+    public override InterceptionResult<DbTransaction> TransactionStarting(DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result)
+    {
+        Fault();
+        return result;
+    }
+
+    public override ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
+    {
+        Fault();
+        return new(result);
+    }
+
+    private void Fault()
+    {
+        if (Volatile.Read(ref _remaining) <= 0)
+            return;
+        if (Interlocked.Decrement(ref _remaining) == 0)
+            throw new InvalidOperationException("Injected BEGIN fault.");
+    }
 }
 
 /// <summary>One-shot COMMIT faults.</summary>

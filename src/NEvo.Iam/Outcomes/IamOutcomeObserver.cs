@@ -34,7 +34,7 @@ internal sealed class IamOutcomeObserver(IamRuntime runtime, ILoggerFactory? log
         IReadOnlyList<IamOperationEntry> entries;
         try
         {
-            entries = IamOutcomeClassifier.FinalView(completed.Tree);
+            entries = IamOutcomeClassifier.FinalView(completed.Tree, _runtime.Now);
         }
         catch (Exception exception)
         {

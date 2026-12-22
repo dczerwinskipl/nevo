@@ -45,8 +45,10 @@ internal sealed class IamOperations(IServiceProvider services, IamRuntime runtim
                     {
                         // One entry per execution: a retried attempt allocates its own, the superseded one is discarded.
                         var entry = _runtime.Allocate(operation, accessor, inner, inner.GetService<IMessageContextAccessor>()?.MessageContext, null);
-                        attached = IamScopes.Attach(accessor, entry);
-                        if (!attached)
+                        entry.IsRunAsyncCall = true;
+                        var isAttached = IamScopes.Attach(accessor, entry);
+                        attached |= isAttached;
+                        if (!isAttached)
                             return new IamTransactionRequiredException("The IAM operation has no execution scope.");
 
                         var context = inner.GetRequiredService<IamDbContext>();
@@ -65,12 +67,14 @@ internal sealed class IamOperations(IServiceProvider services, IamRuntime runtim
             result = exception;
         }
 
-        // The executor refused or failed before the work ran. With an enclosing execution scope the refusal joins that tree and is
+        // The executor refused or failed before the work ran in any attempt. (A final attempt that fails before its callback after
+        // an earlier attempt ran is re-created from the tree by the observer.) With an enclosing execution scope the refusal joins that tree and is
         // classified once the root completed (after the enclosing transaction released its locks, under retry filtering); only a
         // call without any enclosing scope has no root to wait for and is recorded directly.
         if (!attached && result.IsLeft)
         {
             var entry = _runtime.Allocate(operation, accessor, _services, _services.GetService<IMessageContextAccessor>()?.MessageContext, null);
+            entry.IsRunAsyncCall = true;
             entry.Complete(result.LeftOrNull(), duplicate: false, _runtime.Now);
             if (!IamScopes.Attach(accessor, entry))
                 await _runtime.RecordUnattachedAsync(entry, result.LeftOrNull());
