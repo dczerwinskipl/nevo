@@ -1,0 +1,19 @@
+schemaVersion: 2
+id: ca4d7eaa-5b4e-489b-8559-7673927dc87f
+noteId: 47243afa-c79f-8bf5-8fc0-11304cefc1fa
+previous: null
+at: 2026-12-22T18:28:03.867Z
+author:
+  kind: attempt
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 22
+  attemptId: ac8a43fe-a8a0-487d-a9ea-5d35e6821dd4
+  sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-astra
+change:
+  kind: escalate
+  reason: Please confirm the proposed public string option IamOptions.SystemRoleUpgrade and whether an exact operator approval may apply a previously Dismissed proposal. DEC-26 authorizes a version-specific operator upgrade. The Dismissed branch determines whether a previous management decision is superseded. Architecture §7e proposes applying it once and recording its former status.

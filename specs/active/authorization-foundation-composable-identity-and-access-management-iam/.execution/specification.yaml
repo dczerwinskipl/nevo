@@ -11,7 +11,7 @@ run:
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
     state: ready
-    step: design-review
+    step: api-and-design
   attempts:
     - step: requirements
       attempt: 1
@@ -2718,6 +2718,42 @@ run:
         kind: transition
         transition: designed
         feedback: "Carried out owner decisions 25271b4d (DEC-26) and 5122a385 (DEC-27), architecture 7e, and corrected C4 in 7d. Upgrade: Iam:SystemRoleUpgrade names the exact version (template hash) of the new iam-administrator definition; applied once at startup, one transaction, role-revision protocol; no match grants nothing and the host starts. Startup sync: the complete synchronization repeats after a recognized conflict, at most 5 attempts, no provider codes; catalog DescriptorHash/Status and proposal Status become concurrency tokens (no new columns); audit rows are saved after state rows. C4: the held operation stops at its revision-advance save, after the bootstrap nonce claim is flushed. Reproduced the startup failure on SQL Server LocalDB with 2 and 4 hosts; on a scratch prototype all hosts started, the upgrade applied exactly once, C4 passed in both directions with RCSI off and on, and the 130 existing NEvo.Iam tests passed. Not prototyped: dismissed-proposal upgrade, dismissal race, S3, S4, U4, U6. For breakdown: new Tasks iam-startup-sync, then iam-system-role-upgrade (before identity-management-ops; both before reference-example-iam-full); carry the 7d C4 and synchronization text into iam-role-concurrency; update identity-management-ops. To approve: the public property IamOptions.SystemRoleUpgrade, and that an approval also applies a dismissed proposal. Bootstrap is not repeated on a conflict: the start fails and the next one completes. No code under src changed. Document validation: Valid."
+        artifacts: []
+    - step: design-review
+      attempt: 22
+      sequence: 81
+      startedAt: 2026-12-22T18:27:21.365Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      hostData:
+        kind: agent-attempt
+        attemptId: ac8a43fe-a8a0-487d-a9ea-5d35e6821dd4
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T18:28:21.837Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-astra
+          modelTitle: GPT-6.2-Astra
+          sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+      requestDigest: 34caed5f751f4ed7a448353c858e3e5ec32fd032a04bdac63df0ddbd00f38de1
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: "Architecture 7e, Recognizing a conflict: the attempt-wide key check can swallow an unrelated failure. Suppose synchronization planned inserts A and B. B fails a constraint, the operation rolls back, and another host has inserted A by the verification read. Finding A currently classifies the B failure as retryable. The same issue arises for an audit-save DbUpdateException after state rollback. This contradicts DEC-27 and S3. Restrict recognition to the state-write phase and the failed statement/entity key (isolate inserts or use unambiguous EF failure entries; ambiguous failures propagate). Limit concurrency exceptions to participating state updates. Extend S3 with unrelated-key and audit-fault cases where a competing host inserts a planned key before verification. Preserve S1/S2 positive cases. Exact-version upgrade, revision participation and C4 ordering are otherwise consistent. Owner confirmation for the option and dismissed proposals is tracked separately in 47243afa. Document validation passed. Runtime tests were not rerun."
         artifacts: []
   returns:
     - sequence: 13
