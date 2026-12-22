@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: d6fc560e-ce95-84c6-9f08-00b1328b6dad
+noteId: 75bbf42f-284f-81e2-9198-2caa09e834ad
+previous: null
+at: 2026-12-22T12:55:21.135Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 9b4b10c9-d729-42e6-9b43-419b025148c5
+  sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+  taskId: iam-on-audit
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: 5695972 rejects saves containing audit rows on RequireAuditedOperation logs after the audited operation and audit-only branches and before write exemptions. The regression covers record-only and mixed saves, zero exemption consultations, and no insert or durable audit row.
+  refs:
+    - path: src/NEvo.Audit.EntityFramework/EfAuditInterceptor.cs
+      line: 174
+    - path: tests/NEvo.Audit.EntityFramework.Tests/EnforcementTests.cs
+      line: 170

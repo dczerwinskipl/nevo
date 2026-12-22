@@ -7,8 +7,8 @@ run:
     version: 1
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
-    state: ready
-    step: review
+    state: terminal
+    outcome: completed
   attempts:
     - step: implement
       attempt: 1
@@ -194,5 +194,42 @@ run:
         transition: implemented
         result: done
         feedback: "Fixed finding 75bbf42f in EfAuditInterceptor.Inspect: after row 6, a save carrying audit rows outside an audited operation or the audit-only transaction is rejected before SQL (AuditOperationRequiredException) and never reaches an exemption (previously an audit-row-only save was admitted by the others.Count==0 shortcut, and mixed saves hid the rows from the exemption). Regression A17_GenuineAuditRecordsOutsideAnOperation_AreRejectedBeforeSqlEvenWithAnExemption (record-only and mixed, exemption not consulted, no INSERT sent) in NEvo.Audit.EntityFramework.Tests. Full solution build 0 errors and all tests pass."
+        artifacts: []
+    - step: review
+      attempt: 3
+      sequence: 6
+      startedAt: 2026-12-22T12:54:30.584Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+      hostData:
+        kind: agent-attempt
+        attemptId: 9b4b10c9-d729-42e6-9b43-419b025148c5
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 047b14a0dfa57cf85ce9d1a7d90099a328b384d5a2540f4b39afe145bfe8a61c
+        launch:
+          session: reuse
+      endedAt: 2026-12-22T12:57:34.959Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: codex
+          providerTitle: Codex
+          model: gpt-6.2-sol
+          modelTitle: GPT-6.2-Sol
+          sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+      requestDigest: 71cab1c3efa13dee68afca4cd55e8a58acd416ffb56f81b64cdf087d48b82806
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: "Verified 5695972e closes 75bbf42f. The required-audit log rejects genuine audit-record-only and mixed saves outside an audited operation or the failure audit-only transaction before exemption evaluation and SQL. Both regression cases passed. Build passed with 45 warnings and zero errors. All 20 test projects verified with zero skips, including 75 IAM and 47 Audit EF tests. The last project was rerun independently after the solution test session closed before its final summary. Docs check passed, 58 documents and a current index. Cumulative whitespace check passed with cr-at-eol. Non-blocking follow-up under existing note 8a4ba3d4: docs/development/transaction-model.md:239 still mentions the removed installOwnershipInterceptor opt-out. Live OpenIddict scenarios remain assigned to identity-server."
         artifacts: []
   returns: []
