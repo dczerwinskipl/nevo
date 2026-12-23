@@ -100,11 +100,11 @@ confirmed. Any transaction failure (audit insert, commit, uncertain commit, canc
 | `PasswordSignInAsync(userName, password, persistent)` | By user name. A wrong password commits the failure count and the lockout |
 | `TwoFactorSignInAsync(code, persistent)` | TOTP or recovery code, for the account of the two-factor challenge. The session carries `amr=mfa`. "Remember this browser" is not offered |
 | `SignOutAsync` | Removes the application, challenge and enrollment cookies |
-| `ChangePasswordAsync(current, new)` | Signed-in account. A wrong current password counts towards the lockout. The session is refreshed |
+| `ChangePasswordAsync(current, new)` | Signed-in account. A wrong current password counts towards the lockout. The session is refreshed, or ended (see [MFA](#mfa)) |
 | `RequestPasswordResetAsync(userNameOrEmail)` | Same result for an unknown account |
 | `ResetPasswordAsync(userId, token, new)` | The token is time limited and works once |
 | `BeginMfaEnrollmentAsync(authorizationCode)` / `CompleteMfaEnrollmentAsync(code)` | See [MFA](#mfa). Recovery codes are returned once |
-| `RemoveMfaAsync(code)` | Signed-in account, with a TOTP or recovery code |
+| `RemoveMfaAsync(code)` | Signed-in account, with a TOTP or recovery code. Signs a privileged account out |
 
 A refused self-service call is `Left(IamAccountOperationException)` with stable codes (`NotSignedIn`, `PasswordMismatch`,
 `InvalidToken`, `InvalidCode`, `EnrollmentNotAuthorized`, `EnrollmentExpired`, `MfaAlreadyEnrolled`, Identity's password
@@ -134,6 +134,9 @@ must use a second factor. An application permission does not count, whatever its
 
 - gets no session or token without it. The authorize endpoint challenges again, and a refresh fails with `invalid_grant`,
   for a session or token obtained before the account became privileged;
+- is never given a new application cookie by self-service unless the session used a second factor: removing MFA, or changing
+  the password in a session older than the grant, **signs it out**. Such a session cannot enroll either; signing in again
+  ends it and returns `MfaEnrollmentRequired`;
 - without a second factor gets `MfaEnrollmentRequired` and only the **enrollment cookie** (scheme
   `Nevo.Iam.MfaEnrollment`, `HttpOnly`, `Secure`, `SameSite=Strict`). It is not a session: no endpoint, token or other
   account call accepts it. It works until the enrollment completes, expires, or the security stamp changes;
@@ -152,6 +155,11 @@ The code comes from one of two sources:
 Enrollment enables the second factor only after a code of the new authenticator verifies. After an enrollment with the
 enrollment cookie, the user signs in again. Accounts without management permissions enroll from a signed-in session, with no
 authorization code.
+
+Granting a management permission does not end an application cookie that already exists. It gets no token and self-service
+does not renew it, but a host endpoint that accepts the cookie still does. To end it at once, update the account's security
+stamp (effective at the next revalidation, `SecurityStampValidatorOptions.ValidationInterval`), or require the `amr=mfa`
+claim on such endpoints.
 
 ### Account protections and audit
 

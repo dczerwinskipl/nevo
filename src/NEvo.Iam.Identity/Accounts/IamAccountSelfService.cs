@@ -23,7 +23,13 @@ internal sealed class IamAccountSelfService(
     private sealed record Enrolling(string UserId, string Ticket, IamAccountOperations.Session? Session);
 
     /// <summary>A committed outcome; <see cref="Errors"/> becomes the caller's <c>Left</c> after the commit.</summary>
-    private sealed record Outcome<T>(T? Value, IamUser? User = null, string[]? Errors = null);
+    private sealed record Outcome<T>(T? Value, IamUser? User = null, string[]? Errors = null, Refresh? Session = null);
+
+    /// <summary>
+    /// What becomes of the application cookie once the operation committed: a new one, or none when the account needs a second
+    /// factor that the session did not use.
+    /// </summary>
+    private sealed record Refresh(bool Persistent, bool Mfa, bool Allowed);
 
     public async Task<Either<Exception, Unit>> ChangePasswordAsync(
         string currentPassword, string newPassword, CancellationToken cancellationToken)
@@ -52,10 +58,10 @@ internal sealed class IamAccountSelfService(
 
             IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user!));
             scope.Record("password.changed", user);
-            return new Outcome<Unit>(Unit.Default, user);
+            return new Outcome<Unit>(Unit.Default, user, Session: await RefreshAsync(scope, user!, session.Persistent, session.Mfa, token));
         }, cancellationToken);
 
-        return await CompleteAsync(result, user => operations.SignInAsync(user, session.Persistent, session.Mfa));
+        return await CompleteAsync(result);
     }
 
     public async Task<Either<Exception, Unit>> RequestPasswordResetAsync(string userNameOrEmail, CancellationToken cancellationToken)
@@ -126,6 +132,9 @@ internal sealed class IamAccountSelfService(
             if (await RefuseAsync(scope, user, failed) is { } refusal)
                 return new Outcome<MfaEnrollment>(null, Errors: [refusal]);
 
+            if (await IsInsufficientAsync(scope, user!, enrolling, token))
+                return Refused<MfaEnrollment>(scope, user!, failed, "mfa-required", "NotSignedIn");
+
             var pending = enrolling.Session is null ? await IamMfaEnrollmentState.ReadAsync(scope, user!) : null;
             if (enrolling.Session is null && !await IsValidAsync(scope, user!, pending, enrolling.Ticket))
                 return Refused<MfaEnrollment>(scope, user!, failed, "enrollment-expired", "EnrollmentExpired");
@@ -154,12 +163,14 @@ internal sealed class IamAccountSelfService(
             scope.Record("mfa.enrollment-started", user);
 
             var label = Uri.EscapeDataString(user.UserName!);
-            return new Outcome<MfaEnrollment>(new MfaEnrollment(key, $"otpauth://totp/NEvo:{label}?secret={key}&issuer=NEvo&digits=6"), user);
+            return new Outcome<MfaEnrollment>(
+                new MfaEnrollment(key, $"otpauth://totp/NEvo:{label}?secret={key}&issuer=NEvo&digits=6"), user,
+                Session: enrolling.Session is { } session
+                    ? await RefreshAsync(scope, user, session.Persistent, session.Mfa, token)
+                    : null);
         }, cancellationToken);
 
-        return await CompleteAsync(result, user => enrolling.Session is { } session
-            ? operations.SignInAsync(user, session.Persistent, session.Mfa)
-            : Task.CompletedTask);
+        return await CompleteAsync(result);
     }
 
     public async Task<Either<Exception, IReadOnlyList<string>>> CompleteMfaEnrollmentAsync(string code, CancellationToken cancellationToken)
@@ -175,6 +186,9 @@ internal sealed class IamAccountSelfService(
             var user = await scope.FindAsync(enrolling.UserId, token);
             if (await RefuseAsync(scope, user, failed) is { } refusal)
                 return new Outcome<IReadOnlyList<string>>(null, Errors: [refusal]);
+
+            if (await IsInsufficientAsync(scope, user!, enrolling, token))
+                return Refused<IReadOnlyList<string>>(scope, user!, failed, "mfa-required", "NotSignedIn");
 
             var pending = await IamMfaEnrollmentState.ReadAsync(scope, user!);
             if (await scope.Users.GetTwoFactorEnabledAsync(user!)
@@ -195,13 +209,16 @@ internal sealed class IamAccountSelfService(
             await IamMfaEnrollmentState.CompleteAsync(scope, user!);
             IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user!));
             scope.Record("mfa.enrolled", user);
-            return new Outcome<IReadOnlyList<string>>(codes, user);
+            return new Outcome<IReadOnlyList<string>>(codes, user,
+                Session: enrolling.Session is { } session
+                    ? await RefreshAsync(scope, user!, session.Persistent, usedMfa: true, token)
+                    : null);
         }, cancellationToken);
 
         // The enrollment cookie never becomes a session: its owner signs in again, with the second factor.
-        return await CompleteAsync(result, user => enrolling.Session is { } session
-            ? operations.SignInAsync(user, session.Persistent, mfa: true)
-            : operations.Http.SignOutAsync(IamMfaEnrollmentScheme.Name));
+        return await CompleteAsync(result, enrolling.Session is null
+            ? () => operations.Http.SignOutAsync(IamMfaEnrollmentScheme.Name)
+            : null);
     }
 
     public async Task<Either<Exception, Unit>> RemoveMfaAsync(string code, CancellationToken cancellationToken)
@@ -232,10 +249,12 @@ internal sealed class IamAccountSelfService(
             await scope.Users.GenerateNewTwoFactorRecoveryCodesAsync(user!, 0);
             IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user!));
             scope.Record("mfa.removed", user);
-            return new Outcome<Unit>(Unit.Default, user);
+            // The new session has no second factor, whatever the one that removed it used.
+            return new Outcome<Unit>(Unit.Default, user,
+                Session: await RefreshAsync(scope, user!, session.Persistent, usedMfa: false, token));
         }, cancellationToken);
 
-        return await CompleteAsync(result, user => operations.SignInAsync(user, session.Persistent, mfa: false));
+        return await CompleteAsync(result);
     }
 
     private async Task<Enrolling?> EnrollingAsync()
@@ -250,6 +269,18 @@ internal sealed class IamAccountSelfService(
             return new Enrolling(session.UserId, "", session);
         return userId is null || ticket is null ? null : new Enrolling(userId, ticket, null);
     }
+
+    /// <summary>The MFA rule, evaluated on the state the operation is about to commit.</summary>
+    private async Task<Refresh> RefreshAsync(
+        IamAccountScope scope, IamUser user, bool persistent, bool usedMfa, CancellationToken cancellationToken)
+        => new(persistent, usedMfa, usedMfa || !await mfa.AppliesAsync(scope.Db, user.Id, cancellationToken));
+
+    /// <summary>
+    /// A session without a second factor of an account that needs one does not enroll it: that takes the enrollment cookie.
+    /// </summary>
+    private async Task<bool> IsInsufficientAsync(
+        IamAccountScope scope, IamUser user, Enrolling enrolling, CancellationToken cancellationToken)
+        => enrolling.Session is { Mfa: false } && await mfa.AppliesAsync(scope.Db, user.Id, cancellationToken);
 
     /// <summary>The pending enrollment is this caller's, unexpired and for the current security stamp.</summary>
     private async Task<bool> IsValidAsync(IamAccountScope scope, IamUser user, IamMfaEnrollmentState? pending, string ticket)
@@ -304,14 +335,18 @@ internal sealed class IamAccountSelfService(
         return new Outcome<Unit>(default, Errors: errors);
     }
 
-    private static async Task<Either<Exception, T>> CompleteAsync<T>(
-        Either<Exception, Outcome<T>> result, Func<IamUser, Task>? afterCommit = null)
+    /// <summary>The one place self-service writes cookies, after the commit.</summary>
+    private async Task<Either<Exception, T>> CompleteAsync<T>(Either<Exception, Outcome<T>> result, Func<Task>? afterCommit = null)
         => await result.BindAsync(async committed =>
         {
             if (committed.Errors is { } errors)
                 return new IamAccountOperationException(errors);
-            if (committed.User is { } user && afterCommit is not null)
-                await afterCommit(user);
+            if (committed.Session is { Allowed: true } refresh)
+                await operations.SignInAsync(committed.User!, refresh.Persistent, refresh.Mfa);
+            else if (committed.Session is not null)
+                await operations.Http.SignOutAsync(IdentityConstants.ApplicationScheme);
+            if (afterCommit is not null)
+                await afterCommit();
             return (Either<Exception, T>)committed.Value!;
         });
 

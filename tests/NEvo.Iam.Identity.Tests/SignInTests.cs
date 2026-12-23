@@ -232,6 +232,54 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public async Task TheReferenceUiEnrollsAPrivilegedAccountAndSignsItIn()
+    {
+        await using var host = await IdentityHost.StartAsync(environment: "Production");
+        var boss = await host.CreateUserAsync("boss");
+        await host.GrantAsync(boss.Id, Manage);
+        var code = await host.AuthorizeEnrollmentAsync(boss.Id);
+        var client = new FormClient(host.Client);
+        var (_, login) = await client.GetAsync(LoginUi.Login);
+
+        var (redirect, _) = await client.SubmitAsync(login, ("UserName", "boss"), ("Password", IdentityHost.Password));
+        redirect.Headers.Location!.OriginalString.Should().Be(LoginUi.Mfa);
+        var (_, start) = await client.GetAsync(LoginUi.Mfa);
+        var (_, confirm) = await client.SubmitAsync(start, ("AuthorizationCode", code));
+        var key = System.Text.RegularExpressions.Regex.Match(confirm, "id=\"shared-key\">([A-Z2-7]+)<").Groups[1].Value;
+        var (_, recovery) = await client.SubmitAsync(confirm, ("Code", Totp.Code(key)));
+
+        recovery.Should().Contain("Recovery codes");
+        client.Cookies.Should().NotContainKey(Browser.Application).And.NotContainKey(Browser.Enrollment);
+        (_, login) = await client.GetAsync(LoginUi.Login);
+        var (_, second) = await client.SubmitAsync(login, ("UserName", "boss"), ("Password", IdentityHost.Password));
+        var (signedIn, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key)));
+        signedIn.StatusCode.Should().Be(HttpStatusCode.Found);
+        client.Cookies.Should().ContainKey(Browser.Application);
+    }
+
+    [Fact]
+    public async Task TheReferenceUiResetsAPassword()
+    {
+        const string newPassword = "An0ther!-Password";
+        var sent = new SentResets();
+        await using var host = await IdentityHost.StartAsync(
+            services: s => s.AddSingleton<Microsoft.AspNetCore.Identity.IEmailSender<IamUser>>(sent));
+        await host.CreateUserAsync("alice");
+        var client = new FormClient(host.Client);
+        var (_, forgot) = await client.GetAsync(LoginUi.ForgotPassword);
+
+        var (_, answer) = await client.SubmitAsync(forgot, ("UserName", "alice"));
+        answer.Should().Contain("If the account exists");
+        var (userId, token) = sent.Sent.Single();
+        var (_, reset) = await client.GetAsync(
+            $"{LoginUi.ResetPassword}?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}");
+        var (_, done) = await client.SubmitAsync(reset, ("Password", newPassword));
+
+        done.Should().Contain("Your password was changed.");
+        Value(await new Browser(host).PasswordAsync("alice", newPassword)).Should().Be(IamSignInResult.Succeeded);
+    }
+
+    [Fact]
     public async Task APostWithoutAntiforgeryIsRejected()
     {
         await using var host = await StartAsync();

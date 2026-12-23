@@ -94,7 +94,7 @@ public static class LoginUi
             var (userId, token) = (form["UserId"].ToString(), form["Token"].ToString());
             var result = await accounts.ResetPasswordAsync(userId, token, form["Password"].ToString(), context.RequestAborted);
             return result.Match(
-                _ => Page("Password changed", $"""<p>Your password was changed.</p><p><a href="{Login}">Sign in</a></p>"""),
+                _ => Page("Password changed", $"""<p>Your password was changed.</p><p>{Link(context, Login, "Sign in")}</p>"""),
                 _ => ResetPage(context, userId, token, "The password was not changed. The link may have expired, or the password is too weak."));
         }).ExcludeFromDescription();
     }
@@ -132,7 +132,7 @@ public static class LoginUi
                 codes => Page("Recovery codes", $"""
                     <p>Save these recovery codes now. They are not shown again.</p>
                     <ul>{string.Concat(codes.Select(c => $"<li><code>{Encode(c)}</code></li>"))}</ul>
-                    <p><a href="{Login}">Sign in</a></p>
+                    <p>{Link(context, Login, "Sign in")}</p>
                     """),
                 _ => ConfirmPage(context, "<p>The code was not accepted.</p>"));
         }).ExcludeFromDescription();
@@ -144,7 +144,7 @@ public static class LoginUi
             <label>User name <input name="UserName" autocomplete="username" required></label>
             <label>Password <input name="Password" type="password" autocomplete="current-password" required></label>
             <button type="submit">Sign in</button>
-            """) + $"""<p><a href="{ForgotPassword}">Forgot your password?</a></p>""");
+            """) + $"""<p>{Link(context, ForgotPassword, "Forgot your password?")}</p>""");
 
     private static IResult TwoFactorPage(HttpContext context, string returnUrl, string? message = null)
         => Page("Second factor", Form(context, TwoFactor, message, $"""
@@ -189,6 +189,9 @@ public static class LoginUi
             </form>
             """;
     }
+
+    private static string Link(HttpContext context, string path, string text)
+        => $"""<a href="{Encode(context.Request.PathBase + path)}">{text}</a>""";
 
     private static string Hidden(string name, string value)
         => $"""<input type="hidden" name="{Encode(name)}" value="{Encode(value)}">""";

@@ -134,7 +134,7 @@ public sealed class AccountSelfServiceTests
     [Fact]
     public async Task APrivilegedAccountWithoutASecondFactorGetsNoSessionAndItsEnrollmentCookieIsNothingElse()
     {
-        await using var host = await StartAsync();
+        await using var host = await StartAsync(environment: "Production");
         var boss = await host.CreateUserAsync("boss");
         await host.GrantAsync(boss.Id, Manage);
         var browser = new Browser(host);
@@ -203,7 +203,7 @@ public sealed class AccountSelfServiceTests
     [Fact]
     public async Task TheBootstrapCodeAuthorizesOnlyTheFirstEnrollmentOfTheBootstrapAdministrator()
     {
-        await using var host = await StartAsync(settings:
+        await using var host = await StartAsync(environment: "Production", settings:
         [
             ("Iam:Bootstrap:AdministratorSubject", "user:root"),
             ("Iam:Identity:BootstrapMfaEnrollmentCode", BootstrapCode)
@@ -225,10 +225,11 @@ public sealed class AccountSelfServiceTests
         Value(await signedIn.PasswordAsync("root"));
         Value(await signedIn.SecondFactorAsync(Totp.Code(key)));
         Value(await signedIn.SelfAsync(a => a.RemoveMfaAsync(recovery[0], default)));
+        signedIn.Cookies.Should().NotContainKey(Browser.Application);
         var reset = new Browser(host);
         Value(await reset.PasswordAsync("root")).Should().Be(IamSignInResult.MfaEnrollmentRequired);
         Refusal(await reset.BeginAsync(BootstrapCode)).Should().Be("EnrollmentNotAuthorized");
-        Refusal(await signedIn.BeginAsync()).Should().Be("EnrollmentNotAuthorized", "a session without a second factor");
+        Refusal(await signedIn.BeginAsync()).Should().Be("NotSignedIn");
     }
 
     [Fact]
@@ -294,6 +295,76 @@ public sealed class AccountSelfServiceTests
 
         refreshed.Status.Should().Be(System.Net.HttpStatusCode.OK, refreshed.Body.ToString());
         IdentityHost.Claims(refreshed.AccessToken).TryGetProperty("amr", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RemovingTheSecondFactorSignsAPrivilegedAccountOut()
+    {
+        await using var host = await StartAsync(environment: "Production");
+        var boss = await host.CreateUserAsync("boss");
+        var browser = new Browser(host);
+        Value(await browser.PasswordAsync("boss"));
+        var (key, recovery) = await browser.EnrollAsync();
+        await host.GrantAsync(boss.Id, Manage);
+        var signedIn = new Browser(host);
+        Value(await signedIn.PasswordAsync("boss"));
+        Value(await signedIn.SecondFactorAsync(Totp.Code(key)));
+
+        Value(await signedIn.SelfAsync(a => a.RemoveMfaAsync(recovery[0], default)));
+
+        signedIn.Cookies.Should().BeEmpty();
+        Value(await signedIn.PasswordAsync("boss")).Should().Be(IamSignInResult.MfaEnrollmentRequired);
+        signedIn.Cookies.Keys.Should().BeEquivalentTo(Browser.Enrollment);
+    }
+
+    [Fact]
+    public async Task ChangingThePasswordInASessionOlderThanTheGrantEndsIt()
+    {
+        await using var host = await StartAsync(environment: "Production");
+        var boss = await host.CreateUserAsync("boss");
+        var browser = new Browser(host);
+        Value(await browser.PasswordAsync("boss"));
+        await host.GrantAsync(boss.Id, Manage);
+
+        Value(await browser.SelfAsync(a => a.ChangePasswordAsync(IdentityHost.Password, NewPassword, default)));
+
+        browser.Cookies.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ASessionOlderThanTheGrantCannotEnrollAndSigningInAgainCan()
+    {
+        await using var host = await StartAsync(environment: "Production");
+        var boss = await host.CreateUserAsync("boss");
+        var browser = new Browser(host);
+        Value(await browser.PasswordAsync("boss"));
+        var session = browser.Cookies[Browser.Application];
+        await host.GrantAsync(boss.Id, Manage);
+        var code = await host.AuthorizeEnrollmentAsync(boss.Id);
+
+        Refusal(await browser.BeginAsync(code)).Should().Be("NotSignedIn");
+        browser.Written.Should().BeEmpty();
+        host.User(boss.Id)!.TwoFactorEnabled.Should().BeFalse();
+
+        Value(await browser.PasswordAsync("boss")).Should().Be(IamSignInResult.MfaEnrollmentRequired);
+        browser.Cookies.Should().NotContainKey(Browser.Application).And.NotContainValue(session);
+        await browser.EnrollAsync(code);
+        browser.Cookies.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ASessionWithoutManagementPermissionsIsRefreshedByItsOwnChanges()
+    {
+        await using var host = await StartAsync(environment: "Production");
+        await host.CreateUserAsync("alice");
+        var browser = new Browser(host);
+        Value(await browser.PasswordAsync("alice"));
+
+        var (_, recovery) = await browser.EnrollAsync();
+        browser.Cookies.Keys.Should().BeEquivalentTo(Browser.Application);
+        Value(await browser.SelfAsync(a => a.RemoveMfaAsync(recovery[0], default)));
+
+        browser.Cookies.Keys.Should().BeEquivalentTo(Browser.Application);
     }
 
     [Theory]

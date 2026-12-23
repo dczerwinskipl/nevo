@@ -33,6 +33,9 @@ internal sealed class IamSignInService(
                     await operations.Http.SignInAsync(IdentityConstants.TwoFactorUserIdScheme, Challenge(committed.User!));
                     break;
                 case IamSignInResult.MfaEnrollmentRequired:
+                    // A session of this account from before it needed a second factor ends here.
+                    if ((await operations.SessionAsync())?.UserId == committed.User!.Id)
+                        await operations.Http.SignOutAsync(IdentityConstants.ApplicationScheme);
                     await operations.Http.SignInAsync(IamMfaEnrollmentScheme.Name, Enrollment(committed.User!, committed.Ticket!));
                     break;
             }
