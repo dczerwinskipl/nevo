@@ -105,10 +105,11 @@ EF Core sources need `AddEntityFrameworkQueries`; see
 
 ### 5. The invoice scenarios
 
-The reference example runs one set of handlers for an accountant who may read invoices of companies A and B, create and
-update in A, and delete nothing. The samples assign exactly this with local roles; the
-[example application](example-app-walkthrough.md) adds approval in B with a limit and runs the same scenario from token
-claims, from configuration and from embedded IAM.
+With local roles, `Registration.LocalRoles` gives an accountant read and create on invoices of companies A and B and
+update in A only, with no delete.
+
+The [example application](example-app-walkthrough.md) is stricter: it also restricts create to A, adds approval in B
+with a limit, and runs the same handlers with roles from token claims, from configuration and from embedded IAM.
 
 ### 6. Local roles
 
@@ -121,8 +122,12 @@ claims, from configuration and from embedded IAM.
 | A claim naming a role, no scope | `AssignFromClaim("role")`; grants nothing on scoped permissions |
 | A claim carrying a role and its scope | `AssignFromScopedClaim("role")` |
 
-A restriction only narrows the scope of its assignment. Restricting a permission that is not granted is a
-configuration mistake and contributes nothing; set `StrictGrantDiagnostics` to fail startup on it.
+A restriction only narrows the scope of its assignment. Restricting a permission that the role does not grant is a
+configuration mistake, and it does not just drop the restriction: **the whole assignment gives no access**. For
+`AssignFromClaim` (a mistake when no role grants the permission) that is everything from that claim type; for a scoped
+claim it is that claim value. `StrictGrantDiagnostics` fails startup for assignments in code or configuration and for
+`AssignFromClaim`. A scoped claim value arrives with the token, so it fails no startup and gets no diagnostic. See
+[restrictions on ungranted permissions](../reference/packages/NEvo.Authorization.md) in the package reference.
 
 ### 7. Embedded IAM
 

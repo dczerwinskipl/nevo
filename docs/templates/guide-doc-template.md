@@ -33,9 +33,9 @@ The walkthrough itself.
 ### Constraints and failure modes
 
 What can go wrong following this guide, and any hard limits or preconditions the reader
-must know before relying on it — cite the specific behavior (e.g. "returns HTTP 500,
-not 403, on an authorization failure — see `docs/project/known-issues.md`"), not a vague
-disclaimer.
+must know before relying on it — cite the specific behavior (e.g. "the default event store
+is in memory and loses every event on restart — see `docs/project/known-issues.md`"), not a
+vague disclaimer.
 
 ### Verification
 

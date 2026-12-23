@@ -18,21 +18,19 @@ behavior (if known), severity/usage recommendation, source location, and related
 spec/task where applicable. This is a documentation-accuracy list, not a
 code-fix backlog.
 
-## The default event store is a non-functional stub
+## The default event store is not durable
 
 - **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AddEventSourcing()` DI registration.
-- **Current behavior:** The default `IEventStore` registered is `FakeEventStore`:
-  `AppendEventsAsync` does nothing and reports success; `LoadAggregateAsync`/
-  `LoadProjectionAsync` always return "not found."
-- **Practical consequence:** Using `AddEventSourcing()` as-is silently discards every
-  event — commands appear to succeed but nothing is persisted, and nothing can be loaded
-  back.
-- **Intended behavior:** A consumer is expected to register a real `IEventStore`
-  implementation (the registration uses `TryAddScoped`, so overriding it is supported)
-  — but no real implementation ships anywhere in this repository today.
-- **Severity / usage recommendation:** Do not rely on `AddEventSourcing()`'s default
-  wiring for anything beyond exercising the decide step. Write and register your own
-  `IEventStore` before using event sourcing for real persistence.
+- **Current behavior:** The default `IEventStreamStore` registered is `FakeEventStore`, a
+  working in-memory store with an expected-version check.
+- **Practical consequence:** Every event is lost when the process ends, and processes do
+  not share streams.
+- **Intended behavior:** A consumer is expected to register a durable `IEventStreamStore`
+  implementation (the registration uses `TryAddSingleton`, so a store registered first is
+  kept) — but no durable implementation ships anywhere in this repository today.
+- **Severity / usage recommendation:** Use `AddEventSourcing()`'s default store for tests
+  and examples only. Register your own `IEventStreamStore` before using event sourcing for
+  real persistence.
 - **Source:** `NEvo.Ddd.EventSourcing`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 

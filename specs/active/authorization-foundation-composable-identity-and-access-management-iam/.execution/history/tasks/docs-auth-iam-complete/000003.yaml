@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: docs-auth-iam-complete
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-23T18:46:43.449Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 612c79c3-2502-4d86-8915-2494bd638288
+hostData:
+  kind: agent-attempt
+  attemptId: 58f8625b-8685-489c-9d2d-a2959243628b
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: ebcd22abf7c4f65316a487ec79682b7170cd1533a6a47abfb7988325ce29bede
+  launch:
+    session: reuse
+endedAt: 2026-12-23T18:47:29.669Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 612c79c3-2502-4d86-8915-2494bd638288
+requestDigest: 4b79a616fc38bc4bde9bffa7f274072b7c9407b47dadd92d6d920ac663583fe8
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Fixed all four review findings. (1) authorization.md section 5 now states what Registration.LocalRoles grants (read and create in A and B, update in A, no delete) and that the example application also restricts create to A and approves in B with a limit. (2) Section 6 now says an ungranted restriction removes the whole assignment (claim type or claim value for claims), when StrictGrantDiagnostics fails startup, and names the reference table. (3) known-issues and troubleshooting now describe FakeEventStore as a working but non-durable in-memory IEventStreamStore registered with TryAddSingleton. (4) guide-doc-template uses that as its example. Samples unchanged; docs only, no build or tests run. 'nevo-specflow docs check' fails only on the two stale generated indexes (owner follow-up 'docs check --write').
+  artifacts: []

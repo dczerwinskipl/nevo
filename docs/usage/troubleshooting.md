@@ -38,11 +38,11 @@ permission, and a row outside the scope looks like a missing one. A `403` on `/i
 Development usually means the session has no MFA
 ([IAM security and deployment](iam-security-and-deployment.md)).
 
-### An operation reports success but nothing was actually persisted
+### An operation reports success but the data is gone or was never persisted
 
-If you're using `NEvo.Ddd.EventSourcing` without registering your own `IEventStore`,
-this is expected: the default is a non-functional stub. See
-`docs/project/known-issues.md` § "The default event store is a non-functional stub".
+If you're using `NEvo.Ddd.EventSourcing` without registering your own `IEventStreamStore`,
+this is expected after a restart or in another process: the default store is in memory. See
+[the default event store is not durable](../project/known-issues.md#the-default-event-store-is-not-durable).
 
 More generally: a `Right`/success result confirms your handler's own logic ran, not
 that every downstream persistence call actually wrote data — check the specific
