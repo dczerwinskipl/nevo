@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Iam.Identity" />
+    <InternalsVisibleTo Include="NEvo.Iam.Identity.Tests" />
+    <InternalsVisibleTo Include="NEvo.Iam.Tests" />
+    <InternalsVisibleTo Include="NEvo.Iam.Web" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../NEvo.Audit/NEvo.Audit.csproj" />
+    <ProjectReference Include="../NEvo.Audit.EntityFramework/NEvo.Audit.EntityFramework.csproj" />
+    <ProjectReference Include="../NEvo.Authorization/NEvo.Authorization.csproj" />
+    <ProjectReference Include="../NEvo.Messaging.Audit/NEvo.Messaging.Audit.csproj" />
+    <ProjectReference Include="../NEvo.Messaging.Cqrs/NEvo.Messaging.Cqrs.csproj" />
+    <ProjectReference Include="../NEvo.EntityFramework/NEvo.EntityFramework.csproj" />
+    <ProjectReference Include="../NEvo.Transactions/NEvo.Transactions.csproj" />
+  </ItemGroup>
+
+</Project>

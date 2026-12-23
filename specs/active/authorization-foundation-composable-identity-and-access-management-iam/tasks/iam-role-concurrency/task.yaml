@@ -1,0 +1,60 @@
+schemaVersion: 1
+id: iam-role-concurrency
+title: "NEvo.Iam: role concurrency (anti-escalation under concurrent changes)"
+type: implementation
+status: ready
+dependsOn:
+  - iam-management-commands
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 11
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7d-role-concurrency-anti-escalation-under-concurrent-changes-owner-decision-8af3287b-on-0980464d-dec-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7-iam-flows-level-3
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Iam
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Tests
+    required: true
+  - kind: path
+    path: .github/workflows/dotnet.yml
+    required: true
+  - kind: project-document
+    id: packages.nevo-iam
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.persistence-development
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true

@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 502e978a-1d17-8cf8-99a4-9cfb6dbb39ea
+kind: issue
+title: Testing strategy omits NEvo.ExampleApp.Tests and describes removed claims middleware
+body: '`docs/development/testing-strategy.md` (`development.testing`) does not list the new `tests/NEvo.ExampleApp.Tests` project (WebApplicationFactory scenarios for ServiceA and Documents in both authorization modes), and still describes `NEvo.Web.Authorization.Tests` as "Claims-based auth middleware", which this Task removed. Update the project list and the Authorization row of the coverage table together with the other durable authorization docs.'
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 4744d7b6-145e-42c5-b385-f085f0434199
+  sessionId: 78989c77-9b84-4397-8f63-6b4744ac0100
+  taskId: legacy-removal-and-invoice
+target:
+  taskId: docs-auth-iam-final
+refs:
+  - path: docs/development/testing-strategy.md
+createdAt: 2026-12-23T06:55:00.685Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: message-authorization-pipeline
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-21T21:15:31.740Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 6796fc9a-d42f-45a7-809d-49910fc61c24
+hostData:
+  kind: agent-attempt
+  attemptId: 8270fe49-41d6-4ed4-94b9-c9b2627a02f8
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 920c7d632c4a2c5daa803aee0667adee99a4d6f151db16d00d6373bd0ad4ea61
+  launch:
+    session: fresh
+endedAt: 2026-12-21T21:23:21.054Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 6796fc9a-d42f-45a7-809d-49910fc61c24
+requestDigest: 28cb11a78bb0e5df05ed420a6e3820aa053aec6b7939d3f85d04790a9d5fa6dc
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Implemented in src/NEvo.Messaging.Authorization/Pipeline: AuthorizationFeature, AuthorizationContextMiddleware (300), PermissionEnforcementMiddleware (handler 200), HandlerAccessTracking, internal MessageExecutionStateProvider, ScopedAccessGuardMiddleware (450, opt-in), inbound nevo-auth-* policy (DelegationRejectedException), AddMessageAuthorization and startup validation. Legacy types untouched. Small NEvo.Authorization change: InternalsVisibleTo NEvo.Messaging.Authorization (frame stack, BindingRegistry) plus internal BindingRegistry.Find(Type); no public API change, no new package references. Tests: 47 pass in Messaging.Authorization.Tests (new pipeline harness with fake transaction provider and inbox; AC1/AC2 re-targeted; lazy resolution, retry, expiry refresh, failed refresh rollback, frame switch, conditions, guard, startup validation, stage ordering). Full solution tests pass. Docs updated; docs check reports only the two stale generated indexes (already tracked by owner). Known limits: guard does not track a handler whose context is a handler-level child (RequiresNew), because the tracker is non-inheritable; Messaging.Web 403 mapping for DelegationRejectedException relies on the existing UnauthorizedAccessException mapping, no new web test. Pre-existing MSB3030 in ExampleApp ServiceDefaults remains."
+  artifacts: []

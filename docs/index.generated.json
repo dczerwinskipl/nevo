@@ -78,7 +78,8 @@
       "read_when": [
         "adding a new handler-type kind (not just a new handler)",
         "implementing a custom IMessageHandlerFactory",
-        "evaluating whether an extension approach is safe"
+        "evaluating whether an extension approach is safe",
+        "plugging storage or audit into NEvo.Transactions"
       ],
       "summary": "The IMessageHandlerFactory contract a third-party handler-type author must implement, and a consolidated list of extension approaches that look plausible but are unsafe or unsupported today.",
       "related": [
@@ -97,7 +98,7 @@
         "adding or reordering middleware",
         "working with outbox partitioning"
       ],
-      "summary": "Event fan-out partial-failure behavior, whether middleware ordering is a guaranteed contract, and outbox partition-assignment semantics.",
+      "summary": "Shared rollback, isolated handler failures, inbox redelivery, retry boundaries, cancellation and uncertain commits.",
       "related": [
         "development.transaction-model",
         "development.messaging-pipeline"
@@ -214,8 +215,9 @@
         "modifying persistence behavior",
         "working on transaction-related code"
       ],
-      "summary": "Transaction ownership and commit behavior: what is answered by the code today, and what remains genuinely unresolved.",
+      "summary": "One transaction engine and policy model (NEvo.Transactions) shared by direct execution and Messaging: ownership, propagation, composition, retry in the engine, EF checkpoints, visibility, commit outcomes and lifecycle observers.",
       "related": [
+        "packages.nevo-transactions",
         "development.failure-semantics",
         "development.package-boundaries"
       ]
@@ -357,7 +359,7 @@
         "adding a test project",
         "changing a subsystem and figuring out what to run"
       ],
-      "summary": "Test stack, project structure, coverage expectations, conventions, and which tests are required when changing each documented subsystem. Integration tests for the messaging pipeline do not yet exist — this is a known gap.",
+      "summary": "Test stack, project structure, coverage expectations, conventions, and which tests are required when changing each documented subsystem. Includes relational scenario tests and SQLite limits.",
       "related": [
         "development.local-setup",
         "development.contributing"
@@ -378,6 +380,21 @@
         "development.messaging-pipeline",
         "development.extension-points"
       ]
+    },
+    {
+      "id": "guides.audit",
+      "type": "product",
+      "title": "Audit",
+      "status": "current",
+      "file": "docs/usage/audit.md",
+      "read_when": [
+        "adding an audit trail to a module or a handler",
+        "recording who changed what, including denied and failed attempts",
+        "choosing between AuditAllCommands, [Audited] and IAuditedExecutor",
+        "reading the audit trail with the authorization query API"
+      ],
+      "summary": "Auditing application operations with NEvo.Audit: one success record atomic with the change, one failure record after the final outcome, automatic change events for recorded entities, direct and message-handler use.",
+      "related": []
     },
     {
       "id": "guides.authorization",
@@ -473,7 +490,7 @@
       "read_when": [
         "enabling transactional outbox or idempotent inbox in a service"
       ],
-      "summary": "Enabling idempotent message processing and transactional publish in your own handler, including the manual outbox DI wiring step NEvo doesn't automate.",
+      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior and schema migration.",
       "related": []
     },
     {
@@ -537,6 +554,35 @@
       "related": []
     },
     {
+      "id": "packages.nevo-audit",
+      "type": "reference",
+      "title": "NEvo.Audit",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Audit.md",
+      "read_when": [
+        "auditing operations without choosing a storage first",
+        "implementing an IAuditStore or IAuditMetadataEnricher",
+        "diagnosing audit-missing, operation-required or a degraded nevo-audit check"
+      ],
+      "summary": "Storage-agnostic audit runtime: IAuditedExecutor, IAuditLog, the final-outcome classification (rules 1-8), the failure writer, redaction, the nevo-audit health check and the IAuditStore extension point.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-audit-entityframework",
+      "type": "reference",
+      "title": "NEvo.Audit.EntityFramework",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Audit.EntityFramework.md",
+      "read_when": [
+        "mapping the audit table into a DbContext",
+        "recording entity changes automatically (RecordChangesOf)",
+        "diagnosing a save or bulk command rejected before SQL",
+        "writing an IAuditWriteExemption"
+      ],
+      "summary": "The EF Core audit store: the append-only audit table, automatic change events, execution-time admission of every save and command, write exemptions and the authorized-query source AuditRecords().",
+      "related": []
+    },
+    {
       "id": "packages.nevo-authorization",
       "type": "reference",
       "title": "NEvo.Authorization",
@@ -546,6 +592,19 @@
         "inspecting NEvo.Authorization public contracts and DI registration"
       ],
       "summary": "Core authorization abstractions: user/role/permission provider contracts and a data-scope-aware role/permission model. Transport-agnostic — consumed by both NEvo.Messaging.Authorization and NEvo.Web.Authorization.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-authorization-entityframework",
+      "type": "reference",
+      "title": "NEvo.Authorization.EntityFramework",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Authorization.EntityFramework.md",
+      "read_when": [
+        "inspecting how authorized queries run on EF Core",
+        "inspecting the bulk-update (ExecuteUpdateAsync) proof"
+      ],
+      "summary": "EF Core query executor for NEvo.Authorization: runs authorized query recipes server-side and proves bulk updates cannot change the columns a permission's scope or conditions read.",
       "related": []
     },
     {
@@ -584,7 +643,22 @@
       "read_when": [
         "inspecting NEvo.EntityFramework shared persistence infrastructure"
       ],
-      "summary": "Shared EF Core infrastructure: startup migrations with retry, and a telemetry activity-source name. Not a dependency of NEvo.Messaging.EntityFramework or NEvo.Orchestrating.EntityFramework — see Related packages.",
+      "summary": "Provider-independent EF Core transaction coordination, the EF transaction provider for NEvo.Transactions, and startup migrations.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-iam",
+      "type": "reference",
+      "title": "NEvo.Iam",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Iam.md",
+      "read_when": [
+        "inspecting the IAM persistence and transaction boundary (IamDbContext, store \"nevo-iam\")",
+        "inspecting the IAM rules on top of NEvo.Audit (RequireAuditedOperation, RejectRawSql, the protocol exemption)",
+        "diagnosing an AuditOperationRequiredException or AuditConfigurationException on IamDbContext",
+        "monitoring failure-audit writes (nevo-audit, store nevo-iam)"
+      ],
+      "summary": "Composable Identity and Access Management: the single IamDbContext persistence and transaction boundary, audited through NEvo.Audit (log of store \"nevo-iam\", schema iam) with the IAM protocol rules as one write exemption.",
       "related": []
     },
     {
@@ -600,6 +674,19 @@
       "related": []
     },
     {
+      "id": "packages.nevo-messaging-audit",
+      "type": "reference",
+      "title": "NEvo.Messaging.Audit",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.Audit.md",
+      "read_when": [
+        "auditing command handlers",
+        "diagnosing why a handler is or is not audited"
+      ],
+      "summary": "Message-handler integration for NEvo.Audit: [Audited] handlers and AuditAllCommands become audited operations, with the message id, correlation id and causation id on every record.",
+      "related": []
+    },
+    {
       "id": "packages.nevo-messaging-authorization",
       "type": "reference",
       "title": "NEvo.Messaging.Authorization",
@@ -608,7 +695,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.Authorization middleware and contracts"
       ],
-      "summary": "Auth hooks for the message pipeline: populates a per-request UserContext from NEvo.Authorization providers and validates per-handler permissions via an attribute. No DI registration helper exists yet — see Configuration.",
+      "summary": "Message authorization pipeline: AuthorizationContextMiddleware (message stage 300), PermissionEnforcementMiddleware for [RequirePermission<T>] (handler stage 200), the opt-in ScopedAccessGuardMiddleware, the inbound nevo-auth-* header policy and AddMessageAuthorization. The legacy UserContext/AllowPermission types coexist until their removal.",
       "related": []
     },
     {
@@ -632,7 +719,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation"
       ],
-      "summary": "EF Core-backed implementations of NEvo.Messaging's inbox (idempotency) and outbox (transactional publishing) abstractions. Only inbox has a DI registration helper — see Limitations.",
+      "summary": "EF transaction adapter, inbox and outbox stores, registration and schema migration.",
       "related": []
     },
     {
@@ -678,6 +765,20 @@
       ]
     },
     {
+      "id": "packages.nevo-transactions",
+      "type": "reference",
+      "title": "NEvo.Transactions",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Transactions.md",
+      "read_when": [
+        "running transactional work outside a message handler",
+        "inspecting transaction policy types, defaults or the provider contract",
+        "writing an ITransactionProvider or IExecutionLifecycleObserver"
+      ],
+      "summary": "Transaction policy model, shared defaults, ITransactionalExecutor for direct execution without Messaging, and the single transaction engine (propagation, checkpoint, retry, ambient scope tree, lifecycle observers).",
+      "related": []
+    },
+    {
       "id": "packages.nevo-web",
       "type": "reference",
       "title": "NEvo.Web",
@@ -698,7 +799,7 @@
       "read_when": [
         "inspecting NEvo.Web.Authorization claims middleware and policies"
       ],
-      "summary": "Adapts ASP.NET Core's ClaimsPrincipal into NEvo.Authorization's IUserProvider/ IRoleProvider abstractions. Despite the name, does not depend on NEvo.Web.",
+      "summary": "HTTP adapter for NEvo.Authorization: an execution identity source from HttpContext.User, nevo:perm:<id> endpoint policies (RequirePermission<T>), and the legacy claims providers (IUserProvider/IRoleProvider). Despite the name, does not depend on NEvo.Web.",
       "related": []
     },
     {

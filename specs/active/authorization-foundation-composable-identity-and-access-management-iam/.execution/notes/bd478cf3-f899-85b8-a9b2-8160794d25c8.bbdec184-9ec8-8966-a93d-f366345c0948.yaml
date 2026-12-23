@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: bbdec184-9ec8-8966-a93d-f366345c0948
+noteId: bd478cf3-f899-85b8-a9b2-8160794d25c8
+previous: cdfcbb0c-cf05-8e5f-a542-effde83af330
+at: 2026-12-22T16:53:44.001Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 10
+  attemptId: 5bd32397-aaba-408e-8996-300026b6b0aa
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: docs-auth-iam-final

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: a3e6998f-6494-82a6-839e-11bc005d6e06
+noteId: c4ac4562-075d-8ab8-b50d-68eedc3a6bdd
+previous: null
+at: 2026-12-21T22:01:35.038Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 8ffd7ce7-febb-429d-977b-f7255fbb35f8
+  sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+  taskId: message-authorization-pipeline
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Verified R3 from a pre-upgrade SQLite outbox row through the real REST client to an authorization-enabled Kestrel receiver. R8 drives both egress paths from the same dispatch context. The rejection control confirms that an unstripped reserved header stops processing.
+  refs:
+    - path: tests/NEvo.Messaging.EntityFramework.Tests/ReservedHeadersEndToEndTests.cs

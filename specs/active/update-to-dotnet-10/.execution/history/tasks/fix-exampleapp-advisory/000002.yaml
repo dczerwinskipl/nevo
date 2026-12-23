@@ -1,0 +1,41 @@
+version: 4
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+taskId: fix-exampleapp-advisory
+kind: attempt
+step: implement
+attempt: 2
+sequence: 2
+startedAt: 2026-12-21T09:33:27.541Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 4f65b0de-6120-455c-8ed3-36ffcfb6d584
+hostData:
+  kind: agent-attempt
+  attemptId: f26c46b7-4dde-4557-ad58-5e717c188ec3
+  workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+  contextDigest: 957b98e9ff2529887f5aa5511fd20d32342633f64b6f5b9bcafb7041efa78d12
+  launch:
+    session: reuse
+endedAt: 2026-12-21T09:36:00.568Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 4f65b0de-6120-455c-8ed3-36ffcfb6d584
+requestDigest: 10353e9b3d4a5f65c421a0c240d58b9ad379c3a85503cfc6483e0d732dca32ab
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Implemented the owner-approved central 10.0.16 pin with versionless references in AppHost and ServiceDefaults. Fresh transitive audit cleared GHSA-jhxf-6qff-p2jg in all six projects. Comparison across 29 projects found only the six expected resolved version changes. Baseline OpenTelemetry NU1902 remains. Root build included Documents.Api, all 523 tests passed without skips, and standalone restore and build passed. Live Aspire verification showed all seven required resources Running and Healthy, three online SQL databases with two migrations each, successful API health and Identity HTTPS metadata, and ServiceA dispatch confirmed by ServiceB. See implementation-evidence.md.
+  artifacts: []

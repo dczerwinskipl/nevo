@@ -66,9 +66,9 @@ REST from another service is indistinguishable from a local one.
 - The receiving endpoint (`MapMessagesEndpoints`) does not require authorization by
   default — decide explicitly whether your internal dispatch path needs its own
   authentication (network isolation, service-to-service auth, or an
-  `.RequireAuthorization()` call), rather than leaving it open. See
-  `docs/project/known-issues.md` § "Example app: ServiceB's internal dispatch endpoint
-  is unauthenticated" for a concrete case of what happens when this decision is skipped.
+  `.RequireAuthorization()` call), rather than leaving it open. The
+  [example application](example-app-walkthrough.md#cross-service-dispatch) shows service-to-service
+  authorization: the caller uses a client-credentials token and the receiver requires a permission.
 - Every dispatch failure surfaces as the same generic behavior described in
   [Commands](commands.md)/[Troubleshooting](troubleshooting.md) — a network failure and
   an application-level `Left` are not distinguished specially for cross-service calls.

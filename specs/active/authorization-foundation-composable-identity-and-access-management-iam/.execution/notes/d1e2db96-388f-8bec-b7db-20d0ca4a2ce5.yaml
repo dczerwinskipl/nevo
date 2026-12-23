@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: d1e2db96-388f-8bec-b7db-20d0ca4a2ce5
+kind: issue
+title: Confirm DEC-25 public conflict type and SQL Server test infrastructure
+body: "DEC-25 implements the approved role concurrency boundary. Please confirm the three concrete additions proposed for implementation: public IamConcurrencyConflictException in NEvo.Iam, Microsoft.EntityFrameworkCore.SqlServer in NEvo.Iam.Tests, and a SQL Server service container for pull-request CI. The provider dependency is test-only. Approval lets breakdown carry C1–C8 into iam-role-concurrency. If any addition is declined, specify the alternative before its implementation."
+source:
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 21
+  attemptId: 452d5a19-7448-4aa4-9c82-376ec3f46948
+  sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+target: {}
+refs: []
+createdAt: 2026-12-22T15:42:29.804Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-astra

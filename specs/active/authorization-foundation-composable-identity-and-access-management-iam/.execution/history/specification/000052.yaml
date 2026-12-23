@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 16
+sequence: 52
+startedAt: 2026-12-21T23:02:30.116Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 4c3fe606-c21d-4411-9b74-4a3e326b566d
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T23:06:57.550Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 4884ff2f767d75ed885d442e385a0c1ac4f243523213f8ec77bde0aea2e892f5
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Addressed design-review 15 (DX). New DEC-20 and rewritten architecture §2b: direct execution follows the Messaging experience. One policy model: TransactionPolicy (the moved ResolvedTransactionPolicy; [Transactional] produces it via ToPolicy()). One set of defaults: TransactionalOptions; Messaging's shared defaults forward to it. Convention defaults: ExecuteAsync(work) = Required, like an undecorated command; explicit overrides only when needed. Either-returning work that composes with MapAsync/BindAsync. One ambient transaction for both paths (per-message transaction feature removed), so composition works both ways: a direct call in a handler joins, and a command dispatched inside direct execution joins. The retry loop moves into the single engine, so both paths share RetryMode semantics; per-attempt message context and inbox handling stay in Messaging. The TService overload resolves dependencies from the scope the engine chose (isolation/retry); the closure overload rejects that case with TransactionConfigurationException before any work. Coordination, attempts, the scope tree and lifecycle are internal or library extension points; the public attempt API is removed; no AOP. Registration: AddEntityFrameworkTransactions<T>() registers the provider and engine; AddTransactionalMessaging reuses them. §2b has usage examples: registration, handler, direct service, RequiresNew override, and composition in both directions. Tests F1-F10 add retry equivalence, composition both ways, the closure guard, and shared defaults/policy. api-draft NEvo.Transactions section rewritten (application surface vs extension points); IIamOperations takes TransactionPolicy?, and IamOperationContext exposes Services. Task impact and DEC-19 updated."
+  artifacts: []

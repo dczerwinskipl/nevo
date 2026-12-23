@@ -1,21 +1,15 @@
-using Microsoft.IdentityModel.Logging;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
-using NEvo.Authorization.Permissions;
-using NEvo.Authorization.Users;
 using NEvo.ExampleApp.ServiceA.Api;
 using NEvo.ExampleApp.ServiceA.Api.Database;
-using NEvo.ExampleApp.ServiceA.Api.ExampleDomain;
-using NEvo.ExampleApp.ServiceB.Api.ExampleDomain;
-using NEvo.Messaging.Authorization;
+using NEvo.ExampleApp.ServiceA.Api.Iam;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
-using NEvo.Web.Authorization.Users;
 
 const string AppName = "NEvo.ExampleApp.ServiceA.Api";
 
 var builder = WebApplication.CreateBuilder(args);
+var embeddedIam = builder.Configuration[InvoicingServiceCollectionExtensions.ModeKey] == InvoicingServiceCollectionExtensions.EmbeddedIamMode;
 
 builder.AddServiceDefaults();
 
@@ -36,18 +30,13 @@ builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddlewa
 builder.Services.AddEvents();
 builder.Services.AddCommands();
 builder.Services.AddQueries();
-builder.Services.AddRestMessageDispatcher((opts) =>
-{
-    opts.Name = "ServiceB/RestMessageDispatcher";
-    opts.BaseAddress = new Uri("http://ServiceB/api/messages/");
-}, [typeof(ServiceBCommand)]);
+builder.Services.AddServiceBDispatcher(builder.Configuration);
 
-builder.Services.AddServiceADomain();
+builder.Services.AddInvoicingDomain();
+builder.Services.AddInvoicingAuthorization(builder.Configuration, builder.Environment);
 
 // nEvo Inbox, maybe single method + config like UseEntityFramework<TContext>?
 // example api: nEvoBuilder.UseInbox(options => options.UseEntityFramework<ExampleDbContext>());
-builder.Services.AddMessageProcessingMiddleware<UserContextMiddleware<Guid, User<Guid>, RoleDataScope>>(MessageProcessingStage.Authorization);
-builder.Services.AddMessageProcessingHandlerMiddleware<ValidatePermissionMiddleware<Guid, User<Guid>>>(MessageProcessingHandlerStage.Authorization);
 
 builder.Services.AddTransactionalMessaging();
 builder.Services.AddEntityFrameworkMessageTransactions<ExampleDbContext>();
@@ -55,65 +44,36 @@ builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
 builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();
 
-// auth
-builder.Services
-    .AddAuthentication(options =>
-    {
-        options.DefaultScheme = "Bearer";
-        options.DefaultChallengeScheme = "Bearer";
-    })
-    .AddJwtBearer("Bearer", options =>
-    {
-        options.Authority = builder.Configuration.GetValue<string>("IdentityUrl");
-        options.RequireHttpsMetadata = true;
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = false,
-            ValidateAudience = false,
-        };
-    });
-
-builder.Services.AddAuthorization();
-builder.Services.AddHttpContextAccessor(); // TODO: part of claims auth?
-builder.Services.AddClaimsAuthorization<Guid, User<Guid>, DefaultClaimUserProvider<Guid>, RoleDataScope>();
-builder.Services.AddSingleton<IPermissionMapper<RoleDataScope>, SayHelloPermissionMapper>();
-
 // swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(setup =>
 {
     setup.SwaggerDoc("v1", new() { Title = AppName, Version = "v1" });
     setup.AddSecurityDefinition(
-        "oauth",
+        "Bearer",
         new OpenApiSecurityScheme
         {
-            Flows = new OpenApiOAuthFlows
-            {
-                Password = new OpenApiOAuthFlow
-                {
-                    Scopes = new Dictionary<string, string>
-                    {
-                        ["api"] = ""
-                    },
-                    TokenUrl = new Uri($"{builder.Configuration.GetValue<string>("IdentityUrl")}/connect/token"),
-                },
-            },
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
             In = ParameterLocation.Header,
-            Name = HeaderNames.Authorization,
-            Type = SecuritySchemeType.OAuth2
+            Name = HeaderNames.Authorization
         }
     );
     setup.AddSecurityRequirement(document =>
         new OpenApiSecurityRequirement
         {
             {
-                new OpenApiSecuritySchemeReference("oauth", document),
-                ["api"]
+                new OpenApiSecuritySchemeReference("Bearer", document),
+                []
             }
         }
     );
 });
+
+// embedded IAM only: sign in to the identity host from the Swagger UI (authorization code with PKCE)
+if (embeddedIam)
+    builder.Services.AddIdentitySignIn(builder.Configuration);
 
 var app = builder.Build();
 
@@ -124,6 +84,8 @@ app.UseAuthorization();
 
 // app routes
 app.MapServiceARoutes();
+if (embeddedIam)
+    app.MapNevoIam();
 
 // swagger
 app.UseSwagger();
@@ -131,6 +93,17 @@ app.UseSwaggerUI(options =>
 {
     options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
     options.RoutePrefix = string.Empty;
+    if (embeddedIam)
+    {
+        options.OAuthClientId("web");
+        options.OAuthUsePkce();
+    }
 });
 
+if (embeddedIam)
+    await app.MigrateIamAsync();   // before the host starts
+
 app.Run();
+
+// Lets WebApplicationFactory<Program> start this host in tests.
+public partial class Program;

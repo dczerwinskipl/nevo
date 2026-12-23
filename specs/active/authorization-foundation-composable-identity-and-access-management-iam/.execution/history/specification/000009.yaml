@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 1
+sequence: 9
+startedAt: 2026-12-21T10:46:10.847Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 1dfeec43-9025-41b7-995f-7bd31367f468
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T10:54:39.888Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: ffba90ae81b3eb00e131f85d495ad307707f1cb1d2a41dc8e03a165c0aa8bc7c
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Owner confirmed in session (2026-12-21) all 11 recommended answers, plus: rewrite auth from scratch and use no outdated packages. Recorded as DEC-01..DEC-14 in decisions.md (incl. DEC-12 from-scratch rewrite, DEC-13 latest stable deps, OpenIddict off 5.6.0). architecture.md: M2 structure, package graph (3 new NEvo.Iam* packages, no new edges among existing packages, AC11 holds), identity sources priority, message flow (stage 300 context feature, handler 200 enforcement, guard inside handler transaction), L1 bounded memo, normalizer semantics, enforcement semantics, IAM flows (catalog sync, G2 templates, anti-escalation, bootstrap, host-generated IamDbContext migrations, identity flows), level 4-6 design incl. wire contract v1 draft, failure/transaction table, docs and verification matrix (R1-R5, R8 for D1; R6-R7 not applicable). api-draft.md: removed-type map, public types per package, DI registration, error/cancellation contract table, Invoice usage examples, migration notes. Reconciled overview (blocking questions -> decisions, N6 default, OpenIddict, R-F12, R-I8 migrations, R-F5 AND-only) and solution-options (R1-R5+R8 mapping)."
+  artifacts: []

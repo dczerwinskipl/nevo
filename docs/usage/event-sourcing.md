@@ -218,8 +218,8 @@ instance method — may declare additional parameters after the command:
 
 ```csharp
 public Either<Exception, IEnumerable<DocumentDomainEvent>> Approve(
-    ApproveDocument command, ICurrentUser<Guid, DemoUser> currentUser)
-    => new[] { new DocumentApproved(Id, ApprovedBy: currentUser.User.Id) };
+    ApproveDocument command, ICurrentIdentity currentIdentity)
+    => new[] { new DocumentApproved(Id, ApprovedBy: currentIdentity.Identity.Effective.ToKey()) };
 ```
 
 - Resolved per-invocation from the current message's DI scope — never the root/startup
@@ -230,13 +230,13 @@ public Either<Exception, IEnumerable<DocumentDomainEvent>> Approve(
   is never invoked at all — the framework returns a `Left`, never a `null`/default
   value passed into your method.
 - A required dependency must be resolved **and validated** before the method runs, not
-  after. `ICurrentUser<TId, TUser>` (§ 6) is the concrete example: its implementation
-  checks for a current user during its own construction, not lazily the first time
-  something reads `.User` — so a missing user is always a parameter-resolution failure
+  after. `ICurrentIdentity` (§ 6) is the concrete example: it checks for an identity
+  during its own construction, not lazily the first time something reads `.Identity` —
+  so a missing identity is always a parameter-resolution failure
   that happens before `Approve` is ever entered, never a value the aggregate itself has
   to null-check.
 - Additional parameters represent **contextual facts or synchronous, side-effect-free
-  business policies** — `ICurrentUser<Guid, TUser>`, a clock abstraction, a precomputed
+  business policies** — `ICurrentIdentity`, a clock abstraction, a precomputed
   policy object. Orchestration or external I/O (a `DbContext`, an `HttpClient`, a
   service that calls out) is a concern for the explicit handler, not something to
   inject here — this is a usage convention this guide asks you to follow, not
@@ -272,7 +272,7 @@ does not collide with it — the explicit handler simply takes over as `Primary`
 Two distinct, non-overlapping layers:
 
 **Message-level and handler-level permission** — ordinary NEvo authorization
-(`[AllowPermission(name, validatorType)]`, see [Authorization](authorization.md)),
+(`[RequirePermission<T>]`, see [Authorization](authorization.md)),
 enforced entirely by the normal messaging pipeline **before Event Sourcing execution
 even begins**. Place the attribute on the command type for a requirement that applies
 regardless of which route ends up handling it (this is how the Documents example gates
@@ -303,10 +303,10 @@ logical operation — declare the requirement once, at the message level.
 | Authenticated, but a message-level/handler-level permission check fails | `403` — a `PermissionDeniedException` (`UnauthorizedAccessException`-derived) is returned via `Either.Left`, and `NEvo.Messaging.Web`'s HTTP mapping recognizes the BCL base type |
 | Any other failure (e.g. the target document doesn't exist) | `500` — unchanged, unrelated to authorization |
 
-**`ICurrentUser<TId, TUser>`** (`NEvo.Messaging.Authorization`) is an identity-only,
-**required** capability — `TUser User { get; }`, never `Option`-wrapped — a decision
+**`ICurrentIdentity`** (`NEvo.Authorization`) is an identity-only,
+**required** capability — `ExecutionIdentity Identity { get; }`, never `Option`-wrapped — a decision
 method may request via parameter injection (§ 4). Resolving it without an available
-current user fails while the capability itself is being resolved, before the decision
+identity fails while the capability itself is being resolved, before the decision
 method is ever invoked — distinct from, and never a substitute for, the two
 authorization layers above: it tells you *who* is asking, it does not itself decide
 whether they're allowed.
@@ -454,7 +454,7 @@ failure modes, approve success, and the final query showing the reloaded
 ## Next steps
 
 - [Queries](queries.md) — Query fundamentals independent of Event Sourcing.
-- [Authorization](authorization.md) — the general `[AllowPermission]` wiring Event
-  Sourcing's message-level checks build on.
-- [ExampleApp walkthrough](example-app-walkthrough.md) — the other 4 example projects
-  (auth, cross-service dispatch) this guide doesn't cover.
+- [Authorization](authorization.md) — the permission checks Event Sourcing's
+  message-level checks build on.
+- [ExampleApp walkthrough](example-app-walkthrough.md) — the other example projects
+  (authorization, identity, cross-service dispatch) this guide doesn't cover.

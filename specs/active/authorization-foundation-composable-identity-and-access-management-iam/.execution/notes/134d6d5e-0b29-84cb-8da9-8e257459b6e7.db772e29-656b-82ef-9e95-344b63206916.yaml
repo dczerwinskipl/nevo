@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: db772e29-656b-82ef-9e95-344b63206916
+noteId: 134d6d5e-0b29-84cb-8da9-8e257459b6e7
+previous: null
+at: 2026-12-23T14:31:39.951Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "DEC-32: host-controlled redirect allow-list, checked at registration, change and use (H4-H9)."
+  taskId: identity-redirect-trust
+  taskTitle: "NEvo.Iam.Identity: host-controlled trusted redirect URIs"

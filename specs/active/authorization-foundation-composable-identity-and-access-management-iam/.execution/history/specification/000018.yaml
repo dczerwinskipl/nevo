@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 5
+sequence: 18
+startedAt: 2026-12-21T12:07:19.469Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 910ec1ad-d1d3-4d37-ba87-897bd391c9eb
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T12:10:57.817Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: ab7adc3a564cff06493f90f4506e27aa9864bce05e719dd1d80c78d791b09bf3
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Attempt 5: removed FilterAsync and the lease guard. Collections now use QueryAsync(source, terminal) or Defer(source).Then(shape).ExecuteAsync(terminal): a grant-free immutable AuthorizedQuery<T> recipe that exposes no IQueryable. Each execution checks that the handle's frame is the current frame (otherwise AuthorizationConfigurationException), gets a fresh snapshot (refresh on expiry; failure returns Left(AccessResolutionException), distinct from an empty result), applies Where(P) to the root before shaping (WHERE precedes ORDER/OFFSET/LIMIT/COUNT/bulk), and runs the terminal in an execution scope. The predicate includes the captured scope.EnsureOpen(), which throws AuthorizationScopeClosedException after the scope closes, so a leaked IQueryable, IAsyncEnumerable or AsEnumerable fails loudly and never yields rows. EF per-execution evaluation is [hyp] verified first with SQLite; fallback via IQueryExpressionInterceptor is escalated to the owner. The clock table, steps 1-11, covers unchanged grants after expiry, revocation, provider failure, repeated execution, frame switch, leaked results, server-side composition and MoveInvoice. DEC-07 and the api error table were updated, and a deferred paging/count example was added. DEC-09 is unchanged."
+  artifacts: []

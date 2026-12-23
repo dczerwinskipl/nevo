@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: audit-foundation
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-22T09:45:51.744Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+hostData:
+  kind: agent-attempt
+  attemptId: ea08a768-d807-422f-9b26-d36fe7521337
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 0f1d1222acea7c7287e9b8ab8d9a6cf79d7724e7ff36e77f50af900e637c472d
+  launch:
+    session: fresh
+endedAt: 2026-12-22T09:49:15.240Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+requestDigest: 5c7218bcdb57000ce72e53dd7602796b97ac9f55ca3079397bb09e0cf1ffd4f8
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking 1 (DEC-22 §4.2, A2). src/NEvo.Audit.EntityFramework/EfAuditInterceptor.cs:377-387 checks only for an open entry by store and for the context being enlisted in its own coordinator. src/NEvo.Audit/Internal/AuditLog.cs:96-102 walks ancestors by store alone and lines 24-40 append via the entry services. Inside an audited outer operation, plain ITransactionalExecutor RequiresNew on the same store can therefore save a recorded entity against the outer entry. The child commits independently while the event sits in the parent context and disappears on parent rollback. Require the entry transaction to match the writing transaction for admission, attribution and recording. Test an unaudited RequiresNew child with parent rollback, retaining joined Required and audited RequiresNew coverage. Blocking 2 (§4.5, A19). src/NEvo.Audit.EntityFramework/ChangeCapture.cs:101-133 treats originals as unknown only when every non-key property is modified and equal. Update a detached Setting for a stored secret with IsSecret=false and Name=ui.theme, then change Value again before saving. Equality fails and both predicate evaluations use client data, exposing both values. Partial Attach updates and detached deletes also lack reliable originals. Track trustworthy original provenance or fail closed with a warning and test these cases with full-table scans while retaining ordinary tracked public values. Both findings are from code inspection, no new probes run. dotnet build NEvo.sln -m:1 -v quiet passed with 39 warnings, dotnet test NEvo.sln -m:1 --no-build -v minimal passed. nevo-specflow docs check reported only the two stale generated indexes. git diff --check reported nonblocking whitespace in src/NEvo.Messaging/NEvo.Messaging.csproj:18-19 and tests/NEvo.Audit.Tests/MemoryStore.cs:115.
+  artifacts: []

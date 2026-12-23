@@ -1,0 +1,51 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-management-ops
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-23T13:26:24.153Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f14c92d5-42bf-4945-888f-233d96b5a940
+hostData:
+  kind: agent-attempt
+  attemptId: 4de0e78f-df6e-437a-86d8-892138407f0f
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: b8128276cec0eee2788b3128be57e8f4a488255753b1650b62c6fe87561577e2
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T13:29:11.796Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f14c92d5-42bf-4945-888f-233d96b5a940
+requestDigest: d74821d1e76c66bda4db0363077c71c06c466c7b22a95c9d0767fd420af3d7b8
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved, no new findings. Reviewed 4cd970a2 against the findings of attempt 1.
+
+    1. Blocking finding resolved. PrincipalGuard.EnsureManageableAsync refuses with PermissionDeniedException when Evaluate reports UnknownPermission, for direct grants and role permissions, still through the one computation of 7c. Checked in GrantNormalizer that this diagnostic comes only from the permissions of the direct grants and roles that the denial then names. Tests cover both sources of the permission, account and client commands, two actors, one Denied record per refusal, and management again after a revocation. The consequence (nobody can manage such an account on this host until the host registers the permission or the grant is revoked) is documented.
+    2. Resolved. The holder and the remaining holders of iam-administrator are compared in SQL; a SQL Server test covers user:Second.
+    3. Resolved. javascript, data and vbscript are rejected for redirect and post-logout URIs; a native custom scheme stays valid. Documented.
+
+    OPEN FOR THE OWNER: decision requests 0a76f71f and 46aa05ef; notes 134d6d5e (iam.clients.manage can obtain tokens of any signed-in user), 6a8811e5 (no enrollment code after an MFA reset), 06533f63 (password-only session after a grant).
+
+    CHECKS: dotnet build NEvo.sln 0 errors, 52 warnings. All test projects of the solution passed, 0 skipped, run per project in parallel: Identity 112 (11 of them SqlServer, LocalDB), Iam 194, Iam.Web 20. git diff --check clean. docs check fails only on the two stale generated indexes (owner follow-up). Not repeated: the mutation check of the implementer. Not run: the example host or AppHost by hand, a SQL Server 2022 container, the GitHub workflow.
+  artifacts: []

@@ -1,0 +1,21 @@
+schemaVersion: 2
+id: 9bd5b594-16ef-8c21-991c-d5a06c5c7587
+noteId: 488b8193-2bbd-8b9a-a19a-691dffd6a431
+previous: 0a3e2937-492a-8d29-999a-865535cb3d4b
+at: 2026-12-21T22:50:55.957Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 15
+  attemptId: 73855cca-b56a-4e2f-a1f8-9c4d872c2cdd
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Design carries the decision: new NEvo.Transactions foundation (architecture §2b, DEC-19) reusing the moved boundary runner, propagation and strict AbortOnly semantics; ITransactionalExecutor for direct execution without Messaging; execution scope tree and lifecycle observer (transaction/attempt/operation); Messaging middlewares become adapters, retry stays in Messaging; EfTransactionCoordinator stays the only coordinator; IIamOperations thin wrapper; IAM 350/410/510 middlewares and AsyncLocal collector replaced by IamOutcomeObserver; new framework Task transactional-execution-foundation (F1-F8) before iam-persistence-boundary in the Task impact list."
+  decision: 0a3e2937-492a-8d29-999a-865535cb3d4b

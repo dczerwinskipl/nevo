@@ -1,0 +1,27 @@
+schemaVersion: 2
+id: 5aa1d9eb-9997-8e76-a9a8-6dbf051fa958
+noteId: 956a0241-aade-8bbd-aa0c-fc8a045debe5
+previous: 36509a1a-9110-43de-86ee-f863a9ad8149
+at: 2026-12-21T11:41:10.596Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: |-
+    Defer the remote access provider transaction constraint decision to the Level 4 specification. This concern does not block the current delivery and does not justify introducing additional constraints or changing DEC-09 for Levels 1–3.
+
+    Retain lazy access resolution, snapshot refresh on expiration, and fail-closed behavior.
+
+    For future consideration, opt-in prefetch is a valid performance optimization, but it must not be presented as a guarantee that remote calls cannot occur within a transaction. Dynamic authorization checks, direct Authorization Context usage, and snapshot expiration during processing remain possible.
+
+    Authorization correctness and security semantics must remain consistent regardless of whether permissions are declared through attributes or evaluated programmatically.
+
+    Do not introduce snapshot pinning, mandatory prefetch, or remote-provider-specific transaction restrictions in the current delivery.
+
+    Document the concern and the candidate approaches for Level 4. Ensure that the current architecture does not unnecessarily prevent future optimizations, but do not implement speculative infrastructure or extension points solely for this purpose.
+
+    Proceed with the current delivery.
+  route:
+    kind: in-place

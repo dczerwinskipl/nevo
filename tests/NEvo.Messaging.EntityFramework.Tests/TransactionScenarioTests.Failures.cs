@@ -12,6 +12,7 @@ using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 using NEvo.Messaging.Transactions;
 using Outcome = LanguageExt.Either<System.Exception, LanguageExt.Unit>;
+using NEvo.Transactions;
 
 namespace NEvo.Messaging.EntityFramework.Tests;
 
@@ -120,7 +121,7 @@ public sealed partial class TransactionScenarioTests
 
     private sealed class DisableRetries : IMessageTransactionPolicyContributor
     {
-        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? mode, out ResolvedTransactionPolicy policy)
+        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? mode, out TransactionPolicy policy)
         {
             policy = new(TransactionPropagation.Required, RetryMode: TransactionRetryMode.Disabled);
             return message is Work;

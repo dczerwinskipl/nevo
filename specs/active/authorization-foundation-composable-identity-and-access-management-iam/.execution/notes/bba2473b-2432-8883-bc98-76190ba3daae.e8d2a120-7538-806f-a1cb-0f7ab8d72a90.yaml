@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: e8d2a120-7538-806f-a1cb-0f7ab8d72a90
+noteId: bba2473b-2432-8883-bc98-76190ba3daae
+previous: d362110f-c510-8f0a-b4c4-27b82ab24c87
+at: 2026-12-23T14:31:45.159Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The scope updates the two packages, and the verification runs the vulnerability list.
+  taskId: reference-example-complete
+  taskTitle: Reference example on embedded IAM, completed samples and package-boundary verification

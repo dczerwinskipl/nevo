@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="FluentAssertions.LanguageExt" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
@@ -19,6 +20,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Messaging.EntityFramework\NEvo.Messaging.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Messaging.Web\NEvo.Messaging.Web.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Authorization\NEvo.Authorization.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
   </ItemGroup>
 
 </Project>

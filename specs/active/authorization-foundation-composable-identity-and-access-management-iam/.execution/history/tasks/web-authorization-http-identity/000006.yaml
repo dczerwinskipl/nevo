@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: web-authorization-http-identity
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2026-12-22T06:17:50.055Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+hostData:
+  kind: agent-attempt
+  attemptId: f79b4828-3178-44e0-9143-eb2ab2c93c96
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: da76b686cb77287f64e28217694eb03c36f495529cb7fec06eaaff3ff11cca9d
+  launch:
+    session: reuse
+endedAt: 2026-12-22T06:18:56.257Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+requestDigest: 48934982ec1cecd5461c92c301c020684cf0f790e30a3cf6887573f2ae8c7d57
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Type and factory registrations now retain container-managed disposal. Blocking finding f20331d6-76d0-8287-b273-4997e18a1991: the instance branch converts a host-owned instance into a DI-owned keyed factory result. A .NET 10 scratch probe reproduced the ownership change. Preserve the keyed instance descriptor and add an instance-ownership regression test. Solution build passed, all 938 tests passed including 37 web authorization tests, and docs and whitespace checks passed."
+  artifacts: []

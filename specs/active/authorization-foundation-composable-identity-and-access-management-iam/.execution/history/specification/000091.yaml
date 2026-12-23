@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown
+attempt: 12
+sequence: 91
+startedAt: 2026-12-23T14:27:57.682Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+hostData:
+  kind: agent-attempt
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-23T14:32:11.569Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+requestDigest: 7adb296cd1d6fe1e414babada01c8d7576f5ce8c8d7fb8a764c971c185f56060
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "6 drafts. New: iam-mfa-enforcement (first; H3, H15-H18, merged-scheme rule and factory registration), identity-mfa-recovery (H1, H2, H10-H14), identity-redirect-trust (H4-H9; H5 must prove the end-session refusal), local-role-restrictions (DEC-34 and the exhausted-attempts test). Replacements reference-example-complete and docs-auth-iam-complete wait for them. A decision request asks the owner to cancel reference-example-iam-full and docs-auth-iam-final; the first can start today and must not."
+  artifacts: []

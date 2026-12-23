@@ -123,8 +123,8 @@ duplicate registration.
 
 Both helpers register `IMessageTransactionPolicyContributor` implementations.
 With `AddTransactionalMessaging`, commands default to `Required` and `IQuery`
-to `Supports`. To customize `CqrsTransactionPolicyOptions`, import `NEvo.Messaging.Cqrs`
-and `NEvo.Messaging.Transactions` and configure the transaction registration.
+to `Supports`. To customize `CqrsTransactionPolicyOptions`, import `NEvo.Messaging.Cqrs`,
+`NEvo.Messaging.Transactions` and `NEvo.Transactions` (for `TransactionPropagation`) and configure the transaction registration.
 
 ```csharp
 services.AddTransactionalMessaging(o => o.ConfigureCqrs(c =>

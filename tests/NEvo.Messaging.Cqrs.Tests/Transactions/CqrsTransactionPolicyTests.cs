@@ -5,6 +5,8 @@ using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.Cqrs.Tests.Transactions;
 
@@ -105,7 +107,7 @@ public class CqrsTransactionPolicyTests
     {
         new CommandTransactionPolicyContributor().TryGetDefaultPolicy(new SampleCommand(), null, out var policy).Should().BeTrue();
 
-        policy.Should().Be(new ResolvedTransactionPolicy(TransactionPropagation.Required)); // RetryMode stays Default (unspecified)
+        policy.Should().Be(new TransactionPolicy(TransactionPropagation.Required)); // RetryMode stays Default (unspecified)
     }
 
     [Fact]
@@ -165,7 +167,7 @@ public class CqrsTransactionPolicyTests
         var policy = CreateResolver(options).ResolveMessagePolicy(new SampleCommand(), null);
 
         policy.Should().BeRight().Which.Should().Be(
-            new ResolvedTransactionPolicy(TransactionPropagation.Required, IsolationLevel.ReadCommitted, "main", TransactionRetryMode.Disabled));
+            new TransactionPolicy(TransactionPropagation.Required, IsolationLevel.ReadCommitted, "main", TransactionRetryMode.Disabled));
     }
 
     [Fact]
@@ -184,7 +186,7 @@ public class CqrsTransactionPolicyTests
         var policy = CreateResolver(new TransactionalMessagingOptions()).ResolveMessagePolicy(new SampleQuery(), null, activeTransaction: active);
 
         policy.Should().BeRight().Which.Should().Be(
-            new ResolvedTransactionPolicy(TransactionPropagation.Supports, IsolationLevel.Serializable, "ledger", TransactionRetryMode.Disabled));
+            new TransactionPolicy(TransactionPropagation.Supports, IsolationLevel.Serializable, "ledger", TransactionRetryMode.Disabled));
     }
 
     [Fact]

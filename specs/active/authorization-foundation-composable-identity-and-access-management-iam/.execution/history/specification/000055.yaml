@@ -1,0 +1,48 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 17
+sequence: 55
+startedAt: 2026-12-21T23:26:37.370Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 25418200-2b50-4f48-b7b0-189f9734c56c
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T23:27:35.639Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: d11e2365ce05946483bfd8ece50dd754d592e5e37467befa1f1b280db7e271e2
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Design approved for breakdown. Reviewed the full attempt-16 owner feedback against DEC-20/21, architecture sections 2b and 3b and the API draft. Closure execution in the caller scope stays single-attempt regardless of the global retry default; re-executable service units retain isolation/retry, with no second policy engine. Common reads compose a grant-free frame-bound recipe and authorize at terminal execution. The advanced handle and infrastructure extension points are separate. Option plus Either and RequireSome preserve the absence/denial/failure contracts. Verified the full Examples.cs is present verbatim in api-draft and independently built DxCheck.csproj on net10.0 with nullable enabled and warnings as errors: zero warnings/errors. This is signature-stub compilation with real LanguageExt/SQLite EF packages; runtime integration and real NEvo package compilation belong to F6/F11 and query case 21. Carry the revised API and sample checks into the affected tasks. Resolved the superseded Option synchronization note; the decided OpenIddict provider verification remains assigned to the Identity task. SpecFlow document validation passed."
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-21T23:31:29.827Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: e1777990717bd02a4587010a7b3c8cd4d3cffd319bd0a96bb9850e84e9d46e52

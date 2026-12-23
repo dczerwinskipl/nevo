@@ -1,0 +1,26 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-management-commands
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-22T14:35:12.758Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-22T14:36:33.238Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 1336563166a43577850fc4f6b2ae6f52c27594b60b6c81b4a628a94742997403
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: This is not correct patter. Command handler are only thin wrapper around management service. Instead of splitting logic between command handler and correct cqrs pattern, we keep huge service with everything + additional layer of messenging. Lets make it more feature based, vertical slices.
+  artifacts: []

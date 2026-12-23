@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 8
+sequence: 25
+startedAt: 2026-12-21T13:11:40.205Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: a35c63f2-7c52-440a-bf9f-3e9df6b36b7b
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T13:12:25.842Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: fbd3ba5963da92c779aef6d3dd21e8d3904eaa564007ac63eef1bbd55cb739e5
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Previous public executor findings resolved: a separate assembly can read the typed immutable assignment plan and use the actual query source for its proof. Two blocking issues remain in architecture section 3b. (1) The proof assumes any step beyond the first navigation lies in another table. EF table splitting permits two related entities to share a table and column; self-references can also target the same row. Looking only at the first navigation key can therefore miss overlap with a mapped scalar further down the protected path. Resolve the whole path on actual store objects, or return Unprovable when same-row/shared storage cannot be excluded. Add a table-split case where the protected scalar is reached through the navigation and the setter targets its column through the root; expect rejection before SQL. (2) DEC-10 and the API package table specify only Microsoft.EntityFrameworkCore for the adapter, but GetColumnName(StoreObjectIdentifier) requires Microsoft.EntityFrameworkCore.Relational. The optional adapter cannot compile the specified mapping proof with the declared references. Owner decision request 9ebf31ff-9528-86c7-a90f-6d0771a96417 records the dependency choice. Reconcile package graph, API table and approvals with that decision. SpecFlow document validation passed; compared repository EF package references. No implementation build or runtime tests run."
+  artifacts: []

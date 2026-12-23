@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: ce300595-bb2a-8b09-bdb0-3c0c46970ee5
+kind: issue
+title: MFA proof must come from the actor's own identity when several authentication schemes are merged
+body: |-
+  For the proposed Task `iam-mfa-enforcement` (architecture §7f, DEC-31).
+
+  §7f grants management access when the validated claims (`ActorClaims`) contain `amr` = `mfa`. `ActorClaims` is the whole `HttpContext.User`. With an authorization policy that names several schemes (for example the application cookie and bearer), ASP.NET Core merges the results into one `ClaimsPrincipal` with several identities. `HttpExecutionIdentitySource` takes the subject from the first identity that has it, while `ClaimsPrincipal.HasClaim` searches all of them.
+
+  **Impact.** A request with a password-only access token of administrator A and an MFA session of another user B can resolve to actor A with B's `amr=mfa`. That breaks the owner's guarantee that a password-only token never gains management access.
+
+  **Expected.** `IamMfaRule` accepts the proof only when **every authenticated** `ClaimsIdentity` of `ActorClaims` carries `amr` = `mfa`. This fails closed and needs no knowledge of the host's subject claim type. Add to H17: a principal merged from A without MFA and B with MFA, in both orders, gets no management permission; an additional unauthenticated identity (a claims transformation) does not matter.
+
+  **Also for this Task.** With an internal constructor, `UseAccessProvider<IamAccessProvider>()` no longer works, because the container only uses public constructors. `UseNevoIam()` must register the provider with a factory, and `CatalogAndProviderTests` (the impostor permission test), which calls `UseAccessProvider<IamAccessProvider>()` directly, must change.
+
+  Found by reading the code; not reproduced with a test.
+source:
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 25
+  attemptId: f4ec0445-e272-4d67-a3f9-ec783dd9f222
+  sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+target: {}
+refs:
+  - path: src/NEvo.Web.Authorization/Http/HttpExecutionIdentitySource.cs
+    line: 21
+  - path: src/NEvo.Iam/DependencyInjection/IamAuthorizationExtensions.cs
+    line: 23
+createdAt: 2026-12-23T14:17:10.646Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: ac270d58-8ac1-4da7-9b85-8071f9c64f59
+noteId: e9aae256-a035-8840-8bb7-ac3fbe652726
+previous: afeea0d5-fa5f-46d2-b8db-859e937a1888
+at: 2026-12-22T09:06:39.562Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: Applied the owner decision by removing all eight approved Tasks that had never started. Their attempt-8 replacement Tasks and audit-foundation/iam-on-audit remain as drafts.
+  decision: afeea0d5-fa5f-46d2-b8db-859e937a1888

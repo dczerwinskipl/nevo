@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 7
+sequence: 23
+startedAt: 2026-12-21T12:56:27.173Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: f5afe8c1-2dcf-46ac-8229-1223a7ff2327
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T12:56:59.258Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: eca5e15dda90e8d421565baf8349d781b5db05ee5cf3c1688ffb3f7374e77849
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Previous findings: the closed shape allowlist and mutation-safe recipes address membership and mutation targeting; the bulk-setter policy now specifies destination safety and fail-closed rejection. Blocking implementation-readiness finding at api-draft.md lines 343-365 and architecture section 3b: the public executor is a separate-package extension point, yet ExecuteUpdateAsync receives a sealed write-only AuthorizedUpdateSetters<T>. Its only public members add setters; an executor cannot read the validated property/value expressions to translate them. Also TryGetStoredMembers accepts just a CLR member and returns CLR MemberInfo values, while section 3b requires the actual EF model's FK mapping including shadow properties, which can have no CLR member. A CLR type can map differently across contexts. Specify a consumable immutable validated update plan, and a model-aware proof contract, e.g. ask the executor to prove disjointness for the actual source and member paths so EF metadata stays inside the adapter. Require rejection when disjointness cannot be proven. Verify a separate executor assembly can translate both setter forms and that differently mapped contexts and shadow FKs get the correct decision. Changes fit DEC-07 and DEC-10. SpecFlow document validation passed; both owner notes are closed. No build or runtime tests run for this design review."
+  artifacts: []

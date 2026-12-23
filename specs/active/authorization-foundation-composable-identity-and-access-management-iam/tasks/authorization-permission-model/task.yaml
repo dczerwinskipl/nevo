@@ -1,0 +1,78 @@
+schemaVersion: 1
+id: authorization-permission-model
+title: Authorization permission model, grants, normalizer and local roles
+type: implementation
+status: ready
+dependsOn:
+  - fix-authorization-defects
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+  - id: note
+    path: review-attempt-1.md
+    type: note
+  - id: note-6p4fog
+    path: review-attempt-2.md
+    type: note
+context:
+  - kind: specification-document
+    id: architecture
+    section: chosen-structure
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 4-provider-contract-and-normalization
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 1a-principal-kinds-and-subject-keys
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-identity
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-permissions-and-scopes
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-grants-snapshot-providers
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-local-roles
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-exceptions
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Authorization
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

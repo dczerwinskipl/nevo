@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-consumer-api
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-22T06:58:46.466Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 8ac95525-760d-4948-8999-27c96da41a5f
+hostData:
+  kind: agent-attempt
+  attemptId: 20a0c081-2537-459b-bde3-f1b79d4fe8d6
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 658e61e9fbff9f6fda468d21ce1febae39d564e8fe6a182d04e86ca273d0beb8
+  launch:
+    session: reuse
+endedAt: 2026-12-22T07:00:58.311Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 8ac95525-760d-4948-8999-27c96da41a5f
+requestDigest: 8dc4c241ab8b86e838f6b4d33f1d3dbe393b286f054512939f22596213fd54f8
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Review fixes: (1) PermissionRequest.IsAllowedAsync builds the handle without eager resolution, so one snapshot per operation; regression with an auto-ticking clock asserts a single provider call. (2) MissingIdentityAuthority now binds to the frame memo; FrameExecutionStateProvider keeps a stable anonymous root frame (replaced by a root frame once an identity appears); tests: same-frame failure with no I/O, cross-frame throws, recipe works again afterwards. (3) Sample tests now dispatch DeleteInvoice, PurgeDrafts and ArchivePaid under local roles (accountant provider decorated with a delete grant for company A, since the sample role has none) and assert durable rows incl. excluded companies/statuses. Build 0 errors, all test projects pass."
+  artifacts: []

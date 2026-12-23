@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: configurable-inbox-outbox-schema
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-16T19:21:15.907Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: default
+    modelTitle: Default (recommended)
+    sessionId: 0f88e3fd-be07-4332-8aa7-27e017d6d449
+hostData:
+  kind: agent-attempt
+  attemptId: d4044fa9-7ab5-4055-ad0a-34f0f4816518
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: e8b8a2f9cf312000fade67d70cef09a0fd214b0b290476dfa29c221189088bc6
+  launch:
+    session: fresh
+endedAt: 2026-12-16T19:22:21.500Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: default
+    modelTitle: Default (recommended)
+    sessionId: 0f88e3fd-be07-4332-8aa7-27e017d6d449
+requestDigest: fab306498e8d043dff44768673a521cf8bf2bea84fad5812ef217064bbaa023e
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: 'Approved. ApplyInbox/OutboxConfiguration match api-draft s5 (string schema = "nEvo"); entity configs take schema via ctor with parameterless ctor defaulting to nEvo; null/empty/whitespace rejected with ArgumentException. Default unchanged and no ExampleApp/migration files touched. SchemaConfigurationTests cover default and custom schema for all 3 entities (model metadata) plus guard. Docs (package reference + usage) document the parameter and the migration need. Verified: dotnet build NEvo.sln (incl. ExampleApp) 0 errors; dotnet test all pass (Messaging.EF 44, Messaging 162, Cqrs 92, EF 24, others unchanged); nevo-specflow docs check OK. Not run: dotnet ef has-pending-model-changes for ServiceA/B (default schema unchanged, so model identical). Non-blocking: public DefaultSchema consts not in api-draft (note b191de32).'
+  artifacts: []

@@ -1,0 +1,58 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 27
+sequence: 98
+startedAt: 2026-12-23T20:46:02.899Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+hostData:
+  kind: agent-attempt
+  attemptId: 5d2e2acc-45dd-43f4-8b7a-77e2e36c2064
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T20:46:31.383Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+requestDigest: 32e1764f67d9695666e2c29930e86c2b7478c7ae7e09d7a652fda7cd4332ce95
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Design approved. B1 and N1-N3 of attempt 26 are resolved. DEC-35, architecture 7b and 7g, the failure and documentation tables and the api-draft note all state the owner rule: same connection joins as today, only a context registered for another store on a different connection takes no part. Rows 1, 2 and 4 match the current EfTransactionParticipation and EfTransaction.Enlist.
+
+    For the breakdown:
+    - One Task, iam-review-followups, from 7g with H19-H22, I1-I3 and T26 and the documentation rows marked 7g. Resolve the 9 open notes with it: 704dd311, 8d494b70, 1caaa01c, 31d723bd, 803c0923, ab5fc779, a76a7b0c, 0d1c43ac, 9b011f13.
+    - In I2, the row 2 case (another store, same connection) is the regression guard: it must pass before the change as well as after it.
+    - For T26: IdentityBrowser takes an ExampleIdentityHost, which uses SQLite and ignores the EF warning. The moved test must keep the SQL Server composition of the example host without that suppression, so the browser helper needs a small adaptation (for example an HttpClient instead of the host).
+    - Verification must run the SQL Server tests, not only report them as skipped.
+
+    Checks: documents validate (Valid); diff and code reading. Build and tests not run in this attempt, no source code changed.
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-23T20:49:59.745Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 7319744c2cc43f88d2aac237b3394f5d3f72206e8c294bd51bf8358246f81ec3

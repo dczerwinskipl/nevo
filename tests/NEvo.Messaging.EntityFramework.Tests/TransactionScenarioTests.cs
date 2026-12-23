@@ -15,6 +15,7 @@ using NEvo.Messaging.Handling.Middleware;
 using NEvo.Messaging.Transactions;
 using Polly;
 using Outcome = LanguageExt.Either<System.Exception, LanguageExt.Unit>;
+using NEvo.Transactions;
 
 namespace NEvo.Messaging.EntityFramework.Tests;
 

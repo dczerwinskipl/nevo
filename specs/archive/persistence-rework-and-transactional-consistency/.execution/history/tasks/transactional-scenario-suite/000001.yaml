@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: transactional-scenario-suite
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-20T15:03:17.490Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 27036e86-6f7f-4b75-81e3-31bb5dd23b3b
+hostData:
+  kind: agent-attempt
+  attemptId: 6164dffe-60ae-4612-9eb3-7828b9de037f
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: b897e2060890df91bbccddc8f6f20dcd80cafb5e112e57ce5886060c3317193a
+  launch:
+    session: fresh
+endedAt: 2026-12-20T15:12:30.822Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 27036e86-6f7f-4b75-81e3-31bb5dd23b3b
+requestDigest: a1a8174b84be97de6e6cf516c5f03a6eacacf605d14bf631a7be15b4bd64da1c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Added 40 SQLite pipeline cases in the messaging EF test project with a test-only CQRS project reference. Covers shared and isolated transactions, module chain checkpoints and stale tracking, atomic inbox/outbox, competing deliveries, parallel redelivery, guards, cancellation and fault cleanup, retry ownership and uncertain commits. Each case lists SQL Server exclusions via Trait. SQLite deferred transactions allow independent writes and read-uncommitted shared cache permits deterministic overlapping inbox deliveries. No production changes. dotnet build passed with 8 existing advisory warnings, dotnet test passed 518 across 9 projects without Docker. Both messaging and CQRS test assets resolve zero EF libraries. git diff --check passed.
+  artifacts: []

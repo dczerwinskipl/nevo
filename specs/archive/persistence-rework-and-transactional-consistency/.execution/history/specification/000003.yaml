@@ -1,0 +1,20 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: return
+sequence: 3
+at: 2026-12-07T12:58:41.615Z
+from:
+  state: ready
+  step: options-analysis
+to: requirements
+feedback: |-
+  Requirements are generally accepted. Continue with solution options analysis, taking the following points into account:
+
+  - Explicitly define the limits of transactional guarantees. Unsupported atomicity requirements must fail explicitly rather than silently degrade.
+  - Treat execution parallelism and transaction boundaries as separate concerns. Evaluate independent per-handler transactions and dependency scope isolation.
+  - Address failure propagation, commit failures, cancellation, inbox/outbox persistence failures, and nested transaction failures.
+  - Evaluate read-your-own-writes guarantees together with SaveChanges ownership and persistence checkpoints.
+  - Do not let SQLite testing limitations dictate the production architecture.
+  - Avoid introducing generic persistence abstractions or distributed transaction coordination unless justified by concrete NEvo use cases.
+
+  Keep the existing scope and non-goals. Do not select an architectural model before comparing the alternatives and obtaining owner approval.

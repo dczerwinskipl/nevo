@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: d362110f-c510-8f0a-b4c4-27b82ab24c87
+noteId: bba2473b-2432-8883-bc98-76190ba3daae
+previous: null
+at: 2026-12-23T13:46:47.670Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 25
+  attemptId: 2d4fe402-8450-40fe-85f6-648b2d43b872
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: reference-example-iam-full
+  reason: Example projects only. Proposed in decisions.md (deferred list) as an exception for these two packages, subject to the design review.

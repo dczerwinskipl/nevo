@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 1caaa01c-7bbf-837b-a5df-855a5b57f99e
+kind: issue
+title: Password change resets the failure counter outside a sign-in
+body: |-
+  Found while implementing `identity-mfa-recovery`; not changed, because it is outside the Task's scope.
+
+  Architecture §7f (DEC-30) says the failure counter is reset only when the whole sign-in succeeds, and names a completed enrollment and `ResetAccountPassword` as the other resets. Two signed-in self-service calls in `IamAccountSelfService` also reset it: `ChangePasswordAsync` (after the correct current password) and `RemoveMfaAsync` (after a valid code).
+
+  Possible effect (found by reading, not reproduced): somebody with a live session and the password could call `ChangePasswordAsync` between wrong `RemoveMfaAsync` codes and so not reach the lockout. The account rate limit still applies, and the session already passed the sign-in.
+
+  To decide: keep it (the package doc now states it), or stop `ChangePasswordAsync` from resetting the counter for an account with a second factor.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1366c985-c425-4104-920f-b41b1eb9ceef
+  sessionId: 35174003-5882-4d31-886e-ee5e934ff23a
+  taskId: identity-mfa-recovery
+target: {}
+refs:
+  - path: src/NEvo.Iam.Identity/Accounts/IamAccountSelfService.cs
+createdAt: 2026-12-23T15:48:11.990Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

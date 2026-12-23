@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 1b6a7485-4f35-89a7-a9af-13c8ec5726b5
+noteId: 9ca3cdea-cd9e-811b-ac41-3fdbd45f71da
+previous: null
+at: 2026-12-23T14:31:42.120Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "DEC-34: the mistake gives a diagnostic and contributes nothing; strict startup fails."
+  taskId: local-role-restrictions
+  taskTitle: "NEvo.Authorization: restrictions on permissions a local role does not grant"

@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: 5122a385-cbff-4c14-8583-7e8cf2834942
+noteId: 3af4d5e2-83cb-833f-9754-ced77458e926
+previous: 9e510f9a-b88e-8e3c-a070-df64121a8936
+at: 2026-12-22T18:11:10.188Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: decide
+  instruction: |-
+    **Decision.** Approve retrying the complete catalog and system-role synchronization against fresh persisted state after a recognized concurrency conflict. Retries must be bounded, use a fresh transaction and persistence state, and preserve atomicity, idempotency and audit guarantees. Do not rely on infrastructure restarts or serialized host startup.
+
+    **Why this is not only a fresh-database problem.** When several instances start together with a version that adds a permission, a role template or a changed template, each may insert the same new row. The keys involved are `(Source, PermissionId)`, `RoleId` and the unique `(TemplateId, TemplateHash)`. This follows from the code (`IamCatalogSync.CatalogAsync`, `TemplatesAsync`) and was not reproduced.
+
+    **For the design step to settle:**
+    - How a conflict is recognized without provider error codes. Other failures are not retried. When the retries are used up, the host start fails with the original error.
+    - No lock hints, advisory locks, isolation changes or changes to global NEvo transaction semantics.
+    - The losing attempt rolls back completely, with its audit records. Each change has exactly one success record, from the winner. State how the lost attempt itself is recorded.
+    - Why this retry belongs to the synchronization and not to the transaction coordinator, because an earlier review removed a retry here.
+    - Tests: hosts starting together on a fresh database, and hosts adding the same new permission and the same template change to an existing one. Use a deterministic barrier, never timing. Use SQL Server, through the DEC-25 setup, where the concurrency must be real.
+    - The Task that implements it, ordered before `reference-example-iam-full`.
+  route:
+    kind: in-place

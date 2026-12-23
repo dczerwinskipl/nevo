@@ -68,7 +68,7 @@ public sealed class EntityFrameworkMessageOutbox(
                         .Map(_ => (IReadOnlyList<MessageEnvelopeDto>)result);
                 }
 
-                headers.IfRight(h => result.Add(new MessageEnvelopeDto(row.MessageId, row.MessageType, row.Payload, h, row.PartitionKey)));
+                headers.IfRight(h => result.Add(new MessageEnvelopeDto(row.MessageId, row.MessageType, row.Payload, ReservedHeaders.Strip(h).Headers, row.PartitionKey)));
             }
 
             return result;
@@ -83,7 +83,7 @@ public sealed class EntityFrameworkMessageOutbox(
     {
         try
         {
-            var headers = JsonSerializer.Serialize<IDictionary<string, string>>(message.Headers ?? new MessageContextHeaders());
+            var headers = JsonSerializer.Serialize<IDictionary<string, string>>(ReservedHeaders.Strip(message.Headers ?? new MessageContextHeaders()).Headers);
 
             //TODO partitioning
             await _dbContext.OutboxMessages.AddAsync(new OutboxMessage(message.MessageId, message.Payload, message.MessageType, headers, message.PartitionKey, 0), cancellationToken);

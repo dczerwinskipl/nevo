@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 19
+sequence: 63
+startedAt: 2026-12-22T08:41:09.464Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 10ca2b91-698f-46a7-be5b-47a9f56e6708
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T08:44:57.761Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 064f7072568017b10af4544a256b8126c270c20575c2ff54fecf62f43bcd2331
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "All five design-review 18 items fixed in audit.md, which wins over the other documents for audit. (1) Audited work needs an effective transaction on its log's store before it runs. IAuditedExecutor throws ArgumentException for Supports/Suppress; audited handlers (including AuditAllCommands commands) resolving to Supports/Suppress fail startup validation. At stage 460 and before the executor callback, an active transaction on the log store is verified, else Left without entering the code. Store selection = the effective transaction store key (explicit, then TransactionalOptions.DefaultStoreKey, then default); the config example sets DefaultStoreKey=config alongside IAM's explicit nevo-iam. Test A16. (2) Section 4.2 is rewritten with enforcement at execution time. SaveChanges interceptor: append-only, RequireAuditedOperation, audit-only, attribution. Query-compilation interceptor rejects ExecuteUpdate/ExecuteDelete on AuditRecord; a failed compilation is never cached, so every execution is rejected. Per-execution command interceptor by CommandSource: bulk DML needs an open operation and a coordinator transaction and is rejected in audit-only mode; raw SQL per RejectRawSql. The trust boundary for raw/direct SQL and a DB-permission recommendation are stated. Test A17 covers cache hits and writes outside an operation. (3) New AuditRecord.Source (Operation | FinalOutcome); reconciliation looks for any Operation-source record for the OperationId, whatever its outcome. Test A18: a Denied-only commit-then-throw produces no OutcomeUnknown. (4) Values are off by default; ChangeRecordOptions adds IncludeValues/Exclude/Redact/RedactValuesWhen (per entry, applied at capture before serialization) and AuditRedaction.IsSensitiveName for dynamic names. The example marks api-key settings IsSecret. Test A19 asserts neither the old nor the new secret persists. (5) Changes are captured at SavingChanges; at SavedChanges the finalized keys are read (single or composite target format) and records added to the log context, flushed in the same transaction before commit (scope-end and pre-commit checkpoint flush). Temporary key = programmer error; a failed flush = audit-write-failed and rollback. Test A20 covers generated, composite and Guid keys. Also added: the package naming rationale (store adapter suffix, host-integration prefix) and a per-package test-project table (NEvo.Audit.Tests, NEvo.Audit.EntityFramework.Tests, NEvo.Messaging.Audit.Tests, NEvo.Audit.Independence.Tests plus existing projects) mapping A1-A20. The section 11 examples were updated and recompiled with all earlier examples (net10.0, warnings as errors)."
+  artifacts: []

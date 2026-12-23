@@ -1,0 +1,34 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 15
+sequence: 51
+startedAt: 2026-12-21T23:01:54.392Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-21T23:02:22.818Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 2f63917059e06ab48960f8f2b9a1a5557a718f65338640c9ab10ab0eeb803998
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    When designing the public transactional execution and Unit of Work API, follow the existing NEvo Messaging developer experience.
+
+    Prefer convention over configuration, sensible default policies and explicit overrides only when required. Reuse existing policy abstractions wherever their semantics match.
+
+    Common operations should require minimal boilerplate and preserve NEvo's monadic composition conventions. Transaction coordination, lifecycle tracking and completion mechanics should remain infrastructure details rather than mandatory concerns for application developers.
+
+    Do not introduce a separate policy model or an AOP framework unnecessarily.
+
+    Include representative usage examples for both Messaging and direct execution to demonstrate API consistency and simplicity.
+  artifacts: []

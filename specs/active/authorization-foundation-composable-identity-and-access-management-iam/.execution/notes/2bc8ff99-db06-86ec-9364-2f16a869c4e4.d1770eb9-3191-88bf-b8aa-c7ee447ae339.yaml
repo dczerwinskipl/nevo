@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: d1770eb9-3191-88bf-b8aa-c7ee447ae339
+noteId: 2bc8ff99-db06-86ec-9364-2f16a869c4e4
+previous: null
+at: 2026-12-21T23:50:36.274Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 3ddb15c5-13c8-4044-a685-5253514f9143
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: The declared signature AssignFromClaim(string claimType = "role") in api-draft 'Local roles' is the binding contract, and the implementation matches it. No scoped claim-assignment signature was ever designed. The reference scenario and the compiled samples (§7) use only unscoped claim roles, and scoped access comes from subject-keyed Assign(...) or IAM. A scoped claim form would be new design scope, not a gap; the owner can reopen this to request it.
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/api-draft.md
+      line: 504

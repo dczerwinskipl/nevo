@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: b9b7e309-1fbd-886a-9c64-3ee14790582b
+noteId: 6bcab939-1c9f-80ff-b54a-d74a3af2263a
+previous: null
+at: 2026-12-21T23:50:30.983Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 3ddb15c5-13c8-4044-a685-5253514f9143
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: docs-authorization-iam
+  reason: Index regeneration is an owner-only operation (docs check --write); the final docs Task lists it as owner follow-up and reports the stale-index result.

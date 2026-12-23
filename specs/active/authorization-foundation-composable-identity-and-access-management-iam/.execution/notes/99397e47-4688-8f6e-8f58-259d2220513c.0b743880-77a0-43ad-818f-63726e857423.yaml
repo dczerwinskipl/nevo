@@ -1,0 +1,39 @@
+schemaVersion: 2
+id: 0b743880-77a0-43ad-818f-63726e857423
+noteId: 99397e47-4688-8f6e-8f58-259d2220513c
+previous: null
+at: 2026-12-22T16:53:59.425Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 10
+  attemptId: 5bd32397-aaba-408e-8996-300026b6b0aa
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    Breakdown attempt 10 carries DEC-23, DEC-24 and DEC-25 into the Tasks (architecture §7c, §7d, §8a, §9).
+
+    **Why approved Tasks must change.** The approved design puts `iam-role-concurrency` before every other open IAM Task, but `iam-web-api` can start now. `identity-sign-in-flows` still has the old MFA rule and does not wait for `iam-effective-access`. `docs-auth-iam-audit` lacks the extension guide, and one of its required context sections no longer exists. An agent can neither edit approved Tasks nor cancel them, so this proposes the same cancel-and-redraft approach as attempts 6 and 8.
+
+    **To decide:** cancel these 6 approved, not-started Tasks. Each has a replacement draft from this attempt.
+
+    | Cancel (approved, not started) | Replaced by (draft) | Change |
+    |---|---|---|
+    | `iam-web-api` | `iam-web-management` | waits for `iam-role-concurrency`; states the conflict mapping (500) |
+    | `identity-server` | `identity-protocol-host` | waits for `iam-role-concurrency`; otherwise the same scope |
+    | `identity-sign-in-flows` | `identity-sign-in-mfa` | waits for `iam-effective-access`; the MFA rule uses the §7c computation |
+    | `identity-admin-operations` | `identity-management-ops` | uses the §7c computation; follows the §7d rule for assignment changes; refers to note 550e2ab5 |
+    | `reference-example-final` | `reference-example-iam-full` | only its dependencies and references change |
+    | `docs-auth-iam-audit` | `docs-auth-iam-final` | adds `iam-extensibility.md` (DEC-24) and the DEC-23/25 consistency pass; the context is repaired |
+
+    **New Tasks, nothing to cancel:** `iam-role-concurrency` and `iam-effective-access`. `legacy-removal-and-invoice` is unaffected.
+
+    **Until you decide:** both chains exist. Do not start `iam-web-api`: it would expose the commands over HTTP before the security gap is closed.
+
+    **Alternative:** keep the approved Tasks and edit them yourself: add the dependency on `iam-role-concurrency` to `iam-web-api` and `identity-server`; change the MFA text of `identity-sign-in-flows` and make it wait for `iam-effective-access`; change the text and context of `docs-auth-iam-audit`. The six replacement drafts would then be removed in a later breakdown attempt.

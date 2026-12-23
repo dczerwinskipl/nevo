@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 2
+sequence: 11
+startedAt: 2026-12-21T11:05:40.040Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 511fa18c-93ac-4e8b-9217-17bb7be88cb5
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T11:09:11.366Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 888879c5abc6fdbeb8f0caa513a04528601b3022de2792ece5ace8ad697a7a47
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Addressed all 7 review findings. (1) Guard tracking moved out of the inherited AuthorizationFeature into a non-inheritable HandlerAccessTracking feature pushed/restored per handler invocation and attempt (stack: siblings, nested same-context dispatch, retries isolated); AuthorizationFeature now holds only identity + memo; verification: unchecked sibling rolls back. (2) Single provider-call point: eager snapshot resolution at message stage 300 outside retry/transaction/inbox; nothing inside the message calls the provider; expired snapshot inside a message fails closed (SnapshotExpired, not retried); added pipeline nesting and transaction/nesting/retry/denial table (denial at handler 200 rolls back the message transaction incl. inbox row; not transient); verification with message transaction enabled. (3) One predicate for unscoped and scoped permissions incl. kind-2 conditions; message-level checks use EnsureAsync (kind-3 supported); IsAllowed throws only for kind-3; verification of false conditions on all paths. (4) Bootstrap: durable BootstrapRuns(Nonce PK) row + assignment + audit in one transaction; concurrent hosts resolved by unique key; restart after revocation does not re-assign; new nonce = audited recovery. (5) Principal key (kind,id) with canonical kind:id encoding, SubjectRef in IAM commands/queries, separate columns + composite index, deterministic HTTP kind resolution (principal_kind claim, RFC 9068 sub==client_id), NEvo.Iam.Identity emits principal_kind; verify user:x vs service:x distinct. (6) Foundation seam IAuthorizationExecutionState/Provider + AccessSnapshotMemo in NEvo.Authorization; Messaging.Authorization implements via IMessageContextAccessor; scoped lazy fallback. (7) Messaging.Web maps KeyNotFoundException to 404 on all endpoints; InvoiceNotFoundException derives from it; absent and inaccessible rows both 404, PermissionDenied 403. decisions DEC-09 and overview N6/breaking-change list reconciled."
+  artifacts: []

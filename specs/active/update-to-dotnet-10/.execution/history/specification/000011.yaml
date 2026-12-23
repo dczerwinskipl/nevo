@@ -1,0 +1,39 @@
+version: 4
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+kind: attempt
+step: breakdown
+attempt: 3
+sequence: 11
+startedAt: 2026-12-21T09:20:05.109Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+hostData:
+  kind: agent-attempt
+  attemptId: 6c03b79e-a254-434f-bb8f-17e7a5998774
+  workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+  launch:
+    session: reuse
+endedAt: 2026-12-21T09:21:05.994Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+requestDigest: a8ba35b062492fafc8d6f0b968783a0f3fe8eb362a27a3ecea31ae0a656b1a0e
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: Resume the existing on-hold fix-exampleapp-advisory task. Owner decision 76884b84-270f-8f92-826b-920d18742576 is recorded in its required decisions context. Apply the central 10.0.16 pin with versionless AppHost and ServiceDefaults references only, then repeat audit, builds, tests and live verification. No new drafts.
+  artifacts:
+    - decisions

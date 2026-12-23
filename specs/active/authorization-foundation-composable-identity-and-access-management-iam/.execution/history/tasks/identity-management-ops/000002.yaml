@@ -1,0 +1,57 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-management-ops
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-23T13:13:00.909Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f14c92d5-42bf-4945-888f-233d96b5a940
+hostData:
+  kind: agent-attempt
+  attemptId: 02390b9a-c984-4d24-85ec-d8991a39e9c0
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: b8128276cec0eee2788b3128be57e8f4a488255753b1650b62c6fe87561577e2
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T13:19:59.962Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f14c92d5-42bf-4945-888f-233d96b5a940
+requestDigest: 7039c2099f8bd6e86f7a0caac69d0d17606a198bfabd755ce1f6aa5cace1e0aa
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested: one blocking finding. The rest conforms to task.md and architecture 7a-7e. All three findings were reproduced with temporary probe tests in a copy outside the worktree (removed).
+
+    1. BLOCKING. src/NEvo.Iam.Identity/Features/Shared/PrincipalGuard.cs, EnsureManageableAsync (line 28 of the file body: Evaluate(...).Grants). Only the grants are checked; the diagnostics of Evaluate are ignored. A stored grant or role permission that this host does not register is dropped as UnknownPermission, so anti-escalation does not see it. Several sources on one IAM database are supported (NEvo.Iam.md: other sources are untouched; AssignRoleFailClosedTests), and an identity host normally does not register the business permissions. Probe: helpdesk holds only iam.accounts.manage, alice holds a direct grant of invoices.approve that this host does not register: ResetAccountPassword and DeleteAccount of alice both SUCCEED. With a registered permission the same reset is denied.
+    Impact: a manager can manage accounts and clients that hold more than the manager. RotateClientSecret or RegisterClient then hands over a service principal with those grants directly. This breaks "an actor cannot manage an account that holds grants beyond the actor own".
+    Expected fix: fail closed, as CatalogPermissions.OfRoleAsync does: when Evaluate reports UnknownPermission for the principal, refuse (a denial naming the permission fits, with one Denied record). Keep the one computation of 7c, add no second one. Tests: an unregistered direct grant and an unregistered permission of an assigned role, for an account command and for RotateClientSecret and RegisterClient. Document in NEvo.Iam.Identity.md that the identity host must register the permissions its accounts hold, or such accounts cannot be managed there until the grant is revoked.
+
+    2. NON-BLOCKING, please fix in the same round. PrincipalGuard.EnsureNotLastAdministratorAsync compares holder ids in memory with ordinal ==, while enforcement compares in SQL. On SQL Server with the default case-insensitive collation, an iam-administrator assignment to user:Second makes account second an administrator, but the rule does not recognise it as a holder. Probe on LocalDB: second deactivated root and then itself, leaving no active administrator. Expected fix: decide in SQL whether the principal is a holder, and exclude it from the others the same way; add a Category=SqlServer test.
+
+    3. NON-BLOCKING, please fix in the same round. src/NEvo.Iam.Identity/Features/Clients/ClientValidation.cs, Uris: javascript: URIs are accepted. Probe: ChangeClientRedirectUris to javascript:alert(1), then authorize with response_mode=form_post returns a page of the identity origin with form action="javascript:alert(1)" that submits itself. A holder of iam.clients.manage could try to run script in the login origin (browser execution was not tested). Expected fix: reject at least javascript, data and vbscript, for redirect and post-logout URIs; keep custom schemes for native apps; add cases to InvalidClientsAreRejected.
+
+    CHECKED AND ACCEPTED: commands carrying the secret with redacted ToString and message logging by id only; token delivery after commit; queries as audited operations; IamClientWrites inside the command operation; revision protocol order in DeleteAccount; tracked revocation, no bulk DML; no new package reference; the optional prefix, consistent with MapNevoIam; the documentation of host changes and of the upgrade. Deleting a client with tokens and a privileged account works on SQL Server (probe). Mutations: with the coverage check and the revision advance both removed, exactly the anti-escalation test and the concurrent-administrators test fail.
+
+    OPEN FOR THE OWNER: decision requests 0a76f71f and 46aa05ef; notes 134d6d5e (iam.clients.manage can obtain tokens of any signed-in user), 6a8811e5 (no enrollment code after an MFA reset), 06533f63.
+
+    CHECKS: dotnet build NEvo.sln 0 errors, 52 warnings. All test projects of the solution passed, 0 skipped, run per project in parallel: Identity 109 (10 of them SqlServer, LocalDB), Iam 194, Iam.Web 20. git diff --check clean. docs check fails only on the two stale generated indexes (owner follow-up). Not run: the example host or AppHost by hand, a SQL Server 2022 container, the GitHub workflow.
+  artifacts: []

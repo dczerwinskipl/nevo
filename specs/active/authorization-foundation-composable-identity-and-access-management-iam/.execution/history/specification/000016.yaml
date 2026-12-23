@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 4
+sequence: 16
+startedAt: 2026-12-21T11:44:21.135Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 0b9ba32b-734f-4ec2-9947-85e08fb34728
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T11:46:47.176Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 1eafd86ba74590c3d0844bdee82c7b5253c558ea96b4ceab358058109dc97c5e
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Fixed DEC-09 handle-freshness conflict. New architecture §3b: every authorization operation is evaluated against a snapshot fresh at its start (TimeProvider-measured). PermissionAccess is now a handle bound to (frame, permission), not a snapshot: each operation goes through AccessSnapshotMemo.GetOrResolveAsync (refresh on expiry, fail closed on refresh failure), so a retained handle (e.g. MoveInvoice destination EnsureAsync after lookup) never evaluates expired grants. Synchronous checks removed (IsAllowedAsync, IsGrantedAsync, GetGrantsAsync). Collections: QueryAsync (fresh at start, materialize inside the call) recommended; FilterAsync for deferred composition carries an execution-time lease guard so a query executed after expiry yields no rows (EF per-execution parameterization is a [hyp] verified first; fallback = remove FilterAsync, escalated as API change). Handle use outside its frame throws. Derived predicates cached per snapshot. Added clock-controlled verification table (same handle across expiry within bound, revocation, provider failure, recovery, MoveInvoice). Aligned API signatures, error table, examples, decisions DEC-07 wording and verification rows. Reviewer's 5aa1d9eb changes preserved."
+  artifacts: []

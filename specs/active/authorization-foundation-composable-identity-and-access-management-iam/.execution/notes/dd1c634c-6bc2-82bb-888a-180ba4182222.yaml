@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: dd1c634c-6bc2-82bb-888a-180ba4182222
+kind: issue
+title: HTTP identity review findings
+body: |-
+  ## Review findings
+
+  - **Blocking** — `tests/NEvo.Web.Authorization.Tests/Http/HttpIdentityTests.cs:134`. The tests call `IAuthorizationService` directly and inspect authorization results. The route and group checks inspect metadata. This leaves the required HTTP behavior unverified. Exercise an authenticated endpoint using `RequirePermission<T>()` through the ASP.NET Core pipeline and assert 200 for a grant, 403 for denial, and a failed response with no endpoint execution when the provider is unavailable.
+  - **Blocking** — `src/NEvo.Web.Authorization/Http/HttpIdentityServiceCollectionExtensions.cs:26`. `Replace` can remove a host policy provider registered before `AddHttpIdentity`, so existing custom policies can stop resolving when the adapter is enabled. Preserve host policy-provider behavior while enabling the NEvo policies and retain ASP.NET Core's default provider for ordinary policies in the standard setup. Verify both with DI tests.
+  - **Blocking** — `docs/reference/packages/NEvo.Web.Authorization.md:162`. The limitations still say the package has no routing helpers or policy registration and requires a separately registered accessor. This contradicts the documented public API and can mislead consumers configuring the HTTP adapter. Update the purpose, configuration, and limitations to describe both registration paths. Both generated docs indexes are stale. Have the owner regenerate them after the documentation is corrected because `docs check --write` is outside this attempt's permitted operations.
+
+  ## Verification
+
+  - `dotnet build NEvo.sln` passed on SDK 10.0.405 with 45 warnings and zero errors.
+  - `dotnet test NEvo.sln --no-build --no-restore` passed all 931 tests, including 30 web authorization tests.
+  - `git diff --check f92dcb65^ f92dcb65` passed.
+  - `nevo-specflow docs check` failed because `docs/index.generated.json` and `docs/index.generated.md` are stale. Index regeneration was not run.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 1edc4895-1ebc-49a1-8e39-6c0886114303
+  sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+  taskId: web-authorization-http-identity
+target:
+  taskId: web-authorization-http-identity
+refs:
+  - path: tests/NEvo.Web.Authorization.Tests/Http/HttpIdentityTests.cs
+    line: 134
+  - path: src/NEvo.Web.Authorization/Http/HttpIdentityServiceCollectionExtensions.cs
+    line: 26
+  - path: docs/reference/packages/NEvo.Web.Authorization.md
+    line: 162
+createdAt: 2026-12-22T06:07:56.142Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

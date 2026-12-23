@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 1b972de1-8f56-8ddb-bbd2-88d7beb47228
+noteId: dd1c634c-6bc2-82bb-888a-180ba4182222
+previous: null
+at: 2026-12-22T06:11:37.811Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 3a254eff-7951-471b-8b81-d6c179563d58
+  sessionId: e8a1ad28-cc49-4398-891a-2fadbaa72abc
+  taskId: web-authorization-http-identity
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Added HttpPipelineTests (real Kestrel pipeline: 200, 403, provider failure 5xx without endpoint execution), policy provider now decorates the registered provider (host or default) with DI tests, package doc purpose/configuration/limitations corrected. Index regeneration remains for the owner."

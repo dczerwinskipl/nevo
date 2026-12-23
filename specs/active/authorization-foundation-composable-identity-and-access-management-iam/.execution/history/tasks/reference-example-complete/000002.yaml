@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: reference-example-complete
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-23T18:15:38.955Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1761b582-e46b-410c-8b29-65ae2cca23e7
+hostData:
+  kind: agent-attempt
+  attemptId: 4b24e024-15b3-4d74-9b1e-d82c38d88170
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 762509308b6e9b1618f1db4390d035fddf970bd2343b0cc3cff9c158d23e34a4
+  launch:
+    session: fresh
+endedAt: 2026-12-23T18:23:17.279Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1761b582-e46b-410c-8b29-65ae2cca23e7
+requestDigest: e9b77cc17a2510dba70769da957d3ec55ab41eb519376a984f2e9bd8006eea77
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking findings. Reviewed 9114fd69 against task.md, architecture 2b/7f, the package boundaries, api-draft section 7 and DEC-17/29/31/32/33. No src or docs file changed; handlers are unchanged and only composition differs per mode. The package changes are the two approved updates. NON-BLOCKING, note 0d1c43ac: (1) the walkthrough's GET /iam/audit answers 400 without take; with ?take=100 it shows the refusal. (2) PackageBoundaryTests also allows hosting abstractions for NEvo.Transactions and NEvo.Audit; both project files comply today. ServiceA's business inbox leaving out IAM messages is acceptable for the example (open note a76a7b0c). CHECKS: dotnet build NEvo.sln 0 errors, 36 warnings. All 23 test projects run per project with --no-build, four at a time, none skipped: 22 passed (ExampleApp 89, Authorization 208, Samples 18, Iam 224); Identity 157 of 158, with ExampleHostTests.T26 failing on the EF ManyServiceProvidersCreatedWarning (known, order dependent, note 704dd311). Rerun in two processes: T26 passed alone, the other 157 passed. Vulnerable package report: nothing in all 52 projects. LIVE RUN: real Identity, ServiceA and ServiceB hosts from their launch profiles (Development, embedded-iam) on a temporary LocalDB instance: password reset, code flow with PKCE, assignment, refused and audited invoices.delete grant, accountant scenario, ServiceA to ServiceB with client credentials, 401 and 403 at ServiceB: all as documented except (1). AppHost: the manifest was generated for all three modes with the expected wiring; the CLI then exited with code 2 because it refuses publish mode under run. docs check fails only on the two stale generated indexes (owner follow-up). NOT RUN: AppHost with containers, a real browser, real hosts outside Development (covered in process by EmbeddedIamProductionTests), claims-roles and local-roles on real hosts (covered by the in-process scenario)."
+  artifacts: []

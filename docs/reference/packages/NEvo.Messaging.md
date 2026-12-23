@@ -5,6 +5,7 @@ title: NEvo.Messaging
 status: current
 dependencies:
   - NEvo.Core
+  - NEvo.Transactions
 summary: >
   Message processing pipeline: dispatch, middleware chain, handler resolution, context
   propagation, and opt-in inbox/outbox abstractions. The foundation every
@@ -97,6 +98,31 @@ affects code that referenced one of the three removed types directly — the doc
 unaffected. `MessageHandlerAdapter` is not itself a documented extension point; it is
 constructed by the factories above, never by third-party code.
 
+### Reserved headers (`NEvo.Messaging.Context`)
+
+```csharp
+public static class ReservedHeaders
+{
+    public const string Prefix = "nevo-auth-";              // case-insensitive
+    public static bool IsReserved(string key);
+    public static (MessageContextHeaders Headers, IReadOnlyList<string> Removed) Strip(IReadOnlyDictionary<string, string> headers);
+}
+
+public interface IInboundHeaderPolicy
+{
+    Either<Exception, Unit> Admit(IReadOnlyList<string> removedReservedKeys, IMessageContext context);
+}
+
+public class ResourceNotFoundException(string message) : Exception(message);
+```
+
+Reserved headers are framework-owned and never cross an untrusted boundary. They are
+stripped at `/dispatch` ingress, by `OutboxMessagePublishStrategy` before the outbox
+persists, on save and restore in the EF outbox, and on REST egress.
+`AddMessages()` registers an admit-all `IInboundHeaderPolicy` with `TryAdd`; register your
+own first to reject messages that carried reserved keys. `ResourceNotFoundException` is
+the intentional not-found result that `NEvo.Messaging.Web` maps to 404.
+
 ### Events (`NEvo.Messaging.Events`)
 
 ```csharp
@@ -123,13 +149,18 @@ fails.
 
 ### Local transactions and persistence
 
-`AddTransactionalMessaging()` installs retry and transaction middleware. Supply an
-`ITransactionProvider` for local boundaries. `TransactionalMessagingOptions` supports
+`AddTransactionalMessaging()` installs the retry (500), message transaction (300) and
+handler transaction (400) stages. They are adapters over the engine in
+[`NEvo.Transactions`](NEvo.Transactions.md), which owns the policy types, the retry loop
+and the ambient scope; the same engine serves `ITransactionalExecutor`, and both share
+one `TransactionalOptions` instance (`TransactionalMessagingOptions` forwards
+`DefaultIsolationLevel`, `DefaultStoreKey`, `DefaultRetryMode` and `Retry`). Supply an
+`ITransactionProvider` (`NEvo.Transactions.Extensibility`) for local boundaries. `TransactionalMessagingOptions` supports
 `ForMessage<TMessage>` and `ForHandler<THandler>` overrides alongside `[Transactional]`.
 `Required` joins or starts, `Supports` joins when available, `RequiresNew` isolates
 a new transaction and `Suppress` runs outside it. Automatic replay defaults to disabled.
 Read `context.GetTransactionContext()` for transaction state through
-`ITransactionContext`. The underlying `TransactionExecutionContext` is internal.
+`ITransactionContext`; the engine scope tree is the only holder of transaction state.
 For isolated handlers,
 `IMessageContext.CreateChildContext` copies headers and `IMessageContextAccessor.BeginScope`
 installs the child until the returned scope is disposed.
@@ -140,7 +171,7 @@ installs the child until the returned scope is disposed.
 `AddInbox` configures `InboxOptions` and `AddOutbox` supplies an external publish
 strategy. See [async store contracts](../../development/inbox-outbox.md).
 
-`NEvo.Messaging.Transactions.IsolatedHandlerException` identifies a failed
+`NEvo.Messaging.Transactions.IsolatedHandlerException` (still in Messaging) identifies a failed
 sequential `RequiresNew` or `Suppress` handler. Inspect `HandlerType`,
 `Propagation` and `InnerException` on each wrapper in the event's
 `AggregateException.InnerExceptions`. See [publisher decisions](../../development/failure-semantics.md).
@@ -149,8 +180,9 @@ sequential `RequiresNew` or `Suppress` handler. Inspect `HandlerType`,
 
 | Previous behavior | Current behavior | Migration |
 |---|---|---|
-| `ResolvedTransactionPolicy.RetryMode` defaulted to `Disabled` | It defaults to `Default`. Explicit `Disabled` overrides `DefaultRetryMode`. | In custom `IMessageTransactionPolicyContributor` implementations, leave `RetryMode` unset to inherit configuration. Set `Disabled` to opt out. |
-| Consumers could access the transaction feature directly | `TransactionExecutionContext` is internal. | Replace direct feature access with `context.GetTransactionContext()`. |
+| `TransactionPolicy.RetryMode` (then `ResolvedTransactionPolicy`) defaulted to `Disabled` | It defaults to `Default`. Explicit `Disabled` overrides `DefaultRetryMode`. | In custom `IMessageTransactionPolicyContributor` implementations, leave `RetryMode` unset to inherit configuration. Set `Disabled` to opt out. |
+| Consumers could access the transaction feature directly | `TransactionExecutionContext` is removed. | Replace direct feature access with `context.GetTransactionContext()`. |
+| Transaction types lived in `NEvo.Messaging.Transactions` | `TransactionPropagation`, `TransactionRetryMode`, `TransactionPolicy` (was `ResolvedTransactionPolicy`), the transaction exceptions and `TransactionalOptions` are in `NEvo.Transactions`; `ITransactionProvider`, `ITransactionBoundary`, `ITransactionContext`, `TransactionOptions` and `TransactionCompletionState` are in `NEvo.Transactions.Extensibility`. | Update `using` directives and rename `ResolvedTransactionPolicy`. Members are unchanged. `[Transactional]`, `TransactionalMessagingOptions` and `IMessageTransactionPolicyContributor` stay in `NEvo.Messaging.Transactions`. |
 
 ## Configuration
 
@@ -189,8 +221,10 @@ events, not just commands.
 
 ## Related packages
 
-- [`NEvo.Core`](NEvo.Core.md) — the only dependency; provides the middleware primitive
-  this package's pipeline is built on.
+- [`NEvo.Core`](NEvo.Core.md) — provides the middleware primitive this package's
+  pipeline is built on.
+- [`NEvo.Transactions`](NEvo.Transactions.md) — the transaction engine the transactional
+  stages adapt.
 - [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md),
   [`NEvo.Messaging.Authorization`](NEvo.Messaging.Authorization.md),
   [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md),

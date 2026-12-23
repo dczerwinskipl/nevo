@@ -4,6 +4,9 @@ using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Transactions;
+using NEvo.Messaging.Tests.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.Tests.Handling;
 
@@ -73,7 +76,7 @@ public class MessageHandlerAdapterTests
     {
         var context = new MessageContext(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
         var boundary = new Mock<ITransactionBoundary>();
-        context.GetFeature<TransactionExecutionContext>().Attach(boundary.Object);
+        AmbientTransactionTestSupport.Attach(context, boundary.Object);
         return (context, boundary);
     }
 

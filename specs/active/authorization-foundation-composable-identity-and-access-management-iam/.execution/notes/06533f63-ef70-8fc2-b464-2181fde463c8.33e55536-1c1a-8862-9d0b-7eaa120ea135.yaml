@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 33e55536-1c1a-8862-9d0b-7eaa120ea135
+noteId: 06533f63-ef70-8fc2-b464-2181fde463c8
+previous: null
+at: 2026-12-23T14:31:34.453Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "DEC-31: management access is withheld at once without MFA, and the periodic validation ends the session (H3, H15, H16)."
+  taskId: iam-mfa-enforcement
+  taskTitle: "NEvo.Iam: management access needs MFA at once"

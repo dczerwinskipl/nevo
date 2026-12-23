@@ -1,0 +1,55 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: legacy-removal-and-invoice
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-22T22:14:36.391Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+hostData:
+  kind: agent-attempt
+  attemptId: e975f7ac-de36-4acf-bfe7-84780bc8f0ca
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 37c8e852a855ff121f33ba45681e27eb04659bca60d81c1844e62c72c8c19cde
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-22T22:37:40.996Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+requestDigest: b24c2286eeb8e2171ffb4681db74e59ced46d50924545be2773b95453e96b8cc
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Legacy removal and Invoice reference module (levels 1-2), plus the owner-approved scoped claim assignment (DEC-28).
+
+    Removed (no shims): all legacy public types of NEvo.Authorization, NEvo.Messaging.Authorization and NEvo.Web.Authorization (api-draft "Removed"), including the legacy PermissionDeniedException of Messaging.Authorization. Legacy tests removed or rewritten: Messaging.Authorization.Tests (stage-ordering kept for the new middlewares), Web.Authorization.Tests. Event sourcing tests now use ICurrentIdentity (IdentityUnavailableException case plus a positive injection test; explicit-handler permission composition rewritten on PermissionEnforcementMiddleware with real [RequirePermission<T>]). src/NEvo.Ddd.EventSourcing: comment only.
+
+    Owner decision during the attempt (asked in session): AssignFromClaim could only produce unscoped assignments, so scoped Invoice permissions gave claim-role callers no access. Approved: extend LocalRoles with AssignFromClaim(type, configure) (configured scope) and AssignFromScopedClaim(type) (one claim value = one role with its own scope and restrictions, "roleId;company=a,b;invoices.update:company=a", "*" = explicit Unrestricted, malformed/unknown/non-subset = nothing, independent claims never crossed), plus BindConfiguration ScopedClaimType and strict-mode handling. 14 new tests in NEvo.Authorization.Tests. This Task cannot save Specification documents: the DEC-28 row and the api-draft section are in Task document spec-update-dec-28.md, with note ed3c5607 for the owner.
+
+    Examples: ServiceA is now the Invoice module (Invoicing/*, permissions, company dimension, approval-limit kind-2 condition, CreateInvoice message binding, list/read/create/change/move/approve/delete handlers on the common path with SingleOrNoneAsync().RequireSome and InvoiceNotFoundException), SQL Server migration Add_Invoices written by hand (no dotnet-ef available). SayHello, MyEvent, RoleDataScope, mapper removed. Documents uses [RequirePermission<ApproveDocuments>] and ICurrentIdentity (ApprovedBy is now the principal key string). Both hosts select one of two modes with Authorization:Mode (claims-roles / local-roles), JWT bearer (user-jwts style Authentication:Schemes:Bearer in Development; outside Development an external authority/audience is required and a dev signing key is refused). Launch profiles per mode, appsettings.Development.json, AppHost sets Authorization__Mode for ServiceA. WALKTHROUGH.md for ServiceA (new) and Documents (rewritten); docs/usage/example-app-walkthrough.md updated.
+
+    Tests: new tests/NEvo.ExampleApp.Tests (WebApplicationFactory<Program> with SQLite, tokens signed with a test key configured like user-jwts, real JWT validation): the AC5 scenario runs in BOTH modes (message-level, handler-level, direct IAuthorizer point-vs-collection agreement, filtered list/paging/total, read-by-id 404 for absent and invisible, create target 403, update, move 403, delete 403, approval limit, 401 for no/foreign/unsigned token, header cannot add roles, role claim grants nothing in local-roles) plus Documents approval in both modes. 57 tests.
+
+    Dependency change needing owner awareness: Microsoft.AspNetCore.Mvc.Testing 10.0.16 added to Directory.Packages.props (task text requires WebApplicationFactory). New test project added to NEvo.sln.
+
+    Verification: dotnet build NEvo.sln 0 errors; dotnet test NEvo.sln all projects pass (incl. ExampleApp.Tests 57, Authorization.Tests 180, EventSourcing.Tests 74). nevo-specflow docs check reports only the two stale generated indexes (docs/index.generated.*) that were already stale; I did not regenerate them. Search of src/tests/samples/examples for removed type names: none. Durable docs under docs/ still name removed types; they belong to docs-auth-iam-final (note 8fac7627).
+  artifacts: []

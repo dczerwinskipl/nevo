@@ -1,0 +1,123 @@
+---
+id: packages.nevo-transactions
+type: reference
+title: NEvo.Transactions
+status: current
+dependencies:
+  - NEvo.Core
+summary: >
+  Transaction policy model, shared defaults, ITransactionalExecutor for direct
+  execution without Messaging, and the single transaction engine (propagation,
+  checkpoint, retry, ambient scope tree, lifecycle observers).
+read_when:
+  - running transactional work outside a message handler
+  - inspecting transaction policy types, defaults or the provider contract
+  - writing an ITransactionProvider or IExecutionLifecycleObserver
+---
+
+# NEvo.Transactions
+
+## Purpose
+
+Give every caller one transaction model. Message handlers (through `NEvo.Messaging`)
+and plain application code (through `ITransactionalExecutor`) run on the same internal
+engine with the same policies, defaults, checkpoints and retry rules. See the
+[transaction model](../../development/transaction-model.md) for the semantics.
+
+## When to use
+
+- Application services, background jobs or IAM-style writes that need a local
+  transaction without `IMessageContext`.
+- Code that composes with handlers: executor work may dispatch messages, and handlers
+  may call the executor; both see one scope tree.
+- Writing a storage adapter (`ITransactionProvider`) or an audit/diagnostic observer
+  (`IExecutionLifecycleObserver`).
+
+## When not to use
+
+- Work that needs no atomicity.
+- Distributed transactions: the model is local only; there is no distributed commit.
+
+## Responsibilities
+
+- Policy types: `TransactionPropagation`, `TransactionRetryMode`, `TransactionPolicy`
+  (with `Required`, `RequiresNew`, `Supports`, `Suppress` shortcuts).
+- Shared defaults: `TransactionalOptions` (`DefaultIsolationLevel`, `DefaultStoreKey`,
+  `DefaultRetryMode`, `Retry`), one instance per container. `TransactionalMessagingOptions`
+  forwards its shared properties here.
+- `ITransactionalExecutor`: closure and service-resolved execution.
+- The engine: resolve defaults, open/join/isolate/suppress, checkpoint on join, retry
+  in fresh scopes, one `AsyncLocal` scope tree, lifecycle notifications.
+- Exceptions: `TransactionGuaranteeException`, `TransactionConfigurationException`,
+  `TransactionAbortedException`, `TransactionCommitOutcomeUncertainException`.
+
+## Dependencies
+
+References `NEvo.Core` and `Microsoft.Extensions.Logging.Abstractions` /
+`Microsoft.Extensions.Options` (DI abstractions arrive with them). No storage, no
+Messaging. Storage plugs in through `ITransactionProvider`; `NEvo.EntityFramework`
+supplies `EfTransactionProvider`.
+
+## Public surface
+
+Namespace `NEvo.Transactions` (application code): `TransactionPolicy`,
+`TransactionPropagation`, `TransactionRetryMode`, `TransactionalOptions`,
+`TransactionRetryOptions`, `ITransactionalExecutor` and the transaction exceptions.
+
+Namespace `NEvo.Transactions.Extensibility` (library authors): `ITransactionProvider`,
+`ITransactionBoundary`, `ITransactionContext`, `TransactionOptions`,
+`TransactionCompletionState`, `IExecutionScope`, `IExecutionScopeAccessor`,
+`ExecutionScopeKind`, `ExecutionItems`, `IExecutionLifecycleObserver` and its event
+records (`TransactionCompleted`, `AttemptCompleted`, `OperationCompleted`,
+`ExecutionOutcomeTree`, `ExecutionScopeOutcome`).
+
+`ITransactionalExecutor` has four overloads:
+
+| Overload | Policy | Retry | Services |
+|---|---|---|---|
+| `ExecuteAsync<T>(work)` | Default (`Required` + defaults) | Never | Caller's scope |
+| `ExecuteAsync<T>(policy, work)` | `Required` or `Supports` only | Never | Caller's scope |
+| `ExecuteAsync<TService, T>(work)` | Default | Global default | `TService` from the engine's scope |
+| `ExecuteAsync<TService, T>(policy, work)` | Any | Any | `TService` from the engine's scope |
+
+Choice rule: write a closure for "do this atomically here"; use the service-resolved
+form when the work needs its own transaction (`RequiresNew`, `Suppress`) or retries.
+A closure policy asking for `RequiresNew`, `Suppress` or `RetryMode.Enabled` throws
+`ArgumentException` at the call. A closure that would join a transaction owned by
+another DI scope returns `Left(TransactionGuaranteeException)`. `Right` commits when the
+call owns the transaction; `Left` rolls back or marks a joined transaction
+rollback-only; a thrown exception becomes `Left`.
+
+## Configuration
+
+```csharp
+services.AddEntityFrameworkTransactions<ShopDbContext>(); // provider + executor
+services.AddTransactionalExecution(o => o.DefaultRetryMode = TransactionRetryMode.Disabled);
+```
+
+`AddTransactionalExecution()` (namespace `Microsoft.Extensions.DependencyInjection`) is
+idempotent; `AddEntityFrameworkTransactions<T>()` and `AddTransactionalMessaging()` call
+it. Without a provider, opening a boundary yields
+`Left(TransactionConfigurationException)`.
+
+## Limitations
+
+- Local transactions only; no distributed commit or exactly-once delivery.
+- Closures are never retried; move replay-safe work into a service-resolved unit.
+- Observers run after the root operation completes and cannot change its result.
+
+## Related packages
+
+- [NEvo.Core](NEvo.Core.md) supplies `Either` and argument checks.
+- [NEvo.EntityFramework](NEvo.EntityFramework.md) implements `ITransactionProvider`.
+- [NEvo.Messaging](NEvo.Messaging.md) adapts its transactional stages to the engine.
+
+## Examples and tests
+
+- `samples/NEvo.Documentation.Samples/DirectTransactionalExecution.cs`: compiled
+  `InvoiceService`, `LoginAuditService`, `StockReservation`, `ReservationJob`, run on
+  SQLite by `tests/NEvo.Documentation.Samples.Tests`.
+- `tests/NEvo.Transactions.Tests`: equivalence with handlers, ownership, composition,
+  rollback, guarantees, defaults, observers, single-engine checks.
+- `tests/NEvo.Transactions.Independence.Tests`: runs with only `NEvo.Transactions` and
+  `NEvo.EntityFramework`.

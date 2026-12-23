@@ -18,60 +18,19 @@ behavior (if known), severity/usage recommendation, source location, and related
 spec/task where applicable. This is a documentation-accuracy list, not a
 code-fix backlog.
 
-## Authorization surfaces a generic HTTP 500, not 403
-
-- **Affected feature:** `NEvo.Messaging.Authorization`'s permission enforcement, exposed
-  over HTTP via `NEvo.Messaging.Web`.
-- **Current behavior:** `ValidatePermissionMiddleware` returns a `Left` on
-  permission-denied. `NEvo.Messaging.Web`'s `MapMessagesEndpoints`/`MapCommandEndpoint`
-  map **every** `Either.Left` — including a permission-denied failure — to the same
-  generic `Results.Problem(statusCode: 500)`.
-- **Practical consequence:** A client cannot distinguish "you don't have permission"
-  from any other server-side failure by status code alone.
-- **Intended behavior:** Not specified anywhere in the codebase — no `403`-mapping
-  design exists yet.
-- **Severity / usage recommendation:** If your API needs a `403 Forbidden`, add your own
-  result-handling layer that inspects the exception message/type before it reaches
-  `NEvo.Messaging.Web`'s default mapping.
-- **Source:** `NEvo.Messaging.Authorization` (validation-failure behavior),
-  `NEvo.Messaging.Web` (endpoint mapping).
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## `AllowPermissionAttribute.PermissionName` is not checked
-
-- **Affected feature:** `[AllowPermission(name, validatorType)]` permission enforcement.
-- **Current behavior:** `ValidatePermissionMiddleware` iterates every permission the
-  current user has and calls your supplied validator's `Validate(...)` for each; access
-  is granted the moment any permission validates. `PermissionName` itself is never
-  compared against the user's permission names by this middleware — matching is defined
-  entirely by your own validator.
-- **Practical consequence:** Declaring `[AllowPermission("orders:create", ...)]` does
-  not, by itself, restrict access to users holding a permission named `"orders:create"`
-  — a validator that ignores the permission's name will grant access based on other
-  criteria alone.
-- **Intended behavior:** Unclear — the attribute's own shape suggests `PermissionName`
-  should gate access, but no enforcement path does this.
-- **Severity / usage recommendation:** Treat `PermissionName` as documentation/metadata,
-  not enforcement, unless your own validator implementation explicitly checks
-  `permission.Name`.
-- **Source:** `NEvo.Messaging.Authorization`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## The default event store is a non-functional stub
+## The default event store is not durable
 
 - **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AddEventSourcing()` DI registration.
-- **Current behavior:** The default `IEventStore` registered is `FakeEventStore`:
-  `AppendEventsAsync` does nothing and reports success; `LoadAggregateAsync`/
-  `LoadProjectionAsync` always return "not found."
-- **Practical consequence:** Using `AddEventSourcing()` as-is silently discards every
-  event — commands appear to succeed but nothing is persisted, and nothing can be loaded
-  back.
-- **Intended behavior:** A consumer is expected to register a real `IEventStore`
-  implementation (the registration uses `TryAddScoped`, so overriding it is supported)
-  — but no real implementation ships anywhere in this repository today.
-- **Severity / usage recommendation:** Do not rely on `AddEventSourcing()`'s default
-  wiring for anything beyond exercising the decide step. Write and register your own
-  `IEventStore` before using event sourcing for real persistence.
+- **Current behavior:** The default `IEventStreamStore` registered is `FakeEventStore`, a
+  working in-memory store with an expected-version check.
+- **Practical consequence:** Every event is lost when the process ends, and processes do
+  not share streams.
+- **Intended behavior:** A consumer is expected to register a durable `IEventStreamStore`
+  implementation (the registration uses `TryAddSingleton`, so a store registered first is
+  kept) — but no durable implementation ships anywhere in this repository today.
+- **Severity / usage recommendation:** Use `AddEventSourcing()`'s default store for tests
+  and examples only. Register your own `IEventStreamStore` before using event sourcing for
+  real persistence.
 - **Source:** `NEvo.Ddd.EventSourcing`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
@@ -143,25 +102,6 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Source:** `NEvo.Web`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## `AllowPermissionAttribute`'s validator-type check is disabled
-
-- **Affected feature:** `[AllowPermission(name, validatorType)]`'s constructor-time
-  validation.
-- **Current behavior:** The constructor's check that `validatorType` implements
-  `IDataScopeMessageValidator<,>` is commented out in source (`// TODO fix that,
-  something from with generics`).
-- **Practical consequence:** Supplying an incorrect `validatorType` is not caught at
-  attribute-declaration time — `ValidatePermissionMiddleware` instead throws at runtime,
-  the first time the handler actually runs, when it tries to construct the type via
-  `ActivatorUtilities.CreateInstance`.
-- **Intended behavior:** A compile-time or attribute-construction-time check that
-  `validatorType` actually implements the required interface.
-- **Severity / usage recommendation:** Double-check `validatorType` by hand when adding
-  `[AllowPermission]` — an incorrect type surfaces only at first invocation, not at
-  startup or compile time.
-- **Source:** `NEvo.Messaging.Authorization`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
 ## `AggregateEvolver`'s evolver map does not rebuild across instances
 
 - **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AggregateEvolver`.
@@ -209,31 +149,15 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Source:** `NEvo.Web`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## Example app: ServiceB's internal dispatch endpoint is unauthenticated
+## Client-credentials authentication configured through options hangs the client
 
-- **Affected feature:** `examples/ExampleApp`'s cross-service dispatch scenario
-  (`ServiceB.Api`'s `/api/messages/dispatch` endpoint).
-- **Current behavior:** `ServiceB`'s `/api/messages/dispatch` endpoint (the receiving
-  side of `ServiceA`'s cross-service dispatch) has no `.RequireAuthorization()` call —
-  unlike `ServiceA`'s equivalent — so this internal dispatch path is unauthenticated in
-  this example.
-- **Practical consequence:** Any caller that can reach `ServiceB` directly can invoke
-  this endpoint without a token, bypassing the authorization exercised elsewhere in the
-  walkthrough.
-- **Intended behavior:** Not stated — this is example-app configuration, not framework
-  behavior; a real deployment would need its own decision about internal-endpoint
-  authentication (e.g. network isolation, service-to-service auth).
-- **Severity / usage recommendation:** Example-app-scoped gap, not a framework defect.
-  Do not copy this endpoint's lack of authorization into a real service without an
-  explicit decision to do so.
-- **Source:** `docs/usage/example-app-walkthrough.md` (Scenario 4).
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## Excluded: example app's hardcoded roles (intentional simplification, not a defect)
-
-Every token issued by the example app's Identity service carries 3 hardcoded roles
-(Manager, Admin, Invalid), regardless of which user authenticated — marked
-`// hardcoded for testing` in source (`Routes.cs`). This is an **intentional
-simplification** for the walkthrough (so the guide can talk about "the Admin role"
-without a separate role-assignment step), not a defect, and is not listed as an issue
-above.
+- **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with
+  `OAuthAuthenticationStrategy`.
+- **Current behavior:** Setting the strategy in an options configuration that resolves `IHttpClientServiceFactory` makes
+  the factory wait for itself, so the first command of the host hangs without an error. The strategy also requests a new
+  token for every message and sends no scope.
+- **Practical consequence:** Resolve the factory when a message is sent, as
+  `examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/ServiceBDispatch.cs` does.
+- **Intended behavior:** A registration method for client credentials.
+- **Severity / usage recommendation:** Follow the example's shape.
+- **Source:** `NEvo.Web`.

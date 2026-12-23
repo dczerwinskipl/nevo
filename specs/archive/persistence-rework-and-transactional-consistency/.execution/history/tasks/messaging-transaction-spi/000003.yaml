@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: messaging-transaction-spi
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-09T16:41:28.478Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+hostData:
+  kind: agent-attempt
+  attemptId: ea44d42c-2dc9-4d3e-94a6-03ab02762e10
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 78a467a68a1aea69fd44388b6f2bd983cc5bef5333215a2bf81766e60b6a7bb5
+  launch:
+    session: reuse
+endedAt: 2026-12-09T16:42:00.920Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 3e51fa5f-d6b7-440b-85ed-42ddb9cca411
+requestDigest: 8bf268cd94d1a2c7b4e9d677708e5ce4bd095efea245eae457749bd84941dc9c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed both blocking items: isolation mismatch now fails when active level is null; handler DI rule Retry=Enabled rejected for event handlers (multi- and single-handler paths). Also handler boundary retry always Disabled; documented FindConflict semantics. Messaging tests: 159 pass."
+  artifacts: []

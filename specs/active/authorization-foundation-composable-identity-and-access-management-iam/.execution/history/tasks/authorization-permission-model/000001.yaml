@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-permission-model
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-21T17:26:37.468Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: a0c77b28-6c7f-45bf-8264-adb607934817
+hostData:
+  kind: agent-attempt
+  attemptId: b8c6343f-edec-4824-a7e5-8e1c9283b4c0
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: fb9af10c76b73cca9a6e6fcf6feec2d4665466296f0de09c516aa66c80401cd3
+  launch:
+    session: fresh
+endedAt: 2026-12-21T17:33:05.317Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: a0c77b28-6c7f-45bf-8264-adb607934817
+requestDigest: 6212619bed3c62e9906c6dfd336c548236cd2a7443ecb447a9d0598711e5384f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Implemented the permission model, GrantNormalizer, local roles, exceptions and DI in src/NEvo.Authorization, plus tests/NEvo.Authorization.Tests (80 tests, added to NEvo.sln) and the package doc. Verification: the solution's tests pass; docs check is OK. global.json pins SDK 10.0.405 but only 10.0.201 is installed, so I built from a scratch dir with a 10.0.201 global.json (global.json itself unchanged). That override breaks only the Aspire AppHost example build. Deviations and choices to review: (1) New package refs Microsoft.Extensions.Hosting.Abstractions and Microsoft.Extensions.Options (already centrally versioned; needed for IConfigurationSection, IServiceCollection, ValidateOnStart). (2) Additive public members beyond api-draft: ScopeDimension.IsValidWireValue, ScopeDimension<T>.TryParse/ToWire, ScopeConstraint.Of. (3) AddPermissionsFrom scans only public concrete IPermissionDefinition types of the named assembly. (4) Normalizer: an absent scope dimension counts as empty for the subset check; unregistered permissions give an UnknownPermission diagnostic and are dropped; StrictGrantDiagnostics also checks role permissions against the registry. (5) IExecutionIdentityScope and ICurrentIdentity are not included (frames come in the next Task). (6) Local claim assignments are unscoped only (the api-draft mentions a ScopedAssignment that has no API shape)."
+  artifacts: []

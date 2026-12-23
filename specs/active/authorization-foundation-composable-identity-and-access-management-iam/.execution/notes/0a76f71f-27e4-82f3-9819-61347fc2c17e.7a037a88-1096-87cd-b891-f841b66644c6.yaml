@@ -1,0 +1,24 @@
+schemaVersion: 2
+id: 7a037a88-1096-87cd-b891-f841b66644c6
+noteId: 0a76f71f-27e4-82f3-9819-61347fc2c17e
+previous: f71fdb2e-72d9-447a-8411-b2e4d5377ab8
+at: 2026-12-23T14:06:49.533Z
+author:
+  kind: attempt
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 24
+  attemptId: 3a6f211b-3beb-461b-aa75-3504a33a17e8
+  sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "Verified in design-review attempt 24: audit.md section 9 now states the strict rule T17, and NEvo.Iam.Identity contains no IgnoreChangesOf call. No code change is needed."
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/audit.md
+      line: 712
+  decision: f71fdb2e-72d9-447a-8411-b2e4d5377ab8

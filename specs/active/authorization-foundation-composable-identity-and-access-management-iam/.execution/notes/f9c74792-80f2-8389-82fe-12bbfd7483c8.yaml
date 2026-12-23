@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: f9c74792-80f2-8389-82fe-12bbfd7483c8
+kind: issue
+title: Confirm message snapshot resolution and expiry semantics
+body: The owner-approved DEC-09 refreshed a snapshot older than AccessSnapshotMaxAge. The revised DEC-09 and architecture sections 2–3 eagerly resolve an authenticated message's snapshot and fail a later read with SnapshotExpired for the rest of the processing. This changes long-running message behavior and makes even messages without requirements depend on provider availability when an identity is present. Please decide whether to retain the approved refresh behavior or authorize the new resolution and expiry contract. The previous request for consistent transaction placement did not approve this behavioral change.
+source:
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 2
+  attemptId: 144719ae-3cef-4cb9-9694-2a2dc41b649d
+  sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+target: {}
+refs:
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+    line: 40
+createdAt: 2026-12-21T11:16:06.352Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-astra

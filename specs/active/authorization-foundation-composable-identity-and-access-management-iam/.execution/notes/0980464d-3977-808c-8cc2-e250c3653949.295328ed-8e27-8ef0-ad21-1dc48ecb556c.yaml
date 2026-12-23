@@ -1,0 +1,21 @@
+schemaVersion: 2
+id: 295328ed-8e27-8ef0-ad21-1dc48ecb556c
+noteId: 0980464d-3977-808c-8cc2-e250c3653949
+previous: 8af3287b-51d7-8481-b0ae-e7abb8a7171c
+at: 2026-12-22T15:40:34.318Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 22
+  attemptId: 2a6de3bc-9de8-44dd-a616-237458905bf4
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: 'Designed as decision 8af3287b instructs (DEC-25, architecture §7d). The race was first reproduced with the current code on SQL Server (LocalDB), in both orders, with and without READ_COMMITTED_SNAPSHOT: two valid commands left a subject with a grant neither actor may give. The design adds an application-managed EF Core concurrency token, RoleEntity.Revision. AssignRole, UpdateRolePermissions, ApplyRoleTemplateProposal and the bootstrap assignment read the role first and advance the revision in the transaction of the change and its audit records. A conflict rolls everything back with IamConcurrencyConflictException and is never retried by the engine. A prototype on a scratch copy stopped all four race cases, and the 130 existing NEvo.Iam tests passed on it. No code under src is changed yet: architecture §7b "Task impact" assigns the code, tests C1-C8 and documentation to the new Task iam-role-concurrency, before every other open IAM Task, for the breakdown step to create.'
+  decision: 8af3287b-51d7-8481-b0ae-e7abb8a7171c

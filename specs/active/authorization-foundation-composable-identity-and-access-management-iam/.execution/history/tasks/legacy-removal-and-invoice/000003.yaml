@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: legacy-removal-and-invoice
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-23T07:25:33.260Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+hostData:
+  kind: agent-attempt
+  attemptId: ba66c735-f4bf-4ec2-b78e-7504dc5cc2e7
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 5ae459de0b7a585f1703ff4ad360d494c9521460b250042026e705b7efaf0903
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T07:30:14.806Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+requestDigest: 3b2875325c2b5d88f1a649e49755b89780ac3cf662319ea019334b4427861ea2
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Review fixes: walkthroughs (SQL Server connection string, UserSecretsId in both csproj, token before run, restart note, --name not --claim sub); scoped claim restriction on an ungranted permission now grants nothing (+2 test cases; GrantNormalizer leniency stated in spec-update-dec-28.md); new test moving an invoice A to B with persisted CompanyId assertion (mover token in both modes). Build 0 errors, all tests pass. Not run: real SQL Server, AppHost, manual user-jwts commands."
+  artifacts: []

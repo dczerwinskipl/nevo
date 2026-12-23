@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: c21ee394-584f-8daa-9d3e-6440f9cb1094
+kind: issue
+title: Messaging review findings and verification
+body: |-
+  1. **Blocking.** The REST strategy removes its public three-argument constructor, breaking existing direct callers and derived classes. The approved change specifies the new header source. Preserve the existing constructor signature while sourcing the envelope headers from the dispatching context.
+  2. **Blocking.** The REST egress test labeled characterization exercises the new context-header source. The parent revision uses `IMessageContextProvider.CreateHeaders()`. Capture that baseline against the parent with distinct provider and dispatch-context headers to demonstrate the compatibility change. Retain the new behavior tests and cover the result-bearing overload too.
+  3. **Blocking.** The new Web test project requires owner approval under `.nevo/agent-instructions.md`. Obtain and record approval for that project or put the tests in an approved test project.
+  4. **Blocking verification.** `nevo-specflow docs check` flags both generated documentation indexes after the documentation changes. The owner needs to regenerate the indexes with `nevo-specflow docs check --write`, then rerun the check.
+
+  SDK 10.0.405 built the test projects. `dotnet test NEvo.sln --no-restore -m:1` passed 747 tests, and `dotnet test NEvo.sln --no-build` independently passed the same 747. The Debug and Release solution builds both hit MSB3030 copying the DLL from `obj` in the unchanged ExampleApp Orchestration ServiceDefaults project.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 0f1126cc-ab3e-4e9a-ae3a-d2c2fbb9ace8
+  sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+  taskId: messaging-reserved-headers-and-http-status
+target:
+  taskId: messaging-reserved-headers-and-http-status
+refs:
+  - path: src/NEvo.Messaging.Web/RestExternalMessageDispatchStrategy.cs
+    line: 8
+  - path: tests/NEvo.Messaging.Web.Tests/RestEgressHeadersTests.cs
+    line: 26
+  - path: NEvo.sln
+    line: 80
+  - path: docs/index.generated.md
+  - path: docs/index.generated.json
+createdAt: 2026-12-21T19:56:36.121Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

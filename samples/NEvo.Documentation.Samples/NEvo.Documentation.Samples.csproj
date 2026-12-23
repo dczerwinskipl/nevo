@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiled consumer examples of the IAM specification's api-draft ("Consumer usage examples"), built against the real
+    packages. Documentation references these files instead of copying snippets. Not packed.
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NEvo.Transactions\NEvo.Transactions.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.EntityFramework\NEvo.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Authorization\NEvo.Authorization.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Authorization.EntityFramework\NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Audit.EntityFramework\NEvo.Audit.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Messaging.Audit\NEvo.Messaging.Audit.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Iam\NEvo.Iam.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Iam.Web\NEvo.Iam.Web.csproj" />
+  </ItemGroup>
+
+</Project>

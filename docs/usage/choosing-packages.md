@@ -15,115 +15,105 @@ read_when:
 ## Goal
 
 Know which packages to reference for your specific use case, without pulling in
-capabilities you don't need — see `docs/reference/packages/classification.md` for the
-full groupings this guide draws from.
+capabilities you don't need. The full groupings are in
+[Package classification](../reference/packages/classification.md).
 
 ## Prerequisites
 
-None beyond [Installation](installation.md) — this guide only lists packages, it
-doesn't walk through code.
+None beyond [Installation](installation.md). This guide only lists packages.
 
 ## By use case
 
 ### A single-service command/event app
 
-- [`NEvo.Core`](../reference/packages/NEvo.Core.md) — always required.
-- [`NEvo.Messaging`](../reference/packages/NEvo.Messaging.md) — the dispatch pipeline.
-- [`NEvo.Messaging.Cqrs`](../reference/packages/NEvo.Messaging.Cqrs.md) — for
-  ergonomic command handlers (see [Quick start](quick-start.md)).
+- [`NEvo.Core`](../reference/packages/NEvo.Core.md): always required.
+- [`NEvo.Messaging`](../reference/packages/NEvo.Messaging.md): the dispatch pipeline.
+- [`NEvo.Messaging.Cqrs`](../reference/packages/NEvo.Messaging.Cqrs.md): command and query
+  handlers (see [Quick start](quick-start.md)).
 
 ### Cross-service messaging
 
 Everything above, plus:
 
-- [`NEvo.Web`](../reference/packages/NEvo.Web.md) — the HTTP client wrapper
-  `NEvo.Messaging.Web` builds its REST dispatch on.
-- [`NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md) — REST dispatch
-  to other services, and endpoint mapping to receive dispatched messages.
+- [`NEvo.Web`](../reference/packages/NEvo.Web.md): the HTTP client the REST dispatch uses.
+- [`NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md): REST dispatch and
+  receiving endpoints.
 
-See [Cross-service messaging](cross-service-messaging.md) for the full walkthrough.
+See [Cross-service messaging](cross-service-messaging.md).
+
+### Transactions and EF persistence
+
+- [`NEvo.Transactions`](../reference/packages/NEvo.Transactions.md): transactional execution
+  for application code, without Messaging ([guide](transactional-execution.md)). It comes
+  with Messaging too.
+- [`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md): the EF Core
+  provider, local coordination and optional startup migrations.
+- [`NEvo.Messaging.EntityFramework`](../reference/packages/NEvo.Messaging.EntityFramework.md):
+  the messaging adapter and optional [inbox/outbox stores](inbox-outbox.md). Reference your
+  EF database provider in the application.
+
+Registration is in `Registration.Common` of the
+[samples](../../samples/NEvo.Documentation.Samples/Registration.cs); several contexts on one
+connection are in [Persistence development](../development/persistence-development.md#transaction-ownership).
 
 ### Authorization
 
-- [`NEvo.Authorization`](../reference/packages/NEvo.Authorization.md) — core
-  provider abstractions.
-- [`NEvo.Web.Authorization`](../reference/packages/NEvo.Web.Authorization.md) — if
-  your identity source is ASP.NET Core claims (the common case).
-- [`NEvo.Messaging.Authorization`](../reference/packages/NEvo.Messaging.Authorization.md)
-  — the message-pipeline middleware that actually enforces `[AllowPermission]` checks.
+Add only what you use:
 
-See [Authorization](authorization.md) for the full end-to-end wiring walkthrough — none
-of these three packages has a DI registration helper covering the whole chain.
+| You want | Package |
+|---|---|
+| Permissions, checks, local roles | [`NEvo.Authorization`](../reference/packages/NEvo.Authorization.md) |
+| Filtered queries and updates over EF Core | [`NEvo.Authorization.EntityFramework`](../reference/packages/NEvo.Authorization.EntityFramework.md) |
+| `[RequirePermission<T>]` enforced on messages | [`NEvo.Messaging.Authorization`](../reference/packages/NEvo.Messaging.Authorization.md) |
+| The HTTP user as identity, endpoint policies | [`NEvo.Web.Authorization`](../reference/packages/NEvo.Web.Authorization.md) |
 
-### EF persistence (inbox/outbox)
+See [Authorization](authorization.md).
 
-- [NEvo.EntityFramework](../reference/packages/NEvo.EntityFramework.md) provides
-  local EF coordination and optional startup migrations.
-- [NEvo.Messaging.EntityFramework](../reference/packages/NEvo.Messaging.EntityFramework.md)
-  adds the messaging adapter and optional [inbox/outbox stores](inbox-outbox.md).
-  Reference the EF provider in your application.
+### Embedded IAM
 
-For one context registered through Aspire or `AddDbContext<AppDbContext>`, use
-the generic adapter. These examples assume `services` is the host's service collection.
+| You want | Package |
+|---|---|
+| Roles, assignments and grants managed by the application | [`NEvo.Iam`](../reference/packages/NEvo.Iam.md) |
+| Its HTTP management API | [`NEvo.Iam.Web`](../reference/packages/NEvo.Iam.Web.md) |
+| Accounts, sign-in, MFA and an OAuth 2 token server | [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md) |
 
-```csharp
-services.AddMessages().AddCommands().AddQueries().AddEvents();
-services.AddTransactionalMessaging();
-services.AddEntityFrameworkMessageTransactions<AppDbContext>();
-```
+An application that only checks permissions, or uses an external identity provider for
+sign-in, does not need `NEvo.Iam.Identity` and takes no OpenIddict. `NEvo.Iam` brings the
+audit packages. See [IAM security and deployment](iam-security-and-deployment.md).
 
-For two modules sharing a SQL Server database, use this setup instead. Import
-`Microsoft.Data.SqlClient` and `Microsoft.EntityFrameworkCore`. Both contexts must
-use the supplied connection instance and the same store key.
+### Audit
 
-```csharp
-services.AddEntityFrameworkSharedConnection(_ => new SqlConnection(connectionString));
-services.AddTransactionalDbContext<OrdersDbContext>((sp, connection, options) =>
-    options.UseSqlServer(connection));
-services.AddTransactionalDbContext<InventoryDbContext>((sp, connection, options) =>
-    options.UseSqlServer(connection));
-services.AddMessages().AddCommands().AddQueries().AddEvents();
-services.AddTransactionalMessaging();
-services.AddEntityFrameworkMessageTransactions();
-```
+- [`NEvo.Audit`](../reference/packages/NEvo.Audit.md) and
+  [`NEvo.Audit.EntityFramework`](../reference/packages/NEvo.Audit.EntityFramework.md).
+- [`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) for message handlers.
 
-The local transaction covers enlisted work on that connection. Remote calls
-and separate databases require their own consistency strategy.
+See [Audit](audit.md).
 
 ### Orchestration (experimental)
 
-- [`NEvo.Orchestrating`](../reference/packages/NEvo.Orchestrating.md) — depends only
-  on `NEvo.Core`, independent of the messaging packages above.
-- [`NEvo.Orchestrating.EntityFramework`](../reference/packages/NEvo.Orchestrating.EntityFramework.md)
-  — EF entity shape only, **not** a working persistence implementation; see that
-  package's own "Limitations" before assuming it gives you resumable orchestrations.
+- [`NEvo.Orchestrating`](../reference/packages/NEvo.Orchestrating.md): depends only on
+  `NEvo.Core`.
+- [`NEvo.Orchestrating.EntityFramework`](../reference/packages/NEvo.Orchestrating.EntityFramework.md):
+  EF entity shape only, **not** a working persistence implementation.
 
-Experimental — see `docs/development/orchestration.md` before relying on this for
-anything beyond exploratory work.
+See [Orchestration](../development/orchestration.md) before relying on it.
 
 ### Event sourcing (experimental)
 
-- [`NEvo.Messaging.Cqrs`](../reference/packages/NEvo.Messaging.Cqrs.md) — event
-  sourcing dispatches through the CQRS command pipeline.
-- [`NEvo.Ddd.EventSourcing`](../reference/packages/NEvo.Ddd.EventSourcing.md) — the
-  decider/evolver building blocks.
-
-Experimental, and the default `IEventStore` this package registers is a non-functional
-stub — see `docs/project/known-issues.md` before relying on it for anything beyond
-exploratory work.
+- [`NEvo.Messaging.Cqrs`](../reference/packages/NEvo.Messaging.Cqrs.md): the command pipeline.
+- [`NEvo.Ddd.EventSourcing`](../reference/packages/NEvo.Ddd.EventSourcing.md): the
+  decider/evolver building blocks. No durable event store ships.
 
 ## Constraints and failure modes
 
-Reference only what a given use case actually needs — `NEvo.Core` is the only package
-every consumer needs unconditionally; everything else is opt-in and independently
-composable (see `docs/development/architecture-overview.md` § "Design philosophy").
+`NEvo.Core` is the only package every consumer needs; everything else is opt-in (see
+[Design philosophy](../development/architecture-overview.md#design-philosophy)). No NuGet
+feed exists yet; reference the projects.
 
 ## Verification
 
-`dotnet build` after adding a `ProjectReference` confirms the package resolves; there is
-no other verification specific to this guide — it's a lookup, not a walkthrough.
+`dotnet build` confirms the references resolve.
 
 ## Next steps
 
-[Quick start](quick-start.md) for the minimal working setup, or jump directly to the
-task-oriented guide for whichever use case above matches your goal.
+[Quick start](quick-start.md), or the guide for your use case above.

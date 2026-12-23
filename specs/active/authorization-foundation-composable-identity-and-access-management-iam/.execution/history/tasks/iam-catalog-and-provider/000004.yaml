@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-catalog-and-provider
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-22T13:35:46.376Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 743d4c78-f8a2-4eb0-8394-6733e5c22a55
+hostData:
+  kind: agent-attempt
+  attemptId: ad3366ed-b6d4-4468-b2ff-8bfc510793dc
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: e3a91657a5b9576bb4ba8609729d8368a4b901a4d47c4bc17ed4da43fd067c79
+  launch:
+    session: reuse
+endedAt: 2026-12-22T13:36:50.635Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 743d4c78-f8a2-4eb0-8394-6733e5c22a55
+requestDigest: 0b640a1bb37e79b2b805344031109b50834a25da794a4887ab2d62c3f6accda3
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Verified 48d3bed7 closes the local retry, management permission and detached system-role findings. One blocking migration AC issue remains. tests/NEvo.Iam.Tests/IamMigrationTests.cs:19,39-40 and docs/reference/packages/NEvo.Iam.md:115,195 leave MigrationsAssembly unset. EF defaults to the assembly containing IamDbContext (NEvo.Iam), so dotnet ef migrations add targeting the host encounters MigrationsAssemblyMismatch and the runtime worker will not discover host migrations. Calling IMigrationsScaffolder directly bypasses the target assembly check. Confirmed the behavior in installed EF Core Design 10.0.16 DesignStrings.MigrationsAssemblyMismatch. Set the provider MigrationsAssembly to the host assembly in the design-time factory and matching runtime example. In the test assert db.GetService<IMigrationsAssembly>().Assembly is typeof(IamDesignTimeFactory).Assembly before scaffolding. No need to apply migrations for this AC. dotnet build NEvo.sln passed with zero errors, dotnet test NEvo.sln passed all 20 projects including 96 IAM tests. Cumulative git diff --check with cr-at-eol passed. Reviewed package docs manually. docs check is outside the permitted CLI list and dotnet-ef is not installed.
+  artifacts: []

@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: event-execution-mode
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-09T14:17:57.749Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: default
+    modelTitle: Default (recommended)
+    sessionId: ebac1712-56d8-4937-802e-ef6f0adf9d6d
+hostData:
+  kind: agent-attempt
+  attemptId: 6a582368-ab3a-4ad5-95f7-ee0bd031d688
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 71a072bfd8eced1411bc3dd814ff849937f3d254d6e36104837e316e89ba76b4
+  launch:
+    session: fresh
+endedAt: 2026-12-09T14:19:45.040Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: default
+    modelTitle: Default (recommended)
+    sessionId: ebac1712-56d8-4937-802e-ef6f0adf9d6d
+requestDigest: 4fa2479f638760f5f89298c9289ec343c81170044c1ee985c2d9fb26d10dac9e
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Changes requested. Functionally sound (isolated AsyncServiceScope + child context + BeginScope + per-scope middleware chain; default Sequential; no ThreadingOptions left; docs updated; tests cover distinct scoped instances, cloned headers with CorrelationId, parent accessor intact). Verified: dotnet build --no-restore -> all projects incl. ExampleApp service APIs build; only Orchestration.AppHost fails on Aspire.AppHost.Sdk resolution (environmental NuGet settings, path1 null). dotnet test --no-build -> 300/300 pass. nevo-specflow docs check not run (not permitted in this Turn). BLOCKING (public API differs from the approved api-draft 'Explicit event execution mode' section; owner approval is required for public API shape changes): (1) src/NEvo.Messaging/Events/EventProcessingOptions.cs: ResolveMode(Type eventType) must be ResolveMode(Event @event) as approved (a private/internal Type-based helper is fine; strategies call ResolveMode((Event)message)). (2) src/NEvo.Messaging/Events/EventExecutionAttribute.cs: approved is [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]; impl uses Inherited = true and GetCustomAttribute<EventExecutionAttribute>(true), so derived event types silently inherit Parallel. Use Inherited = false and look up with inherit: false; add a test that a derived event without the attribute resolves to DefaultExecutionMode. (3) EventProcessingOptions must be 'public sealed class' as approved. If you believe any of these deviations is better, escalate to the owner instead of keeping it. NON-BLOCKING: (a) docs/usage/events.md (and likely docs/development/processing-model.md) were converted LF->CRLF in full, inflating the diff (~177 lines vs 17 real); restore original line endings. (b) ServiceCollectionExtensions.AddEvents finds existing options only via ImplementationInstance; acceptable, but a factory-registered EventProcessingOptions would be duplicated - consider documenting. (c) Exceptions thrown before the middleware in HandleIsolatedAsync (scope creation/disposal) escape Task.WhenAll instead of becoming Left; consider wrapping into Either."
+  artifacts: []

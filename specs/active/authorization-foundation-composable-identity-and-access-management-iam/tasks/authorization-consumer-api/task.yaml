@@ -1,0 +1,57 @@
+schemaVersion: 1
+id: authorization-consumer-api
+title: Authorization consumer API refinement (DEC-21)
+type: implementation
+status: ready
+dependsOn:
+  - transactions-foundation
+  - authorization-ef-executor
+  - web-authorization-http-identity
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 7
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 3b-freshness-boundary-for-handles-point-checks-and-deferred-queries
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: api-audiences-design-review-16-dec-21
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-authorizer-and-access
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-entityframework-new
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Authorization
+    required: true
+  - kind: path
+    path: src/NEvo.Authorization.EntityFramework
+    required: true
+  - kind: path
+    path: src/NEvo.Core
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

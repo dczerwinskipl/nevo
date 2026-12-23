@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 06533f63-ef70-8fc2-b464-2181fde463c8
+kind: issue
+title: A password-only session outlives the grant of a management permission
+body: |-
+  Granting an IAM management permission does not end an application cookie the account already holds from a password-only
+  sign-in. NEvo.Iam.Identity gives it no OAuth token and self-service never renews it, but any host endpoint that accepts the
+  application cookie (for example `MapNevoIam` in a host that authenticates it with this cookie) still does, until the cookie
+  expires. The package doc states this and the host's options (security stamp update, or requiring `amr=mfa`).
+
+  Possible follow-up, for example in `identity-management-ops` or the grant commands: end such sessions when a management
+  permission is granted, or have the cookie validation apply the MFA rule.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 1e961c95-e1ec-491f-a1b0-0f320d9c665c
+  sessionId: a123547d-8dba-4c29-82de-614f1a2b386c
+  taskId: identity-sign-in-mfa
+target: {}
+refs: []
+createdAt: 2026-12-23T10:07:01.499Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

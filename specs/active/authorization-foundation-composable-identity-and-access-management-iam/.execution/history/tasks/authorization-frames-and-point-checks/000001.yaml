@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-frames-and-point-checks
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-21T17:51:02.207Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: cc5b0dcd-a084-4f9d-87c8-2b42d4b69b27
+hostData:
+  kind: agent-attempt
+  attemptId: cde4d0ef-a897-40dc-a9f6-d4d977a474d6
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: c27d4eac4d4ac8930df10a10b1b451c35d12ef6145bc4c27601b3fbc41104e42
+  launch:
+    session: fresh
+endedAt: 2026-12-21T17:59:58.794Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: cc5b0dcd-a084-4f9d-87c8-2b42d4b69b27
+requestDigest: f83660ea2386394fe8a48335e7512375f72b15b4a6101db8abf14118a6a846ca
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Implemented frames (AsyncLocal stack, IExecutionIdentityScope, DI-scope root frame, ICurrentIdentity), AccessSnapshotMemo (lazy, expiry refresh, shared in-flight, no memoized failures/cancel), execution-state seam + FrameExecutionStateProvider, resolution pipeline, IAuthorizer/PermissionRequest/PermissionAccess (point checks only; Query/AuthorizedQuery left for next Task), bindings/conditions (kind-2 inlined into one predicate cached per snapshot via ConditionalWeakTable, kind-3 evaluated by EnsureAsync), AddScopeBindings. 119 tests in NEvo.Authorization.Tests and the whole solution pass on SDK 10.0.201 (pinned 10.0.405 unavailable; used scratch global.json). docs check OK. Docs updated in NEvo.Authorization.md.
+  artifacts: []

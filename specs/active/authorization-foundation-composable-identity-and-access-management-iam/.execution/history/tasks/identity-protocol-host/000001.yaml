@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-protocol-host
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T07:39:47.499Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5dc11f78-b323-497d-82ed-3b2e537058df
+hostData:
+  kind: agent-attempt
+  attemptId: 1d97096a-3d5f-44e8-8d66-c282b8919c24
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 6d1a530cb6d5185ab022881ece94c34c634d50b328e34d23ae43550802814140
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T07:59:20.024Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5dc11f78-b323-497d-82ed-3b2e537058df
+requestDigest: 7b17a42507fbeb4f91717f6798ff893e6ee44ef656c3365faaa0b1361465f70d
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Implemented NEvo.Iam.Identity (OpenIddict 7.10.1), NEvo.Iam.Identity.Tests (46 tests, SQLite and SQL Server LocalDB) and replaced the example identity host (new SQL Server migration). Revocation/pruning: tracked SaveChanges, no bulk DML, no query tags or permits; derived stores pin DisableBulkOperations and override revocation with one SaveChanges (OpenIddict's per-row loop was quadratic: 1000 tokens 5.5-8 s, now about 0.5 s). No store override was needed for the own-transaction [hyp] check. Review points: (1) decision request: audit.md s9 IgnoreChangesOf is not applied, because T17 needs revocation to count; (2) protocol scope and rate limiting are a startup-filter middleware, not endpoint wrappers, since OpenIddict handles revocation/introspection inside authentication; the path is matched exactly, so app.UsePathBase fails closed; (3) added a direct Microsoft.Bcl.Cryptography reference (central version 10.0.16) to clear a vulnerable transitive 10.0.2; (4) OpenIddict's plain PKCE method is removed; (5) access tokens also carry OpenIddict metadata jti, iat, oi_*; openid scope stays registered by OpenIddict. Public additions beyond the api-draft: IamUser.IsDeactivated, IamIdentityBuilder (AddScope, Use*Certificate, ConfigureIdentity), IamIdentityOptions settings. The s7a management permissions are not added here (management Task). Checks: dotnet build NEvo.sln 0 errors, 50 warnings; dotnet test NEvo.sln 23 projects passed, 0 skipped (last full run 1307; identity tests then grew 44 to 46 and were rerun alone); new projects have no vulnerable packages; docs check fails only on the two stale indexes. Example host smoke-run in Development on LocalDB (discovery, rejected client). Not run: AppHost, the GitHub workflow. The Development-certificate test writes OpenIddict development certificates to the user's certificate store."
+  artifacts: []

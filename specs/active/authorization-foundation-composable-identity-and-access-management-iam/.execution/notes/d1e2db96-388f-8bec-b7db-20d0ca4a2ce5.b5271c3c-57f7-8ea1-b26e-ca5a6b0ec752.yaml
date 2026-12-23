@@ -1,0 +1,23 @@
+schemaVersion: 2
+id: b5271c3c-57f7-8ea1-b26e-ca5a6b0ec752
+noteId: d1e2db96-388f-8bec-b7db-20d0ca4a2ce5
+previous: d70e41da-3102-8b7b-83af-2d7a46bad28d
+at: 2026-12-22T16:53:38.812Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 10
+  attemptId: 5bd32397-aaba-408e-8996-300026b6b0aa
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The draft iam-role-concurrency carries the three approved additions, C1-C8 and every constraint of the decision. It comes before every other open IAM Task.
+  taskId: iam-role-concurrency
+  decision: d70e41da-3102-8b7b-83af-2d7a46bad28d
+  taskTitle: "NEvo.Iam: role concurrency (anti-escalation under concurrent changes)"

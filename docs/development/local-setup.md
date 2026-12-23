@@ -23,6 +23,7 @@ CI reads [global.json](../../global.json). Its `latestPatch` policy selects the
 highest installed 10.0.4xx patch at or above 10.0.405. The same file pins
 `Aspire.AppHost.Sdk` to 17.0.2. NuGet restore supplies the SDK and its launch
 tooling. No Aspire workload, container engine or SQL Server is needed to build or test.
+Without a SQL Server, the `Category=SqlServer` tests are skipped (see "Test").
 
 All projects inherit `net10.0` from [Directory.Build.props](../../Directory.Build.props).
 Keep package versions in [Directory.Packages.props](../../Directory.Packages.props)
@@ -44,7 +45,18 @@ dotnet build --no-restore
 dotnet test --no-build --verbosity normal
 ```
 
-This runs nine suites, including both SQLite relational suites. The solution uses
+The `Category=SqlServer` tests of `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests` and `NEvo.ExampleApp.Tests` use the server named by
+`NEVO_TEST_SQLSERVER`, or SQL Server LocalDB when it is installed, and are reported as skipped when there is neither. CI provides a SQL Server
+service container. To run only the sign-in test of the example identity host:
+
+```bash
+dotnet test tests/NEvo.ExampleApp.Tests --filter FullyQualifiedName~ExampleHostTests
+```
+
+See [Testing strategy](testing-strategy.md#sql-server-tests).
+
+This runs every test project of the solution, including the SQLite relational suites
+(see [test projects](testing-strategy.md#test-projects)). The solution uses
 the event-sourcing project in `tests/NEvo.Ddd.EventSourcing.Tests/`. CI also
 restores and builds a separate project with the same filename outside the solution.
 

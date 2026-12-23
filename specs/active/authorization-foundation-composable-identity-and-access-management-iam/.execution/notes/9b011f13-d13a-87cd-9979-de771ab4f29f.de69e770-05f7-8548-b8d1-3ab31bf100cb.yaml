@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: de69e770-05f7-8548-b8d1-3ab31bf100cb
+noteId: 9b011f13-d13a-87cd-9979-de771ab4f29f
+previous: null
+at: 2026-12-23T20:51:38.003Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 13
+  attemptId: b624cc91-8f7b-4c70-8ea6-ba84759fb245
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Docs: coding-conventions.md names IEventStreamStore."
+  taskId: iam-review-followups
+  taskTitle: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"

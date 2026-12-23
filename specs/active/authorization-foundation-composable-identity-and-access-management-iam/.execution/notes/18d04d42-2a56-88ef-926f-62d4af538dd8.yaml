@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 18d04d42-2a56-88ef-926f-62d4af538dd8
+kind: idea
+title: Consider extracting the generic audit core into its own package
+body: |-
+  Question for the owner: should the generic core of the IAM audit mechanism be extracted into its own NEvo package within this Specification, or left in `NEvo.Iam`? Not proposed for `iam-boundary-on-transactions`; this Task keeps it in `NEvo.Iam`.
+
+  **Why it may be generic.** Other tools will want "who changed what": a configuration tool (every change), another tool (only selected operations). The mechanism built here does not depend on IAM for most of its shape:
+  - an operation as the unit of audit, with its own `OperationId`, a parent id, captured actor and correlation metadata (`IamOperationEntry`, `IIamOperations`);
+  - the success record written in the same transaction as the change, plus a completeness check that an operation which changed state wrote its own record (`IamRuntime.ExecuteScopeAsync`, `IamTransactionGuard`);
+  - failure records written after the final outcome of the root, in a fresh DI scope and a separate transaction (`IIamFailureAuditWriter`), driven by a lifecycle observer over `ExecutionOutcomeTree` (`IamOutcomeObserver`, `IamOutcomeClassifier.FinalView`);
+  - `OutcomeUnknown` after an uncertain commit, reconciled by `OperationId`;
+  - opt-in per operation (handler stages 150 and 460, `IIamOperations.RunAsync`), so "audit only selected operations" fits.
+
+  **What is IAM-specific and would stay.** The audit entity and schema `iam`, the `Denied` rules (permission and identity), `IamDbContext` guards (SavingChanges, `CommandSource`, protocol scope for OpenIddict), the `nevo-iam-audit` health check, option names.
+
+  **Risk if not extracted.** A second audit consumer would copy these classes. Related notes: 105e6841 (outcome-tree interpretation), 669c8605 (typed per-scope data), 118ca8b8 (commit ownership); extracting those into `NEvo.Transactions` would shrink what a generic audit package has to carry.
+
+  **Options.** (a) keep in `NEvo.Iam` and extract when a second consumer exists; (b) extract a generic audit package now, with `NEvo.Iam` as its first consumer; (c) extract only the three foundation pieces above and leave audit in `NEvo.Iam`. Requires an owner decision on scope and package boundaries (docs `development.package-boundaries`).
+source:
+  kind: session
+  sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+target: {}
+refs:
+  - path: src/NEvo.Iam/Outcomes/IamOutcomeObserver.cs
+  - path: src/NEvo.Iam/Audit/IamAuditWriters.cs
+  - path: src/NEvo.Iam/Operations/IamRuntime.cs
+createdAt: 2026-12-22T07:56:23.220Z
+actor:
+  provider: claude
+  model: sonnet

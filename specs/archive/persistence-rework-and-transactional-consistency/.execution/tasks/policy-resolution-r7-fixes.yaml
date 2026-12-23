@@ -1,4 +1,4 @@
-version: 3
+version: 4
 specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
 taskId: policy-resolution-r7-fixes
 run:
@@ -9,79 +9,4 @@ run:
   position:
     state: terminal
     outcome: completed
-  attempts:
-    - step: implement
-      attempt: 1
-      sequence: 1
-      startedAt: 2026-12-16T19:38:18.749Z
-      actor:
-        class: agent
-        details:
-          archetype: implementer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.5
-          sessionId: 49346a03-8805-40fc-8dcd-4aff86b1fc4e
-      hostData:
-        kind: agent-attempt
-        attemptId: f12b4b15-4e71-4f3d-9b7f-e42aad424153
-        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
-        contextDigest: 0e72e3fb5826799b9aefa76881566af881de7d5f90bc6273a82fe72d32e586dd
-        launch:
-          session: fresh
-      endedAt: 2026-12-16T19:40:26.483Z
-      finishedBy:
-        class: agent
-        details:
-          archetype: implementer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.5
-          sessionId: 49346a03-8805-40fc-8dcd-4aff86b1fc4e
-      requestDigest: 1ec973ce74c1381dd834cd88c3d8e14296180f58d98bd5f0c0627326a8ecc7b8
-      outcome:
-        kind: transition
-        transition: implemented
-        result: done
-        feedback: R7.2-R7.5 applied in TransactionPolicyResolver/TransactionPolicyTypes; TransactionExecutionContext internal; tests updated and added. Full solution builds (0 errors), all tests pass (Messaging 175, Cqrs 92). Cqrs contributors unchanged (RetryMode stays Default).
-        artifacts: []
-    - step: review
-      attempt: 1
-      sequence: 2
-      startedAt: 2026-12-16T19:40:40.272Z
-      actor:
-        class: agent
-        details:
-          archetype: reviewer
-          provider: claude
-          providerTitle: Claude Code
-          model: default
-          modelTitle: Default (recommended)
-          sessionId: 9768f5a3-fc2c-44a5-8adb-ff75f5b8222c
-      hostData:
-        kind: agent-attempt
-        attemptId: fb96f81b-d340-4557-b7d2-4ab423a416fd
-        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
-        contextDigest: 9fedae4132790929b40cd91abec99392033e4c5eb2a331faef9adce3f6bf87ec
-        launch:
-          session: fresh
-      endedAt: 2026-12-16T19:42:03.326Z
-      finishedBy:
-        class: agent
-        details:
-          archetype: reviewer
-          provider: claude
-          providerTitle: Claude Code
-          model: default
-          modelTitle: Default (recommended)
-          sessionId: 9768f5a3-fc2c-44a5-8adb-ff75f5b8222c
-      requestDigest: 54ff44d607341eb39af32ad38a0025c96d9e2d8c7f91fd942b7901997d719808
-      outcome:
-        kind: transition
-        transition: approved
-        result: pass
-        feedback: "Approved. Matches task.md and D11 R7.2-R7.5. R7.2: ResolvedTransactionPolicy.RetryMode defaults to Default; Default is unspecified at contributor/rule/attribute; highest explicit wins; DefaultRetryMode only as fallback; Finish never returns Default; CQRS contributors leave RetryMode unspecified. R7.3: TransactionExecutionContext internal (InternalsVisibleTo covers tests), reflection test added. R7.4: FindConflict flags only explicit-vs-explicit differences, Propagation always explicit, exception names properties; merge tests assert merged values. R7.5: sequential handler baseline Supports, DefaultSequentialEventPropagation used only at the message boundary, DI rule/attribute override; parallel unchanged. Verified: dotnet build NEvo.sln (incl. examples) 0 errors, 10 pre-existing warnings; dotnet test --no-build 464/464 pass (Messaging 175, Cqrs 92, others unchanged). No EF refs in NEvo.Messaging/Cqrs. No docs/ mention the changed types, so no docs check needed. R7 notes aa0c833c/4c8f7d79/73227b47/fb46d166 were already resolved. Non-blocking: the R7.5 'event resolved to Suppress -> handlers non-transactional' AC is pinned only at resolver level (Supports with no active tx); there is no pipeline e2e test with an event-level Suppress. The runtime behavior comes from the unchanged handler-middleware short-circuit."
-        artifacts: []
-  returns: []
+  lastEntry: 2

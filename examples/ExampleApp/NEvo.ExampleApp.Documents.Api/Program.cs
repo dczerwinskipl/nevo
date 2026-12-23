@@ -20,7 +20,7 @@ builder.Services.AddQueries();
 
 builder.Services.AddEventSourcing(options => options.UseAggregateMethodFallback = true, typeof(Document));
 builder.Services.AddDocumentsDomain();
-builder.Services.AddDocumentsAuthorization();
+builder.Services.AddDocumentsAuthorization(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 

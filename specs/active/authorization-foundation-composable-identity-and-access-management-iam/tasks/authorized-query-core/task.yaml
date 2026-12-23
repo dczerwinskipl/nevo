@@ -1,0 +1,45 @@
+schemaVersion: 1
+id: authorized-query-core
+title: Authorized query recipes, shape validation, executor contract and bulk-setter policy core
+type: implementation
+status: ready
+dependsOn:
+  - authorization-frames-and-point-checks
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 3b-freshness-boundary-for-handles-point-checks-and-deferred-queries
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 5-enforcement-semantics
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-authorizer-and-access
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: error-cancellation-contracts
+    required: true
+  - kind: path
+    path: src/NEvo.Authorization
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

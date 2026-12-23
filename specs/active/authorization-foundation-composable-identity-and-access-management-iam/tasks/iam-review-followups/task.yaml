@@ -1,0 +1,68 @@
+schemaVersion: 1
+id: iam-review-followups
+title: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"
+type: implementation
+status: ready
+dependsOn:
+  - docs-auth-iam-complete
+  - reference-example-complete
+  - identity-mfa-recovery
+  - identity-redirect-trust
+  - local-role-restrictions
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 13
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7g-follow-ups-from-the-task-reviews-dec-30-dec-31-dec-35
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7f-identity-hardening-sign-in-counter-sessions-client-trust-and-mfa-recovery-dec-29-to-dec-33
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: path
+    path: src/NEvo.EntityFramework/Transactions
+    required: true
+  - kind: path
+    path: src/NEvo.Iam.Identity
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Identity.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.ExampleApp.Tests
+    required: true
+  - kind: path
+    path: .github/workflows/dotnet.yml
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-entityframework
+    required: true
+  - kind: project-document
+    id: packages.nevo-iam-identity
+    required: true
+  - kind: project-document
+    id: development.inbox-outbox
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true

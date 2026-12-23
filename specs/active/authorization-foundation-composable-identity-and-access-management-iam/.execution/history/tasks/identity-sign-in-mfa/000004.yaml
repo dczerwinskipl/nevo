@@ -1,0 +1,53 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-sign-in-mfa
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-23T10:15:20.502Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e2f54379-0892-47ad-8528-a1f549bbef8d
+hostData:
+  kind: agent-attempt
+  attemptId: aab32b66-2430-4c63-b4a3-a87866cc2eb3
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: ac6dac5e9a1a18800aafe6587fcae62ee8eaa8e6612873a40b3a998ec265edfd
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T10:16:52.762Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e2f54379-0892-47ad-8528-a1f549bbef8d
+requestDigest: ed205079d03055a0bfa5b25f9b97492e829f4f79d09372f0b0324a7aa151f240
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved, no new findings. Reviewed 9e82bd43 against the findings of attempt 1.
+
+    1. Blocking finding resolved. RemoveMfaAsync, ChangePasswordAsync and BeginMfaEnrollmentAsync decide inside their own transaction (RefreshAsync, IamMfaRequirement on the state being committed) whether the application cookie is renewed; CompleteAsync renews or clears it after the commit. A privileged session without a second factor can no longer begin or complete an enrollment, even with a valid authorization code (NotSignedIn), and signing in again ends that session and gives the enrollment cookie. The new tests assert all three paths, and that a non-privileged account stays signed in. They cover both cases my attempt 1 probes showed failing.
+    2. Non-blocking a, b and c resolved: form-level UI tests for privileged enrollment and for password reset, links include PathBase, the main privileged MFA tests run in Production. The package doc matches the behaviour.
+
+    Accepted limitation, documented and in note 06533f63: a password-only application cookie issued before a management grant still works at host endpoints that accept it until it ends; it gets no token and self-service does not renew it.
+
+    OPEN FOR THE OWNER: decision request 46aa05ef (lockout does not bound second-factor guessing; implemented as 7b is written, I support resetting the count only after the second factor) and note dc6494f2 (apply the enrollment decision to architecture.md, api-draft.md, decisions.md).
+
+    CHECKS: dotnet build NEvo.sln 0 errors, 52 warnings. All 23 test projects passed, 0 failed, 0 skipped, run per project with --no-build (NEvo.Iam.Identity.Tests 88, NEvo.Iam.Tests 194, SQL Server tests included). git diff --check clean. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up).
+    NOT RUN: the example host and AppHost by hand, the GitHub workflow, a package vulnerability check (no package changes in this commit). The implementer mutation check was not repeated.
+  artifacts: []

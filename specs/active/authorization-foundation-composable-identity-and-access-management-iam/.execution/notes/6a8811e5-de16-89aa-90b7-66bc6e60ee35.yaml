@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 6a8811e5-de16-89aa-90b7-66bc6e60ee35
+kind: issue
+title: No management operation issues an MFA enrollment code after an MFA reset
+body: |-
+  `ResetAccountMfa` removes the authenticator of a privileged account, which then needs an enrollment authorization code to enroll
+  again. None of the approved management operations issues one: only trusted host code can (`IIamMfaEnrollmentAuthorization`), or the
+  bootstrap code, which works only for an account that never enrolled. So an administrator cannot complete an MFA recovery over the
+  management API.
+
+  Possible follow-up: a command under `iam.accounts.manage`, with the same anti-escalation check, that creates a code and delivers it
+  to the account owner. It needs an owner decision on the delivery channel, which must be separate from the password reset email.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0d7a7d09-9162-4a0b-87c6-9675de2b1eab
+  sessionId: ded5deb2-b893-4171-87fd-21303c42db01
+  taskId: identity-management-ops
+target: {}
+refs: []
+createdAt: 2026-12-23T13:12:04.209Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

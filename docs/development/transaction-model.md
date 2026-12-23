@@ -8,28 +8,107 @@ read_when:
   - modifying persistence behavior
   - working on transaction-related code
 summary: >
-  Local transaction ownership, propagation, EF checkpoints, visibility,
-  retry policy and commit outcomes.
+  One transaction engine and policy model (NEvo.Transactions) shared by direct
+  execution and Messaging: ownership, propagation, composition, retry in the
+  engine, EF checkpoints, visibility, commit outcomes and lifecycle observers.
 related:
+  - packages.nevo-transactions
   - development.failure-semantics
   - development.package-boundaries
 ---
 
 # Transaction model
 
+## One engine, two entry points
+
+`NEvo.Transactions` owns the transaction model. It contains the policy types
+(`TransactionPolicy`, `TransactionPropagation`, `TransactionRetryMode`), the
+shared defaults (`TransactionalOptions`), the direct entry point
+`ITransactionalExecutor` and one internal engine. The engine resolves defaults,
+opens, joins, isolates or suppresses a transaction, runs the checkpoint, owns the
+retry loop and keeps one ambient scope tree per async flow. It depends on
+`NEvo.Core` and the DI, logging and options abstractions only.
+
+There are two ways into the engine:
+
+- **Messaging.** `AddTransactionalMessaging()` installs the retry (message stage 400),
+  message transaction (500) and handler transaction (handler stage 300) middlewares. They are adapters: they
+  resolve the policy from the message, handler and attributes, then call the
+  engine with the message pipeline as the execution host.
+- **Direct execution.** `AddTransactionalExecution()` registers
+  `ITransactionalExecutor` for code without `IMessageContext`: application
+  services, background jobs, IAM writes. Messaging is not required; a host that
+  references only `NEvo.Transactions` and `NEvo.EntityFramework` works.
+
+Both entry points share one `TransactionalOptions` instance per container.
+`TransactionalMessagingOptions` forwards `DefaultIsolationLevel`,
+`DefaultStoreKey`, `DefaultRetryMode` and `Retry` to it, so a default set on
+either side applies everywhere. `AddTransactionalExecution()` is idempotent and
+called by every registration that needs it.
+
 ## Transaction ownership
 
-Model C separates messaging policy from local storage. `AddTransactionalMessaging()`
-installs the retry and transaction stages. Messaging and CQRS can run without EF.
-When a boundary must open, a missing `ITransactionProvider` yields
-`Left(TransactionConfigurationException)`. Inspect the current boundary through
-`context.GetTransactionContext()` (`ITransactionContext`). The execution feature is internal.
+Storage stays behind `ITransactionProvider`
+(`NEvo.Transactions.Extensibility`). When a boundary must open, a missing provider
+yields `Left(TransactionConfigurationException)`. Inspect the current boundary
+through the scoped `ITransactionContext`, or `context.GetTransactionContext()`
+inside a handler.
 
-With `AddEntityFrameworkMessageTransactions<TDbContext>()`, the messaging adapter
-delegates to `IEfTransactionCoordinator` in `NEvo.EntityFramework`. The coordinator
-begins the local transaction, enlists participants, checkpoints, commits or rolls
-back, and disposes resources. Only the owner completes the transaction. A joined
-handler's success is provisional until the owner commits.
+`AddEntityFrameworkTransactions<TDbContext>()` (`NEvo.EntityFramework`) registers
+`EfTransactionProvider`, which delegates to `IEfTransactionCoordinator`, and the
+executor. `AddEntityFrameworkMessageTransactions<TDbContext>()` forwards to it and
+adds the messaging participation. The coordinator begins the local transaction,
+enlists participants, checkpoints, commits or rolls back, and disposes resources;
+it is the only code that begins or commits. Only the owner completes the
+transaction. A joined unit's success is provisional until the owner commits; a
+joined `Left` marks the transaction rollback-only.
+
+## Closure or service-resolved
+
+`ITransactionalExecutor` has two forms. The choice rule: **write a closure for
+"do this atomically here"; use the service-resolved form when the work needs its
+own transaction or retries.**
+
+| | Closure `ExecuteAsync<T>(work)` | Service-resolved `ExecuteAsync<TService, T>(work)` |
+|---|---|---|
+| Services | The caller's DI scope (captured) | `TService` resolved from the scope the engine chose |
+| Propagation | `Required`, `Supports` | All four |
+| Retry | Never retried | Global default or explicit `Enabled` |
+| Scope | Caller's | Owner's when joining or opening in place; isolated for `RequiresNew`/`Suppress`; fresh per retry attempt |
+
+A closure policy asking for `RequiresNew`, `Suppress` or `RetryMode.Enabled`
+throws `ArgumentException` at the call, before any work. A closure joins only a
+transaction owned by the same DI scope; joining one of another scope returns
+`Left(TransactionGuaranteeException)`, because its captured services could not
+take part. The global `DefaultRetryMode` never applies to closures, so changing
+it never makes a closure call fail.
+
+The compiled examples live in `samples/NEvo.Documentation.Samples`
+(`DirectTransactionalExecution.cs`): `InvoiceService` (closure),
+`LoginAuditService` (`RequiresNew` audit that survives the caller's rollback) and
+`ReservationJob` (`StockReservation` retried in a fresh scope).
+`tests/NEvo.Documentation.Samples.Tests` runs them on SQLite.
+
+## Composition
+
+Composition works in both directions under one scope tree:
+
+- A handler may call the executor. The call joins the handler's transaction by
+  default, isolates for `RequiresNew`/`Suppress`, and fails the guarantee for a
+  closure only when the transaction belongs to another DI scope.
+- Executor work may dispatch messages. Nested dispatches see the executor's
+  transaction exactly as they would see a handler's. When service-resolved work
+  runs in a fresh DI scope (`RequiresNew`, `Suppress`, a retry attempt) while a
+  message context is ambient, Messaging binds a child message context (same
+  headers and inherited features) to that scope for the duration of the work and
+  restores the parent afterwards. A command dispatched from the work therefore
+  activates its handler in the work's scope and joins the work's transaction,
+  never the caller's.
+
+The engine keeps one `AsyncLocal` tree of `Operation` and `Attempt` scopes
+(`IExecutionScopeAccessor`). Isolation (`RequiresNew`, `Suppress`, a parallel
+handler, a retry attempt) stops visibility of outer transactions. There is no
+second holder; the old messaging-only execution feature is gone.
 
 ## Propagation and defaults
 
@@ -40,14 +119,19 @@ handler's success is provisional until the owner commits.
 | `RequiresNew` | Open one | Open an independent transaction in an isolated scope |
 | `Suppress` | Run without one | Run outside the transaction in an isolated scope |
 
-Commands and sequential events default to `Required`. Queries and other messages
-default to `Supports`, so a standalone query avoids a transaction while a query
-inside a command can read its writes. Parallel events default to `Suppress` at
-both levels. Each parallel handler has its own scope. Only `Suppress` and
-`RequiresNew` are supported for parallel execution. No transaction spans parallel
-handlers, even if the message opens a separate boundary.
+`TransactionPolicy` defaults to `Required`, unspecified isolation and store key,
+and `RetryMode = Default`; `TransactionPolicy.Required`, `.RequiresNew`,
+`.Supports` and `.Suppress` are shortcuts. Unspecified values resolve from
+`TransactionalOptions`.
 
-### Resolving a policy
+In Messaging, commands and sequential events default to `Required`. Queries and
+other messages default to `Supports`, so a standalone query avoids a transaction
+while a query inside a command can read its writes. Parallel events default to
+`Suppress` at both levels. Each parallel handler has its own scope. Only
+`Suppress` and `RequiresNew` are supported for parallel execution. No transaction
+spans parallel handlers, even if the message opens a separate boundary.
+
+### Resolving a message policy
 
 1. For events, use the execution mode. `DefaultSequentialEventPropagation`
    applies only at the sequential event's message boundary. For other messages use the first matching
@@ -69,10 +153,10 @@ retry yield `Left(TransactionConfigurationException)`. Attribute propagation
 always counts as explicit (default `Required`). Unspecified isolation, a null
 store key and `Retry = Default` take the other side's value.
 
-`ResolvedTransactionPolicy.RetryMode` starts at `Default`, meaning unspecified.
+`TransactionPolicy.RetryMode` starts at `Default`, meaning unspecified.
 The highest-precedence explicit value wins. For example, a contributor's
 `Disabled` overrides global `Enabled`. Only when no source specifies retry
-does the resolver use `TransactionalMessagingOptions.DefaultRetryMode`.
+does the resolver use `TransactionalOptions.DefaultRetryMode`.
 The resolved mode is always `Enabled` or `Disabled`.
 
 Joins inherit the active store and isolation. An explicit mismatch or a parallel
@@ -108,12 +192,57 @@ Independent transactions, external calls, other connections and later delivery
 of an outbox message fall outside the atomic unit. They cannot rely on visibility
 of uncommitted changes. There is no distributed commit or exactly-once delivery.
 
+
+## Retry in the engine
+
+Retry is part of the engine, not of Messaging. A unit is retried only when its
+resolved mode is `Enabled` and it is re-executable: a message handler pipeline or
+service-resolved executor work. Each attempt runs in a fresh DI scope and an
+isolated `Attempt` scope, so no tracked state leaks between attempts. A failure
+is retried only when the attempt rolled back and the failure is transient
+(`TimeoutException`, a transient `DbException`, the
+provider's `IsTransientFailure` or `TransactionRetryOptions.ShouldRetry`).
+Cancellation, configuration, guarantee, aborted, commit-uncertain, validation
+and `InvalidOperationException` failures are never
+retried. `TransactionRetryOptions` sets attempts, delays and jitter.
+
+## Lifecycle observers
+
+`IExecutionLifecycleObserver` (`NEvo.Transactions.Extensibility`) is a library
+extension point for audit and diagnostics. Register implementations in DI; the
+engine calls them for every root operation, from either entry point:
+
+- `TransactionCompletedAsync` once per transaction the engine opened, with its
+  completion state;
+- `AttemptCompletedAsync` per attempt, with `WillRetry`. Every owned
+  transaction runs in at least one attempt, including handler-owned transactions
+  of event handlers, which never retry (`WillRetry` is false);
+- `OperationCompletedAsync` once per root, with an `ExecutionOutcomeTree` whose
+  scopes mark superseded attempts (`IsSuperseded`).
+
+Observers run sequentially after the root completes, with
+`CancellationToken.None`. Their exceptions are logged and never change the
+result.
+
+### Replaced work
+
+An attempt is *replaced* when the same parent ran a later attempt (`ExecutionScopeOutcome.IsReplacedAttempt`).
+`ExecutionOutcomeTree.IsReplacedWork(scope, transactionId)` is true for a scope that is, or sits under, a replaced
+attempt, and for a transaction owned by one. Observers that classify the final outcome (such as audit) ignore replaced work:
+only the last attempt counts.
+
+### Commit ownership (EF)
+
+While `EfTransactionCoordinator` owns a transaction, application code cannot begin, commit or roll back that connection's
+transaction. `AddDbContext<T>(storeKey)` installs an interceptor that throws `EfTransactionGuaranteeException` for such a call
+and lets the coordinator's own calls through.
+
 ## Execution strategy and completion
 
 When the primary EF context's execution strategy retries on failure, the
 coordinator runs one attempt inside that strategy and captures failures as
 `Either`. This permits explicit transactions with provider retries configured
-without letting EF replay the handler. For whole-message replay opt into
+without letting EF replay the handler. For whole-unit replay opt into
 `TransactionRetryMode.Enabled` only for replay-safe work. See
 [retry boundaries and cleanup](failure-semantics.md).
 

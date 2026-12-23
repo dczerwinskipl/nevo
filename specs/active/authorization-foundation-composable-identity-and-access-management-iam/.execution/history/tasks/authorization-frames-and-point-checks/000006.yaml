@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-frames-and-point-checks
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2026-12-21T18:07:57.580Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: aaa90485-4f41-46d9-82b9-67880fd04678
+hostData:
+  kind: agent-attempt
+  attemptId: 534af9af-0000-4a4f-8627-bdb942daea78
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: c27d4eac4d4ac8930df10a10b1b451c35d12ef6145bc4c27601b3fbc41104e42
+  launch:
+    session: reuse
+endedAt: 2026-12-21T18:09:10.870Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: aaa90485-4f41-46d9-82b9-67880fd04678
+requestDigest: a3bd2cde274dfe629d54a8bab29f64850f72c418b1d37b0a9e53144772ef2e6c
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: Verified 3e015b0. Snapshot publication now requires flight ownership under the memo lock, closing the detach-before-cancel window. The new test covers late completion after cancellation; the narrower interleaving was verified by code inspection. Resolved both review notes. SDK 10.0.405 ran all 653 solution tests with dotnet test NEvo.sln --no-restore, including 124 authorization tests. Full build and rebuild still reproduce MSB3030 in the unchanged Aspire ServiceDefaults example. Docs check and git diff --check passed.
+  artifacts: []

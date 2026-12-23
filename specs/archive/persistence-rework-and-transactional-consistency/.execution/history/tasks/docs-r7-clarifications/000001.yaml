@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: docs-r7-clarifications
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-20T18:00:05.069Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: f811ec1b-90e1-471e-869d-1a6241597884
+hostData:
+  kind: agent-attempt
+  attemptId: d9326801-0698-460e-8578-c38b6f14af41
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 3e7d23fe56549186b8fec5f5c3500f971c9602deb19fc4c91102229b1b774a69
+  launch:
+    session: fresh
+endedAt: 2026-12-20T18:01:52.651Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: f811ec1b-90e1-471e-869d-1a6241597884
+requestDigest: d2a31b518f14a7dbf94ffa1c1e1f7334f5e83d6cf1bbaaa3524958ba3f0e3c88
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Updated four pages for isolated failures and publisher checks, root redelivery, propagation, attribute merging, retry precedence and API migration. Verified both schema pages retain the nEvo default and migration requirement. Build passed with warnings and all 527 tests passed. All five pages loaded via docs get. Local links, fences and git diff --check passed. The brief excludes docs check, so full index validation remains unverified.
+  artifacts: []

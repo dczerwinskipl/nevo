@@ -1,0 +1,48 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 23
+sequence: 83
+startedAt: 2026-12-22T18:47:43.287Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 00176797-75e5-4cc7-9413-91334061266e
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T18:48:29.833Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: c27a7e5ecddc25e8e919d2050c983e6abca6f6a679564fd7a5ae849f33f8dce8
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: Attempt 22 finding resolved. Architecture 7e and DEC-27 tie insert conflict recognition to the failed row and its own key after rollback. Only the catalog update save qualifies for update concurrency retry during synchronization. Audit, commit and unrelated failures propagate. S3 covers both negative cases and the same-key positive control. DEC-26, the API option and U7 reflect owner decision 6b4a619e, including one-time approval and preservation of the historical dismissal. Carry S1-S4 and U1-U8 into iam-startup-sync and iam-system-role-upgrade respectively, with corrected C4 in iam-role-concurrency. SpecFlow document validation passed. Runtime tests were not rerun in review.
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-22T18:53:37.408Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 0c6e0c37cfe991b2b8f24cc70fc50fb5ad22b03748702713be4641c06574dad2

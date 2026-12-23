@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 9b011f13-d13a-87cd-9979-de771ab4f29f
+kind: issue
+title: Coding conventions name a removed event store interface
+body: "docs/development/coding-conventions.md:93 names the overridable default store of NEvo.Ddd.EventSourcing as `IEventStore`. That type does not exist; the registered interface is `IEventStreamStore` (src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs:105). Fix: use `IEventStreamStore`. Non-blocking, one word; found in review attempt 2 of docs-auth-iam-complete. The text predates that Task."
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 63ab95b4-a4aa-43a9-b98f-b9e596ce988f
+  sessionId: b6d31e8c-08d4-4991-8e7b-3286128a1c1a
+  taskId: docs-auth-iam-complete
+target: {}
+refs:
+  - path: docs/development/coding-conventions.md
+    line: 93
+createdAt: 2026-12-23T18:54:12.286Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: cqrs-transaction-policies
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-09T19:39:02.087Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 44e8afc1-07f2-4f11-8cca-5127c547ec30
+hostData:
+  kind: agent-attempt
+  attemptId: 2035c515-b375-411f-8dde-3ac2763ebf12
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 93c55536ec6d2d7e9e0c160fa0c68c58a7fd1815d8c8a994b7f1f0e8b567ee02
+  launch:
+    session: fresh
+endedAt: 2026-12-09T19:41:42.538Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 44e8afc1-07f2-4f11-8cca-5127c547ec30
+requestDigest: d6c4c08d2d4f3f1fa59f8d6711e7ff27e1a80bf578dae5ff808cd3e8099c8e37
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Implemented IQuery marker (Query<TResult> implements it), CqrsTransactionPolicyOptions + ConfigureCqrs (via GetOrAddExtension), internal Command/Query IMessageTransactionPolicyContributor (singletons, TryAddEnumerable in AddCommands/AddQueries). Contributors take an optional TransactionalMessagingOptions ctor dependency (default null => built-in Required/Supports), so they resolve without AddTransactionalMessaging; they read the CQRS extension on every call. CONTRACT FOR transactional-pipeline-middleware: AddTransactionalMessaging must register TransactionalMessagingOptions itself as a singleton instance (matches TransactionPolicyResolver ctor), otherwise ConfigureCqrs is not seen by the contributors. Added InternalsVisibleTo NEvo.Messaging.Cqrs.Tests on NEvo.Messaging and NEvo.Messaging.Cqrs (test-only) to exercise TransactionPolicyResolver and internal contributors. Propagation-outcome tests (standalone query no tx, nested query joins, command opens one tx) use a test-only harness over a fake ITransactionProvider, since the real transaction middleware does not exist yet. dotnet build: 0 errors; dotnet test: all suites pass (Cqrs 58)."
+  artifacts: []

@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: bd478cf3-f899-85b8-a9b2-8160794d25c8
+kind: issue
+title: Owner follow-up for documentation indexes
+body: |-
+  Owner direction after review attempt 3: do not require backward compatibility for its own sake. Do not return implementation to an agent solely for owner-only operations such as regenerating the generated documentation indexes. Report those verification failures as owner follow-up without blocking approval. The existing ExampleApp build issue remains a reported verification limitation.
+
+  For this task, the REST baseline was captured, the Web test project was approved, and all 26 Web tests passed on rerun. The generated index finding in `c21ee394-584f-8daa-9d3e-6440f9cb1094` is owner follow-up under this direction.
+source:
+  kind: session
+  sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+target:
+  taskId: messaging-reserved-headers-and-http-status
+refs:
+  - path: docs/index.generated.md
+  - path: docs/index.generated.json
+createdAt: 2026-12-21T20:22:39.942Z
+actor:
+  provider: codex
+  model: gpt-6.2-sol

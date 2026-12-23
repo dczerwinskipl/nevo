@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 803c0923-a40e-8ab6-92a2-62a2565b3934
+kind: issue
+title: "H4 redirect trust test: authorize requests are also refused for a missing scope permission"
+body: |-
+  `H4_OutsideDevelopmentAnEmptyListTrustsNothing` writes its `web` client to the store without the `offline_access` scope permission, but `IdentityHost.AuthorizePath` requests `api offline_access`. So OpenIddict answers those requests with a local 400 for another reason (ID2065), also when the redirect trust handlers are removed.
+
+  Checked in a scratch copy without the two handlers and the token check: H4 then fails only on its log assertion, not on the 400 and `Location` assertions. The behavior itself is proven: H6 and H7 fail on the missing 400 in that copy, and H4 still fails through the log.
+
+  Suggested: give the client in `WriteToStoreAsync` the `scp:offline_access` permission, or request only `api`, so the plain and `prompt=none` cases of H4 depend on the policy alone.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 843d6e0a-3271-4bbc-96ca-45bfaf77d2d3
+  sessionId: c4a9ca32-5109-4d95-8e84-8f658ef713cb
+  taskId: identity-redirect-trust
+target: {}
+refs:
+  - path: tests/NEvo.Iam.Identity.Tests/RedirectTrustTests.cs
+    line: 43
+createdAt: 2026-12-23T17:03:54.805Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

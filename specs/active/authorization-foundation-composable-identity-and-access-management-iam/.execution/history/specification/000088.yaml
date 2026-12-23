@@ -1,0 +1,69 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 24
+sequence: 88
+startedAt: 2026-12-23T13:52:03.185Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+hostData:
+  kind: agent-attempt
+  attemptId: 3a6f211b-3beb-461b-aa75-3504a33a17e8
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T14:07:27.735Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+requestDigest: 713abee7234e8fff77ca306b83942d599c2487656d7c1bfd00a90884f0f8187a
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Three blocking findings (B1-B3) plus owner answers. The rest of the attempt 25 diff is consistent: DEC-28, 29, 30, 32, storage/single use/audit of DEC-33, audit.md section 9.
+
+    OWNER ANSWERS (this Session; record in decisions.md, drop "subject to the design review")
+    - DEC-31 approved WITH a mandatory guarantee, quoted: "Use periodic security-stamp validation to invalidate existing password-only sessions when an account becomes privileged. Preserve the configurable validation interval and avoid additional database reads per request solely for cookie validation. However, IAM management operations and privileged token issuance must enforce MFA authentication immediately, independently of the cookie validation interval. A password-only session must never gain effective IAM management access merely because its account receives new permissions. Enforce this centrally through the existing IAM authorization infrastructure, preserving the approved Development exception. Do not rely on optional host policies for this guarantee. Add regression tests covering privilege assignment to an account with an existing password-only session, before and after periodic validation."
+    - DEC-34 approved with a fix: Assign and BindConfiguration assignments are an error if that role does not grant the restricted permission; AssignFromClaim(type, configure) only if NO defined role grants it, and roles without it are otherwise unaffected.
+    - Packages approved for reference-example-iam-full: only OpenTelemetry.Exporter.OpenTelemetryProtocol and the AppHost transitive YamlDotNet; all else stays deferred.
+
+    B1 (blocking) architecture 7f DEC-31, H3: no immediate MFA enforcement; 7f relies on the interval and host policies. Design one central enforcement point with tests. Settle:
+    - AntiEscalationGuard.RequireAsync covers only commands; IAM queries rely on [RequirePermission].
+    - NEvo.Iam knows neither MFA nor Development (IamMfaRequirement is internal to NEvo.Iam.Identity). Define the seam and the behaviour without NEvo.Iam.Identity.
+    - Access tokens carry only sub, name, principal_kind, not amr (IamTokenEndpoints.SignIn). A token issued to a password-only session before the grant (valid 30 min by default) would gain management access at a bearer API. Decide on amr in the token and refuse management access without it.
+    - Scope: user principals versus service, system, bootstrap and delegated subjects.
+    - Keep 7c: inspection and the "is it privileged" question must still see the full stored access, or the account stops counting as privileged.
+    - Tests: password-only cookie and pre-grant access token, then the grant: command and query denied at once, before and after validation; authorize, code exchange and refresh refused; MFA session allowed; service client unaffected; Development exception.
+
+    B2 (blocking) 7f DEC-33 Recovery flow, H10: the documented order fails when the password is also reset. Proven by a temporary probe test (removed): ResetAccountPassword then ResetAccountMfa makes the emailed reset token fail with InvalidToken, since ResetAccountMfa changes the security stamp, and the old password is already gone. The reverse order works. Completing the password reset also changes the stamp, so a code issued earlier is dead. Fix the order: ResetAccountMfa; ResetAccountPassword if needed; the user sets the new password; only then IssueMfaEnrollmentCode. Suggested: refuse issuance while the account has no password. Extend H10 with this full flow.
+
+    B3 (blocking) DEC-34, architecture section 4, api-draft: apply the owner fix, and name the diagnostic mechanism. As designed, one configured restriction removes all access from every claim role that does not grant it, and strict startup fails (StaticSource checks every role). Also, the provider drops the assignment before GrantNormalizer, AccessSource carries no diagnostics and the provider has no logger, so neither strict startup nor the runtime Warning would see RestrictionOnUngrantedPermission. Test two roles of which one grants it, and a permission no role grants.
+
+    NON-BLOCKING
+    - N1 7f says administrative resets clear the counter: ResetAccountMfa does not, nor does it end a lockout. State the intent.
+    - N2 Repeated check in DEC-33: the guard evaluates the current actor, so the ISSUER needs its stored access and the static Covers rule. Say whether a code of a since deactivated issuer works (suggested: no).
+    - N3 DEC-32: Forbid at the authorize endpoint redirects errors to the client, also early for prompt=none. The trust check must come first and not redirect; OpenIddict errors before the passthrough also redirect, so consider its validation event.
+    - N4 State the compared string (suggested Uri.OriginalString); Uri normalises host case and default ports (H5).
+    - N5 No command changes post-logout URIs: moving those needs delete and register.
+    - N6 H1: Identity itself zeroes the counter when a lockout starts; reword.
+
+    Notes: 0a76f71f resolved; new note on NEvo.Iam.md for docs-auth-iam-final. 46aa05ef, 134d6d5e, 6a8811e5, 06533f63, 9ca3cdea stay open for the breakdown.
+    Checks: documents validate (Valid); 3 probe tests (1 passed, 2 failed as in B2). Not run: full build and test suite, vulnerable-package scan.
+  artifacts: []

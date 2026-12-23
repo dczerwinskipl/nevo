@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: docs-persistence-packages-usage
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-20T17:10:52.070Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 132e0fe1-ba6d-450b-80a7-b231b457f800
+hostData:
+  kind: agent-attempt
+  attemptId: 7701f289-0a87-4e61-84c1-5c4c1cbabaa9
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: b14a440bbc13031e7dc403d1649b33f8d4a83bd9639b281cf6834886127ee098
+  launch:
+    session: fresh
+endedAt: 2026-12-20T17:15:21.347Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 132e0fe1-ba6d-450b-80a7-b231b457f800
+requestDigest: 519cc5e1eb767f461e8c8c7a986dc28445970191318dec8f69fba7e90085783c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Updated all 16 scoped docs including EF registration, inbox redelivery, outbox contracts and SQL Server migration steps in usage and package reference. Verified against source and ExampleApp. All 16 IDs loaded via docs get, 26 local link targets resolved, code fences balanced and git diff --check passed. The brief excludes docs check from permitted CLI operations, so full index validation remains outstanding. Docs only, no project changes.
+  artifacts: []

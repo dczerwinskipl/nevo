@@ -40,8 +40,22 @@ tests/
   NEvo.Messaging.Authorization.Tests    Permission checks and middleware stage ordering
   NEvo.Ddd.EventSourcing.Tests Aggregate reconstruction, event folding
   NEvo.Orchestrating.Tests     Step execution, compensation on failure
-  NEvo.Web.Authorization.Tests Claims-based auth middleware
+  NEvo.Web.Authorization.Tests HTTP identity and endpoint permission policies
+  NEvo.Messaging.Web.Tests     HTTP messaging endpoints
+  NEvo.Authorization.Tests     Permission model, grant algebra, query filtering, package boundaries
+  NEvo.Authorization.EntityFramework.Tests  Scoped queries against a relational database
+  NEvo.Transactions.Tests / NEvo.Transactions.Independence.Tests  Transaction engine, without Messaging too
+  NEvo.Audit.Tests / NEvo.Audit.EntityFramework.Tests / NEvo.Audit.Independence.Tests  Audit mechanism
+  NEvo.Messaging.Audit.Tests   Audit of commands dispatched through the pipeline
+  NEvo.Iam.Tests               IAM management, persistence boundary, bootstrap, role concurrency
+  NEvo.Iam.Web.Tests           IAM HTTP endpoints
+  NEvo.Iam.Identity.Tests      Sign-in, MFA, OpenIddict flows, revocation
+  NEvo.ExampleApp.Tests        The example scenario from the real launch profiles in all three modes,
+                               with the example identity host in process, and that host on SQL Server
+  NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
+
+`NEvo.Authorization.TestExecutor` under `tests/` is a helper project, not a test suite.
 
 ## Relational coverage and limits
 
@@ -51,10 +65,35 @@ and failure. The suite includes nested reads, shared rollback after swallowed
 checkpoint and handler inbox errors, and isolated event handlers. Outbox
 storage tests do not establish end-to-end external delivery or HTTP behavior.
 
+### SQL Server tests
+
+SQLite serializes writers, so it cannot show races between concurrent transactions. `NEvo.Iam.Tests` runs those on SQL
+Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation, pruning and two uses of one MFA enrollment code at once
+(`MfaRecoveryTests`, H11) there too. `ExampleHostTests` in `NEvo.ExampleApp.Tests` signs in at the example identity host with
+its own SQL Server composition. All have the trait `Category=SqlServer` and a new database per test, dropped afterwards. The races include role concurrency, startup synchronization and the system-role upgrade
+(`SystemRoleUpgradeSqlServerTests`):
+
+```bash
+dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
+dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer
+dotnet test tests/NEvo.ExampleApp.Tests --filter Category=SqlServer   # ExampleHostTests
+```
+
+`ExampleHostTests` keeps EF Core's `ManyServiceProvidersCreatedWarning`, which is an error after more than twenty internal
+service providers in one process. It therefore does not belong in `NEvo.Iam.Identity.Tests`, which starts many hosts.
+
+The server is the one named by `NEVO_TEST_SQLSERVER` (a connection string of a server that may create databases),
+otherwise LocalDB when it is installed. With neither, the tests are reported as skipped with the reason, and a skipped
+test verifies nothing. When the variable is set, an unreachable server fails them. CI sets it, with a SQL Server service
+container in `.github/workflows/dotnet.yml`, so they run on every pull request. `SqlServerDatabase` is reusable by tests
+that need several hosts on one database (role concurrency, and IAM hosts starting together). Operations are ordered by
+signals, never by delays: a `SaveChangesInterceptor` barrier holds every host at the first save of a kind until all have read
+the old state.
+
 See [Behaviors not verified by SQLite](../../tests/NEvo.EntityFramework.Tests/README.md#behaviors-not-verified-by-sqlite).
-SQL Server locking and RCSI, deadlock victim error 1205, identity-generated
-outbox order, schema enforcement and real provider execution strategy retries
-need separate integration tests.
+Outside the IAM tests above, SQL Server locking and RCSI, deadlock victim error
+1205, identity-generated outbox order, schema enforcement and real provider
+execution strategy retries need separate integration tests.
 
 ## Required tests per subsystem
 
@@ -65,7 +104,9 @@ subsystem documented under `docs/development/`:
 |---|---|---|
 | Messaging pipeline / dispatch | `NEvo.Core.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check stage order, context isolation, event fan-out and nested dispatch. |
 | CQRS command/query dispatch | `NEvo.Messaging.Cqrs.Tests` | Cover adapters, strategy selection, registration, cancellation and transaction defaults. |
-| Authorization | `NEvo.Web.Authorization.Tests`, `NEvo.Messaging.Authorization.Tests` | Cover claims, permission checks and stage ordering. |
+| Authorization | `NEvo.Authorization.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Messaging.Authorization.Tests`, `NEvo.Web.Authorization.Tests` | Cover grants and scopes, query filtering, message checks, stage ordering and HTTP identity. `PackageBoundaryTests` in `NEvo.Authorization.Tests` guards which packages reference what. |
+| Audit | `NEvo.Audit.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests` | Verify success and failure records, admission of writes and rollback. |
+| IAM | `NEvo.Iam.Tests`, `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.ExampleApp.Tests` | Verify durable state from a fresh scope; run the SQL Server tests for concurrency changes. |
 | Inbox/outbox | `NEvo.Messaging.EntityFramework.Tests` | Verify duplicate handling, header round trips and atomicity with business writes. |
 | Persistence / transactions | `NEvo.EntityFramework.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check enlistment, checkpoints, visibility, rollback, cancellation, retry and commit outcomes. |
 | Orchestration (`docs/development/orchestration.md`) | `tests/NEvo.Orchestrating.Tests` (full-success and fail-then-compensate scenarios) | No test project for `NEvo.Orchestrating.EntityFramework` (which currently has no real implementation to test — see that doc's "Persistence"). |

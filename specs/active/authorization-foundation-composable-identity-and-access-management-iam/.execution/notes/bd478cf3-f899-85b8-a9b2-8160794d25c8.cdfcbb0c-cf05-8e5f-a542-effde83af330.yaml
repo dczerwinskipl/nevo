@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: cdfcbb0c-cf05-8e5f-a542-effde83af330
+noteId: bd478cf3-f899-85b8-a9b2-8160794d25c8
+previous: 678e4be9-db57-8e33-a45d-deec8eed65bb
+at: 2026-12-22T09:03:42.135Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 8
+  attemptId: 05d13284-9680-4226-bec4-0ca5a66a9826
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: docs-auth-iam-audit
+  reason: docs-authorization-iam is replaced by docs-auth-iam-audit; still an owner follow-up.

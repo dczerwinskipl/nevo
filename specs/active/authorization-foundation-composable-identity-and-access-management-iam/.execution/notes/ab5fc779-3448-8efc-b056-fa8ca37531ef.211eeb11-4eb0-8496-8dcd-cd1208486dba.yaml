@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 211eeb11-4eb0-8496-8dcd-cd1208486dba
+noteId: ab5fc779-3448-8efc-b056-fa8ca37531ef
+previous: null
+at: 2026-12-23T20:51:35.031Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 13
+  attemptId: b624cc91-8f7b-4c70-8ea6-ba84759fb245
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Scope 5 (per-role filter test) and scope 6 (XML comment).
+  taskId: iam-review-followups
+  taskTitle: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"

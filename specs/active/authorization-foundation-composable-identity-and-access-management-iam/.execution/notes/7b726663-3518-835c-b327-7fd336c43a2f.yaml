@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: 7b726663-3518-835c-b327-7fd336c43a2f
+kind: issue
+title: "System-role upgrade: no test for exhausted attempts; testing strategy omits the upgrade"
+body: |-
+  Non-blocking observations from the review of `iam-system-role-upgrade` (approved). Neither is a defect in behavior.
+
+  1. **No committed test for exhausted attempts** (`src/NEvo.Iam/Management/IamSystemRoleUpgrade.cs`, `MaxAttempts`).
+     U1-U8 cover one or a few repeats, not a conflict in every attempt (the synchronization has this as S4). A temporary
+     review probe on SQLite passed: five `Failed` / `concurrency-conflict` records, four repeats, the start fails with
+     `IamConcurrencyConflictException` as the cause, role and proposal unchanged. Without a committed test, a later change
+     of the limit or of the reported cause would go unnoticed.
+     Suggested: add that test to `SystemRoleUpgradeTests`.
+  2. **`docs/development/testing-strategy.md`, "SQL Server tests"** names only role concurrency and startup synchronization
+     as verified on SQL Server. The approved system-role upgrade (U5, U6, the U7 dismissal race) is now verified there too.
+     `docs/reference/packages/NEvo.Iam.md` already says so.
+     Suggested: name the upgrade there in the final documentation Task.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 319b1e89-069c-4d90-8512-1d0eaf80d3bd
+  sessionId: f6fcf930-60ae-44ab-8fcc-290ed7f0afb7
+  taskId: iam-system-role-upgrade
+target:
+  taskId: docs-auth-iam-final
+refs:
+  - path: src/NEvo.Iam/Management/IamSystemRoleUpgrade.cs
+  - path: docs/development/testing-strategy.md
+createdAt: 2026-12-22T21:46:38.557Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

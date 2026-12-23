@@ -89,6 +89,30 @@ in its independent transaction and skip it on redelivery.
 4. **External effects.** HTTP calls and direct broker sends can happen twice.
    Use downstream idempotency keys or stage delivery in the outbox.
 
+### The inbox and a transaction on another connection
+
+`EntityFrameworkMessageInbox` looks at the active EF transaction of the scope. The connection comes first, because it alone
+decides whether the inbox row and the changes can commit together:
+
+| # | Active EF transaction and inbox context | Result |
+|---|---|---|
+| 1 | No EF transaction is active | The inbox checks and saves on its own |
+| 2 | The context uses the same `DbConnection` object as the transaction, whatever store it is registered for | It joins and deduplicates |
+| 3 | Another connection, and the context is registered for **another store** than the transaction | It takes no part: nothing is checked or written |
+| 4 | Another connection, and the context is registered for the store of the transaction, or for none | `TransactionGuaranteeException`, and the transaction rolls back |
+
+**A message in row 3 is not deduplicated:** a second delivery runs its handler again. Deduplication needs the inbox row and
+the changes in one transaction, and two connections cannot give that. In row 3 `IsAlreadyProcessedAsync` answers `false`,
+`RegisterProcessedAsync` writes nothing (it does not flush pending changes of the inbox context either), and the transaction
+is not marked rollback-only. It applies to the message level and the handler level.
+
+Row 4 is a configuration mistake and must not switch deduplication off silently. The store of a context is the one it was
+registered for with the EF transaction builder. Only NEvo's own coordinator knows it (an internal member, not part of
+`IEfTransactionCoordinator`), so with another implementation of the interface row 3 is rejected like row 4.
+
+The **outbox** has no row 3. A context that cannot join is always rejected, because leaving out an outgoing message would
+lose it.
+
 ### Saving and reading envelopes
 
 `SaveMessageAsync` stages the row in an active enlisted EF transaction. The next

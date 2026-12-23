@@ -6,8 +6,9 @@ public static class Routes
 {
     public static WebApplication MapServiceBRoutes(this WebApplication app)
     {
-        app.MapMessagesEndpoints();
-        app.MapCommandEndpoint<ServiceBCommand>("/api/hello");
+        // An authenticated caller (401 otherwise) whose principal holds the permission of the command (403 otherwise).
+        app.MapMessagesEndpoints().RequireAuthorization();
+        app.MapCommandEndpoint<ServiceBCommand>("/api/hello").RequireAuthorization();
         return app;
     }
 }

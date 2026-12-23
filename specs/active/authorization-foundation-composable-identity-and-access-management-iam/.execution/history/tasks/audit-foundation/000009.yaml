@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: audit-foundation
+kind: attempt
+step: implement
+attempt: 5
+sequence: 9
+startedAt: 2026-12-22T10:14:16.024Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+hostData:
+  kind: agent-attempt
+  attemptId: 90063d8e-1b73-4a11-97ef-9aba5070eb4c
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 097d5d6b89833ce91361b37a63828dab82200a81e289e55b971bcc4345db2466
+  launch:
+    session: reuse
+endedAt: 2026-12-22T10:16:09.756Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+requestDigest: f8b4aeb5cc1ba03d12eac903830ec7c56dcae712d82d2117bd61a0861caa1297
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed the blocking stale-record finding. AuditContextState (EfAuditStore.cs) now binds every unpersisted record to the EF transaction it was appended in (Remember). Settle, re-attach and the PendingRecords count first prune: any record whose transaction is no longer the context's current Active coordinator transaction is dropped (and detached if still Added), so a rolled-back or finished transaction's records are never carried into, re-attached in, or counted against a later transaction of the same scope. Re-attach after ChangeTracker.Clear() still works within the same transaction. New same-scope reuse regressions in ReviewFixTests.cs: an explicit record then Left, and an automatic event pending after SaveChanges then Left, each followed by a second successful operation; the table holds only operation.failed and good. Both fail without the pruning. dotnet build NEvo.sln: 0 errors; all 20 test projects pass (70 IAM); docs check: only the two stale generated indexes."
+  artifacts: []

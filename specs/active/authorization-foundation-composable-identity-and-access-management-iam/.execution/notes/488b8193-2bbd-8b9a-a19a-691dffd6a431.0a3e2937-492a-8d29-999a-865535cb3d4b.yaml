@@ -1,0 +1,43 @@
+schemaVersion: 2
+id: 0a3e2937-492a-8d29-999a-865535cb3d4b
+noteId: 488b8193-2bbd-8b9a-a19a-691dffd6a431
+previous: 831a81ab-fda2-47b7-8522-f401e5d59b86
+at: 2026-12-21T22:43:20.169Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: |-
+    Approve option 1, with an architectural refinement.
+
+    We have recently reworked the transactional model in NEvo Messaging. The objective is not merely to expose internal Messaging infrastructure for IAM, but to establish reusable transactional execution and Unit of Work capabilities that can also be used independently of Messaging.
+
+    Return to api-and-design and introduce a dedicated framework Task before the dependent IAM Tasks.
+
+    The design must:
+
+    - Review and reuse the existing transaction coordinator, boundary runner, propagation rules, transaction completion model and strict AbortOnly semantics.
+    - Establish a shared transactional execution foundation that does not depend on IMessageContext or require dispatching a message.
+    - Allow both Messaging and direct application operations to consume the same transaction boundary mechanics.
+    - Preserve the existing, approved Messaging transaction semantics, including nested execution, transaction ownership, propagation, retries and failure handling.
+    - Distinguish individual transaction completion, retry-attempt completion and the final outcome of the entire operation.
+    - Expose the necessary lifecycle information and extension points without requiring consumers to reconstruct framework execution state through custom middleware or AsyncLocal stacks.
+    - Keep Messaging-specific retry orchestration and message processing concerns within Messaging unless a genuinely reusable abstraction is justified.
+    - Ensure that direct transactional execution does not require a dependency on Messaging.
+    - Preserve the existing IAM audit guarantees, including atomic success auditing and failure auditing after rollback.
+
+    Retain IIamOperations as an IAM-specific entry point where justified, but reduce it to a thin consumer of the shared framework capabilities. Keep IAM-specific metadata, change attribution, completeness checks, outcome classification, audit writers and guards within NEvo.Iam.
+
+    Do not force interactive identity flows or hosted operations into CQRS commands solely to obtain transactional behavior.
+
+    The framework Task must include regression coverage for existing Messaging behavior and equivalent direct transactional execution, particularly transaction ownership, nesting, AbortOnly, rollback, cancellation and final outcome observation.
+
+    Evaluate the appropriate package placement and public API during design. Do not introduce a parallel transaction coordinator or a second implementation of existing transaction semantics.
+
+    Update the affected IAM Tasks and their dependencies accordingly.
+  route:
+    kind: return
+    step: api-and-design
+  stepTitle: Draft public API & design

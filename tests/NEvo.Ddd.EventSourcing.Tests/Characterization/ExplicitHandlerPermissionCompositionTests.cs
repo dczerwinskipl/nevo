@@ -3,42 +3,60 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NEvo.Authorization;
-using NEvo.Authorization.Permissions;
-using NEvo.Authorization.Users;
+using NEvo.Authorization.Extensibility;
 using NEvo.Ddd.EventSourcing.Handling;
 using NEvo.Messaging;
 using NEvo.Messaging.Authorization;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Handling.Middleware;
 
 namespace NEvo.Ddd.EventSourcing.Tests.Characterization;
 
 // Proves message-level and explicit-handler-method permissions compose (AND) through
 // the real explicit Event Sourced handler discovery/registration path — not a
-// hand-built MessageHandlerDescription.
+// hand-built MessageHandlerDescription — enforced by the real PermissionEnforcementMiddleware.
 public class ExplicitHandlerPermissionCompositionTests
 {
-    public record CommandPermissionScope : AuthDataScope;
-    public record HandlerPermissionScope : AuthDataScope;
-
-    public class AlwaysValidValidator<TDataScope> : IDataScopeMessageValidator<TDataScope, Message>
-        where TDataScope : AuthDataScope
+    public sealed class CommandPermission : IPermissionDefinition
     {
-        public bool Validate(TDataScope dataScope, Message message) => true;
+        public static PermissionDescriptor Descriptor { get; } = Permission.Define("command.permission", "Command permission");
     }
 
-    [AllowPermission("command.permission", typeof(AlwaysValidValidator<CommandPermissionScope>))]
+    public sealed class HandlerPermission : IPermissionDefinition
+    {
+        public static PermissionDescriptor Descriptor { get; } = Permission.Define("handler.permission", "Handler permission");
+    }
+
+    [RequirePermission<CommandPermission>]
     public record SecuredCommand(Guid DocumentId) : DocumentCommand(DocumentId);
 
     public class SecuredExplicitEsHandler : IEventSourcedCommandHandler<SecuredCommand, Document, Guid>
     {
-        [AllowPermission("handler.permission", typeof(AlwaysValidValidator<HandlerPermissionScope>))]
+        [RequirePermission<HandlerPermission>]
         public EitherAsync<Exception, IEnumerable<IAggregateEvent<Document, Guid>>> HandleAsync(SecuredCommand command, Option<Document> aggregate, CancellationToken cancellationToken)
             => new IAggregateEvent<Document, Guid>[] { new DocumentChanged(command.DocumentId, "Secured") };
     }
 
-    private static ServiceProvider BuildProvider()
+    private sealed class FixedIdentitySource : IExecutionIdentitySource
+    {
+        public int Priority => 0;
+
+        public Option<ExecutionIdentity> TryGetIdentity()
+            => ExecutionIdentity.For(new Principal(PrincipalKind.User, "anna"));
+    }
+
+    private sealed class GrantingProvider(params PermissionId[] granted) : IAccessProvider
+    {
+        public AccessProviderCapabilities Capabilities => AccessProviderCapabilities.Grants;
+
+        public Task<Either<Exception, AccessSource>> ResolveAsync(AccessRequest request, CancellationToken cancellationToken)
+            => Task.FromResult<Either<Exception, AccessSource>>(
+                new AccessSource([], [], granted.Select(id => new Grant(id, new Dictionary<string, ScopeConstraint>())).ToList(), "r"));
+    }
+
+    private static ServiceProvider BuildProvider(params PermissionId[] granted)
     {
         var services = new ServiceCollection();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
@@ -49,19 +67,28 @@ public class ExplicitHandlerPermissionCompositionTests
         {
             options.Handlers.Add(typeof(SecuredExplicitEsHandler));
         });
+        services.AddSingleton<IExecutionIdentitySource, FixedIdentitySource>();
+        services.AddSingleton<IAccessProvider>(new GrantingProvider(granted));
+        services.AddNevoAuthorization(b => b
+            .AddPermission<CommandPermission>()
+            .AddPermission<HandlerPermission>()
+            .AddMessageAuthorization());
         return services.BuildServiceProvider();
     }
 
-    private static IMessageContext BuildContext(params IPermission[] permissions)
+    private static async Task<Either<Exception, object>> RunAsync(ServiceProvider provider)
     {
-        var contextMock = new Mock<IMessageContext>();
-        contextMock.Setup(c => c.GetFeature<UserContext<Guid, User<Guid>>>())
-            .Returns(new UserContext<Guid, User<Guid>> { UserPermissions = permissions });
-        return contextMock.Object;
-    }
+        var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
+        var handler = registry.GetMessageHandler(typeof(SecuredCommand)).Should().BeRight().Which;
+        using var scope = provider.CreateScope();
+        var middleware = scope.ServiceProvider.GetServices<MessageProcessingHandlerMiddlewareConfig>()
+            .Select(c => c.Middleware).OfType<PermissionEnforcementMiddleware>().Single();
+        var context = new MessageContext(new Dictionary<string, string>(), scope.ServiceProvider);
 
-    private static Func<Task<Either<Exception, object>>> Next()
-        => () => Task.FromResult(Either<Exception, object>.Right((object)Unit.Default));
+        return await middleware.ExecuteAsync(
+            handler, new SecuredCommand(Guid.NewGuid()), context,
+            () => Task.FromResult(Either<Exception, object>.Right((object)Unit.Default)), CancellationToken.None);
+    }
 
     [Fact]
     public void SecuredExplicitEsHandler_IsDiscoveredNormally_WithANonNullMethod()
@@ -76,61 +103,34 @@ public class ExplicitHandlerPermissionCompositionTests
     }
 
     [Fact]
-    public async Task ValidatePermissionMiddleware_UserHasBothPermissions_Allows()
+    public async Task PermissionEnforcementMiddleware_UserHasBothPermissions_Allows()
     {
-        var provider = BuildProvider();
-        var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
-        var handler = registry.GetMessageHandler(typeof(SecuredCommand)).Should().BeRight().Which;
-        var middleware = new ValidatePermissionMiddleware<Guid, User<Guid>>(provider);
-        var context = BuildContext(
-            new Permission<CommandPermissionScope>("command.permission", new CommandPermissionScope()),
-            new Permission<HandlerPermissionScope>("handler.permission", new HandlerPermissionScope())
-        );
+        using var provider = BuildProvider(CommandPermission.Descriptor.Id, HandlerPermission.Descriptor.Id);
 
-        var result = await middleware.ExecuteAsync(handler, new SecuredCommand(Guid.NewGuid()), context, Next(), CancellationToken.None);
-
-        result.Should().BeRight();
+        (await RunAsync(provider)).Should().BeRight();
     }
 
     [Fact]
-    public async Task ValidatePermissionMiddleware_UserHasOnlyCommandPermission_DeniesOnTheHandlerRequirement()
+    public async Task PermissionEnforcementMiddleware_UserHasOnlyCommandPermission_DeniesOnTheHandlerRequirement()
     {
-        var provider = BuildProvider();
-        var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
-        var handler = registry.GetMessageHandler(typeof(SecuredCommand)).Should().BeRight().Which;
-        var middleware = new ValidatePermissionMiddleware<Guid, User<Guid>>(provider);
-        var context = BuildContext(new Permission<CommandPermissionScope>("command.permission", new CommandPermissionScope()));
+        using var provider = BuildProvider(CommandPermission.Descriptor.Id);
 
-        var result = await middleware.ExecuteAsync(handler, new SecuredCommand(Guid.NewGuid()), context, Next(), CancellationToken.None);
-
-        result.Should().BeLeft();
+        (await RunAsync(provider)).Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
     }
 
     [Fact]
-    public async Task ValidatePermissionMiddleware_UserHasOnlyHandlerPermission_DeniesOnTheCommandRequirement()
+    public async Task PermissionEnforcementMiddleware_UserHasOnlyHandlerPermission_DeniesOnTheCommandRequirement()
     {
-        var provider = BuildProvider();
-        var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
-        var handler = registry.GetMessageHandler(typeof(SecuredCommand)).Should().BeRight().Which;
-        var middleware = new ValidatePermissionMiddleware<Guid, User<Guid>>(provider);
-        var context = BuildContext(new Permission<HandlerPermissionScope>("handler.permission", new HandlerPermissionScope()));
+        using var provider = BuildProvider(HandlerPermission.Descriptor.Id);
 
-        var result = await middleware.ExecuteAsync(handler, new SecuredCommand(Guid.NewGuid()), context, Next(), CancellationToken.None);
-
-        result.Should().BeLeft();
+        (await RunAsync(provider)).Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
     }
 
     [Fact]
-    public async Task ValidatePermissionMiddleware_UserHasNeitherPermission_Denies()
+    public async Task PermissionEnforcementMiddleware_UserHasNeitherPermission_Denies()
     {
-        var provider = BuildProvider();
-        var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
-        var handler = registry.GetMessageHandler(typeof(SecuredCommand)).Should().BeRight().Which;
-        var middleware = new ValidatePermissionMiddleware<Guid, User<Guid>>(provider);
-        var context = BuildContext();
+        using var provider = BuildProvider();
 
-        var result = await middleware.ExecuteAsync(handler, new SecuredCommand(Guid.NewGuid()), context, Next(), CancellationToken.None);
-
-        result.Should().BeLeft();
+        (await RunAsync(provider)).Should().BeLeft().Which.Should().BeOfType<PermissionDeniedException>();
     }
 }

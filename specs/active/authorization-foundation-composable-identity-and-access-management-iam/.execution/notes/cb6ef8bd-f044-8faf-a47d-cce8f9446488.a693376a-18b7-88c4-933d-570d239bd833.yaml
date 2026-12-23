@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: a693376a-18b7-88c4-933d-570d239bd833
+noteId: cb6ef8bd-f044-8faf-a47d-cce8f9446488
+previous: null
+at: 2026-12-21T20:17:06.299Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 3
+  attemptId: 4af0095a-47ae-4c78-b11f-77fad87cc1ad
+  sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+  taskId: messaging-reserved-headers-and-http-status
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "Baseline captured in a throwaway worktree at cffb4aae^ with a standalone test (distinct provider and context headers, both overloads): the parent sends IMessageContextProvider.CreateHeaders() (FromProvider, and a nevo-auth-x key unstripped), ignores the dispatching context's headers. Test passed there; worktree removed. Current behaviour is covered by tests/NEvo.Messaging.Web.Tests/RestEgressHeadersTests.cs."

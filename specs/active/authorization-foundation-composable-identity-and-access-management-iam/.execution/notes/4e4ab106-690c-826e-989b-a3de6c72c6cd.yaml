@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: 4e4ab106-690c-826e-989b-a3de6c72c6cd
+kind: issue
+title: Cancel the example and documentation Tasks replaced by breakdown attempt 12 (DEC-28 to DEC-34)
+body: |-
+  Breakdown attempt 12 adds four Tasks for DEC-30 to DEC-34 (architecture §4 and §7f). The approved design orders them before the example and the final documentation.
+
+  **Why approved Tasks must change.** `reference-example-iam-full` can start now and waits for none of the four. Both it and `docs-auth-iam-final` also lack content the design now needs. An agent can neither edit nor cancel approved Tasks, so this proposes cancel-and-redraft, as in attempts 6, 8 and 10.
+
+  **To decide:** cancel these two approved, not-started Tasks.
+
+  | Cancel | Replaced by (draft) | Change |
+  |---|---|---|
+  | `reference-example-iam-full` | `reference-example-complete` | waits for the four new Tasks; trusted redirect URIs, MFA for management calls, first enrollment in the walkthrough; updates the two vulnerable example packages (note bba2473b) |
+  | `docs-auth-iam-final` | `docs-auth-iam-complete` | waits for the new example Task; covers DEC-28 to DEC-34; takes over the documentation gaps of notes 96318ce7, 7b726663 (item 2), 4aeb3dfc, 8fac7627, 502e978a and fed028bf |
+
+  **Until you decide:** do not start `reference-example-iam-full`. It would build the example against rules that are about to change.
+
+  **Alternative:** keep both and edit them yourself: make `reference-example-iam-full` wait for the four new Tasks, and copy the texts of the two drafts. The drafts would then be removed in a later breakdown attempt, and the notes resolved with them would open again.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+target: {}
+refs: []
+createdAt: 2026-12-23T14:31:54.581Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

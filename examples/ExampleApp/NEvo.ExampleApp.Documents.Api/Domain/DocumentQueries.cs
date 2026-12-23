@@ -7,7 +7,7 @@ using NEvo.Messaging.Cqrs.Queries;
 namespace NEvo.ExampleApp.Documents.Api.Domain;
 
 /// <summary>Read-model representation of a document.</summary>
-public record DocumentDto(Guid DocumentId, string Data, bool Approved, Guid? ApprovedBy);
+public record DocumentDto(Guid DocumentId, string Data, bool Approved, string? ApprovedBy);
 
 /// <summary>Retrieves a document by id.</summary>
 public record GetDocumentQuery(Guid DocumentId) : Query<DocumentDto>;

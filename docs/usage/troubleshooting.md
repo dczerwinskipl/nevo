@@ -28,19 +28,21 @@ This guide is organized by symptom, not as a sequential walkthrough.
 
 ### A request always fails with a generic error, even with a seemingly-valid token
 
-Check the data-scope match your validator requires, not just whether the user has the
-named permission — per [Authorization](authorization.md), access is granted based on
-your validator's `Validate(dataScope, message)` logic, not on `PermissionName` matching
-alone. A user with the right permission *name* but the wrong data scope (e.g. wrong
-tenant/company ID) still fails validation. See `docs/project/known-issues.md` §
-"Authorization surfaces a generic HTTP 500, not 403" — the generic status code doesn't
-tell you which of several possible causes triggered it.
+Over `NEvo.Messaging.Web` a permission denial or a missing identity is `403`, an absent or
+invisible resource is `404`, and everything else, including an unavailable access provider and a
+validation failure, is `500`. For a `500`, read the problem `detail` and the logs.
 
-### An operation reports success but nothing was actually persisted
+For a `403` or a `404` you did not expect, check the grant and its scope (see
+[Authorization](authorization.md)): a role assigned without a scope grants nothing on a scoped
+permission, and a row outside the scope looks like a missing one. A `403` on `/iam` outside
+Development usually means the session has no MFA
+([IAM security and deployment](iam-security-and-deployment.md)).
 
-If you're using `NEvo.Ddd.EventSourcing` without registering your own `IEventStore`,
-this is expected: the default is a non-functional stub. See
-`docs/project/known-issues.md` § "The default event store is a non-functional stub".
+### An operation reports success but the data is gone or was never persisted
+
+If you're using `NEvo.Ddd.EventSourcing` without registering your own `IEventStreamStore`,
+this is expected after a restart or in another process: the default store is in memory. See
+[the default event store is not durable](../project/known-issues.md#the-default-event-store-is-not-durable).
 
 More generally: a `Right`/success result confirms your handler's own logic ran, not
 that every downstream persistence call actually wrote data — check the specific

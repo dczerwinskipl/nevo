@@ -1,0 +1,41 @@
+version: 4
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+taskId: migration-guide
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-21T09:07:11.834Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 3850baa1-a7ca-4aa0-8d51-7916c8360266
+hostData:
+  kind: agent-attempt
+  attemptId: 286f68f9-e0b4-440b-aca6-7462a64862ae
+  workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+  contextDigest: 5669c4a06b0f2e74078b8df9f386dbedbd02269a58decda925f16f94f944a615
+  launch:
+    session: fresh
+endedAt: 2026-12-21T09:08:09.957Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 3850baa1-a7ca-4aa0-8d51-7916c8360266
+requestDigest: 927605489cc519dcd4302fe42e6697a6eafe37089f1059a15ad6db48a7aeb7f7
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: No blocking findings. Independently reviewed cc6597cb and c2330eb8. Compared documented SDK policy, commands, solution membership, paths, links and AppHost resource guidance against repository configuration, f70750a9 and 8b6a5487. Read changed sections via docs get, searched tracked sources for stale target and workload instructions, and confirmed git diff --check passed. Verified the AC4 note against both code locations and upgrade evidence. The generic nameof remains optional and unimplemented, and framework ToListAsync already addresses the migration conflict. No production or test changes. Build, tests and live startup were not rerun for this docs-only review. Full docs check and any index refresh remain unverified because the permitted command set excludes them. Owner decision dcf54efb-5931-811d-a459-e262f9ca91e8 remains open.
+  artifacts: []

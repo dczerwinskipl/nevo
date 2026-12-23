@@ -7,6 +7,6 @@ public class OutboxMessagePublishStrategy(IMessageOutbox messageOutbox, IMessage
 {
     public Task<Either<Exception, Unit>> PublishAsync(IMessage message, IMessageContext messageContext, CancellationToken cancellationToken) =>
         messageEnvelopeMapper
-            .ToMessageEnvelopeDTO(new MessageEnvelope(message, messageContext.Headers))
+            .ToMessageEnvelopeDTO(new MessageEnvelope(message, ReservedHeaders.Strip(messageContext.Headers).Headers))
             .BindAsync(dto => messageOutbox.SaveMessageAsync(dto, cancellationToken));
 }

@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 678e4be9-db57-8e33-a45d-deec8eed65bb
+noteId: bd478cf3-f899-85b8-a9b2-8160794d25c8
+previous: null
+at: 2026-12-21T23:50:31.732Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 3ddb15c5-13c8-4044-a685-5253514f9143
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: docs-authorization-iam
+  reason: Owner follow-up for the generated indexes belongs with the final docs Task, which records it as owner follow-up without blocking.

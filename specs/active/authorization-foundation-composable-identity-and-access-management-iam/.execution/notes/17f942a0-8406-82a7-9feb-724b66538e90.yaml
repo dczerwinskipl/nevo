@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 17f942a0-8406-82a7-9feb-724b66538e90
+kind: idea
+title: Commit-ownership guard is scope-bound; coordinator has no own-commit flag
+body: |-
+  The coordinator has no API to mark "this commit is the coordinator's own". IamTransactionOwnershipGuard therefore rejects a commit as not coordinator-issued only while an IAM operation scope is open for that context; it also marks the transaction rollback-only. It rejects a begin when the coordinator already has a current transaction or a scope is open.
+
+  A direct `Database.CommitTransaction()` on the coordinator-owned transaction outside any open IAM scope (for example, from non-IAM code that shares the transaction) is not intercepted. EF raises its own errors for most such misuse, and IAM writes always run inside a scope. The gap is documented under the package doc's limitations.
+
+  Coordinator semantics were not changed, per the brief. If a strict guarantee is wanted, the coordinator would need to expose an "owned commit in progress" flag that the guard can check.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 136ddc4b-43bf-44dd-b510-177023cf23d5
+  sessionId: 0803489b-ea39-4bb5-8eb9-e584c902716b
+  taskId: iam-persistence-boundary
+target: {}
+refs:
+  - path: src/NEvo.Iam/Guards/IamTransactionGuard.cs
+createdAt: 2026-12-21T22:35:01.767Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: opus

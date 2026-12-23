@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 98afb991-ba6b-828a-9057-2108ea3cda88
+kind: issue
+title: Configuring OAuthAuthenticationStrategy through options deadlocks the client factory
+body: |-
+  `HttpClientServiceConfiguration.AuthenticationStrategy` cannot be set from `IHttpClientServiceFactory` in an options configuration, although `OAuthAuthenticationStrategy` needs that factory in its constructor. The factory reads the same options, so the singleton waits for itself: the first command of the host hangs without an error.
+
+  The example resolves the factory when a message is sent (`ServiceBDispatch.cs`, `ClientCredentials`). A registration method in `NEvo.Web` for client credentials would remove the trap. `OAuthAuthenticationStrategy` also requests a new token for every message and sends no scope.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 7fcac752-c91c-4d89-adb3-93bd9fbe8535
+  sessionId: 4c1424d2-f38d-4f8f-8658-64a29ff57d52
+  taskId: reference-example-complete
+target: {}
+refs:
+  - path: src/NEvo.Web/Client/HttpClientServiceFactory.cs
+    line: 13
+  - path: examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/ServiceBDispatch.cs
+createdAt: 2026-12-23T17:46:57.730Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: opus

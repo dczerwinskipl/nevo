@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 669c8605-e544-8e5b-af94-421791d66919
+kind: idea
+title: Generic helper for typed per-scope data with innermost-open lookup
+body: |-
+  `NEvo.Iam` keeps its entries in `IExecutionScope.Items` (`IamScopeEntries`) and finds the innermost open one by walking `IExecutionScopeAccessor.Current` up through `Parent` (`IamScopes.Visible/Innermost/FindFor`). Nothing in this pattern is IAM-specific except the entry type: typed per-scope data with an open/closed state, looked up from the current scope outward.
+
+  Suggestion: offer a small generic helper in `NEvo.Transactions.Extensibility` (typed scope data with open/close and an "innermost open" lookup) so other libraries do not each reimplement the walk. Related smell: `IamDbContext.ScopeAccessor` is an internal property added only because the guard interceptors are static singletons without DI.
+
+  Not a blocker; found while implementing iam-boundary-on-transactions.
+source:
+  kind: session
+  sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+target: {}
+refs:
+  - path: src/NEvo.Iam/Operations/IamOperationEntry.cs
+  - path: src/NEvo.Transactions/Extensibility/ExecutionScopes.cs
+createdAt: 2026-12-22T07:51:06.184Z
+actor:
+  provider: claude
+  model: sonnet

@@ -1,0 +1,42 @@
+version: 4
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+kind: attempt
+step: specification
+attempt: 1
+sequence: 2
+startedAt: 2026-12-20T19:24:10.422Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+hostData:
+  kind: agent-attempt
+  attemptId: 7c593b02-4349-4661-bcf5-cd6a940b62cf
+  workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+  launch:
+    session: reuse
+endedAt: 2026-12-20T19:26:09.841Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+requestDigest: a4d30454b2bde24407f826d996283ac96803f5f7cc7be7d19d46de69c8bd1689
+outcome:
+  kind: transition
+  transition: written
+  feedback: All four documents ready. Design for .NET 10 only. Check standalone project restore, Aspire readiness and async LINQ overlap. Select and record stable compatible releases at implementation. Optional simplifications remain proposals.
+  artifacts:
+    - overview
+    - backend
+    - decisions
+    - research

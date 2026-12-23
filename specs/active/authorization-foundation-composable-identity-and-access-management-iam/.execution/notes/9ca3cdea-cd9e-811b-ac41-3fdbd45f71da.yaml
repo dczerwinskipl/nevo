@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 9ca3cdea-cd9e-811b-ac41-3fdbd45f71da
+kind: issue
+title: Configured role restriction on an ungranted permission is silently ignored (wider access)
+body: |-
+  `GrantNormalizer` silently ignores a restriction on a permission that the assigned role does not grant (for example a mistyped `invoices.updat`). The intended permission then keeps the full assignment scope, which is wider than the configuration states, with no diagnostic, so `StrictGrantDiagnostics` does not catch it either.
+
+  This affects configured restrictions: `Assign(...).Restrict<...>`, `AssignFromClaim(type, configure)` and `BindConfiguration` (`Restrictions`), where the permission id is free text. Scoped claim values are already fixed in Task `legacy-removal-and-invoice` (they contribute nothing). The behaviour of the normalizer predates that Task.
+
+  To decide: report a diagnostic (and so fail in strict mode), or ignore the whole assignment as `RestrictionNotSubset` does. Background: addendum of `spec-update-dec-28.md`.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: cf593471-39f5-49db-adc5-cd9101b972ce
+  sessionId: 78989c77-9b84-4397-8f63-6b4744ac0100
+  taskId: legacy-removal-and-invoice
+target: {}
+refs:
+  - path: src/NEvo.Authorization/Extensibility/GrantNormalizer.cs
+createdAt: 2026-12-23T07:37:37.520Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

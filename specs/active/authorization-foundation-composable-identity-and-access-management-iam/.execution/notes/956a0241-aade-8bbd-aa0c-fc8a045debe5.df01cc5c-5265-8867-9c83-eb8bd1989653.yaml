@@ -1,0 +1,26 @@
+schemaVersion: 2
+id: df01cc5c-5265-8867-9c83-eb8bd1989653
+noteId: 956a0241-aade-8bbd-aa0c-fc8a045debe5
+previous: 5aa1d9eb-9997-8e76-a9a8-6dbf051fa958
+at: 2026-12-21T11:42:18.091Z
+author:
+  kind: attempt
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 3
+  attemptId: 042709ec-7038-41b7-b66c-c6e88f10b9e7
+  sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Recorded Level 4 deferral, candidate policies, limits of prefetch, and identical freshness requirements for attribute and programmatic operations in architecture section 3a and DEC-09.
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/architecture.md
+      line: 329
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+      line: 40
+  decision: 5aa1d9eb-9997-8e76-a9a8-6dbf051fa958

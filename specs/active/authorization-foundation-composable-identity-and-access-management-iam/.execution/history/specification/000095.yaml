@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 27
+sequence: 95
+startedAt: 2026-12-23T19:01:50.628Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 892fe3d0-7e12-4c73-8757-0f70ee40021e
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-23T19:57:18.263Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 1ea07d591f44882891690717989099314f1954d45a36706b4ceb6c5116c2dc17
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Reviewed all 12 open notes with the owner. Owner's answers in the Session: one small Task for all follow-ups; a password change no longer resets the failure counter of an account with MFA (DEC-30 extended); the EF inbox takes no part in a transaction of another registered store, and the example's BusinessInbox goes away (new DEC-35); the OAuth client strategy of NEvo.Web is separate work. Design: architecture 7g with tests H19-H22, I1-I3 and T26; 7f now states the merged-principal MFA rule that the code already follows; Task names updated. For the breakdown: create one Task, iam-review-followups, from 7g and resolve these notes with it: 704dd311, 8d494b70, 1caaa01c, 31d723bd, 803c0923, ab5fc779, a76a7b0c, 0d1c43ac, 9b011f13. Closed now: 8f7de756 (design text aligned), bd478cf3 (covered by docs-auth-iam-complete), 98afb991 (declined here, in known-issues.md). To check in review: an inbox context not registered for any store is still rejected; ExampleHostTests moves to NEvo.ExampleApp.Tests. Owner follow-up after the last Task: docs check --write. No source code changed; build and tests not run."
+  artifacts: []

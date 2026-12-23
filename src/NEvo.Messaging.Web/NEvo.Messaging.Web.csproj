@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Iam.Web" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../NEvo.Core/NEvo.Core.csproj" />
     <ProjectReference Include="..\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
     <ProjectReference Include="..\NEvo.Messaging\NEvo.Messaging.csproj" />

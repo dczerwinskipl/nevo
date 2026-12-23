@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 8e90ef73-6b64-4b2e-89ab-277c57112713
+noteId: 4fbdcc15-766f-8f99-bff2-84ce855bd0da
+previous: 28448a54-b89b-40ce-ae6a-602fcedc6d03
+at: 2026-12-22T03:05:02.051Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "Applied the owner decision: removed nine never-started superseded Tasks, cancelled the implemented iam-persistence-boundary while preserving its implementation for adaptation, and retained the breakdown-attempt-6 replacement drafts."
+  decision: 28448a54-b89b-40ce-ae6a-602fcedc6d03

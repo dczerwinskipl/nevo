@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-web-management
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-22T22:06:21.230Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 57ab9715-3952-41d1-8200-5e6aaf212991
+hostData:
+  kind: agent-attempt
+  attemptId: f98489c1-7c32-47ef-87da-8f29e81f54a3
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: d3d6851f5f0528607578e8a917135fa7ab70d97f976d1908691afa658abae409
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-22T22:09:31.143Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 57ab9715-3952-41d1-8200-5e6aaf212991
+requestDigest: 3e6cbda0964a7616e43fc07cc5d42eef922a29ec37b97f2063fb949d9f3c41bd
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking findings. All 8 IAM commands and 4 queries are mapped, require authentication and dispatch through NEvo messaging; every message carries RequirePermission. The implementer's choices are sound: commands have no edge permission check so denials are audited; queries avoid MapQueryEndpoint; the status mapping is shared, not copied; the two InternalsVisibleTo entries change no public API. MapNevoIam throws without AddNevoIam, AddCommands or AddQueries. Tests cover 401/403/200 per endpoint and anti-escalation (403, unchanged access, exactly one Denied FinalOutcome record). Verified: dotnet build NEvo.sln 0 errors, 45 warnings; all solution test projects run per project with --no-build: 1214 passed, 0 failed, 0 skipped (NEvo.Iam.Web.Tests 20, NEvo.Iam.Tests 194 including 33 SqlServer); git diff --check clean outside the CRLF NEvo.sln; docs check fails only on the two stale generated indexes (owner follow-up). tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj is an old stray project without sources, not in NEvo.sln, so it is not built and cannot run; unrelated to this Task. Not run: HTTP requests over SQL Server, IamConcurrencyConflictException over HTTP (500 confirmed by reading the shared mapping), binding failures. One non-blocking documentation note was added for docs-auth-iam-final."
+  artifacts: []

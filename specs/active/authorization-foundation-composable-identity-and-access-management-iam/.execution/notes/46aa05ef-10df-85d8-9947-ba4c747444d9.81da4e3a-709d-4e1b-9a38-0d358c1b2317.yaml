@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 81da4e3a-709d-4e1b-9a38-0d358c1b2317
+noteId: 46aa05ef-10df-85d8-9947-ba4c747444d9
+previous: 1bfd5ed5-2492-4c12-8323-731cfd71d9a0
+at: 2026-12-23T13:49:34.482Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: decide
+  instruction: "Reset the failure counter only when the whole sign-in succeeds, including the second factor. A correct password that still needs a second factor or an MFA enrollment does not reset it. Follow DEC-30 and architecture.md section 7f, with regression tests H1 and H2, in the Task that the breakdown step creates (proposed: identity-mfa-recovery)."
+  route:
+    kind: in-place

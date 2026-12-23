@@ -78,8 +78,8 @@ With `AddQueries()` and [transactional messaging](choosing-packages.md),
 query opens no transaction. A nested query joins the active transaction and can
 read enlisted changes flushed before dispatch. Queries bypass inbox checks.
 
-To opt all queries out, import `NEvo.Messaging.Cqrs` and `NEvo.Messaging.Transactions`
-and change the existing registration. A suppressed query cannot rely on seeing
+To opt all queries out, import `NEvo.Messaging.Cqrs`, `NEvo.Messaging.Transactions` and
+`NEvo.Transactions` and change the existing registration. A suppressed query cannot rely on seeing
 the caller's uncommitted changes.
 
 ```csharp

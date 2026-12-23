@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: local-role-restrictions
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T17:05:17.810Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: c903917d-a41a-4bbf-88e6-a23403ab6fc2
+hostData:
+  kind: agent-attempt
+  attemptId: 7ab75952-f54a-450b-b8e5-ca6ae9f7a641
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: b1505dd81b9608fe8d98f1ba70f2e32a4866fdfdd0fb60eaced7f0acccdfaa6b
+  launch:
+    session: fresh
+endedAt: 2026-12-23T17:08:27.762Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: c903917d-a41a-4bbf-88e6-a23403ab6fc2
+requestDigest: 601a70606f638f6956340d93fbfee61cfb5359e290ea34142ae25085f64faa7d
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "DEC-34 implemented in LocalRolesBuilder.Build(): invalid assignments are left out; a claim source whose restriction no role grants is kept as Rejected (assigns nothing, so the provider capabilities do not widen); ConfiguredScope restrictions are filtered per role. New public enum member GrantDiagnosticKind.RestrictionOnUngrantedPermission (named by DEC-34). The startup validator now gets an optional ILogger and logs once in non-strict mode. An assignment to an unknown role stays the normalizer's UnknownRole only. Tests: LocalRolesTests (Authorization.Tests 186 passed), one exhausted-attempts test in SystemRoleUpgradeTests (Iam.Tests 224 passed). Docs: packages.nevo-authorization. Checks: dotnet build NEvo.sln 0 errors, 52 warnings. dotnet test NEvo.sln: one failure, NEvo.Iam.Identity.Tests ExampleHostTests.T26 (EF ManyServiceProvidersCreatedWarning, open note 704dd311); it passes when its class runs alone. nevo-specflow docs check fails only on the two stale generated indexes."
+  artifacts: []

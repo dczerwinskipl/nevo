@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: iam-web-api
+title: "NEvo.Iam.Web: management API endpoints"
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T18:11:05.393Z
+  reason: Superseded by its replacement from breakdown attempt 10 (note 99397e47)
+dependsOn:
+  - iam-management-commands
+  - web-authorization-http-identity
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 9
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: chosen-structure
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 6-http-edge
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-web
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

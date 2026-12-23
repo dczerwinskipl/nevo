@@ -5,12 +5,20 @@ var sqlServer = builder.AddSqlServer("sql", sqlServerPassword, 65104)
     .WithLifetime(ContainerLifetime.Persistent)
     .PublishAsContainer();
 
+// The authorization mode of ServiceA: one launch profile of this host per mode, each the name of the ServiceA launch profile it starts.
+var mode = builder.Configuration["Authorization:Mode"] ?? "local-roles";
+
+// ServiceA calls ServiceB with this client secret; generated once and kept in the user secrets of this project.
+var serviceAClientSecret = builder.AddParameter(
+    "servicea-client-secret", new GenerateParameterDefault { MinLength = 40, Special = false }, secret: true, persist: true);
+
 // identity
-var indentitySql = sqlServer.AddDatabase("IdentitySql");
+var identitySql = sqlServer.AddDatabase("IdentitySql");
 var identity = builder.AddProject<Projects.NEvo_ExampleApp_Identity_Api>("Identity")
     // owned resources
-    .WithReference(indentitySql)
-    .WaitFor(indentitySql);
+    .WithReference(identitySql)
+    .WithEnvironment("Example__Setup__Clients__servicea__Secret", serviceAClientSecret)
+    .WaitFor(identitySql);
 
 var identityHttps = identity.GetEndpoint("https");
 
@@ -19,23 +27,25 @@ var serviceBSql = sqlServer.AddDatabase("ServiceBSql");
 var serviceB = builder.AddProject<Projects.NEvo_ExampleApp_ServiceB_Api>("ServiceB")
     // owned resources
     .WithReference(serviceBSql)
-    // generic services
-    .WithEnvironment("IdentityUrl", identityHttps)
+    // trusted issuer
+    .WithEnvironment("Authentication__Schemes__Bearer__Authority", identityHttps)
     .WaitFor(identity)
     .WaitFor(serviceBSql);
 
 // Service A
-var servicASql = sqlServer.AddDatabase("ServiceASql");
-builder.AddProject<Projects.NEvo_ExampleApp_ServiceA_Api>("ServiceA")
-    // owned resources
-    .WithReference(servicASql)
-    // generic services
-    .WithEnvironment("IdentityUrl", identityHttps)
+var serviceASql = sqlServer.AddDatabase("ServiceASql");
+var serviceA = builder.AddProject<Projects.NEvo_ExampleApp_ServiceA_Api>("ServiceA", launchProfileName: mode)
+    // owned resources (embedded-iam also keeps its IAM database, a SQLite file, in the project folder)
+    .WithReference(serviceASql)
+    // client credentials for ServiceB
+    .WithEnvironment("ServiceB__TokenEndpoint", $"{identityHttps}/connect/token")
+    .WithEnvironment("ServiceB__ClientSecret", serviceAClientSecret)
     // deps
     .WithReference(serviceB)
-    .WaitFor(identity)
     .WaitFor(serviceB)
-    .WaitFor(servicASql);
+    .WaitFor(serviceASql);
 
+if (mode == "embedded-iam")
+    serviceA.WithEnvironment("Authentication__Schemes__NevoIdentity__Authority", identityHttps);
 
 builder.Build().Run();

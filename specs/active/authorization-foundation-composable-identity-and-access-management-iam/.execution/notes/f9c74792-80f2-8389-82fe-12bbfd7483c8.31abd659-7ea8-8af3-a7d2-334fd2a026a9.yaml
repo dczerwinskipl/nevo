@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: 31abd659-7ea8-8af3-a7d2-334fd2a026a9
+noteId: f9c74792-80f2-8389-82fe-12bbfd7483c8
+previous: e2607187-34c7-4c97-8ce1-bafc1b7f1b4d
+at: 2026-12-21T11:32:35.775Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: |-
+    Retain the previously owner-approved DEC-09 refresh semantics. Do not authorize the revised eager resolution and SnapshotExpired contract.
+
+    The Authorization Context should be established as part of the execution context, but access snapshots should be resolved lazily when permission-based authorization is actually required. The presence of an authenticated identity alone must not introduce a dependency on Access Provider availability.
+
+    When an access snapshot exceeds AccessSnapshotMaxAge and a subsequent authorization operation requires it, refresh the snapshot and evaluate access using the refreshed data. Expiration alone must not cause an otherwise valid operation to fail. If refresh fails, authorization must fail closed rather than silently accepting expired grants.
+
+    Transaction placement, snapshot consistency within a transactional operation, and remote provider calls inside transaction boundaries must be addressed explicitly as separate design concerns. Analyze these trade-offs without silently changing previously approved authorization semantics.
+
+    Return to Draft public API & design, restore the approved DEC-09 behavior, and align the affected architecture sections, API contracts and execution scenarios. Raise a separate decision if transaction consistency requires additional constraints or a different snapshot lifecycle.
+  route:
+    kind: return
+    step: api-and-design
+  stepTitle: Draft public API & design

@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 28
+sequence: 97
+startedAt: 2026-12-23T20:30:38.700Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: f3b2d407-dbfe-4a89-8e21-df14a57cdc6e
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-23T20:31:41.817Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: e1cdf764b391aefcaa62bd2874872440b82f9a34bfbf0c4b05974ba9dbd804cf
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "B1 of design-review attempt 26 is applied as the owner decided: an inbox context on the connection of the active transaction joins and deduplicates as today, whatever its registration; only a context registered for another store on a different connection takes no part; the same store or no store on a different connection is still rejected. Changed in architecture 7g (table, consequence, I1, I2), 7b, the failure and documentation tables, DEC-35 and the api-draft note. N1: the inbox asks an internal member of NEvo's coordinator implementation, no signature change, other implementations behave as today. N2: PermissionRegistry keeps the defining type, readable internally. N3: ExampleHostTests uses the IdentityBrowser of NEvo.ExampleApp.Tests and links the shared SQL Server helper file; the CI comment, local-setup.md and testing-strategy.md name the project. For the breakdown: one Task, iam-review-followups, from 7g; the 9 open notes are resolved with it. Documents validate; no source code changed, build and tests not run."
+  artifacts: []

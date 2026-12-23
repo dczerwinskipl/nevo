@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown
+attempt: 11
+sequence: 84
+startedAt: 2026-12-22T18:53:50.444Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+hostData:
+  kind: agent-attempt
+  attemptId: ea12a718-f958-4788-9d0c-5c41b513513f
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T18:57:07.779Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+requestDigest: eca3307e756eb5db49945fe64a8010079a47d3b6daaf006b0caeb74ca770fa86
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "10 drafts. New: iam-startup-sync (DEC-27, S1-S4) and iam-system-role-upgrade (DEC-26, U1-U8, before identity-management-ops). iam-role-concurrency has the corrected C4: held at the revision-advance save. identity-management-ops depends on the upgrade and tests it with the real permissions. docs-auth-iam-final covers 7e. The six superseded Tasks are cancelled; no draft depends on them."
+  artifacts: []

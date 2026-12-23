@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 704dd311-35bf-801f-a9b3-1beba8535bcd
+kind: issue
+title: T26 example host test fails when it runs late (EF service provider limit)
+body: |-
+  `ExampleHostTests.T26_TheExampleHostSignsInWithTheSecondFactor` (`Category=SqlServer`) depends on test order.
+
+  It fails with `ManyServiceProvidersCreatedWarning` ("More than twenty 'IServiceProvider' instances ...") when the example host
+  creates its `IamDbContext` after other hosts of the same test process. The test hosts ignore that EF warning; the example host does not.
+
+  Checked on the untouched base commit ed07afee: with test collections ordered so that `ExampleHostTests` runs last, T26 fails with
+  the same error (111 passed, 1 failed). So it predates `iam-mfa-enforcement`. It passes alone and in most per-project runs; in
+  full-solution `dotnet test NEvo.sln` runs during that Task it failed.
+
+  Possible fix (not applied, outside that Task's scope): run `ExampleHostTests` in its own test process, or let the test suppress the
+  warning for the example host without tripping IAM's rejected-configuration check.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: deda96bd-7b24-4c3d-abb4-889e32854da8
+  sessionId: 46be0eb8-0354-4ebe-88c3-41166d38c684
+  taskId: iam-mfa-enforcement
+target: {}
+refs:
+  - path: tests/NEvo.Iam.Identity.Tests/ExampleHostTests.cs
+createdAt: 2026-12-23T15:14:38.203Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

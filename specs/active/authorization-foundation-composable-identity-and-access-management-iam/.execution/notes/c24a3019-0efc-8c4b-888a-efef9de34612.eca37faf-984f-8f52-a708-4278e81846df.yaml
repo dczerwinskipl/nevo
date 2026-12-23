@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: eca37faf-984f-8f52-a708-4278e81846df
+noteId: c24a3019-0efc-8c4b-888a-efef9de34612
+previous: null
+at: 2026-12-23T18:33:46.031Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 8cf0b160-fbbe-4c81-af6d-7877db8c7c48
+  sessionId: 612c79c3-2502-4d86-8915-2494bd638288
+  taskId: docs-auth-iam-complete
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Walkthrough rewritten for the three modes, ServiceB entry removed from known-issues and cross-service messaging, testing strategy and package boundaries updated, inbox limitation in known-issues and NEvo.Iam.md.
+  refs:
+    - path: docs/usage/example-app-walkthrough.md
+    - path: docs/development/testing-strategy.md

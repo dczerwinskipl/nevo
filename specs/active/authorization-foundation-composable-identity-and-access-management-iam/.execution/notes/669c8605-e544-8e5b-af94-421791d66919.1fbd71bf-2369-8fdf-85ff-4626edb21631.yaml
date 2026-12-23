@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 1fbd71bf-2369-8fdf-85ff-4626edb21631
+noteId: 669c8605-e544-8e5b-af94-421791d66919
+previous: null
+at: 2026-12-22T09:03:37.319Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 8
+  attemptId: 05d13284-9680-4226-bec4-0ca5a66a9826
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: audit.md §8.2 (ExecutionScopeEntries<T>, IExecutionScopeEntry.IsOpen, accessor from DI instead of IamDbContext.ScopeAccessor) is in the scope of audit-foundation, tested by A14.
+  taskId: audit-foundation
+  taskTitle: NEvo.Audit packages and foundation refinements (DEC-22)

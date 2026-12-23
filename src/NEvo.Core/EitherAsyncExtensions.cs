@@ -19,4 +19,23 @@ public static class EitherAsyncExtensions
         Some: value => RightAsync<TLeft, TRight>(value),
         None: () => LeftAsync<TLeft, TRight>(onNone())
     ));
+
+    /// <summary>
+    /// The same unwrapping for a <c>Task&lt;Either&lt;TLeft, Option&lt;TRight&gt;&gt;&gt;</c> (the shape of a single-row read):
+    /// <c>Left</c> passes through without calling <paramref name="onNone"/>, <c>Right(Some(value))</c> becomes
+    /// <c>Right(value)</c> and <c>Right(None)</c> becomes <c>Left(onNone())</c>.
+    /// </summary>
+    public static async Task<Either<TLeft, TRight>> RequireSome<TLeft, TRight>(
+        this Task<Either<TLeft, Option<TRight>>> source,
+        Func<TLeft> onNone
+    )
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(onNone);
+
+        var either = await source.ConfigureAwait(false);
+        return either.Bind(option => option.Match(
+            Some: value => Either<TLeft, TRight>.Right(value),
+            None: () => Either<TLeft, TRight>.Left(onNone())));
+    }
 }

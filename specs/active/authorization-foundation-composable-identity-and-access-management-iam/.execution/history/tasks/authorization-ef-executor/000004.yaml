@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-ef-executor
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-21T19:30:24.446Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 22a25454-5f85-4819-8410-ccbda29552ca
+hostData:
+  kind: agent-attempt
+  attemptId: c75ca16d-3fc0-4cb7-bd6f-a42cfd6840e0
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 76b616d113cf6a9d03c3c967390f23bc248d17ff80e1f28e0ebc75713df6df0c
+  launch:
+    session: reuse
+endedAt: 2026-12-21T19:31:28.514Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 22a25454-5f85-4819-8410-ccbda29552ca
+requestDigest: a1dd4e4a8d137dadad7ba9edc721d5f7969ccc6ee3a2b52b3f9b74053b58bff9
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Verified that ambiguous method-call sources and a non-relational source are rejected through ExecuteUpdateAsync before snapshot or SQL. Blocking, RelationalUpdateProof.cs:167 and :276: CLR member resolution still discards MemberInfo and accepts a name match. The shadow-property check does not establish that the matching non-shadow member is the CLR field or property actually read or written. The cast handling also retains only one receiver conversion and does not check UnaryExpression.Method. Preserve and validate CLR member identity against the EF mapping, reserve name lookup for EF.Property, and reject conversions whose receiver identity cannot be established. Insufficient evidence, ProofTests.cs:172: both the source and selector are typed Circle, so lookup starts at Circle and no receiver cast is exercised. The old lookup also starts at Circle and never encounters Square in this test. Add a base-root regression that exercises a cast to the mapped derived type and checks the actual column, plus rejection coverage for ambiguous member or conversion resolution. Solution tests passed 708 including 28 EF tests. Cumulative diff whitespace check passed. Solution build reproduced the existing Aspire ServiceDefaults MSB3030. Docs check still reports two stale generated indexes requiring owner regeneration. Table-splitting coverage remains the substitute for row 18 CtxC. No source changes."
+  artifacts: []

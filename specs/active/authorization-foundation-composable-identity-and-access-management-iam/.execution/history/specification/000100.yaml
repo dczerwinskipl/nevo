@@ -1,0 +1,49 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown-review
+attempt: 12
+sequence: 100
+startedAt: 2026-12-23T20:57:07.456Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 86757b02-8335-469b-8217-2fb092d6e714
+hostData:
+  kind: agent-attempt
+  attemptId: 5a501119-aa7a-4068-90d2-1596a1d3a43b
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T20:59:18.456Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 86757b02-8335-469b-8217-2fb092d6e714
+requestDigest: ab3596e0bcf4e82c51f6aae8df15cd6da063d6424f416662c66b1c98713c3256
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Breakdown approved; no blocking findings. iam-review-followups covers all of architecture 7g: DEC-35, the DEC-30 and DEC-31 follow-ups, tests H19-H22, I1-I3 and T26, and every documentation row marked 7g. All nine notes resolved with it are really covered. Checked against the code: the four inbox rows fit EfTransactionCoordinator, EfStoreRegistry and EfTransaction.Enlist; the existing mismatch tests use an unregistered context (row 4), so they can pass unchanged; the internal member is reachable, because NEvo.EntityFramework and NEvo.Authorization already show their internals to the packages that need it; no public signature, package or migration changes. All its dependencies are finished. T26: in a scratch copy, the 89 tests of NEvo.ExampleApp.Tests passed and EF had 8 cached service provider configurations at process exit, so the move leaves room below the limit of 20 without suppressing the warning. T26 itself was not run there. For the implementer: the H20 check must run before the early returns of IamStartupValidator.ValidateAccessProvider, which returns as soon as the provider of UseNevoIam is active. Document validation passed; no open notes or decision requests. The full build, the other tests, the SQL Server tests and docs check were not run: planning review."
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-23T21:08:20.632Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 59803600b4c7c4af2bfcba19ff948aa161e5cf595cdfe29aa6c33ae866ac2c5b

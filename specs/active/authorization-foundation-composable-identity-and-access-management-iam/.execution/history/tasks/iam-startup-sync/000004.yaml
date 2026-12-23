@@ -1,0 +1,51 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-startup-sync
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-22T21:18:15.322Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06005f03-d35d-433a-8e22-65c3b4bba677
+hostData:
+  kind: agent-attempt
+  attemptId: f61cc5e5-86ac-4b02-9789-8c1624c52a62
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 3648a62188b1b0e9ce943f23e54cc33a4ee8e751955f5045c7cb7962fbc8d977
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-22T21:26:53.916Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06005f03-d35d-433a-8e22-65c3b4bba677
+requestDigest: 156ab23548075626abddbab4f86d9ecb44e7ba8005d0f189ff0ab91b6955ccc5
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved, no open findings. The blocking finding of attempt 1 is fixed: SyncInsertFailedException derives from Exception, so the coordinator retries transient failures in inserts again; SyncUpdateConflictException deliberately stays an InvalidOperationException (one Failed record per lost attempt). The rest of attempt 1 was already reviewed as conforming to task.md and architecture 7e.
+
+    Verified: dotnet build NEvo.sln 0 errors, 45 warnings. All 20 test projects passed, 0 skipped (three parallel parts): NEvo.Iam.Tests 149 + 21 Category=SqlServer on LocalDB 15.0.4382. git diff --check clean on src and tests. docs check fails only on the two stale generated indexes (owner follow-up).
+
+    Fail-first, with temporary mutations (undone, content identical to HEAD, 18 StartupSync tests pass afterwards): with the old InvalidOperationException base both cases of the new regression test fail; with MaxAttempts = 1 all 4 S1 cases and all 6 S2 cases fail (2 and 4 hosts, RCSI off and on; duplicate key or DbUpdateConcurrencyException). For that run only, the 120 s barrier hang guard was lowered to 5 s, because without the repeat the winning host waits for hosts that never arrive.
+
+    The ManyServiceProvidersCreatedWarning suppression in IamMigrationTests is test-only and matches IamTestHost.
+
+    Not run: a SQL Server 2022 container, the GitHub workflow.
+  artifacts: []

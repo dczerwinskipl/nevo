@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: e223a3b4-04b6-87af-8695-e442f932ac07
+noteId: 6bcab939-1c9f-80ff-b54a-d74a3af2263a
+previous: 5e2f647e-4dc9-8811-aec0-6c9c5b21c018
+at: 2026-12-23T13:46:44.603Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 25
+  attemptId: 2d4fe402-8450-40fe-85f6-648b2d43b872
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: The owner regenerated the indexes (de0cc9dd); docs/index.generated.json lists NEvo.Authorization.EntityFramework. Documentation changed again since, and docs-auth-iam-final already lists the final regeneration as an owner follow-up.
+  refs:
+    - path: docs/index.generated.json

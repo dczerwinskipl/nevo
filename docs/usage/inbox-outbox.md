@@ -95,6 +95,25 @@ the handler key with its independent commit.
 4. **External effects.** HTTP calls and direct broker sends can happen twice.
    Use downstream idempotency keys or stage delivery in the outbox.
 
+### Several databases in one host
+
+The inbox belongs to one `DbContext`. What it does depends on the transaction in which a message runs:
+
+| # | Active EF transaction and inbox context | Result |
+|---|---|---|
+| 1 | No EF transaction is active | The inbox checks and saves on its own |
+| 2 | The context uses the same `DbConnection` object as the transaction, whatever store it is registered for | It joins and deduplicates |
+| 3 | Another connection, and the context is registered for **another store** than the transaction | It takes no part: nothing is checked or written |
+| 4 | Another connection, and the context is registered for the store of the transaction, or for none | `TransactionGuaranteeException`, and the transaction rolls back |
+
+**A message in row 3 is not deduplicated:** a second delivery runs its handler again. The inbox row and the changes would have
+to commit together, and two connections cannot do that. This is what happens to the commands of embedded
+[`NEvo.Iam`](../reference/packages/NEvo.Iam.md) when the inbox is in your business database; your own commands are still
+deduplicated. Make such a handler safe to repeat, or keep its state in the database of the inbox.
+
+Row 4 is a configuration mistake: register the context for the store it really belongs to. The **outbox** does not have
+row 3: a context that cannot join the transaction is always rejected, because a message that was left out would be lost.
+
 ### Saving and reading envelopes
 
 `SaveMessageAsync` stages the row in an active enlisted EF transaction. The next
@@ -133,8 +152,8 @@ See the [full contracts](../development/inbox-outbox.md).
 | Synchronous inbox checks and bare `Unit` writes | Await `IsAlreadyProcessedAsync` and `RegisterProcessedAsync`. Pass the cancellation token and handle `Either` failures. |
 | Streaming outbox reads and bare `Unit` writes | Await `GetMessagesToPublishAsync` for an `Either` containing a list and `SaveMessageAsync` for an `Either` containing `Unit`. Forward cancellation to both. |
 | Static calls to `Configurations.ServiceCollectionExtensions` | Use `Configurations.ModelBuilderExtensions`. Extension method syntax is unchanged. |
-| Public `TransactionExecutionContext` | Use `context.GetTransactionContext()` to inspect the active transaction. |
-| Custom `ResolvedTransactionPolicy` | Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
+| Public `TransactionExecutionContext` | Removed. Use `context.GetTransactionContext()` or the scoped `ITransactionContext`. |
+| Custom `ResolvedTransactionPolicy` | Renamed `NEvo.Transactions.TransactionPolicy`. Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
 | 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
 
 To retain the previous SQL Server layout, follow ExampleApp in `OnModelCreating`.

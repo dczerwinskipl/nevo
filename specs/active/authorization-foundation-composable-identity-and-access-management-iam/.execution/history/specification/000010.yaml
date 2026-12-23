@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 1
+sequence: 10
+startedAt: 2026-12-21T10:57:15.360Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: f5e452d0-d935-4bef-90be-319ac803eccf
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: fresh
+endedAt: 2026-12-21T10:58:10.358Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: 7d23b1e90afe096f3e64be4f79c984410149b23399071edbda28fd174cda4beb
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking findings for api-and-design. (1) Architecture §§2–3 and API AuthorizationFeature put guard bookkeeping in the inherited feature. MessageContext.CreateChildContext shallow-copies it. A sibling, retry or nested handler consulting the same permission can satisfy another invocation's guard. Share only identity and snapshot memo. Give each handler attempt independent tracking and verify that an unchecked sibling rolls back. (2) Architecture §2 makes snapshot resolution lazy at handler stage 200, but Failure and transaction semantics promises stage 300 resolution outside message retry and transaction. The message chain wraps all handler chains. Specify one achievable provider-call placement and describe message versus handler transactions, nesting, retry and denial outcomes. Verify with a message transaction enabled. (3) Architecture §5 makes an unscoped Filter constant on grant presence even though the bindings contract permits per-resource conditions on unscoped permissions. §2 calls IsAllowed for fully bound messages while the API error table requires it to throw for point-only conditions. Specify condition-aware filtering for unscoped grants and async enforcement for point-only message checks. Verify false conditions deny on both paths. (4) Architecture §7 says bootstrap runs once but tests only for a current role assignment. After revocation a restart can restore the administrator. Define durable one-time completion and atomic assignment/audit across concurrent hosts. Verify restart after revocation. (5) Architecture §§1,7 distinguishes user and service principals but IAM AssignRole, GrantPermission and GetSubjectAccess accept only SubjectId. Define a typed or unambiguously encoded subject key through commands, persistence, bootstrap and lookup, and a client-credentials mapping compatible with the issuer emitting sub. Verify a user and service with identical id text remain distinct. (6) Architecture §2 has the foundation authorizer read IMessageContextAccessor despite the approved package graph. Specify a foundation-owned memo/access seam implemented by Messaging.Authorization and its non-messaging fallback. (7) API MoveInvoice example promises 404 for InvoiceNotFoundException while architecture §6 maps every non-authorization Left to 500. Show the endpoint mapping for both absent and inaccessible rows. These corrections fit the approved decisions. Specification document validation passed. Reviewed repository conventions, middleware ordering and MessageContext source. No build or test run for this design-only step.
+  artifacts: []

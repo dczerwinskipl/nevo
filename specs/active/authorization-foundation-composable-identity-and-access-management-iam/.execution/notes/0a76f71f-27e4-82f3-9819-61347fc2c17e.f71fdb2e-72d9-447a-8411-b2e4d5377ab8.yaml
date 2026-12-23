@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: f71fdb2e-72d9-447a-8411-b2e4d5377ab8
+noteId: 0a76f71f-27e4-82f3-9819-61347fc2c17e
+previous: 794fb08d-3400-4031-8c76-e5a263be5f25
+at: 2026-12-23T13:49:43.872Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: decide
+  instruction: "Confirm the strict rule T17: a token or authorization change made inside an audited operation needs that operation's own success record. NEvo.Iam.Identity does not call IgnoreChangesOf. No code change is needed. audit.md section 9 was corrected in api-and-design attempt 25; verify it and resolve this note."
+  route:
+    kind: in-place

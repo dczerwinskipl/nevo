@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorized-query-core
+kind: attempt
+step: implement
+attempt: 3
+sequence: 5
+startedAt: 2026-12-21T18:53:00.966Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: d6476f83-8180-4bb1-8d78-925e0298260f
+hostData:
+  kind: agent-attempt
+  attemptId: 3053f3f2-72f0-46ef-8a83-613fa1d8cde3
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: e885b63c9e477dfc80047c00de9573d25ac516aa7175cbba4fb153eef5b9cf18
+  launch:
+    session: reuse
+endedAt: 2026-12-21T18:53:52.793Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: d6476f83-8180-4bb1-8d78-925e0298260f
+requestDigest: 3b7da82f7a6eed4fe830e5c9c9cccf628c911720ca24bfbab384ee0a95f6a3b1
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: QueryRootScanner no longer reads static fields (could run type initializers); statics are classified by declared type (query-capable types treated as roots). Added static-initializer regression (InertStatics) and made the selector regression use a captured member in the selector (cancelled token proves validation does not invoke getters). All solution tests pass (151 authorization).
+  artifacts: []

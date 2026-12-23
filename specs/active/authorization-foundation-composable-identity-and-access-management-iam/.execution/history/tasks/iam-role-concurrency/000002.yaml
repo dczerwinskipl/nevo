@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-role-concurrency
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-22T19:45:05.586Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: e2942b51-83fc-42ef-8351-c50fe4d3b9d4
+hostData:
+  kind: agent-attempt
+  attemptId: 9d66cb3b-e702-4e27-aa60-f01de0b9799f
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 466cbc343c4db0841411629ac35b4576446eb71e86c01fbd0378de7e975ed7b3
+  launch:
+    session: fresh
+endedAt: 2026-12-22T19:49:07.768Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: e2942b51-83fc-42ef-8351-c50fe4d3b9d4
+requestDigest: 628ba21b4b19c82ff75ddba437e1bdabe3e327f408de9cd39c6c41bb309c329f
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking findings. The role revision protocol is in AssignRole, RolePermissionChange (UpdateRolePermissions, ApplyRoleTemplateProposal) and IamBootstrap; the role is read before anything derived from it and advanced before any other change. Public exception matches the api-draft, the retry classifier does not retry it, no src project gained a SQL Server reference, docs listed in task.md are updated. Verified: dotnet build NEvo.sln 0 errors (42 warnings on the last incremental build, 45 on the earlier one); dotnet test NEvo.sln all 20 projects passed, 0 skipped, NEvo.Iam.Tests 148; Category=SqlServer 8/8 on LocalDB 15.0.4382; git diff --check clean. A temporary probe (removed) showed nested assignments in one transaction on LocalDB do not block, also when the actor holds the assigned role. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up per task.md). Not run: the fail-first run of C1-C3 without the token (implementer's report only), the GitHub workflow with its SQL Server container, the skip path with no server, the documented MigrateAsync example. One non-blocking note: the conflict result is verified only under READ COMMITTED."
+  artifacts: []

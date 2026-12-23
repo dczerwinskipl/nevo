@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: c4ac4562-075d-8ab8-b50d-68eedc3a6bdd
+kind: issue
+title: Verify reserved-header behavior end to end with authorization installed
+body: Insufficient evidence for the required end-to-end checks. The new inbound test calls Admit directly. The existing transport tests and direct policy test do not establish R1-R5 and R8 with AddMessageAuthorization installed or show that the real dispatch endpoint returns 403 before processing. Exercise those scenarios through the actual dispatch and egress entry points with authorization registered.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: f500bd81-4cdf-442d-8d83-2e88196a8ada
+  sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+  taskId: message-authorization-pipeline
+target:
+  taskId: message-authorization-pipeline
+refs:
+  - path: tests/NEvo.Messaging.Authorization.Tests/MessageAuthorizationPipelineTests.cs
+    line: 289
+createdAt: 2026-12-21T21:28:47.812Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

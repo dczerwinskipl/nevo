@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-mfa-enforcement
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-23T15:15:10.108Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: eef26a87-a76a-45eb-8540-90ea10b722a8
+hostData:
+  kind: agent-attempt
+  attemptId: fe0374f3-a1df-44cb-8a0d-d62375b5957b
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 1b14e37f773fd9b33d23fbb0d85b3082ea1f0e745bf7d943b883f667b765392f
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T15:20:20.133Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: eef26a87-a76a-45eb-8540-90ea10b722a8
+requestDigest: c1899fd2a3f63fde5929a73f4ebc4f2a4d034e1cee78bad0f4244a3e0d5fcef6
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking findings. Reviewed b801fc32 against task.md and architecture 7f. IamMfaRule matches every row of the identity table and requires the claim on every authenticated identity; acr is not read. The filter is a separate last step of IamAccessProvider without an extra database read; GetSubjectAccess, the privileged question and the evaluation of changes stay unfiltered. Access snapshots are kept per identity frame, so none is shared between an identity with and without MFA. The startup check rejects local roles and custom providers. The access token carries amr through code and refresh exchange; the derived SecurityStampValidator ends the session at the validation interval and a failed access read fails the request. H3 and H15-H18 are covered; the changed amr expectation in AccountSelfServiceTests follows the new token contract; no assertion was weakened. The three docs match. NON-BLOCKING, recorded as notes: (1) 116f0873: IamMfaRule.cs and IamSecurityStampValidator.cs are not valid UTF-8 (section sign in XML comments, .editorconfig requires utf-8). (2) iam.accounts.* and iam.clients.manage registered without AddNevoIamIdentity are not in IamDefinitions, so the filter does not cover them; found by reading, not reproduced. CHECKS: dotnet build NEvo.sln 0 errors, 52 warnings. All 23 test projects of the solution run per project with --no-build, four at a time: all passed, 0 skipped (Iam 223, Identity 117, Iam.Web 20). git diff --check clean. docs check fails only on the two stale generated indexes (owner follow-up). T26 passed in this run; its order dependence (note 704dd311) was not re-checked on the base commit. NOT RUN: dotnet test NEvo.sln as one command, mutation checks, the example host by hand."
+  artifacts: []

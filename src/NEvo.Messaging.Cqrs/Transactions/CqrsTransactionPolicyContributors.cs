@@ -2,6 +2,7 @@ using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
 
 namespace NEvo.Messaging.Cqrs;
 
@@ -14,7 +15,7 @@ internal abstract class CqrsTransactionPolicyContributor(TransactionalMessagingO
 {
     private static readonly CqrsTransactionPolicyOptions Defaults = new();
 
-    public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? eventExecutionMode, out ResolvedTransactionPolicy policy)
+    public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? eventExecutionMode, out TransactionPolicy policy)
     {
         if (message is null || !Matches(message))
         {
@@ -22,7 +23,7 @@ internal abstract class CqrsTransactionPolicyContributor(TransactionalMessagingO
             return false;
         }
 
-        policy = new ResolvedTransactionPolicy(GetPropagation(CurrentOptions));
+        policy = new TransactionPolicy(GetPropagation(CurrentOptions));
         return true;
     }
 

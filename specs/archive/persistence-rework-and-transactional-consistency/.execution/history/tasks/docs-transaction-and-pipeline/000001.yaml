@@ -1,0 +1,42 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: docs-transaction-and-pipeline
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-20T17:24:59.012Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 569218a5-a54e-4c5c-821a-e6961586993c
+hostData:
+  kind: agent-attempt
+  attemptId: 4979958a-7b05-41c4-b24a-14df092a153d
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: ecacb39f99aaa22bbbf4a0be7bc57c7aa94795198d91477a8dc2501c973d86f0
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-20T17:28:44.475Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 569218a5-a54e-4c5c-821a-e6961586993c
+requestDigest: 99227e00f693e5ee2be58aff81a9de6935ca00ee0830958b80410ddffaebd3ff
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Updated nine durable docs covering Model C, strict AbortOnly, isolated handler redelivery, retries and cleanup, stages, context isolation, authorization and SQLite coverage limits. Authorization precedes transaction and inbox in its respective chain. Handler checks can run inside an enclosing message transaction. Build passed with 10 existing warnings and all 520 tests passed. The brief excludes docs check from permitted CLI operations. Verified all nine pages with docs get, checked local links and legacy mentions, and passed git diff --check.
+  artifacts: []

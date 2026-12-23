@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <SonarQubeExclude>true</SonarQubeExclude>
+    <UserSecretsId>nevo-exampleapp-servicea-776ec9e4-2412-4297-93e5-1dfdade8e9aa</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,6 +11,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Authorization" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -29,6 +31,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../src/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Authorization.EntityFramework/NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Iam/NEvo.Iam.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Iam.Web/NEvo.Iam.Web.csproj" />
     <ProjectReference Include="../../../src/NEvo.Messaging.Authorization/NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="../../../src/NEvo.Web.Authorization/NEvo.Web.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Core\NEvo.Core.csproj" />
@@ -40,10 +45,6 @@
     <ProjectReference Include="..\..\..\src\NEvo.Web\NEvo.Web.csproj" />
     <ProjectReference Include="..\NEvo.ExampleApp.Orchestration\NEvo.ExampleApp.Orchestration.ServiceDefaults\NEvo.ExampleApp.Orchestration.ServiceDefaults.csproj" />
     <ProjectReference Include="..\NEvo.ExampleApp.ServiceB.Api\NEvo.ExampleApp.ServiceB.Api.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="ExampleDomain/Documents/" />
   </ItemGroup>
 
 </Project>

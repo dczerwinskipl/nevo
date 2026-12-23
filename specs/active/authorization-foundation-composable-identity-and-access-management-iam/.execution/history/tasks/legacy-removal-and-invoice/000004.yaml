@@ -1,0 +1,49 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: legacy-removal-and-invoice
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-23T07:33:43.357Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 78989c77-9b84-4397-8f63-6b4744ac0100
+hostData:
+  kind: agent-attempt
+  attemptId: cf593471-39f5-49db-adc5-cd9101b972ce
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: b651752c0826127cb6e40f3fda6bfe330a5acaa2e2ae23fc5ebf5bc621708842
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T07:37:45.558Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 78989c77-9b84-4397-8f63-6b4744ac0100
+requestDigest: 245556285c26e8e92a01d0b5f9739604572b4e19d7f93d5ee6e9319fd56850fb
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Reviewed 0b9e245d. All three blocking findings of attempt 1 are resolved.
+    1. Entry points: ran the documented token and launch-profile commands in both modes with isolated user secrets. ServiceA against a real SQL Server engine (temporary LocalDB instance; migrations including Add_Invoices applied at startup): create in A 200, create in B 403, list and read 200, absent 404, move to B 403, approve outside scope 404, delete 403, no token 401, same results in both modes. Documents: approver 200, other caller 403, both modes. The usage guide uses --name.
+    2. A scoped claim restriction on a permission the role does not grant contributes nothing; tests cover a mistyped id and a registered permission outside the role.
+    3. The move test goes from A to B in both modes and asserts the persisted CompanyId.
+    Checks: dotnet build NEvo.sln 0 errors, 50 warnings. dotnet test NEvo.sln: 22 test projects passed, 0 failed, 0 skipped (Authorization.Tests 182, ExampleApp.Tests 57). nevo-specflow docs check fails only on the two generated indexes that were already stale.
+    Not run: the docker SQL Server command from the walkthrough and the Aspire AppHost.
+    For the owner: DEC-28 text still has to be applied to decisions.md and api-draft.md (note ed3c5607); a new note covers the same leniency for configured restrictions in GrantNormalizer; Microsoft.AspNetCore.Mvc.Testing 10.0.16 is a new test-only dependency.
+  artifacts: []

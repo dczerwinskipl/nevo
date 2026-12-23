@@ -4,10 +4,12 @@ using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.EntityFramework.Tests;
 
-public sealed class EfMessagingTransactionProviderTests
+public sealed class EfTransactionProviderTests
 {
     private static readonly Guid TxId = Guid.NewGuid();
 
@@ -24,7 +26,7 @@ public sealed class EfMessagingTransactionProviderTests
     [MemberData(nameof(EfFailures))]
     public async Task ExecuteInTransaction_MapsEfExceptions_ToMessagingExceptions(Exception efFailure, Type expected)
     {
-        var provider = new EfMessagingTransactionProvider(new FakeCoordinator { Failure = efFailure });
+        var provider = new EfTransactionProvider(new FakeCoordinator { Failure = efFailure });
 
         var error = (await provider.ExecuteInTransactionAsync(new TransactionOptions(), (_, _) => Right(1))).ExpectLeft();
 
@@ -39,12 +41,12 @@ public sealed class EfMessagingTransactionProviderTests
         var commitError = new TimeoutException("commit");
         var cleanup = new EfTransactionGuaranteeException("cleanup");
 
-        var aborted = (await new EfMessagingTransactionProvider(new FakeCoordinator { Failure = new EfTransactionAbortedException(TxId, "aborted", reason) })
+        var aborted = (await new EfTransactionProvider(new FakeCoordinator { Failure = new EfTransactionAbortedException(TxId, "aborted", reason) })
             .ExecuteInTransactionAsync(new TransactionOptions(), (_, _) => Right(1))).ExpectLeft();
         aborted.Should().BeOfType<TransactionAbortedException>().Which.TransactionId.Should().Be(TxId);
         aborted.InnerException.Should().BeSameAs(reason);
 
-        var uncertain = (await new EfMessagingTransactionProvider(new FakeCoordinator { Failure = new EfTransactionCommitOutcomeUncertainException(TxId, "uncertain", commitError, cleanup) })
+        var uncertain = (await new EfTransactionProvider(new FakeCoordinator { Failure = new EfTransactionCommitOutcomeUncertainException(TxId, "uncertain", commitError, cleanup) })
             .ExecuteInTransactionAsync(new TransactionOptions(), (_, _) => Right(1))).ExpectLeft();
         var mapped = uncertain.Should().BeOfType<TransactionCommitOutcomeUncertainException>().Subject;
         mapped.TransactionId.Should().Be(TxId);
@@ -56,14 +58,14 @@ public sealed class EfMessagingTransactionProviderTests
     public async Task ExecuteInTransaction_MapsInnerExceptionsOfAggregate_AndKeepsUntouchedAggregates()
     {
         var original = new InvalidOperationException("original");
-        var mappedAggregate = (await new EfMessagingTransactionProvider(new FakeCoordinator { Failure = new AggregateException(original, new EfTransactionGuaranteeException("cleanup")) })
+        var mappedAggregate = (await new EfTransactionProvider(new FakeCoordinator { Failure = new AggregateException(original, new EfTransactionGuaranteeException("cleanup")) })
             .ExecuteInTransactionAsync(new TransactionOptions(), (_, _) => Right(1))).ExpectLeft();
         var aggregate = mappedAggregate.Should().BeOfType<AggregateException>().Subject;
         aggregate.InnerExceptions[0].Should().BeSameAs(original);
         aggregate.InnerExceptions[1].Should().BeOfType<TransactionGuaranteeException>();
 
         var untouched = new AggregateException(original);
-        (await new EfMessagingTransactionProvider(new FakeCoordinator { Failure = untouched })
+        (await new EfTransactionProvider(new FakeCoordinator { Failure = untouched })
             .ExecuteInTransactionAsync(new TransactionOptions(), (_, _) => Right(1))).ExpectLeft().Should().BeSameAs(untouched);
     }
 
@@ -71,7 +73,7 @@ public sealed class EfMessagingTransactionProviderTests
     public async Task ExecuteInTransaction_PassesOptions_AndExposesTheEfTransactionAsBoundary()
     {
         var coordinator = new FakeCoordinator();
-        var provider = new EfMessagingTransactionProvider(coordinator);
+        var provider = new EfTransactionProvider(coordinator);
         ITransactionBoundary? seen = null;
 
         var result = await provider.ExecuteInTransactionAsync(
@@ -103,7 +105,7 @@ public sealed class EfMessagingTransactionProviderTests
         coordinator.Transaction.State = efState;
         TransactionCompletionState? seen = null;
 
-        await new EfMessagingTransactionProvider(coordinator).ExecuteInTransactionAsync(new TransactionOptions(), (boundary, _) =>
+        await new EfTransactionProvider(coordinator).ExecuteInTransactionAsync(new TransactionOptions(), (boundary, _) =>
         {
             seen = boundary.State;
             return Right(1);
@@ -119,7 +121,7 @@ public sealed class EfMessagingTransactionProviderTests
         coordinator.Transaction.CheckpointFailure = new EfTransactionGuaranteeException("not active");
         Either<Exception, Unit> checkpoint = Unit.Default;
 
-        await new EfMessagingTransactionProvider(coordinator).ExecuteInTransactionAsync(new TransactionOptions(), async (boundary, ct) =>
+        await new EfTransactionProvider(coordinator).ExecuteInTransactionAsync(new TransactionOptions(), async (boundary, ct) =>
         {
             checkpoint = await boundary.CheckpointAsync(ct);
             return Either<Exception, int>.Right(1);

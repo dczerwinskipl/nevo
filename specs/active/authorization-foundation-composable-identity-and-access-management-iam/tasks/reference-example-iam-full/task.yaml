@@ -1,0 +1,50 @@
+schemaVersion: 1
+id: reference-example-iam-full
+title: Reference example on embedded IAM, completed samples and package-boundary verification
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-23T14:40:39.172Z
+  reason: "Replaced by breakdown attempt 12 (DEC-28 to DEC-34): replaced by reference-example-complete"
+dependsOn:
+  - legacy-removal-and-invoice
+  - iam-web-management
+  - identity-management-ops
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 11
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: package-boundaries-dependencies
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2b-transactional-execution-foundation-owner-decision-0a3e2937-on-488b8193-dec-19
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: path
+    path: examples/ExampleApp
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: guides.example-app-walkthrough
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

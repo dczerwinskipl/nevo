@@ -1,0 +1,23 @@
+schemaVersion: 2
+id: 661be31a-0fa3-80a8-9cc1-7c9a23d828b9
+noteId: 4e72c5c7-4e3a-8757-89f2-e13c411a79eb
+previous: 90bf2fef-bb9d-8f34-8379-296ac21ca3c0
+at: 2026-12-21T23:50:29.478Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 3ddb15c5-13c8-4044-a685-5253514f9143
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The owner's instruction is carried into the new draft Task identity-openiddict-server (replacing the approved iam-identity-openiddict, proposed for cancellation): keep fail-closed, no source-and-table fallback, tags not a security contract; verify the actual OpenIddict revocation/pruning implementation; evaluate tracked updates with SaveChanges (atomicity, concurrency, performance); only if bulk DML is necessary, an explicitly authorized mechanism not relying solely on SQL comments that keeps the operation-specific single-use guarantee; verify against the actual supported providers; no SQL parser or speculative provider infrastructure; keep the regression test and finding; otherwise raise a separate owner decision. iam-boundary-on-transactions keeps the fail-closed rule and the regression test."
+  taskId: identity-openiddict-server
+  decision: 90bf2fef-bb9d-8f34-8379-296ac21ca3c0
+  taskTitle: "NEvo.Iam.Identity: Identity and OpenIddict on the IAM boundary, protocol server and identity host"

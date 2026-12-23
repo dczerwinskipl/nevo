@@ -47,10 +47,8 @@ Handler discovery is reflection-based — you don't manually register each handl
 `NEvo.Messaging`'s `MessageHandlerExtractor` finds it via `ICommandHandler<TMessage>`'s
 adapter (`CommandHandlerAdapterFactory`, registered by `AddCommands()`).
 
-If your handler needs a permission check, see
-[Authorization](authorization.md) for `[AllowPermission(...)]` — see
-`docs/reference/packages/NEvo.Messaging.Authorization.md` for exactly how the check
-runs and what happens on failure before relying on it.
+If your handler needs a permission check, put `[RequirePermission<T>]` on the command or the
+handler method; see [Authorization](authorization.md).
 
 ### 3. Dispatch it
 

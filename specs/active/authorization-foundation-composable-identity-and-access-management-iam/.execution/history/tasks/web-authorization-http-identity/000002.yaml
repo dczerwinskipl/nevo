@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: web-authorization-http-identity
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-22T06:06:49.625Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+hostData:
+  kind: agent-attempt
+  attemptId: 1edc4895-1ebc-49a1-8e39-6c0886114303
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 8eae6f57cd8c138a84d8459d70b3d3e9fc3298683b5d7cf2efea46ae82a6c9aa
+  launch:
+    session: fresh
+endedAt: 2026-12-22T06:08:06.536Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+requestDigest: 0e825331b47367274dcc057b3fbf6e221ebfe797e6ca882585f9df1e5862f04a
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Review note dd1c634c-6bc2-82bb-888a-180ba4182222 records the findings. Add pipeline-level coverage for HTTP 200, HTTP 403, and provider failure. Preserve host policy-provider behavior during registration. Correct the package reference and have the owner regenerate the docs indexes. Solution build passed and all 931 solution tests passed, including 30 web authorization tests. Docs check failed on two stale indexes. Git diff whitespace check passed.
+  artifacts: []

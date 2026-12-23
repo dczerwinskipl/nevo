@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-review-followups
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T21:08:45.250Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b78421b6-586b-4139-8409-b7426e616fc3
+hostData:
+  kind: agent-attempt
+  attemptId: 819a9384-f807-4649-89c2-78528a835e2a
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 63b11b761e1fd13adbdbe1d44d5e90668541535f0d568012e92e12661bdc3194
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T21:20:45.726Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b78421b6-586b-4139-8409-b7426e616fc3
+requestDigest: 206ac13e7d3f501f06bbe86c6abd6198a832abe3392c0bb8894e00d76933aa78
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "All six scope points of architecture 7g are done; no new package, public type, option, signature or migration. BEFORE THE CHANGE (tests on the old src): H19 with MFA, H20 without AddNevoIamIdentity, H21, I1 and I3 (workaround removed) failed; H19 without MFA, H22 and the I2 cases, including another store on the same connection, passed. AFTER: dotnet build NEvo.sln 0 errors; all 23 test projects of the solution pass, 1535 passed, 0 failed, 0 skipped (run per project with --no-build, four at a time, not as one dotnet test NEvo.sln). SQL Server: LocalDB MSSQLLocalDB 15.0.4382.1, Category=SqlServer: Iam 33, Iam.Identity 11, ExampleApp 1 passed, 0 skipped. T26 LAST: separate scratch build of NEvo.ExampleApp.Tests with a temporary ITestCollectionOrderer (ExampleHostTests last) and test parallelization off: 91 of 91 passed, T26 ran last; the orderer is not in the change. MUTATIONS (scratch builds): without the authorize redirect handler H4 now fails on the 400; without the per-role filter of DEC-34 the new LocalRoles test fails. FOR REVIEW: (1) H4: the offline_access scope permission alone changed nothing, the request was still refused without the policy; the test client also got the refresh_token grant permission. (2) IdentityBrowser now takes an HttpClient and a redirect URI. (3) T26 no longer registers ShiftedClock, which was never moved. (4) Also updated docs/usage/authorization.md and iam-security-and-deployment.md, which described or linked the removed known issue. docs check reports only the two stale generated indexes (owner follow-up)."
+  artifacts: []

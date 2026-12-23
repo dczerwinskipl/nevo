@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: iam-startup-sync
+title: "NEvo.Iam: startup synchronization when several hosts start together"
+type: implementation
+status: ready
+dependsOn:
+  - iam-role-concurrency
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 11
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7e-host-startup-concurrent-synchronization-and-the-approved-system-role-upgrade-dec-26-dec-27
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7d-role-concurrency-anti-escalation-under-concurrent-changes-owner-decision-8af3287b-on-0980464d-dec-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7-iam-flows-level-3
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: path
+    path: src/NEvo.Iam
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Tests
+    required: true
+  - kind: project-document
+    id: packages.nevo-iam
+    required: true
+  - kind: project-document
+    id: guides.authorization
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
