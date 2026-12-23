@@ -1,0 +1,12 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: implementation
+attempt: 4
+sequence: 86
+startedAt: 2026-12-22T19:10:55.217Z
+endedAt: 2026-12-23T13:32:17.799Z
+outcome:
+  kind: returned
+  to: api-and-design
+  feedback: Please analyze all notes and decide which notes we should still include, which you can close or update docs as they are i your scope or which require new tasks. If you got any troubles or you can ot decide, please let me know. Specflow is still in pre-alpha, so notes mechanic probably need some tweak.
