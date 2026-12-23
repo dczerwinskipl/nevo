@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-mfa-recovery
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T15:37:53.136Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 35174003-5882-4d31-886e-ee5e934ff23a
+hostData:
+  kind: agent-attempt
+  attemptId: 1366c985-c425-4104-920f-b41b1eb9ceef
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: d8931536a004b360e8aa67b3ef0e359c738cd85c159cf43c030ca119054e5df5
+  launch:
+    session: fresh
+endedAt: 2026-12-23T15:48:27.179Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 35174003-5882-4d31-886e-ee5e934ff23a
+requestDigest: b1aa2cfd96ec327367547de6aaece4cd28ca4f81aa10388b4588129123b7c652
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "DEC-30 and DEC-33 are implemented: the password alone no longer resets the failure counter; IssueMfaEnrollmentCode with POST /accounts/mfa-enrollment-code; a hashed one-per-account code in the user token store, with the issuer check repeated on use; the data-protection enrollment token provider is removed (codes issued by it before the change no longer work). H1 and H2 failed against the unchanged code, then passed; H10-H14 are in MfaRecoveryTests. Docs updated. Also fixed note 116f0873 (two files now UTF-8). Checks: dotnet build NEvo.sln 0 errors, 52 warnings. dotnet test NEvo.sln, 23 projects, none skipped: one failure, ExampleHostTests.T26 (EF more than twenty IServiceProvider instances), the order-dependent failure already in note 704dd311; the Identity project run alone passed 135/135. Identity Category=SqlServer: 12/12 passed on SQL Server LocalDB MSSQLLocalDB 15.0.4382.1, including H11 two uses at once. docs check reports only the two stale generated indexes (owner follow-up). For review: ChangePasswordAsync and RemoveMfaAsync still reset the counter, outside the Task scope, recorded as note 1caaa01c."
+  artifacts: []

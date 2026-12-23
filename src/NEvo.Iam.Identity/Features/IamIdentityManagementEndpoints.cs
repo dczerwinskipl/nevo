@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
+using NEvo.Iam.Identity.Accounts;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
@@ -38,7 +40,16 @@ internal static class IamIdentityManagementEndpoints
         group.MapGet("/clients", (int? skip, int? take, [FromServices] IQueryDispatcher queries, CancellationToken cancellationToken)
             => Dispatch(queries, new ListClients(skip ?? 0, take ?? 100), cancellationToken));
 
-        // The secret is generated here and is in this one response only.
+        // Generated secrets and codes are in this one response only.
+        group.MapPost("/accounts/mfa-enrollment-code", async (
+            MfaEnrollmentCodeRequest request, [FromServices] ICommandDispatcher commands, [FromServices] IOptions<IamIdentityOptions> options,
+            HttpContext context, CancellationToken cancellationToken) =>
+        {
+            var code = IamEnrollmentCodes.NewCode();
+            var result = await commands.DispatchAsync(new IssueMfaEnrollmentCode(request.AccountId, code), cancellationToken);
+            return NotStored(context, result, () => new MfaEnrollmentCodeResponse(
+                request.AccountId, code, (int)options.Value.MfaEnrollmentCodeLifetime.TotalSeconds));
+        });
         group.MapPost("/clients", async (RegisterClientRequest request, [FromServices] ICommandDispatcher commands, HttpContext context, CancellationToken cancellationToken) =>
         {
             var secret = request.Confidential ? NewSecret() : null;
@@ -63,10 +74,14 @@ internal static class IamIdentityManagementEndpoints
         => Result(await queries.DispatchAsync(query, cancellationToken), value => Results.Ok(value));
 
     private static IResult Secret(HttpContext context, Either<Exception, Unit> result, string clientId, string? secret)
+        => NotStored(context, result, () => new ClientSecretResponse(clientId, secret));
+
+    /// <summary>A response with a credential: no cache keeps it.</summary>
+    private static IResult NotStored<TResponse>(HttpContext context, Either<Exception, Unit> result, Func<TResponse> response)
         => Result(result, _ =>
         {
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new ClientSecretResponse(clientId, secret));
+            return Results.Ok(response());
         });
 
     private static IResult Result<T>(Either<Exception, T> result, Func<T, IResult> success)
@@ -87,6 +102,8 @@ internal static class IamIdentityManagementEndpoints
         IReadOnlyList<string>? PostLogoutRedirectUris, IReadOnlyList<string>? Scopes);
 
     private sealed record RotateClientSecretRequest(string ClientId);
+
+    private sealed record MfaEnrollmentCodeRequest(string AccountId);
 
     private sealed record ClientSecretResponse(string ClientId, string? ClientSecret);
 }

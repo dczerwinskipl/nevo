@@ -125,6 +125,12 @@ also when the account receives them later. Business permissions are not affected
 The exact rule for delegated and merged identities is in
 [`NEvo.Iam`](../reference/packages/NEvo.Iam.md#management-access-needs-mfa).
 
+**Recovering a lost second factor** (`NEvo.Iam.Identity`): the administrator runs `ResetAccountMfa`; then, only when the
+password is lost or exposed, `ResetAccountPassword`, and the user sets a new one; then `IssueMfaEnrollmentCode`, and hands
+the returned code over a separate channel. The user signs in with the password, enters the code, enrolls and signs in
+again. The order matters; see
+[Recovering a lost second factor](../reference/packages/NEvo.Iam.Identity.md#recovering-a-lost-second-factor).
+
 When the application manages roles and access with [`NEvo.Iam`](../reference/packages/NEvo.Iam.md), an operation that
 changes a role's permissions or assignments (`AssignRole`, `UpdateRolePermissions`, `ApplyRoleTemplateProposal`) can
 return `Left(IamConcurrencyConflictException)`: another operation changed the same role after this one read it. Nothing

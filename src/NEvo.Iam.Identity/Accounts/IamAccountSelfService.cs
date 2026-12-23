@@ -1,20 +1,20 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using LanguageExt;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NEvo.Audit;
+using NEvo.Authorization;
 
 namespace NEvo.Iam.Identity.Accounts;
 
 internal sealed class IamAccountSelfService(
     IamAccountOperations operations,
     IamMfaRequirement mfa,
+    IamEnrollmentCodes codes,
     IOptions<IamIdentityOptions> options,
-    IOptions<IamOptions> iamOptions,
     ILogger<IamAccountSelfService> logger) : IIamAccountSelfService
 {
     private const int RecoveryCodes = 10;
@@ -142,15 +142,18 @@ internal sealed class IamAccountSelfService(
             if (await scope.Users.GetTwoFactorEnabledAsync(user!))
                 return Refused<MfaEnrollment>(scope, user!, failed, "already-enrolled", "MfaAlreadyEnrolled");
 
-            var authorized = false;
+            EnrollmentAuthorization? authorization = null;
             if (await mfa.AppliesAsync(scope.Db, user!.Id, token))
             {
-                authorized = await IsAuthorizedAsync(scope, user, authorizationCode);
-                if (!authorized)
+                // A code counts only with the enrollment cookie, so only after the password.
+                var (granted, reason) = await codes.RedeemAsync(scope, user, authorizationCode, enrolling.Session is null, token);
+                if (granted is null)
                 {
                     await scope.CountFailureAsync(user);
-                    return Refused<MfaEnrollment>(scope, user, failed, "enrollment-not-authorized", "EnrollmentNotAuthorized");
+                    return Refused<MfaEnrollment>(scope, user, failed, reason!, "EnrollmentNotAuthorized");
                 }
+
+                authorization = granted;
             }
 
             // Changes the security stamp: sessions, reset tokens and authorization codes of the account stop working.
@@ -158,9 +161,12 @@ internal sealed class IamAccountSelfService(
             var key = (await scope.Users.GetAuthenticatorKeyAsync(user))!;
             var expires = pending?.ExpiresAt ?? operations.Clock.GetUtcNow() + options.Value.MfaEnrollmentLifetime;
             await new IamMfaEnrollmentState(
-                    pending?.Ticket ?? "", await scope.Users.GetSecurityStampAsync(user), expires, authorized)
+                    pending?.Ticket ?? "", await scope.Users.GetSecurityStampAsync(user), expires, authorization is not null)
                 .WriteAsync(scope, user);
-            scope.Record("mfa.enrollment-started", user);
+            scope.Log.Record(new AuditEvent("mfa.enrollment-started", "user:" + user.Id, authorization?.Details)
+            {
+                Actor = new Principal(PrincipalKind.User, user.Id)
+            });
 
             var label = Uri.EscapeDataString(user.UserName!);
             return new Outcome<MfaEnrollment>(
@@ -289,26 +295,6 @@ internal sealed class IamAccountSelfService(
            && pending.ExpiresAt > operations.Clock.GetUtcNow()
            && pending.Stamp == await scope.Users.GetSecurityStampAsync(user);
 
-    /// <summary>A code of <see cref="IIamMfaEnrollmentAuthorization"/>, or the bootstrap code for the first enrollment.</summary>
-    private async Task<bool> IsAuthorizedAsync(IamAccountScope scope, IamUser user, string? code)
-    {
-        if (string.IsNullOrWhiteSpace(code))
-            return false;
-        code = code.Trim();
-
-        if (await scope.Users.VerifyUserTokenAsync(
-                user, IamMfaEnrollmentTokenProvider.ProviderName, IamMfaEnrollmentTokenProvider.Purpose, code))
-        {
-            return true;
-        }
-
-        return options.Value.BootstrapMfaEnrollmentCode is { Length: > 0 } bootstrap
-               && iamOptions.Value.BootstrapAdministratorSubject == "user:" + user.Id
-               && CryptographicOperations.FixedTimeEquals(
-                   SHA256.HashData(Encoding.UTF8.GetBytes(code)), SHA256.HashData(Encoding.UTF8.GetBytes(bootstrap)))
-               && !await IamMfaEnrollmentState.WasEnrolledAsync(scope, user);
-    }
-
     private static async Task<string?> RefuseAsync(IamAccountScope scope, IamUser? user, string action)
     {
         var reason = user is null || !await scope.CanSignInAsync(user) ? "NotAllowed"
@@ -389,17 +375,4 @@ internal sealed class IamAccountSelfService(
             logger.LogError(exception, "Sending a password reset to account {UserId} failed.", user.Id);
         }
     }
-}
-
-internal sealed class IamMfaEnrollmentAuthorization(IamAccountOperations operations) : IIamMfaEnrollmentAuthorization
-{
-    public Task<Either<Exception, string>> CreateCodeAsync(string userId, CancellationToken cancellationToken)
-        => operations.RunAsync("iam.account.authorize-mfa-enrollment", async (scope, token) =>
-        {
-            var user = await scope.FindAsync(userId, token) ?? throw new IamAccountOperationException("UserNotFound");
-            var code = await scope.Users.GenerateUserTokenAsync(
-                user, IamMfaEnrollmentTokenProvider.ProviderName, IamMfaEnrollmentTokenProvider.Purpose);
-            scope.Log.Record(new NEvo.Audit.AuditEvent("mfa.enrollment-authorized", "user:" + user.Id));
-            return code;
-        }, cancellationToken);
 }

@@ -15,7 +15,8 @@ internal static class IamIdentityManagement
     private static readonly Type[] CommandHandlers =
     [
         typeof(CreateAccountHandler), typeof(DeactivateAccountHandler), typeof(ReactivateAccountHandler), typeof(DeleteAccountHandler),
-        typeof(ResetAccountPasswordHandler), typeof(ResetAccountMfaHandler), typeof(RevokeAccountSessionsHandler),
+        typeof(ResetAccountPasswordHandler), typeof(ResetAccountMfaHandler), typeof(IssueMfaEnrollmentCodeHandler),
+        typeof(RevokeAccountSessionsHandler),
         typeof(RegisterClientHandler), typeof(ChangeClientRedirectUrisHandler), typeof(RotateClientSecretHandler), typeof(DeleteClientHandler)
     ];
 

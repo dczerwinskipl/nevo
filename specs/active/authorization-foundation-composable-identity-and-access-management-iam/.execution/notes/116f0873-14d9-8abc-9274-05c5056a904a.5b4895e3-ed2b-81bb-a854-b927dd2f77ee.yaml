@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 5b4895e3-ed2b-81bb-a854-b927dd2f77ee
+noteId: 116f0873-14d9-8abc-9274-05c5056a904a
+previous: null
+at: 2026-12-23T15:48:13.472Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1366c985-c425-4104-920f-b41b1eb9ceef
+  sessionId: 35174003-5882-4d31-886e-ee5e934ff23a
+  taskId: identity-mfa-recovery
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Both files are stored as UTF-8 now; only the section sign bytes changed.
+  refs:
+    - path: src/NEvo.Iam/IamMfaRule.cs
+    - path: src/NEvo.Iam.Identity/Accounts/IamSecurityStampValidator.cs

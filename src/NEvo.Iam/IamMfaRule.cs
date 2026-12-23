@@ -5,7 +5,7 @@ using NEvo.Authorization;
 namespace NEvo.Iam;
 
 /// <summary>
-/// The MFA rule of IAM management access (architecture ง7f): the claim that proves a second factor, which execution identities
+/// The MFA rule of IAM management access (architecture ยง7f): the claim that proves a second factor, which execution identities
 /// have proved it, and the Development exception. Without a registered <see cref="IHostEnvironment"/> the host counts as
 /// production.
 /// </summary>
@@ -34,7 +34,7 @@ internal sealed class IamMfaRule(IHostEnvironment? environment)
                && authenticated.TrueForAll(i => i.HasClaim(Claim, Mfa) || i.HasClaim(MappedClaim, Mfa));
     }
 
-    /// <summary>Whether IAM management permissions may reach this execution identity (the identity table of ง7f).</summary>
+    /// <summary>Whether IAM management permissions may reach this execution identity (the identity table of ยง7f).</summary>
     public bool AllowsManagement(ExecutionIdentity identity)
     {
         if (IsExempt)

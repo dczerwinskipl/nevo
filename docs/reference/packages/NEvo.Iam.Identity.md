@@ -74,7 +74,7 @@ from `Iam:Identity`:
 | `PruningInterval` / `PruningMinimumAge` | 1 h / 14 days | The interval must be 1 ms to 49 days |
 | `TwoFactorChallengeLifetime` | 5 min | Two-factor challenge cookie |
 | `MfaEnrollmentLifetime` | 5 min | Enrollment cookie and pending enrollment |
-| `MfaEnrollmentCodeLifetime` | 1 h | Enrollment authorization code |
+| `MfaEnrollmentCodeLifetime` | 1 h | Enrollment code |
 | `BootstrapMfaEnrollmentCode` | none | Secret, at least 32 characters, see [MFA](#mfa) |
 | `PasswordResetTokenLifetime` | 1 h | |
 | `AccountRequestLimit` / `AccountRequestWindow` | 20 / 1 min | Per remote address, over sign-in, password and MFA calls |
@@ -108,7 +108,7 @@ confirmed. Any transaction failure (audit insert, commit, uncertain commit, canc
 
 | Call | Notes |
 |---|---|
-| `PasswordSignInAsync(userName, password, persistent)` | By user name. A wrong password commits the failure count and the lockout |
+| `PasswordSignInAsync(userName, password, persistent)` | By user name. A wrong password commits the failure count and the lockout; a right one resets the count only when the result is `Succeeded` |
 | `TwoFactorSignInAsync(code, persistent)` | TOTP or recovery code, for the account of the two-factor challenge. The session carries `amr=mfa`. "Remember this browser" is not offered |
 | `SignOutAsync` | Removes the application, challenge and enrollment cookies |
 | `ChangePasswordAsync(current, new)` | Signed-in account. A wrong current password counts towards the lockout. The session is refreshed, or ended (see [MFA](#mfa)) |
@@ -156,14 +156,46 @@ this package adds what it does with sessions and tokens. Such an account:
 - needs an **authorization code** to start enrollment, so that a password alone never enrolls an authenticator, also after
   a reset or removal.
 
-The code comes from one of two sources:
+The code comes from one of three sources:
 
+- The management command `IssueMfaEnrollmentCode` (`POST /accounts/mfa-enrollment-code`), for an administrator: see
+  [Recovering a lost second factor](#recovering-a-lost-second-factor).
 - `IIamMfaEnrollmentAuthorization.CreateCodeAsync(userId)`: audited, and **it performs no authorization check**. Call it
-  only from trusted host code, and give the code to the owner separately from the password. It stops working when an
-  enrollment starts and when the security stamp changes, so create it after any password reset.
+  only from trusted host code, and give the code to the owner separately from the password.
 - `Iam:Identity:BootstrapMfaEnrollmentCode`: for the first administrator, when nobody can issue a code yet. It works only
   for the account of `Iam:Bootstrap:AdministratorSubject` and only until that account has completed one enrollment. Take it
   from a secret store and remove it afterwards.
+
+An issued or host-created code:
+
+- is 32 random bytes (Base64Url). Only its SHA-256 hash is stored, one per account: a new code replaces the previous one;
+- works once, for that account only, only with the enrollment cookie (so after the correct password), for
+  `MfaEnrollmentCodeLifetime`, and until the security stamp changes (a password change or reset, an MFA change);
+- when an administrator issued it, is checked again when used: the issuer is still usable (an active account or a registered
+  client), still holds `iam.accounts.manage` and covers every grant of the account. A permission the host does not register
+  fails closed. A code of `CreateCodeAsync` has no issuer and skips this check.
+
+A wrong, expired, used, replaced or no longer covered code gives the same `EnrollmentNotAuthorized` and counts towards the
+lockout.
+
+#### Recovering a lost second factor
+
+The order matters: each of the first two steps changes the security stamp, which ends earlier reset tokens and codes.
+
+1. Verify the person, then run `ResetAccountMfa`.
+2. When the password is lost or may be known to others, run `ResetAccountPassword`, and let **the user set the new
+   password** with the link from the e-mail.
+3. Only then run `IssueMfaEnrollmentCode`, and hand the code to the user over a channel separate from the password and from
+   the e-mail of step 2.
+4. The user signs in with the password, gets `MfaEnrollmentRequired`, enters the code, enrolls, and signs in again with the
+   second factor.
+
+`ResetAccountMfa` after `ResetAccountPassword`, but before the user used the link, makes that link invalid: run
+`ResetAccountPassword` again. `ResetAccountMfa` neither clears the failure count nor ends a lockout, and a locked account
+cannot enroll until the lockout ends; `ResetAccountPassword` does both, because the old password stops working.
+
+Issuing is refused for an unknown or deactivated account, one with MFA still enabled, one without a password, one that holds
+more than the actor, and the actor's own account. Nothing sends the code: it is in the one response of the call.
 
 Enrollment enables the second factor only after a code of the new authenticator verifies. After an enrollment with the
 enrollment cookie, the user signs in again. Accounts without management permissions enroll from a signed-in session, with no
@@ -185,13 +217,18 @@ of management access.
 - The account rate limit is per instance and per remote address (see forwarded headers below). A limited request is not
   evaluated and not audited.
 - Cookies are `HttpOnly` and `Secure`; the application cookie is `SameSite=Lax`, the challenge and enrollment cookies `Strict`.
-- Limits: a TOTP code can be used again within its time window; a correct password resets the failure count, also before the
-  second step, so code guessing by someone who knows the password is bounded by the rate limit, not by the lockout.
+- **Lockout.** The failure count is reset only when the whole sign-in succeeds: the password alone resets nothing when a
+  second factor or an enrollment follows, so entering it again does not give new guesses of a second-factor or enrollment
+  code. A completed enrollment, `ResetAccountPassword`, and a successful `ChangePasswordAsync` or `RemoveMfaAsync` of a
+  signed-in account also clear the count.
+- Limits: a TOTP code can be used again within its time window.
 
 Audit actions, with the account as target and no passwords, tokens, keys or codes: `authentication.succeeded`, `.failed`,
 `.rejected`, `.mfa-required`, `.mfa-enrollment-required`, `.recovery-code-used`, `.signed-out`, `account.locked-out`,
 `password.changed`, `.change-failed`, `.reset-requested`, `.reset`, `.reset-failed`, `mfa.enrollment-authorized`,
-`.enrollment-started`, `.enrolled`, `.enrollment-failed`, `.removed`, `.removal-failed`.
+`.enrollment-started`, `.enrolled`, `.enrollment-failed`, `.removed`, `.removal-failed`. `mfa.enrollment-authorized`
+records the expiry; `mfa.enrollment-started` the kind of authorization (`issued` or `bootstrap`, when one was needed) and the
+issuer. No record or log contains a code or its hash.
 
 ## Management
 
@@ -214,6 +251,7 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 | `DeleteAccount(AccountId)` | `POST /accounts/delete` | Removes the account, its role assignments and direct grants; revokes tokens | `account.deleted`, `iam.role.assignment-revoked`, `iam.permission.revoked` |
 | `ResetAccountPassword(AccountId)` | `POST /accounts/reset-password` | The old password stops working, a lockout ends, sessions and tokens are revoked, a reset token is sent | `account.password-reset-initiated` |
 | `ResetAccountMfa(AccountId)` | `POST /accounts/reset-mfa` | Removes the authenticator and recovery codes; revokes sessions and tokens | `account.mfa-reset` |
+| `IssueMfaEnrollmentCode(AccountId, Code)` | `POST /accounts/mfa-enrollment-code` (`accountId` only) | One code for one MFA enrollment, see [Recovering a lost second factor](#recovering-a-lost-second-factor) | `mfa.enrollment-authorized` |
 | `RevokeAccountSessions(AccountId)` | `POST /accounts/revoke-sessions` | New security stamp; revokes authorizations and tokens | `account.sessions-revoked` |
 | `ListAccounts(Skip, Take)` | `GET /accounts?skip=&take=` | `AccountDto(AccountId, UserName, Email, IsDeactivated, IsLockedOut, MfaEnabled)`, at most 500 | none |
 | `GetAccount(AccountId)` | `GET /accounts/details?accountId=` | `AccountDto` | none |
@@ -233,12 +271,15 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
   `Cache-Control: no-store`. An in-process caller generates its own (at least 32 characters). It is stored hashed, and is in no
   audit record, log or message text (`ToString`). If the command fails, no secret is returned; if a commit is uncertain,
   rotate again.
+- **Enrollment codes.** The HTTP API generates the code and returns it once, as `{ accountId, code, expiresInSeconds }`
+  with `Cache-Control: no-store`, only after the commit. An in-process caller generates its own (32 random bytes,
+  Base64Url; any other form is refused). It is in no audit record, log or message text (`ToString`).
 - **Reset tokens.** `CreateAccount` and `ResetAccountPassword` need a registered `IEmailSender<IamUser>` and are refused
   without one. The token goes to `SendPasswordResetCodeAsync` only after the command committed; a failing sender is logged and
   does not fail the command. The user completes it with `ResetPasswordAsync`, within `PasswordResetTokenLifetime`, or
   requests a new one.
-- **After an MFA reset** a privileged account gets `MfaEnrollmentRequired` and needs a new enrollment authorization code
-  ([MFA](#mfa)). No management command issues one: that is host code (`IIamMfaEnrollmentAuthorization`).
+- **After an MFA reset** a privileged account gets `MfaEnrollmentRequired` and needs an enrollment code: follow
+  [Recovering a lost second factor](#recovering-a-lost-second-factor).
 - **Anti-escalation.** The actor must hold every effective grant of the account, or of the client as `service:<clientId>`,
   computed by `NEvo.Iam` as enforcement computes it; holding `iam.accounts.manage` or `iam.clients.manage` is not enough.
   It also applies to creating an account or registering a client whose id already has grants.
@@ -367,6 +408,6 @@ GHSA-jhxf-6qff-p2jg).
 
 `tests/NEvo.Iam.Identity.Tests/` runs a test server with the real OpenIddict server: `ProtocolTests` (flows, claims,
 keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, reference UI, MFA
-and self-service), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
+and self-service), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
 `ExampleHostTests` (the example host, `Category=SqlServer`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
 configurations) and `RevocationTests` (both providers).

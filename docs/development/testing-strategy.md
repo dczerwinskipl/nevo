@@ -54,7 +54,8 @@ storage tests do not establish end-to-end external delivery or HTTP behavior.
 ### SQL Server tests
 
 SQLite serializes writers, so it cannot show races between concurrent transactions. `NEvo.Iam.Tests` runs those on SQL
-Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation and pruning there too, with the trait `Category=SqlServer`, a new database per test, dropped afterwards:
+Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation, pruning and two uses of one MFA enrollment code at once
+(`MfaRecoveryTests`, H11) there too, with the trait `Category=SqlServer`, a new database per test, dropped afterwards:
 
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer

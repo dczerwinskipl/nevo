@@ -138,6 +138,7 @@ public static class IamIdentityServiceCollectionExtensions
     {
         services.AddHttpContextAccessor();
         services.AddScoped<IamMfaRequirement>();
+        services.AddScoped<IamEnrollmentCodes>();
         services.AddScoped<IamAccountOperations>();
         services.AddScoped<IIamSignInService, IamSignInService>();
         services.AddScoped<IIamAccountSelfService, IamAccountSelfService>();
@@ -147,16 +148,9 @@ public static class IamIdentityServiceCollectionExtensions
 
         services.Configure<IdentityOptions>(identity => identity.Tokens.PasswordResetTokenProvider = IamPasswordResetTokenProvider.ProviderName);
         new IdentityBuilder(typeof(IamUser), services)
-            .AddTokenProvider<IamPasswordResetTokenProvider>(IamPasswordResetTokenProvider.ProviderName)
-            .AddTokenProvider<IamMfaEnrollmentTokenProvider>(IamMfaEnrollmentTokenProvider.ProviderName);
+            .AddTokenProvider<IamPasswordResetTokenProvider>(IamPasswordResetTokenProvider.ProviderName);
         services.AddOptions<IamPasswordResetTokenOptions>().Configure<IOptions<IamIdentityOptions>>(
             (token, options) => token.TokenLifespan = options.Value.PasswordResetTokenLifetime);
-        services.AddOptions<IamMfaEnrollmentTokenOptions>().Configure<IOptions<IamIdentityOptions>>(
-            (token, options) =>
-            {
-                token.Name = IamMfaEnrollmentTokenProvider.ProviderName;
-                token.TokenLifespan = options.Value.MfaEnrollmentCodeLifetime;
-            });
 
         // The enrollment cookie has its own scheme: it is no session and authorizes nothing but the enrollment calls.
         services.AddAuthentication().AddCookie(IamMfaEnrollmentScheme.Name);

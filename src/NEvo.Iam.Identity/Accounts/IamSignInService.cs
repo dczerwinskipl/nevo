@@ -115,8 +115,7 @@ internal sealed class IamSignInService(
             return new Step(locked ? IamSignInResult.LockedOut : IamSignInResult.Failed);
         }
 
-        IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user));
-
+        // The failure counter is reset only when the whole sign-in succeeds (§7f): the password alone gives no new attempts.
         if (await scope.Users.GetTwoFactorEnabledAsync(user))
         {
             scope.Record("authentication.mfa-required", user);
@@ -134,6 +133,7 @@ internal sealed class IamSignInService(
             return new Step(IamSignInResult.MfaEnrollmentRequired, user, ticket);
         }
 
+        IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user));
         scope.Record("authentication.succeeded", user);
         return new Step(IamSignInResult.Succeeded, user);
     }

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace NEvo.Iam.Identity.Accounts;
 
 /// <summary>
-/// Identity's security stamp validation with the MFA rule (architecture ง7f): at
+/// Identity's security stamp validation with the MFA rule (architecture ยง7f): at
 /// <see cref="SecurityStampValidatorOptions.ValidationInterval"/> a session without a second factor is rejected, and its cookie
 /// removed, when the account now needs one. A failure to read the access fails the request.
 /// </summary>
