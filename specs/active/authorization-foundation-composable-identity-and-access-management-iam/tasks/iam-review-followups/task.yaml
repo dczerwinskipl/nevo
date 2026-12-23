@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-review-followups
 title: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - docs-auth-iam-complete
   - reference-example-complete
