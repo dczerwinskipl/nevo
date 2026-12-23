@@ -1596,7 +1596,7 @@ capabilities stay subject to the approved scope.
     IAM write.
   - IAM and business changes are never atomic with each other. Embedded hosts dispatch
     IAM commands as their own messages. This is documented.
-  - An inbox in the business database takes no part in an IAM transaction, so IAM commands are not
+  - An inbox in a separate business database takes no part in an IAM transaction, so IAM commands are not
     deduplicated there (§7g, DEC-35).
 - **Execution-time guard (`IamTransactionGuard`, EF interceptors on `IamDbContext`).** For
   guarantees that startup cannot see, the guard rejects the operation **before any
@@ -2517,29 +2517,38 @@ The implementation of this delivery is finished. Its reviews left the points bel
 `iam-review-followups`, delivers all of them.** It needs no new package, public type, option or
 migration.
 
-#### An EF inbox handles only messages of its own store (DEC-35)
+#### An EF inbox takes no part in a transaction on another database (DEC-35)
 
 A host with an inbox in its business database and embedded IAM in another database gets a failure
 (500) for every IAM command: the handler runs in a transaction on `nevo-iam`, and the inbox context
 cannot join it. The example works around it with its own `IMessageInbox`.
 
-`EntityFrameworkMessageInbox` therefore takes no part in a transaction of **another registered
-store**. `IsAlreadyProcessedAsync` answers `false`, `RegisterProcessedAsync` writes nothing, and the
-transaction is not marked rollback-only.
+`EntityFrameworkMessageInbox` therefore takes no part when the active transaction is on a **different
+connection** and the inbox context is registered for **another store**. `IsAlreadyProcessedAsync`
+then answers `false`, `RegisterProcessedAsync` writes nothing, and the transaction is not marked
+rollback-only. The connection is checked first, because it alone decides whether both can commit
+together:
 
-| Active EF transaction | Inbox context | Result |
+| # | Active EF transaction and inbox context | Result |
 |---|---|---|
-| none | any | As today |
-| on store A | already enlisted in it, or registered for store A | As today: joins, or fails when it cannot |
-| on store A | registered for **another** store B | Takes no part (new) |
-| on store A | not registered for any store | `TransactionGuaranteeException` and rollback, as today. This is a configuration mistake and must not silently switch deduplication off (`MismatchedInboxContext_IsRejected_AndRollsBack` stays) |
+| 1 | No active EF transaction | As today |
+| 2 | The context uses the connection of the transaction, whatever its registration | Joins and deduplicates, as today |
+| 3 | Another connection, and the context is registered for another store than the transaction | Takes no part (new) |
+| 4 | Another connection, and the context is registered for the store of the transaction, or for no store | `TransactionGuaranteeException` and rollback, as today. This is a configuration mistake and must not silently switch deduplication off (`MismatchedInboxContext_IsRejected_AndRollsBack` stays) |
 
+- "The connection" is the same `DbConnection` object, as in today's enlistment check. Two stores that
+  share one connection stay in row 2, so their messages are still deduplicated.
 - The store of a context is the one it was registered for with the EF transaction builder
   (`EfStoreRegistry.FindStoreKey`). The rule knows nothing about IAM.
-- **Consequence, documented:** a message handled in another store is **not deduplicated**. A second
-  delivery runs its handler again. Deduplication needs the inbox row and the changes in one
-  transaction, and two databases cannot give that. Before, such a message always failed, so no host
-  loses a protection it had.
+- **No signature changes.** The inbox still gets only its context and `IEfTransactionCoordinator`. The
+  answer to "is this row 3" comes from an **internal** member of NEvo's coordinator implementation,
+  which holds the registry; `NEvo.EntityFramework` already shows its internals to
+  `NEvo.Messaging.EntityFramework`. With any other implementation of the interface the behaviour stays
+  as today.
+- **Consequence, documented:** a message in row 3 is **not deduplicated**. A second delivery runs its
+  handler again. Deduplication needs the inbox row and the changes in one transaction, and two
+  connections cannot give that. Before, every message in row 3 failed, so no host loses a protection it
+  had.
 - The **outbox** does not change. A context that cannot join is still rejected, because leaving out an
   outgoing message would lose it.
 - The example loses `Iam/BusinessInbox.cs` and `AddBusinessInbox`, and uses
@@ -2559,7 +2568,9 @@ whole proof, so the reset stays. A valid code in `RemoveMfaAsync` still resets t
   them. Startup fails with `AuthorizationConfigurationException` when a registered permission type is
   defined in an IAM assembly (`IamDefinitions.ManagementAssemblies`) but is not a known management
   permission. The message names the permission and `AddNevoIamIdentity`. The defining type decides,
-  never an id prefix.
+  never an id prefix. `PermissionRegistry` drops the types today, so it keeps the defining type of each
+  permission, readable through an internal member; `NEvo.Authorization` already shows its internals to
+  `NEvo.Iam`. `IPermissionRegistry` does not change.
 - **Enrollment code from a `system` identity.** `IssueMfaEnrollmentCode` is refused with a validation
   error when the effective issuer is neither a user nor a service: no use of such a code is ever
   accepted. The message points to `IIamMfaEnrollmentAuthorization.CreateCodeAsync`.
@@ -2567,6 +2578,10 @@ whole proof, so the reset stays. A valid code in `RemoveMfaAsync` still resets t
   process before it (EF Core's warning about more than twenty service providers). It moves to
   `NEvo.ExampleApp.Tests`, which already references the example's identity host and runs in its own
   process. It keeps the trait `Category=SqlServer`. The warning is not suppressed in the example host.
+  Its helpers are not available there: the browser steps use the `IdentityBrowser` of that project, and
+  the shared SQL Server helper file is linked, not copied. The
+  comment in `.github/workflows/dotnet.yml`, `local-setup.md` and `testing-strategy.md` name
+  `NEvo.ExampleApp.Tests` among the projects with SQL Server tests.
 - **Tests that prove too little:** H4 gives its client the `offline_access` scope permission, so that
   only the redirect policy can refuse the request. The per-role filter of DEC-34 gets a test in which
   the restriction is not a subset of the scope. `ResetAccountMfa` gets a test that it keeps the
@@ -2584,8 +2599,8 @@ whole proof, so the reset stays. A valid code in `RemoveMfaAsync` still resets t
 | H20 | An embedded host that registers the permissions of `NEvo.Iam.Identity` without `AddNevoIamIdentity`; the same host with it | Startup fails and names the permission; the second host starts |
 | H21 | `IssueMfaEnrollmentCode` by a `system` identity that holds `iam.accounts.manage` | Refused, no code stored, the account's counter unchanged |
 | H22 | `ResetAccountMfa` on an account with failures, and on a locked one | `AccessFailedCount` and `LockoutEnd` unchanged |
-| I1 | An inbox context registered for one store and a handler transaction on another (`NEvo.Messaging.EntityFramework.Tests`) | The handler's change commits, no inbox row is written, a second delivery runs again |
-| I2 | Each other row of the table above, and the outbox in another store | As stated; the existing mismatch tests pass unchanged |
+| I1 | Row 3: two connections, an inbox context registered for one store and a handler transaction on the other (`NEvo.Messaging.EntityFramework.Tests`) | The handler's change commits, no inbox row is written, a second delivery runs again |
+| I2 | Rows 1, 2 and 4, and the outbox on another connection. Row 2 includes a context registered for **another** store on the **same** connection | As stated. In that case the second delivery is recognised, and the inbox row rolls back together with the handler. The existing mismatch tests pass unchanged |
 | I3 | ServiceA with the handler-level inbox and embedded IAM (`NEvo.ExampleApp.Tests`): an IAM command, then a business command delivered twice | The IAM command succeeds. The business command runs once |
 | T26 | `NEvo.ExampleApp.Tests` run as a whole, with `ExampleHostTests` last | Passes |
 
@@ -2777,7 +2792,7 @@ installs nothing meets none of these concepts.
 | Hosts starting together write the same catalog, role or proposal rows (§7e) | The loser rolls back and repeats the complete synchronization, at most 5 attempts. Then, or for any other failure, the host start fails with the database error | n/a |
 | A system-role upgrade is pending without a matching approval (§7e) | The role is unchanged, a Warning names the version, and the host starts | n/a |
 | A user without `amr=mfa` uses an IAM management operation outside Development (§7f) | `Left(PermissionDeniedException)`, from the first request after the grant; one `Denied` record | 403 |
-| A message is handled in a transaction of another registered store than its EF inbox (§7g) | The inbox takes no part, and the message is not deduplicated | n/a |
+| A message is handled in a transaction on a different connection, and its EF inbox is registered for another store (§7g) | The inbox takes no part, and the message is not deduplicated | n/a |
 | A client is registered or changed with a redirect URI the host does not trust (§7f) | Validation failure, nothing stored; one `Failed` record with `redirect-not-trusted` | 500 |
 | An existing client with an untrusted redirect URI is used (§7f) | OAuth error from the server itself, never a redirect to that URI; a Warning, no audit record | n/a |
 | An enrollment code is wrong, expired, used, replaced, or no longer covered by its issuer (§7f) | `Left` with `EnrollmentNotAuthorized`. The failure counter and the audit record commit | n/a |
@@ -2831,9 +2846,9 @@ installs nothing meets none of these concepts.
 | `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7d) | The role concurrency boundary, the conflict and how to repeat a command, `READ COMMITTED` as the minimum, the `Revision` column in the host's migration |
 | `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7e) | Starting several hosts together, the bounded repeat and its audit records; the system-role upgrade: how to find the version, approve and verify it. The limitations "a proposal nobody can apply" and "concurrent first start" are removed |
 | `NEvo.Iam.Identity.md`, `docs/usage/authorization.md` (IAM section) (§7f) | Trusted redirect URIs: configuration, native exceptions, changing the list, and that clients with automatic consent are trusted first-party applications; the recovery flow step by step and the separate channel for the code; the lockout and session rules; that management access needs `amr=mfa`, what an external identity provider must send, and that a service client is not affected (also in `NEvo.Iam.md`). The limitations "no management command issues a code" and "a password-only session outlives a new grant" are removed |
-| `NEvo.Messaging.EntityFramework.md`, `docs/usage/inbox-outbox.md`, `docs/development/inbox-outbox.md`, `NEvo.Iam.md`, `docs/usage/example-app-walkthrough.md`, `WALKTHROUGH.md` (§7g) | The inbox and other stores, and what is not deduplicated. The workaround `BusinessInbox` is removed |
+| `NEvo.Messaging.EntityFramework.md`, `docs/usage/inbox-outbox.md`, `docs/development/inbox-outbox.md`, `NEvo.Iam.md`, `docs/usage/example-app-walkthrough.md`, `WALKTHROUGH.md` (§7g) | The inbox and a transaction on another connection, and what is not deduplicated. The workaround `BusinessInbox` is removed |
 | `docs/project/known-issues.md` (§7g) | Remove "An inbox in a business database breaks embedded IAM commands". The entry about client-credentials authentication stays; it is separate work |
-| `NEvo.Iam.Identity.md`, `docs/development/testing-strategy.md`, `docs/development/coding-conventions.md` (§7g) | The counter on a password change, the `system` issuer, the new place of `ExampleHostTests`, `IEventStreamStore` |
+| `NEvo.Iam.Identity.md`, `docs/development/testing-strategy.md`, `docs/development/local-setup.md`, `docs/development/coding-conventions.md` (§7g) | The counter on a password change, the `system` issuer, the new place of `ExampleHostTests` and how to run it on SQL Server, `IEventStreamStore` |
 | `docs/development/architecture-overview.md`, `persistence-development.md` (§7d) | The invariant and the rule for later operations that change a role's permissions or assignments |
 | `docs/development/testing-strategy.md`, `local-setup.md` (§7d) | The SQL Server tests: `NEVO_TEST_SQLSERVER`, LocalDB, when they are skipped, and the CI service |
 | `docs/project/known-issues.md` | Remove "PermissionName not checked", "validator-type check disabled" and "500 not 403". Update the ServiceB entry. |
