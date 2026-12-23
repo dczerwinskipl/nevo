@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -46,5 +46,60 @@ run:
         transition: implemented
         result: done
         feedback: "Implemented IIamSignInService, IIamAccountSelfService, account protections, the MFA rule and the reference login UI (examples/ExampleApp/NEvo.ExampleApp.Identity.Api/LoginUi.cs). The owner decided the MFA enrollment flow in this attempt: read tasks/identity-sign-in-mfa/mfa-enrollment-decision.md first; it changes the task.md and api-draft contract (MfaEnrollmentRequired, enrollment cookie, authorization code, bootstrap code). Also added for the MFA rule: the authorize endpoint and code/refresh exchange require amr=mfa for privileged accounts (IamTokenEndpoints.cs). The test project now references the example identity host, which brings its known NU1902 warning into it (note bba2473b). Checks: dotnet build NEvo.sln 0 errors; dotnet test NEvo.sln all projects passed, none skipped, Identity 82 including SQL Server on LocalDB; git diff --check clean; docs check fails only on the two stale generated indexes. Not run: the AppHost or example host by hand, the GitHub workflow. SQLite file tests run the UI in the test server; WebApplicationFactory over the example host runs on SQL Server only. For the reviewer and owner: decision request 46aa05ef (lockout does not bound second-factor guessing, as §7b is written); note dc6494f2 (spec documents still to update). TOTP codes can be reused within their window."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-23T09:43:19.327Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: e2f54379-0892-47ad-8528-a1f549bbef8d
+      hostData:
+        kind: agent-attempt
+        attemptId: 87d5860e-c2d6-462e-97e0-94b905fe533e
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: ac6dac5e9a1a18800aafe6587fcae62ee8eaa8e6612873a40b3a998ec265edfd
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-23T09:48:14.662Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: e2f54379-0892-47ad-8528-a1f549bbef8d
+      requestDigest: a42caa7cde92f02c75bbf40349c85dbbbb435f35f08008056c318100b5b2b5c7
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Changes requested: one blocking finding. Reviewed 86f5eb3a.
+
+          1. BLOCKING - self-service issues an application session without a second factor to a privileged account.
+          Location: src/NEvo.Iam.Identity/Accounts/IamAccountSelfService.cs, the after-commit SignInAsync of RemoveMfaAsync (mfa: false), ChangePasswordAsync (session.Mfa) and BeginMfaEnrollmentAsync (session.Mfa). None of them applies IamMfaRequirement to the session it issues.
+          Evidence: two probe tests in an isolated copy (removed), environment Testing, account holding iam.access.manage. After RemoveMfaAsync, and after ChangePasswordAsync from a session older than the grant, the response sets a new Identity.Application cookie that authenticates and has no amr=mfa. The third path (Begin from such a session with a valid code) was found by reading only. The existing test TheBootstrapCodeAuthorizesOnlyTheFirstEnrollment... already relies on the defect: after removal, signedIn.BeginAsync() returns EnrollmentNotAuthorized, not NotSignedIn.
+          Impact: violates task.md (MFA rule: without MFA enrolled it gets no session), architecture 7a (MFA before a token or session is issued) and the package doc (gets no session or token without it). The OAuth endpoints do refuse such a session, but any host endpoint that accepts the application cookie does not, including MapNevoIam in a host that authenticates it with this cookie.
+          Expected fix: evaluate the rule inside the operation, on the state being committed, and issue an application cookie only when the rule does not apply or the session used MFA. Otherwise clear the application cookie after the commit, so the user signs in again and reaches the enrollment flow. Privileged enrollment should then use the enrollment cookie, not a session without MFA. Preferably put this in one place used by every session refresh. Add tests for all three paths (no valid application cookie afterwards), adjust the bootstrap test, and document that removing MFA signs a privileged account out.
+
+          NON-BLOCKING
+          a. LoginUi.cs: the password-reset and MFA-enrollment pages are tested only for a missing antiforgery token. A form-level test of MfaEnrollmentRequired -> enroll -> confirm -> sign in, and of a reset, would cover the UI contract row the owner added.
+          b. LoginUi.cs: the links to Login and ForgotPassword omit Request.PathBase, while the form actions include it.
+          c. The MFA rule tests run in environment Testing, task.md names Production. The code path is the same (only IsDevelopment is tested).
+
+          Otherwise conforming by reading and tests: cookies only after the committed own transaction, T6/T19/T20/T26, RequiresNew, enumeration-safe responses, enrollment ticket, authorization and bootstrap codes, startup validation, amr on authorize, code and refresh, docs. The contract changes against the api-draft follow the owner decision recorded in mfa-enrollment-decision.md. Not counted as findings: decision request 46aa05ef (lockout and second-factor guessing, implemented as 7b is written, waits for the owner) and note dc6494f2 (Specification documents to update).
+
+          CHECKS: dotnet build NEvo.sln 0 errors, 52 warnings. All 23 test projects passed, 0 failed, 0 skipped, run per project with --no-build (NEvo.Iam.Identity.Tests 82, NEvo.Iam.Tests 194, SQL Server tests included). git diff --check clean. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up).
+          NOT RUN: the example host and AppHost by hand, the GitHub workflow, a package vulnerability check.
         artifacts: []
   returns: []
