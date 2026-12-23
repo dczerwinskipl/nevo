@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: fed028bf-8e1c-87ef-abf1-89bd51a901a5
+kind: issue
+title: NEvo.Iam.md still says protocol-state changes do not count toward completeness
+body: |-
+  `docs/reference/packages/NEvo.Iam.md` (table "What IAM adds to the audit log") still says that OpenIddict token and authorization changes inside an IAM operation do not count toward completeness, through `IgnoreChangesOf<T>`.
+
+  The owner confirmed the opposite, strict rule (decision f71fdb2e on note 0a76f71f; audit.md section 9): such a change needs the operation's own success record. `NEvo.Iam.Identity` does not call `IgnoreChangesOf`. Correct or remove the row, so it agrees with `NEvo.Iam.Identity.md` ("Completeness").
+
+  The internal `IamBuilder.IgnoreChangesOf` is now used only by a test host (`tests/NEvo.Iam.Tests/IamTestHost.cs`).
+source:
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 24
+  attemptId: 3a6f211b-3beb-461b-aa75-3504a33a17e8
+  sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+target:
+  taskId: docs-auth-iam-final
+refs:
+  - path: docs/reference/packages/NEvo.Iam.md
+    line: 64
+createdAt: 2026-12-23T14:07:17.444Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
