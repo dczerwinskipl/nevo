@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-persistence-boundary
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-21T22:04:11.390Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 0803489b-ea39-4bb5-8eb9-e584c902716b
+hostData:
+  kind: agent-attempt
+  attemptId: 136ddc4b-43bf-44dd-b510-177023cf23d5
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: de5c022a6f29935c962626d9f6f5631acb1e0b3b298e80838008632b5728226e
+  launch:
+    session: fresh
+endedAt: 2026-12-21T22:35:17.574Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 0803489b-ea39-4bb5-8eb9-e584c902716b
+requestDigest: a92361fc561b3af6a3774889984af75174ce3557fbc54013dcab36bb2913c3c0
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Implemented src/NEvo.Iam and tests/NEvo.Iam.Tests (60 tests, all passing; full solution build has 0 errors and dotnet test passes). Owner-approved: Microsoft.Extensions.Diagnostics.HealthChecks 10.0.16 added to Directory.Packages.props for the nevo-iam-audit health check. NEvo.EntityFramework.csproj gains InternalsVisibleTo NEvo.Iam (visibility only) so the validator can read EfStoreRegistry for rows 3-4. [hyp] confirmed: EF Core 10 reports ExecuteUpdate/ExecuteDelete CommandSource on every execution, sync and async, including cache hits; recorded in docs/reference/packages/NEvo.Iam.md. Finding: SQLite does not render TagWith for ExecuteUpdate, so tagged protocol bulk updates fail closed (ExecuteDelete works); decision request 4e72c5c7 recorded. Rule 2 (denial) applies only when the denial is the operation's own top-level error and no attributed changes were invoked. Commit-ownership guard is scope-bound (note 17f942a0). docs check: only docs/index.generated.* are stale (they already were; --write is refused for agents). git diff --check flags only the CRLF lines that dotnet sln add inserted into NEvo.sln, because the committed file is CRLF but .gitattributes sets eol=lf."
+  artifacts: []

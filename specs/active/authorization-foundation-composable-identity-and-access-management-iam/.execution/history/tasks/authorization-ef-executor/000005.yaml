@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-ef-executor
+kind: attempt
+step: implement
+attempt: 3
+sequence: 5
+startedAt: 2026-12-21T19:32:36.943Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 7988d700-1d85-46fe-8a92-6113ce74a67f
+hostData:
+  kind: agent-attempt
+  attemptId: 57b394f4-cc98-4555-9b0e-726ede2267f8
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 76b616d113cf6a9d03c3c967390f23bc248d17ff80e1f28e0ebc75713df6df0c
+  launch:
+    session: reuse
+endedAt: 2026-12-21T19:33:43.307Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 7988d700-1d85-46fe-8a92-6113ce74a67f
+requestDigest: 2c479ffaa05200d1746c7f5e45b9e72e9e52caf3033ddbdfdfbdbd4bf7bd971e
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "RelationalUpdateProof now keeps the CLR MemberInfo of every step and checks it against the EF mapping (PropertyInfo/FieldInfo by metadata token and module); name lookup is reserved for EF.Property. A user-defined conversion operator, or more than one conversion on one receiver, is Unprovable; a cast to an unmapped type is Unprovable. New test Base_root_casts_resolve_the_actual_derived_column: base-root Query<Shape> with a binding through ((Circle)s.Child).Size; target ((Circle)x).Size overlaps, ((Square)x).Size passes the proof (EF then refuses a cast target at translation, returned as Left), double conversion and unmapped cast are rejected. Solution tests pass (29 EF tests). Still for the owner: docs/index.generated.* stale; row 18 CtxC not constructible (table splitting substitutes)."
+  artifacts: []

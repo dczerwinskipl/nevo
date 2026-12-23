@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: options-review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-21T10:15:34.376Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+hostData:
+  kind: agent-attempt
+  attemptId: 36005229-6a2e-41cf-a26a-cdd56b24550b
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: fresh
+endedAt: 2026-12-21T10:16:51.197Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+requestDigest: 4bbb27a7c77c7780471d997bc189730771d3a6724d74ad62519bfd33d6a43836
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking — solution-options.md B4/B6 and AC2/AC6 (R-S3). D2 assumes every provider can re-resolve a subject ID. ClaimRoleProvider.GetRoles reads current claims. An outbox worker has no user principal and a client-credentials receiver has service claims. Combining those grants with a forwarded user ID risks misattribution. Compare D1/D2 by provider, require fail-closed behavior for unsupported delegation and distinguish actor from subject. Explain the optional trust hook before header copying or forwarding (RoutesExtensions.cs:30-35, MessageContext.cs:33-38, EntityFrameworkMessageOutbox.cs:86). Web.Authorization references Authorization only and Messaging.Web has no auth reference. Show how they compose without mandatory cross-dependencies and expose retry snapshot lifetime for approval instead of calling it accepted. Blocking — B2 and owner questions 3/5. B-c covers assignment restrictions and direct grants but omits overview B2 per-permission restrictions within roles and inheritance. An assignment for A,B could expand create-A to B. Compare intersection before additive union with splitting roles/direct grants, cover missing dimensions, and surface the choice alongside deny and B5 provider capabilities. Blocking — AC5/AC11, trade-offs and recommendation. M1 as drawn violates AC11 outside web adapters. A policy handler can consume the same predicate as a query filter, and async calls do not imply repeated provider I/O. Evaluate shared binding under policies or explain overlap with M2, then rerank on actual dependencies and costs. Correct dependency-free claims (Authorization.csproj references Core) and distinguish scope equivalence from local conditions such as ownership that must constrain collections or fail closed. Verification — docs search/find/get, specification and source/project inspection, specs documents validate passed. No build, tests or docs check for this options-only review. No change to approved scope required.
+  artifacts: []

@@ -1,0 +1,39 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: breakdown
+attempt: 5
+sequence: 36
+startedAt: 2026-12-11T10:50:19.356Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+hostData:
+  kind: agent-attempt
+  attemptId: e2a62cc9-8c13-48f2-8b5a-acd12c018f2b
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-11T10:53:06.398Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+requestDigest: c265f3a985372bf10ae5ce15653a0f14ee75c663b969e7b26706439975018c82
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "Attempt 5: follow-up Tasks for the D11/R7 clarifications approved in design-review attempt 6. All 17 earlier Tasks are approved or completed and cannot be edited, so the R7 work lands in 4 new drafts: (1) policy-resolution-r7-fixes after transactional-pipeline-middleware: R7.2 retry Default semantics, R7.3 internal TransactionExecutionContext, R7.4 explicit-only conflicts, R7.5 Supports handler baseline, with pinning tests; (2) isolated-handler-failures-r7: IsolatedHandlerException, JoinAsync does not doom on isolated-only failures, no short-circuit, StopOnFirstFailureWhenNonTransactional only without an active tx; unit tests for all scenario-9 R7.1 cases; (3) r7-relational-scenarios after transactional-scenario-suite: SQLite cases for scenarios 9 and 13 R7 additions, including redelivery with and without handler-level inbox; (4) docs-r7-clarifications after both docs Tasks, configurable-inbox-outbox-schema and (3): failure-semantics, transaction-model, inbox usage (prominent EnableHandlerLevel note), NEvo.Messaging reference (AggregateException note for single-handler events) and a check that the schema parameter docs survived. All 7 open notes resolved as task-created. Owner option: adding policy-resolution-r7-fixes and isolated-handler-failures-r7 as dependencies of ef-messaging-adapter-and-transactional-inbox-outbox / transactional-scenario-suite would stop those Tasks from building against the interim behaviour."
+  artifacts: []

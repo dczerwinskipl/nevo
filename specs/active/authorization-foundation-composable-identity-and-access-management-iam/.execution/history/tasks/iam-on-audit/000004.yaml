@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-on-audit
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-22T11:02:08.411Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+hostData:
+  kind: agent-attempt
+  attemptId: 25286a68-557c-455a-854e-6fad5cf2ea43
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 047b14a0dfa57cf85ce9d1a7d90099a328b384d5a2540f4b39afe145bfe8a61c
+  launch:
+    session: reuse
+endedAt: 2026-12-22T11:03:51.137Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+requestDigest: f7a6b8335b41a1ee3b12dbc43702e602273bfc5027836f7bf1ad24f3e8e2f522
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Verified 3185e317 fixes the protocol read-only callbacks, startup rows 5 and 7, and restores warm-cache audit-only command coverage. Resolved ac72d3f1. Blocking finding 75bbf42f remains in EfAuditInterceptor.cs:176. A genuine audit-record-only save bypasses operation and exemption checks and can be admitted on an unenlisted read-only factory context. Mixed saves also remove audit rows from the pending set passed to the exemption. Reject saves containing audit rows outside the audited operation or audit-only failure transaction, and add before-SQL regression coverage for audit-record-only and mixed saves. Finding from code inspection. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings and zero errors. dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 test projects with zero skips, including 75 IAM and 45 Audit EF tests. Docs check passed, 58 documents and current index. Cumulative git diff --check passed with cr-at-eol. Live OpenIddict scenarios remain assigned to identity-server.
+  artifacts: []

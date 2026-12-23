@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: event-execution-mode
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-09T14:20:35.176Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: cbbe5621-b04a-4479-899d-f809347a0765
+hostData:
+  kind: agent-attempt
+  attemptId: e8c54f14-4601-48db-a459-e27cb26b55b5
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 71a072bfd8eced1411bc3dd814ff849937f3d254d6e36104837e316e89ba76b4
+  launch:
+    session: reuse
+endedAt: 2026-12-09T14:21:34.847Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: cbbe5621-b04a-4479-899d-f809347a0765
+requestDigest: 27d11c982ceecacf030bc14235368fcec7d07de936132f585e9d8b94a26be0a5
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed: ResolveMode(Event) public + private Type helper; EventProcessingOptions sealed; attribute Inherited=false with non-inherited lookup + test; docs and selection tests restored to LF; scope creation errors now become Left. Not changed: AddEvents detects existing options only via ImplementationInstance."
+  artifacts: []

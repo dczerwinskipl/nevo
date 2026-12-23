@@ -1,0 +1,10 @@
+version: 4
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+kind: return
+sequence: 7
+at: 2026-12-21T09:09:32.555Z
+from:
+  state: ready
+  step: acceptance
+to: breakdown
+feedback: Verify notes. If there is something required for implementation, please add. Close notes that are no longer valid (per example something was already committed)

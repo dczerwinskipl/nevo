@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: r7-relational-scenarios
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-20T17:32:59.025Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 727ef738-9749-4691-861a-b7534abc0c23
+hostData:
+  kind: agent-attempt
+  attemptId: 24bb7e99-f890-4a80-8158-5a2fb7c530ad
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 7fc3bc2355c3ec6a21fc3a616b9236ed0dc2fa279ea6788daf6afb1d3179e78e
+  launch:
+    session: fresh
+endedAt: 2026-12-20T17:37:16.427Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 727ef738-9749-4691-861a-b7534abc0c23
+requestDigest: 36cb06c29961c6608052e7cbbf5773e0fe38f11f773613a3cb280fb78fe25a76
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Extended SQLite scenarios 9 and 13 for command and isolated writes, mixed failure, cancellation, root redelivery with both handler inbox settings, sequential event propagation, contributor retry precedence and merged store/isolation attributes. Reused existing checkpoint and inbox failure cases. Redelivery uses a fresh execution context to avoid inheriting the disposed publisher scope. Build passed with 8 warnings and zero errors. All 527 tests passed across 9 projects without Docker. git diff --check -- tests passed.
+  artifacts: []

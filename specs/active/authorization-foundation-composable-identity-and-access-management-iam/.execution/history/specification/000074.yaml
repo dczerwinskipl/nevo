@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 22
+sequence: 74
+startedAt: 2026-12-22T15:33:19.753Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 2a6de3bc-9de8-44dd-a616-237458905bf4
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T15:40:50.884Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: bc59b72127f6bda0e232f21af41f1c258e286e731ea660f93c349a48ddc31a92
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Carried out owner decision 8af3287b (DEC-25, architecture 7d). Reproduced the anti-escalation race with the current code on SQL Server LocalDB, in both orders, with and without RCSI. Design: an application-managed EF Core concurrency token RoleEntity.Revision; AssignRole, UpdateRolePermissions, ApplyRoleTemplateProposal and the bootstrap assignment read the role first and advance the revision in the transaction of the change and its audit records; a conflict rolls back everything with the new public IamConcurrencyConflictException and is never retried by the engine. A scratch prototype stopped all four race cases and passed the 130 existing NEvo.Iam tests. No code under src changed: new Task iam-role-concurrency (code, tests C1-C8, docs) is to be created by the breakdown step, before every other open IAM Task. Asks to approve: the new public exception, a SqlServer provider reference in NEvo.Iam.Tests, and a SQL Server service container in CI. Document validation: Valid."
+  artifacts: []

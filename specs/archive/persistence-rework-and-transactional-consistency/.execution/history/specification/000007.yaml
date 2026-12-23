@@ -1,0 +1,25 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: options-review
+attempt: 1
+sequence: 7
+startedAt: 2026-12-07T15:25:58.677Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-07T15:38:28.850Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 4097a87f38ebd6de6f5cd79787d517160e8ef7b2e17771ef1dc0b0bbb2a39de4
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  artifacts:
+    - reviews/persistence-review-feedback.md

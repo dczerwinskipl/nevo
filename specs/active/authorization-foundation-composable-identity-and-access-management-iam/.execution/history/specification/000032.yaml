@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown
+attempt: 3
+sequence: 32
+startedAt: 2026-12-21T13:57:20.055Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+hostData:
+  kind: agent-attempt
+  attemptId: 337861fc-c360-4233-919a-90ae3065ba07
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T13:59:05.517Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+requestDigest: 3ab4c3c4c4a6804cb65e1f5b7fdb92a630c3cd1135dc13736eb4cfb7cb88cb76
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "Carried out owner decision f2d1a158 on 6ac9d05c (explicit bootstrap grants): DEC-17 in decisions.md; architecture §7 updated (iam-administrator limited to IAM permissions, anti-escalation for every management operation incl. administrators, Iam:Bootstrap:Grants validated before any write and committed atomically with nonce, role assignment and audit; Unrestricted only on declared dimensions without boundary bypass; replay, recovery and no-auto-grant rules; verification); api-draft IamOptions.BootstrapGrants. iam-management-and-bootstrap now specifies the bootstrap grants and the required integration tests (delegation, grant not held, scope escalation, no admin exemption, replay, audited recovery, atomic failure, no automatic grants). reference-example-embedded-iam demonstrates bootstrap grants followed by a scoped AssignRole for the accountant and a refused delete grant. Docs Task covers DEC-17. Decision request resolved; no open notes. Task set and dependencies unchanged (16 Tasks)."
+  artifacts: []

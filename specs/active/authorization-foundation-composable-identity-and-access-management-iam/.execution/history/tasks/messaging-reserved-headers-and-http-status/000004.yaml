@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: messaging-reserved-headers-and-http-status
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-21T20:09:59.979Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+hostData:
+  kind: agent-attempt
+  attemptId: ff7c6e27-97b4-4c17-b025-474b756d8e59
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 883ae62dde59d0c9d76b85208c6fa545cf1aebf561f24f7e083c115748d0effb
+  launch:
+    session: reuse
+endedAt: 2026-12-21T20:11:16.305Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+requestDigest: 5785f3fb19c9f79af96520460c67b7f189047a8c221e8a8d1ecbaa07e4e2c1ac
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: See follow-up note cb6ef8bd-f044-8faf-a47d-cce8f9446488. The required REST egress baseline is still missing. A standalone test against cffb4aae^ can verify the provider-sourced headers using distinct provider and context values. The reported owner direction clears the constructor compatibility finding. Decision request fac50040-6e3e-87dd-a01b-9c9f4d885324 remains with the owner. Both docs indexes still require owner regeneration. All 748 tests passed with --no-restore -m:1. The Debug solution build reproduced MSB3030 in the unchanged ExampleApp Orchestration ServiceDefaults project.
+  artifacts: []

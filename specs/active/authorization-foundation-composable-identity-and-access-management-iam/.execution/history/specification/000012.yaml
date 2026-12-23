@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 2
+sequence: 12
+startedAt: 2026-12-21T11:15:33.377Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 144719ae-3cef-4cb9-9694-2a2dc41b649d
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T11:16:24.404Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: 9f91641bc84387ca3bff9c2109065d9cfa6b4e412864e6de45a9914f8dc15720
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Blocking: architecture section 2 places the guard at handler order 350 outside inbox 400. InboxMessageProcessingMiddleware.cs lines 37-41 returns Right for an already processed handler without invoking it. With a scoped presence-only requirement the empty tracker turns a successful duplicate into a failure. Place guard inside handler inbox and transaction and verify first delivery, duplicate and unchecked actual invocation. Blocking: architecture sections 2a and 3 and API AccessSnapshotMemo use a single memo per DI scope refreshed only by age. IExecutionIdentityScope.Begin can change actor within that same scope. Define isolation and restoration of memo by active identity scope including claim-derived inputs, and test nested scopes before expiry. Specify that compiled predicates containing grant or actor constants (architecture Chosen structure) belong to their snapshot, including after refresh. Blocking: revised DEC-09 changes approved refresh-on-expiry into a processing failure and introduces eager resolution even without requirements. Owner decision request f9c74792-80f2-8389-82fe-12bbfd7483c8 is pending. Align the documents with the owner decision. Architecture section 6 also applies 404 to every KeyNotFoundException including unrelated internal errors. Keep N6 scoped to an intentional application not-found result and preserve existing generic error handling. Document validation passed. Checked document diffs, pipeline ordering and inbox source. No implementation build or tests run."
+  artifacts: []

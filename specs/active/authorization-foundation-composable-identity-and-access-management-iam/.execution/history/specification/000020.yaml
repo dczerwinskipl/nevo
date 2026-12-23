@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 6
+sequence: 20
+startedAt: 2026-12-21T12:20:13.301Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 22c0376b-1b84-4707-80d0-8226226792b7
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T12:37:00.413Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: eef665f97934bb4cfee61015c6862ce3e16796f36eaf6b500dee641067fc37e3
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Attempt 6: removed the generic terminal callbacks (QueryAsync(source, terminal), Defer/ExecuteAsync) and the EnsureOpen scope guard plus AuthorizationScopeClosedException. New API: access.Query(source) returns a grant-free AuthorizedQuery<T> recipe; Then(Expression<Func<IQueryable<T>,IQueryable<TOut>>>) is a quoted shape that is never invoked. Its parameter is spliced with the authorized expression and validated (Queryable chain, parameter used exactly once as the innermost source), so user code never holds an authorized IQueryable. Terminals are a closed, framework-owned set with materialized results: ToListAsync (List<T>), First/SingleOrDefault, Count/LongCount/Any, Sum/Min/Max/Average with validated selectors, and ExecuteDelete/ExecuteUpdate (provider-neutral setters). Each call does the frame check, a fresh snapshot (DEC-09 refresh, fail closed), Where(P) then shapes then operator, then the provider executor. The executor owns enumeration and reader disposal (await using) before the task completes, including on cancellation. Supported providers: built-in LINQ-to-objects executor (no bulk) and the EF Core executor in the new package NEvo.Authorization.EntityFramework (owner decision this step; DEC-10 and the approvals list amended; package graph, package table, composition and docs updated). Unknown provider: AuthorizationConfigurationException. Clock table steps 1-14 add a reader-lifetime interceptor test with cancellation mid-read, a no-deferred-escape reflection test plus shape-escape rejection, empty source (revoked, provider down, rows inserted later), SQL-level server-side composition (paging, count, sum, GROUP BY, bulk), and LINQ-to-objects/unsupported provider. The refresh and frame behaviour are unchanged."
+  artifacts: []

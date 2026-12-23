@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 13
+sequence: 42
+startedAt: 2026-12-21T16:31:19.700Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 2846459b-a460-4cb6-8c72-7f2fef53f27e
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T16:32:05.916Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: c600d550e4dc7428a518f436e6fa9b60b5aa890ee83f14385f911e6aeb8e35d5
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Blocking, architecture §7b final view (lines 1128-1131), DEC-18 and T29: discarding a superseded parent attempt together with every descendant also discards a RequiresNew child's final failure or uncertain commit. That child's transaction finished independently. A later successful parent attempt cannot settle its outcome. Committed-child T29 passes even when the collector drops that child because its success audit was already durable. Preserve independently finalized child outcomes when superseding joined work, classify each once using its own transaction/OperationId, and add a parent retry case with an independent failed child whose failure is handled before an unrelated transient parent error; expect exactly one durable child failure record after the parent succeeds. Cover OutcomeUnknown by id as well. Blocking consumer-contract inconsistency: architecture lines 1221 and 1242 and the IIamSignInService comment give RequiresTwoFactor both challenge-page routing and generic failure handling. Keep the explicit challenge transition, reserve the generic failure response for actual failures, align both documents and verify the host UI can complete T26. The scheme separation, tracked-change flush ordering, classification precedence and command-scoped DML permit otherwise address attempt 12. SpecFlow document validation passed; all six owner notes closed. T26-T30 are specified, not executed; no build or runtime tests for this design review."
+  artifacts: []

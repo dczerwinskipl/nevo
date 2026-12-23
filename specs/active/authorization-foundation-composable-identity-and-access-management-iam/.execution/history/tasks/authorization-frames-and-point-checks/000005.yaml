@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-frames-and-point-checks
+kind: attempt
+step: implement
+attempt: 3
+sequence: 5
+startedAt: 2026-12-21T18:06:49.867Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: cc5b0dcd-a084-4f9d-87c8-2b42d4b69b27
+hostData:
+  kind: agent-attempt
+  attemptId: 95a5040c-3d63-4bdd-832f-e8bb52b5c573
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: c27d4eac4d4ac8930df10a10b1b451c35d12ef6145bc4c27601b3fbc41104e42
+  launch:
+    session: reuse
+endedAt: 2026-12-21T18:07:39.201Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: cc5b0dcd-a084-4f9d-87c8-2b42d4b69b27
+requestDigest: a3e2b34af68cf2698bff533181299f9b72d8adf13d1dc8d6b90e825dafd41a87
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed the memo publish race: a flight publishes its snapshot only if it still owns the memo (_flight == flight, checked under the lock), so an abandoned flight that completes before or without observing cancellation never overwrites state. Added regression test Abandoned_flight_completing_during_a_retry_never_publishes. Solution tests pass on SDK 10.0.201 (124 in NEvo.Authorization.Tests)."
+  artifacts: []

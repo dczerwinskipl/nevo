@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 8
+sequence: 24
+startedAt: 2026-12-21T13:00:41.044Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 7d393216-b54c-4cfb-abeb-9a2cee3f8afc
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T13:02:21.939Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: a5b8c19d5150b7278e3406fcd82a89d222ed4ab46f4771e7b1c3128b8b851909
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Attempt 8. (1) Consumable update plan: executors now receive an immutable, validated AuthorizedUpdatePlan<T>, created only by the core (internal ctor; non-empty, unique targets, value expressions validated) instead of the write-only builder. Each AuthorizedAssignment<T> exposes Target, PropertyType, Kind, ConstantValue/ValueExpression, plus a typed reflection-free Accept(IAuthorizedAssignmentVisitor<T,TResult>) with VisitConstant<TProperty> and VisitComputed<TProperty>. The EF executor maps these onto UpdateSettersBuilder.SetProperty. (2) Model-aware proof: TryGetStoredMembers is removed. The core extracts ProtectedPath lambdas (member chains from bindings and kind-2 conditions, or WholeEntity) without a model. The executor's I/O-free ProveUpdateDisjoint(source, protectedPaths, plan) returns Proven, Overlap or Unprovable using the source's own EntityQueryRootExpression.EntityType: FK properties including shadow, principal keys for principal-side/collection navigations, owned/complex members, EF.Property targets, and IProperty plus store-column identity. Only Proven proceeds; Overlap, Unprovable and proof exceptions throw AuthorizationConfigurationException before frame/snapshot/SQL. The executor contract was updated. New verification steps: 18 (two contexts mapping the same CLR type differently, shadow FK via EF.Property in both setter forms, shared column, no entity root gives Unprovable) and 19 (a separate-assembly executor using only the public API translates both setter forms via the visitor, cannot alter a plan, and Unprovable or an exception rejects before execution). Step 17 now covers WholeEntity. DEC-07 was updated."
+  artifacts: []

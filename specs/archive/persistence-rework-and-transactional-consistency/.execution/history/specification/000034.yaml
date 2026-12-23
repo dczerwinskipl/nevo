@@ -1,0 +1,15 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: design-review
+attempt: 5
+sequence: 34
+startedAt: 2026-12-11T10:38:58.726Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-11T10:39:26.728Z
+outcome:
+  kind: taken-over

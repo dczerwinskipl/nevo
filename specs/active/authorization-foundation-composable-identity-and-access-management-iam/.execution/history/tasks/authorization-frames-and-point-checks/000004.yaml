@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-frames-and-point-checks
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-21T18:05:16.150Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: aaa90485-4f41-46d9-82b9-67880fd04678
+hostData:
+  kind: agent-attempt
+  attemptId: 2f0a75e6-2630-4b4d-829f-42f4f2293a77
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: c27d4eac4d4ac8930df10a10b1b451c35d12ef6145bc4c27601b3fbc41104e42
+  launch:
+    session: reuse
+endedAt: 2026-12-21T18:06:21.086Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: aaa90485-4f41-46d9-82b9-67880fd04678
+requestDigest: ac4475b9d7c69238fb724c603baaa03dabe50dd4eb9ec08be2140dd53921a8f9
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking race in AccessSnapshotMemo.cs:120-123, note dcc81400-7971-86e1-b1ba-9306d7d9dfff. A detached flight can complete and publish grants between releasing the memo lock and signalling cancellation. Require flight ownership under the lock before publishing and cover abandoned completion during a retry. The other three fixes were verified, and thrown cancellation callbacks are contained. All 652 tests passed with SDK 10.0.201 using --no-build --no-restore. Full build reproduced Aspire ServiceDefaults MSB3030. Pinned SDK 10.0.405 unavailable. Docs and whitespace checks passed.
+  artifacts: []

@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: web-authorization-http-identity
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-22T06:13:43.641Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+hostData:
+  kind: agent-attempt
+  attemptId: c21e938e-bd8e-4e51-898a-df0bfe85ea66
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: da76b686cb77287f64e28217694eb03c36f495529cb7fec06eaaff3ff11cca9d
+  launch:
+    session: reuse
+endedAt: 2026-12-22T06:14:42.663Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+requestDigest: 32a265e7f5365ee4368790aaac3b06a3e852f35dcf337776b57cf0794eb7682d
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Verified Kestrel pipeline coverage, host and standard policy lookup, and corrected registration documentation. Build passed and all 937 solution tests passed, including 36 web authorization tests. Git diff whitespace and docs checks passed, and the documentation index is current. Blocking finding 0c57abca-38de-89a8-975a-93cd8af68a03: the new decoration factory removes container-managed disposal for disposable host providers registered by type or factory. Preserve container ownership and add a lifetime regression test."
+  artifacts: []

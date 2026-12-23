@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 10
+sequence: 35
+startedAt: 2026-12-21T14:15:22.710Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 60c63d67-06ff-482e-919b-f3b7a1504353
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T14:20:20.753Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 921819c273dae8d0126707e18fb5f39645c314a629d9e626c7878167e7b74a95
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Attempt 10 carries out owner decision b25fd908 (note 9ac71b90, now resolved): DEC-18 plus architecture 7b give the single IamDbContext boundary (module model contributors, coordinator store nevo-iam, Identity UserOnlyStore and OpenIddict on IamDbContext; joining via Database.UseTransaction is [hyp] verified in the identity Task), success audit atomic with a completeness check, independent failure audit after rollback that is observable and never flips the result, the IamTransactionGuard execution-time guard, seven startup-rejected configurations, a failure table, and T1-T12 relational tests (SQLite file, fresh scope). Item 8 of the owner text was truncated and is interpreted as inner saves never committing independently (T8). The access provider now uses a separate non-enlisted read-only context (section 3a). API: persistence and audit contracts, exceptions, IIamSignInService and IIamAccountSelfService, persistence startup validation. Breakdown-review items: the bootstrap grants list is business permissions only, and an IAM management permission is rejected (DEC-17, the 7 text, IamOptions, test). Invalid bootstrap config writes no state or success audit but one independent failure audit. The stale one-audit-entry assertions are replaced by one run with its assignment, grants and per-change success audits. The Tasks still need the 7b Task-impact list applied by the breakdown step."
+  artifacts: []

@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-boundary-on-transactions
+kind: attempt
+step: implement
+attempt: 4
+sequence: 7
+startedAt: 2026-12-22T08:20:26.977Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+hostData:
+  kind: agent-attempt
+  attemptId: da52acd6-fbb3-4012-a8e2-e3e2449248f4
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 1a962c35fd6b1ae0a054ac280c20ad241db2e00e308179869f867d565a30ff38
+  launch:
+    session: reuse
+endedAt: 2026-12-22T08:21:57.960Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+requestDigest: abc290cf5f984774a23147384d336bdff266d5a84ebdaa6da365974cc9acf1ea
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Fixed blocking finding 854bd15e (resolved). IamOperationEntry.IsRunAsyncCall (the template flag for reconstructing a refused final attempt) is now set only inside the RunAsync callback, i.e. on entries created in that call's own direct attempt. A refusal attached to a caller's scope, and a reconstructed refusal, are never templates, so a superseded nested refusal in a retried caller attempt is no longer rebuilt with the caller's final attempt error. Regression SupersededNestedRefusalIsNotRebuiltFromTheCallersFinalAttemptError (retried caller executor, nested refusal in attempt 1, BEGIN fault on attempt 2, expects no failure records); verified it fails when the refusal is made a template. Build 0 errors, 16 test projects pass (70 IAM tests); docs check only the 2 stale generated indexes.
+  artifacts: []

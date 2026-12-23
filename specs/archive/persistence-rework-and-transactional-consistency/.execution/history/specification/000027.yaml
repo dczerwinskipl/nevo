@@ -1,0 +1,25 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: options-review
+attempt: 2
+sequence: 27
+startedAt: 2026-12-11T09:00:07.170Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: 4ea79ecc-3c70-4961-8265-9dcc258bd289
+hostData:
+  kind: agent-attempt
+  attemptId: 72fec7fd-5531-4e0f-9b35-40c87874b284
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  launch:
+    session: fresh
+endedAt: 2026-12-11T09:05:44.757Z
+outcome:
+  kind: taken-over

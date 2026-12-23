@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown
+attempt: 7
+sequence: 58
+startedAt: 2026-12-22T03:10:46.314Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+hostData:
+  kind: agent-attempt
+  attemptId: a7c58cd7-34ad-49ea-8674-cb89441a585c
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T03:22:54.412Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+requestDigest: ff84f9c62345245402aa0afdc5e35ea87ddc2f960aced1b802941a0fe4c02d32
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "Both F11 dependency gaps fixed; other 10 drafts unchanged. (1) transactions-foundation now adds only sample section 5 (InvoiceService, LoginAuditService, StockReservation, ReservationJob), the Common registration and the section-0 pieces it needs (Invoice, ShopDbContext, CreateInvoices, InvoiceTarget and its binding, a test IAuditLog). Section 5 compiles against the existing PermissionRequest.EnsureAsync (src/NEvo.Authorization/Enforcement/Authorizer.cs:91), with an interim local-roles registration without AddHttpIdentity, RequirePermission or IAM calls. Its runtime gate on SQLite: closure commit, RequiresNew surviving an outer rollback, ReservationJob retry in a fresh scope. Section 6 moved out because InvoiceImport needs CreateInvoice; composition in both directions stays covered by F4 with test messages. (2) authorization-consumer-api adds sections 0-4, section 6 (both nesting directions on SQLite; a failing import line rolls back the whole import) and the section-7 LocalRoles/Endpoints registration, replacing the interim one. It now depends on web-authorization-http-identity for AddHttpIdentity and RequirePermission. reference-example-iam still completes F11 with the embedded-IAM registration. No open Specification notes."
+  artifacts: []

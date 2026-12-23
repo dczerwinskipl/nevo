@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-permission-model
+kind: attempt
+step: implement
+attempt: 3
+sequence: 5
+startedAt: 2026-12-21T17:43:46.101Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: a0c77b28-6c7f-45bf-8264-adb607934817
+hostData:
+  kind: agent-attempt
+  attemptId: 900e7ace-9bb5-41a3-94d2-02210c8c7f10
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: fb9af10c76b73cca9a6e6fcf6feec2d4665466296f0de09c516aa66c80401cd3
+  launch:
+    session: reuse
+endedAt: 2026-12-21T17:44:22.923Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: a0c77b28-6c7f-45bf-8264-adb607934817
+requestDigest: 41e1bdbb87720eec4e74c77dc5b8e3787771cc440a3ffb5d9946fb6ba411a10c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed review-attempt-2: the internal base ScopeDimension.IsValidWireValue now fails closed (returns false), so consumer-defined dimensions without a parser yield UnparseableValue and no grant; no public API added. Regression test Dimension_without_a_parser_fails_closed added. 87 tests in NEvo.Authorization.Tests pass on SDK 10.0.201 (pinned 10.0.405 unavailable); docs check OK."
+  artifacts: []

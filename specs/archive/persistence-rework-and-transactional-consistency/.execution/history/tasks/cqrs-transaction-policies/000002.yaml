@@ -1,0 +1,42 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: cqrs-transaction-policies
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-10T10:23:38.090Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 683ef163-4670-4b5c-857f-a58f35a2d01f
+hostData:
+  kind: agent-attempt
+  attemptId: 98a330c0-e383-488f-91ac-47fbf1f61961
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 93c55536ec6d2d7e9e0c160fa0c68c58a7fd1815d8c8a994b7f1f0e8b567ee02
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-10T10:25:50.413Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 683ef163-4670-4b5c-857f-a58f35a2d01f
+requestDigest: 3e36970c9ad940b0e178a88bc7a4d44eb40d99c4020631aa9652943d51fdcc26
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved. Matches api-draft section 3 and architecture resolution chain: IQuery : IMessage marker on Query<TResult>; public sealed CqrsTransactionPolicyOptions (Required/Supports) and TransactionalMessagingOptionsCqrsExtensions.ConfigureCqrs via GetOrAddExtension with Check.Null guards; internal singleton Command/Query contributors registered with TryAddEnumerable in AddCommands/AddQueries, resolvable without AddTransactionalMessaging (optional ctor dep), returning only propagation so global isolation/store defaults still apply. No EF references (csproj unchanged apart from test-only InternalsVisibleTo; covered by a test). Tests cover every Task scope item: standalone query no tx, nested query joins, command Required, ConfigureCqrs overrides (also after contributor creation), idempotent registration, rules/attributes still win. Non-blocking: the propagation-outcome tests use a test-only harness until the real middleware exists; contributors depend on AddTransactionalMessaging registering TransactionalMessagingOptions as a singleton instance (note ddcdd3e6 recorded for transactional-pipeline-middleware). Checks run: dotnet build NEvo.sln --no-restore -> 0 errors; the 6 warnings are all pre-existing and unrelated (NuGet advisories in examples/NEvo.Web, CS8618 NEvo.Web, CS8625 Web.Authorization.Tests). dotnet test NEvo.sln --no-build -> all pass (Cqrs 58, Messaging 159, Core 21, Web.Authorization 13, Orchestrating 5, Messaging.Authorization 17, EventSourcing 73, EntityFramework 24, Messaging.EntityFramework 11). Restore and docs check not run (no docs changes; docs are covered by the later docs Tasks)."
+  artifacts: []

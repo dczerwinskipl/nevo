@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 3
+sequence: 15
+startedAt: 2026-12-21T11:41:23.095Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 042709ec-7038-41b7-b66c-c6e88f10b9e7
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T11:42:31.962Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: 70c9b45d3dd0385d7992ebe71df56a74175f8450dc98936c585037c74cdce231
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Blocking DEC-09 contract conflict: api-draft.md lines 280-291 and error table line 530, architecture.md section 3 and derived-object verification row. A previously acquired PermissionAccess explicitly keeps evaluating its old snapshot. For example the MoveInvoice handler awaits its filtered lookup then performs a distinct destination EnsureAsync on the same handle. If the bound expires between checks, that destination check can still succeed using a revoked grant, even after a refresh failed elsewhere. The error table and owner decisions require the subsequent authorization operation to refresh and evaluate current grants or fail closed. Define an enforceable freshness boundary for retained handles, synchronous point checks and deferred queries, and align signatures, examples, failure contracts and verification. Include a clock-controlled case using the same handle across expiry, revocation and provider failure. Previously requested guard order, frame isolation and intentional 404 mapping are addressed. Implemented the separate owner decision 5aa1d9eb in architecture and decisions and resolved note 956a0241. Document validation passed. Design-only review, no build or runtime tests."
+  artifacts: []

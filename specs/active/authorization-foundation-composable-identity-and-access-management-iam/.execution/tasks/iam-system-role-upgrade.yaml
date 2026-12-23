@@ -1,4 +1,4 @@
-version: 3
+version: 4
 specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
 taskId: iam-system-role-upgrade
 run:
@@ -9,81 +9,4 @@ run:
   position:
     state: terminal
     outcome: completed
-  attempts:
-    - step: implement
-      attempt: 1
-      sequence: 1
-      startedAt: 2026-12-22T21:29:53.244Z
-      actor:
-        class: agent
-        details:
-          archetype: implementer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.6
-          sessionId: 0a50dea4-8907-45b2-8319-3fcc2274650a
-      hostData:
-        kind: agent-attempt
-        attemptId: fd2785c4-8723-4f78-8e9f-5beed636bc39
-        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
-        contextDigest: 64236d9c2824d65965ccfa4be2495d851bd3448239c31d812e56aa4dbaa0cc94
-        launch:
-          session: fresh
-          effort: medium
-      endedAt: 2026-12-22T21:38:00.095Z
-      finishedBy:
-        class: agent
-        details:
-          archetype: implementer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.6
-          sessionId: 0a50dea4-8907-45b2-8319-3fcc2274650a
-      requestDigest: 3f4672bb3ce07c257f62a7e676e9ae137bbf9206aca2c7fb1e7ddf6351d6f52d
-      outcome:
-        kind: transition
-        transition: implemented
-        result: done
-        feedback: "Implemented per task.md and architecture 7e: IamOptions.SystemRoleUpgrade (the only new public member), internal IamSystemRoleUpgrade between sync and bootstrap, RoleTemplateProposal.Status as concurrency token with Left(IamConcurrencyConflictException) in apply/dismiss (shared PendingProposals.SaveResolutionAsync), docs in packages.nevo-iam and guides.authorization. No migration or column added. Checks: dotnet build NEvo.sln 0 errors, 45 warnings; dotnet test NEvo.sln all passed, 0 skipped, NEvo.Iam.Tests 194; Category=SqlServer 33/33 on LocalDB 15.0.4382 (no SQL Server 2022 container, GitHub workflow not run). Mutation check: with MaxAttempts=1 and without the Status token, 13 of the 24 upgrade tests failed; source restored before the final run. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up). For review: (1) test management permissions cannot come from a test assembly (DEC-17 trusts only the IAM assemblies), so the tests add them to IamDefinitions' private list by reflection; production code is unchanged for this. (2) With a matching approval, a missing or non-system iam-administrator role fails the start. (3) The U7 dismissal race is a real concurrent race on SQL Server; the SQLite test changes the status on the upgrade's own connection, because SQLite serializes writers."
-        artifacts: []
-    - step: review
-      attempt: 1
-      sequence: 2
-      startedAt: 2026-12-22T21:42:22.571Z
-      actor:
-        class: agent
-        details:
-          archetype: reviewer
-          provider: claude
-          providerTitle: Claude Code
-          model: opus
-          modelTitle: Opus 5.6
-          sessionId: f6fcf930-60ae-44ab-8fcc-290ed7f0afb7
-      hostData:
-        kind: agent-attempt
-        attemptId: 319b1e89-069c-4d90-8512-1d0eaf80d3bd
-        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
-        contextDigest: ab3e39792ae938b0d9e5dbd2dfa8bd145b3c4246e36cbee9bb0a4d12ec648776
-        launch:
-          session: fresh
-          effort: medium
-      endedAt: 2026-12-22T21:46:48.683Z
-      finishedBy:
-        class: agent
-        details:
-          archetype: reviewer
-          provider: claude
-          providerTitle: Claude Code
-          model: opus
-          modelTitle: Opus 5.6
-          sessionId: f6fcf930-60ae-44ab-8fcc-290ed7f0afb7
-      requestDigest: 88f55a162a60c55738b29ca09a3072b3d4184eb9b16a3711624da62e7bfa6f25
-      outcome:
-        kind: transition
-        transition: approved
-        result: pass
-        feedback: "Approved, no blocking findings. The implementation matches task.md and architecture 7e: exact match with this host's own definition, the state table, the 7d protocol order, state save before audit save, only the two named failures as conflicts, 5 attempts in new scopes, Status as concurrency token, one new public member, strict anti-escalation unchanged. Docs cover finding, approving and verifying the version. The implementer's choice to fail the start when a matching approval meets a missing or non-system role is consistent with 7e step 1. The reflection in the test fixture is acceptable: production trust in the IAM assemblies stays unchanged. Verified: dotnet build NEvo.sln 0 errors, 45 warnings; all 20 test projects of the solution passed, 0 skipped (run per project in parallel): NEvo.Iam.Tests 161 + 33 Category=SqlServer on LocalDB 15.0.4382. git diff --check clean. docs check fails only on the two stale generated indexes (owner follow-up). Mutations in temporary copies (24 upgrade tests): without the Status token 7 fail; MaxAttempts=1, 9 fail; permissions taken from the proposal JSON, only the U7 business-permission test fails. A temporary probe with a conflict in every attempt passed: 5 Failed records, 4 repeats, start fails with the conflict as cause, nothing changed. Non-blocking, in an agent note on docs-auth-iam-final: add a committed test for exhausted attempts; name the upgrade in testing-strategy.md. Not run: a SQL Server 2022 container, the GitHub workflow."
-        artifacts: []
-  returns: []
+  lastEntry: 2

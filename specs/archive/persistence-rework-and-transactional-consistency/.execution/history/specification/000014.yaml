@@ -1,0 +1,59 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: design-review
+attempt: 3
+sequence: 14
+startedAt: 2026-12-08T21:38:47.413Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+hostData:
+  kind: agent-attempt
+  attemptId: 8d0c28bf-afc0-4160-94ea-df8ef09bbf08
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-08T21:39:35.363Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+requestDigest: 4b8768b4160b72764c0227dde045be8c939c052d11fbaef0d8a4dafa61fdd51b
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Design approved (attempt 3). Verified against the attempt-2 findings: B1 fixed (architecture.md 7.B.5: MessageHandlerAdapter marks RollbackOnly on handler Left/throw when a transaction is active, Polly is pass-through while GetTransactionContext().IsActive, scenario 15 updated); B2 fixed (architecture.md section 3: internal IMessageHandlerPipelineExecutor resolved from childScope runs handler stages > 300 and MessageHandlerAdapter with childContext, no NEvo.Core IMiddleware change; IsIsolatedHandlerScope prevents double scoping in parallel handlers); N1-N7 and the example style fixes are all present. architecture.md and api-draft.md are consistent with decisions D1-D10; package DAG stays downward-only; NEvo.Messaging/Cqrs stay EF-free.
+
+    Non-blocking notes to carry into the breakdown (no design rework needed):
+    1. Examples 8 and 10 each call AddEntityFrameworkMessageTransactions(ef => ef.AddDbContext<T>(storeKey)); the Task implementing this DI helper must make repeated calls additive (accumulate store registrations, TryAdd the ITransactionProvider adapter and coordinator) and test it.
+    2. InboxOptions.EnableHandlerLevel now defaults to false; a sequential event with a RequiresNew handler re-executes that already-committed handler on redelivery unless the consumer opts in. Make this prominent in docs/usage/inbox-outbox.md and failure-semantics.md (or consider auto-enabling handler-level inbox for isolated RequiresNew handlers, as for parallel events).
+    3. A parallel event published while an outer tx is active resolves to message-level Suppress, which per the isolation table creates a message-level child scope in addition to per-handler scopes; the implementation may skip the extra scope since every handler is isolated anyway; cover with the parallel isolation test.
+    4. MessageHandlerAdapter marking RollbackOnly on any handler Left inside an active tx also applies to expected business Lefts from nested Supports queries (e.g. not-found); this matches D6 strict AbortOnly but should be called out explicitly in docs/development/failure-semantics.md.
+    5. Breakdown must include the durable docs listed in architecture.md (transaction-model, failure-semantics, inbox-outbox dev+usage, persistence-development, package-boundaries, messaging-pipeline, processing-model, package references, known-issues) and ExampleApp migration.
+
+    Checks run: nevo-specflow specs documents validate (Valid); git diff of architecture.md and api-draft.md since attempt 2 reviewed in full; earlier code comparison (NEvo.Core IMiddleware/MiddlewareHandler, MessageHandlerAdapter, MessageContext/Accessor/Provider, dispatchers, event strategies, Inbox/Polly middleware) still applies. Not run: dotnet build/test (documentation-only step, no code changed).
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-08T21:42:20.579Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 239b4f68020818e124a84ecfb7aee30d2ef1012b9a476f278e0487e6b8128269

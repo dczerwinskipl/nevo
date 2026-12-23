@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown-review
+attempt: 1
+sequence: 29
+startedAt: 2026-12-21T13:36:19.683Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+hostData:
+  kind: agent-attempt
+  attemptId: 805d425b-8612-4619-b504-35d0227e52a3
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: fresh
+endedAt: 2026-12-21T13:38:14.150Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+requestDigest: 33e0512de0e95fb4514dd5b72283e6976201eb587eb7b5508dfb11ca8d94a583
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: 1. Blocking, iam-management-and-bootstrap/task.md:20 and iam-store-catalog-and-provider/task.md:22. Bootstrap assigns iam-administrator, but neither Task owns provisioning that system role. Assign responsibility for provisioning it before bootstrap and test a fresh host where the bootstrapped principal can perform IAM management. 2. Blocking, replace-legacy-authorization-and-invoice-example/task.md:20 and iam-identity-openiddict/task.md:19-26. The claims-based composition needs a trusted source of role claims, while the replacement issuer deliberately omits them and can land first. Specify the trusted issuer or host-side claims source for the claims-based reference configuration, order the host and consumer cutover coherently, and verify both local reference modes and the embedded mode through their documented entry points. 3. Decision request b4b7daac-8dd0-8335-a283-74dd687f66ef records the owner decisions needed for subject uniqueness and the identity protection and audit boundary. Carry the resulting decisions into the IAM Tasks, tests, and docs. Also update the EF Task gate wording to reflect the resolved Relational decision in DEC-10. Reviewed all 15 draft Tasks against the overview, architecture, public API draft, decisions and repository guidance. SpecFlow document validation passed. Build, tests and docs check were not run for this planning review.
+  artifacts: []

@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-sign-in-mfa
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-23T10:03:54.039Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a123547d-8dba-4c29-82de-614f1a2b386c
+hostData:
+  kind: agent-attempt
+  attemptId: 1e961c95-e1ec-491f-a1b0-0f320d9c665c
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: ac6dac5e9a1a18800aafe6587fcae62ee8eaa8e6612873a40b3a998ec265edfd
+  launch:
+    session: reuse
+endedAt: 2026-12-23T10:07:07.565Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a123547d-8dba-4c29-82de-614f1a2b386c
+requestDigest: ba1d619e9ee6952cd388ed8f4938e7a02b4ee72339f7213e019f0855311a7125
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Review finding 1 fixed. Each self-service operation now decides inside its own transaction what becomes of the application cookie (IamAccountSelfService.RefreshAsync); CompleteAsync is the one place that then writes a new one or clears it. A new cookie is issued only if the session used MFA or the account needs none, so removing MFA signs a privileged account out. A privileged session without MFA can no longer enroll (NotSignedIn), and MfaEnrollmentRequired now ends such a session of the same account, otherwise it would shadow the enrollment cookie. New tests cover removal, password change and enrollment from a pre-grant session, and a non-privileged session staying signed in; the bootstrap test is adjusted. With the rule switched off temporarily, 3 of them fail (restored before the checks below). Non-blocking a, b, c done: UI form tests for enrollment and reset, links include PathBase, privileged MFA tests run in Production. Doc updated. New note: a password-only cookie issued before a grant still works at host endpoints until it expires (documented). Decision request 46aa05ef still waits for the owner. Checks: dotnet build NEvo.sln 0 errors, 52 warnings; dotnet test NEvo.sln --no-build all 23 projects passed, none skipped, Identity 88 including SQL Server; git diff --check clean; docs check fails only on the two stale generated indexes. Not run: example host or AppHost by hand, GitHub workflow."
+  artifacts: []

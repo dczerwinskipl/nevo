@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-on-audit
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-22T10:50:45.897Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+hostData:
+  kind: agent-attempt
+  attemptId: e6a7df95-ec7d-4a95-a530-27cdaee0b009
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 047b14a0dfa57cf85ce9d1a7d90099a328b384d5a2540f4b39afe145bfe8a61c
+  launch:
+    session: fresh
+endedAt: 2026-12-22T10:54:10.673Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+requestDigest: a23fc0cf88a259ee1043021db7ec2dda8a80666ba7db7b71c96e1b6768c990f3
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Changes requested. Note ac72d3f1-55ab-8f4e-ba42-b18e891a699b records three blockers and one material A1 coverage gap. IamProtocolExemption can admit protocol-state writes through a read-only factory context. Check the read-only flag in both callbacks without changing tag matching. Startup row 5 captures pre-existing custom audit services as approved descriptors. Validate the descriptors registered by NEvo.Audit. Startup row 7 trusts pre-existing IamDbContext options configurations. Allow only the intended registrations. Add ordering and read-only regressions. Restore the warm-cache audit-only coverage removed from T21, in the audit EF suite if needed. Findings are based on inspection. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings and zero errors. dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 projects including 69 IAM tests with zero skips. nevo-specflow docs check passed, with 58 documents and a current index. git diff --check passed with cr-at-eol. Live OpenIddict scenarios remain in the identity-server task.
+  artifacts: []

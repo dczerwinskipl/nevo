@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorized-query-core
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-21T18:44:53.799Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 2cca09c5-7394-4f08-85dd-0071b95fe454
+hostData:
+  kind: agent-attempt
+  attemptId: 8d225142-c5d1-4cdb-840b-eac4eef10f07
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: e885b63c9e477dfc80047c00de9573d25ac516aa7175cbba4fb153eef5b9cf18
+  launch:
+    session: fresh
+endedAt: 2026-12-21T18:46:27.090Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 2cca09c5-7394-4f08-85dd-0071b95fe454
+requestDigest: 7d59b72112d4f6ac01742332bbeee60fde69547e8e572d6cbfbec8cb4c747b8d
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking findings from inspection. QueryRootScanner.cs:73-109 reflectively invokes captured instance and static property getters during Then, selector validation and protected-path analysis. A getter can execute application code or perform I/O before the frame check and snapshot, violating the no-I/O contract. Inspect expression metadata and safe captured fields without invoking getters, conservatively handle roots that cannot be classified, and add an inert-getter regression. ProtectedPathExtractor.cs:98-107 falls back to visiting nested lambdas on unrelated in-memory sources when the source does not reference the resource. That can leave the condition analyzable even though its nested parameter is unbound, contrary to the protected-path rules. Mark unbound nested lambdas Unanalyzable and test that this prevents execution even when the executor reports Proven. Verified dotnet test NEvo.sln --no-restore (676 passed, 147 authorization) and docs check (51 valid). dotnet build NEvo.sln reproduced the existing Aspire ServiceDefaults MSB3030. Diff check passed with cr-at-eol for the existing solution line endings. API draft drift is recorded separately in note 1a02752d-19e2-8e40-a956-258f11c5106e.
+  artifacts: []

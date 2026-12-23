@@ -1,0 +1,47 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-management-commands
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2026-12-22T15:17:50.000Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3b54ef67-8d86-417c-8a05-a64092959270
+hostData:
+  kind: agent-attempt
+  attemptId: 0c19fbc8-3465-4ca7-9c16-4eb3dad0dca0
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: adbccb45da586aaae16cf5098691d3e775622af73631178cda721473c88112fe
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-22T15:19:14.939Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3b54ef67-8d86-417c-8a05-a64092959270
+requestDigest: 0b3d7774bfb17100ad15626f04f391cc78d501f9767162b327e968bbd7e0c165
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The blocking finding of attempt 2 is closed: OfRoleAsync resolves every stored role permission by the ResolveAsync rule (well formed, registered in this host, Active in the catalog) and AssignRole returns the validation Left before any write. AssignRoleFailClosedTests covers the two-host scenario (refused, one validation record, no assignment, no effective grant on host 1) and the Missing permission. The other handler changes are the mechanical Check.Null guards; behavior is unchanged. The package doc states the rule.
+
+    Verification: dotnet build NEvo.sln 0 errors, 45 warnings. All 20 solution test projects passed with zero skips, run per project with --no-build after that build, IAM 129. git diff --check reported nothing for src, docs and tests. Not run: nevo-specflow docs check (outside the permitted CLI list; the implementer reports only the stale generated index), SQL Server.
+
+    Open, non-blocking: note 0980464d (AssignRole versus role edit write skew, from code reading, needs an owner-approved transaction or schema change) and note 3af4d5e2 (concurrent sync on a fresh database, documented limitation). Decision request d3fdce5b records the architecture points agreed with the owner for design: one shared effective-access computation in IAM, and a generic execution context instead of Tenant in core.
+  artifacts: []

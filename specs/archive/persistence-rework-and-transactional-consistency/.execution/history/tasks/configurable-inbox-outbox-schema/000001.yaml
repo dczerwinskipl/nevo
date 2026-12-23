@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: configurable-inbox-outbox-schema
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-16T19:07:17.442Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 05f2edfa-0a6b-4bb4-8114-2b4d57d57992
+hostData:
+  kind: agent-attempt
+  attemptId: d37162e2-771a-49eb-b850-444794f829d4
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: ea5f38a8ae82580f299065d58294897bfbc8b06124cc8a5ffe6a6f9017f67fde
+  launch:
+    session: fresh
+endedAt: 2026-12-16T19:18:22.213Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 05f2edfa-0a6b-4bb4-8114-2b4d57d57992
+requestDigest: cca3b1af506549e57f5fe2aeb1362e96ce72909db77abe8d2f83ce048bde5ee1
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Added optional schema param (default nEvo) to ApplyInbox/OutboxConfiguration and entity configs; guard rejects null/empty/whitespace. Metadata tests (SchemaConfigurationTests) and docs added. dotnet build and all tests pass; docs check OK.
+  artifacts: []
