@@ -1,0 +1,58 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: messaging-transaction-spi
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-09T16:35:44.112Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 333bea58-1f70-4a48-83d3-21af1e7de5a9
+hostData:
+  kind: agent-attempt
+  attemptId: 964a20d0-f03a-413d-ab66-55564d39e84b
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: 78a467a68a1aea69fd44388b6f2bd983cc5bef5333215a2bf81766e60b6a7bb5
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-09T16:37:48.863Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 333bea58-1f70-4a48-83d3-21af1e7de5a9
+requestDigest: 17581e9cde30fb17c3efd78188ee7f33320e0deeeaac077171f61fa7c7ac6298
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Review attempt 1: changes requested (2 blocking, 5 non-blocking).
+
+    BLOCKING
+    1. src/NEvo.Messaging/Transactions/TransactionPolicyResolver.cs:216 (Finish): the isolation-mismatch rule is skipped when the IsolationLevel of the active transaction is null. A nested Required/Supports operation that explicitly asks for Serializable joins a provider-default (null) transaction without an error, and the resolved policy silently takes isolation = null. Impact: the requested isolation guarantee is dropped, which breaks the architecture section 2 rule (explicit IsolationLevel different from the active one -> TransactionGuaranteeException). The null/Unspecified exception only applies to the nested side. Fix: when the request has an explicit level, fail if active.IsolationLevel != requested, including when it is null. Add a test with Boundary(isolation: null) and SerializableHandler.
+    2. TransactionPolicyResolver.cs:134 and :69 (RejectEventHandlerRetry): only the [Transactional] attribute is checked. options.ForHandler<SomeEventHandler>(..., retryMode: TransactionRetryMode.Enabled) passes, and ResolveHandlerPolicy returns RetryMode = Enabled for an event handler. Impact: the rule that full-transaction retry is owned only by message-level stage 400 can be bypassed through the public DI API (the Task scope says handler-level Retry = Enabled on event handlers must fail fast). Fix: also reject a handler DI rule with RetryMode == Enabled for event handlers (multi-handler path, and the single-handler path when the type is an IEventHandler<>). Add a test for each.
+
+    NON-BLOCKING (recommended)
+    3. ResolveHandlerPolicy: options.DefaultRetryMode (e.g. Enabled) flows into handler-boundary policies. Consider always returning RetryMode = Disabled for handler boundaries.
+    4. FindConflict (line 253) compares raw values, so a message attribute with Serializable and a handler attribute with Unspecified (or StoreKey A vs null) counts as a conflict. This is defensible, but please document or test the chosen semantics.
+    5. ResolveBaseline (line 195): a contributor RetryMode = Disabled is treated as unspecified, so a contributor cannot force Disabled over DefaultRetryMode = Enabled. This comes from the api-draft record default; add a comment or a test.
+    6. Sequential handler baseline uses DefaultSequentialEventPropagation and does not inherit the resolved event-level propagation (e.g. a sequential event with [Transactional(Suppress)] still gives handlers Required). Make sure the stage-300 middleware Task handles this.
+    7. TransactionExecutionContext is public but not listed in the api-draft (architecture section 3 names it). Consider making it internal, or record it in the api-draft.
+
+    VERIFIED OK: SPI types, enums, attribute, options (ForMessage/ForHandler/GetOrAddExtension/TryGetExtension) and the 5 exceptions match the api-draft; GetTransactionContext is non-null and inactive by default and is not inherited by child contexts; precedence chains match architecture section 2; NEvo.Messaging has no EF Core reference.
+
+    CHECKS: dotnet build --no-restore (solution) succeeds except examples Orchestration.AppHost (Aspire SDK cannot be resolved; NuGet settings fail with path1 null in this environment, unrelated). dotnet test --no-build: all pass (Core 21, Messaging 155, Cqrs 37, Messaging.Authorization 17, Web.Authorization 13, EventSourcing 73, Orchestrating 5, EntityFramework 24, Messaging.EntityFramework 11). NuGet restore could not run here (same environment error). docs check not run (no docs changes).
+  artifacts: []

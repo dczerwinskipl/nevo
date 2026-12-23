@@ -1,0 +1,15 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: requirements
+attempt: 1
+sequence: 1
+startedAt: 2026-12-06T19:19:09.049Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-06T20:23:48.631Z
+outcome:
+  kind: taken-over

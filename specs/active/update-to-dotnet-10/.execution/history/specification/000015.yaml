@@ -1,0 +1,24 @@
+version: 4
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+kind: attempt
+step: breakdown-review
+attempt: 5
+sequence: 15
+startedAt: 2026-12-21T09:32:58.296Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-21T09:33:02.678Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 939a840bed0b0f9b4b3ea410ea1b82195bef4e352017dc3dfd2d488cd6af6dbe
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  artifacts: []

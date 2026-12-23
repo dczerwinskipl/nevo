@@ -1,0 +1,38 @@
+version: 4
+specId: 22688660-33f1-407d-9286-24eaaadc940d
+kind: attempt
+step: breakdown
+attempt: 4
+sequence: 14
+startedAt: 2026-12-21T09:28:48.771Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+hostData:
+  kind: agent-attempt
+  attemptId: 5fbd91a3-c54a-4744-a332-26cf13cb0efb
+  workspaceId: 5cd94ee9-adc3-419d-bb17-01a4c9ab341d
+  launch:
+    session: reuse
+endedAt: 2026-12-21T09:31:02.925Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 1657f122-bf01-4d54-8df1-b58e13b43cd7
+requestDigest: 96ae69f5303cddeb4cddca6b8c6010bf50b6ee75cca7306114da238e0eace2ac
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: Verified fix-exampleapp-advisory is ready and can start implementation. The other four tasks are complete. No new drafts or content changes. Validation passed and no specification notes remain open.
+  artifacts: []

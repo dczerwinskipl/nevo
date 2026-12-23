@@ -1,0 +1,39 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: breakdown
+attempt: 3
+sequence: 19
+startedAt: 2026-12-08T21:57:00.759Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+hostData:
+  kind: agent-attempt
+  attemptId: 5dfbaf3e-3113-45c7-9d69-dd9b02f570fb
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-08T21:57:59.190Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: a2b086e0-fb43-4010-862c-c22389656f60
+requestDigest: 78e871e5a0349dadcfa8f0b719ffc6d8e570dea6ca13dcca8b8c11f377cad3a5
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "Attempt 3 resolves B3-rest; same 16 Tasks and dependencies. align-ef-packages-and-schema now re-applies the full previous SQL Server layout in the ServiceA/ServiceB ExampleDbContexts: non-clustered PKs on InboxProcessedMessage, InboxProcessedHandler and OutboxMessage plus clustered indexes on both ProcessedAt columns and the outbox (Status, Partition, Order) polling index. New AC: the example migrations contain only the Headers column alteration (no PK/index/clustering operations) and snapshots keep the same IsClustered annotations. docs-persistence-packages-usage tells SQL Server consumers to re-apply both the non-clustered PKs and the clustered secondary indexes (with snippet), otherwise the migration changes PK clustering and drops the clustered indexes. migrate-example-app verification wording updated to the full layout."
+  artifacts: []

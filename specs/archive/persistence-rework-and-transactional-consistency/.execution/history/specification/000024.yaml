@@ -1,0 +1,12 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: implementation
+attempt: 2
+sequence: 24
+startedAt: 2026-12-10T09:59:34.214Z
+endedAt: 2026-12-11T08:51:50.003Z
+outcome:
+  kind: returned
+  to: requirements
+  feedback: New notes from implementer

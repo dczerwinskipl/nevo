@@ -1,0 +1,15 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: options-analysis
+attempt: 1
+sequence: 5
+startedAt: 2026-12-07T13:14:16.694Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-07T13:14:33.504Z
+outcome:
+  kind: taken-over

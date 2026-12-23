@@ -1,0 +1,32 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: options-review
+attempt: 3
+sequence: 28
+startedAt: 2026-12-11T09:05:44.757Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-11T09:06:11.708Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 12bb06f3240ff2487231c37c4362902aafc59ff1f2ac0ce337d028ad12a4f63e
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Fix notes that we e discuss + **Review verdict: pass. SpecFlow did not record the result.** Model C remains suitable for R7.1–R7.5. The project references keep EF optional for Messaging and CQRS, and the five refinements fit within the existing messaging policy and failure-handling code.
+
+    **Non-blocking finding.** The R7.1 comparison says Model B has no per-handler independent transactions, although its own description allows them for parallel handlers. Narrow that claim to sequential handlers. The reason to prefer Model C still holds: it supports atomic work across module-owned `DbContext` instances sharing one connection and local transaction. [Solution options](D:/repos/git/nevo-worktrees/persistence-rework-and-transactional-consistency/specs/active/persistence-rework-and-transactional-consistency/solution-options.md)
+
+    For API design, preserve the distinction that matters to publishers. An isolated-only handler failure must return `Left` while leaving the publisher free to commit. A mixed failure, including a shared checkpoint failure, must mark the shared transaction rollback-only. The current strategy aggregates handler errors, and the join marks every `Left` rollback-only. [Event aggregation](D:/repos/git/nevo-worktrees/persistence-rework-and-transactional-consistency/src/NEvo.Messaging/Events/EventProcessingStrategyBase.cs:37) · [Transaction join](D:/repos/git/nevo-worktrees/persistence-rework-and-transactional-consistency/src/NEvo.Messaging/Transactions/TransactionBoundaryRunner.cs:72)
+
+    I checked the requirements, owner feedback, project references, and relevant source. I did not run a build or tests for this document review. Both `workflow finish` attempts returned `AGENT_BROKER_UNAVAILABLE` and reported that nothing was written. The request to submit outside the sandbox was declined, so attempt 2 remains pending.
+  artifacts: []

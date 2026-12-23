@@ -1,0 +1,24 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+kind: attempt
+step: architecture-gate
+attempt: 2
+sequence: 31
+startedAt: 2026-12-11T09:11:25.089Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-11T09:11:30.971Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: e577d89dd35ca296dfffa1bfb25f8bc88fe8c227401f26d407d0e7451a45bcae
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  artifacts: []

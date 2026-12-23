@@ -1,0 +1,42 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: align-ef-packages-and-schema
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-08T22:14:36.760Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: f4ca2a20-964c-4986-8841-df1b451ae831
+hostData:
+  kind: agent-attempt
+  attemptId: 74274310-905f-46bd-a376-296a8c578a16
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: b55505ad0d82a6dcad07b790c9e165b0747b62924053b6117d7c7377a6e14f03
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-08T22:19:39.221Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: f4ca2a20-964c-4986-8841-df1b451ae831
+requestDigest: c23c46bb13b0ac2cc279cb161056137acf162ff44ab90b9a8a7a7888a1b403ca
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking findings. Verified: package alignment (Aspire EF 9.0.0, SQLite in tests only), MessagingEF->EF downward edge, no SqlServer in NEvo.EntityFramework/Messaging.EntityFramework, IDbContext moved with Database/ChangeTracker per api-draft s4, IsClustered and Headers cap removed, ModelBuilderExtensions rename, example layout re-applied, new migrations only AlterColumn Headers, snapshots keep 6 IsClustered annotations. Checks (sandbox, foreground): build --no-restore compiles everything except the Aspire AppHost, which fails because the sandbox blocks NuGet settings (env issue); dotnet test all pass (242 incl. 6 new). Not run: ef has-pending-model-changes, AppHost build. Non-blocking: (1) api-draft s5 'string schema' parameter on ApplyInbox/OutboxConfiguration has no decision and no Task; owner to drop it from api-draft or plan it. (2) Owner should confirm the OpenTelemetry.Extensions.Hosting 1.9.0 bump approval. (3) Line-ending-only rewrites (sln, configs, csproj), no .gitattributes. (4) Existing NU190x advisories; separate follow-up."
+  artifacts: []

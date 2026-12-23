@@ -1,4 +1,4 @@
-version: 3
+version: 4
 specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
 taskId: ef-messaging-adapter-and-transactional-inbox-outbox
 run:
@@ -9,80 +9,4 @@ run:
   position:
     state: terminal
     outcome: completed
-  attempts:
-    - step: implement
-      attempt: 1
-      sequence: 1
-      startedAt: 2026-12-11T16:21:01.592Z
-      actor:
-        class: agent
-        details:
-          archetype: implementer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.5
-          sessionId: b5fdba33-5e2e-42e0-8092-229e9cd557b5
-      hostData:
-        kind: agent-attempt
-        attemptId: 17960a29-5642-401b-8101-4da892b16317
-        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
-        contextDigest: 5a10c09f32126c06b9f92c5a0565a51280635e019b09ca537190f0f30412c99a
-        launch:
-          session: fresh
-      endedAt: 2026-12-11T16:30:54.953Z
-      finishedBy:
-        class: agent
-        details:
-          archetype: implementer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.5
-          sessionId: b5fdba33-5e2e-42e0-8092-229e9cd557b5
-      requestDigest: 3b6dfcac096a61416961c223bc09954f4b6f2fbc2c7037cb787c4285cbfb1e94
-      outcome:
-        kind: transition
-        transition: implemented
-        result: done
-        feedback: "Implemented EfMessagingTransactionProvider (public ctor(IEfTransactionCoordinator) per api-draft plus internal ctor taking TransactionRetryOptions; wraps IEfTransaction as ITransactionBoundary; maps EfTransaction* exceptions (also inside AggregateException and CleanupException) and completion states to messaging ones; IsTransientFailure: only RolledBack, never OCE/Guarantee/Configuration/Duplicate/Uncertain, DbUpdateConcurrencyException only with Retry.RetryOnConcurrencyConflict, otherwise delegates to coordinator (DbException.IsTransient/Timeout)). AddEntityFrameworkMessageTransactions(builder) and <TDbContext>(storeKey) are additive via AddEntityFrameworkTransactions; TryAddScoped ITransactionProvider reads TransactionalMessagingOptions.Retry when registered. EntityFrameworkMessageInbox/Outbox are sealed with optional IEfTransactionCoordinator (api-draft s5); AddEntityFrameworkInbox/Outbox pass it in. With an active tx both EnsureEnlisted (with the active tx's StoreKey; the connection check rejects mismatched contexts as TransactionGuaranteeException) for reads and writes; failures mark RollbackOnly with the mapped exception. Inbox register flushes pending changes first, then the inbox row alone, so a DbUpdateException whose Entries contain the inbox row is a confirmed duplicate -> RollbackOnly + Left(DuplicateMessageProcessingException) (also returned without a tx; the row is detached). Outbox stages inside a tx (flushed at checkpoint), flushes immediately without one. Tests: 28 new (mapping, states, checkpoint mapping, concurrency flag on/off, classification, SQLite atomic commit/rollback, staging vs immediate flush, duplicate race message+handler level incl. swallowed Left -> TransactionAbortedException, mismatched inbox/outbox, additive registration, custom provider kept, unknown store). Verified: dotnet build NEvo.sln --no-restore 0 errors (only pre-existing CS8618/CS8625/NU190x warnings); dotnet test all 9 projects pass (Messaging.EF 39, others unchanged). No csproj/package changes; DAG unchanged. Docs not touched (docs Tasks)."
-        artifacts: []
-    - step: review
-      attempt: 1
-      sequence: 2
-      startedAt: 2026-12-16T18:43:31.345Z
-      actor:
-        class: agent
-        details:
-          archetype: reviewer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.5
-          sessionId: c63e4df1-cf56-460e-8a6b-9240a69be39d
-      hostData:
-        kind: agent-attempt
-        attemptId: 706a9091-8d21-4a3a-bc1c-6ce9093732a7
-        workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
-        contextDigest: 5a10c09f32126c06b9f92c5a0565a51280635e019b09ca537190f0f30412c99a
-        launch:
-          session: fresh
-          effort: medium
-      endedAt: 2026-12-16T18:44:38.349Z
-      finishedBy:
-        class: agent
-        details:
-          archetype: reviewer
-          provider: claude
-          providerTitle: Claude Code
-          model: sonnet
-          modelTitle: Sonnet 5.5
-          sessionId: c63e4df1-cf56-460e-8a6b-9240a69be39d
-      requestDigest: 6a66dd7dac06f2c56699c12130ba766a77b125bf179c45ebd2d0f672e9a1b395
-      outcome:
-        kind: transition
-        transition: approved
-        result: pass
-        feedback: "Approved. EfMessagingTransactionProvider, additive AddEntityFrameworkMessageTransactions (+<TDbContext>), enlisted inbox/outbox with duplicate-race handling (DbUpdateException.Entries check -> RollbackOnly + Left(Duplicate)), IsTransientFailure with concurrency flag, all match scope/api-draft. Package DAG: only NEvo.Messaging and NEvo.EntityFramework references. Verified: dotnet restore + build NEvo.sln 0 errors; dotnet test all 9 projects pass (Messaging.EF 39, Messaging 162, Cqrs 92, EF 24, others unchanged). Not run: docs check (no docs changes; docs Tasks cover docs)."
-        artifacts: []
-  returns: []
+  lastEntry: 2

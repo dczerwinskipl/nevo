@@ -1,0 +1,41 @@
+version: 4
+specId: 3da5c28a-8b87-471c-af3b-e21e60a05c8a
+taskId: isolated-handler-failures-r7
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-17T09:56:24.800Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: dd51043f-ffb4-4287-8b45-2c9f1427983e
+hostData:
+  kind: agent-attempt
+  attemptId: 8a2b64c3-e949-4f9d-a77d-1540dfbcabc3
+  workspaceId: 93f7e539-6de8-41f1-9969-b457a5148eda
+  contextDigest: a65c77d2a240177c4ff3c0151e23fd3b428a61b8251902cfd08150afe01254d2
+  launch:
+    session: fresh
+endedAt: 2026-12-17T09:58:32.093Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: dd51043f-ffb4-4287-8b45-2c9f1427983e
+requestDigest: aeeaa1ca5a214b326dca73f5afd83d3e49cbafecb1b74d91c6aa5e7b41ed3f63
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "R7.1 implemented: public IsolatedHandlerException (TransactionExceptions.cs); TransactionHandlerMiddleware wraps Left of sequential RequiresNew/Suppress handlers (not OperationCanceledException); TransactionBoundaryRunner.JoinAsync skips MarkRollbackOnly for AggregateException of only IsolatedHandlerException; Sequential strategy applies StopOnFirstFailureWhenNonTransactional only without active tx (rollback-only short-circuit kept for shared failures). Added 7 tests in TransactionalPipelineTests (isolated-only x4 theory, mixed, cancellation, root event). Solution builds 0 errors; all tests pass (Cqrs 99)."
+  artifacts: []
