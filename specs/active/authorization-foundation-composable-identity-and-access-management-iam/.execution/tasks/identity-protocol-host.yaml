@@ -7,8 +7,8 @@ run:
     version: 1
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
-    state: ready
-    step: review
+    state: terminal
+    outcome: completed
   attempts:
     - step: implement
       attempt: 1
@@ -134,5 +134,50 @@ run:
         transition: implemented
         result: done
         feedback: "Both blocking review findings fixed. (1) Rate limiting behind a proxy: the limiter is now an OpenIddict ProcessRequestContext handler (IamTokenRateLimiter), so it runs inside UseAuthentication, after the host's UseForwardedHeaders, and uses OpenIddict's own endpoint detection; the startup-filter middleware only opens the protocol scope. New test with two-plus client addresses failed on the old code and passes. (2) Certificate rotation: AddRetiringSigningCertificate/AddRetiringEncryptionCertificate and Iam:Identity:Retiring{Signing,Encryption}Certificates:N:Path/Password. Retiring keys are published and validate/decrypt, and are moved behind the active ones so they never issue, even when they expire later; active certificates must be currently valid. Rotation test (builder and files) covers refresh with a pre-rotation token, JWKS, new kid and the old access token; it fails with the reordering disabled. Doc has a rotation procedure and the corrected proxy text. Non-blocking: (b) antiforgery cookie is Secure always (applies to the host's antiforgery options); (c) TokenRequestLimit, TokenRequestWindow, PruningInterval validated at startup; (d) workflow comment names both test projects (comment only, no CI behaviour change); (a) unchanged: UsePathBase still fails closed for token issuance, documented. For the owner: the two new builder methods and two configuration keys are public additions beyond the api-draft, together with those listed in attempt 1; decision request 0a76f71f stays open. Checks: dotnet build NEvo.sln 0 errors, 50 warnings; dotnet test NEvo.sln 23 projects passed, 1317 tests, 0 skipped (identity 54, SQL Server ones on LocalDB); git diff --check clean; docs check fails only on the two stale indexes. No package changes. Not run: example host smoke run, AppHost, GitHub workflow."
+        artifacts: []
+    - step: review
+      attempt: 2
+      sequence: 4
+      startedAt: 2026-12-23T09:13:09.228Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 9e7a7cd1-fcf9-4368-8f14-646047e105f0
+      hostData:
+        kind: agent-attempt
+        attemptId: 5b815364-493f-4f65-afd4-3333d5f9b707
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 4de70b23bd3e025f31049786c22cabdc09956ac50aa70839df2c71f61d21cb59
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-23T09:14:52.913Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 9e7a7cd1-fcf9-4368-8f14-646047e105f0
+      requestDigest: c3d3b0d17e19e57891468ce0c61b78c9cdb710d8600180512d6b02ca69998374
+      outcome:
+        kind: transition
+        transition: approved
+        result: pass
+        feedback: |-
+          Approved. Reviewed 65577c75; both blocking findings of attempt 1 are resolved, no new findings.
+          1. Rate limiting behind a proxy: the limiter is an OpenIddict ProcessRequestContext handler that runs inside authentication, so it sees the address set by the host call to UseForwardedHeaders. The new test uses that call: five client addresses are not limited together, and one address is limited on its own. The doc names the required middleware order.
+          2. Certificate rotation: retiring certificates can be configured in the builder or in configuration, are accepted by the validator per purpose, are published and still validate and decrypt, and are ordered behind the active ones so they do not issue. The test covers the hard case (the retiring certificate expires later) with a refresh token and an access token issued before the rotation. The doc has a rotation procedure, including several instances.
+          Non-blocking points b, c and d of attempt 1 are fixed too; UsePathBase still fails closed for token issuance and is documented.
+          CHECKS: dotnet build NEvo.sln 0 errors, 50 warnings. dotnet test NEvo.sln: 23 projects passed, 0 failed, 0 skipped, NEvo.Iam.Identity.Tests 54 including SQL Server on LocalDB. git diff --check clean. No package changes since the vulnerability check of attempt 1. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up).
+          NOT RUN: example host and AppHost, migration drift check (dotnet-ef is not installed), the GitHub workflow, the real OpenIddict.Quartz package against the namespace check.
+          FOR THE OWNER: decision request 0a76f71f (audit.md s9 against T17) is still open and blocks completion of the Specification, not this Task. Public additions beyond the api-draft need your acceptance: IamUser.IsDeactivated, the IamIdentityBuilder members (now also AddRetiringSigningCertificate and AddRetiringEncryptionCertificate), the extra IamIdentityOptions settings and the retiring-certificate configuration keys.
         artifacts: []
   returns: []
