@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: dc6494f2-a64e-837e-9997-ca2f2b80f765
+kind: issue
+title: Apply the MFA enrollment decision to architecture.md, api-draft.md and decisions.md
+body: |-
+  The owner approved an enrollment-only MFA flow during identity-sign-in-mfa and asked for the Specification and public contracts
+  to be updated. The Task's Turn may write Task documents only, so the decision, the contract changes and the implemented
+  mechanisms are in the Task document `tasks/identity-sign-in-mfa/mfa-enrollment-decision.md`. Still to update:
+  `architecture.md` §7a, §7b steps 3 and 5 and T26; `api-draft.md` "DI registration & configuration"; `decisions.md`.
+  `identity-management-ops` must also follow its "Open for later Tasks" section.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e1d45a11-d974-443d-a4b1-4df249319c50
+  sessionId: a123547d-8dba-4c29-82de-614f1a2b386c
+  taskId: identity-sign-in-mfa
+target: {}
+refs: []
+createdAt: 2026-12-23T09:40:44.808Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

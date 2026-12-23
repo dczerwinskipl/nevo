@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using NEvo.Core;
 using NEvo.Iam;
 using NEvo.Iam.Identity;
+using NEvo.Iam.Identity.Accounts;
 using NEvo.Iam.Identity.Clients;
 using NEvo.Iam.Identity.Persistence;
 using NEvo.Iam.Identity.Protocol;
@@ -50,6 +51,9 @@ public static class IamIdentityServiceCollectionExtensions
         registration.RetiringSigningCertificates.AddRange(LoadCertificates(section.GetSection("RetiringSigningCertificates")));
         registration.RetiringEncryptionCertificates.AddRange(LoadCertificates(section.GetSection("RetiringEncryptionCertificates")));
         services.AddSingleton(registration);
+
+        // NEvo's password policy default, before the host's ConfigureIdentity, which overrides it.
+        services.Configure<IdentityOptions>(identity => identity.Password.RequiredLength = 12);
         configure?.Invoke(new IamIdentityBuilder(services, registration));
 
         services.AddOptions<IamIdentityOptions>().Bind(section).ValidateOnStart();
@@ -59,6 +63,7 @@ public static class IamIdentityServiceCollectionExtensions
 
         AddIdentity(services, registration);
         AddServer(services, registration, section.Get<IamIdentityOptions>() ?? new IamIdentityOptions());
+        AddAccounts(services);
 
         services.AddScoped<IamClientRegistrations>();
         services.AddScoped(sp => new IamClientRegistrations.Services(
@@ -114,6 +119,62 @@ public static class IamIdentityServiceCollectionExtensions
             cookie.SecurePolicy = CookieSecurePolicy.Always;
             cookie.SameSite = sameSite;
         }
+    }
+
+    private static void AddAccounts(IServiceCollection services)
+    {
+        services.AddHttpContextAccessor();
+        services.AddScoped<IamMfaRequirement>();
+        services.AddScoped<IamAccountOperations>();
+        services.AddScoped<IIamSignInService, IamSignInService>();
+        services.AddScoped<IIamAccountSelfService, IamAccountSelfService>();
+        services.AddScoped<IIamMfaEnrollmentAuthorization, IamMfaEnrollmentAuthorization>();
+        services.AddSingleton<IamAccountRateLimiter>();
+        services.AddSingleton<IamDummyPassword>();
+
+        services.Configure<IdentityOptions>(identity => identity.Tokens.PasswordResetTokenProvider = IamPasswordResetTokenProvider.ProviderName);
+        new IdentityBuilder(typeof(IamUser), services)
+            .AddTokenProvider<IamPasswordResetTokenProvider>(IamPasswordResetTokenProvider.ProviderName)
+            .AddTokenProvider<IamMfaEnrollmentTokenProvider>(IamMfaEnrollmentTokenProvider.ProviderName);
+        services.AddOptions<IamPasswordResetTokenOptions>().Configure<IOptions<IamIdentityOptions>>(
+            (token, options) => token.TokenLifespan = options.Value.PasswordResetTokenLifetime);
+        services.AddOptions<IamMfaEnrollmentTokenOptions>().Configure<IOptions<IamIdentityOptions>>(
+            (token, options) =>
+            {
+                token.Name = IamMfaEnrollmentTokenProvider.ProviderName;
+                token.TokenLifespan = options.Value.MfaEnrollmentCodeLifetime;
+            });
+
+        // The enrollment cookie has its own scheme: it is no session and authorizes nothing but the enrollment calls.
+        services.AddAuthentication().AddCookie(IamMfaEnrollmentScheme.Name);
+        services.AddOptions<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(IamMfaEnrollmentScheme.Name)
+            .Configure<IOptions<IamIdentityOptions>>((cookie, options) =>
+            {
+                cookie.Cookie.Name = IamMfaEnrollmentScheme.Name;
+                cookie.Cookie.HttpOnly = true;
+                cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                cookie.Cookie.SameSite = SameSiteMode.Strict;
+                cookie.ExpireTimeSpan = options.Value.MfaEnrollmentLifetime;
+                cookie.SlidingExpiration = false;
+            });
+
+        // A revalidated session is rebuilt from the account; it keeps how it was authenticated.
+        services.PostConfigure<SecurityStampValidatorOptions>(stamp =>
+        {
+            var next = stamp.OnRefreshingPrincipal;
+            stamp.OnRefreshingPrincipal = async context =>
+            {
+                if (context.CurrentPrincipal is { } current && IamMfaRequirement.UsedMfa(current)
+                    && context.NewPrincipal?.Identity is System.Security.Claims.ClaimsIdentity identity
+                    && !IamMfaRequirement.UsedMfa(context.NewPrincipal))
+                {
+                    identity.AddClaim(new(IamMfaRequirement.MethodClaim, IamMfaRequirement.Mfa));
+                }
+
+                if (next is not null)
+                    await next(context);
+            };
+        });
     }
 
     private static void AddServer(IServiceCollection services, IamIdentityRegistration registration, IamIdentityOptions options)

@@ -14,6 +14,9 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: decisions
+    path: mfa-enrollment-decision.md
+    type: decisions
 context:
   - kind: specification-document
     id: architecture

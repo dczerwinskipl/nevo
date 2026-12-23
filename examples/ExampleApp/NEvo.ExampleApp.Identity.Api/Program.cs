@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Audit.Internal;
 using NEvo.ExampleApp.Identity.Api;
 using NEvo.Iam;
+using NEvo.Iam.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +24,10 @@ builder.Services.AddNevoAuthorization(authorization => authorization.UseNevoIam(
 // Development uses development certificates; elsewhere configure Iam:Identity:SigningCertificate and EncryptionCertificate.
 builder.Services.AddNevoIamIdentity(builder.Configuration);
 
+// Password reset messages: this example only logs them, and only in Development.
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddSingleton<IEmailSender<IamUser>, DevelopmentPasswordResetSender>();
+
 builder.Services.AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name);
 
 var app = builder.Build();
@@ -31,6 +37,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 
 app.MapNevoIamIdentity();
+app.MapIdentityLoginUi();
 
 // The schema must be complete before the IAM hosted services start. A production deployment migrates in a deployment step.
 if (app.Environment.IsDevelopment())
@@ -40,3 +47,5 @@ if (app.Environment.IsDevelopment())
 }
 
 await app.RunAsync();
+
+public partial class Program;

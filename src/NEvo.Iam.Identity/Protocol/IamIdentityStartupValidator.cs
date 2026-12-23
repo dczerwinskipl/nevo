@@ -35,6 +35,7 @@ internal sealed class IamIdentityStartupValidator(IamIdentityRegistration regist
         // The longest period a PeriodicTimer accepts.
         if (options.PruningInterval < TimeSpan.FromMilliseconds(1) || options.PruningInterval.TotalMilliseconds > uint.MaxValue - 1)
             settings.Add("Iam:Identity:PruningInterval must be between 1 millisecond and 49 days.");
+        ValidateAccountProtections(options, settings);
         if (settings.Count > 0)
             return ValidateOptionsResult.Fail(settings);
 
@@ -52,6 +53,30 @@ internal sealed class IamIdentityStartupValidator(IamIdentityRegistration regist
         var errors = new List<string>();
         ValidateServer(services.GetRequiredService<IOptionsMonitor<OpenIddictServerOptions>>().CurrentValue, errors);
         return errors.Count > 0 ? ValidateOptionsResult.Fail(errors) : ValidateOptionsResult.Success;
+    }
+
+    // Architecture §7a: the password policy, the lockout and the account limits cannot be configured away.
+    private void ValidateAccountProtections(IamIdentityOptions options, List<string> errors)
+    {
+        var identity = services.GetRequiredService<IOptions<IdentityOptions>>().Value;
+        if (identity.Password.RequiredLength < 8)
+            errors.Add("Identity's Password.RequiredLength must be at least 8.");
+        if (!identity.Lockout.AllowedForNewUsers)
+            errors.Add("Identity's Lockout.AllowedForNewUsers must stay enabled.");
+        if (identity.Lockout.MaxFailedAccessAttempts is < 1 or > 20)
+            errors.Add("Identity's Lockout.MaxFailedAccessAttempts must be between 1 and 20.");
+        if (identity.Lockout.DefaultLockoutTimeSpan < TimeSpan.FromMinutes(1))
+            errors.Add("Identity's Lockout.DefaultLockoutTimeSpan must be at least 1 minute.");
+        if (options.AccountRequestLimit <= 0 || options.AccountRequestWindow <= TimeSpan.Zero)
+            errors.Add("Iam:Identity:AccountRequestLimit and AccountRequestWindow must be positive.");
+        if (options.TwoFactorChallengeLifetime <= TimeSpan.Zero || options.MfaEnrollmentLifetime <= TimeSpan.Zero
+            || options.MfaEnrollmentCodeLifetime <= TimeSpan.Zero || options.PasswordResetTokenLifetime <= TimeSpan.Zero)
+        {
+            errors.Add("The Iam:Identity challenge, enrollment and password reset lifetimes must be positive.");
+        }
+
+        if (options.BootstrapMfaEnrollmentCode is { Length: > 0 and < 32 })
+            errors.Add("Iam:Identity:BootstrapMfaEnrollmentCode must have at least 32 characters.");
     }
 
     private static bool IsCurrent(X509Certificate2? certificate)

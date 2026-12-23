@@ -8,6 +8,25 @@ public sealed class IamIdentityOptions
     /// <summary>Lifetime of the two-factor challenge cookie (<c>TwoFactorUserIdScheme</c>).</summary>
     public TimeSpan TwoFactorChallengeLifetime { get; set; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>Lifetime of an enrollment cookie and of the pending enrollment.</summary>
+    public TimeSpan MfaEnrollmentLifetime { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>Lifetime of an enrollment authorization code.</summary>
+    public TimeSpan MfaEnrollmentCodeLifetime { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// A secret of at least 32 characters that authorizes the <b>first</b> MFA enrollment of the account named by
+    /// <c>Iam:Bootstrap:AdministratorSubject</c>. Take it from a secret store and remove it once the administrator enrolled.
+    /// </summary>
+    public string? BootstrapMfaEnrollmentCode { get; set; }
+
+    public TimeSpan PasswordResetTokenLifetime { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>Sign-in, password and MFA requests one remote address may send per window.</summary>
+    public int AccountRequestLimit { get; set; } = 20;
+
+    public TimeSpan AccountRequestWindow { get; set; } = TimeSpan.FromMinutes(1);
+
     /// <summary>The token issuer. Null: OpenIddict uses the address of the request.</summary>
     public Uri? Issuer { get; set; }
 

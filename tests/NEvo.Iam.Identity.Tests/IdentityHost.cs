@@ -24,6 +24,7 @@ using Microsoft.Extensions.Logging;
 using NEvo.Audit;
 using NEvo.Audit.EntityFramework;
 using NEvo.Authorization;
+using NEvo.ExampleApp.Identity.Api;
 using NEvo.Iam.Identity.Clients;
 using NEvo.Transactions;
 using OpenIddict.Abstractions;
@@ -102,9 +103,15 @@ public sealed class IdentityHost : IAsyncDisposable
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
-        builder.Configuration.AddInMemoryCollection(settings
-            .Select(s => new KeyValuePair<string, string?>(s.Key, s.Value))
-            .Prepend(new KeyValuePair<string, string?>("Iam:ApplicationSource", "tests")));
+        var values = new Dictionary<string, string?>
+        {
+            ["Iam:ApplicationSource"] = "tests",
+            // Every test request has the same (absent) remote address.
+            ["Iam:Identity:AccountRequestLimit"] = "1000"
+        };
+        foreach (var (key, value) in settings)
+            values[key] = value;
+        builder.Configuration.AddInMemoryCollection(values);
 
         var collection = builder.Services;
         collection.AddMessages();
@@ -134,6 +141,7 @@ public sealed class IdentityHost : IAsyncDisposable
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapNevoIamIdentity();
+        app.MapIdentityLoginUi();
         MapTestEndpoints(app);
 
         if (!start)
@@ -387,6 +395,21 @@ public sealed class CommandSpy : DbCommandInterceptor, IDbTransactionInterceptor
 {
     private readonly ConcurrentQueue<(string Text, CommandSource Source)> _events = new();
     private int _auditFaults;
+    private int _commitFault;
+
+    /// <summary>The next COMMIT throws: after the database committed when <paramref name="committed"/>, otherwise instead of it.</summary>
+    public void FailCommit(bool committed) => Volatile.Write(ref _commitFault, committed ? 2 : 1);
+
+    public ValueTask<InterceptionResult> TransactionCommittingAsync(
+        DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+    {
+        var fault = Interlocked.Exchange(ref _commitFault, 0);
+        if (fault == 2)
+            transaction.Commit();
+        if (fault != 0)
+            throw new InvalidOperationException("Injected commit fault.");
+        return new(result);
+    }
 
     public int Commits => _events.Count(e => e.Text == "COMMIT");
 

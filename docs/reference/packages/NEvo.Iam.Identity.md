@@ -8,10 +8,11 @@ dependencies:
   - NEvo.Web.Authorization
 summary: >
   The identity provider of NEvo.Iam: ASP.NET Core Identity and OpenIddict on IamDbContext, authorization code with PKCE,
-  client credentials and refresh token, token contents, protocol scope, revocation and pruning, and the production
-  obligations of the host.
+  client credentials and refresh token, token contents, sign-in, MFA and account self-service, the login UI contract,
+  protocol scope, revocation and pruning, and the production obligations of the host.
 read_when:
   - hosting the identity provider (AddNevoIamIdentity, MapNevoIamIdentity)
+  - writing a login UI (IIamSignInService, IIamAccountSelfService) or working on MFA enrollment
   - working on OpenIddict or Identity persistence, token revocation or pruning
   - deploying an identity host
 ---
@@ -24,8 +25,9 @@ read_when:
 single IAM persistence boundary of [`NEvo.Iam`](NEvo.Iam.md). Access tokens identify a principal; they carry no roles or
 permissions, which resource servers resolve themselves.
 
-Not in this package yet: the login pages and self-service (sign-in Task), and the account and client management commands
-(management Task). Client registration exists as an internal audited operation only.
+The login pages belong to the host; a reference UI is in the example identity host. Not in this package yet: the account
+and client management commands (management Task). Client registration exists as an internal audited operation only, and
+there is no public way to create an account.
 
 ## Hosting
 
@@ -60,6 +62,11 @@ from `Iam:Identity`:
 | `TokenRequestLimit` / `TokenRequestWindow` | 60 / 1 min | Per remote address, over token, introspection and revocation; must be positive |
 | `PruningInterval` / `PruningMinimumAge` | 1 h / 14 days | The interval must be 1 ms to 49 days |
 | `TwoFactorChallengeLifetime` | 5 min | Two-factor challenge cookie |
+| `MfaEnrollmentLifetime` | 5 min | Enrollment cookie and pending enrollment |
+| `MfaEnrollmentCodeLifetime` | 1 h | Enrollment authorization code |
+| `BootstrapMfaEnrollmentCode` | none | Secret, at least 32 characters, see [MFA](#mfa) |
+| `PasswordResetTokenLifetime` | 1 h | |
+| `AccountRequestLimit` / `AccountRequestWindow` | 20 / 1 min | Per remote address, over sign-in, password and MFA calls |
 | `SigningCertificate:Path`, `:Password` (and `EncryptionCertificate`) | none | PKCS#12 files |
 | `RetiringSigningCertificates:0:Path`, `:Password` (and `RetiringEncryptionCertificates`) | none | Replaced certificates, see [Certificate rotation](#certificate-rotation) |
 
@@ -77,6 +84,90 @@ refresh token. Password and implicit flows are rejected, and adding a flow, `pla
 
 A deactivated account (`IamUser.IsDeactivated`) or a changed security stamp cannot authorize, exchange a code or refresh.
 Already issued access tokens stay valid until they expire. Refresh tokens rotate; replaying a redeemed one revokes its chain.
+
+## Sign-in and self-service
+
+A host login UI **must** use `IIamSignInService` and `IIamAccountSelfService`. Raw `SignInManager`/`UserManager` writes are
+rejected outside an audited operation, and `SignInManager` sign-in calls skip the audit, the lockout commit and the MFA
+rule. Both services need an HTTP request.
+
+Each call is one audited operation in its **own** transaction on `"nevo-iam"` (`RequiresNew`): it commits even when the
+caller's transaction rolls back. State and audit commit together, and cookies are written only after the commit is
+confirmed. Any transaction failure (audit insert, commit, uncertain commit, cancellation) is a `Left` with **no cookie**.
+
+| Call | Notes |
+|---|---|
+| `PasswordSignInAsync(userName, password, persistent)` | By user name. A wrong password commits the failure count and the lockout |
+| `TwoFactorSignInAsync(code, persistent)` | TOTP or recovery code, for the account of the two-factor challenge. The session carries `amr=mfa`. "Remember this browser" is not offered |
+| `SignOutAsync` | Removes the application, challenge and enrollment cookies |
+| `ChangePasswordAsync(current, new)` | Signed-in account. A wrong current password counts towards the lockout. The session is refreshed |
+| `RequestPasswordResetAsync(userNameOrEmail)` | Same result for an unknown account |
+| `ResetPasswordAsync(userId, token, new)` | The token is time limited and works once |
+| `BeginMfaEnrollmentAsync(authorizationCode)` / `CompleteMfaEnrollmentAsync(code)` | See [MFA](#mfa). Recovery codes are returned once |
+| `RemoveMfaAsync(code)` | Signed-in account, with a TOTP or recovery code |
+
+A refused self-service call is `Left(IamAccountOperationException)` with stable codes (`NotSignedIn`, `PasswordMismatch`,
+`InvalidToken`, `InvalidCode`, `EnrollmentNotAuthorized`, `EnrollmentExpired`, `MfaAlreadyEnrolled`, Identity's password
+policy codes, and others). Too many requests are `Left(IamRateLimitExceededException)`.
+
+**Password reset delivery.** Register Identity's `IEmailSender<IamUser>`; `SendPasswordResetCodeAsync` receives the token.
+Without one, an error is logged and nothing is sent. The sender runs inside the request: **queue** the message there, or the
+response time tells which accounts exist.
+
+### UI contract
+
+| `IamSignInResult` | Host UI |
+|---|---|
+| `Succeeded` | Redirect to the return URL (a local one only) |
+| `RequiresTwoFactor` | Show the second-factor page and post the code to `TwoFactorSignInAsync` |
+| `MfaEnrollmentRequired` | Show the MFA enrollment page |
+| `Failed`, `LockedOut`, `NotAllowed`, or any `Left` | One generic "sign-in failed" response |
+
+On the second-factor page, a failure stays on that page while the challenge is valid and otherwise returns to the password
+page. Protect every POST with antiforgery; the services do not do it for the host.
+`examples/ExampleApp/NEvo.ExampleApp.Identity.Api/LoginUi.cs` implements this table.
+
+### MFA
+
+Outside Development, an account whose effective access ([`NEvo.Iam`](NEvo.Iam.md)) contains any IAM management permission
+must use a second factor. An application permission does not count, whatever its id. Such an account:
+
+- gets no session or token without it. The authorize endpoint challenges again, and a refresh fails with `invalid_grant`,
+  for a session or token obtained before the account became privileged;
+- without a second factor gets `MfaEnrollmentRequired` and only the **enrollment cookie** (scheme
+  `Nevo.Iam.MfaEnrollment`, `HttpOnly`, `Secure`, `SameSite=Strict`). It is not a session: no endpoint, token or other
+  account call accepts it. It works until the enrollment completes, expires, or the security stamp changes;
+- needs an **authorization code** to start enrollment, so that a password alone never enrolls an authenticator, also after
+  a reset or removal.
+
+The code comes from one of two sources:
+
+- `IIamMfaEnrollmentAuthorization.CreateCodeAsync(userId)`: audited, and **it performs no authorization check**. Call it
+  only from trusted host code, and give the code to the owner separately from the password. It stops working when an
+  enrollment starts and when the security stamp changes, so create it after any password reset.
+- `Iam:Identity:BootstrapMfaEnrollmentCode`: for the first administrator, when nobody can issue a code yet. It works only
+  for the account of `Iam:Bootstrap:AdministratorSubject` and only until that account has completed one enrollment. Take it
+  from a secret store and remove it afterwards.
+
+Enrollment enables the second factor only after a code of the new authenticator verifies. After an enrollment with the
+enrollment cookie, the user signs in again. Accounts without management permissions enroll from a signed-in session, with no
+authorization code.
+
+### Account protections and audit
+
+- Password policy (Identity's, with a minimum length of 12) and lockout; change them with `ConfigureIdentity`. Startup
+  fails when the minimum length is below 8, lockout is off for new users, more than 20 attempts are allowed or the lockout
+  is shorter than a minute.
+- The account rate limit is per instance and per remote address (see forwarded headers below). A limited request is not
+  evaluated and not audited.
+- Cookies are `HttpOnly` and `Secure`; the application cookie is `SameSite=Lax`, the challenge and enrollment cookies `Strict`.
+- Limits: a TOTP code can be used again within its time window; a correct password resets the failure count, also before the
+  second step, so code guessing by someone who knows the password is bounded by the rate limit, not by the lockout.
+
+Audit actions, with the account as target and no passwords, tokens, keys or codes: `authentication.succeeded`, `.failed`,
+`.rejected`, `.mfa-required`, `.mfa-enrollment-required`, `.recovery-code-used`, `.signed-out`, `account.locked-out`,
+`password.changed`, `.change-failed`, `.reset-requested`, `.reset`, `.reset-failed`, `mfa.enrollment-authorized`,
+`.enrollment-started`, `.enrolled`, `.enrollment-failed`, `.removed`, `.removal-failed`.
 
 ## Access token contents
 
@@ -141,7 +232,7 @@ exemption is unchanged: untagged or unauthorized `ExecuteUpdate`/`ExecuteDelete`
 
 ## Security audit
 
-Client registration, redirect URI changes and secret rotation write `client.registered`,
+Account actions are listed in [Account protections and audit](#account-protections-and-audit). Client registration, redirect URI changes and secret rotation write `client.registered`,
 `client.redirect-uris-changed` and `client.secret-rotated` through `IAuditLog` inside audited operations. Records never
 contain secrets. Token issuance and validation are not audited one by one.
 
@@ -181,5 +272,6 @@ GHSA-jhxf-6qff-p2jg).
 ## Tests
 
 `tests/NEvo.Iam.Identity.Tests/` runs a test server with the real OpenIddict server: `ProtocolTests` (flows, claims,
-keys, rate limit, deactivation), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
+keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, reference UI, MFA
+and self-service), `ExampleHostTests` (the example host, `Category=SqlServer`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
 configurations) and `RevocationTests` (both providers).

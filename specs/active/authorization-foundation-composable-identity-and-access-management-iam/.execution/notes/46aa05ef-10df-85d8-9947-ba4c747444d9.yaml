@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 46aa05ef-10df-85d8-9947-ba4c747444d9
+kind: issue
+title: "Lockout does not limit second-factor guessing: the password step resets the failure count"
+body: |-
+  Architecture §7b "Sign-in commit contract" step 3 resets `AccessFailedCount` on a correct password also when a second factor
+  is still required. Implemented as written. Effect: someone who knows the password can alternate a password sign-in (resets
+  the counter) with wrong TOTP codes, so the lockout never triggers on the second step; only the per-address account rate limit
+  (20 per minute, per instance) bounds the guessing.
+
+  To decide: keep it, or reset the counter only after the second factor succeeds when one is required (a small change in
+  `IamSignInService.PasswordAsync`, plus a test). Recommended: reset only after the second factor.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e1d45a11-d974-443d-a4b1-4df249319c50
+  sessionId: a123547d-8dba-4c29-82de-614f1a2b386c
+  taskId: identity-sign-in-mfa
+target: {}
+refs:
+  - path: src/NEvo.Iam.Identity/Accounts/IamSignInService.cs
+createdAt: 2026-12-23T09:40:47.559Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
