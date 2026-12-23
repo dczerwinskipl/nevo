@@ -49,7 +49,7 @@ Generate migrations in the host and apply them before it starts, as described in
 `examples/ExampleApp/NEvo.ExampleApp.Identity.Api`.
 
 `AddNevoIamIdentity` is called once. `IamIdentityBuilder` offers `AddScope(scope, resources)`,
-`UseSigningCertificate`, `UseEncryptionCertificate` and `ConfigureIdentity(IdentityOptions)`. `IamIdentityOptions` is bound
+`UseSigningCertificate`, `UseEncryptionCertificate`, `AddRetiringSigningCertificate`, `AddRetiringEncryptionCertificate` and `ConfigureIdentity(IdentityOptions)`. `IamIdentityOptions` is bound
 from `Iam:Identity`:
 
 | Setting | Default | Meaning |
@@ -57,10 +57,11 @@ from `Iam:Identity`:
 | `Issuer` | request address | Token issuer |
 | `Audience` | `nevo` | `aud` when no granted scope declares a resource |
 | `AccessTokenLifetime` / `RefreshTokenLifetime` | 30 min / 7 days | |
-| `TokenRequestLimit` / `TokenRequestWindow` | 60 / 1 min | Per remote address, over token, introspection and revocation |
-| `PruningInterval` / `PruningMinimumAge` | 1 h / 14 days | |
+| `TokenRequestLimit` / `TokenRequestWindow` | 60 / 1 min | Per remote address, over token, introspection and revocation; must be positive |
+| `PruningInterval` / `PruningMinimumAge` | 1 h / 14 days | The interval must be 1 ms to 49 days |
 | `TwoFactorChallengeLifetime` | 5 min | Two-factor challenge cookie |
 | `SigningCertificate:Path`, `:Password` (and `EncryptionCertificate`) | none | PKCS#12 files |
+| `RetiringSigningCertificates:0:Path`, `:Password` (and `RetiringEncryptionCertificates`) | none | Replaced certificates, see [Certificate rotation](#certificate-rotation) |
 
 ## Flows and endpoints
 
@@ -147,14 +148,29 @@ contain secrets. Token issuance and validation are not audited one by one.
 ## Production obligations of the host
 
 - **HTTPS** for every endpoint. OpenIddict rejects plain HTTP; a TLS-terminating proxy must forward the original scheme.
-- **Certificates.** Outside Development both certificates are required and no other key may be used. Provision, protect and
-  rotate them; keep a retiring certificate available until its tokens expire. Protect the ASP.NET Core Data Protection keys
-  (cookies, antiforgery) and share them between instances.
+- **Certificates.** Outside Development both certificates are required, must be currently valid, and no other key than
+  these and the retiring ones may be used. Provision, protect and [rotate](#certificate-rotation) them. Protect the ASP.NET
+  Core Data Protection keys (cookies, antiforgery) and share them between instances.
 - **Secrets.** Client secrets, certificate passwords and the connection string come from a secret store, and are rotated.
 - **Database.** Protect the append-only audit table with database permissions, restrict access to the `iam` schema, back it up.
 - **Infrastructure audit** of certificate, configuration and deployment changes; IAM cannot observe them.
-- **Reverse proxy and rate limits.** The limiter keys on the remote address: configure forwarded headers, or every client
-  shares one bucket. The limiter is per instance; add a limit at the proxy for a cluster.
+- **Reverse proxy and rate limits.** The limiter keys on the remote address: configure forwarded headers
+  (`app.UseForwardedHeaders()` before `app.UseAuthentication()`, or `ASPNETCORE_FORWARDEDHEADERS_ENABLED`), or every client
+  shares the proxy's bucket. The limiter runs inside authentication. It is per instance; add a limit at the proxy for a
+  cluster.
+
+### Certificate rotation
+
+A retiring certificate is published in the key set and validates and decrypts what was issued with it, but issues nothing,
+even when it expires later than its replacement.
+
+1. Make the new certificate the signing or encryption certificate and list the old one as retiring, in one deployment.
+2. Keep the old one listed until everything issued with it has expired: `RefreshTokenLifetime` for both purposes (refresh
+   tokens are signed and encrypted), counted from the last instance that issued with it.
+3. Remove it.
+
+With several instances, first deploy the new certificate as retiring everywhere (published, not yet used), then swap the
+two, so that no instance meets a key it does not know.
 
 ## Dependencies
 

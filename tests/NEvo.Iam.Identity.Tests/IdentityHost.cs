@@ -53,8 +53,8 @@ public sealed class IdentityHost : IAsyncDisposable
     public const string Secret = "worker-secret-1";
     public const string Password = "Pa55word!-Long";
 
-    private static readonly X509Certificate2 Signing = Certificate("signing", X509KeyUsageFlags.DigitalSignature);
-    private static readonly X509Certificate2 Encryption = Certificate("encryption", X509KeyUsageFlags.KeyEncipherment);
+    internal static readonly X509Certificate2 Signing = Certificate("signing", X509KeyUsageFlags.DigitalSignature);
+    internal static readonly X509Certificate2 Encryption = Certificate("encryption", X509KeyUsageFlags.KeyEncipherment);
 
     private readonly string? _file;
 
@@ -66,6 +66,12 @@ public sealed class IdentityHost : IAsyncDisposable
     }
 
     public string ConnectionString { get; }
+
+    /// <summary>The SQLite file; a later host given it as <c>database</c> continues on the same data.</summary>
+    public string? DatabaseFile => _file;
+
+    /// <summary>Leaves the SQLite file behind for a later host.</summary>
+    public bool KeepDatabase { get; set; }
 
     public bool SqlServer { get; }
 
@@ -86,9 +92,11 @@ public sealed class IdentityHost : IAsyncDisposable
         bool certificates = true,
         bool start = true,
         bool seed = true,
+        Action<WebApplication>? pipeline = null,
+        string? database = null,
         params (string Key, string Value)[] settings)
     {
-        var file = sqlServer is null ? Path.Combine(Path.GetTempPath(), $"nevo-identity-{Guid.NewGuid():N}.db") : null;
+        var file = sqlServer is null ? database ?? Path.Combine(Path.GetTempPath(), $"nevo-identity-{Guid.NewGuid():N}.db") : null;
         var host = new IdentityHost(file, sqlServer ?? $"Data Source={file};Default Timeout=10;Pooling=False", sqlServer is not null);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
@@ -122,6 +130,7 @@ public sealed class IdentityHost : IAsyncDisposable
         services?.Invoke(collection);
 
         var app = host.App = builder.Build();
+        pipeline?.Invoke(app);
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapNevoIamIdentity();
@@ -341,12 +350,12 @@ public sealed class IdentityHost : IAsyncDisposable
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    private static X509Certificate2 Certificate(string name, X509KeyUsageFlags usage)
+    internal static X509Certificate2 Certificate(string name, X509KeyUsageFlags usage, int years = 1)
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest($"CN=nevo-test-{name}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         request.CertificateExtensions.Add(new X509KeyUsageExtension(usage, critical: true));
-        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(years));
         return X509CertificateLoader.LoadPkcs12(certificate.Export(X509ContentType.Pkcs12, "p"), "p", X509KeyStorageFlags.Exportable);
     }
 
@@ -355,7 +364,7 @@ public sealed class IdentityHost : IAsyncDisposable
         Client?.Dispose();
         await App.DisposeAsync();
         SqliteConnection.ClearAllPools();
-        if (_file is not null)
+        if (_file is not null && !KeepDatabase)
             try { File.Delete(_file); } catch (IOException) { }
     }
 }

@@ -41,6 +41,26 @@ public sealed class IamIdentityBuilder
         return this;
     }
 
+    /// <summary>
+    /// A replaced signing certificate that is still published and validates tokens it signed, but signs nothing new. Added to
+    /// <c>Iam:Identity:RetiringSigningCertificates</c>.
+    /// </summary>
+    public IamIdentityBuilder AddRetiringSigningCertificate(X509Certificate2 certificate)
+    {
+        Registration.RetiringSigningCertificates.Add(Check.Null(certificate));
+        return this;
+    }
+
+    /// <summary>
+    /// A replaced encryption certificate that still decrypts codes and refresh tokens issued with it, but encrypts nothing new.
+    /// Added to <c>Iam:Identity:RetiringEncryptionCertificates</c>.
+    /// </summary>
+    public IamIdentityBuilder AddRetiringEncryptionCertificate(X509Certificate2 certificate)
+    {
+        Registration.RetiringEncryptionCertificates.Add(Check.Null(certificate));
+        return this;
+    }
+
     /// <summary>ASP.NET Core Identity options: password policy, lockout, sign-in requirements.</summary>
     public IamIdentityBuilder ConfigureIdentity(Action<IdentityOptions> configure)
     {
@@ -59,6 +79,10 @@ internal sealed class IamIdentityRegistration(IServiceCollection services)
     public X509Certificate2? SigningCertificate { get; set; }
 
     public X509Certificate2? EncryptionCertificate { get; set; }
+
+    public List<X509Certificate2> RetiringSigningCertificates { get; } = [];
+
+    public List<X509Certificate2> RetiringEncryptionCertificates { get; } = [];
 
     public Dictionary<string, string[]> Scopes { get; } = new(StringComparer.Ordinal);
 

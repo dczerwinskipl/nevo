@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -96,5 +96,43 @@ run:
           For the owner: the public additions beyond the api-draft (IamUser.IsDeactivated, IamIdentityBuilder members, extra IamIdentityOptions settings) need your acceptance. Decision request 0a76f71f (audit.md s9 IgnoreChangesOf against T17) is justified and still open; the code follows T17, the stricter side.
 
           CHECKS. dotnet build NEvo.sln: 0 errors, 50 warnings. dotnet test NEvo.sln: 23 projects passed, 0 failed, 0 skipped, NEvo.Iam.Identity.Tests 46 including the SQL Server tests on LocalDB. dotnet list package --vulnerable --include-transitive: none in NEvo.Iam.Identity and its tests; the example host still has OpenTelemetry.Exporter.OpenTelemetryProtocol 1.8.1 (moderate, already in note bba2473b). git diff --check clean. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up). NOT RUN: example host and AppHost, migration drift check (dotnet-ef is not installed), the GitHub workflow, the real OpenIddict.Quartz package against the namespace check (tests use a fake type).
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-23T08:41:56.234Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: 5dc11f78-b323-497d-82ed-3b2e537058df
+      hostData:
+        kind: agent-attempt
+        attemptId: 03c69305-31f7-47c8-86c2-43b8de3f93f6
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 4de70b23bd3e025f31049786c22cabdc09956ac50aa70839df2c71f61d21cb59
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-23T08:46:15.462Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: sonnet
+          modelTitle: Sonnet 5.6
+          sessionId: 5dc11f78-b323-497d-82ed-3b2e537058df
+      requestDigest: a098788bcea1187e702ea6f1c2a3fef8fa9fd62f84b7137e4fd2ea484cc8beee
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Both blocking review findings fixed. (1) Rate limiting behind a proxy: the limiter is now an OpenIddict ProcessRequestContext handler (IamTokenRateLimiter), so it runs inside UseAuthentication, after the host's UseForwardedHeaders, and uses OpenIddict's own endpoint detection; the startup-filter middleware only opens the protocol scope. New test with two-plus client addresses failed on the old code and passes. (2) Certificate rotation: AddRetiringSigningCertificate/AddRetiringEncryptionCertificate and Iam:Identity:Retiring{Signing,Encryption}Certificates:N:Path/Password. Retiring keys are published and validate/decrypt, and are moved behind the active ones so they never issue, even when they expire later; active certificates must be currently valid. Rotation test (builder and files) covers refresh with a pre-rotation token, JWKS, new kid and the old access token; it fails with the reordering disabled. Doc has a rotation procedure and the corrected proxy text. Non-blocking: (b) antiforgery cookie is Secure always (applies to the host's antiforgery options); (c) TokenRequestLimit, TokenRequestWindow, PruningInterval validated at startup; (d) workflow comment names both test projects (comment only, no CI behaviour change); (a) unchanged: UsePathBase still fails closed for token issuance, documented. For the owner: the two new builder methods and two configuration keys are public additions beyond the api-draft, together with those listed in attempt 1; decision request 0a76f71f stays open. Checks: dotnet build NEvo.sln 0 errors, 50 warnings; dotnet test NEvo.sln 23 projects passed, 1317 tests, 0 skipped (identity 54, SQL Server ones on LocalDB); git diff --check clean; docs check fails only on the two stale indexes. No package changes. Not run: example host smoke run, AppHost, GitHub workflow."
         artifacts: []
   returns: []

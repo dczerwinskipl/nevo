@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NEvo.Core;
@@ -17,6 +18,7 @@ using NEvo.Iam.Identity.Persistence;
 using NEvo.Iam.Identity.Protocol;
 using OpenIddict.Abstractions;
 using OpenIddict.EntityFrameworkCore.Models;
+using OpenIddict.Server;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -45,6 +47,8 @@ public static class IamIdentityServiceCollectionExtensions
             SigningCertificate = LoadCertificate(section.GetSection("SigningCertificate")),
             EncryptionCertificate = LoadCertificate(section.GetSection("EncryptionCertificate"))
         };
+        registration.RetiringSigningCertificates.AddRange(LoadCertificates(section.GetSection("RetiringSigningCertificates")));
+        registration.RetiringEncryptionCertificates.AddRange(LoadCertificates(section.GetSection("RetiringEncryptionCertificates")));
         services.AddSingleton(registration);
         configure?.Invoke(new IamIdentityBuilder(services, registration));
 
@@ -62,7 +66,8 @@ public static class IamIdentityServiceCollectionExtensions
         services.AddSingleton<IamTokenPruningService>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<IamTokenPruningService>());
 
-        services.AddAntiforgery();
+        // The logout form's cookie; Identity's cookies are configured the same way.
+        services.AddAntiforgery(antiforgery => antiforgery.Cookie.SecurePolicy = CookieSecurePolicy.Always);
         services.AddSingleton<IamProtocolMiddleware>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, IamProtocolStartupFilter>());
         return services;
@@ -70,7 +75,7 @@ public static class IamIdentityServiceCollectionExtensions
 
     /// <summary>
     /// Maps the authorization, token and logout endpoints (introspection and revocation are served by OpenIddict itself) and
-    /// activates the protocol scope and rate limiting around all five. The host adds <c>UseAuthentication</c>.
+    /// activates the protocol scope around all five. The host adds <c>UseAuthentication</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilder endpoints)
     {
@@ -152,12 +157,28 @@ public static class IamIdentityServiceCollectionExtensions
                     server.AddEncryptionCertificate(registration.EncryptionCertificate);
                 else if (registration.IsDevelopment)
                     server.AddDevelopmentEncryptionCertificate();
+                foreach (var certificate in registration.RetiringSigningCertificates)
+                    server.AddSigningCertificate(certificate);
+                foreach (var certificate in registration.RetiringEncryptionCertificates)
+                    server.AddEncryptionCertificate(certificate);
+
+                server.AddEventHandler<OpenIddictServerEvents.ProcessRequestContext>(handler => handler
+                    .UseSingletonHandler<IamTokenRateLimiter>()
+                    .SetOrder(OpenIddictServerHandlers.InferEndpointType.Descriptor.Order + 500));
 
                 server.UseAspNetCore()
                     .EnableAuthorizationEndpointPassthrough()
                     .EnableTokenEndpointPassthrough()
                     .EnableEndSessionEndpointPassthrough();
             });
+
+        // OpenIddict issues with the first credential and orders certificates by expiry, so retiring ones are moved behind.
+        // Registered after AddServer: it runs after OpenIddict's own ordering.
+        services.PostConfigure<OpenIddictServerOptions>(server =>
+        {
+            MoveBehind(server.SigningCredentials, c => c.Key, registration.RetiringSigningCertificates, registration.SigningCertificate);
+            MoveBehind(server.EncryptionCredentials, c => c.Key, registration.RetiringEncryptionCertificates, registration.EncryptionCertificate);
+        });
 
         foreach (var service in new[]
                  {
@@ -169,6 +190,24 @@ public static class IamIdentityServiceCollectionExtensions
             registration.Stores[service] = services.Last(d => !d.IsKeyedService && d.ServiceType == service);
         }
     }
+
+    private static void MoveBehind<TCredentials>(
+        List<TCredentials> credentials, Func<TCredentials, SecurityKey> key,
+        List<X509Certificate2> retiring, X509Certificate2? active)
+    {
+        bool IsRetiring(TCredentials item)
+            => key(item) is X509SecurityKey { Certificate.Thumbprint: var thumbprint }
+               && thumbprint != active?.Thumbprint
+               && retiring.Exists(c => c.Thumbprint == thumbprint);
+
+        var ordered = credentials.OrderBy(IsRetiring).ToList(); // stable: the order within each group stays
+        credentials.Clear();
+        credentials.AddRange(ordered);
+    }
+
+    private static IEnumerable<X509Certificate2> LoadCertificates(IConfigurationSection section)
+        => section.GetChildren().Select(child => LoadCertificate(child)
+            ?? throw new InvalidOperationException($"'{child.Path}' names no certificate: set its Path.")).ToList();
 
     private static X509Certificate2? LoadCertificate(IConfigurationSection section)
         => section["Path"] is { Length: > 0 } path

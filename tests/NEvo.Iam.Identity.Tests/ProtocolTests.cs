@@ -1,8 +1,13 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using OpenIddict.Server;
 using NEvo.Iam.Identity.Clients;
 using OpenIddict.Abstractions;
 
@@ -293,6 +298,144 @@ public sealed class ProtocolTests
 
         statuses.Take(3).Should().NotContain(HttpStatusCode.TooManyRequests);
         statuses.Skip(3).Should().AllBeEquivalentTo(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task BehindAProxyTheRateLimitCountsTheForwardedClientAddress()
+    {
+        await using var host = await IdentityHost.StartAsync(
+            pipeline: app =>
+            {
+                var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor };
+                forwarded.KnownProxies.Clear();
+                forwarded.KnownIPNetworks.Clear();
+                app.UseForwardedHeaders(forwarded);
+            },
+            settings: ("Iam:Identity:TokenRequestLimit", "3"));
+
+        async Task<HttpStatusCode> From(string address)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/connect/token")
+            {
+                Content = IdentityHost.Form(("grant_type", "client_credentials"), ("client_id", IdentityHost.ServiceClient), ("client_secret", "wrong"))
+            };
+            request.Headers.Add("X-Forwarded-For", address);
+            return (await host.Client.SendAsync(request)).StatusCode;
+        }
+
+        for (var client = 1; client <= 5; client++)
+            (await From($"203.0.113.{client}")).Should().NotBe(HttpStatusCode.TooManyRequests, "each client has its own limit");
+
+        await From("198.51.100.1");
+        await From("198.51.100.1");
+        await From("198.51.100.1");
+        (await From("198.51.100.1")).Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AfterACertificateRotationEarlierTokensStillWorkAndNewOnesUseTheNewKeys(bool fromFiles)
+    {
+        // The replacements expire before the retiring ones, so OpenIddict's own order would keep issuing with the old keys.
+        using var signing = IdentityHost.Certificate("signing-next", X509KeyUsageFlags.DigitalSignature);
+        using var encryption = IdentityHost.Certificate("encryption-next", X509KeyUsageFlags.KeyEncipherment);
+        using var oldSigning = IdentityHost.Certificate("signing-old", X509KeyUsageFlags.DigitalSignature, years: 3);
+        using var oldEncryption = IdentityHost.Certificate("encryption-old", X509KeyUsageFlags.KeyEncipherment, years: 3);
+
+        TokenResponse before;
+        string database;
+        await using (var old = await IdentityHost.StartAsync(environment: "Production",
+                         identity: i => i.UseSigningCertificate(oldSigning).UseEncryptionCertificate(oldEncryption)))
+        {
+            await old.CreateUserAsync("alice");
+            before = await old.AuthorizationCodeAsync("alice");
+            database = old.DatabaseFile!;
+            old.KeepDatabase = true;
+        }
+
+        var files = new List<string>();
+        (string, string)[] settings = [];
+        if (fromFiles)
+        {
+            settings =
+            [
+                ("Iam:Identity:RetiringSigningCertificates:0:Path", Export(oldSigning, files)),
+                ("Iam:Identity:RetiringSigningCertificates:0:Password", "p"),
+                ("Iam:Identity:RetiringEncryptionCertificates:0:Path", Export(oldEncryption, files)),
+                ("Iam:Identity:RetiringEncryptionCertificates:0:Password", "p")
+            ];
+        }
+
+        try
+        {
+            await using var host = await IdentityHost.StartAsync(environment: "Production", database: database, seed: false,
+                settings: settings,
+                identity: i =>
+                {
+                    i.UseSigningCertificate(signing).UseEncryptionCertificate(encryption);
+                    if (!fromFiles)
+                        i.AddRetiringSigningCertificate(oldSigning).AddRetiringEncryptionCertificate(oldEncryption);
+                });
+
+            var refreshed = await host.RefreshAsync(before.RefreshToken);
+
+            refreshed.Status.Should().Be(HttpStatusCode.OK, refreshed.Body.ToString());
+            var server = host.Services.GetRequiredService<IOptionsMonitor<OpenIddictServerOptions>>().CurrentValue;
+            Thumbprint(server.SigningCredentials[0].Key).Should().Be(signing.Thumbprint);
+            Thumbprint(server.EncryptionCredentials[0].Key).Should().Be(encryption.Thumbprint);
+            Header(refreshed.AccessToken, "kid").Should().Be(server.SigningCredentials[0].Key.KeyId)
+                .And.NotBe(Header(before.AccessToken, "kid"));
+
+            var published = JsonDocument.Parse(await host.Client.GetStringAsync("/.well-known/jwks")).RootElement
+                .GetProperty("keys").EnumerateArray().Select(k => k.GetProperty("kid").GetString()).ToList();
+            published.Should().Contain(Header(before.AccessToken, "kid")).And.Contain(Header(refreshed.AccessToken, "kid"));
+
+            // The old access token stays valid until it expires.
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/test/whoami");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", before.AccessToken);
+            (await host.Client.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            files.ForEach(File.Delete);
+        }
+
+        static string Export(X509Certificate2 certificate, List<string> files)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"nevo-identity-{Guid.NewGuid():N}.pfx");
+            File.WriteAllBytes(path, certificate.Export(X509ContentType.Pkcs12, "p"));
+            files.Add(path);
+            return path;
+        }
+
+        static string Thumbprint(SecurityKey key) => ((X509SecurityKey)key).Certificate.Thumbprint;
+
+        static string? Header(string jwt, string name) => IdentityHost.Claims("." + jwt.Split('.')[0]).GetProperty(name).GetString();
+    }
+
+    [Theory]
+    [InlineData("TokenRequestLimit", "0")]
+    [InlineData("TokenRequestWindow", "00:00:00")]
+    [InlineData("PruningInterval", "00:00:00")]
+    [InlineData("PruningInterval", "50.00:00:00")]
+    public async Task AnUnusableSettingFailsStartup(string setting, string value)
+    {
+        await using var host = await IdentityHost.StartAsync(start: false, settings: ($"Iam:Identity:{setting}", value));
+
+        var start = () => host.App.StartAsync();
+
+        (await start.Should().ThrowAsync<OptionsValidationException>()).Which.Message.Should().Contain(setting);
+    }
+
+    [Fact]
+    public async Task TheLogoutFormCookieIsSecure()
+    {
+        await using var host = await IdentityHost.StartAsync();
+
+        var form = await host.GetAsync("/connect/logout");
+
+        form.Headers.GetValues("Set-Cookie").Should().ContainSingle().Which.Should().ContainEquivalentOf("; secure");
     }
 
     [Fact]
