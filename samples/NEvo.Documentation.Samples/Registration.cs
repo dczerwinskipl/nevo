@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +9,7 @@ using NEvo.Transactions;
 namespace Shop.Invoicing;
 
 // ===================================================================================================================
-// 7. Registration: local roles (levels 1-2); the embedded-IAM registration and MapNevoIam arrive with reference-example-iam
+// 7. Registration: local roles (levels 1-2) versus embedded IAM (level 3) — application code above is identical
 // ===================================================================================================================
 public static class Registration
 {
@@ -48,9 +49,25 @@ public static class Registration
             }));
     }
 
+    public static void EmbeddedIam(WebApplicationBuilder builder)
+    {
+        Common(builder);
+        builder.Services.AddNevoAuthorization(auth => auth
+            .AddPermissionsFrom(typeof(ReadInvoices).Assembly)
+            .AddScopeBindings<InvoiceBindings>()
+            .AddEntityFrameworkQueries()
+            .AddMessageAuthorization()
+            .AddHttpIdentity()
+            .UseNevoIam());                                                    // the only line that differs in AddNevoAuthorization
+        builder.Services.AddNevoIam(builder.Configuration, iam => iam
+            .UseDbContext(o => o.UseSqlite(builder.Configuration.GetConnectionString("Iam")))
+            .AddRoleTemplate("accountant", "Accountant", r => r.Grants<ReadInvoices>().Grants<CreateInvoices>().Grants<UpdateInvoices>()));
+    }
+
     public static void Endpoints(WebApplication app)
     {
         app.MapGet("/reports/export", (ReportService reports, CancellationToken ct) => reports.ExportAsync(ct))
            .RequirePermission<ExportReports>();                                // HTTP edge check, complements message checks
+        app.MapNevoIam();                                                      // embedded IAM only
     }
 }

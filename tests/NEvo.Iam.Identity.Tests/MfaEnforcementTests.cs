@@ -258,6 +258,7 @@ public sealed class MfaEnforcementTests
         {
             var api = new BearerApi();
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
+            builder.WithoutSettingsFiles();
             builder.WebHost.UseTestServer();
             builder.Logging.ClearProviders();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Iam:ApplicationSource"] = "orders" });

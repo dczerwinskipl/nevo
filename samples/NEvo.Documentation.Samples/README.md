@@ -12,6 +12,4 @@ project builds with nullable reference types and warnings as errors against the 
 | `InvoiceCommands.cs` | §4 Create, update, delete |
 | `DirectTransactionalExecution.cs` | §5 Direct transactional execution (no Messaging involved) |
 | `NestedExecution.cs` | §6 Nested Messaging and direct transactional execution (both directions) |
-| `Registration.cs` | §7 `Common`, `LocalRoles` and the `Endpoints` HTTP edge check |
-
-The embedded-IAM registration (`UseNevoIam`, `AddNevoIam`, `MapNevoIam`) arrives with `reference-example-iam`.
+| `Registration.cs` | §7 `Common`, `LocalRoles`, `EmbeddedIam`, and `Endpoints` (the HTTP edge check and `MapNevoIam`, for embedded IAM only) |

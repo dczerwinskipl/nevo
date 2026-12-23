@@ -1,7 +1,14 @@
 ﻿using System.Text.Json.Serialization;
+using NEvo.Authorization;
 
 namespace NEvo.ExampleApp.ServiceB.Api.ExampleDomain;
 
+public sealed class RunServiceBCommands : IPermissionDefinition
+{
+    public static PermissionDescriptor Descriptor { get; } = Permission.Define("serviceb.commands.run", "Run ServiceB commands");
+}
+
+[RequirePermission<RunServiceBCommands>]
 public record ServiceBCommand : Command
 {
     public string Foo { get; init; }

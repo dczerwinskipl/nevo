@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Authorization" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -31,6 +32,8 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.csproj" />
     <ProjectReference Include="../../../src/NEvo.Authorization.EntityFramework/NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Iam/NEvo.Iam.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Iam.Web/NEvo.Iam.Web.csproj" />
     <ProjectReference Include="../../../src/NEvo.Messaging.Authorization/NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="../../../src/NEvo.Web.Authorization/NEvo.Web.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Core\NEvo.Core.csproj" />

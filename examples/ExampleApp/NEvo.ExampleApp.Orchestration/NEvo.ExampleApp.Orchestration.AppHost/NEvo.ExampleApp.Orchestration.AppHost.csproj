@@ -5,12 +5,15 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsAspireHost>true</IsAspireHost>
+    <UserSecretsId>nevo-exampleapp-apphost-5b0c1a52-6a0e-4c55-9a55-3f1b8e1d6c27</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <!-- Transitive through Aspire.Hosting; pinned past GHSA-r5w3-c3gf-w53h. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>

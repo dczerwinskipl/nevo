@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: a76a7b0c-24b7-88d7-b4ff-5f97084da5fb
+kind: issue
+title: An inbox in a business database makes every embedded IAM command fail with 500
+body: |-
+  A host that uses `AddInbox` with `AddEntityFrameworkInbox<TBusinessContext>()` and embeds IAM in another database gets `500` on every IAM command: the inbox context refuses to join the transaction on store `nevo-iam` (`TransactionGuaranteeException`, "uses a different DbConnection than the active transaction"). Seen with `POST /iam/assignments` in ServiceA with the handler-level inbox on.
+
+  Nothing reports this at startup, and `NEvo.Iam.md` does not mention it.
+
+  The reference example solves it itself: `Iam/BusinessInbox.cs` leaves the messages of `NEvo.Iam` out of the business inbox. As a consequence these messages are not deduplicated there: an IAM command delivered twice through `/dispatch` runs twice.
+
+  Possible framework answer: an inbox that applies only to messages of its own store, or a startup check. This changes a public package, so I did not do it in this Task.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 7fcac752-c91c-4d89-adb3-93bd9fbe8535
+  sessionId: 4c1424d2-f38d-4f8f-8658-64a29ff57d52
+  taskId: reference-example-complete
+target: {}
+refs:
+  - path: examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/Iam/BusinessInbox.cs
+  - path: src/NEvo.Messaging.EntityFramework/EntityFrameworkMessageInbox.cs
+    line: 18
+createdAt: 2026-12-23T17:46:56.431Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: opus

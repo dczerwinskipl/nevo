@@ -20,6 +20,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.ServiceA.Api\NEvo.ExampleApp.ServiceA.Api.csproj" Aliases="ServiceA" />
     <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.Documents.Api\NEvo.ExampleApp.Documents.Api.csproj" Aliases="Documents" />
+    <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.Identity.Api\NEvo.ExampleApp.Identity.Api.csproj" Aliases="Identity" />
+    <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.ServiceB.Api\NEvo.ExampleApp.ServiceB.Api.csproj" Aliases="ServiceB" />
   </ItemGroup>
 
 </Project>

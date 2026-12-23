@@ -2,15 +2,12 @@ extern alias ServiceA;
 
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Internal;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -51,42 +48,56 @@ public static class Seed
 }
 
 /// <summary>
-/// Starts the ServiceA example host exactly as its launch profile does (one configuration key, <c>Authorization:Mode</c>) on a SQLite file
-/// database. Tokens are signed with a test key configured the way <c>dotnet user-jwts</c> configures the host, so real JWT validation runs.
+/// Starts the ServiceA example host with the environment variables of its launch profile (read from <c>launchSettings.json</c>), on SQLite.
+/// <c>claims-roles</c> and <c>local-roles</c>: tokens are signed with a test key configured the way <c>dotnet user-jwts</c> configures the
+/// host. <c>embedded-iam</c>: tokens come from <paramref name="identity"/>. Real JWT validation runs in every mode.
 /// </summary>
-public sealed class ServiceAHost : WebApplicationFactory<ServiceA::Program>
+public sealed class ServiceAHost(
+    string mode, ExampleIdentityHost? identity = null, string? environment = null, ServiceBHost? serviceB = null, params (string Key, string Value)[] settings)
+    : WebApplicationFactory<ServiceA::Program>
 {
     public const string UserJwtsIssuer = "dotnet-user-jwts";
     public const string Audience = "http://localhost:7205";   // ValidAudiences of appsettings.Development.json
 
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"nevo-servicea-{Guid.NewGuid():N}.db");
+    private readonly SqliteTestDatabase _database = new("servicea");
+    private readonly SqliteTestDatabase _iamDatabase = new("servicea-iam");
     private readonly byte[] _signingKey = RandomNumberGenerator.GetBytes(32);
 
-    public ServiceAHost(string mode)
-    {
-        Mode = mode;
-    }
+    public string Mode { get; } = mode;
 
-    public string Mode { get; }
+    /// <summary>The tables of the business database and of the IAM database.</summary>
+    public (List<string> Business, List<string> Iam) Tables() => (_database.Tables(), _iamDatabase.Tables());
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
-        builder.UseSetting("Authorization:Mode", Mode);
+        var profile = ExampleRepository.LaunchProfile("NEvo.ExampleApp.ServiceA.Api", Mode);
+        foreach (var (key, value) in profile)
+            builder.UseSetting(key, value);
+        builder.UseEnvironment(environment ?? profile["ASPNETCORE_ENVIRONMENT"]);
         builder.UseSetting("ConnectionStrings:ServiceASql", "Server=unused;Database=unused");   // required by the SQL Server registration, replaced below
-        builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Issuer", UserJwtsIssuer);
-        builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Value", Convert.ToBase64String(_signingKey));
-        builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Length", "32");
+        if (profile.ContainsKey("ConnectionStrings:ServiceAIam"))
+            builder.UseSetting("ConnectionStrings:ServiceAIam", _iamDatabase.ConnectionString);   // a file of this test; the host migrates it itself
+        if (environment is null)
+        {
+            builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Issuer", UserJwtsIssuer);
+            builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Value", Convert.ToBase64String(_signingKey));
+            builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Length", "32");
+        }
+
+        foreach (var (key, value) in settings)
+            builder.UseSetting(key, value);
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<DbContextOptions<ExampleDbContext>>();
-            services.RemoveAll(typeof(IDbContextOptionsConfiguration<ExampleDbContext>));
-            services.RemoveAll<ExampleDbContext>();
-            services.RemoveAll(typeof(IDbContextPool<ExampleDbContext>));         // Aspire registers a pooled context
-            services.RemoveAll(typeof(IScopedDbContextLease<ExampleDbContext>));
-            services.RemoveAll<IHostedService>();   // the SQL Server migration worker; the schema is created below
-            services.AddDbContext<ExampleDbContext>(o => o.UseSqlite($"Data Source={_path};Default Timeout=10;Pooling=False"));
+            _database.Replace<ExampleDbContext>(services);
+            if (identity is not null)
+            {
+                services.Configure<JwtBearerOptions>("NevoIdentity", o => o.BackchannelHttpHandler = identity.Handler());
+                services.AddHttpClient("ServiceB/TokenClient").ConfigurePrimaryHttpMessageHandler(identity.Handler);
+            }
+
+            if (serviceB is not null)
+                services.AddHttpClient("ServiceB/RestMessageDispatcher").ConfigurePrimaryHttpMessageHandler(() => serviceB.Server.CreateHandler());
         });
     }
 
@@ -94,11 +105,20 @@ public sealed class ServiceAHost : WebApplicationFactory<ServiceA::Program>
     {
         var host = base.CreateHost(builder);
         using var scope = host.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ExampleDbContext>();
-        db.Database.EnsureCreated();
-        db.Invoices.AddRange(Seed.Invoices());
-        db.SaveChanges();
+        scope.ServiceProvider.GetRequiredService<ExampleDbContext>().Database.EnsureCreated();
         return host;
+    }
+
+    /// <summary>The seeded invoices and nothing else: a host is shared by the tests of a class.</summary>
+    public async Task ResetInvoicesAsync()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ExampleDbContext>();
+        db.Invoices.RemoveRange(await db.Invoices.ToListAsync());
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        db.Invoices.AddRange(Seed.Invoices());
+        await db.SaveChangesAsync();
     }
 
     public HttpClient Client(string? token)
@@ -115,14 +135,6 @@ public sealed class ServiceAHost : WebApplicationFactory<ServiceA::Program>
     /// <summary>The accountant of the scenario written as a claims-roles role claim (read A,B; create/update A; approve B).</summary>
     public static string AccountantRoleClaim { get; } =
         $"accountant;company={Companies.A},{Companies.B};invoices.create:company={Companies.A};invoices.update:company={Companies.A};invoices.approve:company={Companies.B}";
-
-    /// <summary>The accountant's token for this mode: claims-roles carries the role; local-roles needs only <c>sub</c> (config assigns the role).</summary>
-    public string AccountantToken() => Mode == "claims-roles" ? Token("anna", AccountantRoleClaim) : Token("anna");
-
-    /// <summary>A caller who may update in both A and B (a scoped claim; or an extra configured assignment of <c>mover</c>).</summary>
-    public string MoverToken() => Mode == "claims-roles"
-        ? Token("mover", $"accountant;company={Companies.A},{Companies.B}")
-        : Token("mover");
 
     public static string Sign(byte[] key, string issuer, string sub, string[] roles, string audience = Audience, bool unsigned = false)
     {
@@ -154,11 +166,8 @@ public sealed class ServiceAHost : WebApplicationFactory<ServiceA::Program>
         base.Dispose(disposing);
         if (disposing)
         {
-            SqliteConnection.ClearAllPools();
-            foreach (var file in new[] { _path, _path + "-wal", _path + "-shm", _path + "-journal" })
-            {
-                try { File.Delete(file); } catch (IOException) { }
-            }
+            _database.Dispose();
+            _iamDatabase.Dispose();
         }
     }
 }

@@ -16,15 +16,17 @@ namespace NEvo.ExampleApp.Tests;
 
 /// <summary>
 /// The Invoice scenario (accountant: read A,B; create/update A; approve B; no delete) over HTTP against the example host, started with the
-/// same configuration the launch profile sets and validating real JWTs. The handlers are identical in both modes: only composition differs.
+/// configuration of its launch profile and validating real JWTs. The handlers are identical in every mode: only composition differs.
 /// </summary>
-public abstract class InvoiceScenarioTests(string mode) : IDisposable
+public abstract class InvoiceScenarioTests(ModeFixture fixture) : IAsyncLifetime
 {
-    protected readonly ServiceAHost Host = new(mode);
+    protected ServiceAHost Host => fixture.Host;
 
-    public void Dispose() => Host.Dispose();
+    public Task InitializeAsync() => Host.ResetInvoicesAsync();
 
-    private HttpClient Accountant() => Host.Client(Host.AccountantToken());
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private HttpClient Accountant() => Host.Client(fixture.AccountantToken);
 
     private static Task<HttpResponseMessage> PostAsync(HttpClient client, string path, object body) => client.PostAsJsonAsync(path, body);
 
@@ -137,7 +139,7 @@ public abstract class InvoiceScenarioTests(string mode) : IDisposable
     [Fact]
     public async Task Moving_an_invoice_between_two_companies_with_update_access_persists_the_new_company()
     {
-        var client = Host.Client(Host.MoverToken());
+        var client = Host.Client(fixture.MoverToken);
 
         var response = await PostAsync(client, "/api/invoices/move", new { invoiceId = Seed.A1, newCompanyId = Companies.B });
 
@@ -228,7 +230,7 @@ public abstract class InvoiceScenarioTests(string mode) : IDisposable
     [Fact]
     public async Task A_foreign_signed_token_with_role_claims_is_401()
     {
-        var token = ServiceAHost.Sign(Host.ForeignKey, ServiceAHost.UserJwtsIssuer, "anna", [ServiceAHost.AccountantRoleClaim]);
+        var token = ServiceAHost.Sign(Host.ForeignKey, fixture.Issuer, "anna", [ServiceAHost.AccountantRoleClaim], fixture.Audience);
 
         (await Host.Client(token).GetAsync("/api/invoices")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -236,7 +238,7 @@ public abstract class InvoiceScenarioTests(string mode) : IDisposable
     [Fact]
     public async Task An_unsigned_token_with_role_claims_is_401()
     {
-        var token = ServiceAHost.Sign([], ServiceAHost.UserJwtsIssuer, "anna", [ServiceAHost.AccountantRoleClaim], unsigned: true);
+        var token = ServiceAHost.Sign([], fixture.Issuer, "anna", [ServiceAHost.AccountantRoleClaim], fixture.Audience, unsigned: true);
 
         (await Host.Client(token).GetAsync("/api/invoices")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -244,7 +246,7 @@ public abstract class InvoiceScenarioTests(string mode) : IDisposable
     [Fact]
     public async Task A_client_header_cannot_add_roles()
     {
-        var client = Host.Client(Host.Token("nobody"));
+        var client = Host.Client(fixture.NobodyToken);
         client.DefaultRequestHeaders.Add("role", ServiceAHost.AccountantRoleClaim);
         client.DefaultRequestHeaders.Add("X-Roles", "accountant");
         client.DefaultRequestHeaders.Add("user-context", "{\"roles\":[\"accountant\"]}");
@@ -255,7 +257,7 @@ public abstract class InvoiceScenarioTests(string mode) : IDisposable
     [Fact]
     public async Task An_authenticated_caller_without_any_grant_is_403_on_commands_and_queries()
     {
-        var client = Host.Client(Host.Token("nobody"));
+        var client = Host.Client(fixture.NobodyToken);
 
         (await client.GetAsync("/api/invoices")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await client.GetAsync($"/api/invoices/{Seed.A1}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -267,7 +269,7 @@ public abstract class InvoiceScenarioTests(string mode) : IDisposable
     private static string? Detail(string problem) => JsonDocument.Parse(problem).RootElement.GetProperty("detail").GetString();
 }
 
-public sealed class ClaimsRolesInvoiceTests() : InvoiceScenarioTests("claims-roles")
+public sealed class ClaimsRolesInvoiceTests(ClaimsRolesFixture fixture) : InvoiceScenarioTests(fixture), IClassFixture<ClaimsRolesFixture>
 {
     [Fact]
     public async Task Without_the_role_claim_the_token_has_no_access_even_for_a_configured_subject()
@@ -293,7 +295,7 @@ public sealed class ClaimsRolesInvoiceTests() : InvoiceScenarioTests("claims-rol
     }
 }
 
-public sealed class LocalRolesInvoiceTests() : InvoiceScenarioTests("local-roles")
+public sealed class LocalRolesInvoiceTests(LocalRolesFixture fixture) : InvoiceScenarioTests(fixture), IClassFixture<LocalRolesFixture>
 {
     [Fact]
     public async Task A_role_claim_grants_nothing_in_this_mode()

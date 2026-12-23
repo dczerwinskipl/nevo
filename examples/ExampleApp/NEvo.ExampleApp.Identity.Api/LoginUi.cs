@@ -111,6 +111,9 @@ public static class LoginUi
 
             var form = await context.Request.ReadFormAsync(context.RequestAborted);
             var code = form["AuthorizationCode"].ToString();
+            // Issued now: for a signed-in account the next call renews the session, which would bind the form below to a user that the
+            // confirming request does not have.
+            antiforgery.GetAndStoreTokens(context);
             var result = await accounts.BeginMfaEnrollmentAsync(code.Length == 0 ? null : code, context.RequestAborted);
             return result.Match(
                 enrollment => ConfirmPage(context, $"""

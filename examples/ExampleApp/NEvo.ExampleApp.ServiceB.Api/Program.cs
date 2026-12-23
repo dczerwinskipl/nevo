@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components.RenderTree;
 using NEvo.ExampleApp.ServiceB.Api.Database;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
@@ -25,6 +24,7 @@ builder.Services.AddMessageProcessingMiddleware<LoggingMessageProcessingMiddlewa
 builder.Services.AddEvents();
 builder.Services.AddCommands();
 builder.Services.AddExampleDomain();
+builder.Services.AddServiceBAuthorization(builder.Configuration);
 
 // nEvo Inbox, maybe single method + config like UseEntityFramework<TContext>?
 // example api: nEvoBuilder.UseInbox(options => options.UseEntityFramework<ExampleDbContext>());
@@ -44,6 +44,9 @@ builder.Services.AddSwaggerGen(setup =>
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 // app routes
 app.MapServiceBRoutes();

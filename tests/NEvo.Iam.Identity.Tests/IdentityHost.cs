@@ -19,6 +19,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -116,6 +117,7 @@ public sealed class IdentityHost : IAsyncDisposable
         };
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.WithoutSettingsFiles();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         var values = new Dictionary<string, string?>
@@ -502,5 +504,18 @@ public sealed class CommandSpy : DbCommandInterceptor, IDbTransactionInterceptor
         {
             throw new InvalidOperationException("Injected audit insert fault.");
         }
+    }
+}
+
+internal static class TestHostConfiguration
+{
+    /// <summary>
+    /// The settings files of the example identity host are copied to the output of this project; a host built here must not read them.
+    /// </summary>
+    public static void WithoutSettingsFiles(this WebApplicationBuilder builder)
+    {
+        var sources = ((IConfigurationBuilder)builder.Configuration).Sources;
+        foreach (var file in sources.OfType<JsonConfigurationSource>().ToList())
+            sources.Remove(file);
     }
 }
