@@ -52,7 +52,7 @@ internal static class IamTokenEndpoints
             if (stored is null || user is null || user.IsDeactivated
                 || !await signInManager.ValidateSecurityStampAsync(user, stamp)
                 || !await signInManager.CanSignInAsync(user)
-                || (!IamMfaRequirement.UsedMfa(stored) && await RequiresMfaAsync(context, user)))
+                || (!IamMfaRule.Proved(stored) && await RequiresMfaAsync(context, user)))
             {
                 return Forbid(Errors.InvalidGrant, "The account can no longer obtain tokens.");
             }
@@ -79,7 +79,7 @@ internal static class IamTokenEndpoints
             user = null;
 
         // A session obtained without a second factor gets no token once the account needs one.
-        var usedMfa = session.Principal is not null && IamMfaRequirement.UsedMfa(session.Principal);
+        var usedMfa = session.Principal is not null && IamMfaRule.Proved(session.Principal);
         if (user is not null && !usedMfa && await RequiresMfaAsync(context, user))
             user = null;
 
@@ -107,7 +107,7 @@ internal static class IamTokenEndpoints
         identity.SetClaim(PrincipalKindClaim, "user");
         identity.SetClaim(userManager.Options.ClaimsIdentity.SecurityStampClaimType, await userManager.GetSecurityStampAsync(user));
         if (usedMfa)
-            identity.SetClaim(IamMfaRequirement.MethodClaim, IamMfaRequirement.Mfa);
+            identity.SetClaim(IamMfaRule.Claim, IamMfaRule.Mfa);
         return SignIn(context, identity, request.GetScopes());
     }
 
@@ -169,7 +169,7 @@ internal static class IamTokenEndpoints
         identity.SetResources(resources.Length > 0 ? resources : [options.Audience]);
 
         // Anything without a destination (the security stamp) stays in the code and the refresh token.
-        identity.SetDestinations(claim => claim.Type is Claims.Subject or Claims.Name or PrincipalKindClaim
+        identity.SetDestinations(claim => claim.Type is Claims.Subject or Claims.Name or PrincipalKindClaim or IamMfaRule.Claim
             ? [Destinations.AccessToken]
             : []);
         return Results.SignIn(new ClaimsPrincipal(identity), properties: null, Scheme);

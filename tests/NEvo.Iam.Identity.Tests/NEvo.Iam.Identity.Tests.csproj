@@ -28,6 +28,7 @@
   <ItemGroup>
     <!-- The SQL Server of the Category=SqlServer tests, shared with NEvo.Iam.Tests. -->
     <Compile Include="..\NEvo.Iam.Tests\SqlServerDatabase.cs" Link="SqlServerDatabase.cs" />
+    <Compile Include="..\NEvo.Iam.Tests\MfaIdentity.cs" Link="MfaIdentity.cs" />
     <Using Include="Xunit" />
     <Using Include="FluentAssertions" />
   </ItemGroup>

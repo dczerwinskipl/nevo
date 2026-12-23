@@ -146,7 +146,7 @@ public sealed class RoleConcurrencyTests : IAsyncLifetime
         await SetUp(host);
 
         await using var scope = host.Host.Scope();
-        using var identity = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(Root)));
+        using var identity = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(Root));
         var result = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, Unit>(
             "test.nested", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), async (inner, token) =>
             {

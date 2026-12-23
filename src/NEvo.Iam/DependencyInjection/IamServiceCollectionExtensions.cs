@@ -54,6 +54,7 @@ public static class IamServiceCollectionExtensions
             services.AddSingleton<IValidateOptions<IamOptions>>(sp => new IamStartupValidator(state, sp));
 
             services.TryAddSingleton(TimeProvider.System);
+            services.TryAddSingleton(sp => new IamMfaRule(sp.GetService<Microsoft.Extensions.Hosting.IHostEnvironment>()));
 
             services.AddNevoAudit(audit =>
             {

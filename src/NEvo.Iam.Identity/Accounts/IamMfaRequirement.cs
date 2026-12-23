@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using NEvo.Authorization;
 using NEvo.Authorization.Extensibility;
 using NEvo.Core;
@@ -8,21 +7,15 @@ namespace NEvo.Iam.Identity.Accounts;
 
 /// <summary>
 /// The MFA rule (architecture §7a, §7c): outside Development an account whose effective access contains any IAM management
-/// permission must use a second factor before it gets a session or a token.
+/// permission must use a second factor before it gets a session or a token. The claim and the Development exception are those of
+/// <see cref="IamMfaRule"/>.
 /// </summary>
-internal sealed class IamMfaRequirement(IamIdentityRegistration registration, IamDefinitions definitions, IPermissionRegistry registry)
+internal sealed class IamMfaRequirement(IamMfaRule rule, IamDefinitions definitions, IPermissionRegistry registry)
 {
-    /// <summary>The authentication method claim of a session or grant obtained with a second factor.</summary>
-    public const string MethodClaim = "amr";
-
-    public const string Mfa = "mfa";
-
-    public static bool UsedMfa(ClaimsPrincipal principal) => principal.HasClaim(MethodClaim, Mfa);
-
     public async Task<bool> AppliesAsync(IamDbContext db, string userId, CancellationToken cancellationToken)
     {
         Check.Null(db);
-        if (registration.IsDevelopment)
+        if (rule.IsExempt)
             return false;
 
         var access = await IamEffectiveAccess.ReadSubjectAsync(db, "user", userId, cancellationToken);

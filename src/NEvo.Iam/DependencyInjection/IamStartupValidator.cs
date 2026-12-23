@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NEvo.Audit;
+using NEvo.Authorization;
+using NEvo.Authorization.Extensibility;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.Transactions;
 
@@ -12,7 +14,8 @@ namespace NEvo.Iam;
 /// <summary>
 /// Startup validation of the rejected IAM persistence configurations 3–7 (architecture §7b). Creates one scope and one
 /// <see cref="IamDbContext"/> and does no I/O. Any failure throws <see cref="IamPersistenceConfigurationException"/> naming the
-/// cause, so the host does not start.
+/// cause, so the host does not start. It also rejects, with <see cref="AuthorizationConfigurationException"/>, an access
+/// provider that would grant IAM management permissions without the MFA rule (§7f).
 /// </summary>
 internal sealed class IamStartupValidator(IamRegistrationState state, IServiceProvider services) : IValidateOptions<IamOptions>
 {
@@ -32,7 +35,31 @@ internal sealed class IamStartupValidator(IamRegistrationState state, IServicePr
             throw new IamPersistenceConfigurationException(
                 "The IAM persistence configuration is rejected:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
 
+        ValidateAccessProvider(descriptors);
+
         return ValidateOptionsResult.Success;
+    }
+
+    // Only the provider of UseNevoIam applies the MFA rule.
+    private void ValidateAccessProvider(ServiceDescriptor[] descriptors)
+    {
+        if (services.GetService<IPermissionRegistry>() is not { } registry)
+            return;
+
+        var management = state.Definitions.ManagementPermissions.Where(id => registry.Find(id).IsSome).ToList();
+        if (management.Count == 0)
+            return;
+
+        var active = descriptors.LastOrDefault(d => d.ServiceType == typeof(IAccessProvider) && !d.IsKeyedService);
+        if (descriptors.Any(d => !d.IsKeyedService && d.ImplementationInstance is IamAccessProviderRegistration own
+                                 && ReferenceEquals(own.Descriptor, active)))
+        {
+            return;
+        }
+
+        throw new AuthorizationConfigurationException(
+            $"IAM management permissions are registered ({string.Join(", ", management)}), but the active IAccessProvider is not " +
+            "the one of UseNevoIam(), so they could be granted without MFA. Select embedded IAM with UseNevoIam().");
     }
 
     // Rows 3 and 7: IamDbContext registered exactly once, scoped, by UseDbContext called once, with NEvo's options.

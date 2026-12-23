@@ -52,7 +52,7 @@ public sealed class ManagementBoundaryTests
             Either<Exception, Unit> inner = Unit.Default;
             await using var scope = host.Host.Scope();
             Either<Exception, int> outer;
-            using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(Root))))
+            using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(Root)))
             {
                 outer = await scope.ServiceProvider.GetRequiredService<ITransactionalExecutor>().ExecuteAsync<IServiceProvider, int>(
                     new TransactionPolicy(StoreKey: "business"), async (sp, token) =>

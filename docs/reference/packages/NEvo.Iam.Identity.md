@@ -141,7 +141,9 @@ page. Protect every POST with antiforgery; the services do not do it for the hos
 ### MFA
 
 Outside Development, an account whose effective access ([`NEvo.Iam`](NEvo.Iam.md)) contains any IAM management permission
-must use a second factor. An application permission does not count, whatever its id. Such an account:
+must use a second factor. An application permission does not count, whatever its id. `NEvo.Iam` itself withholds
+management permissions from every identity without MFA ([Management access needs MFA](NEvo.Iam.md#management-access-needs-mfa));
+this package adds what it does with sessions and tokens. Such an account:
 
 - gets no session or token without it. The authorize endpoint challenges again, and a refresh fails with `invalid_grant`,
   for a session or token obtained before the account became privileged;
@@ -167,10 +169,13 @@ Enrollment enables the second factor only after a code of the new authenticator 
 enrollment cookie, the user signs in again. Accounts without management permissions enroll from a signed-in session, with no
 authorization code.
 
-Granting a management permission does not end an application cookie that already exists. It gets no token and self-service
-does not renew it, but a host endpoint that accepts the cookie still does. To end it at once, update the account's security
-stamp (effective at the next revalidation, `SecurityStampValidatorOptions.ValidationInterval`), or require the `amr=mfa`
-claim on such endpoints.
+**Existing sessions.** A session obtained with the password alone has no management access from the first request after
+the grant. It ends at Identity's next security-stamp validation
+(`SecurityStampValidatorOptions.ValidationInterval`, 30 minutes by default): the session is rejected and its cookie
+removed, and the next sign-in returns `MfaEnrollmentRequired` or `RequiresTwoFactor`. Until then it still works for
+everything except management access. There is no read per request. When the access cannot be read, the request fails. The
+package replaces `ISecurityStampValidator` for this; a host that replaces it again loses the session end, not the denial
+of management access.
 
 ### Account protections and audit
 
@@ -223,8 +228,7 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 - **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
   as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
   account or client, and 500 for every other failure, including validation, the last-administrator rule and
-  `IamConcurrencyConflictException`. If the default policy accepts the application cookie, note
-  [that a password-only session outlives a new grant](#mfa).
+  `IamConcurrencyConflictException`.
 - **Client secrets.** The HTTP API generates the secret and returns it once, as `{ clientId, clientSecret }` with
   `Cache-Control: no-store`. An in-process caller generates its own (at least 32 characters). It is stored hashed, and is in no
   audit record, log or message text (`ToString`). If the command fails, no secret is returned; if a commit is uncertain,
@@ -267,6 +271,7 @@ Signed, not encrypted, so resource servers validate them with the published keys
 | `sub` | user id | client id |
 | `principal_kind` | `user` | `service` |
 | `name` | user name | absent |
+| `amr` | `mfa` when the session used a second factor, otherwise absent; kept through refresh | absent |
 | `client_id`, `scope`, `aud`, `iss`, `exp` | yes (`scope` when scopes were granted) | yes |
 
 No roles, permissions, email or security stamp. OpenIddict adds protocol metadata: `jti`, `iat`, `oi_prst`, `oi_au_id`,
@@ -362,6 +367,6 @@ GHSA-jhxf-6qff-p2jg).
 
 `tests/NEvo.Iam.Identity.Tests/` runs a test server with the real OpenIddict server: `ProtocolTests` (flows, claims,
 keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, reference UI, MFA
-and self-service), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
+and self-service), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
 `ExampleHostTests` (the example host, `Category=SqlServer`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
 configurations) and `RevocationTests` (both providers).

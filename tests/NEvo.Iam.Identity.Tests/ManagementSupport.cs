@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using LanguageExt;
+using NEvo.Iam.Tests;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -62,17 +63,19 @@ internal sealed class ManagementIdentityHost : IAsyncDisposable
 
     public static async Task<ManagementIdentityHost> StartAsync(
         string environment = "Testing", string? sqlServer = null, IInterceptor? interceptor = null, string? database = null,
-        bool sender = true, bool createRoot = true, params (string Key, string Value)[] settings)
+        bool sender = true, bool createRoot = true, Action<IServiceCollection>? services = null,
+        params (string Key, string Value)[] settings)
     {
         var management = new ManagementIdentityHost();
         management.Host = await IdentityHost.StartAsync(
             sqlServer,
-            services =>
+            collection =>
             {
-                services.AddSingleton<ILoggerProvider>(management.Logs);
-                services.AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name);
+                collection.AddSingleton<ILoggerProvider>(management.Logs);
+                collection.AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name);
                 if (sender)
-                    services.AddSingleton<IEmailSender<IamUser>>(management.Resets);
+                    collection.AddSingleton<IEmailSender<IamUser>>(management.Resets);
+                services?.Invoke(collection);
             },
             environment: environment,
             interceptor: interceptor,
@@ -97,14 +100,14 @@ internal sealed class ManagementIdentityHost : IAsyncDisposable
     public async Task<Either<Exception, Unit>> As(string subject, Command command)
     {
         await using var scope = Host.Scope();
-        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(subject))))
+        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(subject)))
             return await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(command, default);
     }
 
     public async Task<Either<Exception, T>> Query<T>(string subject, Query<T> query)
     {
         await using var scope = Host.Scope();
-        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(subject))))
+        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(subject)))
             return await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>().DispatchAsync(query, default);
     }
 

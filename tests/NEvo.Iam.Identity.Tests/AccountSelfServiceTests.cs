@@ -294,7 +294,7 @@ public sealed class AccountSelfServiceTests
         var refreshed = await host.RefreshAsync(tokens.RefreshToken);
 
         refreshed.Status.Should().Be(System.Net.HttpStatusCode.OK, refreshed.Body.ToString());
-        IdentityHost.Claims(refreshed.AccessToken).TryGetProperty("amr", out _).Should().BeFalse();
+        IdentityHost.Claims(refreshed.AccessToken).GetProperty("amr").ToString().Should().Contain("mfa");
     }
 
     [Fact]

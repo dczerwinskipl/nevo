@@ -160,7 +160,7 @@ internal sealed class IamWebHost : IAsyncDisposable
         {
             if (!Request.Headers.TryGetValue("X-Sub", out var sub))
                 return Task.FromResult(AuthenticateResult.NoResult());
-            var identity = new ClaimsIdentity([new Claim("sub", sub.ToString())], Scheme.Name);
+            var identity = new ClaimsIdentity([new Claim("sub", sub.ToString()), new Claim("amr", "mfa")], Scheme.Name);
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
         }
     }

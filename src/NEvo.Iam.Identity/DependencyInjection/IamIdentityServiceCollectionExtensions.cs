@@ -113,6 +113,10 @@ public static class IamIdentityServiceCollectionExtensions
         services.AddIdentityCore<IamUser>().AddSignInManager().AddDefaultTokenProviders();
         services.AddAuthentication().AddIdentityCookies();
 
+        // The periodic validation also ends a password-only session of an account that needs MFA (§7f).
+        services.RemoveAll<ISecurityStampValidator>();
+        services.AddScoped<ISecurityStampValidator, IamSecurityStampValidator>();
+
         services.ConfigureApplicationCookie(cookie => Secure(cookie.Cookie, SameSiteMode.Lax));
         services.AddOptions<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme)
             .Configure<IOptions<IamIdentityOptions>>((cookie, options) =>
@@ -173,11 +177,11 @@ public static class IamIdentityServiceCollectionExtensions
             var next = stamp.OnRefreshingPrincipal;
             stamp.OnRefreshingPrincipal = async context =>
             {
-                if (context.CurrentPrincipal is { } current && IamMfaRequirement.UsedMfa(current)
+                if (context.CurrentPrincipal is { } current && IamMfaRule.Proved(current)
                     && context.NewPrincipal?.Identity is System.Security.Claims.ClaimsIdentity identity
-                    && !IamMfaRequirement.UsedMfa(context.NewPrincipal))
+                    && !IamMfaRule.Proved(context.NewPrincipal))
                 {
-                    identity.AddClaim(new(IamMfaRequirement.MethodClaim, IamMfaRequirement.Mfa));
+                    identity.AddClaim(new(IamMfaRule.Claim, IamMfaRule.Mfa));
                 }
 
                 if (next is not null)

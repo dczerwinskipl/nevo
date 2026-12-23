@@ -1,3 +1,4 @@
+using NEvo.Iam.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -32,14 +33,14 @@ public sealed class ManagementUpgradeTests
     private static async Task<LanguageExt.Either<Exception, LanguageExt.Unit>> As(IdentityHost host, string subject, Command command)
     {
         await using var scope = host.Scope();
-        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(subject))))
+        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(subject)))
             return await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(command, default);
     }
 
     private static async Task<bool> CanList<T>(IdentityHost host, string subject, Query<T> query)
     {
         await using var scope = host.Scope();
-        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(subject))))
+        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(subject)))
         {
             var result = await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>().DispatchAsync(query, default);
             result.IfLeft(error => error.Should().BeOfType<PermissionDeniedException>());

@@ -149,12 +149,12 @@ internal sealed class IamAccountOperations(
         var user = await signIn.ValidateSecurityStampAsync(result.Principal);
         return user is null
             ? null
-            : new Session(user.Id, result.Properties.IsPersistent, IamMfaRequirement.UsedMfa(result.Principal));
+            : new Session(user.Id, result.Properties.IsPersistent, IamMfaRule.Proved(result.Principal));
     }
 
     public Task SignInAsync(IamUser user, bool persistent, bool mfa)
         => Http.RequestServices.GetRequiredService<SignInManager<IamUser>>().SignInWithClaimsAsync(
-            user, persistent, mfa ? [new Claim(IamMfaRequirement.MethodClaim, IamMfaRequirement.Mfa)] : []);
+            user, persistent, mfa ? [new Claim(IamMfaRule.Claim, IamMfaRule.Mfa)] : []);
 
     public static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 

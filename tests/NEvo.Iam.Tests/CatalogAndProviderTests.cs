@@ -290,8 +290,7 @@ public sealed class CatalogAndProviderTests : IAsyncLifetime
         await using var host = new IamTestHost().WithMessaging();
         host.Services.AddNevoAuthorization(a => a
             .AddPermission<ReadCatalog>().AddPermission<ReadRoles>().AddPermission<ManageRoles>().AddPermission<ReadAccess>()
-            .AddPermission<ImpostorManageAccess>().AddPermission<ReadAudit>()
-            .UseAccessProvider<IamAccessProvider>());
+            .AddPermission<ImpostorManageAccess>().AddPermission<ReadAudit>());
         host.WithIam().Build();
 
         var start = () => host.Provider.GetRequiredService<IamCatalogSync>().StartAsync(default);

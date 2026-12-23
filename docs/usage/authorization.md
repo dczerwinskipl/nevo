@@ -112,6 +112,19 @@ message header is ignored.
 
 ## IAM management (`NEvo.Iam`)
 
+**Management access needs MFA.** Outside Development, a user gets the IAM management permissions (`iam.*` of NEvo) only
+when the request's claims contain `amr` = `mfa`. A session or token obtained with the password alone never gets them,
+also when the account receives them later. Business permissions are not affected, and neither are service clients and
+`system` jobs. When you build a host:
+
+- select embedded IAM with `UseNevoIam()`; local roles or a custom access provider cannot grant these permissions
+  (startup fails);
+- with an external identity provider, make it send `amr` with `mfa`, or map its claim where you validate the token;
+- a job or test that names only a user id has no management access.
+
+The exact rule for delegated and merged identities is in
+[`NEvo.Iam`](../reference/packages/NEvo.Iam.md#management-access-needs-mfa).
+
 When the application manages roles and access with [`NEvo.Iam`](../reference/packages/NEvo.Iam.md), an operation that
 changes a role's permissions or assignments (`AssignRole`, `UpdateRolePermissions`, `ApplyRoleTemplateProposal`) can
 return `Left(IamConcurrencyConflictException)`: another operation changed the same role after this one read it. Nothing

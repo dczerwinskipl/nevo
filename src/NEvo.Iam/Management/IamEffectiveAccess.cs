@@ -51,6 +51,23 @@ internal static class IamEffectiveAccess
         return Compose([new RoleDefinition(roleId, [.. added])], assignments.Select(OfRow), []);
     }
 
+    /// <summary>
+    /// The access without IAM management permissions, for an identity that did not prove MFA (§7f). Only enforcement applies it.
+    /// Returns <paramref name="source"/> itself when it holds none.
+    /// </summary>
+    public static AccessSource WithoutManagement(AccessSource source, IamDefinitions definitions)
+    {
+        bool Management(PermissionId permission) => definitions.IsManagementPermission(permission);
+
+        if (!source.DirectGrants.Any(g => Management(g.Permission)) && !source.Roles.Any(r => r.Permissions.Any(Management)))
+            return source;
+
+        return Compose(
+            source.Roles.Select(r => r with { Permissions = [.. r.Permissions.Where(p => !Management(p))] }),
+            source.Assignments,
+            source.DirectGrants.Where(g => !Management(g.Permission)));
+    }
+
     /// <summary>The only <see cref="GrantNormalizer"/> call in NEvo.Iam.</summary>
     public static NormalizationResult Evaluate(AccessSource composed, IPermissionRegistry registry)
         => GrantNormalizer.Normalize(composed, registry);

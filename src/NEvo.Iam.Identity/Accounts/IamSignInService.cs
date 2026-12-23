@@ -159,7 +159,7 @@ internal sealed class IamSignInService(
         }
 
         IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user));
-        scope.Record("authentication.succeeded", user, IamMfaRequirement.Mfa);
+        scope.Record("authentication.succeeded", user, IamMfaRule.Mfa);
         return new Step(IamSignInResult.Succeeded, user);
     }
 

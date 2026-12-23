@@ -103,14 +103,14 @@ internal sealed class ManagementHost : IAsyncDisposable
     public async Task<Either<Exception, Unit>> As(string subject, Command command)
     {
         await using var scope = Host.Scope();
-        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(subject))))
+        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(subject)))
             return await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(command, default);
     }
 
     public async Task<Either<Exception, T>> Query<T>(string subject, Query<T> query)
     {
         await using var scope = Host.Scope();
-        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(subject))))
+        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(subject)))
             return await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>().DispatchAsync(query, default);
     }
 
@@ -118,7 +118,7 @@ internal sealed class ManagementHost : IAsyncDisposable
     public async Task<IReadOnlyList<Grant>> GrantsOf<TPermission>(string subject) where TPermission : IPermissionDefinition
     {
         await using var scope = Host.Scope();
-        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(Principal.ParseKey(subject))))
+        using (scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(MfaIdentity.For(subject)))
         {
             var access = await scope.ServiceProvider.GetRequiredService<IAuthorizer>().For<TPermission>().GetAccessAsync(default);
             var handle = access.Match(h => h, e => throw e);

@@ -105,6 +105,40 @@ assembly. Startup fails (`AuthorizationConfigurationException`) unless the permi
 permission from its IAM definition, so call `UseNevoIam()` and never define those ids elsewhere.
 `Iam:ApplicationSource` (`IamOptions.ApplicationSource`, default `default`) is this host's catalog source id.
 
+`UseNevoIam()` is the **only** registration of the provider: its constructor is internal. Startup fails
+(`AuthorizationConfigurationException`) when an IAM management permission is registered and the active `IAccessProvider`
+is another one, for example local roles or a custom provider, because it would grant the permission without the MFA rule
+below.
+
+### Management access needs MFA
+
+`IamAccessProvider` withholds every IAM management permission from an identity that did not prove MFA, from the first
+request after the grant. The rule is always on and has no option. Business permissions are not affected.
+
+**The proof** is the claim `amr` = `mfa` in `ExecutionIdentity.ActorClaims`, also under the name the .NET JWT handler maps
+it to by default, `http://schemas.microsoft.com/claims/authnmethodsreferences`. `acr` is not read. At least one identity
+of the principal must be authenticated, and **every** authenticated one must carry the claim, so merged authentication
+schemes cannot lend one user's proof to another.
+
+| Execution identity | Management permissions |
+|---|---|
+| A user, no other subject | Only with the proof |
+| A user without claims (a job or a test that names only the id) | Withheld |
+| Delegated, with a user as the subject | Withheld: the claims describe the actor |
+| Delegated from a user to a service or system subject | Only when the actor proved MFA |
+| A service (client credentials) or `system`, with no user involved | Not affected |
+| Any identity in Development (`IHostEnvironment.IsDevelopment()`) | Not affected |
+
+Without a registered `IHostEnvironment` the host counts as production. Bootstrap and startup synchronization write
+directly and are not affected.
+
+- **External identity providers** must send `amr` with `mfa`, or the host must map their claim to it where it validates the
+  token. Otherwise users get no management access.
+- **The result** is the ordinary `PermissionDeniedException` (403) with its denial audit record, and an `Information` log
+  saying that management access was withheld because the identity has no MFA.
+- **Stored access is not filtered:** `GetSubjectAccess` still shows the management permissions, and anti-escalation still
+  counts them for the account being changed.
+
 **Management entities** (internal, schema `iam`, contributed through `IIamModelContributor`): `CatalogPermissions`,
 `IamRoles`, `IamRolePermissions`, `RoleTemplateProposals`, `RoleAssignments`, `DirectGrants`, `BootstrapRuns`. The host
 generates and applies the migrations of `IamDbContext`; NEvo.Iam ships none. For generation (`dotnet ef migrations add`,
@@ -245,7 +279,8 @@ concurrency token (no new column), so `ApplyRoleTemplateProposal` and `DismissRo
 `IamDbContext` from `IDbContextFactory<IamDbContext>`. That instance is not enlisted, so resolving access inside a
 transaction on another store never enlists the IAM store; it costs a second pooled connection. It looks up assignments and
 direct grants by both subject columns of the effective principal and returns raw roles, assignments and grants for
-`GrantNormalizer`. A store failure is a `Left`, never an empty `Right`.
+`GrantNormalizer`. A store failure is a `Left`, never an empty `Right`. For an identity without MFA it then removes the
+IAM management permissions ([Management access needs MFA](#management-access-needs-mfa)).
 
 ### How access is computed
 
@@ -446,7 +481,7 @@ database provider. NuGet audit is enabled. See `src/NEvo.Iam/NEvo.Iam.csproj`. N
 ## Public surface
 
 - `AddNevoIam(this IServiceCollection, IConfiguration, Action<IamBuilder>)`; `IamBuilder.UseDbContext(Action<DbContextOptionsBuilder>)`.
-- `UseNevoIam(this NevoAuthorizationBuilder)`, `IamAccessProvider`, the six permission definitions (`ReadCatalog`, `ReadRoles`,
+- `UseNevoIam(this NevoAuthorizationBuilder)`, `IamAccessProvider` (registered by `UseNevoIam()` only), the six permission definitions (`ReadCatalog`, `ReadRoles`,
   `ManageRoles`, `ReadAccess`, `ManageAccess`, `ReadAudit`), `IamBuilder.AddRoleTemplate`,
   `IamSystemRoleException`, `IamConcurrencyConflictException`.
 - `IamOptions` (section `Iam`): `ApplicationSource`, `BootstrapAdministratorSubject`, `BootstrapNonce`, `BootstrapGrants`, `SystemRoleUpgrade`, `AuditRetention`.
