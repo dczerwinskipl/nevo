@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -60,5 +60,58 @@ run:
           Dependency change needing owner awareness: Microsoft.AspNetCore.Mvc.Testing 10.0.16 added to Directory.Packages.props (task text requires WebApplicationFactory). New test project added to NEvo.sln.
 
           Verification: dotnet build NEvo.sln 0 errors; dotnet test NEvo.sln all projects pass (incl. ExampleApp.Tests 57, Authorization.Tests 180, EventSourcing.Tests 74). nevo-specflow docs check reports only the two stale generated indexes (docs/index.generated.*) that were already stale; I did not regenerate them. Search of src/tests/samples/examples for removed type names: none. Durable docs under docs/ still name removed types; they belong to docs-auth-iam-final (note 8fac7627).
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-23T06:36:48.292Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 78989c77-9b84-4397-8f63-6b4744ac0100
+      hostData:
+        kind: agent-attempt
+        attemptId: 4744d7b6-145e-42c5-b385-f085f0434199
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 5ae459de0b7a585f1703ff4ad360d494c9521460b250042026e705b7efaf0903
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-23T06:55:20.478Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 78989c77-9b84-4397-8f63-6b4744ac0100
+      requestDigest: ad7e85a6ef0ed0d1a5a4c64bf364246bf033bb7fe0df2c8463ed588f6188c9cc
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Reviewed f27fa746. Legacy removal, handlers, bindings, both compositions and the event sourcing rewrite are correct; changes are needed for the points below.
+
+          BLOCKING 1 - The documented entry points do not work as written (Task scope: documented entry points per mode).
+          (a) examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md and Properties/launchSettings.json: dotnet run --launch-profile claims-roles listens on 7205, but there is no connection string for ServiceASql in the profile, appsettings or walkthrough. The run logs "ConnectionString is missing ... ConnectionStrings:ServiceASql" repeatedly, so no invoice endpoint can use the database. The test host hides this by injecting a connection string and replacing the DbContext. Expected fix: make the standalone profiles work, or document exactly how to provide SQL Server and the ConnectionStrings__ServiceASql value in each mode section (and how to select the mode through the AppHost, which fixes local-roles).
+          (b) Both WALKTHROUGH.md files start the host first and create the token afterwards (Documents: the order of the sections). Neither project has a UserSecretsId, so the first dotnet user-jwts create adds one to the csproj and writes the key to user secrets; the running, already built host never sees it. Reproduced on Documents: valid approver token gives 401, IDX10500 "No security keys were provided". After creating the token, rebuilding and restarting, the same approve call gives 200 (local-roles). Expected fix: commit a UserSecretsId in both csproj files, put token creation before dotnet run, and say that a running host must be restarted after the first token.
+          (c) docs/usage/example-app-walkthrough.md, Scenario 1: dotnet user-jwts create --claim sub=anna does not set the subject. It ADDS a second sub: the payload has sub = [os-user, anna], and the host answers 401 (reproduced on Documents). Use --name anna, as the WALKTHROUGH files do. The Task text suggests --claim sub=... only as an example, so --name satisfies it.
+          Please run the documented commands once in both modes and report the result.
+
+          BLOCKING 2 - src/NEvo.Authorization/LocalRoles/LocalRoleAccessProvider.cs, ScopedClaimValue / ClaimAssignment: a restriction naming a well-formed permission id that the role does not grant is silently dropped, so access is WIDER than the claim states. Reproduced: "accountant;company=A,B;invoices.updat:company=A" gives invoices.update on A AND B with zero diagnostics; the correct id gives A only. This contradicts the approved DEC-28 rule (anything malformed, unknown or not a subset contributes nothing) and the fail-closed requirement. Expected fix: a scoped claim value whose restriction names a permission not granted by its role contributes nothing; add tests for a mistyped id and for a registered permission outside the role. The shared GrantNormalizer has the same behaviour for configured Restrictions; that predates this Task, so do not change it here without the owner, but state it in spec-update-dec-28.md or a note.
+
+          BLOCKING 3 - insufficient evidence for AC5 "update with a destination-scope change": tests/NEvo.ExampleApp.Tests/InvoiceScenarioTests.cs Moving_an_invoice_to_a_company_with_update_access_succeeds moves A1 from A to A and asserts only 200, so it passes even if MoveInvoiceHandler never calls ChangeCompany. Expected fix: a caller with update access in two companies (a scoped claim in claims-roles; an extra configured assignment in local-roles) moves an invoice between them, and the test asserts the persisted CompanyId.
+
+          NON-BLOCKING: development.testing does not list NEvo.ExampleApp.Tests (note added for docs-auth-iam-final). Mvc.Testing 10.0.16 is test-only and follows from the WebApplicationFactory requirement in task.md; the owner should still see it. DEC-28 text for decisions.md and api-draft.md remains open in note ed3c5607.
+
+          Verification run: dotnet build NEvo.sln 0 errors, 50 warnings. dotnet test NEvo.sln: all 22 test projects passed, 0 failed, 0 skipped (ExampleApp.Tests 57, Authorization.Tests 180). Hand-written migration Add_Invoices: HasPendingModelChanges = false. Search for the removed type names: none in src, tests, samples or examples; the remaining docs are covered by note 8fac7627. nevo-specflow docs check fails only on the two generated indexes that were reported stale before this Task. Entry points were run in an isolated scratch copy with separate user secrets. Not run: ServiceA against a real SQL Server, and the Aspire AppHost.
         artifacts: []
   returns: []
