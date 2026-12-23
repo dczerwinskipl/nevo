@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: review
+    step: implement
   attempts:
     - step: implement
       attempt: 1
@@ -47,5 +47,54 @@ run:
         transition: implemented
         result: done
         feedback: "Implemented NEvo.Iam.Identity (OpenIddict 7.10.1), NEvo.Iam.Identity.Tests (46 tests, SQLite and SQL Server LocalDB) and replaced the example identity host (new SQL Server migration). Revocation/pruning: tracked SaveChanges, no bulk DML, no query tags or permits; derived stores pin DisableBulkOperations and override revocation with one SaveChanges (OpenIddict's per-row loop was quadratic: 1000 tokens 5.5-8 s, now about 0.5 s). No store override was needed for the own-transaction [hyp] check. Review points: (1) decision request: audit.md s9 IgnoreChangesOf is not applied, because T17 needs revocation to count; (2) protocol scope and rate limiting are a startup-filter middleware, not endpoint wrappers, since OpenIddict handles revocation/introspection inside authentication; the path is matched exactly, so app.UsePathBase fails closed; (3) added a direct Microsoft.Bcl.Cryptography reference (central version 10.0.16) to clear a vulnerable transitive 10.0.2; (4) OpenIddict's plain PKCE method is removed; (5) access tokens also carry OpenIddict metadata jti, iat, oi_*; openid scope stays registered by OpenIddict. Public additions beyond the api-draft: IamUser.IsDeactivated, IamIdentityBuilder (AddScope, Use*Certificate, ConfigureIdentity), IamIdentityOptions settings. The s7a management permissions are not added here (management Task). Checks: dotnet build NEvo.sln 0 errors, 50 warnings; dotnet test NEvo.sln 23 projects passed, 0 skipped (last full run 1307; identity tests then grew 44 to 46 and were rerun alone); new projects have no vulnerable packages; docs check fails only on the two stale indexes. Example host smoke-run in Development on LocalDB (discovery, rejected client). Not run: AppHost, the GitHub workflow. The Development-certificate test writes OpenIddict development certificates to the user's certificate store."
+        artifacts: []
+    - step: review
+      attempt: 1
+      sequence: 2
+      startedAt: 2026-12-23T08:05:00.294Z
+      actor:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 9e7a7cd1-fcf9-4368-8f14-646047e105f0
+      hostData:
+        kind: agent-attempt
+        attemptId: c0f46071-2911-40e0-b71a-c9fca502dca9
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 4de70b23bd3e025f31049786c22cabdc09956ac50aa70839df2c71f61d21cb59
+        launch:
+          session: fresh
+          effort: medium
+      endedAt: 2026-12-23T08:08:48.112Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: reviewer
+          provider: claude
+          providerTitle: Claude Code
+          model: opus
+          modelTitle: Opus 5.6
+          sessionId: 9e7a7cd1-fcf9-4368-8f14-646047e105f0
+      requestDigest: 0de583a67958a8382e9655165057a3c8dfa44eda62af740bb009a4173538370d
+      outcome:
+        kind: transition
+        transition: changes-requested
+        result: fail
+        feedback: |-
+          Reviewed 34195274. Two blocking findings, both about production operation and both reproduced with a temporary probe (removed). The rest conforms to task.md.
+
+          BLOCKING 1. Rate limiting behind a proxy. Location: src/NEvo.Iam.Identity/Protocol/IamProtocolMiddleware.cs:37-45 and 79-87; docs/reference/packages/NEvo.Iam.Identity.md, "Reverse proxy and rate limits". The limiter runs in a startup filter, before the host pipeline, so app.UseForwardedHeaders() runs after it and the limiter partitions on the proxy address. Probe (limit 3, X-Forwarded-For handled by ForwardedHeadersMiddleware after the NEvo filter): 5 requests from 5 different client addresses gave 200, 200, 200, 429, 429. Impact: every client behind a proxy shares one bucket (60 per minute by default), so one client can block token, introspection and revocation for all, although the host followed the documented obligation. Expected fix: the limiter must use the address after the host has applied forwarded headers (for example run it at a position the host pipeline controls, still before OpenIddict handles the request in authentication), with a test that uses app.UseForwardedHeaders() and two client addresses; align the doc. Documenting only ASPNETCORE_FORWARDEDHEADERS_ENABLED is not enough: the usual UseForwardedHeaders call would stay silently wrong.
+
+          BLOCKING 2. Certificates cannot be rotated with overlap. Location: src/NEvo.Iam.Identity/Protocol/IamIdentityStartupValidator.cs:99-103, IamIdentityBuilder.cs:32-43 (one certificate per purpose), and the "Certificates" obligation in the package doc. The doc says to keep a retiring certificate available until its tokens expire, but only one signing and one encryption certificate can be configured, and adding a retiring one through AddServer fails startup ("Only the configured certificates may be used as keys outside Development"; reproduced for signing and for encryption). Impact: replacing the encryption certificate invalidates all outstanding codes and refresh tokens at once; replacing the signing certificate removes the old key from the JWKS while its access tokens are still valid. Expected fix: allow retiring certificates to be configured explicitly (configuration and/or builder), accepted by the validator and used only to validate, decrypt and publish, never to issue; add a test that a refresh token issued before a rotation still works after it; correct the doc.
+
+          NON-BLOCKING. (a) With app.UsePathBase the protocol scope does not open and issuance fails (documented); fixing finding 1 by moving the middleware may remove this limit too. (b) services.AddAntiforgery() keeps the default cookie SecurePolicy (None), so the logout antiforgery cookie is not marked Secure, unlike the other cookies: set it to Always. (c) PruningInterval, TokenRequestLimit and TokenRequestWindow are not validated at startup; invalid values fail only at run time. (d) .github/workflows/dotnet.yml:17 comment names only NEvo.Iam.Tests as SQL Server user.
+
+          For the owner: the public additions beyond the api-draft (IamUser.IsDeactivated, IamIdentityBuilder members, extra IamIdentityOptions settings) need your acceptance. Decision request 0a76f71f (audit.md s9 IgnoreChangesOf against T17) is justified and still open; the code follows T17, the stricter side.
+
+          CHECKS. dotnet build NEvo.sln: 0 errors, 50 warnings. dotnet test NEvo.sln: 23 projects passed, 0 failed, 0 skipped, NEvo.Iam.Identity.Tests 46 including the SQL Server tests on LocalDB. dotnet list package --vulnerable --include-transitive: none in NEvo.Iam.Identity and its tests; the example host still has OpenTelemetry.Exporter.OpenTelemetryProtocol 1.8.1 (moderate, already in note bba2473b). git diff --check clean. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up). NOT RUN: example host and AppHost, migration drift check (dotnet-ef is not installed), the GitHub workflow, the real OpenIddict.Quartz package against the namespace check (tests use a fake type).
         artifacts: []
   returns: []
