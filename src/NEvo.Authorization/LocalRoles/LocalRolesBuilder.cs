@@ -137,11 +137,45 @@ public sealed class LocalRolesBuilder
         return this;
     }
 
-    internal LocalRolesDefinition Build() => new(
-        _roles.Values.Select(r => new RoleDefinition(r.RoleId, r.Permissions.ToList())).ToList(),
-        [.. _claimSources],
-        [.. _assignments],
-        [.. _grants]);
+    /// <summary>
+    /// A restriction on a permission that is not granted (a mistyped id, say) would otherwise be dropped silently and leave
+    /// the intended permission with the whole scope (DEC-34). The configuration is static, so it is checked here, once all
+    /// roles are known: the invalid parts contribute nothing and each mistake is one diagnostic.
+    /// </summary>
+    internal LocalRolesDefinition Build()
+    {
+        var roles = _roles.Values.Select(r => new RoleDefinition(r.RoleId, r.Permissions.ToList())).ToList();
+        var diagnostics = new List<GrantDiagnostic>();
+
+        var assignments = new List<PrincipalAssignment>();
+        foreach (var assignment in _assignments)
+        {
+            // An unknown role is the normalizer's UnknownRole, not a mistake of the restriction.
+            var ungranted = _roles.TryGetValue(assignment.RoleId, out var role)
+                ? assignment.Restrictions.Keys.Where(p => !role.Permissions.Contains(p)).ToList()
+                : [];
+            diagnostics.AddRange(ungranted.Select(p => Ungranted(
+                $"Assignment of role '{assignment.RoleId}' to '{assignment.Principal.ToKey()}' restricts permission '{p}', which the role does not grant; the assignment is ignored.")));
+            if (ungranted.Count == 0)
+                assignments.Add(assignment);
+        }
+
+        var granted = roles.SelectMany(r => r.Permissions).ToHashSet();
+        var claimSources = new List<ClaimAssignmentSource>();
+        foreach (var source in _claimSources)
+        {
+            var ungranted = source.Configured?.RestrictionConstraints.Keys.Where(p => !granted.Contains(p)).ToList() ?? [];
+            diagnostics.AddRange(ungranted.Select(p => Ungranted(
+                $"Assignment from claim '{source.ClaimType}' restricts permission '{p}', which no defined role grants; nothing is assigned from this claim.")));
+            // The source stays in the list, so the provider's capabilities do not widen because of the mistake.
+            claimSources.Add(ungranted.Count == 0 ? source : source with { Mode = ClaimAssignmentMode.Rejected, Configured = null });
+        }
+
+        return new(roles, claimSources, assignments, [.. _grants], diagnostics);
+    }
+
+    private static GrantDiagnostic Ungranted(string message)
+        => new(GrantDiagnosticKind.RestrictionOnUngrantedPermission, message, null);
 
     private static Dictionary<string, ScopeConstraint> ReadConstraints(IConfigurationSection section)
     {
@@ -234,7 +268,7 @@ internal sealed record PrincipalAssignment(
     IReadOnlyDictionary<string, ScopeConstraint> Scope,
     IReadOnlyDictionary<PermissionId, IReadOnlyDictionary<string, ScopeConstraint>> Restrictions);
 
-internal enum ClaimAssignmentMode { Unscoped, ConfiguredScope, ScopedValue }
+internal enum ClaimAssignmentMode { Unscoped, ConfiguredScope, ScopedValue, Rejected }
 
 internal sealed record ClaimAssignmentSource(string ClaimType, ClaimAssignmentMode Mode, AssignmentBuilder? Configured);
 
@@ -244,4 +278,5 @@ internal sealed record LocalRolesDefinition(
     IReadOnlyList<RoleDefinition> Roles,
     IReadOnlyList<ClaimAssignmentSource> ClaimSources,
     IReadOnlyList<PrincipalAssignment> Assignments,
-    IReadOnlyList<PrincipalGrant> Grants);
+    IReadOnlyList<PrincipalGrant> Grants,
+    IReadOnlyList<GrantDiagnostic> Diagnostics);

@@ -3,6 +3,8 @@ using System.Security.Claims;
 using FluentAssertions;
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Xunit;
 using static NEvo.Authorization.Tests.TestData;
 
@@ -387,6 +389,123 @@ public class LocalRolesTests
         var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", $"reader;company={CompanyA}")));
 
         result.Grants.Should().ContainSingle().Which.Constraints["company"].Should().Be(Values(CompanyA));
+    }
+
+    /// <summary>Starts a host's validation; returns the Warnings logged, also after the options were validated again.</summary>
+    private static List<string> StartupWarnings(Action<LocalRolesBuilder> roles)
+    {
+        var logger = new CapturingValidatorLogger();
+        using var provider = Build(roles, a => a.Services.AddSingleton<ILogger<AuthorizationStartupValidator>>(logger));
+
+        _ = provider.GetRequiredService<IOptions<NevoAuthorizationOptions>>().Value;
+        using var scope = provider.CreateScope();
+        _ = scope.ServiceProvider.GetRequiredService<IOptionsSnapshot<NevoAuthorizationOptions>>().Value;
+
+        return logger.Warnings;
+    }
+
+    private static Action StrictStartup(Action<LocalRolesBuilder> roles) => () =>
+    {
+        using var provider = Build(roles, a => a.Configure(o => o.StrictGrantDiagnostics = true));
+        _ = provider.GetRequiredService<IOptions<NevoAuthorizationOptions>>().Value;
+    };
+
+    private static void EditorAssignedWithARestrictionItDoesNotGrant(LocalRolesBuilder roles)
+    {
+        roles.Role("editor").Grants<ReadInvoices>().Grants<UpdateInvoices>();
+        roles.Role("approver").Grants<ApproveInvoices>();
+        roles.Assign(Anna, "editor", a => a
+            .Scope(InvoiceScopes.Company, CompanyA, CompanyB)
+            .Restrict<ApproveInvoices, Guid>(InvoiceScopes.Company, CompanyA));
+    }
+
+    private static void ConfiguredAssignmentWithAMistypedRestriction(LocalRolesBuilder roles)
+    {
+        var root = new FakeSection("Auth");
+        root.Section("Roles").Section("editor").Array("Permissions", "invoices.read", "invoices.update");
+        var assignment = root.Section("Assignments").Section("0");
+        assignment.Set("Principal", "user:anna");
+        assignment.Set("Role", "editor");
+        assignment.Section("Scope").Array("company", W(CompanyA), W(CompanyB));
+        assignment.Section("Restrictions").Section("invoices.updat").Array("company", W(CompanyA));
+        roles.BindConfiguration(root);
+    }
+
+    [Theory]
+    [InlineData(false, "invoices.approve")]
+    [InlineData(true, "invoices.updat")]
+    public async Task An_assignment_restricting_a_permission_its_role_does_not_grant_gives_nothing(bool fromConfiguration, string permission)
+    {
+        Action<LocalRolesBuilder> roles = fromConfiguration
+            ? ConfiguredAssignmentWithAMistypedRestriction
+            : EditorAssignedWithARestrictionItDoesNotGrant;
+        using var provider = Build(roles);
+
+        (await Resolve(provider, ExecutionIdentity.For(Anna))).Result.Grants.Should().BeEmpty();
+        StrictStartup(roles).Should().Throw<AuthorizationConfigurationException>()
+            .WithMessage($"*RestrictionOnUngrantedPermission*{permission}*");
+        StartupWarnings(roles).Should().ContainSingle()
+            .Which.Should().Contain("RestrictionOnUngrantedPermission").And.Contain(permission);
+    }
+
+    [Fact]
+    public async Task A_claim_restriction_applies_to_the_roles_that_grant_the_permission_only()
+    {
+        static void Roles(LocalRolesBuilder roles)
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.Role("editor").Grants<ReadInvoices>().Grants<UpdateInvoices>();
+            roles.AssignFromClaim("role", a => a
+                .Scope(InvoiceScopes.Company, CompanyA, CompanyB)
+                .Restrict<UpdateInvoices, Guid>(InvoiceScopes.Company, CompanyA));
+        }
+
+        using var provider = Build(Roles);
+
+        var reader = (await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "reader")))).Result;
+        reader.Grants.Should().ContainSingle().Which.Constraints["company"].Should().Be(Values(CompanyA, CompanyB));
+        var editor = (await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "editor")))).Result;
+        editor.Grants.Single(g => g.Permission == Id<ReadInvoices>()).Constraints["company"].Should().Be(Values(CompanyA, CompanyB));
+        editor.Grants.Single(g => g.Permission == Id<UpdateInvoices>()).Constraints["company"].Should().Be(Values(CompanyA));
+        StrictStartup(Roles).Should().NotThrow();
+        StartupWarnings(Roles).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_claim_restriction_on_a_permission_no_role_grants_gives_nothing_from_that_claim()
+    {
+        static void Roles(LocalRolesBuilder roles)
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.Role("exporter").Grants<ExportReports>();
+            roles.AssignFromClaim("role", a => a
+                .Scope(InvoiceScopes.Company, CompanyA)
+                .Restrict<UpdateInvoices, Guid>(InvoiceScopes.Company, CompanyA));
+        }
+
+        using var provider = Build(Roles);
+
+        (await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "reader", "exporter")))).Result.Grants.Should().BeEmpty();
+        provider.GetRequiredService<IAccessProvider>().Capabilities.Should().Be(AccessProviderCapabilities.Grants);
+        StrictStartup(Roles).Should().Throw<AuthorizationConfigurationException>()
+            .WithMessage("*RestrictionOnUngrantedPermission*invoices.update*");
+        StartupWarnings(Roles).Should().ContainSingle()
+            .Which.Should().Contain("RestrictionOnUngrantedPermission").And.Contain("invoices.update");
+    }
+
+    private sealed class CapturingValidatorLogger : ILogger<AuthorizationStartupValidator>
+    {
+        public List<string> Warnings { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+                Warnings.Add(formatter(state, exception));
+        }
     }
 
     [Fact]

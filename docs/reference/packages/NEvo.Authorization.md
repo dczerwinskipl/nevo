@@ -83,6 +83,20 @@ is in the `NEvo.Authorization` namespace and has no ASP.NET Core or EF dependenc
   `Grant(principal, permissionId, c => ..)`, `AssignFromClaim("role")` (claim value = role id, unscoped) and
   `BindConfiguration(section)` (keys: `ClaimType`, `Roles:{id}:Permissions`, `Assignments`, `Grants`; `"*"` = unrestricted).
   `LocalRoleAccessProvider.Capabilities` is `Grants | SubjectResolution`, or `Grants` only when `AssignFromClaim` is used.
+- **Restrictions on ungranted permissions.** In local roles, restricting a permission that is not granted (a mistyped
+  id, say) is a configuration mistake: ignoring it would leave the intended permission with the whole scope.
+
+  | Form | It is a mistake when | What then contributes nothing |
+  |---|---|---|
+  | `Assign`, `BindConfiguration` `Assignments` | the assignment's role does not grant the permission | that assignment |
+  | `AssignFromClaim(type, configure)` | no defined role grants the permission | everything from that claim type |
+  | `AssignFromScopedClaim` | the value's role does not grant the permission | that claim value (no diagnostic) |
+
+  When some role grants it, `AssignFromClaim(type, configure)` applies each role's restrictions to the permissions that
+  role grants; a role that grants none of them is not affected. The first two forms are checked once, after all roles
+  are known, and each mistake is one `GrantDiagnosticKind.RestrictionOnUngrantedPermission` diagnostic: with
+  `StrictGrantDiagnostics` startup fails, otherwise each is logged once as a Warning at startup. `GrantNormalizer` does
+  not report it, so a stored assignment of another provider may keep such a restriction, which has no effect.
 - **Exceptions.** `PermissionDeniedException`, `IdentityUnavailableException`, `AccessResolutionException`
   (`AccessResolutionFailure`), `AuthorizationConfigurationException`.
 

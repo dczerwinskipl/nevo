@@ -73,10 +73,8 @@ public sealed class LocalRoleAccessProvider : IAccessProvider
             case ClaimAssignmentMode.Unscoped:
                 return knownRoles.Contains(value) ? new RoleAssignment(assignmentId, value, NoScope, NoRestrictions) : null;
             case ClaimAssignmentMode.ConfiguredScope:
-                return knownRoles.Contains(value)
-                    ? new RoleAssignment(assignmentId, value, source.Configured!.ScopeConstraints, source.Configured.RestrictionConstraints)
-                    : null;
-            default:
+                return knownRoles.Contains(value) ? Configured(assignmentId, value, source.Configured!, roles) : null;
+            case ClaimAssignmentMode.ScopedValue:
             {
                 if (!ScopedClaimValue.TryParse(value, out var roleId, out var scope, out var restrictions) || !knownRoles.Contains(roleId))
                     return null;
@@ -86,7 +84,17 @@ public sealed class LocalRoleAccessProvider : IAccessProvider
                 var granted = roles.Where(r => r.RoleId == roleId).SelectMany(r => r.Permissions).ToHashSet();
                 return restrictions.Keys.All(granted.Contains) ? new RoleAssignment(assignmentId, roleId, scope, restrictions) : null;
             }
+            default:
+                return null;
         }
+    }
+
+    /// <summary>One configuration serves every role of the claim type: each role gets the restrictions of what it grants.</summary>
+    private static RoleAssignment Configured(string assignmentId, string roleId, AssignmentBuilder configured, IReadOnlyList<RoleDefinition> roles)
+    {
+        var granted = roles.Where(r => r.RoleId == roleId).SelectMany(r => r.Permissions).ToHashSet();
+        var restrictions = configured.RestrictionConstraints.Where(r => granted.Contains(r.Key)).ToDictionary(r => r.Key, r => r.Value);
+        return new RoleAssignment(assignmentId, roleId, configured.ScopeConstraints, restrictions);
     }
 
     private static readonly IReadOnlyDictionary<string, ScopeConstraint> NoScope = new Dictionary<string, ScopeConstraint>();
@@ -106,12 +114,12 @@ public sealed class LocalRoleAccessProvider : IAccessProvider
             .ToList();
         // Claim assignments may name any defined role: validate the shape each claim type gives them. Scoped claim values carry
         // their scope at request time, so there is no static shape to validate for them.
-        foreach (var source in _definition.ClaimSources.Where(s => s.Mode != ClaimAssignmentMode.ScopedValue))
+        foreach (var source in _definition.ClaimSources.Where(s => s.Mode is ClaimAssignmentMode.Unscoped or ClaimAssignmentMode.ConfiguredScope))
         {
             foreach (var role in _definition.Roles)
             {
                 assignments.Add(source.Mode == ClaimAssignmentMode.ConfiguredScope
-                    ? new RoleAssignment($"claim:*:{role.RoleId}", role.RoleId, source.Configured!.ScopeConstraints, source.Configured.RestrictionConstraints)
+                    ? Configured($"claim:*:{role.RoleId}", role.RoleId, source.Configured!, _definition.Roles)
                     : new RoleAssignment($"claim:*:{role.RoleId}", role.RoleId, NoScope, NoRestrictions));
             }
         }

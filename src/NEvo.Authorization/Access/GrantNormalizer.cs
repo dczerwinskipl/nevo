@@ -15,7 +15,10 @@ public enum GrantDiagnosticKind
     MissingDeclaredDimension,
     RestrictionNotSubset,
     UnparseableValue,
-    UnknownRole
+    UnknownRole,
+
+    /// <summary>Local roles only: the configuration restricts a permission that is not granted. The normalizer does not report it.</summary>
+    RestrictionOnUngrantedPermission
 }
 
 /// <summary>

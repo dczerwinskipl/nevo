@@ -201,6 +201,33 @@ public sealed class SystemRoleUpgradeTests : IDisposable
         host.SystemRole().TemplateHash.Should().Be(version);
     }
 
+    [Fact]
+    public async Task AConflictInEveryAttempt_FailsTheStartAfterFiveAttempts_AndChangesNothing()
+    {
+        await Install();
+        var version = await VersionOf(1);
+        await using (var pending = Create(1, path: _path))
+            (await TryStart(pending)).Should().BeNull();
+        var change = new ResolveUnderTheSave("Dismissed") { EveryTime = true };
+        await using var host = Create(1, version, _path, interceptor: change);
+        var role = host.SystemRole();
+        var permissions = host.PermissionsOf(Role);
+        var proposal = host.Proposal(version);
+        change.Armed = true;
+
+        var failure = await TryStart(host);
+
+        failure.Should().NotBeNull();
+        failure!.Message.Should().Be($"IAM operation '{IamSystemRoleUpgrade.Operation}' failed at startup; the host does not start.");
+        failure.InnerException.Should().BeOfType<IamConcurrencyConflictException>();
+        host.Repeats().Should().Be(IamSystemRoleUpgrade.MaxAttempts - 1);
+        host.LostUpgrades().Should().HaveCount(5).And.OnlyContain(a => a.Outcome == AuditOutcome.Failed && a.ReasonCode == "concurrency-conflict");
+        host.Upgrades().Should().BeEmpty();
+        host.SystemRole().Should().BeEquivalentTo(role);
+        host.PermissionsOf(Role).Should().Equal(permissions);
+        host.Proposal(version).Should().BeEquivalentTo(proposal);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -271,12 +298,15 @@ public sealed class SystemRoleUpgradeTests : IDisposable
     {
         public bool Armed { get; set; }
 
+        /// <summary>Stays armed, so every attempt loses.</summary>
+        public bool EveryTime { get; init; }
+
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (Armed && eventData.Context!.ChangeTracker.Entries<RoleTemplateProposal>().Any(e => e.State == EntityState.Modified))
             {
-                Armed = false;
+                Armed = EveryTime;
                 // A plain command: the audit interceptor rejects raw SQL sent through EF.
                 await using var command = eventData.Context.Database.GetDbConnection().CreateCommand();
                 command.Transaction = eventData.Context.Database.CurrentTransaction!.GetDbTransaction();
