@@ -292,6 +292,23 @@ public class LocalRolesTests
         result.Grants.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("invoices.updat")]       // a mistyped, well-formed id
+    [InlineData("invoices.approve")]     // registered, but not granted by this role
+    public async Task A_restriction_on_a_permission_the_role_does_not_grant_makes_the_value_grant_nothing(string permission)
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("editor").Grants<ReadInvoices>().Grants<UpdateInvoices>();
+            roles.AssignFromScopedClaim();
+        });
+
+        var value = $"editor;company={CompanyA},{CompanyB};{permission}:company={CompanyA}";
+        var (_, result) = await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", value)));
+
+        result.Grants.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Scoped_claim_value_needs_an_explicit_star_for_unrestricted()
     {

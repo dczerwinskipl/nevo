@@ -49,7 +49,7 @@ public sealed class LocalRoleAccessProvider : IAccessProvider
             {
                 foreach (var value in claims.FindAll(source.ClaimType).Select(c => c.Value).Distinct(StringComparer.Ordinal))
                 {
-                    var assignment = ClaimAssignment(source, value, known);
+                    var assignment = ClaimAssignment(source, value, known, _definition.Roles);
                     if (assignment is not null)
                         assignments.Add(assignment);
                 }
@@ -65,7 +65,7 @@ public sealed class LocalRoleAccessProvider : IAccessProvider
     }
 
     /// <summary>One assignment per claim value: a role and its own scope. Anything unknown or malformed gives none (fail closed).</summary>
-    private static RoleAssignment? ClaimAssignment(ClaimAssignmentSource source, string value, System.Collections.Generic.HashSet<string> knownRoles)
+    private static RoleAssignment? ClaimAssignment(ClaimAssignmentSource source, string value, System.Collections.Generic.HashSet<string> knownRoles, IReadOnlyList<RoleDefinition> roles)
     {
         var assignmentId = $"claim:{source.ClaimType}:{value}";
         switch (source.Mode)
@@ -77,9 +77,15 @@ public sealed class LocalRoleAccessProvider : IAccessProvider
                     ? new RoleAssignment(assignmentId, value, source.Configured!.ScopeConstraints, source.Configured.RestrictionConstraints)
                     : null;
             default:
-                return ScopedClaimValue.TryParse(value, out var roleId, out var scope, out var restrictions) && knownRoles.Contains(roleId)
-                    ? new RoleAssignment(assignmentId, roleId, scope, restrictions)
-                    : null;
+            {
+                if (!ScopedClaimValue.TryParse(value, out var roleId, out var scope, out var restrictions) || !knownRoles.Contains(roleId))
+                    return null;
+
+                // A restriction on a permission the role does not grant (a typo, say) would otherwise be dropped silently and the
+                // permission would get the whole scope: wider than the claim states. The value contributes nothing instead.
+                var granted = roles.Where(r => r.RoleId == roleId).SelectMany(r => r.Permissions).ToHashSet();
+                return restrictions.Keys.All(granted.Contains) ? new RoleAssignment(assignmentId, roleId, scope, restrictions) : null;
+            }
         }
     }
 

@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <SonarQubeExclude>true</SonarQubeExclude>
+    <UserSecretsId>nevo-exampleapp-servicea-776ec9e4-2412-4297-93e5-1dfdade8e9aa</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

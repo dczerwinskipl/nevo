@@ -119,6 +119,11 @@ public sealed class ServiceAHost : WebApplicationFactory<ServiceA::Program>
     /// <summary>The accountant's token for this mode: claims-roles carries the role; local-roles needs only <c>sub</c> (config assigns the role).</summary>
     public string AccountantToken() => Mode == "claims-roles" ? Token("anna", AccountantRoleClaim) : Token("anna");
 
+    /// <summary>A caller who may update in both A and B (a scoped claim; or an extra configured assignment of <c>mover</c>).</summary>
+    public string MoverToken() => Mode == "claims-roles"
+        ? Token("mover", $"accountant;company={Companies.A},{Companies.B}")
+        : Token("mover");
+
     public static string Sign(byte[] key, string issuer, string sub, string[] roles, string audience = Audience, bool unsigned = false)
     {
         var claims = new Dictionary<string, object> { ["sub"] = sub };

@@ -27,6 +27,22 @@ the mode reads, and it refuses to start if a development signing key is present.
 trusted **only** because the host validated the issuer's signature: headers and request data
 never supply roles. The legacy `Identity.Api` issuer is not used.
 
+## Prerequisites
+
+1. **SQL Server.** The host stores invoices (and the inbox/outbox) in SQL Server and applies its migrations at startup. Provide the
+   connection string as `ConnectionStrings__ServiceASql`, for example with a local container:
+
+   ```bash
+   docker run -d --name servicea-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='<Your_strong_password1>' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+   export ConnectionStrings__ServiceASql='Server=localhost,1433;Database=ServiceASql;User Id=sa;Password=<Your_strong_password1>;TrustServerCertificate=True'
+   ```
+
+   (Through the Aspire AppHost the connection string is injected; the AppHost starts ServiceA in `local-roles`. Change
+   `Authorization__Mode` in `NEvo.ExampleApp.Orchestration.AppHost/Program.cs` for `claims-roles`.)
+2. **Create the token before you start the host.** The project has a `UserSecretsId`; the first `dotnet user-jwts create` writes the
+   signing key to user secrets, which a host that is already running has not loaded. If you create the first token while the host
+   runs, **restart** it.
+
 The mode is one configuration key, `Authorization:Mode`. Each launch profile sets it
 (`Properties/launchSettings.json`); without it the host does not start.
 
@@ -41,11 +57,10 @@ grants nothing on a scoped permission.
 
 ```bash
 cd examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api
-dotnet run --launch-profile claims-roles        # in one terminal
-
 dotnet user-jwts create --name anna \
   --role "accountant;company=00000000-0000-0000-0000-00000000000a,00000000-0000-0000-0000-00000000000b;invoices.create:company=00000000-0000-0000-0000-00000000000a;invoices.update:company=00000000-0000-0000-0000-00000000000a;invoices.approve:company=00000000-0000-0000-0000-00000000000b" \
   -o token
+dotnet run --launch-profile claims-roles
 ```
 
 ## Mode `local-roles`
@@ -55,8 +70,8 @@ Roles are assigned to the token's `sub` from configuration (`Authorization:Local
 `principal_kind`, if present) is read; **role claims are ignored**.
 
 ```bash
-dotnet run --launch-profile local-roles
 dotnet user-jwts create --name anna -o token    # `anna` is assigned `accountant` in configuration
+dotnet run --launch-profile local-roles
 ```
 
 ## Calls

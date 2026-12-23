@@ -3,28 +3,31 @@
 This walkthrough demonstrates the Documents Event Sourcing example end to end.
 
 Run the service directly — no other example project or Identity.Api needs to be
-running. One launch profile per authorization mode (the mode is the configuration key
-`Authorization:Mode`; the domain code is identical in both):
+running. The authorization mode is the configuration key `Authorization:Mode`
+(`claims-roles`: roles come from validated `role` claims; `local-roles`: roles are
+assigned to `sub` from configuration); the domain code is identical in both. There is one
+launch profile per mode. The service listens on `http://localhost:5299`.
+
+Tokens are validated JWTs. In Development the issuer is this host's own `dotnet user-jwts`
+signing key; outside Development the host needs an external trusted issuer
+(`Authentication:Schemes:Bearer:Authority` and `ValidAudiences`). Roles are trusted only
+because the host validated the token's signature — headers never supply roles.
+
+**Create the tokens first, then start the host.** The project has a `UserSecretsId`; the first
+`dotnet user-jwts create` stores the signing key in user secrets, which a host that is already
+running has not loaded (it would answer `401`). If you create the first token while it runs,
+restart it. `--name` sets `sub` (do not use `--claim sub=...`: that adds a second `sub`).
 
 ```
 cd examples/ExampleApp/NEvo.ExampleApp.Documents.Api
-dotnet run --launch-profile claims-roles     # roles come from validated `role` claims
-dotnet run --launch-profile local-roles      # roles are assigned to `sub` from configuration
-```
-
-It listens on `http://localhost:5299`. Tokens are validated JWTs. In Development the issuer
-is this host's own `dotnet user-jwts` signing key; outside Development the host needs an
-external trusted issuer (`Authentication:Schemes:Bearer:Authority` and `ValidAudiences`).
-Roles are trusted only because the host validated the token's signature — headers never supply
-roles. Create tokens from the project folder:
-
-```
 # claims-roles: the `role` claim names the role
-dotnet user-jwts create --name 22222222-2222-2222-2222-222222222222 --role approver -o token
+APPROVER_TOKEN=$(dotnet user-jwts create --name 22222222-2222-2222-2222-222222222222 --role approver -o token)
 # local-roles: only `sub` matters; this subject is assigned `approver` in appsettings.Development.json
-dotnet user-jwts create --name 22222222-2222-2222-2222-222222222222 -o token
+APPROVER_TOKEN=$(dotnet user-jwts create --name 22222222-2222-2222-2222-222222222222 -o token)
 # a caller without the permission (either mode)
-dotnet user-jwts create --name 11111111-1111-1111-1111-111111111111 -o token
+OTHER_TOKEN=$(dotnet user-jwts create --name 11111111-1111-1111-1111-111111111111 -o token)
+
+dotnet run --launch-profile claims-roles     # or: --launch-profile local-roles
 ```
 
 ## What this demonstrates
@@ -101,12 +104,12 @@ curl -i -X POST http://localhost:5299/api/documents/approve \
 Expect `401` — `RequireAuthorization()` on the endpoint rejects an unauthenticated
 request outright (see `Routes.cs`). A token signed by any other key gets `401` too.
 
-Then, authenticated but without the permission (the third token above):
+Then, authenticated but without the permission (`$OTHER_TOKEN`):
 
 ```
 curl -X POST http://localhost:5299/api/documents/approve \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $(cat token)" \
+  -H "Authorization: Bearer $OTHER_TOKEN" \
   -d "{\"documentId\":\"$DOC_ID\"}"
 ```
 
@@ -122,7 +125,7 @@ returning a `PermissionDeniedException` (`UnauthorizedAccessException`-derived) 
 ```
 curl -X POST http://localhost:5299/api/documents/approve \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $(cat approver-token)" \
+  -H "Authorization: Bearer $APPROVER_TOKEN" \
   -d "{\"documentId\":\"$DOC_ID\"}"
 ```
 

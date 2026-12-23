@@ -80,7 +80,7 @@ not used: it never issued the claims the new model reads.
 
 ```bash
 cd examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api
-dotnet user-jwts create --claim sub=anna          # local-roles: only `sub` matters
+dotnet user-jwts create --name anna              # --name sets `sub`; do not use --claim sub=... (it adds a second sub and the token is rejected)
 ```
 
 The full commands for both modes are in

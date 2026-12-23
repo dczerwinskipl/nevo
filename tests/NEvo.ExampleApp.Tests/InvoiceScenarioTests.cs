@@ -135,11 +135,14 @@ public abstract class InvoiceScenarioTests(string mode) : IDisposable
     }
 
     [Fact]
-    public async Task Moving_an_invoice_to_a_company_with_update_access_succeeds()
+    public async Task Moving_an_invoice_between_two_companies_with_update_access_persists_the_new_company()
     {
-        var response = await PostAsync(Accountant(), "/api/invoices/move", new { invoiceId = Seed.A1, newCompanyId = Companies.A });
+        var client = Host.Client(Host.MoverToken());
+
+        var response = await PostAsync(client, "/api/invoices/move", new { invoiceId = Seed.A1, newCompanyId = Companies.B });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Host.WithDb(db => db.Invoices.Where(i => i.Id == Seed.A1).Select(i => i.CompanyId).SingleAsync())).Should().Be(Companies.B);
     }
 
     // ---- approval and the approval-limit rule -----------------------------------------------------------------------------

@@ -63,3 +63,9 @@ reaches a claim-assigned role in exactly two explicit ways, both reusing `RoleAs
   `ScopedClaimType`. Startup `StrictGrantDiagnostics` validates the shape of the plain and the
   configured form; scoped claim values are only known per request.
 
+
+## Addendum: restrictions on permissions the role does not grant
+
+A scoped claim value whose restriction names a permission its role does not grant (a typo such as `invoices.updat`, or a registered permission outside the role) contributes **nothing**; otherwise the restriction would be dropped and the permission would get the whole scope. Tests: `A_restriction_on_a_permission_the_role_does_not_grant_makes_the_value_grant_nothing`.
+
+Not changed here, for the owner: the shared `GrantNormalizer` behaves the other way for *configured* restrictions (`Assign(...).Restrict<...>` and `BindConfiguration`): a restriction on a permission the role does not grant is silently ignored, so that permission keeps the full assignment scope. That predates this Task. Consider rejecting it (diagnostic or startup failure) in a later change.

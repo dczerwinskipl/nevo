@@ -8,7 +8,7 @@ run:
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
     state: ready
-    step: implement
+    step: review
   attempts:
     - step: implement
       attempt: 1
@@ -113,5 +113,43 @@ run:
           NON-BLOCKING: development.testing does not list NEvo.ExampleApp.Tests (note added for docs-auth-iam-final). Mvc.Testing 10.0.16 is test-only and follows from the WebApplicationFactory requirement in task.md; the owner should still see it. DEC-28 text for decisions.md and api-draft.md remains open in note ed3c5607.
 
           Verification run: dotnet build NEvo.sln 0 errors, 50 warnings. dotnet test NEvo.sln: all 22 test projects passed, 0 failed, 0 skipped (ExampleApp.Tests 57, Authorization.Tests 180). Hand-written migration Add_Invoices: HasPendingModelChanges = false. Search for the removed type names: none in src, tests, samples or examples; the remaining docs are covered by note 8fac7627. nevo-specflow docs check fails only on the two generated indexes that were reported stale before this Task. Entry points were run in an isolated scratch copy with separate user secrets. Not run: ServiceA against a real SQL Server, and the Aspire AppHost.
+        artifacts: []
+    - step: implement
+      attempt: 2
+      sequence: 3
+      startedAt: 2026-12-23T07:25:33.260Z
+      actor:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: claude-sonnet-5-5
+          modelTitle: Sonnet 5.5
+          sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+      hostData:
+        kind: agent-attempt
+        attemptId: ba66c735-f4bf-4ec2-b78e-7504dc5cc2e7
+        workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+        contextDigest: 5ae459de0b7a585f1703ff4ad360d494c9521460b250042026e705b7efaf0903
+        launch:
+          session: reuse
+          effort: medium
+      endedAt: 2026-12-23T07:30:14.806Z
+      finishedBy:
+        class: agent
+        details:
+          archetype: implementer
+          provider: claude
+          providerTitle: Claude Code
+          model: claude-sonnet-5-5
+          modelTitle: Sonnet 5.5
+          sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+      requestDigest: 3b2875325c2b5d88f1a649e49755b89780ac3cf662319ea019334b4427861ea2
+      outcome:
+        kind: transition
+        transition: implemented
+        result: done
+        feedback: "Review fixes: walkthroughs (SQL Server connection string, UserSecretsId in both csproj, token before run, restart note, --name not --claim sub); scoped claim restriction on an ungranted permission now grants nothing (+2 test cases; GrantNormalizer leniency stated in spec-update-dec-28.md); new test moving an invoice A to B with persisted CompanyId assertion (mover token in both modes). Build 0 errors, all tests pass. Not run: real SQL Server, AppHost, manual user-jwts commands."
         artifacts: []
   returns: []
