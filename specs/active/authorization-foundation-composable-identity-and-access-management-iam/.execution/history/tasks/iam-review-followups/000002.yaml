@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-review-followups
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-23T21:49:22.939Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 6213621b-8372-468f-802a-5ffa79d011c4
+hostData:
+  kind: agent-attempt
+  attemptId: ddb88129-b48a-457c-8d84-2f4ff2ccb270
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 0ec18e4ae6a98abdba80a49ba37693e4effa058abd73af1311471940cf2552f4
+  launch:
+    session: fresh
+endedAt: 2026-12-23T21:53:35.335Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 6213621b-8372-468f-802a-5ffa79d011c4
+requestDigest: 033e646eacf5160503783c1c0e84c002c7569971a0830683e5fff068f9e4c7fe
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking and no non-blocking findings. Reviewed 9d351c65 against task.md, architecture 7g and DEC-30/31/34/35. All six scope points are done. The inbox checks the connection first, then the store; the answer comes from an internal member of the coordinator, IEfTransactionCoordinator and the outbox are unchanged, and another coordinator implementation keeps rejecting. No new package, public type, option, signature or migration; the only added package reference is the SQL Server provider in NEvo.ExampleApp.Tests, which task.md allows. The existing inbox and outbox mismatch tests are unchanged. Docs match the code; no reference to the removed workaround or known issue is left. CHECKS: dotnet build NEvo.sln 0 errors, 36 warnings. All 23 test projects run per project with --no-build, six at a time (not as one dotnet test NEvo.sln): 1535 passed, 0 failed, 0 skipped. Category=SqlServer on LocalDB MSSQLLocalDB 15.0.4382.1: Iam 33, Iam.Identity 11, ExampleApp 1 passed, 0 skipped. T26 LAST: scratch copy of NEvo.ExampleApp.Tests with a temporary test collection orderer and parallelization off: 91 of 91 passed, start times confirm T26 ran last. MUTATIONS in scratch copies, each fix undone: row 3 rule off fails the 4 Row3 cases and embedded IAM in the example (500), so I1 and I3; connection check removed fails the two Row 2 cases with another store on the same connection; the old counter reset fails H19 with MFA; system issuer allowed fails H21; startup check removed fails H20; authorize redirect handler removed fails H4 on its 400 assertion; per-role restriction filter removed fails the new LocalRoles test. git diff --check clean, changed files valid UTF-8. docs check fails only on the two stale generated indexes (owner follow-up: nevo-specflow docs check --write). NOT RUN: the CI workflow (only its comment changed) and the example hosts live over HTTP."
+  artifacts: []
