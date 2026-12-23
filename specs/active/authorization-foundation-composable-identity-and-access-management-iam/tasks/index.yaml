@@ -33,3 +33,9 @@ tasks:
   - id: docs-auth-iam-final
   - id: iam-startup-sync
   - id: iam-system-role-upgrade
+  - id: iam-mfa-enforcement
+  - id: identity-mfa-recovery
+  - id: identity-redirect-trust
+  - id: local-role-restrictions
+  - id: reference-example-complete
+  - id: docs-auth-iam-complete

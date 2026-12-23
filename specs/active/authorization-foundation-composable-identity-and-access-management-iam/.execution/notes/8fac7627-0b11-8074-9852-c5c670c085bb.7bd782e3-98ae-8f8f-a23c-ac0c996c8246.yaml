@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 7bd782e3-98ae-8f8f-a23c-ac0c996c8246
+noteId: 8fac7627-0b11-8074-9852-c5c670c085bb
+previous: null
+at: 2026-12-23T14:31:49.872Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Listed in the section Gaps found in the Task reviews of docs-auth-iam-complete.
+  taskId: docs-auth-iam-complete
+  taskTitle: Durable documentation for authorization, transactions, audit and IAM
