@@ -39,3 +39,4 @@ tasks:
   - id: local-role-restrictions
   - id: reference-example-complete
   - id: docs-auth-iam-complete
+  - id: iam-review-followups

@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: b052dce6-dcf6-844e-a8f2-3c7b2cca14cc
+noteId: 8d494b70-6e5f-83b2-8b8c-db691f3c15dd
+previous: null
+at: 2026-12-23T20:51:31.104Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 13
+  attemptId: b624cc91-8f7b-4c70-8ea6-ba84759fb245
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Scope 3: startup check by defining type (H20)."
+  taskId: iam-review-followups
+  taskTitle: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"

@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 096d508b-2fef-8671-aa1d-cae19758a774
+noteId: 704dd311-35bf-801f-a9b3-1beba8535bcd
+previous: null
+at: 2026-12-23T20:51:30.191Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 13
+  attemptId: b624cc91-8f7b-4c70-8ea6-ba84759fb245
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Scope 5: ExampleHostTests moves to NEvo.ExampleApp.Tests, on SQL Server and without suppressing the warning (T26)."
+  taskId: iam-review-followups
+  taskTitle: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"

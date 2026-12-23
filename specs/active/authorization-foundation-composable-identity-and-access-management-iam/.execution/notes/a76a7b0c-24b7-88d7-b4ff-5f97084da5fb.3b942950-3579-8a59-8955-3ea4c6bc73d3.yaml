@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 3b942950-3579-8a59-8955-3ea4c6bc73d3
+noteId: a76a7b0c-24b7-88d7-b4ff-5f97084da5fb
+previous: null
+at: 2026-12-23T20:51:36.062Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 13
+  attemptId: b624cc91-8f7b-4c70-8ea6-ba84759fb245
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Scope 1, DEC-35: the EF inbox takes no part in a transaction on another database (I1-I3)."
+  taskId: iam-review-followups
+  taskTitle: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"

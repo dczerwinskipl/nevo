@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown
+attempt: 13
+sequence: 99
+startedAt: 2026-12-23T20:50:12.034Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+hostData:
+  kind: agent-attempt
+  attemptId: b624cc91-8f7b-4c70-8ea6-ba84759fb245
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-23T20:51:48.057Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+requestDigest: b89fad311f2c72083c3482fd0e629f1beea8235faf0843148858a1a02a1fd086
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "One draft, iam-review-followups, from 7g: H19-H22, I1-I3, T26 and the documentation rows marked 7g. All 9 open notes are resolved with it. The I2 case 'another store, same connection' is a regression guard that passes before and after. T26 keeps the SQL Server composition without suppressing the EF warning. Verification requires the SQL Server tests to run."
+  artifacts: []
