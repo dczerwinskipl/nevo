@@ -50,4 +50,11 @@ outcome:
     Checks: documents validate (Valid); diff and code reading. Not run: build and test suite (no code changed), and the OpenIddict probe of attempt 26 was not repeated.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-23T14:27:42.405Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 511bb95089a8f7cbaafbe99ac76c9b4f5bc314dae403d2a05fb1e9ec4df6a074
