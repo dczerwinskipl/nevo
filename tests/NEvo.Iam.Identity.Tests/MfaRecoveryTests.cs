@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
@@ -15,7 +16,7 @@ using static NEvo.Iam.Identity.Tests.AccountHost;
 
 namespace NEvo.Iam.Identity.Tests;
 
-/// <summary>H1 and H2 (architecture §7f): the lockout also limits guessing of the second factor and of enrollment codes.</summary>
+/// <summary>H1, H2 and H19 (architecture §7f, §7g): the lockout also limits guessing of the second factor and of enrollment codes.</summary>
 public sealed class FailureCounterTests
 {
     private const int Threshold = 5; // Identity's default
@@ -69,9 +70,52 @@ public sealed class FailureCounterTests
         host.User(boss.Id)!.LockoutEnd.Should().BeAfter(DateTimeOffset.UtcNow);
         Value(await browser.PasswordAsync("boss")).Should().Be(IamSignInResult.LockedOut);
     }
+
+    [Fact]
+    public async Task H19_WithMfaPasswordChangesBetweenWrongRemovalCodesDoNotResetTheCounter()
+    {
+        await using var host = await IdentityHost.StartAsync();
+        var alice = await host.CreateUserAsync("alice");
+        var browser = new Browser(host);
+        Value(await browser.PasswordAsync("alice"));
+        var (key, _) = await browser.EnrollAsync();
+        string[] passwords = [IdentityHost.Password, "Another-Pa55word!"];
+
+        for (var attempt = 0; attempt < Threshold; attempt++)
+        {
+            Refusal(await browser.SelfAsync(a => a.RemoveMfaAsync(Totp.Wrong(key), default))).Should().Be("InvalidCode");
+            if (attempt == Threshold - 1)
+                break;
+            var (current, next) = (passwords[attempt % 2], passwords[(attempt + 1) % 2]);
+            Value(await browser.SelfAsync(a => a.ChangePasswordAsync(current, next, default)));
+            host.User(alice.Id)!.AccessFailedCount.Should().Be(attempt + 1, "the password is not the whole proof of an account with MFA");
+        }
+
+        host.User(alice.Id)!.LockoutEnd.Should().BeAfter(DateTimeOffset.UtcNow);
+        Refusal(await browser.SelfAsync(a => a.RemoveMfaAsync(Totp.Code(key), default))).Should().Be("LockedOut");
+        host.User(alice.Id)!.TwoFactorEnabled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task H19_WithoutMfaAPasswordChangeResetsTheCounter()
+    {
+        await using var host = await IdentityHost.StartAsync();
+        var bob = await host.CreateUserAsync("bob");
+        var browser = new Browser(host);
+        Value(await browser.PasswordAsync("bob"));
+
+        for (var attempt = 1; attempt < Threshold; attempt++)
+        {
+            Refusal(await browser.SelfAsync(a => a.ChangePasswordAsync("wrong-password-1", "Another-Pa55word!", default))).Should().Be("PasswordMismatch");
+            host.User(bob.Id)!.AccessFailedCount.Should().Be(attempt);
+        }
+
+        Value(await browser.SelfAsync(a => a.ChangePasswordAsync(IdentityHost.Password, "Another-Pa55word!", default)));
+        host.User(bob.Id)!.AccessFailedCount.Should().Be(0);
+    }
 }
 
-/// <summary>H10 to H14 (architecture §7f): MFA recovery with a code returned once to the administrator.</summary>
+/// <summary>H10 to H14, H21 and H22 (architecture §7f, §7g): MFA recovery with a code returned once to the administrator.</summary>
 public sealed class MfaRecoveryTests
 {
     private const string Root = ManagementIdentityHost.Root;
@@ -328,6 +372,53 @@ public sealed class MfaRecoveryTests
         host.User("alice")!.SecurityStamp.Should().Be(stamp);
         Value(await browser.BeginAsync(code));
         StoredCodes(host).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task H21_ASystemIdentityCannotIssueACode()
+    {
+        await using var management = await ManagementIdentityHost.StartAsync();
+        var host = management.Host;
+        await PrivilegedAsync(management, "alice");
+        await management.Grant("system:job", Read, Manage);
+        Refusal(await (await SignedInWithPasswordAsync(host, "alice")).BeginAsync("made-up")).Should().Be(Refused);
+        var failures = management.Failures().Count;
+
+        var result = await management.As("system:job", new IssueMfaEnrollmentCode("alice", IamEnrollmentCodes.NewCode()));
+
+        IdentityHost.Error(result).Should().BeOfType<ValidationException>()
+            .Which.Message.Should().Contain("IIamMfaEnrollmentAuthorization.CreateCodeAsync");
+        management.Failures().Skip(failures).Should().ContainSingle()
+            .Which.Operation.Should().Be("iam.accounts.issue-mfa-enrollment-code");
+        StoredCodes(host).Should().BeEmpty();
+        host.User("alice")!.AccessFailedCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task H22_AnMfaResetKeepsTheFailureCountAndTheLockout()
+    {
+        await using var management = await ManagementIdentityHost.StartAsync();
+        var host = management.Host;
+        await management.AccountAsync("failing");
+        await management.AccountAsync("locked");
+        for (var i = 0; i < 2; i++)
+            await host.ChangeUserAsync("failing", (users, user) => users.AccessFailedAsync(user));
+        for (var i = 0; i < 6; i++) // the fifth locks the account and restarts the count
+            await host.ChangeUserAsync("locked", (users, user) => users.AccessFailedAsync(user));
+        var (failing, locked) = (host.User("failing")!, host.User("locked")!);
+        (failing.AccessFailedCount, failing.LockoutEnd).Should().Be((2, null));
+        locked.AccessFailedCount.Should().Be(1);
+        locked.LockoutEnd.Should().BeAfter(DateTimeOffset.UtcNow);
+
+        foreach (var before in new[] { failing, locked })
+        {
+            await management.Ok(new ResetAccountMfa(before.Id));
+
+            var after = host.User(before.Id)!;
+            after.SecurityStamp.Should().NotBe(before.SecurityStamp, "the reset ran");
+            after.AccessFailedCount.Should().Be(before.AccessFailedCount);
+            after.LockoutEnd.Should().Be(before.LockoutEnd);
+        }
     }
 
     /// <summary>An account with a password that needs MFA.</summary>

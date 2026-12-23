@@ -106,6 +106,7 @@ public sealed class IdentityHost : IAsyncDisposable
         Action<WebApplication>? pipeline = null,
         string? database = null,
         bool identityModule = true,
+        bool? identityPermissions = null,
         IInterceptor? interceptor = null,
         IReadOnlyList<string>? trusted = null,
         params (string Key, string Value)[] settings)
@@ -143,7 +144,7 @@ public sealed class IdentityHost : IAsyncDisposable
         collection.AddNevoAuthorization(a =>
         {
             a.UseNevoIam().AddMessageAuthorization().AddHttpIdentity();
-            if (identityModule)
+            if (identityPermissions ?? identityModule)
                 a.AddPermissionsFrom(typeof(IamUser).Assembly);
         });
         // The management API takes bearer tokens.

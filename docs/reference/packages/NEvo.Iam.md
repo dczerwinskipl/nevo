@@ -559,8 +559,12 @@ Database-level protection of the append-only audit table is a host obligation.
   exists. [`NEvo.Iam.Identity`](NEvo.Iam.Identity.md) revokes and prunes with tracked `SaveChanges` and issues no protocol DML.
 - An IAM handler needs transactional messaging (an execution scope) and propagation `Required` or `RequiresNew`;
   NEvo.Messaging.Audit's startup validation rejects the others.
-- A handler inbox registered in another database cannot join an IAM transaction, so IAM commands fail in such a host
-  ([known issue](../../project/known-issues.md#an-inbox-in-a-business-database-breaks-embedded-iam-commands)).
+- **IAM commands are not deduplicated by an inbox in another database.** An EF inbox (`AddEntityFrameworkInbox<TContext>()`)
+  whose context is registered for another store takes no part in a transaction on another connection, at the message and the
+  handler level: the command succeeds, no inbox row is written, and a second delivery runs it again. The row could not commit
+  together with the IAM changes. With an inbox context that is registered for **no** store the command is rejected
+  (`TransactionGuaranteeException`), and an outbox on another connection always rejects. All four cases:
+  [Inbox and outbox](../../development/inbox-outbox.md#the-inbox-and-a-transaction-on-another-connection).
 - `TagWith` is not rendered for `ExecuteUpdate` by the SQLite provider, so tagged protocol `ExecuteUpdate`
   commands fail closed there.
 - On SQL Server only role concurrency and startup synchronization are verified: an assignment against a role edit or a

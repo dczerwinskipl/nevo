@@ -149,19 +149,6 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Source:** `NEvo.Web`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## An inbox in a business database breaks embedded IAM commands
-
-- **Affected feature:** `AddInbox` with `AddEntityFrameworkInbox<TBusinessContext>()` in a host that embeds
-  [`NEvo.Iam`](../reference/packages/NEvo.Iam.md) with its database elsewhere.
-- **Current behavior:** Every IAM command fails with `500`: the inbox context cannot join the transaction on store
-  `nevo-iam` (`TransactionGuaranteeException`). Nothing reports this at startup.
-- **Practical consequence:** The host has to leave IAM messages out of its business inbox, as the reference example does
-  (`examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/Iam/BusinessInbox.cs`). Those messages are then not deduplicated:
-  an IAM command delivered twice runs twice.
-- **Intended behavior:** Not decided (an inbox that applies only to messages of its own store, or a startup check).
-- **Severity / usage recommendation:** Check this before combining an inbox with embedded IAM.
-- **Source:** `NEvo.Messaging.EntityFramework`, `NEvo.Iam`.
-
 ## Client-credentials authentication configured through options hangs the client
 
 - **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with

@@ -37,15 +37,15 @@ public class PackageBoundaryTests
         => Projects[project].Projects.Should().BeEquivalentTo(allowed);
 
     [Theory]
-    [InlineData("NEvo.Authorization")]
+    [InlineData("NEvo.Authorization", "Microsoft.Extensions.Hosting.Abstractions")]
     [InlineData("NEvo.Transactions")]
     [InlineData("NEvo.Audit", "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions")]
     public void Core_packages_use_only_abstractions(string project, params string[] additional)
     {
         string[] allowed =
         [
-            "Microsoft.Extensions.DependencyInjection.Abstractions", "Microsoft.Extensions.Hosting.Abstractions",
-            "Microsoft.Extensions.Logging.Abstractions", "Microsoft.Extensions.Options", .. additional
+            "Microsoft.Extensions.DependencyInjection.Abstractions", "Microsoft.Extensions.Logging.Abstractions",
+            "Microsoft.Extensions.Options", .. additional
         ];
         Projects[project].Packages.Should().BeSubsetOf(allowed);
         Projects[project].Frameworks.Should().BeEmpty();

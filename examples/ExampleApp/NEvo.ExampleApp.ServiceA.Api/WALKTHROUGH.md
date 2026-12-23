@@ -20,7 +20,7 @@ embedded IAM the `Iam` folder and a few lines of `Program.cs`.
 | Message-level `[RequirePermission<T>]` and handler checks | `Invoicing/InvoiceCommands.cs`, `Invoicing/InvoiceQueries.cs` |
 | Absent and invisible invoice give one `404` | `InvoiceNotFoundException`, `RequireSome` |
 | JWT validation and the three modes | `Invoicing/InvoicingServiceCollectionExtensions.cs` |
-| IAM database (provider, migrations) and the inbox next to it | `Iam/IamDatabase.cs`, `Migrations/Iam`, `Iam/BusinessInbox.cs` |
+| IAM database (provider, migrations) | `Iam/IamDatabase.cs`, `Migrations/Iam` |
 | Client credentials for ServiceB | `ServiceBDispatch.cs` |
 | Endpoints | `Routes.cs` |
 
@@ -91,7 +91,9 @@ dotnet run --launch-profile local-roles
 
 ServiceA keeps roles, assignments and their audit in its own IAM database, a SQLite file
 (`ConnectionStrings:ServiceAIam`) next to the SQL Server database of the invoices. It applies the
-migrations of `Migrations/Iam` before it starts. The identity host is a separate application with
+migrations of `Migrations/Iam` before it starts. The inbox stays in the business database: it
+deduplicates the invoice commands and takes no part in the IAM transactions, so an IAM command
+delivered twice runs twice. The identity host is a separate application with
 its own accounts and its own IAM database: a role in one gives nothing in the other.
 
 ### 1. Start with the bootstrap settings
@@ -153,7 +155,7 @@ curl -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/jso
 ```
 
 Nobody can give more than they hold. The administrator does not hold `invoices.delete`, so this is
-refused with `403`, and `GET /iam/audit` shows the denied attempt:
+refused with `403`, and `GET /iam/audit?take=100` (`take` is required) shows the denied attempt:
 
 ```bash
 curl -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" http://localhost:7205/iam/grants -d '{

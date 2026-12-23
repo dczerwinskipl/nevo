@@ -5,6 +5,7 @@
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
@@ -15,6 +16,12 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The SQL Server of the Category=SqlServer tests, shared with NEvo.Iam.Tests. -->
+    <Compile Include="..\NEvo.Iam.Tests\SqlServerDatabase.cs" Link="SqlServerDatabase.cs" />
+    <Using Include="Xunit" />
   </ItemGroup>
 
   <ItemGroup>

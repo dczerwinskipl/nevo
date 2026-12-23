@@ -60,7 +60,10 @@ The host does **not** call `AddEntityFrameworkStores`, `UseEntityFrameworkCore` 
 Generate migrations in the host and apply them before it starts, as described in [`NEvo.Iam`](NEvo.Iam.md). See
 `examples/ExampleApp/NEvo.ExampleApp.Identity.Api`.
 
-`AddNevoIamIdentity` is called once, after `AddNevoIam`. Without `AddPermissionsFrom`, the start fails.
+`AddNevoIamIdentity` is called once, after `AddNevoIam`. Without `AddPermissionsFrom`, the start fails. The reverse fails too:
+in a host with `AddNevoIam`, the permissions of this package need `AddNevoIamIdentity`. Registered alone they would not count
+as management permissions and could be granted without MFA, so the start fails with `AuthorizationConfigurationException`, which
+names them. The defining type decides, never the id.
 `IamIdentityBuilder` offers `AddScope(scope, resources)`,
 `UseSigningCertificate`, `UseEncryptionCertificate`, `AddRetiringSigningCertificate`, `AddRetiringEncryptionCertificate` and `ConfigureIdentity(IdentityOptions)`. `IamIdentityOptions` is bound
 from `Iam:Identity`:
@@ -171,7 +174,7 @@ confirmed. Any transaction failure (audit insert, commit, uncertain commit, canc
 | `PasswordSignInAsync(userName, password, persistent)` | By user name. A wrong password commits the failure count and the lockout; a right one resets the count only when the result is `Succeeded` |
 | `TwoFactorSignInAsync(code, persistent)` | TOTP or recovery code, for the account of the two-factor challenge. The session carries `amr=mfa`. "Remember this browser" is not offered |
 | `SignOutAsync` | Removes the application, challenge and enrollment cookies |
-| `ChangePasswordAsync(current, new)` | Signed-in account. A wrong current password counts towards the lockout. The session is refreshed, or ended (see [MFA](#mfa)) |
+| `ChangePasswordAsync(current, new)` | Signed-in account. A wrong current password counts towards the lockout; a change resets the count only without MFA (see [lockout](#account-protections-and-audit)). The session is refreshed, or ended (see [MFA](#mfa)) |
 | `RequestPasswordResetAsync(userNameOrEmail)` | Same result for an unknown account |
 | `ResetPasswordAsync(userId, token, new)` | The token is time limited and works once |
 | `BeginMfaEnrollmentAsync(authorizationCode)` / `CompleteMfaEnrollmentAsync(code)` | See [MFA](#mfa). Recovery codes are returned once |
@@ -255,7 +258,9 @@ The order matters: each of the first two steps changes the security stamp, which
 cannot enroll until the lockout ends; `ResetAccountPassword` does both, because the old password stops working.
 
 Issuing is refused for an unknown or deactivated account, one with MFA still enabled, one without a password, one that holds
-more than the actor, and the actor's own account. Nothing sends the code: it is in the one response of the call.
+more than the actor, and the actor's own account. It is also refused for a `system` identity: the issuer is checked again when
+the code is used, which only an account or a client can pass. Trusted host code uses
+`IIamMfaEnrollmentAuthorization.CreateCodeAsync` instead. Nothing sends the code: it is in the one response of the call.
 
 Enrollment enables the second factor only after a code of the new authenticator verifies. After an enrollment with the
 enrollment cookie, the user signs in again. Accounts without management permissions enroll from a signed-in session, with no
@@ -279,8 +284,9 @@ of management access.
 - Cookies are `HttpOnly` and `Secure`; the application cookie is `SameSite=Lax`, the challenge and enrollment cookies `Strict`.
 - **Lockout.** The failure count is reset only when the whole sign-in succeeds: the password alone resets nothing when a
   second factor or an enrollment follows, so entering it again does not give new guesses of a second-factor or enrollment
-  code. A completed enrollment, `ResetAccountPassword`, and a successful `ChangePasswordAsync` or `RemoveMfaAsync` of a
-  signed-in account also clear the count.
+  code. A completed enrollment, `ResetAccountPassword` and a successful `RemoveMfaAsync` also clear the count. A successful
+  `ChangePasswordAsync` clears it only for an account **without** MFA, where the password is the whole proof; with MFA it does
+  not, so password changes give no new guesses of a code for `RemoveMfaAsync`.
 - Limits: a TOTP code can be used again within its time window.
 
 Audit actions, with the account as target and no passwords, tokens, keys or codes: `authentication.succeeded`, `.failed`,
@@ -473,5 +479,6 @@ GHSA-jhxf-6qff-p2jg).
 keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, reference UI, MFA
 and self-service), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `RedirectTrustTests` (trusted
 redirect destinations), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
-`ExampleHostTests` (the example host, `Category=SqlServer`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
-configurations) and `RevocationTests` (both providers).
+`PermissionRegistrationTests` (the permissions need `AddNevoIamIdentity`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
+configurations) and `RevocationTests` (both providers). `ExampleHostTests` in `tests/NEvo.ExampleApp.Tests/` signs in at the
+example host (`Category=SqlServer`).

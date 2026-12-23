@@ -308,7 +308,9 @@ public sealed class RedirectTrustTests
         descriptor.Permissions.UnionWith(
         [
             Permissions.Endpoints.Authorization, Permissions.Endpoints.Token, Permissions.Endpoints.EndSession,
-            Permissions.GrantTypes.AuthorizationCode, Permissions.ResponseTypes.Code, Permissions.Prefixes.Scope + "api"
+            Permissions.GrantTypes.AuthorizationCode, Permissions.GrantTypes.RefreshToken, Permissions.ResponseTypes.Code, Permissions.Prefixes.Scope + "api",
+            // With the refresh token grant: the requests ask for offline_access, which OpenIddict would otherwise refuse itself.
+            Permissions.Prefixes.Scope + Scopes.OfflineAccess
         ]);
         descriptor.Requirements.Add(Requirements.Features.ProofKeyForCodeExchange);
         IdentityHost.Ok(await host.Operation(async services =>

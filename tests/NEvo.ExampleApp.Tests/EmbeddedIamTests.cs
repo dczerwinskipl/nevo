@@ -6,6 +6,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NEvo.Messaging.Context;
+using NEvo.Messaging.Transporting;
+using ServiceA::NEvo.ExampleApp.ServiceA.Api.Invoicing;
 using Xunit;
 
 namespace NEvo.ExampleApp.Tests;
@@ -37,6 +41,31 @@ public sealed class EmbeddedIamInvoiceTests(EmbeddedIamFixture fixture) : Invoic
 
         (await admin.PostAsJsonAsync("/api/invoices", new { companyId = Companies.C, number = "C-ADMIN", amount = 5 })).StatusCode.Should().Be(HttpStatusCode.OK);
         (await admin.PostAsJsonAsync("/api/invoices/delete", new { invoiceId = Seed.A1 })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>I3 (architecture §7g, DEC-35): the inbox of the invoices takes no part in the transactions of the IAM database.</summary>
+    [Fact]
+    public async Task The_inbox_leaves_iam_commands_alone_and_runs_a_business_command_delivered_twice_once()
+    {
+        var admin = Host.Client(fixture.AdminToken);
+        var before = await InboxAsync();
+
+        (await admin.PostAsJsonAsync("/iam/assignments", IamRequests.AssignRole("inbox", "accountant", [Companies.A])))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await InboxAsync()).Should().Be(before, "an IAM command commits in another database");
+
+        using var scope = Host.Services.CreateScope();
+        var envelope = scope.ServiceProvider.GetRequiredService<IMessageEnvelopeMapper>()
+            .ToMessageEnvelopeDTO(new MessageEnvelope(new CreateInvoice(Companies.C, "C-TWICE", 5m), new MessageContextHeaders()))
+            .Match(dto => dto, error => throw error);
+        for (var delivery = 0; delivery < 2; delivery++)
+            (await admin.PostAsJsonAsync("/api/messages/dispatch", envelope)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await Host.WithDb(db => db.Invoices.CountAsync(i => i.Number == "C-TWICE"))).Should().Be(1);
+        (await InboxAsync()).Should().Be((before.Messages + 1, before.Handlers + 1));
+
+        Task<(int Messages, int Handlers)> InboxAsync()
+            => Host.WithDb(async db => (await db.InboxProcessedMessages.CountAsync(), await db.InboxProcessedHandlers.CountAsync()));
     }
 
     [Fact]

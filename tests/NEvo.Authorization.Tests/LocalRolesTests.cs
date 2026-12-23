@@ -472,6 +472,29 @@ public class LocalRolesTests
     }
 
     [Fact]
+    public async Task A_claim_restriction_outside_the_scope_ignores_only_the_roles_that_grant_the_permission()
+    {
+        using var provider = Build(roles =>
+        {
+            roles.Role("reader").Grants<ReadInvoices>();
+            roles.Role("editor").Grants<ReadInvoices>().Grants<UpdateInvoices>();
+            roles.AssignFromClaim("role", a => a
+                .Scope(InvoiceScopes.Company, CompanyA)
+                .Restrict<UpdateInvoices, Guid>(InvoiceScopes.Company, CompanyB));
+        });
+
+        var reader = (await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "reader")))).Result;
+        var editor = (await Resolve(provider, ExecutionIdentity.For(Anna, ClaimsWith("role", "editor")))).Result;
+
+        var read = reader.Grants.Should().ContainSingle().Subject;
+        read.Permission.Should().Be(Id<ReadInvoices>());
+        read.Constraints["company"].Should().Be(Values(CompanyA));
+        reader.Diagnostics.Should().BeEmpty();
+        editor.Grants.Should().BeEmpty();
+        editor.Diagnostics.Should().ContainSingle(d => d.Kind == GrantDiagnosticKind.RestrictionNotSubset);
+    }
+
+    [Fact]
     public async Task A_claim_restriction_on_a_permission_no_role_grants_gives_nothing_from_that_claim()
     {
         static void Roles(LocalRolesBuilder roles)

@@ -41,8 +41,6 @@ builder.Services.AddInvoicingAuthorization(builder.Configuration, builder.Enviro
 builder.Services.AddTransactionalMessaging();
 builder.Services.AddEntityFrameworkMessageTransactions<ExampleDbContext>();
 builder.Services.AddInbox(o => o.EnableHandlerLevel = true);
-if (embeddedIam)
-    builder.Services.AddBusinessInbox();   // IAM commands commit in their own database
 builder.Services.AddEntityFrameworkInbox<ExampleDbContext>();
 builder.Services.AddEntityFrameworkOutbox<ExampleDbContext>();
 

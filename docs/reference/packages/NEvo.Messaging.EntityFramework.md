@@ -156,6 +156,20 @@ With these overrides and no other model changes, the migration should only alter
 `Headers`. Without them, the generated SQL Server migration makes the primary keys
 clustered and drops the clustered secondary indexes. Inspect the migration before deployment.
 
+## Inbox and transactions on another connection
+
+| # | Active EF transaction and inbox context | Result |
+|---|---|---|
+| 1 | No EF transaction is active | The inbox checks and saves on its own |
+| 2 | The context uses the same `DbConnection` object as the transaction, whatever store it is registered for | It joins and deduplicates |
+| 3 | Another connection, and the context is registered for **another store** than the transaction | It takes no part: nothing is checked or written |
+| 4 | Another connection, and the context is registered for the store of the transaction, or for none | `TransactionGuaranteeException`, and the transaction rolls back |
+
+**A message in row 3 is not deduplicated**, at the message level and at the handler level: a second delivery runs its handler
+again, because a row on another connection cannot commit together with the changes. An example is an inbox in the business
+database and a command of embedded [`NEvo.Iam`](NEvo.Iam.md) in another one. The **outbox** does not have this rule: a context
+that cannot join is always rejected. See [the internals](../../development/inbox-outbox.md#the-inbox-and-a-transaction-on-another-connection).
+
 ## Limitations
 
 Writes use partition zero. Provide a publisher and locking for competing readers.

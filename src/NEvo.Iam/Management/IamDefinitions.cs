@@ -34,10 +34,9 @@ internal sealed class IamDefinitions
         var descriptor = TPermission.Descriptor;
         RequireUnscoped(descriptor);
 
-        var assembly = typeof(TPermission).Assembly.GetName().Name;
-        if (!ManagementAssemblies.Contains(assembly, StringComparer.Ordinal))
+        if (!IsDefinedInIam(typeof(TPermission)))
             throw new ArgumentException(
-                $"'{typeof(TPermission).FullName}' is not an IAM management permission: its assembly '{assembly}' is not an IAM assembly.", nameof(TPermission));
+                $"'{typeof(TPermission).FullName}' is not an IAM management permission: its assembly '{typeof(TPermission).Assembly.GetName().Name}' is not an IAM assembly.", nameof(TPermission));
 
         lock (_management)
         {
@@ -45,6 +44,10 @@ internal sealed class IamDefinitions
                 _management.Add(descriptor);
         }
     }
+
+    /// <summary>Whether a permission definition type is in one of the assemblies that may define IAM management permissions.</summary>
+    public static bool IsDefinedInIam(Type definition)
+        => ManagementAssemblies.Contains(definition.Assembly.GetName().Name, StringComparer.Ordinal);
 
     internal static void RequireUnscoped(PermissionDescriptor descriptor)
     {

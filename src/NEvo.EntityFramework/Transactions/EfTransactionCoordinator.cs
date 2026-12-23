@@ -118,6 +118,20 @@ internal sealed class EfTransactionCoordinator(
         JoinActive(tx, dbContext, EfStoreRegistry.Normalize(storeKey));
     }
 
+    /// <summary>
+    /// True when a transaction is active on another connection than <paramref name="dbContext"/> uses, and the context is registered
+    /// for another store than the transaction: by configuration the two never commit together (DEC-35). Contexts on the connection of
+    /// the transaction, and unregistered ones, are left to <see cref="EnsureEnlisted"/>.
+    /// </summary>
+    internal bool IsOutsideActiveTransaction(DbContext dbContext)
+    {
+        Check.Null(dbContext);
+        return _current is { } tx
+               && !ReferenceEquals(dbContext.Database.GetDbConnection(), tx.Connection)
+               && _registry.FindStoreKey(dbContext.GetType()) is { } key
+               && key != EfStoreRegistry.Normalize(tx.StoreKey);
+    }
+
     public bool IsTransientFailure(Exception exception, EfTransactionCompletionState completionState)
     {
         if (completionState != EfTransactionCompletionState.RolledBack) return false;

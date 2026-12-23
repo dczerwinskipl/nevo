@@ -1,29 +1,39 @@
+extern alias Identity;
+
 using System.Net;
+using FluentAssertions;
+using Identity::NEvo.ExampleApp.Identity.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
-using NEvo.ExampleApp.Identity.Api;
+using NEvo.Iam;
+using NEvo.Iam.Identity;
 using NEvo.Iam.Tests;
 using NEvo.Transactions;
+using Xunit;
 
-namespace NEvo.Iam.Identity.Tests;
+namespace NEvo.ExampleApp.Tests;
 
-/// <summary>T26 end to end over the example identity host as it is composed, on its own database provider.</summary>
+/// <summary>
+/// T26 end to end over the example identity host as it is composed, on its own database provider. Unlike
+/// <see cref="ExampleIdentityHost"/> it keeps EF Core's warning about many service providers, so it must not run in a process with
+/// many other IAM hosts (architecture §7g).
+/// </summary>
 public sealed class ExampleHostTests
 {
+    private const string ApplicationCookie = ".AspNetCore.Identity.Application";
+
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
     public async Task T26_TheExampleHostSignsInWithTheSecondFactor()
     {
         await using var database = await SqlServerDatabase.CreateAsync();
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        await using var factory = new WebApplicationFactory<Identity::Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development"); // development certificates, and the host migrates its database
             builder.UseSetting("ConnectionStrings:IdentitySql", database.ConnectionString);
-            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new ShiftedClock()));
         });
         using var http = factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -44,24 +54,24 @@ public sealed class ExampleHostTests
                 {
                     var users = services.GetRequiredService<UserManager<IamUser>>();
                     var user = new IamUser("alice");
-                    (await users.CreateAsync(user, IdentityHost.Password)).Succeeded.Should().BeTrue();
+                    (await users.CreateAsync(user, ExampleIdentityHost.Password)).Succeeded.Should().BeTrue();
                     (await users.ResetAuthenticatorKeyAsync(user)).Succeeded.Should().BeTrue();
                     (await users.SetTwoFactorEnabledAsync(user, true)).Succeeded.Should().BeTrue();
                     services.GetRequiredService<IAuditLog>().Record(new AuditEvent("test.create-user"));
                     return (await users.GetAuthenticatorKeyAsync(user))!;
                 });
-            key = AccountHost.Value(created);
+            key = created.Match(value => value, error => throw error);
         }
 
-        var client = new FormClient(http);
-        var (_, login) = await client.GetAsync(LoginUi.Login + "?ReturnUrl=%2Fdone");
-        var (_, second) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", IdentityHost.Password));
+        var browser = new IdentityBrowser(http);
+        var (_, login) = await browser.GetAsync(LoginUi.Login + "?ReturnUrl=%2Fdone");
+        var (_, second) = await browser.SubmitAsync(login, ("UserName", "alice"), ("Password", ExampleIdentityHost.Password));
         second.Should().Contain("Second factor").And.NotContain(LoginUi.SignInFailed);
-        client.Cookies.Should().NotContainKey(Browser.Application);
+        browser.Cookies.Should().NotContainKey(ApplicationCookie);
 
-        var (redirect, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key)));
+        var (redirect, _) = await browser.SubmitAsync(second, ("Code", IdentityBrowser.Totp(key)));
         redirect.StatusCode.Should().Be(HttpStatusCode.Found);
         redirect.Headers.Location!.OriginalString.Should().Be("/done");
-        client.Cookies.Should().ContainKey(Browser.Application);
+        browser.Cookies.Should().ContainKey(ApplicationCookie);
     }
 }

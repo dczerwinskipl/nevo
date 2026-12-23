@@ -45,9 +45,15 @@ dotnet build --no-restore
 dotnet test --no-build --verbosity normal
 ```
 
-The `Category=SqlServer` tests of `NEvo.Iam.Tests` and `NEvo.Iam.Identity.Tests` use the server named by
+The `Category=SqlServer` tests of `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests` and `NEvo.ExampleApp.Tests` use the server named by
 `NEVO_TEST_SQLSERVER`, or SQL Server LocalDB when it is installed, and are reported as skipped when there is neither. CI provides a SQL Server
-service container. See [Testing strategy](testing-strategy.md#sql-server-tests).
+service container. To run only the sign-in test of the example identity host:
+
+```bash
+dotnet test tests/NEvo.ExampleApp.Tests --filter FullyQualifiedName~ExampleHostTests
+```
+
+See [Testing strategy](testing-strategy.md#sql-server-tests).
 
 This runs every test project of the solution, including the SQLite relational suites
 (see [test projects](testing-strategy.md#test-projects)). The solution uses

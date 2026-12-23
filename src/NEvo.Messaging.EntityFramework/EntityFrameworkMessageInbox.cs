@@ -14,6 +14,10 @@ namespace NEvo.Messaging.EntityFramework;
 /// EF Core inbox. When an EF transaction is active in the scope, the inbox context must be enlisted in it and
 /// registrations are flushed immediately inside it, so a concurrent duplicate surfaces as
 /// <see cref="DuplicateMessageProcessingException"/> and rolls back the duplicate business writes.
+/// <para>
+/// The inbox takes no part in a transaction on another connection when its context is registered for another store: nothing is
+/// checked or written, so <b>such a message is not deduplicated</b>. The inbox row could not commit together with the changes.
+/// </para>
 /// </summary>
 public sealed class EntityFrameworkMessageInbox(
     IInboxDbContext dbContext,
@@ -52,27 +56,35 @@ public sealed class EntityFrameworkMessageInbox(
     }
 
     private Task<Either<Exception, bool>> QueryAsync(Func<CancellationToken, Task<bool>> query, CancellationToken cancellationToken) =>
-        EfTransactionParticipation.EnsureEnlisted(transactionCoordinator, _dbContext)
-            .Match(
-                Right: async transaction =>
+        ParticipateAsync(
+            async transaction =>
+            {
+                try
                 {
-                    try
-                    {
-                        return Either<Exception, bool>.Right(await query(cancellationToken));
-                    }
-                    catch (Exception ex)
-                    {
-                        return EfTransactionParticipation.Fail(transaction.ToNullable(), ex);
-                    }
-                },
-                Left: ex => Task.FromResult(Either<Exception, bool>.Left(ex)));
+                    return Either<Exception, bool>.Right(await query(cancellationToken));
+                }
+                catch (Exception ex)
+                {
+                    return EfTransactionParticipation.Fail(transaction, ex);
+                }
+            },
+            outside: false);
 
     private Task<Either<Exception, Unit>> RegisterAsync<TEntry>(TEntry row, Guid messageId, string? handlerKey, CancellationToken cancellationToken)
         where TEntry : class =>
-        EfTransactionParticipation.EnsureEnlisted(transactionCoordinator, _dbContext)
+        ParticipateAsync(transaction => RegisterAsync(row, messageId, handlerKey, transaction, cancellationToken), outside: Unit.Default);
+
+    /// <summary>Runs <paramref name="action"/> in the active transaction, if any; <paramref name="outside"/> is the answer when the inbox takes no part in it.</summary>
+    private Task<Either<Exception, T>> ParticipateAsync<T>(Func<IEfTransaction?, Task<Either<Exception, T>>> action, T outside) =>
+        EfTransactionParticipation.IsOutside(transactionCoordinator, _dbContext)
             .Match(
-                Right: transaction => RegisterAsync(row, messageId, handlerKey, transaction.ToNullable(), cancellationToken),
-                Left: ex => Task.FromResult(Either<Exception, Unit>.Left(ex)));
+                Right: isOutside => isOutside
+                    ? Task.FromResult(Either<Exception, T>.Right(outside))
+                    : EfTransactionParticipation.EnsureEnlisted(transactionCoordinator, _dbContext)
+                        .Match(
+                            Right: transaction => action(transaction.ToNullable()),
+                            Left: ex => Task.FromResult(Either<Exception, T>.Left(ex))),
+                Left: ex => Task.FromResult(Either<Exception, T>.Left(ex)));
 
     private async Task<Either<Exception, Unit>> RegisterAsync<TEntry>(
         TEntry row, Guid messageId, string? handlerKey, IEfTransaction? transaction, CancellationToken cancellationToken)

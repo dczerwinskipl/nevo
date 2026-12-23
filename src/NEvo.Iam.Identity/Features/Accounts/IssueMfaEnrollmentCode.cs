@@ -16,7 +16,8 @@ namespace NEvo.Iam.Identity;
 /// <summary>
 /// Authorizes one MFA enrollment of an account without a second factor (<c>iam.accounts.manage</c>), for example after
 /// <see cref="ResetAccountMfa"/>. The actor hands <see cref="Code"/> to the account's owner over a channel separate from the
-/// password. Refused for the actor's own account, a deactivated one, one with MFA enabled or without a password, and one that holds
+/// password. The issuer is a user or a service: trusted host code without one uses
+/// <see cref="IIamMfaEnrollmentAuthorization.CreateCodeAsync"/>. Refused for the actor's own account, a deactivated one, one with MFA enabled or without a password, and one that holds
 /// more than the actor. A new code replaces the previous one.
 /// </summary>
 /// <param name="AccountId">The account that may enroll.</param>
@@ -57,8 +58,15 @@ internal sealed class IssueMfaEnrollmentCodeHandler(
         if ((await accounts.ManageableAsync(message.AccountId, cancellationToken)).Failed(out var error, out var user))
             return error;
 
-        // Resetting and re-enrolling oneself would bypass the rule that removing MFA needs a code.
+        // The issuer is checked again when the code is used, which only an account or a client can pass.
         var identity = access.Identity;
+        if (identity.Effective.Kind is not (PrincipalKind.User or PrincipalKind.Service))
+        {
+            return IamValidation.Invalid(
+                "Only a user or a service issues an enrollment code; trusted host code uses IIamMfaEnrollmentAuthorization.CreateCodeAsync.");
+        }
+
+        // Resetting and re-enrolling oneself would bypass the rule that removing MFA needs a code.
         if (await IsAccountOfAsync(identity.Actor, user, cancellationToken)
             || await IsAccountOfAsync(identity.Effective, user, cancellationToken))
         {

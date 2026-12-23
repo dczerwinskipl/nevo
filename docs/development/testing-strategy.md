@@ -49,9 +49,9 @@ tests/
   NEvo.Messaging.Audit.Tests   Audit of commands dispatched through the pipeline
   NEvo.Iam.Tests               IAM management, persistence boundary, bootstrap, role concurrency
   NEvo.Iam.Web.Tests           IAM HTTP endpoints
-  NEvo.Iam.Identity.Tests      Sign-in, MFA, OpenIddict flows, revocation, the example identity host
+  NEvo.Iam.Identity.Tests      Sign-in, MFA, OpenIddict flows, revocation
   NEvo.ExampleApp.Tests        The example scenario from the real launch profiles in all three modes,
-                               with the example identity host in process
+                               with the example identity host in process, and that host on SQL Server
   NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
 
@@ -69,14 +69,18 @@ storage tests do not establish end-to-end external delivery or HTTP behavior.
 
 SQLite serializes writers, so it cannot show races between concurrent transactions. `NEvo.Iam.Tests` runs those on SQL
 Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation, pruning and two uses of one MFA enrollment code at once
-(`MfaRecoveryTests`, H11) there too, as well as `ExampleHostTests`, with the trait `Category=SqlServer`, a new database per
-test, dropped afterwards. The races include role concurrency, startup synchronization and the system-role upgrade
+(`MfaRecoveryTests`, H11) there too. `ExampleHostTests` in `NEvo.ExampleApp.Tests` signs in at the example identity host with
+its own SQL Server composition. All have the trait `Category=SqlServer` and a new database per test, dropped afterwards. The races include role concurrency, startup synchronization and the system-role upgrade
 (`SystemRoleUpgradeSqlServerTests`):
 
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer
+dotnet test tests/NEvo.ExampleApp.Tests --filter Category=SqlServer   # ExampleHostTests
 ```
+
+`ExampleHostTests` keeps EF Core's `ManyServiceProvidersCreatedWarning`, which is an error after more than twenty internal
+service providers in one process. It therefore does not belong in `NEvo.Iam.Identity.Tests`, which starts many hosts.
 
 The server is the one named by `NEVO_TEST_SQLSERVER` (a connection string of a server that may create databases),
 otherwise LocalDB when it is installed. With neither, the tests are reported as skipped with the reason, and a skipped

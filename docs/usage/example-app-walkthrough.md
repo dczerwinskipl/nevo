@@ -114,9 +114,9 @@ describes. See also [Event Sourcing](event-sourcing.md).
   example `accountant;company=<id>`. A bare role grants nothing on a scoped permission.
 - **`403` on `/iam` outside Development:** the session has no MFA
   ([IAM security and deployment](iam-security-and-deployment.md)).
-- **Inbox with embedded IAM:** ServiceA leaves IAM messages out of its business inbox
-  (`Iam/BusinessInbox.cs`), so they are not deduplicated
-  ([known issue](../project/known-issues.md#an-inbox-in-a-business-database-breaks-embedded-iam-commands)).
+- **Inbox with embedded IAM:** ServiceA's inbox is in the business database and takes no part in
+  IAM transactions, so IAM commands are not deduplicated
+  ([Several databases in one host](inbox-outbox.md#several-databases-in-one-host)).
 
 ## Verification
 

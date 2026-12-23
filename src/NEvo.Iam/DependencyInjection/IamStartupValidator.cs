@@ -7,6 +7,7 @@ using NEvo.Audit;
 using NEvo.Authorization;
 using NEvo.Authorization.Extensibility;
 using NEvo.EntityFramework.Transactions;
+using NEvo.Iam.Management;
 using NEvo.Messaging.Transactions;
 
 namespace NEvo.Iam;
@@ -14,8 +15,9 @@ namespace NEvo.Iam;
 /// <summary>
 /// Startup validation of the rejected IAM persistence configurations 3–7 (architecture §7b). Creates one scope and one
 /// <see cref="IamDbContext"/> and does no I/O. Any failure throws <see cref="IamPersistenceConfigurationException"/> naming the
-/// cause, so the host does not start. It also rejects, with <see cref="AuthorizationConfigurationException"/>, an access
-/// provider that would grant IAM management permissions without the MFA rule (§7f).
+/// cause, so the host does not start. It also rejects, with <see cref="AuthorizationConfigurationException"/>, what would grant
+/// IAM management permissions without the MFA rule: another access provider (§7f), and permissions of an IAM assembly that are
+/// registered without their module (§7g).
 /// </summary>
 internal sealed class IamStartupValidator(IamRegistrationState state, IServiceProvider services) : IValidateOptions<IamOptions>
 {
@@ -35,9 +37,25 @@ internal sealed class IamStartupValidator(IamRegistrationState state, IServicePr
             throw new IamPersistenceConfigurationException(
                 "The IAM persistence configuration is rejected:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
 
+        ValidateManagementPermissions();
         ValidateAccessProvider(descriptors);
 
         return ValidateOptionsResult.Success;
+    }
+
+    // The MFA rule covers the known management permissions only. The defining type decides, never an id prefix.
+    private void ValidateManagementPermissions()
+    {
+        if (services.GetService<IPermissionRegistry>() is not PermissionRegistry registry)
+            return;
+
+        var unknown = registry.DefiningTypes
+            .Where(d => IamDefinitions.IsDefinedInIam(d.Type) && !state.Definitions.IsManagementPermission(d.Id))
+            .Select(d => d.Id).ToList();
+        if (unknown.Count > 0)
+            throw new AuthorizationConfigurationException(
+                $"Permissions of NEvo.Iam.Identity are registered ({string.Join(", ", unknown)}) without AddNevoIamIdentity, so they could be " +
+                "granted without MFA. Call AddNevoIamIdentity, or remove the AddPermissionsFrom call for that assembly.");
     }
 
     // Only the provider of UseNevoIam applies the MFA rule.

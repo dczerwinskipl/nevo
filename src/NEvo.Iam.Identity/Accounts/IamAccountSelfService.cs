@@ -56,7 +56,9 @@ internal sealed class IamAccountSelfService(
             if (!changed.Succeeded)
                 return await PolicyFailureAsync(scope, user!, "password.change-failed", changed, token);
 
-            IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user!));
+            // With MFA the password is only half of the proof: a reset here would give new guesses of a second-factor code (§7g).
+            if (!await scope.Users.GetTwoFactorEnabledAsync(user!))
+                IamAccountScope.Ensure(await scope.Users.ResetAccessFailedCountAsync(user!));
             scope.Record("password.changed", user);
             return new Outcome<Unit>(Unit.Default, user, Session: await RefreshAsync(scope, user!, session.Persistent, session.Mfa, token));
         }, cancellationToken);

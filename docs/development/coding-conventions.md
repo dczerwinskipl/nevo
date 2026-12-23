@@ -90,7 +90,7 @@ Every package that registers services follows the same shape, established across
   `Add*` methods) so a consumer can override any default by registering their own
   implementation first — this is load-bearing, not stylistic: several packages'
   documented "how to override the default" instructions rely on it (e.g.
-  [`NEvo.Ddd.EventSourcing`](../reference/packages/NEvo.Ddd.EventSourcing.md)'s `IEventStore`).
+  [`NEvo.Ddd.EventSourcing`](../reference/packages/NEvo.Ddd.EventSourcing.md)'s `IEventStreamStore`).
 
 Not every package follows this consistently — see each package's own doc for gaps.
 Follow the shape above for anything new regardless.

@@ -107,7 +107,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
 
     public HttpClient Client() => new(Handler()) { BaseAddress = new Uri(Issuer) };
 
-    public IdentityBrowser Browser() => new(this);
+    public IdentityBrowser Browser() => new(Client(), RedirectUri);
 
     /// <summary>Sets the account's first password with "Forgot your password?", as the walkthrough does.</summary>
     public async Task SetPasswordAsync(string userName)
@@ -191,11 +191,13 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     }
 }
 
-/// <summary>One browser at the identity host: cookies, the login pages and the authorization code flow with PKCE of client <c>web</c>.</summary>
-public sealed class IdentityBrowser(ExampleIdentityHost host)
+/// <summary>
+/// One browser at an identity host: cookies, the login pages and the authorization code flow with PKCE of client <c>web</c>, which
+/// needs <paramref name="redirectUri"/>. The client must neither follow redirects nor keep cookies.
+/// </summary>
+public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
 {
-    private readonly HttpClient _client = host.Client();
-    private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
+    public Dictionary<string, string> Cookies { get; } = new(StringComparer.Ordinal);
 
     public Task<(HttpResponseMessage Response, string Body)> GetAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
 
@@ -243,7 +245,7 @@ public sealed class IdentityBrowser(ExampleIdentityHost host)
         var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var challenge = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
         var (response, body) = await GetAsync("/connect/authorize?response_type=code&client_id=web"
-            + $"&redirect_uri={Uri.EscapeDataString(host.RedirectUri)}&state=s&code_challenge={challenge}&code_challenge_method=S256");
+            + $"&redirect_uri={Uri.EscapeDataString(redirectUri)}&state=s&code_challenge={challenge}&code_challenge_method=S256");
         response.StatusCode.Should().Be(HttpStatusCode.Found, body);
         return (response.Headers.Location!, verifier);
     }
@@ -251,33 +253,33 @@ public sealed class IdentityBrowser(ExampleIdentityHost host)
     public async Task<string> TokenAsync()
     {
         var (location, verifier) = await AuthorizeAsync();
-        location.ToString().Should().StartWith(host.RedirectUri, "the user is signed in");
-        return await ExampleIdentityHost.AccessToken(await _client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        location.ToString().Should().StartWith(redirectUri, "the user is signed in");
+        return await ExampleIdentityHost.AccessToken(await client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "authorization_code", ["client_id"] = "web", ["redirect_uri"] = host.RedirectUri,
+            ["grant_type"] = "authorization_code", ["client_id"] = "web", ["redirect_uri"] = redirectUri,
             ["code"] = QueryHelpers.ParseQuery(location.Query)["code"].ToString(), ["code_verifier"] = verifier
         })));
     }
 
     private async Task<(HttpResponseMessage, string)> SendAsync(HttpRequestMessage request)
     {
-        if (_cookies.Count > 0)
-            request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(c => $"{c.Key}={c.Value}")));
-        var response = await _client.SendAsync(request);
+        if (Cookies.Count > 0)
+            request.Headers.Add("Cookie", string.Join("; ", Cookies.Select(c => $"{c.Key}={c.Value}")));
+        var response = await client.SendAsync(request);
         foreach (var cookie in response.Headers.TryGetValues("Set-Cookie", out var written) ? written : [])
         {
             var pair = cookie.Split(';')[0].Split('=', 2);
             if (pair[1].Length == 0)
-                _cookies.Remove(pair[0]);
+                Cookies.Remove(pair[0]);
             else
-                _cookies[pair[0]] = pair[1];
+                Cookies[pair[0]] = pair[1];
         }
 
         return (response, await response.Content.ReadAsStringAsync());
     }
 
     // An authenticator application (RFC 6238).
-    private static string Totp(string base32Key)
+    internal static string Totp(string base32Key)
     {
         var bits = string.Concat(base32Key.TrimEnd('=').Select(c => Convert.ToString("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".IndexOf(c), 2).PadLeft(5, '0')));
         var key = Enumerable.Range(0, bits.Length / 8).Select(i => Convert.ToByte(bits.Substring(i * 8, 8), 2)).ToArray();

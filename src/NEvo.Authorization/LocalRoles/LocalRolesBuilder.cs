@@ -28,8 +28,10 @@ public sealed class LocalRolesBuilder
         => AddClaimSource(new ClaimAssignmentSource(claimType, ClaimAssignmentMode.Unscoped, null));
 
     /// <summary>
-    /// Claim value = role id; every role taken from this claim type gets the scope (and restrictions) configured here.
-    /// The scope is configuration, never derived from other claims. Subject resolution is then unavailable.
+    /// Claim value = role id; every role taken from this claim type gets the scope configured here, and the restrictions of the
+    /// permissions it grants. A restriction on a permission that no defined role grants is a mistake and disables the whole claim
+    /// source: nothing is assigned from this claim type. The scope is configuration, never derived from other claims. Subject
+    /// resolution is then unavailable.
     /// </summary>
     public LocalRolesBuilder AssignFromClaim(string claimType, Action<AssignmentBuilder> configure)
     {

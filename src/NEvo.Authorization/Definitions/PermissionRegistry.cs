@@ -5,18 +5,21 @@ namespace NEvo.Authorization;
 
 internal sealed class PermissionRegistry : IPermissionRegistry
 {
-    private readonly Dictionary<PermissionId, PermissionDescriptor> _byId;
+    private readonly Dictionary<PermissionId, (Type Type, PermissionDescriptor Descriptor)> _byId;
 
-    private PermissionRegistry(Dictionary<PermissionId, PermissionDescriptor> byId)
+    private PermissionRegistry(Dictionary<PermissionId, (Type Type, PermissionDescriptor Descriptor)> byId)
     {
         _byId = byId;
-        All = byId.Values.ToList();
+        All = byId.Values.Select(d => d.Descriptor).ToList();
     }
 
     public IReadOnlyCollection<PermissionDescriptor> All { get; }
 
     public Option<PermissionDescriptor> Find(PermissionId id)
-        => id.Value is not null && _byId.TryGetValue(id, out var descriptor) ? descriptor : Option<PermissionDescriptor>.None;
+        => id.Value is not null && _byId.TryGetValue(id, out var definition) ? definition.Descriptor : Option<PermissionDescriptor>.None;
+
+    /// <summary>The definition type of every registered permission.</summary>
+    internal IEnumerable<(PermissionId Id, Type Type)> DefiningTypes => _byId.Select(d => (d.Key, d.Value.Type));
 
     /// <summary>Builds and validates the registry from definition types. Throws <see cref="AuthorizationConfigurationException"/>.</summary>
     public static PermissionRegistry Build(IEnumerable<Type> definitionTypes)
@@ -83,7 +86,7 @@ internal sealed class PermissionRegistry : IPermissionRegistry
         if (errors.Count > 0)
             throw new AuthorizationConfigurationException("Invalid permission definitions:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
 
-        return new PermissionRegistry(byId.ToDictionary(x => x.Key, x => x.Value.Descriptor));
+        return new PermissionRegistry(byId);
     }
 
     /// <summary>The definition types of exactly this assembly: concrete, non-generic types implementing <see cref="IPermissionDefinition"/>.</summary>

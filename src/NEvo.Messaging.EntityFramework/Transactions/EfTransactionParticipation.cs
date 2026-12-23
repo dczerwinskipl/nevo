@@ -37,6 +37,27 @@ internal static class EfTransactionParticipation
         }
     }
 
+    /// <summary>
+    /// Whether <paramref name="dbContext"/> takes no part in the active transaction, because that one is on another connection and
+    /// belongs to another store. Only NEvo's own coordinator knows the stores; with any other implementation the answer is no.
+    /// </summary>
+    public static Either<Exception, bool> IsOutside(IEfTransactionCoordinator? coordinator, IDbContext dbContext)
+    {
+        if (coordinator is not EfTransactionCoordinator { CurrentTransaction: { } transaction } known || dbContext is not DbContext efContext)
+        {
+            return false;
+        }
+
+        try
+        {
+            return known.IsOutsideActiveTransaction(efContext);
+        }
+        catch (Exception ex)
+        {
+            return Fail(transaction, ex);
+        }
+    }
+
     public static IEfTransaction? ToNullable(this Option<IEfTransaction> transaction) =>
         transaction.MatchUnsafe<IEfTransaction?>(t => t, () => null);
 

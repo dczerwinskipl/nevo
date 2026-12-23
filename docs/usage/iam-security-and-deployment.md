@@ -128,7 +128,9 @@ Take the version from the startup Warning, set `Iam:SystemRoleUpgrade` to it, re
 
 - Access tokens already issued stay valid until they expire, also after revocation or deactivation.
 - SQL Server and SQLite are the only verified providers.
-- [Known issues](../project/known-issues.md) lists the current gaps, including the inbox limitation with embedded IAM.
+- [Known issues](../project/known-issues.md) lists the current gaps.
+- An inbox in another database does not deduplicate IAM commands
+  ([Several databases in one host](inbox-outbox.md#several-databases-in-one-host)).
 
 ## Verification
 
