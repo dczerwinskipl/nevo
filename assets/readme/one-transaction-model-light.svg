@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="392" viewBox="0 0 820 392" role="img" aria-labelledby="title-tx">
+  <title id="title-tx">One transaction model: shared transaction boundary for messaging and direct execution</title>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #0f172a; }
+    .sub { font: 400 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #475569; }
+    .label { font: 600 16px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #0f172a; }
+    .small { font: 500 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #0f172a; }
+    .cap { font: 600 15px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #0f172a; }
+  </style>
+  <rect x="1" y="1" width="818" height="390" rx="16" fill="#f8f8fc" stroke="#e2e2ee" stroke-width="1.5"/>
+  <text x="28" y="40" class="title">One transaction model</text>
+  <text x="28" y="64" class="sub">Message handlers and direct ITransactionalExecutor calls share one coordinator and boundary.</text>
+
+  <rect x="44" y="88" width="340" height="54" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
+  <text x="214" y="121" text-anchor="middle" class="label">Message handler</text>
+
+  <rect x="436" y="88" width="340" height="54" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
+  <text x="606" y="121" text-anchor="middle" class="label">Direct executor</text>
+
+  <path d="M 214 142 V 164 H 606 V 142 M 410 164 V 188" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 403 181 L 410 190 L 417 181" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="44" y="194" width="732" height="172" rx="14" fill="#f7f4ff" stroke="#6d42e8" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="410" y="224" text-anchor="middle" class="cap">Transaction boundary</text>
+
+  <rect x="64" y="242" width="692" height="44" rx="10" fill="#f3efff" stroke="#b79eff" stroke-width="1"/>
+  <text x="410" y="269" text-anchor="middle" class="small">Propagation  ·  Checkpoints  ·  Retry</text>
+
+  <rect x="64" y="300" width="220" height="46" rx="10" fill="#ffffff" stroke="#b79eff" stroke-width="1.25"/>
+  <text x="174" y="328" text-anchor="middle" class="small">Business data</text>
+
+  <rect x="300" y="300" width="220" height="46" rx="10" fill="#ffffff" stroke="#b79eff" stroke-width="1.25"/>
+  <text x="410" y="328" text-anchor="middle" class="small">Outbox</text>
+
+  <rect x="536" y="300" width="220" height="46" rx="10" fill="#ffffff" stroke="#b79eff" stroke-width="1.25"/>
+  <text x="646" y="328" text-anchor="middle" class="small">Success audit</text>
+</svg>
