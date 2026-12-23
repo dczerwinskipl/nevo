@@ -364,7 +364,8 @@ Status: Confirmed unless marked Draft. Verification uses automated tests (`dotne
   The bootstrap creates no default credentials, and an administrator cannot escalate
   beyond their own authority. That includes the ways around it: a client can send users only
   to redirect URIs the host trusts (DEC-32), and resetting an account to take it over is
-  limited to accounts with no more access than the administrator's (DEC-33).
+  limited to accounts with no more access than the administrator's (DEC-33). Outside
+  Development a user has management access only with MFA, from the moment it is granted (DEC-31).
 - AC9 (R-F11) A permission denial returns 403 on command, query and `/dispatch`
   endpoints.
 - AC10 (R-I5, R-S9) The reference identity setup uses authorization code + PKCE and/or

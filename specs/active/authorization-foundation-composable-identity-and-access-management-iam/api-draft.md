@@ -552,9 +552,14 @@ reaches a claim-assigned role in exactly two explicit ways, both reusing `RoleAs
 
 A restriction on a permission the role does not grant is an error, never ignored:
 - in a scoped claim value, that value contributes nothing;
-- in `Assign(...).Restrict<...>`, `AssignFromClaim(type, configure)` and `BindConfiguration`, the
-  assignment contributes nothing and gives the diagnostic `RestrictionOnUngrantedPermission`
-  (DEC-34).
+- in `Assign(...).Restrict<...>` and `BindConfiguration`, the assignment contributes nothing when
+  its role does not grant the permission (DEC-34);
+- in `AssignFromClaim(type, configure)`, the claim source contributes nothing when **no** defined
+  role grants the permission. When some role does, the restriction applies to the roles that grant
+  it, and the others are not affected (DEC-34).
+
+The last two give the diagnostic `RestrictionOnUngrantedPermission`: startup fails with
+`StrictGrantDiagnostics`, otherwise a Warning is logged at startup.
 
 ### NEvo.Authorization: exceptions
 
@@ -958,6 +963,13 @@ The DTO shapes are finalized in the IAM Task. The command list above is binding.
 > synchronization, its bounded repeat and the upgrade step are internal and have no other
 > option (architecture §7e). `DismissRoleTemplateProposal` can also return
 > `IamConcurrencyConflictException`.
+
+> **DEC-31.** `IamAccessProvider` withholds the IAM management permissions from a user identity
+> without `amr` = `mfa` outside Development (architecture §7f). Its constructor becomes internal;
+> `UseNevoIam()` is the only way to register it. Startup fails with
+> `AuthorizationConfigurationException` when an IAM management permission is registered with
+> another `IAccessProvider`. Code that acts as a user without an HTTP request passes the validated
+> claims: `ExecutionIdentity.For(principal, claims)`. There is no new public type and no option.
 
 ## DI registration & configuration
 

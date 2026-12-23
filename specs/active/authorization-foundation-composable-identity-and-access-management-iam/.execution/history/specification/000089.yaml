@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 26
+sequence: 89
+startedAt: 2026-12-23T14:07:53.467Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 4f042dfe-65f0-4572-8cc2-e7e85ef1bbbd
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-23T14:12:51.443Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 73ca886444946e551a6f793762a948f1cf26d3810b70fba5d523d1b9f2906e6f
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "All findings of design-review attempt 24 are handled. B1: architecture 7f, DEC-31: IamAccessProvider withholds IAM management permissions from any user identity without amr=mfa outside Development, for commands and queries, with no window and no option; it also applies without NEvo.Iam.Identity; access tokens carry amr; inspection keeps full stored access (7c); tests H3, H15-H18. B2: recovery order fixed, issuance refused without a password, H10 covers the full flow. B3: DEC-34 as the owner fixed it, checked once in LocalRolesBuilder.Build with internal diagnostics read at startup. N1-N6 applied. N3 and N4 checked in a scratch probe on OpenIddict 7.10.1: a rejection in the authorize validation event is a local 400, also with prompt=none, and the stored URI keeps its original text; the end-session endpoint was not probed (H5 covers it). To check in review: users of an external identity provider need amr=mfa for management access; the IamAccessProvider constructor becomes internal; startup fails when a management permission is used with another access provider. Task impact now proposes iam-mfa-enforcement (first), identity-mfa-recovery, identity-redirect-trust and local-role-restrictions. Notes 46aa05ef (owner decided), 134d6d5e, 6a8811e5, 06533f63, 9ca3cdea and item 1 of 7b726663 stay open for the breakdown. No source code changed; build and test suite not run."
+  artifacts: []
