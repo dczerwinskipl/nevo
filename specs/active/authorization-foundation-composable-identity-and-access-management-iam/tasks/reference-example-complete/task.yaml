@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reference-example-complete
 title: Reference example on embedded IAM, completed samples and package-boundary verification
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - legacy-removal-and-invoice
   - iam-web-management

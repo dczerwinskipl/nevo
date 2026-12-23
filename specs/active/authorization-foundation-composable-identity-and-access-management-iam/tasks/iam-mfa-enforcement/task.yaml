@@ -2,7 +2,7 @@ schemaVersion: 1
 id: iam-mfa-enforcement
 title: "NEvo.Iam: management access needs MFA at once"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - identity-management-ops
   - iam-web-management

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: identity-mfa-recovery
 title: "NEvo.Iam.Identity: failure counter and MFA recovery"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-mfa-enforcement
 origin:

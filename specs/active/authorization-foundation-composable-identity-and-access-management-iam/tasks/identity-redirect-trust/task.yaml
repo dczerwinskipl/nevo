@@ -2,7 +2,7 @@ schemaVersion: 1
 id: identity-redirect-trust
 title: "NEvo.Iam.Identity: host-controlled trusted redirect URIs"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - iam-mfa-enforcement
 origin:

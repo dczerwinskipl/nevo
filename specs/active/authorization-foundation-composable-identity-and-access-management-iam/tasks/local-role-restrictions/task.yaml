@@ -2,7 +2,7 @@ schemaVersion: 1
 id: local-role-restrictions
 title: "NEvo.Authorization: restrictions on permissions a local role does not grant"
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - legacy-removal-and-invoice
   - iam-system-role-upgrade
