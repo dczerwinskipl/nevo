@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using NEvo.Audit;
@@ -379,10 +380,19 @@ public sealed class ManagementTests
             new RegisterClient("a", "A", secret, ["client_credentials"], null, null, ["unknown"]),
             new RegisterClient(IdentityHost.WebClient, "A", secret, ["client_credentials"], null, null, null),
             new RotateClientSecret(IdentityHost.WebClient, secret),
-            new ChangeClientRedirectUris(IdentityHost.WebClient, ["relative"])
+            new ChangeClientRedirectUris(IdentityHost.WebClient, ["relative"]),
+            new ChangeClientRedirectUris(IdentityHost.WebClient, ["javascript:alert(1)"]),
+            new ChangeClientRedirectUris(IdentityHost.WebClient, ["JavaScript:alert(1)"]),
+            new ChangeClientRedirectUris(IdentityHost.WebClient, ["data:text/html,x"]),
+            new ChangeClientRedirectUris(IdentityHost.WebClient, ["vbscript:x"]),
+            new RegisterClient("a", "A", null, ["authorization_code"], ["javascript:alert(1)"], null, null),
+            new RegisterClient("a", "A", null, ["authorization_code"], ["https://a.test/"], ["data:text/html,x"], null)
         ];
         foreach (var command in invalid)
             Error(await management.As(Root, command)).Should().BeOfType<ValidationException>(command.ToString());
+
+        // A native application's own scheme stays valid.
+        await management.Ok(new RegisterClient("native", "Native", null, ["authorization_code"], ["com.example.app:/callback"], null, null));
 
         await management.AccountAsync("alice");
         var tokens = await management.Host.AuthorizationCodeAsync("alice");
@@ -438,6 +448,102 @@ public sealed class ManagementTests
         await management.AccountAsync("peer");
         await management.Grant("user:peer", "iam.accounts.manage");
         await management.Ok(new DeactivateAccount("peer"), Helpdesk);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APrincipalWithAPermissionThisHostDoesNotRegisterCannotBeManaged(bool throughRole)
+    {
+        await using var management = await ManagementIdentityHost.StartAsync();
+        var host = management.Host;
+        await management.AccountAsync("alice");
+        await management.Grant(Helpdesk, "iam.accounts.manage", "iam.clients.manage");
+        // Written as another host on the same database would: this one does not register the permission.
+        string[] subjects = ["user:alice", "service:" + IdentityHost.ServiceClient, "service:auditor"];
+        foreach (var subject in subjects)
+            await UnregisteredAsync(host, subject, throughRole);
+        var before = host.User("alice")!;
+
+        Command[] denied =
+        [
+            new ResetAccountPassword("alice"), new DeleteAccount("alice"),
+            new RotateClientSecret(IdentityHost.ServiceClient, new string('s', 32)),
+            new RegisterClient("auditor", "A", new string('s', 32), ["client_credentials"], null, null, null)
+        ];
+        foreach (var command in denied)
+        {
+            foreach (var actor in new[] { Helpdesk, Root })
+            {
+                Error(await management.As(actor, command)).Should().BeOfType<PermissionDeniedException>(command.ToString())
+                    .Which.Message.Should().Contain("invoices.approve");
+            }
+        }
+
+        host.User("alice").Should().BeEquivalentTo(before);
+        (await host.ClientCredentialsAsync()).Status.Should().Be(HttpStatusCode.OK);
+        management.Failures().Should().HaveCount(2 * denied.Length).And.OnlyContain(a => a.Outcome == AuditOutcome.Denied);
+
+        // Revoking what the host does not know makes the account manageable again.
+        if (throughRole)
+        {
+            var assignment = Assignments(host, "alice").Single().AssignmentId;
+            await management.Ok(new RevokeAssignment(assignment.ToString("D")));
+        }
+        else
+        {
+            var grant = host.Read(db => db.Set<DirectGrantEntity>().AsNoTracking().Single(g => g.SubjectId == "alice").GrantId);
+            await management.Ok(new RevokeGrant(grant.ToString("D")));
+        }
+
+        await management.Ok(new ResetAccountPassword("alice"), Helpdesk);
+    }
+
+    private static async Task UnregisteredAsync(IdentityHost host, string subject, bool throughRole)
+    {
+        var parts = subject.Split(':', 2);
+        var now = DateTimeOffset.UtcNow;
+        IdentityHost.Ok(await host.Operation(async services =>
+        {
+            var db = services.GetRequiredService<IamDbContext>();
+            if (throughRole)
+            {
+                var roleId = "other-" + parts[1];
+                db.Add(new RoleEntity { RoleId = roleId, DisplayName = roleId, CreatedAt = now, UpdatedAt = now });
+                db.Add(new RolePermission { RoleId = roleId, PermissionId = "invoices.approve" });
+                db.Add(new RoleAssignmentEntity
+                {
+                    AssignmentId = Guid.NewGuid(), SubjectKind = parts[0], SubjectId = parts[1], RoleId = roleId, CreatedAt = now
+                });
+            }
+            else
+            {
+                db.Add(new DirectGrantEntity
+                {
+                    GrantId = Guid.NewGuid(), SubjectKind = parts[0], SubjectId = parts[1], PermissionId = "invoices.approve", CreatedAt = now
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }));
+    }
+
+    // SQL Server's default collation ignores case, so "user:Second" is an assignment of account "second".
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task TheLastAdministratorIsRecognisedAsTheDatabaseComparesSubjectIds()
+    {
+        await using var database = await SqlServerDatabase.CreateAsync();
+        await using var management = await ManagementIdentityHost.StartAsync(sqlServer: database.ConnectionString);
+        var host = management.Host;
+        await management.AccountAsync("second");
+        await Administrator(management, "user", "Second");
+
+        await management.Ok(new DeactivateAccount("root"), "user:second");
+
+        foreach (var command in new Command[] { new DeactivateAccount("second"), new DeleteAccount("second"), new DeactivateAccount("SECOND") })
+            Error(await management.As("user:second", command)).Should().BeOfType<ValidationException>(command.ToString());
+        host.User("second")!.IsDeactivated.Should().BeFalse();
     }
 
     [Fact]

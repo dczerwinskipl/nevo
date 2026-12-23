@@ -218,6 +218,8 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 | `DeleteClient(ClientId)` | `POST /clients/delete` | Removes the client with its authorizations and tokens | `client.deleted` |
 | `ListClients(Skip, Take)` | `GET /clients?skip=&take=` | `ClientDto` (no secrets), at most 500 | none |
 
+- **Redirect URIs** (also post-logout) are absolute, without a fragment. Custom schemes of native applications are allowed;
+  `javascript:`, `data:` and `vbscript:` are not.
 - **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
   as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
   account or client, and 500 for every other failure, including validation, the last-administrator rule and
@@ -236,6 +238,10 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 - **Anti-escalation.** The actor must hold every effective grant of the account, or of the client as `service:<clientId>`,
   computed by `NEvo.Iam` as enforcement computes it; holding `iam.accounts.manage` or `iam.clients.manage` is not enough.
   It also applies to creating an account or registering a client whose id already has grants.
+- **Permissions of other hosts.** The check fails closed: an account or client that holds, directly or through a role, a
+  permission this host does not register cannot be managed here by anyone, and the command is denied. On a database shared
+  with other hosts, the identity host must therefore register the permissions its accounts and service clients hold.
+  Otherwise revoke that grant or assignment first (`RevokeGrant`, `RevokeAssignment`).
 - **Last administrator.** The last usable holder of `iam-administrator` (an account that is not deactivated, or a registered
   client) cannot be deactivated or deleted. Concurrent attempts conflict on the role's revision. `RevokeAssignment` of
   `NEvo.Iam` is not covered by this rule.

@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-management-ops
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-23T13:22:15.633Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ded5deb2-b893-4171-87fd-21303c42db01
+hostData:
+  kind: agent-attempt
+  attemptId: a3deb11d-96af-49f2-856e-ece81508d520
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: b8128276cec0eee2788b3128be57e8f4a488255753b1650b62c6fe87561577e2
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T13:26:09.401Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ded5deb2-b893-4171-87fd-21303c42db01
+requestDigest: 026fd6bb020270ecd177c46de58231eab87b7c71b10b4d5d50a9db5446ae29c8
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "All three review findings fixed. (1) Blocking: PrincipalGuard fails closed when Evaluate reports UnknownPermission for the principal: PermissionDeniedException naming the permission, one Denied record, for every actor; still the one computation of 7c. Tests: an unregistered direct grant and an unregistered permission of an assigned role, for ResetAccountPassword, DeleteAccount, RotateClientSecret and RegisterClient; revoking it makes the account manageable again. Package doc says the identity host must register the permissions its principals hold. (2) The last-administrator holder and the other holders are now decided in SQL; new Category=SqlServer test with an assignment to user:Second. (3) Redirect and post-logout URIs reject javascript, data, vbscript and control characters; a native custom scheme stays valid. Mutation check: with each fix disabled its new tests fail; sources restored. Checks: dotnet build NEvo.sln 0 errors, 52 warnings; dotnet test NEvo.sln --no-build all projects passed, none skipped (Identity 112 including SQL Server, Iam 194); git diff --check clean; docs check fails only on the two stale generated indexes. Not run: example host or AppHost by hand, GitHub workflow. Still open: decision requests 0a76f71f and 46aa05ef; notes 134d6d5e, 6a8811e5, 06533f63."
+  artifacts: []

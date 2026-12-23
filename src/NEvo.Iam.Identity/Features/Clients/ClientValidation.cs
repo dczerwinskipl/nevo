@@ -23,6 +23,9 @@ internal static class ClientValidation
             ? IamValidation.Invalid($"A client secret must be {MinSecretLength}–200 characters.")
             : null;
 
+    /// <summary>Schemes a browser runs or renders as content of the page that sends the response.</summary>
+    private static readonly string[] ScriptSchemes = ["javascript", "data", "vbscript"];
+
     public static Either<Exception, IReadOnlyList<Uri>> Uris(IReadOnlyList<string>? values)
     {
         var uris = new List<Uri>();
@@ -30,9 +33,10 @@ internal static class ClientValidation
         {
             // A path such as "/callback" parses as a file URI on some platforms.
             if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.IsFile || uri.Fragment.Length > 0
-                || value.Any(char.IsWhiteSpace))
+                || ScriptSchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase)
+                || value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
             {
-                return IamValidation.Invalid($"'{value}' is not an absolute redirect URI without a fragment.");
+                return IamValidation.Invalid($"'{value}' is not an absolute redirect URI without a fragment, or has a script scheme.");
             }
 
             uris.Add(uri);
