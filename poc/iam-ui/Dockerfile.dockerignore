@@ -1,0 +1,14 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.nuget
+**/feed
+**/.live
+**/*.db*
+.git
+specs
+docs
+tests
+**/cert
+**/.env

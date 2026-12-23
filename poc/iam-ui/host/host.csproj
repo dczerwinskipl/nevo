@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- An outside consumer: every NEvo reference is a package from the local feed, none is a project. -->
+  <PropertyGroup>
+    <RootNamespace>NEvo.IamPoc.Host</RootNamespace>
+    <NEvoVersion Condition="'$(NEvoVersion)' == ''">0.0.0-poc</NEvoVersion>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)../.nuget/packages</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NEvo.Iam.Identity" Version="$(NEvoVersion)" />
+    <PackageReference Include="NEvo.Iam.Web" Version="$(NEvoVersion)" />
+    <PackageReference Include="NEvo.Messaging.Authorization" Version="$(NEvoVersion)" />
+    <PackageReference Include="NEvo.Messaging.EntityFramework" Version="$(NEvoVersion)" />
+    <PackageReference Include="NEvo.Iam.LoginUi" Version="$(NEvoVersion)" />
+    <PackageReference Include="NEvo.Iam.AdminUi" Version="$(NEvoVersion)" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The first administrator and the clients: host code of the example, not a part of the blocks. -->
+    <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/IdentitySetup.cs" Link="Example/IdentitySetup.cs" />
+    <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/DevelopmentPasswordResetSender.cs" Link="Example/DevelopmentPasswordResetSender.cs" />
+  </ItemGroup>
+
+</Project>

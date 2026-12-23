@@ -1,0 +1,30 @@
+# docker compose up --build
+#   admin console  http://localhost:5190   an application of its own; it signs in at IAM and comes back
+#   IAM            https://localhost:7443  login, MFA, sign-out, tokens and the API
+# LOGIN_THEME=acme docker compose up -d   the same IAM image with another login theme (./themes/acme)
+# node demo-data.mjs                      example users with roles, MFA and history, once
+# compose.network.yaml                    the same on one more address, for example for a phone
+# The certificate, once: dotnet dev-certs https -ep ./cert/iam-poc.pfx -p iam-poc
+services:
+  iam:
+    image: nevo-iam-poc
+    build: { context: ../.., dockerfile: poc/iam-ui/Dockerfile, target: iam }
+    ports: ["127.0.0.1:7443:7443"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /cert/iam-poc.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: iam-poc
+      # PoC only, set at every start; the ports are open to this computer alone. POC_ADMIN_PASSWORD= leaves the account alone.
+      Poc__AdminPassword: ${POC_ADMIN_PASSWORD-Admin123}
+      Login__Theme: ${LOGIN_THEME:+/themes/${LOGIN_THEME:-}}
+    volumes:
+      - ./cert:/cert:ro
+      - ./themes:/themes:ro
+      - iam-example:/data
+  admin:
+    image: nevo-iam-admin-poc
+    build: { context: ../.., dockerfile: poc/iam-ui/Dockerfile, target: admin }
+    ports: ["127.0.0.1:5190:80"]
+    depends_on: [iam]
+volumes:
+  iam-example:

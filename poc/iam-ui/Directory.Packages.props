@@ -1,0 +1,6 @@
+<Project>
+  <!-- The PoC behaves like a repository of its own: a consumer sets its own versions. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

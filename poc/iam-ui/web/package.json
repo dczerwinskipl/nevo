@@ -1,0 +1,32 @@
+{
+  "name": "nevo-iam-ui-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --mode login && vite build --mode admin",
+    "dev": "vite --mode development",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nevo/http-client": "file:./vendor/nevo-http-client-0.0.0-g750010ff.hb3f1d704f9.tgz",
+    "@nevo/ui": "file:./vendor/nevo-ui-0.0.0-g750010ff.h3b2a23758a.tgz",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-router": "1.171.0",
+    "i18next": "27.2.15",
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "uqr": "0.1.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}

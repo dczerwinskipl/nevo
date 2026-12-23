@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Site>$(MSBuildThisFileDirectory)../web/dist/login/</Site>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="../shared/EmbeddedSite.cs" />
+    <EmbeddedResource Include="$(Site)**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/NEvo.Iam.Identity/NEvo.Iam.Identity.csproj" />
+  </ItemGroup>
+  <Target Name="RequireSite" BeforeTargets="CoreCompile" Condition="!Exists('$(Site)')">
+    <Error Text="Build the frontend first: npm run build in poc/iam-ui/web." />
+  </Target>
+
+</Project>

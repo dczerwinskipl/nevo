@@ -1,0 +1,16 @@
+# The PoC on one more address of this computer, for example the one of a private network such as Tailscale. In `.env`:
+#   COMPOSE_PATH_SEPARATOR=;
+#   COMPOSE_FILE=compose.yaml;compose.network.yaml
+#   PUBLIC_HOST=<address or name>
+# The certificate for it, once: bash network-cert.sh <address> [name]
+# The ports stay open to this computer alone; `tailscale serve` hands them to the private network (see README.md).
+services:
+  iam:
+    environment:
+      Poc__PublicHost: ${PUBLIC_HOST:?}
+      Poc__PublicCertificate: /cert/network.crt
+  admin:
+    ports: ["127.0.0.1:5191:443"]
+    volumes:
+      - ./cert:/cert:ro
+      - ./admin-nginx.network.conf:/etc/nginx/conf.d/network.conf:ro
