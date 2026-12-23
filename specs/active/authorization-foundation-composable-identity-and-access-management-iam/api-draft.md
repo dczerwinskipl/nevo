@@ -971,6 +971,10 @@ The DTO shapes are finalized in the IAM Task. The command list above is binding.
 > another `IAccessProvider`. Code that acts as a user without an HTTP request passes the validated
 > claims: `ExecutionIdentity.For(principal, claims)`. There is no new public type and no option.
 
+> **DEC-35.** No signature changes. `EntityFrameworkMessageInbox` takes no part in an EF transaction
+> of another registered store: `IsAlreadyProcessedAsync` gives `Right(false)` and
+> `RegisterProcessedAsync` gives `Right(Unit)` without a write (architecture §7g).
+
 ## DI registration & configuration
 
 All entry points are `ServiceCollectionExtensions` in `Microsoft.Extensions.DependencyInjection`,

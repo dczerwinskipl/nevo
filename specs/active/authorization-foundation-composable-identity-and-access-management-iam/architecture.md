@@ -1,6 +1,6 @@
 # Architecture
 
-This document covers the approved model only (decisions.md DEC-01…DEC-34). Code identifiers
+This document covers the approved model only (decisions.md DEC-01…DEC-35). Code identifiers
 are fixed in `api-draft.md`. This document defines structure, flow, invariants and
 semantics.
 
@@ -1596,6 +1596,8 @@ capabilities stay subject to the approved scope.
     IAM write.
   - IAM and business changes are never atomic with each other. Embedded hosts dispatch
     IAM commands as their own messages. This is documented.
+  - An inbox in the business database takes no part in an IAM transaction, so IAM commands are not
+    deduplicated there (§7g, DEC-35).
 - **Execution-time guard (`IamTransactionGuard`, EF interceptors on `IamDbContext`).** For
   guarantees that startup cannot see, the guard rejects the operation **before any
   security-sensitive state is committed**:
@@ -1772,12 +1774,12 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
      mechanism instead of documenting the limitation, and tests the upgrade with the real
      permissions of `NEvo.Iam.Identity`.
 
-  Both come before `reference-example-iam-full`. `iam-role-concurrency` takes the corrected C4 and
+  Both come before `reference-example-complete`. `iam-role-concurrency` takes the corrected C4 and
   synchronization text of §7d. The documentation rows marked §7e below belong to these Tasks.
 - **Identity hardening (DEC-30 to DEC-33, §7f): three new Tasks.** All come after
-  `identity-management-ops` (finished) and **before `reference-example-iam-full`**, whose bearer
+  `identity-management-ops` (finished) and **before `reference-example-complete`**, whose bearer
   API needs `amr` and whose hosts configure trusted redirect URIs, and before
-  `docs-auth-iam-final`:
+  `docs-auth-iam-complete`:
   1. `iam-mfa-enforcement`, first, because it closes a gap in finished code: `IamMfaRule`, the
      filter in `IamAccessProvider`, the startup check, `amr` in the access token, the periodic
      session rule, and tests H3 and H15–H18. Existing tests that act as a user without claims
@@ -1796,7 +1798,9 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   a permission no role grants (nothing granted, strict startup fails, normal startup logs one
   Warning). It also adds the missing `NEvo.Iam` test that a system-role upgrade whose attempts are
   exhausted fails the start with the documented message (§7e, note 7b726663).
-- **Vulnerable example packages:** `reference-example-iam-full` updates the two packages named in
+- **Follow-ups from the Task reviews (§7g): one new small Task `iam-review-followups`**, after all
+  finished Tasks. It is the only code left in this Specification.
+- **Vulnerable example packages:** `reference-example-complete` updates the two packages named in
   `decisions.md` (deferred list).
 - **Effective access (DEC-23): one new small Task `iam-effective-access`**, after
   `iam-role-concurrency` (same handlers) and before `identity-sign-in-mfa`, which uses the
@@ -1809,7 +1813,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
   `identity-sign-in-mfa` changes its MFA rule text from "any `iam.*` grant, resolved
   through `IamAccessProvider`" to the §7c wording, and depends on the new Task.
 - **Trusted context and extension direction (DEC-24, §8a, §9):** no implementation Task.
-  `docs-auth-iam-final` adds `docs/development/iam-extensibility.md` and replaces its
+  `docs-auth-iam-complete` adds `docs/development/iam-extensibility.md` and replaces its
   "tenancy" design note with §8a.
 - **Audit extraction (DEC-22):** the new Tasks `audit-foundation` and `iam-on-audit`, and
   the dependency and text changes, are listed in `audit.md` §12.
@@ -2280,7 +2284,8 @@ The failure counter is reset only when the **whole** sign-in succeeds:
 
 Otherwise somebody who knows the password could enter it again after every few wrong codes and
 never reach the lockout. A completed enrollment and `ResetAccountPassword` still clear the counter:
-the first needs more than the password, and the second makes the password useless.
+the first needs more than the password, and the second makes the password useless. The self-service
+calls are in §7g.
 
 #### Management access needs MFA at once (DEC-31)
 
@@ -2295,7 +2300,7 @@ not prove MFA. Business permissions are not affected.
 
 | Execution identity | Management permissions |
 |---|---|
-| A user, no other subject | Only when the validated claims (`ActorClaims`) contain `amr` = `mfa` |
+| A user, no other subject | Only when the validated claims (`ActorClaims`) prove MFA: at least one authenticated `ClaimsIdentity`, and **every** authenticated one carries `amr` = `mfa` |
 | A user without claims (a job or a test that names only the id) | Withheld: nothing proves MFA |
 | Delegated, with a user as the subject | Withheld: the claims describe the actor, not the subject |
 | Delegated from a user to a service or system subject | Only when the actor proved MFA |
@@ -2311,7 +2316,9 @@ not prove MFA. Business permissions are not affected.
   therefore send `amr` with `mfa`, or its claims must be mapped to it where the host validates the
   token. Without it, users get no management access there. There is no option to turn this off.
 - **The claim** is read as `amr`, and under the name the .NET JWT handler maps it to by default,
-  `http://schemas.microsoft.com/claims/authnmethodsreferences`. `acr` is not read.
+  `http://schemas.microsoft.com/claims/authnmethodsreferences`. `acr` is not read. A principal can be
+  merged from several authentication schemes, so `ClaimsPrincipal.HasClaim` is not enough: it would
+  accept the MFA of one user for another. An unauthenticated identity in it does not matter.
 - **Development** is `IHostEnvironment.IsDevelopment()`. Without a registered environment the host
   counts as production, as in `NEvo.Iam.Identity`.
 - **One rule object.** The internal `IamMfaRule` in `NEvo.Iam` holds the claim check and the
@@ -2501,8 +2508,86 @@ Other ways to deliver a code can be added later as an extension point.
 | H14 | An audit fault while issuing and while consuming | Nothing changes: no code is returned, and the unused code still works |
 | H15 | A password-only cookie session; then the account gets `iam-administrator`; then a management command and a management query, before and after the periodic validation | Both denied from the first request after the grant (403, denial audit). After the validation there is no session. After sign-in with MFA both work |
 | H16 | An access token issued to a password-only session before the grant, used at a bearer API with embedded `NEvo.Iam` and without `NEvo.Iam.Identity`; then authorize, code exchange and refresh | Command and query denied. All three token requests refused at once. A token from an MFA session carries `amr` and works, also after a refresh and with the default claim mapping of the JWT handler |
-| H17 | Each row of the identity table above, for a command and a query (`NEvo.Iam.Tests`) | As stated. Business permissions of the same identity stay. `GetSubjectAccess` of the account still shows its management permissions, and the account still counts as privileged |
+| H17 | Each row of the identity table above, for a command and a query (`NEvo.Iam.Tests`) | As stated. Merged principals: one identity with MFA and one without, in either order, is withheld; both with MFA is granted; one with MFA plus an unauthenticated one is granted. Business permissions of the same identity stay. `GetSubjectAccess` of the account still shows its management permissions, and the account still counts as privileged |
 | H18 | A management permission registered with local roles or a custom provider; no `IHostEnvironment` (`NEvo.Iam.Tests`) | Startup fails; the host counts as production |
+
+### 7g. Follow-ups from the Task reviews (DEC-30, DEC-31, DEC-35)
+
+The implementation of this delivery is finished. Its reviews left the points below. **One new Task,
+`iam-review-followups`, delivers all of them.** It needs no new package, public type, option or
+migration.
+
+#### An EF inbox handles only messages of its own store (DEC-35)
+
+A host with an inbox in its business database and embedded IAM in another database gets a failure
+(500) for every IAM command: the handler runs in a transaction on `nevo-iam`, and the inbox context
+cannot join it. The example works around it with its own `IMessageInbox`.
+
+`EntityFrameworkMessageInbox` therefore takes no part in a transaction of **another registered
+store**. `IsAlreadyProcessedAsync` answers `false`, `RegisterProcessedAsync` writes nothing, and the
+transaction is not marked rollback-only.
+
+| Active EF transaction | Inbox context | Result |
+|---|---|---|
+| none | any | As today |
+| on store A | already enlisted in it, or registered for store A | As today: joins, or fails when it cannot |
+| on store A | registered for **another** store B | Takes no part (new) |
+| on store A | not registered for any store | `TransactionGuaranteeException` and rollback, as today. This is a configuration mistake and must not silently switch deduplication off (`MismatchedInboxContext_IsRejected_AndRollsBack` stays) |
+
+- The store of a context is the one it was registered for with the EF transaction builder
+  (`EfStoreRegistry.FindStoreKey`). The rule knows nothing about IAM.
+- **Consequence, documented:** a message handled in another store is **not deduplicated**. A second
+  delivery runs its handler again. Deduplication needs the inbox row and the changes in one
+  transaction, and two databases cannot give that. Before, such a message always failed, so no host
+  loses a protection it had.
+- The **outbox** does not change. A context that cannot join is still rejected, because leaving out an
+  outgoing message would lose it.
+- The example loses `Iam/BusinessInbox.cs` and `AddBusinessInbox`, and uses
+  `AddEntityFrameworkInbox<ExampleDbContext>()` alone.
+
+#### Password change and the failure counter (DEC-30)
+
+`ChangePasswordAsync` no longer resets the failure counter of an account with MFA enabled. Otherwise
+somebody with a live session and the password could change the password between wrong codes of
+`RemoveMfaAsync` and never reach the lockout. For an account without MFA the correct password is the
+whole proof, so the reset stays. A valid code in `RemoveMfaAsync` still resets the counter.
+
+#### Smaller corrections
+
+- **Permissions of `NEvo.Iam.Identity` without `AddNevoIamIdentity`.** A host can register them with
+  `AddPermissionsFrom(...)` alone. `IamDefinitions` does not know them then, so the MFA filter misses
+  them. Startup fails with `AuthorizationConfigurationException` when a registered permission type is
+  defined in an IAM assembly (`IamDefinitions.ManagementAssemblies`) but is not a known management
+  permission. The message names the permission and `AddNevoIamIdentity`. The defining type decides,
+  never an id prefix.
+- **Enrollment code from a `system` identity.** `IssueMfaEnrollmentCode` is refused with a validation
+  error when the effective issuer is neither a user nor a service: no use of such a code is ever
+  accepted. The message points to `IIamMfaEnrollmentAuthorization.CreateCodeAsync`.
+- **T26 depends on the test order.** `ExampleHostTests` fails when many other hosts ran in the same
+  process before it (EF Core's warning about more than twenty service providers). It moves to
+  `NEvo.ExampleApp.Tests`, which already references the example's identity host and runs in its own
+  process. It keeps the trait `Category=SqlServer`. The warning is not suppressed in the example host.
+- **Tests that prove too little:** H4 gives its client the `offline_access` scope permission, so that
+  only the redirect policy can refuse the request. The per-role filter of DEC-34 gets a test in which
+  the restriction is not a subset of the scope. `ResetAccountMfa` gets a test that it keeps the
+  counter and the lockout. `PackageBoundaryTests` allows the hosting abstractions for
+  `NEvo.Authorization` only.
+- **Text:** the XML comment of `AssignFromClaim(string, Action<AssignmentBuilder>)` states the rule of
+  DEC-34. The walkthrough calls `GET /iam/audit?take=100`. `coding-conventions.md` names
+  `IEventStreamStore`.
+
+#### Verification
+
+| # | Test | Expected |
+|---|---|---|
+| H19 | An account with MFA: wrong codes for `RemoveMfaAsync` with successful password changes between them; the same for an account without MFA with wrong current passwords | With MFA: locked out at the threshold. Without MFA: a password change resets the counter |
+| H20 | An embedded host that registers the permissions of `NEvo.Iam.Identity` without `AddNevoIamIdentity`; the same host with it | Startup fails and names the permission; the second host starts |
+| H21 | `IssueMfaEnrollmentCode` by a `system` identity that holds `iam.accounts.manage` | Refused, no code stored, the account's counter unchanged |
+| H22 | `ResetAccountMfa` on an account with failures, and on a locked one | `AccessFailedCount` and `LockoutEnd` unchanged |
+| I1 | An inbox context registered for one store and a handler transaction on another (`NEvo.Messaging.EntityFramework.Tests`) | The handler's change commits, no inbox row is written, a second delivery runs again |
+| I2 | Each other row of the table above, and the outbox in another store | As stated; the existing mismatch tests pass unchanged |
+| I3 | ServiceA with the handler-level inbox and embedded IAM (`NEvo.ExampleApp.Tests`): an IAM command, then a business command delivered twice | The IAM command succeeds. The business command runs once |
+| T26 | `NEvo.ExampleApp.Tests` run as a whole, with `ExampleHostTests` last | Passes |
 
 ### 8. Designed only (levels 4–6, R-X1–R-X4)
 
@@ -2692,6 +2777,7 @@ installs nothing meets none of these concepts.
 | Hosts starting together write the same catalog, role or proposal rows (§7e) | The loser rolls back and repeats the complete synchronization, at most 5 attempts. Then, or for any other failure, the host start fails with the database error | n/a |
 | A system-role upgrade is pending without a matching approval (§7e) | The role is unchanged, a Warning names the version, and the host starts | n/a |
 | A user without `amr=mfa` uses an IAM management operation outside Development (§7f) | `Left(PermissionDeniedException)`, from the first request after the grant; one `Denied` record | 403 |
+| A message is handled in a transaction of another registered store than its EF inbox (§7g) | The inbox takes no part, and the message is not deduplicated | n/a |
 | A client is registered or changed with a redirect URI the host does not trust (§7f) | Validation failure, nothing stored; one `Failed` record with `redirect-not-trusted` | 500 |
 | An existing client with an untrusted redirect URI is used (§7f) | OAuth error from the server itself, never a redirect to that URI; a Warning, no audit record | n/a |
 | An enrollment code is wrong, expired, used, replaced, or no longer covered by its issuer (§7f) | `Left` with `EnrollmentNotAuthorized`. The failure counter and the audit record commit | n/a |
@@ -2745,6 +2831,9 @@ installs nothing meets none of these concepts.
 | `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7d) | The role concurrency boundary, the conflict and how to repeat a command, `READ COMMITTED` as the minimum, the `Revision` column in the host's migration |
 | `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7e) | Starting several hosts together, the bounded repeat and its audit records; the system-role upgrade: how to find the version, approve and verify it. The limitations "a proposal nobody can apply" and "concurrent first start" are removed |
 | `NEvo.Iam.Identity.md`, `docs/usage/authorization.md` (IAM section) (§7f) | Trusted redirect URIs: configuration, native exceptions, changing the list, and that clients with automatic consent are trusted first-party applications; the recovery flow step by step and the separate channel for the code; the lockout and session rules; that management access needs `amr=mfa`, what an external identity provider must send, and that a service client is not affected (also in `NEvo.Iam.md`). The limitations "no management command issues a code" and "a password-only session outlives a new grant" are removed |
+| `NEvo.Messaging.EntityFramework.md`, `docs/usage/inbox-outbox.md`, `docs/development/inbox-outbox.md`, `NEvo.Iam.md`, `docs/usage/example-app-walkthrough.md`, `WALKTHROUGH.md` (§7g) | The inbox and other stores, and what is not deduplicated. The workaround `BusinessInbox` is removed |
+| `docs/project/known-issues.md` (§7g) | Remove "An inbox in a business database breaks embedded IAM commands". The entry about client-credentials authentication stays; it is separate work |
+| `NEvo.Iam.Identity.md`, `docs/development/testing-strategy.md`, `docs/development/coding-conventions.md` (§7g) | The counter on a password change, the `system` issuer, the new place of `ExampleHostTests`, `IEventStreamStore` |
 | `docs/development/architecture-overview.md`, `persistence-development.md` (§7d) | The invariant and the rule for later operations that change a role's permissions or assignments |
 | `docs/development/testing-strategy.md`, `local-setup.md` (§7d) | The SQL Server tests: `NEVO_TEST_SQLSERVER`, LocalDB, when they are skipped, and the CI service |
 | `docs/project/known-issues.md` | Remove "PermissionName not checked", "validator-type check disabled" and "500 not 403". Update the ServiceB entry. |
@@ -2765,6 +2854,7 @@ installs nothing meets none of these concepts.
 | Role concurrency (§7d) | C1–C8: the race on SQL Server in both orders, with bootstrap and template proposals; fail-closed rollback with audit; no engine retry; every participant advances the revision |
 | Host startup (§7e) | S1–S4: hosts starting together on a fresh and on an existing database, unrecognized failures, bounded attempts. U1–U8: the approved system-role upgrade, its replay, atomicity, races and strict anti-escalation for administrators |
 | Identity hardening (§7f) | H1–H18: lockout across both factors, no management access without MFA from the moment of the grant, sessions older than a privilege, trusted redirect URIs at registration, change and use, MFA recovery codes |
+| Follow-ups (§7g) | H19–H22, I1–I3, T26 in its own process: counter on a password change, Identity permissions without the module, `system` issuer, the inbox and other stores |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
 | Transactional execution foundation (§2b) | F1–F11 (F11: the compiled consumer samples): Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
 | Audit packages (audit.md §10) | A1–A15: IAM suite on NEvo.Audit, a non-IAM log, automatic change events, required operations, two logs, command convention, denial, retry preservation, reconciliation, failure-store outage, append-only, authorized reading, package independence, foundation refinements (outcome-tree helper, per-scope entries, commit ownership), compiled examples |
