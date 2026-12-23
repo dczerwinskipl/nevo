@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.Json;
 using LanguageExt;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -58,6 +59,7 @@ public sealed class IdentityHost : IAsyncDisposable
     internal static readonly X509Certificate2 Encryption = Certificate("encryption", X509KeyUsageFlags.KeyEncipherment);
 
     private readonly string? _file;
+    private IInterceptor? _interceptor;
 
     private IdentityHost(string? file, string connectionString, bool sqlServer)
     {
@@ -95,10 +97,15 @@ public sealed class IdentityHost : IAsyncDisposable
         bool seed = true,
         Action<WebApplication>? pipeline = null,
         string? database = null,
+        bool identityModule = true,
+        IInterceptor? interceptor = null,
         params (string Key, string Value)[] settings)
     {
         var file = sqlServer is null ? database ?? Path.Combine(Path.GetTempPath(), $"nevo-identity-{Guid.NewGuid():N}.db") : null;
-        var host = new IdentityHost(file, sqlServer ?? $"Data Source={file};Default Timeout=10;Pooling=False", sqlServer is not null);
+        var host = new IdentityHost(file, sqlServer ?? $"Data Source={file};Default Timeout=10;Pooling=False", sqlServer is not null)
+        {
+            _interceptor = interceptor
+        };
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
@@ -120,29 +127,44 @@ public sealed class IdentityHost : IAsyncDisposable
         collection.AddTransactionalMessaging();
         collection.AddEntityFrameworkMessageTransactions();
         collection.AddNevoIam(builder.Configuration, iam => iam.UseDbContext(host.ConfigureContext));
-        collection.AddNevoAuthorization(a => a.UseNevoIam().AddMessageAuthorization().AddHttpIdentity());
+        collection.AddNevoAuthorization(a =>
+        {
+            a.UseNevoIam().AddMessageAuthorization().AddHttpIdentity();
+            if (identityModule)
+                a.AddPermissionsFrom(typeof(IamUser).Assembly);
+        });
+        // The management API takes bearer tokens.
+        collection.AddAuthorization(options => options.DefaultPolicy =
+            new AuthorizationPolicyBuilder(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
         servicesBeforeIdentity?.Invoke(collection);
-        collection.AddNevoIamIdentity(builder.Configuration, options =>
+        if (identityModule)
+            collection.AddNevoIamIdentity(builder.Configuration, options =>
         {
             if (certificates)
                 options.UseSigningCertificate(Signing).UseEncryptionCertificate(Encryption);
             options.AddScope("api", "orders-api");
             identity?.Invoke(options);
         });
-        collection.AddOpenIddict().AddValidation(validation =>
+        if (identityModule)
         {
-            validation.UseLocalServer();
-            validation.UseAspNetCore();
-        });
+            collection.AddOpenIddict().AddValidation(validation =>
+            {
+                validation.UseLocalServer();
+                validation.UseAspNetCore();
+            });
+        }
         services?.Invoke(collection);
 
         var app = host.App = builder.Build();
         pipeline?.Invoke(app);
-        app.UseAuthentication();
-        app.UseAuthorization();
-        app.MapNevoIamIdentity();
-        app.MapIdentityLoginUi();
-        MapTestEndpoints(app);
+        if (identityModule)
+        {
+            app.UseAuthentication();
+            app.UseAuthorization();
+            app.MapNevoIamIdentity();
+            app.MapIdentityLoginUi();
+            MapTestEndpoints(app);
+        }
 
         if (!start)
             return host;
@@ -156,7 +178,7 @@ public sealed class IdentityHost : IAsyncDisposable
         host.Client = app.GetTestServer().CreateClient();
         host.Client.BaseAddress = new Uri("https://localhost");
 
-        if (seed)
+        if (seed && identityModule)
         {
             await host.RegisterAsync(new ClientRegistration(WebClient, "Web application")
             {
@@ -183,6 +205,8 @@ public sealed class IdentityHost : IAsyncDisposable
         else
             options.UseSqlite(ConnectionString).AddInterceptors(new DeferredBegin());
 
+        if (_interceptor is not null)
+            options.AddInterceptors(_interceptor);
         options.AddInterceptors(Spy)
             // The audit interceptor is a singleton interceptor per host (part of EF's internal service-provider key); a test run builds many hosts.
             .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));

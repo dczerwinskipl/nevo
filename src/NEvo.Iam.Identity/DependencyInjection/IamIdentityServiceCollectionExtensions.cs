@@ -15,6 +15,7 @@ using NEvo.Iam;
 using NEvo.Iam.Identity;
 using NEvo.Iam.Identity.Accounts;
 using NEvo.Iam.Identity.Clients;
+using NEvo.Iam.Identity.Features;
 using NEvo.Iam.Identity.Persistence;
 using NEvo.Iam.Identity.Protocol;
 using OpenIddict.Abstractions;
@@ -29,7 +30,9 @@ public static class IamIdentityServiceCollectionExtensions
     /// Registers ASP.NET Core Identity (<see cref="IamUser"/>, no roles) and the OpenIddict server with their stores on
     /// <see cref="IamDbContext"/>, so the host must not call <c>AddEntityFrameworkStores</c> or <c>UseEntityFrameworkCore</c>
     /// for them. Needs <c>AddNevoIam</c> with <c>UseDbContext</c>. Flows: authorization code with PKCE, client credentials and
-    /// refresh token. Call it once; map the endpoints with <c>MapNevoIamIdentity</c>.
+    /// refresh token. Call it once, after <c>AddNevoIam</c>; map the endpoints with <c>MapNevoIamIdentity</c>. It also adds the
+    /// account and client management commands and queries; register their permissions with authorization
+    /// (<c>AddPermissionsFrom(typeof(IamUser).Assembly)</c>).
     /// </summary>
     public static IServiceCollection AddNevoIamIdentity(
         this IServiceCollection services, IConfiguration configuration, Action<IamIdentityBuilder>? configure = null)
@@ -64,10 +67,12 @@ public static class IamIdentityServiceCollectionExtensions
         AddIdentity(services, registration);
         AddServer(services, registration, section.Get<IamIdentityOptions>() ?? new IamIdentityOptions());
         AddAccounts(services);
+        IamIdentityManagement.Register(services);
+        // The management endpoints require an authenticated request.
+        services.AddAuthorization();
 
         services.AddScoped<IamClientRegistrations>();
-        services.AddScoped(sp => new IamClientRegistrations.Services(
-            sp.GetRequiredService<IOpenIddictApplicationManager>(), sp.GetRequiredService<NEvo.Audit.IAuditLog>()));
+        services.AddScoped<IamClientWrites>();
         services.AddSingleton<IamTokenPruningService>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<IamTokenPruningService>());
 
@@ -80,11 +85,14 @@ public static class IamIdentityServiceCollectionExtensions
 
     /// <summary>
     /// Maps the authorization, token and logout endpoints (introspection and revocation are served by OpenIddict itself) and
-    /// activates the protocol scope around all five. The host adds <c>UseAuthentication</c>.
+    /// activates the protocol scope around all five. The host adds <c>UseAuthentication</c> and then <c>UseAuthorization</c>. Also maps the account and client
+    /// management API under <paramref name="prefix"/>; its endpoints require authentication by the host's default authorization
+    /// policy.
     /// </summary>
-    public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilder endpoints)
+    public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilder endpoints, string prefix = "/iam")
     {
         Check.Null(endpoints);
+        Check.Null(prefix);
         endpoints.ServiceProvider.GetRequiredService<IamIdentityRegistration>().EndpointsMapped = true;
 
         endpoints.MapMethods(IamIdentityEndpoints.Authorization, [HttpMethods.Get, HttpMethods.Post], (Delegate)IamTokenEndpoints.AuthorizeAsync)
@@ -92,6 +100,7 @@ public static class IamIdentityServiceCollectionExtensions
         endpoints.MapMethods(IamIdentityEndpoints.Token, [HttpMethods.Post], (Delegate)IamTokenEndpoints.TokenAsync).ExcludeFromDescription();
         endpoints.MapMethods(IamIdentityEndpoints.Logout, [HttpMethods.Get, HttpMethods.Post], (Delegate)IamTokenEndpoints.LogoutAsync)
             .ExcludeFromDescription();
+        IamIdentityManagementEndpoints.Map(endpoints, prefix);
         return endpoints;
     }
 

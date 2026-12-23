@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NEvo.Audit.Internal;
 using NEvo.ExampleApp.Identity.Api;
 using NEvo.Iam;
 using NEvo.Iam.Identity;
+using OpenIddict.Validation.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,10 +21,23 @@ builder.Services.AddEntityFrameworkMessageTransactions();
 // IAM and the identity provider share one database (IamDbContext)
 builder.Services.AddNevoIam(builder.Configuration, iam => iam.UseDbContext(
     options => IdentityDatabase.Configure(options, builder.Configuration.GetConnectionString("IdentitySql"))));
-builder.Services.AddNevoAuthorization(authorization => authorization.UseNevoIam().AddMessageAuthorization());
+builder.Services.AddNevoAuthorization(authorization => authorization
+    .UseNevoIam()
+    .AddPermissionsFrom(typeof(IamUser).Assembly) // the account and client management permissions of NEvo.Iam.Identity
+    .AddMessageAuthorization()
+    .AddHttpIdentity());
 
 // Development uses development certificates; elsewhere configure Iam:Identity:SigningCertificate and EncryptionCertificate.
 builder.Services.AddNevoIamIdentity(builder.Configuration);
+
+// The management API (/iam) takes access tokens of this server, not the login cookie.
+builder.Services.AddOpenIddict().AddValidation(validation =>
+{
+    validation.UseLocalServer();
+    validation.UseAspNetCore();
+});
+builder.Services.AddAuthorization(options => options.DefaultPolicy =
+    new AuthorizationPolicyBuilder(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
 
 // Password reset messages: this example only logs them, and only in Development.
 if (builder.Environment.IsDevelopment())
@@ -35,6 +50,7 @@ var app = builder.Build();
 app.MapDefaultEndpoints();
 app.UseHttpsRedirection();
 app.UseAuthentication();
+app.UseAuthorization(); // after UseAuthentication, for the management API
 
 app.MapNevoIamIdentity();
 app.MapIdentityLoginUi();

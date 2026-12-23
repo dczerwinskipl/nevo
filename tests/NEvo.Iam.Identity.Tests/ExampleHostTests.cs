@@ -32,6 +32,10 @@ public sealed class ExampleHostTests
             HandleCookies = false
         });
 
+        // The management API is mapped and takes bearer tokens only.
+        var probe = await http.GetAsync("/iam/accounts");
+        probe.StatusCode.Should().Be(HttpStatusCode.Unauthorized, await probe.Content.ReadAsStringAsync());
+
         string key;
         await using (var scope = factory.Services.CreateAsyncScope())
         {

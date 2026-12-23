@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 134d6d5e-0b29-84cb-8da9-8e257459b6e7
+kind: issue
+title: iam.clients.manage can obtain tokens of any signed-in user
+body: |-
+  The client commands check anti-escalation against the client's own grants (`service:<clientId>`), as §7a asks. That does not bound
+  what `iam.clients.manage` can do to **users**: its holder can register a public client with implicit consent and its own redirect
+  URI (or change the redirect URIs of an existing one), lure an administrator who is signed in to the authorize URL, and receive a
+  code and tokens that act as that administrator. PKCE does not help, because the attacker chose the verifier.
+
+  `identity-management-ops` documents the permission as administrator-level in `NEvo.Iam.Identity.md`. Possible follow-ups: a consent
+  page, a host allow-list of redirect URI origins, or treating `iam.clients.manage` like `iam-administrator` in grant policies.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0d7a7d09-9162-4a0b-87c6-9675de2b1eab
+  sessionId: ded5deb2-b893-4171-87fd-21303c42db01
+  taskId: identity-management-ops
+target: {}
+refs: []
+createdAt: 2026-12-23T13:12:01.794Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

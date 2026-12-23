@@ -1,6 +1,7 @@
 using LanguageExt;
 using NEvo.Audit;
 using NEvo.Core;
+using NEvo.Messaging.Context;
 using NEvo.Transactions;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -24,54 +25,71 @@ internal sealed record ClientRegistration(string ClientId, string DisplayName)
 
 /// <summary>
 /// Client registration and security-sensitive client changes, each one an audited operation on the IAM store. It performs no
-/// authorization check: the management commands that expose it do. Records never carry the secret.
+/// authorization check: the management commands, which run <see cref="IamClientWrites"/> inside their own operation, do. Records
+/// never carry the secret.
 /// </summary>
 internal sealed class IamClientRegistrations(IAuditedExecutor executor)
 {
     private static readonly TransactionPolicy Policy = new(StoreKey: IamPersistence.StoreKey);
 
     public Task<Either<Exception, Unit>> RegisterAsync(ClientRegistration client, CancellationToken cancellationToken)
-        => Run("iam.clients.register", async (applications, log, token) =>
-        {
-            await applications.CreateAsync(Describe(client), token);
-            log.Record(new AuditEvent("client.registered", client.ClientId, new Dictionary<string, string>
-            {
-                ["type"] = client.Secret is null ? ClientTypes.Public : ClientTypes.Confidential,
-                ["grantTypes"] = string.Join(" ", client.GrantTypes),
-                ["redirectUris"] = string.Join(" ", client.RedirectUris)
-            }));
-        }, cancellationToken);
+        => Run("iam.clients.register", (writes, token) => writes.RegisterAsync(client, token), cancellationToken);
 
     public Task<Either<Exception, Unit>> UpdateRedirectUrisAsync(string clientId, IReadOnlyList<Uri> redirectUris, CancellationToken cancellationToken)
-        => Run("iam.clients.update-redirect-uris", async (applications, log, token) =>
-        {
-            var application = await Find(applications, clientId, token);
-            var descriptor = new OpenIddictApplicationDescriptor();
-            await applications.PopulateAsync(descriptor, application, token);
-            descriptor.RedirectUris.Clear();
-            descriptor.RedirectUris.UnionWith(redirectUris);
-            await applications.UpdateAsync(application, descriptor, token);
-            log.Record(new AuditEvent("client.redirect-uris-changed", clientId,
-                new Dictionary<string, string> { ["redirectUris"] = string.Join(" ", redirectUris) }));
-        }, cancellationToken);
+        => Run("iam.clients.update-redirect-uris", (writes, token) => writes.UpdateRedirectUrisAsync(clientId, redirectUris, token), cancellationToken);
 
     public Task<Either<Exception, Unit>> RotateSecretAsync(string clientId, string secret, CancellationToken cancellationToken)
-        => Run("iam.clients.rotate-secret", async (applications, log, token) =>
-        {
-            var application = await Find(applications, clientId, token);
-            await applications.UpdateAsync(application, secret, token);
-            log.Record(new AuditEvent("client.secret-rotated", clientId));
-        }, cancellationToken);
+        => Run("iam.clients.rotate-secret", (writes, token) => writes.RotateSecretAsync(clientId, secret, token), cancellationToken);
 
     private Task<Either<Exception, Unit>> Run(
-        string operation, Func<IOpenIddictApplicationManager, IAuditLog, CancellationToken, Task> work, CancellationToken cancellationToken)
-        => executor.ExecuteAsync<Services, Unit>(operation, Policy, async (inner, token) =>
+        string operation, Func<IamClientWrites, CancellationToken, Task> work, CancellationToken cancellationToken)
+        => executor.ExecuteAsync<IamClientWrites, Unit>(operation, Policy, async (writes, token) =>
         {
-            await work(inner.Applications, inner.Log, token);
+            await work(writes, token);
             return Unit.Default;
         }, cancellationToken);
+}
 
-    private static async Task<object> Find(IOpenIddictApplicationManager applications, string clientId, CancellationToken cancellationToken)
+/// <summary>The client changes and their audit events, inside the caller's audited operation.</summary>
+internal sealed class IamClientWrites(IOpenIddictApplicationManager applications, IAuditLog log)
+{
+    public async Task RegisterAsync(ClientRegistration client, CancellationToken cancellationToken)
+    {
+        await applications.CreateAsync(Describe(client), cancellationToken);
+        log.Record(new AuditEvent("client.registered", client.ClientId, new Dictionary<string, string>
+        {
+            ["type"] = client.Secret is null ? ClientTypes.Public : ClientTypes.Confidential,
+            ["grantTypes"] = string.Join(" ", client.GrantTypes),
+            ["redirectUris"] = string.Join(" ", client.RedirectUris)
+        }));
+    }
+
+    public async Task UpdateRedirectUrisAsync(string clientId, IReadOnlyList<Uri> redirectUris, CancellationToken cancellationToken)
+    {
+        var application = await Find(clientId, cancellationToken);
+        var descriptor = new OpenIddictApplicationDescriptor();
+        await applications.PopulateAsync(descriptor, application, cancellationToken);
+        descriptor.RedirectUris.Clear();
+        descriptor.RedirectUris.UnionWith(redirectUris);
+        await applications.UpdateAsync(application, descriptor, cancellationToken);
+        log.Record(new AuditEvent("client.redirect-uris-changed", clientId,
+            new Dictionary<string, string> { ["redirectUris"] = string.Join(" ", redirectUris) }));
+    }
+
+    public async Task RotateSecretAsync(string clientId, string secret, CancellationToken cancellationToken)
+    {
+        await applications.UpdateAsync(await Find(clientId, cancellationToken), secret, cancellationToken);
+        log.Record(new AuditEvent("client.secret-rotated", clientId));
+    }
+
+    /// <summary>Deletes the client with its authorizations and tokens.</summary>
+    public async Task DeleteAsync(string clientId, CancellationToken cancellationToken)
+    {
+        await applications.DeleteAsync(await Find(clientId, cancellationToken), cancellationToken);
+        log.Record(new AuditEvent("client.deleted", clientId));
+    }
+
+    private async Task<object> Find(string clientId, CancellationToken cancellationToken)
         => await applications.FindByClientIdAsync(clientId, cancellationToken)
            ?? throw new ClientNotRegisteredException(clientId);
 
@@ -114,9 +132,6 @@ internal sealed class IamClientRegistrations(IAuditedExecutor executor)
         return descriptor;
     }
 
-    /// <summary>The scoped services of one operation, resolved from the scope the transaction engine chose.</summary>
-    internal sealed record Services(IOpenIddictApplicationManager Applications, IAuditLog Log);
-
     internal sealed class ClientNotRegisteredException(string clientId)
-        : InvalidOperationException($"Client '{clientId}' is not registered.");
+        : ResourceNotFoundException($"Client '{clientId}' is not registered.");
 }

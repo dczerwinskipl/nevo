@@ -142,7 +142,7 @@ internal sealed class IamCatalogSync(
         {
             if (!registry.Find(descriptor.Id).Match(registered => ReferenceEquals(registered, descriptor), () => false))
                 throw new AuthorizationConfigurationException(
-                    $"IAM management permission '{descriptor.Id}' is not registered from its IAM definition. Register IAM with UseNevoIam() and do not define that id elsewhere.");
+                    $"IAM management permission '{descriptor.Id}' is not registered from its IAM definition. Register IAM with UseNevoIam(), the permissions of NEvo.Iam.Identity with AddPermissionsFrom(typeof(IamUser).Assembly), and do not define that id elsewhere.");
         }
     }
 

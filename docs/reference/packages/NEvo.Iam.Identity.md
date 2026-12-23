@@ -9,9 +9,10 @@ dependencies:
 summary: >
   The identity provider of NEvo.Iam: ASP.NET Core Identity and OpenIddict on IamDbContext, authorization code with PKCE,
   client credentials and refresh token, token contents, sign-in, MFA and account self-service, the login UI contract,
-  protocol scope, revocation and pruning, and the production obligations of the host.
+  account and client management, protocol scope, revocation and pruning, and the production obligations of the host.
 read_when:
   - hosting the identity provider (AddNevoIamIdentity, MapNevoIamIdentity)
+  - managing accounts or OAuth clients, or adding this package to an existing IAM database
   - writing a login UI (IIamSignInService, IIamAccountSelfService) or working on MFA enrollment
   - working on OpenIddict or Identity persistence, token revocation or pruning
   - deploying an identity host
@@ -25,9 +26,8 @@ read_when:
 single IAM persistence boundary of [`NEvo.Iam`](NEvo.Iam.md). Access tokens identify a principal; they carry no roles or
 permissions, which resource servers resolve themselves.
 
-The login pages belong to the host; a reference UI is in the example identity host. Not in this package yet: the account
-and client management commands (management Task). Client registration exists as an internal audited operation only, and
-there is no public way to create an account.
+The login pages belong to the host; a reference UI is in the example identity host. Accounts and clients are managed with
+[commands and queries](#management), dispatched in process or over HTTP.
 
 ## Hosting
 
@@ -39,18 +39,29 @@ services.AddTransactionalMessaging();
 services.AddEntityFrameworkMessageTransactions();
 services.AddNevoIam(configuration, iam => iam.UseDbContext(options => options.UseSqlServer(
     connectionString, sql => sql.MigrationsAssembly(typeof(Program).Assembly.GetName().Name))));
-services.AddNevoAuthorization(a => a.UseNevoIam().AddMessageAuthorization());
+services.AddNevoAuthorization(a => a
+    .UseNevoIam()
+    .AddPermissionsFrom(typeof(IamUser).Assembly) // iam.accounts.read, iam.accounts.manage, iam.clients.manage
+    .AddMessageAuthorization()
+    .AddHttpIdentity());
 services.AddNevoIamIdentity(configuration, identity => identity.AddScope("orders", "orders-api"));
+
+// The management API takes access tokens of this server (see "Management").
+services.AddOpenIddict().AddValidation(validation => { validation.UseLocalServer(); validation.UseAspNetCore(); });
+services.AddAuthorization(o => o.DefaultPolicy =
+    new AuthorizationPolicyBuilder(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
 // ...
 app.UseAuthentication();
-app.MapNevoIamIdentity();
+app.UseAuthorization(); // explicitly, after UseAuthentication
+app.MapNevoIamIdentity(); // protocol endpoints and the management API under "/iam"
 ```
 
 The host does **not** call `AddEntityFrameworkStores`, `UseEntityFrameworkCore` or `UseDbContext` for OpenIddict.
 Generate migrations in the host and apply them before it starts, as described in [`NEvo.Iam`](NEvo.Iam.md). See
 `examples/ExampleApp/NEvo.ExampleApp.Identity.Api`.
 
-`AddNevoIamIdentity` is called once. `IamIdentityBuilder` offers `AddScope(scope, resources)`,
+`AddNevoIamIdentity` is called once, after `AddNevoIam`. Without `AddPermissionsFrom`, the start fails.
+`IamIdentityBuilder` offers `AddScope(scope, resources)`,
 `UseSigningCertificate`, `UseEncryptionCertificate`, `AddRetiringSigningCertificate`, `AddRetiringEncryptionCertificate` and `ConfigureIdentity(IdentityOptions)`. `IamIdentityOptions` is bound
 from `Iam:Identity`:
 
@@ -177,6 +188,70 @@ Audit actions, with the account as target and no passwords, tokens, keys or code
 `password.changed`, `.change-failed`, `.reset-requested`, `.reset`, `.reset-failed`, `mfa.enrollment-authorized`,
 `.enrollment-started`, `.enrolled`, `.enrollment-failed`, `.removed`, `.removal-failed`.
 
+## Management
+
+Every command and query requires its permission, unscoped, and runs through NEvo messaging. Each command is one audited
+operation in a transaction on `"nevo-iam"`. There are no default credentials and no call takes or returns a password.
+
+| Permission | Allows |
+|---|---|
+| `iam.accounts.read` (`ReadAccounts`) | `ListAccounts`, `GetAccount` |
+| `iam.accounts.manage` (`ManageAccounts`) | The account commands. It does not include reading |
+| `iam.clients.manage` (`ManageClients`) | `ListClients` and the client commands |
+
+`iam.clients.manage` decides where clients receive authorization codes: grant it like an administrator permission.
+
+| Message | HTTP, under the prefix (`/iam`) | Effect | Audit action |
+|---|---|---|---|
+| `CreateAccount(AccountId, UserName, Email)` | `POST /accounts` | Account without a password, then a reset token by email. The caller chooses the id (the tokens' `sub`) | `account.created` |
+| `DeactivateAccount(AccountId)` | `POST /accounts/deactivate` | No sign-in, authorization or refresh; revokes sessions and tokens | `account.deactivated` |
+| `ReactivateAccount(AccountId)` | `POST /accounts/reactivate` | Revoked tokens stay revoked | `account.reactivated` |
+| `DeleteAccount(AccountId)` | `POST /accounts/delete` | Removes the account, its role assignments and direct grants; revokes tokens | `account.deleted`, `iam.role.assignment-revoked`, `iam.permission.revoked` |
+| `ResetAccountPassword(AccountId)` | `POST /accounts/reset-password` | The old password stops working, a lockout ends, sessions and tokens are revoked, a reset token is sent | `account.password-reset-initiated` |
+| `ResetAccountMfa(AccountId)` | `POST /accounts/reset-mfa` | Removes the authenticator and recovery codes; revokes sessions and tokens | `account.mfa-reset` |
+| `RevokeAccountSessions(AccountId)` | `POST /accounts/revoke-sessions` | New security stamp; revokes authorizations and tokens | `account.sessions-revoked` |
+| `ListAccounts(Skip, Take)` | `GET /accounts?skip=&take=` | `AccountDto(AccountId, UserName, Email, IsDeactivated, IsLockedOut, MfaEnabled)`, at most 500 | none |
+| `GetAccount(AccountId)` | `GET /accounts/details?accountId=` | `AccountDto` | none |
+| `RegisterClient(ClientId, DisplayName, Secret, GrantTypes, RedirectUris, PostLogoutRedirectUris, Scopes)` | `POST /clients` (`confidential` instead of `secret`) | Client with implicit consent; confidential with a secret, public without | `client.registered` |
+| `ChangeClientRedirectUris(ClientId, RedirectUris)` | `POST /clients/redirect-uris` | The old URIs are rejected at once | `client.redirect-uris-changed` |
+| `RotateClientSecret(ClientId, Secret)` | `POST /clients/rotate-secret` (`clientId` only) | The old secret stops working | `client.secret-rotated` |
+| `DeleteClient(ClientId)` | `POST /clients/delete` | Removes the client with its authorizations and tokens | `client.deleted` |
+| `ListClients(Skip, Take)` | `GET /clients?skip=&take=` | `ClientDto` (no secrets), at most 500 | none |
+
+- **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
+  as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
+  account or client, and 500 for every other failure, including validation, the last-administrator rule and
+  `IamConcurrencyConflictException`. If the default policy accepts the application cookie, note
+  [that a password-only session outlives a new grant](#mfa).
+- **Client secrets.** The HTTP API generates the secret and returns it once, as `{ clientId, clientSecret }` with
+  `Cache-Control: no-store`. An in-process caller generates its own (at least 32 characters). It is stored hashed, and is in no
+  audit record, log or message text (`ToString`). If the command fails, no secret is returned; if a commit is uncertain,
+  rotate again.
+- **Reset tokens.** `CreateAccount` and `ResetAccountPassword` need a registered `IEmailSender<IamUser>` and are refused
+  without one. The token goes to `SendPasswordResetCodeAsync` only after the command committed; a failing sender is logged and
+  does not fail the command. The user completes it with `ResetPasswordAsync`, within `PasswordResetTokenLifetime`, or
+  requests a new one.
+- **After an MFA reset** a privileged account gets `MfaEnrollmentRequired` and needs a new enrollment authorization code
+  ([MFA](#mfa)). No management command issues one: that is host code (`IIamMfaEnrollmentAuthorization`).
+- **Anti-escalation.** The actor must hold every effective grant of the account, or of the client as `service:<clientId>`,
+  computed by `NEvo.Iam` as enforcement computes it; holding `iam.accounts.manage` or `iam.clients.manage` is not enough.
+  It also applies to creating an account or registering a client whose id already has grants.
+- **Last administrator.** The last usable holder of `iam-administrator` (an account that is not deactivated, or a registered
+  client) cannot be deactivated or deleted. Concurrent attempts conflict on the role's revision. `RevokeAssignment` of
+  `NEvo.Iam` is not covered by this rule.
+- **Audit.** A successful command records the actions above, with the actor, the target (`user:<id>` or the client id), the
+  operation and its `OperationId`. A denied or failed command, or query, leaves one record. Successful reads record nothing.
+- Access tokens already issued stay valid until they expire, also after revocation, deactivation or deletion.
+
+### Adding the package to an existing IAM database
+
+1. Add a migration for the Identity and OpenIddict tables and apply it.
+2. Register the permissions (`AddPermissionsFrom`) and call `AddNevoIamIdentity`.
+3. The existing `iam-administrator` role does **not** get the three permissions by itself: the start logs a Warning with the
+   new version of the role, and an administrator cannot apply the proposal. Approve that exact version in
+   `Iam:SystemRoleUpgrade`, as described in [Upgrading the system role](NEvo.Iam.md#upgrading-the-system-role). Until then the
+   account and client operations are denied.
+
 ## Access token contents
 
 Signed, not encrypted, so resource servers validate them with the published keys (`/.well-known/jwks`).
@@ -240,9 +315,9 @@ exemption is unchanged: untagged or unauthorized `ExecuteUpdate`/`ExecuteDelete`
 
 ## Security audit
 
-Account actions are listed in [Account protections and audit](#account-protections-and-audit). Client registration, redirect URI changes and secret rotation write `client.registered`,
-`client.redirect-uris-changed` and `client.secret-rotated` through `IAuditLog` inside audited operations. Records never
-contain secrets. Token issuance and validation are not audited one by one.
+Account self-service actions are listed in [Account protections and audit](#account-protections-and-audit), management
+actions in [Management](#management). Records are written through `IAuditLog` inside audited operations and never contain
+passwords, tokens or secrets. Token issuance and validation are not audited one by one.
 
 ## Production obligations of the host
 
@@ -281,5 +356,6 @@ GHSA-jhxf-6qff-p2jg).
 
 `tests/NEvo.Iam.Identity.Tests/` runs a test server with the real OpenIddict server: `ProtocolTests` (flows, claims,
 keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, reference UI, MFA
-and self-service), `ExampleHostTests` (the example host, `Category=SqlServer`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
+and self-service), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
+`ExampleHostTests` (the example host, `Category=SqlServer`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
 configurations) and `RevocationTests` (both providers).

@@ -43,14 +43,23 @@ internal sealed class AntiEscalationGuard(IAuthorizer authorizer, IPermissionReg
         if (await RequireAsync(ManageAccess.Descriptor, cancellationToken) is { } denied)
             return denied;
 
-        foreach (var group in resulting.GroupBy(g => g.Permission))
+        return await EnsureGrantsCoveredAsync(resulting, cancellationToken);
+    }
+
+    /// <summary>
+    /// Every grant is covered by one of the actor's own effective grants. It asks for no permission of its own: an operation on a
+    /// principal that already holds these grants (an account or client of <c>NEvo.Iam.Identity</c>) gives nobody a new grant.
+    /// </summary>
+    public async Task<Exception?> EnsureGrantsCoveredAsync(IReadOnlyList<Grant> grants, CancellationToken cancellationToken)
+    {
+        foreach (var group in grants.GroupBy(g => g.Permission))
         {
             if (_registry.Find(group.Key).IfNoneUnsafe((PermissionDescriptor?)null) is not { } descriptor)
                 return new PermissionDeniedException(group.Key);
 
-            if ((await ActorGrantsAsync(descriptor, cancellationToken)).Failed(out var error, out var grants))
+            if ((await ActorGrantsAsync(descriptor, cancellationToken)).Failed(out var error, out var held))
                 return error;
-            if (group.Any(wanted => !grants.Any(own => Covers(own, wanted))))
+            if (group.Any(wanted => !held.Any(own => Covers(own, wanted))))
                 return new PermissionDeniedException(group.Key);
         }
 
