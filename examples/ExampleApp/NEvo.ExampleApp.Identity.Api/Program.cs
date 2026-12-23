@@ -28,6 +28,7 @@ builder.Services.AddNevoAuthorization(authorization => authorization
     .AddHttpIdentity());
 
 // Development uses development certificates; elsewhere configure Iam:Identity:SigningCertificate and EncryptionCertificate.
+// Outside Development also list every client's redirect and post-logout URI in Iam:Identity:TrustedRedirectUris.
 builder.Services.AddNevoIamIdentity(builder.Configuration);
 
 // The management API (/iam) takes access tokens of this server, not the login cookie.

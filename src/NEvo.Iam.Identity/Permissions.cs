@@ -15,8 +15,8 @@ public sealed class ManageAccounts : IPermissionDefinition
 }
 
 /// <summary>
-/// Lists and manages OAuth clients (<c>iam.clients.manage</c>). IAM management permission, unscoped. Whoever holds it controls
-/// where clients receive authorization codes: grant it like an administrator permission.
+/// Lists and manages OAuth clients (<c>iam.clients.manage</c>). IAM management permission, unscoped. Its holder chooses among
+/// the redirect destinations the host trusts (<see cref="IamIdentityOptions.TrustedRedirectUris"/>), not new ones.
 /// </summary>
 public sealed class ManageClients : IPermissionDefinition
 {

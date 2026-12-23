@@ -64,6 +64,7 @@ internal sealed class ManagementIdentityHost : IAsyncDisposable
     public static async Task<ManagementIdentityHost> StartAsync(
         string environment = "Testing", string? sqlServer = null, IInterceptor? interceptor = null, string? database = null,
         bool sender = true, bool createRoot = true, Action<IServiceCollection>? services = null,
+        IReadOnlyList<string>? trusted = null, bool seed = true,
         params (string Key, string Value)[] settings)
     {
         var management = new ManagementIdentityHost();
@@ -80,7 +81,8 @@ internal sealed class ManagementIdentityHost : IAsyncDisposable
             environment: environment,
             interceptor: interceptor,
             database: database,
-            seed: database is null,
+            seed: seed && database is null,
+            trusted: trusted,
             settings: [("Iam:Bootstrap:AdministratorSubject", Root), .. settings]);
         if (createRoot)
             await management.AccountAsync("root");

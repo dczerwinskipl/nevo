@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using Microsoft.IdentityModel.Tokens;
@@ -42,6 +43,10 @@ internal static class IamTokenEndpoints
 
         if (request.IsAuthorizationCodeGrantType() || request.IsRefreshTokenGrantType())
         {
+            // A client the host no longer trusts with all its redirect URIs gets no further token.
+            if (!await TrustsClientAsync(context, request.ClientId))
+                return Forbid(Errors.InvalidGrant, "The client has a redirect URI that this server does not trust.");
+
             var stored = (await context.AuthenticateAsync(Scheme)).Principal;
             var userManager = context.RequestServices.GetRequiredService<UserManager<IamUser>>();
             var signInManager = context.RequestServices.GetRequiredService<SignInManager<IamUser>>();
@@ -137,6 +142,21 @@ internal static class IamTokenEndpoints
              <p>Do you want to sign out?</p><button type="submit">Sign out</button></form></body></html>
              """,
             "text/html; charset=utf-8");
+    }
+
+    private static async Task<bool> TrustsClientAsync(HttpContext context, string? clientId)
+    {
+        var applications = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
+        var application = clientId is null ? null : await applications.FindByClientIdAsync(clientId, context.RequestAborted);
+        if (application is not null && await context.RequestServices.GetRequiredService<RedirectTrust>()
+                .TrustsRedirectUrisAsync(applications, application, context.RequestAborted))
+        {
+            return true;
+        }
+
+        context.RequestServices.GetRequiredService<ILogger<RedirectTrust>>()
+            .LogWarning("Token refused: client {ClientId} has a redirect URI the host does not trust.", clientId);
+        return false;
     }
 
     private static async Task<bool> RequiresMfaAsync(HttpContext context, IamUser user)

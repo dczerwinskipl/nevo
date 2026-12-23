@@ -27,6 +27,12 @@ public sealed class IamIdentityOptions
 
     public TimeSpan AccountRequestWindow { get; set; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>
+    /// The complete redirect and post-logout redirect URIs that clients may use, compared exactly as written. Only the host's
+    /// configuration sets them. Empty outside Development: no URI is trusted; empty in Development: every URI is.
+    /// </summary>
+    public IList<string> TrustedRedirectUris { get; } = [];
+
     /// <summary>The token issuer. Null: OpenIddict uses the address of the request.</summary>
     public Uri? Issuer { get; set; }
 

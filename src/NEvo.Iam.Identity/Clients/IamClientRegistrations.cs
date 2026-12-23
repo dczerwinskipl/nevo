@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using LanguageExt;
 using NEvo.Audit;
 using NEvo.Core;
+using NEvo.Iam.Identity.Protocol;
 using NEvo.Messaging.Context;
 using NEvo.Transactions;
 using OpenIddict.Abstractions;
@@ -51,11 +53,13 @@ internal sealed class IamClientRegistrations(IAuditedExecutor executor)
 }
 
 /// <summary>The client changes and their audit events, inside the caller's audited operation.</summary>
-internal sealed class IamClientWrites(IOpenIddictApplicationManager applications, IAuditLog log)
+internal sealed class IamClientWrites(IOpenIddictApplicationManager applications, IAuditLog log, RedirectTrust trust)
 {
     public async Task RegisterAsync(ClientRegistration client, CancellationToken cancellationToken)
     {
-        await applications.CreateAsync(Describe(client), cancellationToken);
+        var descriptor = Describe(client);
+        RequireTrusted(client.RedirectUris.Concat(client.PostLogoutRedirectUris), client.Secret is null);
+        await applications.CreateAsync(descriptor, cancellationToken);
         log.Record(new AuditEvent("client.registered", client.ClientId, new Dictionary<string, string>
         {
             ["type"] = client.Secret is null ? ClientTypes.Public : ClientTypes.Confidential,
@@ -67,6 +71,7 @@ internal sealed class IamClientWrites(IOpenIddictApplicationManager applications
     public async Task UpdateRedirectUrisAsync(string clientId, IReadOnlyList<Uri> redirectUris, CancellationToken cancellationToken)
     {
         var application = await Find(clientId, cancellationToken);
+        RequireTrusted(redirectUris, await applications.HasClientTypeAsync(application, ClientTypes.Public, cancellationToken));
         var descriptor = new OpenIddictApplicationDescriptor();
         await applications.PopulateAsync(descriptor, application, cancellationToken);
         descriptor.RedirectUris.Clear();
@@ -87,6 +92,13 @@ internal sealed class IamClientWrites(IOpenIddictApplicationManager applications
     {
         await applications.DeleteAsync(await Find(clientId, cancellationToken), cancellationToken);
         log.Record(new AuditEvent("client.deleted", clientId));
+    }
+
+    // Here, so that no path that writes a client misses the host's policy.
+    private void RequireTrusted(IEnumerable<Uri> uris, bool publicClient)
+    {
+        if (uris.FirstOrDefault(uri => !trust.IsTrusted(uri.OriginalString, publicClient)) is { } untrusted)
+            throw new RedirectNotTrustedException(untrusted.OriginalString);
     }
 
     private async Task<object> Find(string clientId, CancellationToken cancellationToken)
@@ -134,4 +146,11 @@ internal sealed class IamClientWrites(IOpenIddictApplicationManager applications
 
     internal sealed class ClientNotRegisteredException(string clientId)
         : ResourceNotFoundException($"Client '{clientId}' is not registered.");
+
+    /// <summary>A validation failure with its own audit reason.</summary>
+    internal sealed class RedirectNotTrustedException(string uri)
+        : ValidationException($"The redirect URI '{uri}' is not trusted by this host (Iam:Identity:TrustedRedirectUris)."), IAuditReasonCode
+    {
+        public string AuditReasonCode => "redirect-not-trusted";
+    }
 }

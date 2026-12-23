@@ -36,6 +36,7 @@ internal sealed class IamIdentityStartupValidator(IamIdentityRegistration regist
         if (options.PruningInterval < TimeSpan.FromMilliseconds(1) || options.PruningInterval.TotalMilliseconds > uint.MaxValue - 1)
             settings.Add("Iam:Identity:PruningInterval must be between 1 millisecond and 49 days.");
         ValidateAccountProtections(options, settings);
+        ValidateTrustedRedirectUris(options, settings);
         if (settings.Count > 0)
             return ValidateOptionsResult.Fail(settings);
 
@@ -77,6 +78,16 @@ internal sealed class IamIdentityStartupValidator(IamIdentityRegistration regist
 
         if (options.BootstrapMfaEnrollmentCode is { Length: > 0 and < 32 })
             errors.Add("Iam:Identity:BootstrapMfaEnrollmentCode must have at least 32 characters.");
+    }
+
+    // Architecture §7f: every entry is a complete, safe destination.
+    private void ValidateTrustedRedirectUris(IamIdentityOptions options, List<string> errors)
+    {
+        foreach (var entry in options.TrustedRedirectUris)
+        {
+            if (RedirectTrust.EntryError(entry, registration.IsDevelopment) is { } error)
+                errors.Add($"Iam:Identity:TrustedRedirectUris: '{entry}' is invalid: {error}.");
+        }
     }
 
     private static bool IsCurrent(X509Certificate2? certificate)

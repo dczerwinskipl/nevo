@@ -78,6 +78,7 @@ from `Iam:Identity`:
 | `BootstrapMfaEnrollmentCode` | none | Secret, at least 32 characters, see [MFA](#mfa) |
 | `PasswordResetTokenLifetime` | 1 h | |
 | `AccountRequestLimit` / `AccountRequestWindow` | 20 / 1 min | Per remote address, over sign-in, password and MFA calls |
+| `TrustedRedirectUris` | empty | Where clients may send users, see [Trusted redirect destinations](#trusted-redirect-destinations) |
 | `SigningCertificate:Path`, `:Password` (and `EncryptionCertificate`) | none | PKCS#12 files |
 | `RetiringSigningCertificates:0:Path`, `:Password` (and `RetiringEncryptionCertificates`) | none | Replaced certificates, see [Certificate rotation](#certificate-rotation) |
 
@@ -88,13 +89,72 @@ refresh token. Password and implicit flows are rejected, and adding a flow, `pla
 
 | Endpoint | Notes |
 |---|---|
-| `/connect/authorize` | Accepts the application cookie only; the two-factor cookie authenticates nothing. Without it, it challenges (`/Account/Login`), or returns `login_required` for `prompt=none`. There is no consent page: only clients registered with implicit consent are served. `max_age` is not honoured |
+| `/connect/authorize` | Refuses a client with an [untrusted redirect URI](#trusted-redirect-destinations). Accepts the application cookie only; the two-factor cookie authenticates nothing. Without it, it challenges (`/Account/Login`), or returns `login_required` for `prompt=none`. There is no consent page: only clients registered with implicit consent are served. `max_age` is not honoured |
 | `/connect/token` | Rate limited |
 | `/connect/logout` | Signs out only on a POST with a valid antiforgery token; otherwise it shows a confirmation form |
 | `/connect/introspect`, `/connect/revoke` | Served by OpenIddict; rate limited |
 
 A deactivated account (`IamUser.IsDeactivated`) or a changed security stamp cannot authorize, exchange a code or refresh.
 Already issued access tokens stay valid until they expire. Refresh tokens rotate; replaying a redeemed one revokes its chain.
+
+## Trusted redirect destinations
+
+Clients are registered with automatic consent: the user is never asked. A client with automatic consent is therefore a
+**trusted first-party application**, and the **host** decides where its codes may go. It lists complete redirect and
+post-logout redirect URIs in `Iam:Identity:TrustedRedirectUris`:
+
+```json
+{
+  "Iam": {
+    "Identity": {
+      "TrustedRedirectUris": [
+        "https://app.example.com/signin-oidc",
+        "https://app.example.com/signout-callback-oidc",
+        "com.example.app:/callback"
+      ]
+    }
+  }
+}
+```
+
+The list comes from host configuration only and is read at start. No command or endpoint changes it, and
+`iam.clients.manage` gives no way around it.
+
+**Matching is exact.** The URI is compared with the entry as written, port and path included. There is no normalization,
+wildcard, prefix or approval of an origin: `https://App.example.com/cb`, `https://app.example.com:443/cb` and
+`https://app.example.com/cb/` all differ from `https://app.example.com/cb`.
+
+| Environment | List | Result |
+|---|---|---|
+| Outside Development | empty | No redirect URI is trusted. The host starts, because client credentials need none, and logs a Warning |
+| Development | empty | Every well-formed URI, with a Warning |
+| Any | not empty | Only listed URIs |
+
+**Entries** are absolute, without a fragment, user information or `*`; an invalid one fails startup and is named. Outside
+Development they use `https`, with two exceptions for native applications (RFC 8252) that only a **public** client may
+use:
+
+- `http` on the literal `127.0.0.1` or `[::1]` with a fixed port (not `localhost`);
+- a private-use scheme in reverse-domain form, for example `com.example.app:/callback`.
+
+**Where it applies.**
+
+- `RegisterClient` (redirect and post-logout URIs) and `ChangeClientRedirectUris` refuse an untrusted URI before writing:
+  a validation failure with the audit reason `redirect-not-trusted`.
+- `/connect/authorize` and every code and refresh exchange require **all** redirect URIs registered for the client to be
+  trusted. This also covers clients registered earlier.
+- `/connect/logout` requires the requested post-logout URI to be trusted. Without a `client_id` it must be trusted for
+  every client that registered it.
+
+The server never redirects to a refused URI: authorize and end-session answer 400 themselves, and the token endpoint
+returns `invalid_grant`. A refusal logs a Warning with the client id and writes no audit record. Client credentials are
+not affected.
+
+**Moving a client to a new URI:** add the new URI to the list and restart; run `ChangeClientRedirectUris`; then remove
+the old URI from the list and restart. No command changes **post-logout** URIs: delete the client and register it again.
+Removing a URI does not end access tokens already issued; they expire.
+
+Not supported: a consent page, third-party applications and variable loopback ports.
 
 ## Sign-in and self-service
 
@@ -241,7 +301,8 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 | `iam.accounts.manage` (`ManageAccounts`) | The account commands. It does not include reading |
 | `iam.clients.manage` (`ManageClients`) | `ListClients` and the client commands |
 
-`iam.clients.manage` decides where clients receive authorization codes: grant it like an administrator permission.
+`iam.clients.manage` manages clients that are registered with automatic consent, but only for the
+[redirect destinations the host trusts](#trusted-redirect-destinations): it cannot send codes elsewhere.
 
 | Message | HTTP, under the prefix (`/iam`) | Effect | Audit action |
 |---|---|---|---|
@@ -262,7 +323,7 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
 | `ListClients(Skip, Take)` | `GET /clients?skip=&take=` | `ClientDto` (no secrets), at most 500 | none |
 
 - **Redirect URIs** (also post-logout) are absolute, without a fragment. Custom schemes of native applications are allowed;
-  `javascript:`, `data:` and `vbscript:` are not.
+  `javascript:`, `data:` and `vbscript:` are not. Each must also be [trusted by the host](#trusted-redirect-destinations).
 - **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
   as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
   account or client, and 500 for every other failure, including validation, the last-administrator rule and
@@ -377,6 +438,8 @@ passwords, tokens or secrets. Token issuance and validation are not audited one 
 - **Certificates.** Outside Development both certificates are required, must be currently valid, and no other key than
   these and the retiring ones may be used. Provision, protect and [rotate](#certificate-rotation) them. Protect the ASP.NET
   Core Data Protection keys (cookies, antiforgery) and share them between instances.
+- **Redirect destinations.** List every client's redirect and post-logout URI in
+  [`TrustedRedirectUris`](#trusted-redirect-destinations); with an empty list only client credentials work.
 - **Secrets.** Client secrets, certificate passwords and the connection string come from a secret store, and are rotated.
 - **Database.** Protect the append-only audit table with database permissions, restrict access to the `iam` schema, back it up.
 - **Infrastructure audit** of certificate, configuration and deployment changes; IAM cannot observe them.
@@ -408,6 +471,7 @@ GHSA-jhxf-6qff-p2jg).
 
 `tests/NEvo.Iam.Identity.Tests/` runs a test server with the real OpenIddict server: `ProtocolTests` (flows, claims,
 keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, reference UI, MFA
-and self-service), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
+and self-service), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `RedirectTrustTests` (trusted
+redirect destinations), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
 `ExampleHostTests` (the example host, `Category=SqlServer`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
 configurations) and `RevocationTests` (both providers).

@@ -50,6 +50,13 @@ public sealed record TokenResponse(HttpStatusCode Status, JsonElement Body)
 public sealed class IdentityHost : IAsyncDisposable
 {
     public const string RedirectUri = "https://client.test/callback";
+
+    /// <summary>The host's <c>Iam:Identity:TrustedRedirectUris</c> unless a test gives its own.</summary>
+    public static readonly string[] DefaultTrusted =
+    [
+        RedirectUri, "https://client.test/next", "https://client.test/other", "https://client.test/r", "https://a.test/", "com.example.app:/callback"
+    ];
+
     public const string WebClient = "web";
     public const string ServiceClient = "worker";
     public const string Secret = "worker-secret-1";
@@ -99,6 +106,7 @@ public sealed class IdentityHost : IAsyncDisposable
         string? database = null,
         bool identityModule = true,
         IInterceptor? interceptor = null,
+        IReadOnlyList<string>? trusted = null,
         params (string Key, string Value)[] settings)
     {
         var file = sqlServer is null ? database ?? Path.Combine(Path.GetTempPath(), $"nevo-identity-{Guid.NewGuid():N}.db") : null;
@@ -116,6 +124,9 @@ public sealed class IdentityHost : IAsyncDisposable
             // Every test request has the same (absent) remote address.
             ["Iam:Identity:AccountRequestLimit"] = "1000"
         };
+        trusted ??= DefaultTrusted;
+        for (var i = 0; i < trusted.Count; i++)
+            values[$"Iam:Identity:TrustedRedirectUris:{i}"] = trusted[i];
         foreach (var (key, value) in settings)
             values[key] = value;
         builder.Configuration.AddInMemoryCollection(values);

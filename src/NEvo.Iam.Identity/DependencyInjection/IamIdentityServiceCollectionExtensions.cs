@@ -73,6 +73,8 @@ public static class IamIdentityServiceCollectionExtensions
 
         services.AddScoped<IamClientRegistrations>();
         services.AddScoped<IamClientWrites>();
+        services.AddSingleton<RedirectTrust>();
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<RedirectTrust>());
         services.AddSingleton<IamTokenPruningService>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<IamTokenPruningService>());
 
@@ -233,6 +235,8 @@ public static class IamIdentityServiceCollectionExtensions
                 server.AddEventHandler<OpenIddictServerEvents.ProcessRequestContext>(handler => handler
                     .UseSingletonHandler<IamTokenRateLimiter>()
                     .SetOrder(OpenIddictServerHandlers.InferEndpointType.Descriptor.Order + 500));
+                server.AddEventHandler(RedirectTrustAuthorizationHandler.Descriptor);
+                server.AddEventHandler(RedirectTrustEndSessionHandler.Descriptor);
 
                 server.UseAspNetCore()
                     .EnableAuthorizationEndpointPassthrough()

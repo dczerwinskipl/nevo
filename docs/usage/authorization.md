@@ -125,6 +125,11 @@ also when the account receives them later. Business permissions are not affected
 The exact rule for delegated and merged identities is in
 [`NEvo.Iam`](../reference/packages/NEvo.Iam.md#management-access-needs-mfa).
 
+**Trusted redirect URIs are a required production setting** (`NEvo.Iam.Identity`). List every client's complete redirect
+and post-logout URI in `Iam:Identity:TrustedRedirectUris` before you register or use the client. Outside Development an
+empty list trusts nothing, so only client credentials work. See
+[Trusted redirect destinations](../reference/packages/NEvo.Iam.Identity.md#trusted-redirect-destinations).
+
 **Recovering a lost second factor** (`NEvo.Iam.Identity`): the administrator runs `ResetAccountMfa`; then, only when the
 password is lost or exposed, `ResetAccountPassword`, and the user sets a new one; then `IssueMfaEnrollmentCode`, and hands
 the returned code over a separate channel. The user signs in with the password, enters the code, enrolls and signs in
