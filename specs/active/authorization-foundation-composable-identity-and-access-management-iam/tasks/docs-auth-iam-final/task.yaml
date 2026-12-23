@@ -2,7 +2,11 @@ schemaVersion: 1
 id: docs-auth-iam-final
 title: Durable documentation for authorization, transactions, audit and IAM
 type: documentation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-23T14:40:42.365Z
+  reason: "Replaced by breakdown attempt 12 (DEC-28 to DEC-34): replaced by docs-auth-iam-complete"
 dependsOn:
   - reference-example-iam-full
 origin:
