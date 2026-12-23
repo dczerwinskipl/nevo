@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: 31d723bd-4ffe-80ca-9549-554e30ed981d
+kind: issue
+title: "MFA enrollment codes: system issuer gets an unusable code; no test that ResetAccountMfa keeps a lockout"
+body: |-
+  Non-blocking, found while reviewing `identity-mfa-recovery` (commit d936d8cc). Both points were found by reading, not reproduced.
+
+  **1. A `system` issuer gets a code that can never be used.**
+
+  - **Location:** `src/NEvo.Iam.Identity/Features/Accounts/IssueMfaEnrollmentCode.cs` (the handler stores `identity.Effective` as issuer) and `IamEnrollmentCodes.CoversAsync`, which accepts only user and service issuers.
+  - **Impact:** a `system` identity that holds `iam.accounts.manage` can run the command in-process. It succeeds and is audited, but every use of the code is refused with `issuer-not-authorized` and counts towards the user's lockout. It fails closed, so it is not a security problem. Architecture 7f names only an active account or a registered client as a usable issuer.
+  - **Expected fix:** refuse issuance for a `system` identity, with a message that points to `CreateCodeAsync`.
+
+  **2. No test asserts that `ResetAccountMfa` keeps the failure counter and the lockout.**
+
+  - **Location:** `tests/NEvo.Iam.Identity.Tests/MfaRecoveryTests.cs`.
+  - **Impact:** the handler is correct today (it touches neither value), but a later change could break this DEC-30 rule unnoticed. The Task's test table does not ask for the test.
+  - **Expected fix:** lock an account, run `ResetAccountMfa`, and check that `AccessFailedCount` and `LockoutEnd` are unchanged.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 110ee5ae-f08a-4a4b-b9fc-bbaa6937d672
+  sessionId: f276593d-b71b-401e-8491-ca5539449948
+  taskId: identity-mfa-recovery
+target: {}
+refs:
+  - path: src/NEvo.Iam.Identity/Features/Accounts/IssueMfaEnrollmentCode.cs
+  - path: src/NEvo.Iam.Identity/Accounts/IamEnrollmentCodes.cs
+  - path: tests/NEvo.Iam.Identity.Tests/MfaRecoveryTests.cs
+createdAt: 2026-12-23T15:56:26.722Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

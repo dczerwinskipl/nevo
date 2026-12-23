@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-mfa-recovery
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-23T15:52:27.964Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f276593d-b71b-401e-8491-ca5539449948
+hostData:
+  kind: agent-attempt
+  attemptId: 110ee5ae-f08a-4a4b-b9fc-bbaa6937d672
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 3512f4365cd6021aec00e90255358cad0dc9a1b95b185d7214828b54f9a40736
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T15:56:37.561Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f276593d-b71b-401e-8491-ca5539449948
+requestDigest: 4fd2aa65d923171e8b30cf1f1d60e4cea9652bdc4c1b2da6cb9d0a6c4b864104
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking findings. Reviewed d936d8cc against task.md, architecture 7f and the api-draft. The counter is reset only by a complete sign-in. Codes: hash only, one per account, bound to expiry, stamp and issuer; consumption, enrollment start and audit share one transaction, guarded by the concurrency stamp. The issuer check is repeated on stored access with AntiEscalationGuard.Covers and fails closed. The data-protection provider is gone. H1, H2 and H10-H14 are covered; docs match. NON-BLOCKING, in a new note, found by reading: a system issuer gets a code that is always refused on use; no test asserts that ResetAccountMfa keeps the counter and lockout. Note 1caaa01c (password change resets the counter) stays open for the owner. CHECKS: dotnet build NEvo.sln 0 errors, 52 warnings. All 23 test projects run per project with --no-build, four at a time, none skipped: 22 passed; Identity 134 of 135, with ExampleHostTests.T26 failing on the EF ManyServiceProvidersCreatedWarning (known, order dependent, note 704dd311); T26 passed when run alone. Identity Category=SqlServer: 12 of 12 passed on LocalDB MSSQLLocalDB, including H11 two uses at once. H1 and H2 both fail with the previous IamSignInService in a scratch copy, as required. git diff --check clean, changed files valid UTF-8. docs check reports only the two stale generated indexes (owner follow-up)."
+  artifacts: []
