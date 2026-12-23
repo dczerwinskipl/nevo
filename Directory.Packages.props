@@ -60,9 +60,9 @@
   </ItemGroup>
 
   <ItemGroup Label="OpenIddict">
-    <PackageVersion Include="OpenIddict.Abstractions" Version="5.6.0" />
-    <PackageVersion Include="OpenIddict.AspNetCore" Version="5.6.0" />
-    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="5.6.0" />
+    <PackageVersion Include="OpenIddict.Abstractions" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.10.1" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
   </ItemGroup>
 
   <ItemGroup Label="Swagger">

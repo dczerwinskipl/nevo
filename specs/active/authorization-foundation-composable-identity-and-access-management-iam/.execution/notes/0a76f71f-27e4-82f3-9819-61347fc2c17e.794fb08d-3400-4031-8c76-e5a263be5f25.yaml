@@ -1,0 +1,29 @@
+schemaVersion: 2
+id: 794fb08d-3400-4031-8c76-e5a263be5f25
+noteId: 0a76f71f-27e4-82f3-9819-61347fc2c17e
+previous: null
+at: 2026-12-23T07:58:33.623Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1d97096a-3d5f-44e8-8d66-c282b8919c24
+  sessionId: 5dc11f78-b323-497d-82ed-3b2e537058df
+  taskId: identity-protocol-host
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: escalate
+  reason: |-
+    **Conflict.** `audit.md` §9 says IAM keeps `IgnoreChangesOf` for OpenIddict protocol-state entities: a token or authorization change made inside an IAM operation (for example administrative revocation) does not count toward completeness. T17 (architecture §7b, repeated in Task `identity-protocol-host`) requires that a real token or authorization revocation without the operation's own success record returns `Left(AuditRecordMissingException)`.
+
+    Both held while revocation was bulk DML, because a bulk command is always attributed. With tracked revocation (the mechanism decision 90bf2fef asked to evaluate, now implemented) they cannot both hold: ignored entries would not count.
+
+    **What was implemented.** `NEvo.Iam.Identity` does not call `IgnoreChangesOf` for the OpenIddict entities, so T17 holds. This is the stricter side: an operation that changes tokens or authorizations must write its own record. No current flow is affected (the password grant, the other §9 example, is not enabled). Documented in `docs/reference/packages/NEvo.Iam.Identity.md` ("Completeness").
+
+    **To decide.** Either confirm this and correct the `IgnoreChangesOf` bullet of `audit.md` §9, or keep §9 and drop the T17 revocation requirement (then one call to `IamBuilder.IgnoreChangesOf` per entity, and the test changes).
+
+    A later Task that changes protocol state as a side effect inside an operation (sign-out on password change, for example) is covered by the record that operation writes anyway.

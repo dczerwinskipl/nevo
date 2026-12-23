@@ -1,143 +1,42 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Logging;
+using NEvo.Audit.Internal;
 using NEvo.ExampleApp.Identity.Api;
-using NEvo.ExampleApp.Identity.Api.Database;
-using OpenIddict.Abstractions;
-
-IdentityModelEventSource.ShowPII = true;
+using NEvo.Iam;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-// test only
-builder.Logging.SetMinimumLevel(LogLevel.Debug);
-builder.Logging.AddConsole();
+// nEvo: messaging with transactions, which the IAM operations run on
+builder.Services.AddMessages();
+builder.Services.AddCommands();
+builder.Services.AddQueries();
+builder.Services.AddTransactionalMessaging();
+builder.Services.AddEntityFrameworkMessageTransactions();
 
-// Database
-builder.AddSqlServerDbContext<ExampleAppIdentityDbContext>("IdentitySql",
-    configureDbContextOptions: options =>
-    {
-        options.UseOpenIddict();
-    });
-builder.Services.AddMigrationWorker<ExampleAppIdentityDbContext>();
+// IAM and the identity provider share one database (IamDbContext)
+builder.Services.AddNevoIam(builder.Configuration, iam => iam.UseDbContext(
+    options => IdentityDatabase.Configure(options, builder.Configuration.GetConnectionString("IdentitySql"))));
+builder.Services.AddNevoAuthorization(authorization => authorization.UseNevoIam().AddMessageAuthorization());
 
-// Identity
-builder.Services.AddIdentity<IdentityUser, IdentityRole>()
-    .AddSignInManager()
-    .AddEntityFrameworkStores<ExampleAppIdentityDbContext>()
-    .AddDefaultTokenProviders();
+// Development uses development certificates; elsewhere configure Iam:Identity:SigningCertificate and EncryptionCertificate.
+builder.Services.AddNevoIamIdentity(builder.Configuration);
 
-builder.Services
-    .Configure<IdentityOptions>(options =>
-    {
-        options.ClaimsIdentity.UserNameClaimType = OpenIddictConstants.Claims.Name;
-        options.ClaimsIdentity.UserIdClaimType = OpenIddictConstants.Claims.Subject;
-        options.ClaimsIdentity.RoleClaimType = OpenIddictConstants.Claims.Role;
-    });
-
-// OpenIddict
-builder.Services.AddOpenIddict()
-    .AddCore(options =>
-    {
-        options.UseEntityFrameworkCore()
-               .UseDbContext<ExampleAppIdentityDbContext>();
-    })
-    .AddServer(options =>
-    {
-        options.AllowPasswordFlow()
-               .AllowRefreshTokenFlow()
-               .AllowClientCredentialsFlow();
-
-        options.SetTokenEndpointUris("/connect/token");
-        options.SetUserinfoEndpointUris("/connect/userinfo");
-
-        options.AcceptAnonymousClients();
-
-        options.RegisterScopes(
-            OpenIddictConstants.Permissions.Scopes.Email,
-            OpenIddictConstants.Permissions.Scopes.Profile,
-            OpenIddictConstants.Permissions.Scopes.Roles
-        );
-
-        options.SetAccessTokenLifetime(TimeSpan.FromMinutes(30));
-        options.SetRefreshTokenLifetime(TimeSpan.FromDays(7));
-
-        // sign and  encrypt
-        options.DisableAccessTokenEncryption()
-               .AddEphemeralEncryptionKey()
-               .AddEphemeralSigningKey();
-
-        // Register ASP.NET Core host and configuration options
-        options
-            .UseAspNetCore()
-            .EnableTokenEndpointPassthrough();
-
-        options.Configure(o =>
-        {
-            o.Claims.Add(OpenIddictConstants.Claims.Subject);
-            o.Claims.Add(OpenIddictConstants.Claims.Username);
-            o.Claims.Add(OpenIddictConstants.Claims.Name);
-            o.Claims.Add(OpenIddictConstants.Claims.Role);
-        });
-    })
-    .AddValidation(options =>
-    {
-        options.UseLocalServer();
-        options.UseAspNetCore();
-    });
-
-builder.Services.AddCors(options =>
-{
-    if (builder.Environment.IsDevelopment())
-    {
-        options.AddDefaultPolicy(policy =>
-            policy.SetIsOriginAllowed(origin => new Uri(origin).Host == "localhost")
-               .AllowAnyMethod()
-               .AllowAnyHeader()
-               .AllowCredentials());
-    }
-});
-
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultScheme = OpenIddictConstants.Schemes.Bearer;
-    options.DefaultChallengeScheme = OpenIddictConstants.Schemes.Bearer;
-});
-builder.Services.AddAuthorization();
-
-// swagger
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(setup =>
-{
-    setup.SwaggerDoc("v1", new() { Title = "Identity Api", Version = "v1" });
-});
+builder.Services.AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name);
 
 var app = builder.Build();
 
 app.MapDefaultEndpoints();
-
-// Configure the HTTP request pipeline.
 app.UseHttpsRedirection();
 app.UseAuthentication();
-app.UseAuthorization();
 
-app.MapIdentityRoutes();
-app.MapOAuthRoutes();
+app.MapNevoIamIdentity();
 
+// The schema must be complete before the IAM hosted services start. A production deployment migrates in a deployment step.
 if (app.Environment.IsDevelopment())
 {
-    // swagger
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "v1");
-        options.RoutePrefix = string.Empty;
-    });
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<IamDbContext>().Database.MigrateAsync();
 }
 
-app.Run();
-
-
-public record UserRegistrationModel(string Username, string Email, string Password);
+await app.RunAsync();

@@ -1,0 +1,177 @@
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using NEvo.Core;
+using NEvo.Iam;
+using NEvo.Iam.Identity;
+using NEvo.Iam.Identity.Clients;
+using NEvo.Iam.Identity.Persistence;
+using NEvo.Iam.Identity.Protocol;
+using OpenIddict.Abstractions;
+using OpenIddict.EntityFrameworkCore.Models;
+
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static class IamIdentityServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers ASP.NET Core Identity (<see cref="IamUser"/>, no roles) and the OpenIddict server with their stores on
+    /// <see cref="IamDbContext"/>, so the host must not call <c>AddEntityFrameworkStores</c> or <c>UseEntityFrameworkCore</c>
+    /// for them. Needs <c>AddNevoIam</c> with <c>UseDbContext</c>. Flows: authorization code with PKCE, client credentials and
+    /// refresh token. Call it once; map the endpoints with <c>MapNevoIamIdentity</c>.
+    /// </summary>
+    public static IServiceCollection AddNevoIamIdentity(
+        this IServiceCollection services, IConfiguration configuration, Action<IamIdentityBuilder>? configure = null)
+    {
+        Check.Null(services);
+        Check.Null(configuration);
+        if (services.Any(d => d.ServiceType == typeof(IamIdentityRegistration)))
+            throw new InvalidOperationException("AddNevoIamIdentity must be called exactly once.");
+
+        var section = configuration.GetSection(IamIdentityOptions.SectionName);
+        var registration = new IamIdentityRegistration(services)
+        {
+            // Without a registered host environment the host is treated as production.
+            IsDevelopment = (services.LastOrDefault(d => d.ServiceType == typeof(IHostEnvironment))?.ImplementationInstance
+                as IHostEnvironment)?.IsDevelopment() == true,
+            SigningCertificate = LoadCertificate(section.GetSection("SigningCertificate")),
+            EncryptionCertificate = LoadCertificate(section.GetSection("EncryptionCertificate"))
+        };
+        services.AddSingleton(registration);
+        configure?.Invoke(new IamIdentityBuilder(services, registration));
+
+        services.AddOptions<IamIdentityOptions>().Bind(section).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<IamIdentityOptions>, IamIdentityStartupValidator>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IIamModelContributor, IamIdentityModelContributor>());
+
+        AddIdentity(services, registration);
+        AddServer(services, registration, section.Get<IamIdentityOptions>() ?? new IamIdentityOptions());
+
+        services.AddScoped<IamClientRegistrations>();
+        services.AddScoped(sp => new IamClientRegistrations.Services(
+            sp.GetRequiredService<IOpenIddictApplicationManager>(), sp.GetRequiredService<NEvo.Audit.IAuditLog>()));
+        services.AddSingleton<IamTokenPruningService>();
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<IamTokenPruningService>());
+
+        services.AddAntiforgery();
+        services.AddSingleton<IamProtocolMiddleware>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, IamProtocolStartupFilter>());
+        return services;
+    }
+
+    /// <summary>
+    /// Maps the authorization, token and logout endpoints (introspection and revocation are served by OpenIddict itself) and
+    /// activates the protocol scope and rate limiting around all five. The host adds <c>UseAuthentication</c>.
+    /// </summary>
+    public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilder endpoints)
+    {
+        Check.Null(endpoints);
+        endpoints.ServiceProvider.GetRequiredService<IamIdentityRegistration>().EndpointsMapped = true;
+
+        endpoints.MapMethods(IamIdentityEndpoints.Authorization, [HttpMethods.Get, HttpMethods.Post], (Delegate)IamTokenEndpoints.AuthorizeAsync)
+            .ExcludeFromDescription();
+        endpoints.MapMethods(IamIdentityEndpoints.Token, [HttpMethods.Post], (Delegate)IamTokenEndpoints.TokenAsync).ExcludeFromDescription();
+        endpoints.MapMethods(IamIdentityEndpoints.Logout, [HttpMethods.Get, HttpMethods.Post], (Delegate)IamTokenEndpoints.LogoutAsync)
+            .ExcludeFromDescription();
+        return endpoints;
+    }
+
+    private static void AddIdentity(IServiceCollection services, IamIdentityRegistration registration)
+    {
+        var store = ServiceDescriptor.Scoped<IUserStore<IamUser>, UserOnlyStore<IamUser, IamDbContext, string>>();
+        services.Add(store);
+        registration.Stores[store.ServiceType] = store;
+
+        services.AddIdentityCore<IamUser>().AddSignInManager().AddDefaultTokenProviders();
+        services.AddAuthentication().AddIdentityCookies();
+
+        services.ConfigureApplicationCookie(cookie => Secure(cookie.Cookie, SameSiteMode.Lax));
+        services.AddOptions<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme)
+            .Configure<IOptions<IamIdentityOptions>>((cookie, options) =>
+            {
+                Secure(cookie.Cookie, SameSiteMode.Strict);
+                cookie.ExpireTimeSpan = options.Value.TwoFactorChallengeLifetime;
+                cookie.SlidingExpiration = false;
+            });
+
+        static void Secure(CookieBuilder cookie, SameSiteMode sameSite)
+        {
+            cookie.HttpOnly = true;
+            cookie.SecurePolicy = CookieSecurePolicy.Always;
+            cookie.SameSite = sameSite;
+        }
+    }
+
+    private static void AddServer(IServiceCollection services, IamIdentityRegistration registration, IamIdentityOptions options)
+    {
+        services.AddOpenIddict()
+            .AddCore(core =>
+            {
+                core.UseEntityFrameworkCore().UseDbContext<IamDbContext>().DisableBulkOperations();
+                core.ReplaceApplicationStore<OpenIddictEntityFrameworkCoreApplication, IamOpenIddictApplicationStore>();
+                core.ReplaceAuthorizationStore<OpenIddictEntityFrameworkCoreAuthorization, IamOpenIddictAuthorizationStore>();
+                core.ReplaceTokenStore<OpenIddictEntityFrameworkCoreToken, IamOpenIddictTokenStore>();
+            })
+            .AddServer(server =>
+            {
+                server.SetAuthorizationEndpointUris(IamIdentityEndpoints.Authorization)
+                    .SetTokenEndpointUris(IamIdentityEndpoints.Token)
+                    .SetEndSessionEndpointUris(IamIdentityEndpoints.Logout)
+                    .SetIntrospectionEndpointUris(IamIdentityEndpoints.Introspection)
+                    .SetRevocationEndpointUris(IamIdentityEndpoints.Revocation);
+
+                server.AllowAuthorizationCodeFlow()
+                    .AllowClientCredentialsFlow()
+                    .AllowRefreshTokenFlow()
+                    .RequireProofKeyForCodeExchange();
+                // OpenIddict also enables "plain", which sends the verifier itself in the authorization request.
+                server.Configure(o => o.CodeChallengeMethods.Remove(OpenIddictConstants.CodeChallengeMethods.Plain));
+
+                server.RegisterScopes([OpenIddictConstants.Scopes.OfflineAccess, .. registration.Scopes.Keys]);
+                server.SetAccessTokenLifetime(options.AccessTokenLifetime);
+                server.SetRefreshTokenLifetime(options.RefreshTokenLifetime);
+                if (options.Issuer is not null)
+                    server.SetIssuer(options.Issuer);
+
+                // Access tokens are signed, not encrypted, so resource servers validate them with the published keys.
+                server.DisableAccessTokenEncryption();
+                if (registration.SigningCertificate is not null)
+                    server.AddSigningCertificate(registration.SigningCertificate);
+                else if (registration.IsDevelopment)
+                    server.AddDevelopmentSigningCertificate();
+                if (registration.EncryptionCertificate is not null)
+                    server.AddEncryptionCertificate(registration.EncryptionCertificate);
+                else if (registration.IsDevelopment)
+                    server.AddDevelopmentEncryptionCertificate();
+
+                server.UseAspNetCore()
+                    .EnableAuthorizationEndpointPassthrough()
+                    .EnableTokenEndpointPassthrough()
+                    .EnableEndSessionEndpointPassthrough();
+            });
+
+        foreach (var service in new[]
+                 {
+                     typeof(IOpenIddictApplicationStore<OpenIddictEntityFrameworkCoreApplication>),
+                     typeof(IOpenIddictAuthorizationStore<OpenIddictEntityFrameworkCoreAuthorization>),
+                     typeof(IOpenIddictTokenStore<OpenIddictEntityFrameworkCoreToken>)
+                 })
+        {
+            registration.Stores[service] = services.Last(d => !d.IsKeyedService && d.ServiceType == service);
+        }
+    }
+
+    private static X509Certificate2? LoadCertificate(IConfigurationSection section)
+        => section["Path"] is { Length: > 0 } path
+            ? X509CertificateLoader.LoadPkcs12FromFile(path, section["Password"])
+            : null;
+}

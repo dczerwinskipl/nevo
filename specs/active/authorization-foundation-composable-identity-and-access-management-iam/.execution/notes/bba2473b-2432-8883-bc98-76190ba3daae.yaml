@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: bba2473b-2432-8883-bc98-76190ba3daae
+kind: issue
+title: Vulnerable packages remain in the example projects (OpenTelemetry exporter, YamlDotNet)
+body: "`dotnet list NEvo.sln package --vulnerable --include-transitive` still reports, in the example projects only: `OpenTelemetry.Exporter.OpenTelemetryProtocol` 1.8.1 (moderate, GHSA-4625-4j76-fww9, from `ServiceDefaults`, also reaching the identity host) and `YamlDotNet` 18.1.0 (high, GHSA-r5w3-c3gf-w53h, AppHost). Both predate Task `identity-protocol-host`; the `src` and test projects are clean. DEC-13 asks for latest stable versions of packages this Specification touches."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1d97096a-3d5f-44e8-8d66-c282b8919c24
+  sessionId: 5dc11f78-b323-497d-82ed-3b2e537058df
+  taskId: identity-protocol-host
+target: {}
+refs: []
+createdAt: 2026-12-23T07:58:34.553Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

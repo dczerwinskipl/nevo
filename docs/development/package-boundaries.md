@@ -40,7 +40,8 @@ NEvo.Core                       (no project dependencies)
   │     ├── NEvo.Web.Authorization
   │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework,
   │                                           NEvo.Audit, NEvo.Audit.EntityFramework, NEvo.Messaging.Audit
-  │           └── NEvo.Iam.Web              ──── NEvo.Messaging.Web, NEvo.Web.Authorization
+  │           ├── NEvo.Iam.Web              ──── NEvo.Messaging.Web, NEvo.Web.Authorization
+  │           └── NEvo.Iam.Identity         ──── NEvo.Web.Authorization (ASP.NET Core Identity, OpenIddict)
   │
   ├── NEvo.Audit                    ──── NEvo.Transactions, NEvo.Authorization
   │     ├── NEvo.Audit.EntityFramework    ──── NEvo.EntityFramework
@@ -114,7 +115,7 @@ Do not add `Version` attributes to `PackageReference` elements. New external pac
 require owner approval before being added to `Directory.Packages.props`.
 
 `Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`,
-`NEvo.Messaging.EntityFramework.Tests`, `NEvo.Iam.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests`, the `NEvo.Transactions*.Tests`
+`NEvo.Messaging.EntityFramework.Tests`, `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests`, the `NEvo.Transactions*.Tests`
 projects and `NEvo.Documentation.Samples.Tests`, and is used by the non-packable
 `samples/NEvo.Documentation.Samples` project. Production EF packages use relational
 APIs and leave the provider to the application.

@@ -35,7 +35,7 @@ Server connection strings and configure the service endpoints.
 
 | Project | Role |
 |---|---|
-| `NEvo.ExampleApp.Identity.Api` | OAuth2/OpenID token server (ASP.NET Core Identity + OpenIddict) |
+| `NEvo.ExampleApp.Identity.Api` | OAuth2 token server on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md): protocol endpoints and keys; no login pages and no registered clients yet |
 | `NEvo.ExampleApp.ServiceA.Api` | Main demo service: the Invoice reference module (scoped permissions, two authorization modes), cross-service dispatch |
 | `NEvo.ExampleApp.ServiceB.Api` | Receives dispatched commands from ServiceA |
 | `NEvo.ExampleApp.Orchestration.AppHost` | .NET Aspire host — runs all of the above together, plus a shared SQL Server container |
@@ -75,8 +75,8 @@ carry into any other environment.
 host's own `dotnet user-jwts` signing key (from user secrets); tokens carry `sub` and
 plain `role` claims, with no JSON scopes. Outside Development the host must configure an
 external trusted issuer (`Authentication:Schemes:Bearer:Authority` and `ValidAudiences`)
-and refuses to start with a development signing key. The legacy `Identity.Api` issuer is
-not used: it never issued the claims the new model reads.
+and refuses to start with a development signing key. `Identity.Api` is not used yet: it has
+no login pages or registered clients, and the examples are not wired to it.
 
 ```bash
 cd examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api

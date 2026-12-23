@@ -90,6 +90,8 @@ primitives used by the identity module's OpenIddict stores. Application code can
   `CommandSource.ExecuteDelete` values on every execution, async and sync, including query-cache hits.
 - `TagWith` is rendered as a leading SQL comment for `ExecuteDelete`, but the SQLite provider does **not** render it
   for `ExecuteUpdate`. A tagged protocol `ExecuteUpdate` on SQLite is therefore rejected (fail closed, decision 90bf2fef).
+  The matching is unchanged; `NEvo.Iam.Identity` does not depend on it, because it issues no bulk DML (see
+  [Revocation and pruning](NEvo.Iam.Identity.md#revocation-and-pruning)).
 
 ## Catalog, role templates, system role and access provider
 
@@ -512,7 +514,7 @@ Database-level protection of the append-only audit table is a host obligation.
 ## Limitations
 
 - **Fail-closed protocol DML (decision 90bf2fef).** Untagged bulk DML is rejected; no weaker source-and-table fallback
-  exists. The protocol mechanism itself is evaluated in `identity-openiddict-server`.
+  exists. [`NEvo.Iam.Identity`](NEvo.Iam.Identity.md) revokes and prunes with tracked `SaveChanges` and issues no protocol DML.
 - An IAM handler needs transactional messaging (an execution scope) and propagation `Required` or `RequiresNew`;
   NEvo.Messaging.Audit's startup validation rejects the others.
 - `TagWith` is not rendered for `ExecuteUpdate` by the SQLite provider, so tagged protocol `ExecuteUpdate`
@@ -538,7 +540,7 @@ Database-level protection of the append-only audit table is a host obligation.
 - [`NEvo.Authorization`](NEvo.Authorization.md): the authorization frame the actor is captured from.
 - [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md) and [`NEvo.Messaging.EntityFramework`](NEvo.Messaging.EntityFramework.md):
   IAM commands and the EF `ITransactionProvider` adapter.
-- `NEvo.Iam.Identity` (Identity and OpenIddict stores on `IamDbContext`) and `NEvo.Iam.Web` (HTTP endpoints).
+- [`NEvo.Iam.Identity`](NEvo.Iam.Identity.md) (Identity and OpenIddict stores on `IamDbContext`) and `NEvo.Iam.Web` (HTTP endpoints).
 
 ## Examples and tests
 
