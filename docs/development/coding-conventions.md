@@ -63,10 +63,8 @@ private readonly IMyDependency _dependency = Check.Null(dependency);
 ```
 
 This is the established pattern throughout the codebase (seen in, among others,
-`UserClaimsProvider`, `ClaimRoleProvider`, `ClaimUserProvider`, `OrchestrationRunner`,
-`OrchestrationManager`, `PersistentStepExecutor`, `ValidatePermissionMiddleware`,
-`UserContextMiddleware`) — prefer it over a hand-rolled `?? throw new
-ArgumentNullException(...)`.
+`OrchestrationRunner`, `OrchestrationManager` and `PersistentStepExecutor`) — prefer it
+over a hand-rolled `?? throw new ArgumentNullException(...)`.
 
 ## Dependency direction between packages
 
@@ -81,8 +79,8 @@ requiring owner approval (see `.nevo/agent-instructions.md`).
 
 Every package that registers services follows the same shape, established across
 `NEvo.Messaging` (`AddMessages`), `NEvo.Messaging.Cqrs` (`AddCommands`),
-`NEvo.Messaging.Web` (`AddRestMessageDispatcher`), `NEvo.Web.Authorization`
-(`AddClaimsAuthorization`), `NEvo.EntityFramework` (`AddMigrationWorker`), and others:
+`NEvo.Messaging.Web` (`AddRestMessageDispatcher`), `NEvo.Authorization`
+(`AddNevoAuthorization`), `NEvo.EntityFramework` (`AddMigrationWorker`), and others:
 
 - A `static class ServiceCollectionExtensions` in the `Microsoft.Extensions.
   DependencyInjection` namespace (**not** the package's own namespace) — so a consumer
@@ -94,10 +92,8 @@ Every package that registers services follows the same shape, established across
   documented "how to override the default" instructions rely on it (e.g.
   [`NEvo.Ddd.EventSourcing`](../reference/packages/NEvo.Ddd.EventSourcing.md)'s `IEventStore`).
 
-Not every package follows this consistently — see each package's own doc for gaps
-(e.g. [`NEvo.Messaging.Authorization`](../reference/packages/NEvo.Messaging.Authorization.md)
-has no registration helper at all; [`NEvo.Messaging.EntityFramework`](../reference/packages/NEvo.Messaging.EntityFramework.md)
-has one for inbox but not outbox). Follow the shape above for anything new regardless.
+Not every package follows this consistently — see each package's own doc for gaps.
+Follow the shape above for anything new regardless.
 
 ## Message, command, and event types
 

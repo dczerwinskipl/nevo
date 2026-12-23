@@ -66,7 +66,6 @@ The following middleware populate context automatically (see
 |---|---|
 | `CorrelationIdMessageProcessingMiddleware` | `Headers.CorrelationId` — generated if absent |
 | `CausationIdMessageProcessingMiddleware` | `Headers.CausationId` — set from incoming message |
-| `UserContextMiddleware<TId, TUser, TRoleDataScope>` | Legacy: user identity and data scope as context features (removed with the legacy authorization types) |
 | `AuthorizationContextMiddleware` (`NEvo.Messaging.Authorization`, message stage 300) | `AuthorizationFeature`: the frame's identity and snapshot memo; no provider call, never reads headers |
 | `PermissionEnforcementMiddleware` (handler stage 200) | An internal `HandlerAccessTracking` per handler invocation and attempt |
 

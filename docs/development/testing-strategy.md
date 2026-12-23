@@ -40,8 +40,22 @@ tests/
   NEvo.Messaging.Authorization.Tests    Permission checks and middleware stage ordering
   NEvo.Ddd.EventSourcing.Tests Aggregate reconstruction, event folding
   NEvo.Orchestrating.Tests     Step execution, compensation on failure
-  NEvo.Web.Authorization.Tests Claims-based auth middleware
+  NEvo.Web.Authorization.Tests HTTP identity and endpoint permission policies
+  NEvo.Messaging.Web.Tests     HTTP messaging endpoints
+  NEvo.Authorization.Tests     Permission model, grant algebra, query filtering, package boundaries
+  NEvo.Authorization.EntityFramework.Tests  Scoped queries against a relational database
+  NEvo.Transactions.Tests / NEvo.Transactions.Independence.Tests  Transaction engine, without Messaging too
+  NEvo.Audit.Tests / NEvo.Audit.EntityFramework.Tests / NEvo.Audit.Independence.Tests  Audit mechanism
+  NEvo.Messaging.Audit.Tests   Audit of commands dispatched through the pipeline
+  NEvo.Iam.Tests               IAM management, persistence boundary, bootstrap, role concurrency
+  NEvo.Iam.Web.Tests           IAM HTTP endpoints
+  NEvo.Iam.Identity.Tests      Sign-in, MFA, OpenIddict flows, revocation, the example identity host
+  NEvo.ExampleApp.Tests        The example scenario from the real launch profiles in all three modes,
+                               with the example identity host in process
+  NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
+
+`NEvo.Authorization.TestExecutor` under `tests/` is a helper project, not a test suite.
 
 ## Relational coverage and limits
 
@@ -55,7 +69,9 @@ storage tests do not establish end-to-end external delivery or HTTP behavior.
 
 SQLite serializes writers, so it cannot show races between concurrent transactions. `NEvo.Iam.Tests` runs those on SQL
 Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation, pruning and two uses of one MFA enrollment code at once
-(`MfaRecoveryTests`, H11) there too, with the trait `Category=SqlServer`, a new database per test, dropped afterwards:
+(`MfaRecoveryTests`, H11) there too, as well as `ExampleHostTests`, with the trait `Category=SqlServer`, a new database per
+test, dropped afterwards. The races include role concurrency, startup synchronization and the system-role upgrade
+(`SystemRoleUpgradeSqlServerTests`):
 
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
@@ -71,7 +87,7 @@ signals, never by delays: a `SaveChangesInterceptor` barrier holds every host at
 the old state.
 
 See [Behaviors not verified by SQLite](../../tests/NEvo.EntityFramework.Tests/README.md#behaviors-not-verified-by-sqlite).
-Outside IAM role concurrency and startup synchronization (above), SQL Server locking and RCSI, deadlock victim error
+Outside the IAM tests above, SQL Server locking and RCSI, deadlock victim error
 1205, identity-generated outbox order, schema enforcement and real provider
 execution strategy retries need separate integration tests.
 
@@ -84,7 +100,9 @@ subsystem documented under `docs/development/`:
 |---|---|---|
 | Messaging pipeline / dispatch | `NEvo.Core.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check stage order, context isolation, event fan-out and nested dispatch. |
 | CQRS command/query dispatch | `NEvo.Messaging.Cqrs.Tests` | Cover adapters, strategy selection, registration, cancellation and transaction defaults. |
-| Authorization | `NEvo.Web.Authorization.Tests`, `NEvo.Messaging.Authorization.Tests` | Cover claims, permission checks and stage ordering. |
+| Authorization | `NEvo.Authorization.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Messaging.Authorization.Tests`, `NEvo.Web.Authorization.Tests` | Cover grants and scopes, query filtering, message checks, stage ordering and HTTP identity. `PackageBoundaryTests` in `NEvo.Authorization.Tests` guards which packages reference what. |
+| Audit | `NEvo.Audit.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests` | Verify success and failure records, admission of writes and rollback. |
+| IAM | `NEvo.Iam.Tests`, `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.ExampleApp.Tests` | Verify durable state from a fresh scope; run the SQL Server tests for concurrency changes. |
 | Inbox/outbox | `NEvo.Messaging.EntityFramework.Tests` | Verify duplicate handling, header round trips and atomicity with business writes. |
 | Persistence / transactions | `NEvo.EntityFramework.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check enlistment, checkpoints, visibility, rollback, cancellation, retry and commit outcomes. |
 | Orchestration (`docs/development/orchestration.md`) | `tests/NEvo.Orchestrating.Tests` (full-success and fail-then-compensate scenarios) | No test project for `NEvo.Orchestrating.EntityFramework` (which currently has no real implementation to test — see that doc's "Persistence"). |

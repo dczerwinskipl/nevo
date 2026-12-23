@@ -36,6 +36,7 @@ Core rule: dependencies flow downward only, no upward references — see
 | [Extension points](extension-points.md) | The `IMessageHandlerFactory` contract, and forbidden/unsafe extension approaches. |
 | [Transport development](transport-development.md) | Adding a new transport to NEvo itself. |
 | [Persistence development](persistence-development.md) | Adding a new persistence mechanism to NEvo itself. |
+| [IAM extensibility](iam-extensibility.md) | Not built: extension direction and remote access for IAM; the effective-access rule. |
 | [Inbox and outbox](inbox-outbox.md) | Idempotency and transactional message publishing internals (both opt-in). |
 | [Event sourcing](event-sourcing.md) | Experimental — event-sourced aggregates. Not a refactoring basis yet. |
 | [Orchestration](orchestration.md) | Experimental — saga orchestration, decoupled from messaging. No working state persistence. |

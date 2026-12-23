@@ -130,6 +130,27 @@ management or executors:
 `Grant`, `IAuthorizer`, `PermissionRequest`, `AuthorizedQuery<T>` and the other application types stay in
 `NEvo.Authorization`.
 
+### `IInboundHeaderPolicy` — admitting inbound message envelopes
+
+`NEvo.Messaging.Context.IInboundHeaderPolicy` is consulted by `NEvo.Messaging.Web` at `/dispatch` ingress with the
+names of the reserved headers it removed; a `Left` ends the request. The default admits all, and
+`AddMessageAuthorization` installs one that rejects any `nevo-auth-*` key. See
+[Message context](message-context.md#reserved-headers).
+
+### Scope bindings and conditions
+
+Application extension points of authorization, registered with `AddScopeBindings<T>()`: `IScopeBindingProvider`
+binds dimensions per resource type and adds expressible conditions (`Condition<TPermission>`) and point-only ones
+(`IPointCondition<T>`). See the [authorization guide](../usage/authorization.md).
+
+### Audience boundary
+
+A `*.Extensibility` namespace (`NEvo.Transactions.Extensibility`, `NEvo.Audit.Extensibility`,
+`NEvo.Authorization.Extensibility`) holds what a library author implements or observes. Application code needs only the
+root namespace of a package, so keep new application-facing types out of `Extensibility` and new plug-in contracts out
+of the root (DEC-21). NEvo.Iam has no public extension contract yet; see
+[IAM extensibility](iam-extensibility.md).
+
 ### New processing strategies
 
 See `docs/development/processing-model.md` § "Intended extension points" — implement
@@ -145,12 +166,8 @@ registration order matters (first matching `ShouldApply` wins).
   configuration, no working repository). Supplying `PersistentStepExecutor` without
   writing your own `IOrchestratorStateRepository` implementation will not persist
   anything.
-- **Do not assume `AllowPermissionAttribute.PermissionName` is enforced.**
-  `ValidatePermissionMiddleware<TId, TUser>` (`NEvo.Messaging.Authorization`) never compares
-  `PermissionName` against the current user's permissions — matching is defined entirely
-  by whatever `IDataScopeMessageValidator<TDataScope, TMessage>` you supply. Treat
-  `PermissionName` as documentation/metadata unless your own validator explicitly checks
-  `permission.Name`.
+- **Do not concatenate the raw results of several access sources in one `IAccessProvider`.** Roles with the same id
+  are merged by normalization, so two systems' roles add up. See [IAM extensibility](iam-extensibility.md).
 - **Do not add a new project reference or external package without a specification and
   owner approval.** Both are explicit owner-approval gates (see
   `docs/development/package-boundaries.md` § "Changing a dependency" and § "External

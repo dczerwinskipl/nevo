@@ -61,13 +61,16 @@ role templates, the IAM access provider, the authorized management commands and 
 |---|---|
 | `RequireAuditedOperation()` | Every write on `IamDbContext` needs an audited operation with an active coordinator transaction (admission rows 4, 6, 8); otherwise `AuditOperationRequiredException` before any SQL. A read-only factory instance is never enlisted, so it can never be written. |
 | `RejectRawSql()` | `ExecuteSqlRaw`, `FromSqlQuery` and unknown command sources are rejected (`AuditConfigurationException`), inside and outside operations. |
-| `IgnoreChangesOf<T>` (protocol-state entities) | OpenIddict token and authorization changes made inside an IAM operation do not count toward completeness. It admits nothing. |
 | `AllowOutsideOperation<IamProtocolExemption>()` | The protocol rules, below. |
 | no `RecordChangesOf` | IAM's events are explicit, so row 5 never blocks protocol bulk DML. |
 
 There is one admission decision on `IamDbContext`, made by the `NEvo.Audit.EntityFramework` interceptors; NEvo.Iam
 installs no interceptor of its own. Admission rejections are the generic ones (rows 5 and 8:
 `AuditOperationRequiredException`, reason `operation-required`; rows 1–3: `AuditConfigurationException`).
+
+Completeness is strict: no IAM entity is excluded from it. A change made inside an audited operation, including a change
+of an OpenIddict token or authorization, needs that operation's own success record
+(see [Completeness](NEvo.Iam.Identity.md)).
 
 ### The protocol exemption
 
@@ -406,6 +409,10 @@ from the frame snapshot, which may be as old as `AccessSnapshotMaxAge`.
 The protection needs `READ COMMITTED` or stronger, the default of the supported providers; `READ UNCOMMITTED` is not
 supported for the IAM store. A write to the role tables by the host outside NEvo.Iam is not protected.
 
+The documented conflict result (`Left(IamConcurrencyConflictException)`, never retried) is verified under
+`READ COMMITTED` only. Under a stronger isolation level the protection still holds, but the losing operation may instead
+receive a deadlock or other provider error, and a transaction retry the host opted into may repeat a deadlock victim.
+
 **Audit coverage.** Every successful change records its success event through `IAuditLog` in the same transaction,
 with the operation's own `OperationId`. A denied or failed command (authorization denial, validation failure,
 anti-escalation refusal) writes nothing directly: it returns its `Left`, and the NEvo.Audit observer writes the failure
@@ -552,6 +559,8 @@ Database-level protection of the append-only audit table is a host obligation.
   exists. [`NEvo.Iam.Identity`](NEvo.Iam.Identity.md) revokes and prunes with tracked `SaveChanges` and issues no protocol DML.
 - An IAM handler needs transactional messaging (an execution scope) and propagation `Required` or `RequiresNew`;
   NEvo.Messaging.Audit's startup validation rejects the others.
+- A handler inbox registered in another database cannot join an IAM transaction, so IAM commands fail in such a host
+  ([known issue](../../project/known-issues.md#an-inbox-in-a-business-database-breaks-embedded-iam-commands)).
 - `TagWith` is not rendered for `ExecuteUpdate` by the SQLite provider, so tagged protocol `ExecuteUpdate`
   commands fail closed there.
 - On SQL Server only role concurrency and startup synchronization are verified: an assignment against a role edit or a
@@ -576,6 +585,8 @@ Database-level protection of the append-only audit table is a host obligation.
 - [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md) and [`NEvo.Messaging.EntityFramework`](NEvo.Messaging.EntityFramework.md):
   IAM commands and the EF `ITransactionProvider` adapter.
 - [`NEvo.Iam.Identity`](NEvo.Iam.Identity.md) (Identity and OpenIddict stores on `IamDbContext`) and `NEvo.Iam.Web` (HTTP endpoints).
+- [Audit](../../usage/audit.md) and [IAM security and deployment](../../usage/iam-security-and-deployment.md): the guides.
+- [IAM extensibility](../../development/iam-extensibility.md): the extension design for later levels. It is **not built**.
 
 ## Examples and tests
 

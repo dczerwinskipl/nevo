@@ -31,8 +31,8 @@ retry loop and keeps one ambient scope tree per async flow. It depends on
 
 There are two ways into the engine:
 
-- **Messaging.** `AddTransactionalMessaging()` installs the retry (500), message
-  transaction (300) and handler transaction (400) stages. They are adapters: they
+- **Messaging.** `AddTransactionalMessaging()` installs the retry (message stage 400),
+  message transaction (500) and handler transaction (handler stage 300) middlewares. They are adapters: they
   resolve the policy from the message, handler and attributes, then call the
   engine with the message pipeline as the execution host.
 - **Direct execution.** `AddTransactionalExecution()` registers

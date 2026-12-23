@@ -38,7 +38,7 @@ NEvo.Core                       (no project dependencies)
   │     ├── NEvo.Authorization.EntityFramework  (EF Core Relational only)
   │     ├── NEvo.Messaging.Authorization
   │     ├── NEvo.Web.Authorization
-  │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework,
+  │     └── NEvo.Iam                      ──── NEvo.Messaging.Cqrs, NEvo.EntityFramework, NEvo.Transactions,
   │                                           NEvo.Audit, NEvo.Audit.EntityFramework, NEvo.Messaging.Audit
   │           ├── NEvo.Iam.Web              ──── NEvo.Messaging.Web, NEvo.Web.Authorization
   │           └── NEvo.Iam.Identity         ──── NEvo.Web.Authorization (ASP.NET Core Identity, OpenIddict)
@@ -96,6 +96,18 @@ A **host integration** is named `NEvo.<Host>.<Capability>` (`NEvo.Messaging.Audi
    plugs in through `ITransactionProvider`.
 7. `NEvo.Audit` must not reference `NEvo.Messaging` or any storage package; storage plugs in through `IAuditStore`.
 
+### Authorization, audit and IAM dependencies
+
+- **OpenIddict and ASP.NET Core Identity** appear only in `NEvo.Iam.Identity`. A host that uses an external identity
+  provider takes neither.
+- **EF Core, among the authorization packages,** appears only in `NEvo.Authorization.EntityFramework` and
+  `NEvo.Iam*`. `NEvo.Authorization`, `NEvo.Messaging.Authorization` and `NEvo.Web.Authorization` have no EF reference.
+- **ASP.NET Core** (`Microsoft.AspNetCore.App`) is referenced, among these packages, only by `NEvo.Web.Authorization`,
+  `NEvo.Iam.Web` and `NEvo.Iam.Identity`.
+- No package references `NEvo.Iam` except `NEvo.Iam.Web` and `NEvo.Iam.Identity`.
+
+`tests/NEvo.Authorization.Tests/PackageBoundaryTests.cs` checks these rules against the project files.
+
 ## Known unresolved decisions
 
 `NEvo.Ddd.EventSourcing` depends on `NEvo.Messaging.Cqrs`. If event sourcing is later
@@ -115,7 +127,9 @@ Do not add `Version` attributes to `PackageReference` elements. New external pac
 require owner approval before being added to `Directory.Packages.props`.
 
 `Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`,
-`NEvo.Messaging.EntityFramework.Tests`, `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests`, the `NEvo.Transactions*.Tests`
-projects and `NEvo.Documentation.Samples.Tests`, and is used by the non-packable
-`samples/NEvo.Documentation.Samples` project. Production EF packages use relational
-APIs and leave the provider to the application.
+`NEvo.Messaging.EntityFramework.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Iam.Tests`,
+`NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`,
+`NEvo.Messaging.Audit.Tests`, `NEvo.ExampleApp.Tests`, the `NEvo.Transactions*.Tests` projects and
+`NEvo.Documentation.Samples.Tests`. Outside tests it is used by the non-packable `samples/NEvo.Documentation.Samples`
+project and by `NEvo.ExampleApp.ServiceA.Api` (its IAM database). Production EF packages use relational APIs and leave
+the provider to the application.

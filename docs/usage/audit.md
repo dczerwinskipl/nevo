@@ -77,3 +77,4 @@ masked).
 
 - [Transaction model](../development/transaction-model.md), [Extension points](../development/extension-points.md).
 - [Authorization](authorization.md) for the permissions that guard reading the trail.
+- [IAM security and deployment](iam-security-and-deployment.md) for what IAM audits, and the production checklist.

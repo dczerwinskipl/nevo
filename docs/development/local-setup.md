@@ -45,11 +45,12 @@ dotnet build --no-restore
 dotnet test --no-build --verbosity normal
 ```
 
-The `Category=SqlServer` tests of `NEvo.Iam.Tests` use the server named by `NEVO_TEST_SQLSERVER`,
-or SQL Server LocalDB when it is installed, and are reported as skipped when there is neither. CI provides a SQL Server
+The `Category=SqlServer` tests of `NEvo.Iam.Tests` and `NEvo.Iam.Identity.Tests` use the server named by
+`NEVO_TEST_SQLSERVER`, or SQL Server LocalDB when it is installed, and are reported as skipped when there is neither. CI provides a SQL Server
 service container. See [Testing strategy](testing-strategy.md#sql-server-tests).
 
-This runs nine suites, including both SQLite relational suites. The solution uses
+This runs every test project of the solution, including the SQLite relational suites
+(see [test projects](testing-strategy.md#test-projects)). The solution uses
 the event-sourcing project in `tests/NEvo.Ddd.EventSourcing.Tests/`. CI also
 restores and builds a separate project with the same filename outside the solution.
 

@@ -31,10 +31,13 @@ Already have a working dispatch: pick the guide below matching what you're addin
 | [Events](events.md) | Publishing an event and handling it with multiple independent handlers. |
 | [Cross-service messaging](cross-service-messaging.md) | Dispatching a command to another service over REST. |
 | [Inbox/outbox](inbox-outbox.md) | Idempotent processing and transactional publish, including the manual outbox DI-wiring step. |
-| [Authorization](authorization.md) | Configuring `[AllowPermission]` end-to-end across `NEvo.Authorization`, `NEvo.Web.Authorization`, and `NEvo.Messaging.Authorization`. |
+| [Authorization](authorization.md) | Permissions, message and data checks, authorized queries, local roles and embedded IAM. |
+| [Transactional execution](transactional-execution.md) | Running application code in a transaction, without or together with Messaging. |
+| [Audit](audit.md) | An append-only audit trail of operations and entity changes. |
+| [IAM security and deployment](iam-security-and-deployment.md) | The security model of embedded IAM and the host's production checklist. |
 | [Event Sourcing](event-sourcing.md) | Modeling an aggregate, choosing a command-handling level, authorization, optimistic concurrency, and reading state back through Query, with `NEvo.Ddd.EventSourcing`. |
 | [Troubleshooting](troubleshooting.md) | Common failure patterns and where to look, by symptom. |
-| [ExampleApp walkthrough](example-app-walkthrough.md) | End-to-end tour of `examples/ExampleApp`'s 5 projects: auth, permissions, event sourcing, cross-service dispatch. |
+| [ExampleApp walkthrough](example-app-walkthrough.md) | End-to-end tour of `examples/ExampleApp`: the three authorization modes, the identity host, cross-service dispatch and event sourcing. |
 
 ## See also
 

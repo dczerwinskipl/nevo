@@ -88,6 +88,25 @@ message chain:  Authorization 300 → TransactionRetry 400 → Transaction 500 �
   and the transaction rolls back; without an active transaction the message still fails but
   nothing rolls back.
 
+## Audit stages
+
+`NEvo.Messaging.Audit` adds two handler-level middlewares, for audited handlers only (`[Audited]` or
+`AuditAllCommands`):
+
+- **Handler 150**, before enforcement (200): allocates the audit operation, so that a permission denial has an
+  operation to be recorded against, and so do the handler transaction (300) and inbox (400).
+- **Handler 460**, inside the inbox (400) and the guard (450), outside resilience (500): opens the operation's
+  execution scope around the handler. A duplicate delivery never reaches it, so it writes no second record.
+
+The audit **outcome** is not decided by a message stage. An observer of the transaction engine
+(`IExecutionLifecycleObserver`) classifies each operation from the final outcome, after retries and commit or
+rollback, so a message stage cannot report success for work that was rolled back. See
+[`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) and [Audit](../usage/audit.md).
+
+The message retry and transaction middlewares are adapters: they resolve the policy and hand the pipeline to the
+`NEvo.Transactions` engine, which owns transactions and the retry loop (see the
+[transaction model](transaction-model.md)).
+
 ## Middleware pattern
 
 Middleware is defined in `src/NEvo.Core/Middlewares/`:

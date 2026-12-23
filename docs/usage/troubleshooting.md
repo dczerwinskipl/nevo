@@ -28,13 +28,15 @@ This guide is organized by symptom, not as a sequential walkthrough.
 
 ### A request always fails with a generic error, even with a seemingly-valid token
 
-Check the data-scope match your validator requires, not just whether the user has the
-named permission — per [Authorization](authorization.md), access is granted based on
-your validator's `Validate(dataScope, message)` logic, not on `PermissionName` matching
-alone. A user with the right permission *name* but the wrong data scope (e.g. wrong
-tenant/company ID) still fails validation. See `docs/project/known-issues.md` §
-"Authorization surfaces a generic HTTP 500, not 403" — the generic status code doesn't
-tell you which of several possible causes triggered it.
+Over `NEvo.Messaging.Web` a permission denial or a missing identity is `403`, an absent or
+invisible resource is `404`, and everything else, including an unavailable access provider and a
+validation failure, is `500`. For a `500`, read the problem `detail` and the logs.
+
+For a `403` or a `404` you did not expect, check the grant and its scope (see
+[Authorization](authorization.md)): a role assigned without a scope grants nothing on a scoped
+permission, and a row outside the scope looks like a missing one. A `403` on `/iam` outside
+Development usually means the session has no MFA
+([IAM security and deployment](iam-security-and-deployment.md)).
 
 ### An operation reports success but nothing was actually persisted
 

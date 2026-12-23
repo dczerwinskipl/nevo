@@ -197,8 +197,8 @@ service is registered for that type (`DecisionMethodParameterResolver.cs:14-40`)
 service that resolves successfully as a *type* but only discovers it has no meaningful
 value once something inside the decision method reads it is explicitly not this
 package's concern to prevent generically — it is the concrete dependency's own
-responsibility to fail during construction/activation, not lazily. `ICurrentUser<TId,
-TUser>` (below) is the concrete example this invariant was designed around.
+responsibility to fail during construction/activation, not lazily. `ICurrentIdentity`
+(below) is the concrete example of this invariant.
 `AggregateDeciderExtractor.Invoke` (`AggregateDeciderExtractor.cs:165-178`) unwraps
 `TargetInvocationException` from the reflection call so such a failure — should a
 dependency violate the invariant — surfaces as the same typed `Left` shape the resolver
@@ -211,7 +211,7 @@ interface gained a member.
 
 **Supported-use contract, documented rather than mechanically enforced:** additional
 parameters represent contextual facts or synchronous, side-effect-free business
-policies — `ICurrentUser<Guid, TUser>`, a clock abstraction, a precomputed policy
+policies — `ICurrentIdentity`, a clock abstraction, a precomputed policy
 object. Orchestration or external I/O (a `DbContext`, an `HttpClient`, a service that
 calls out) is a concern for an explicit `IEventSourcedCommandHandler<...>` instead.
 Nothing in `DecisionMethodParameterResolver` prevents a consumer from injecting an
@@ -317,8 +317,8 @@ package boundary — confirmed directly against
 
 ```
 Messaging pipeline (NEvo.Messaging.Authorization, before the executor runs at all):
-  UserContextMiddleware<TId,TUser,TRoleDataScope>  <- message-level, populates permissions
-  ValidatePermissionMiddleware<TId,TUser>          <- message-level AND handler-level check
+  AuthorizationContextMiddleware     <- message stage 300, identity and empty snapshot
+  PermissionEnforcementMiddleware    <- handler stage 200, message AND handler requirements
 
 Event Sourcing execution (NEvo.Ddd.EventSourcing, the executor's own hook):
   load/rehydrate
@@ -326,13 +326,10 @@ Event Sourcing execution (NEvo.Ddd.EventSourcing, the executor's own hook):
   decide / append / publish
 ```
 
-`ValidatePermissionMiddleware.ExecuteAsync`
-(`src/NEvo.Messaging.Authorization/ValidatePermissionMiddleware.cs:16-35`) reads
-**both** `message.GetType()`'s own `[AllowPermission]` attributes (message-level — always
-present regardless of which route/handler ends up selected) and
-`messageHandler.HandlerDescription.Method`'s attributes (handler-level — an explicit
-handler's own additional requirement). Both are required — AND, never one overriding
-the other (`ValidatePermissionMiddleware.cs:27`). This is what makes a convention-routed
+`PermissionEnforcementMiddleware` collects **both** the `[RequirePermission<T>]` attributes
+of the message type (always present regardless of which route/handler ends up selected) and
+those of `messageHandler.HandlerDescription.Method` (an explicit handler's own additional
+requirement). Both are required — AND, never one overriding the other. This is what makes a convention-routed
 (`Fallback`) command's message-level permission enforce correctly even though
 `DeciderCommandHandlerAdapter`'s `HandlerDescription.Method` is `null` — the check does
 not depend on `Method` being non-null.
@@ -352,16 +349,12 @@ does) for resource-aware rules. This contract's own package
 stops a concrete *implementation* of the hook from doing so; the constraint is on the
 core contract's package, not on consumers implementing it.
 
-**`ICurrentUser<TId, TUser>`** (`src/NEvo.Messaging.Authorization/ICurrentUser.cs`,
-`CurrentUser.cs`) is identity-only — `TUser User { get; }`, `TUser : User<TId>`, never
-`Option`-wrapped. It adapts `UserContext<TId, TUser>`/`IMessageContextAccessor`
-internally and is resolved into a decision method purely by DI `Type` — never a
-compile-time reference from `NEvo.Ddd.EventSourcing` to `NEvo.Messaging.Authorization`.
-`CurrentUser<TId, TUser>`'s constructor (`CurrentUser.cs:20-27`) obtains and validates
-the current user **during construction**, throwing `CurrentUserUnavailableException`
-(`src/NEvo.Messaging.Authorization/CurrentUserUnavailableException.cs`) immediately if
-none is available — never lazily from the `User` getter. Combined with the
-required-contextual-dependency invariant above: a missing current user becomes a
+**`ICurrentIdentity`** (`NEvo.Authorization`) is identity-only — `ExecutionIdentity
+Identity { get; }`, never `Option`-wrapped, no grants. It is resolved into a decision
+method purely by DI `Type`, never through a compile-time reference from
+`NEvo.Ddd.EventSourcing` to an authorization package. It obtains the identity **during
+construction**, throwing `IdentityUnavailableException` immediately if none is available.
+Combined with the required-contextual-dependency invariant above: a missing identity becomes a
 decision-method parameter-*resolution* failure (the DI activation itself throws, which
 `DecisionMethodParameterResolver.Resolve`'s `catch` converts to a typed `Left`,
 `DecisionMethodParameterResolver.cs:23-31`) before the decision method is ever entered —
@@ -369,7 +362,7 @@ never a value the aggregate code has to null-check, and never a substitute for t
 authorization layers above (it answers "who," not "are they allowed").
 
 **Typed authorization failure / HTTP mapping.** `PermissionDeniedException`
-(`src/NEvo.Messaging.Authorization/PermissionDeniedException.cs`) derives from the BCL's
+(`src/NEvo.Authorization/Exceptions/Exceptions.cs`) derives from the BCL's
 `UnauthorizedAccessException` specifically so `NEvo.Messaging.Web` can recognize and map
 it without a new project reference in either direction.
 `RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs:80-86`)
@@ -445,9 +438,9 @@ alternative modeling style finds them directly, without needing spec history:
 
 `examples/ExampleApp/NEvo.ExampleApp.Documents.Api` is the maintainer-facing reference
 implementation for everything above: aggregate-method convention handling for
-`CreateDocument`/`ChangeDocument`, message-level `[AllowPermission]` on
+`CreateDocument`/`ChangeDocument`, message-level `[RequirePermission<ApproveDocuments>]` on
 `ApproveDocument`, decision-method parameter injection for the approver's identity via
-`ICurrentUser<Guid, DemoUser>`, and both `MapCommandEndpoint`/`MapQueryEndpoint` HTTP
+`ICurrentIdentity`, and both `MapCommandEndpoint`/`MapQueryEndpoint` HTTP
 mappings. See `docs/usage/event-sourcing.md` § 9 for the consumer-facing walkthrough and
 `examples/ExampleApp/NEvo.ExampleApp.Documents.Api/WALKTHROUGH.md` for the runnable
 step-by-step.

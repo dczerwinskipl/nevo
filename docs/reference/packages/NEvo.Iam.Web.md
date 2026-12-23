@@ -97,5 +97,8 @@ A success is `200`. Failures are mapped as on every [`NEvo.Messaging.Web`](NEvo.
 | `ResourceNotFoundException` | 404 |
 | Anything else, including validation failures and `IamConcurrencyConflictException` | 500 |
 
+A request ASP.NET Core cannot bind (a missing `take`, `kind` or `id` parameter, or an unreadable body) is rejected
+before anything is dispatched, normally with `400`, and writes no audit record.
+
 The problem `detail` is the exception message. A concurrency conflict saved nothing; the endpoints never repeat a
 command, so the caller reads the current state and sends it again.

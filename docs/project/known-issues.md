@@ -104,25 +104,6 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Source:** `NEvo.Web`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## `AllowPermissionAttribute`'s validator-type check is disabled
-
-- **Affected feature:** `[AllowPermission(name, validatorType)]`'s constructor-time
-  validation.
-- **Current behavior:** The constructor's check that `validatorType` implements
-  `IDataScopeMessageValidator<,>` is commented out in source (`// TODO fix that,
-  something from with generics`).
-- **Practical consequence:** Supplying an incorrect `validatorType` is not caught at
-  attribute-declaration time — `ValidatePermissionMiddleware` instead throws at runtime,
-  the first time the handler actually runs, when it tries to construct the type via
-  `ActivatorUtilities.CreateInstance`.
-- **Intended behavior:** A compile-time or attribute-construction-time check that
-  `validatorType` actually implements the required interface.
-- **Severity / usage recommendation:** Double-check `validatorType` by hand when adding
-  `[AllowPermission]` — an incorrect type surfaces only at first invocation, not at
-  startup or compile time.
-- **Source:** `NEvo.Messaging.Authorization`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
 ## `AggregateEvolver`'s evolver map does not rebuild across instances
 
 - **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AggregateEvolver`.
@@ -170,31 +151,28 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Source:** `NEvo.Web`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## Example app: ServiceB's internal dispatch endpoint is unauthenticated
+## An inbox in a business database breaks embedded IAM commands
 
-- **Affected feature:** `examples/ExampleApp`'s cross-service dispatch scenario
-  (`ServiceB.Api`'s `/api/messages/dispatch` endpoint).
-- **Current behavior:** `ServiceB`'s `/api/messages/dispatch` endpoint (the receiving
-  side of `ServiceA`'s cross-service dispatch) has no `.RequireAuthorization()` call —
-  unlike `ServiceA`'s equivalent — so this internal dispatch path is unauthenticated in
-  this example.
-- **Practical consequence:** Any caller that can reach `ServiceB` directly can invoke
-  this endpoint without a token, bypassing the authorization exercised elsewhere in the
-  walkthrough.
-- **Intended behavior:** Not stated — this is example-app configuration, not framework
-  behavior; a real deployment would need its own decision about internal-endpoint
-  authentication (e.g. network isolation, service-to-service auth).
-- **Severity / usage recommendation:** Example-app-scoped gap, not a framework defect.
-  Do not copy this endpoint's lack of authorization into a real service without an
-  explicit decision to do so.
-- **Source:** `docs/usage/example-app-walkthrough.md` (Scenario 4).
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
+- **Affected feature:** `AddInbox` with `AddEntityFrameworkInbox<TBusinessContext>()` in a host that embeds
+  [`NEvo.Iam`](../reference/packages/NEvo.Iam.md) with its database elsewhere.
+- **Current behavior:** Every IAM command fails with `500`: the inbox context cannot join the transaction on store
+  `nevo-iam` (`TransactionGuaranteeException`). Nothing reports this at startup.
+- **Practical consequence:** The host has to leave IAM messages out of its business inbox, as the reference example does
+  (`examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/Iam/BusinessInbox.cs`). Those messages are then not deduplicated:
+  an IAM command delivered twice runs twice.
+- **Intended behavior:** Not decided (an inbox that applies only to messages of its own store, or a startup check).
+- **Severity / usage recommendation:** Check this before combining an inbox with embedded IAM.
+- **Source:** `NEvo.Messaging.EntityFramework`, `NEvo.Iam`.
 
-## Excluded: example app's hardcoded roles (intentional simplification, not a defect)
+## Client-credentials authentication configured through options hangs the client
 
-Every token issued by the example app's Identity service carries 3 hardcoded roles
-(Manager, Admin, Invalid), regardless of which user authenticated — marked
-`// hardcoded for testing` in source (`Routes.cs`). This is an **intentional
-simplification** for the walkthrough (so the guide can talk about "the Admin role"
-without a separate role-assignment step), not a defect, and is not listed as an issue
-above.
+- **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with
+  `OAuthAuthenticationStrategy`.
+- **Current behavior:** Setting the strategy in an options configuration that resolves `IHttpClientServiceFactory` makes
+  the factory wait for itself, so the first command of the host hangs without an error. The strategy also requests a new
+  token for every message and sends no scope.
+- **Practical consequence:** Resolve the factory when a message is sent, as
+  `examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/ServiceBDispatch.cs` does.
+- **Intended behavior:** A registration method for client credentials.
+- **Severity / usage recommendation:** Follow the example's shape.
+- **Source:** `NEvo.Web`.
