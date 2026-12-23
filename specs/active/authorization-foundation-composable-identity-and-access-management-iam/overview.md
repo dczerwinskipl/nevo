@@ -362,7 +362,9 @@ Status: Confirmed unless marked Draft. Verification uses automated tests (`dotne
   start together all start, and each change is made and audited once (DEC-27).
 - AC8 (R-I2, R-I3, R-I7, R-S8) Role and assignment management is authorized and audited.
   The bootstrap creates no default credentials, and an administrator cannot escalate
-  beyond their own authority.
+  beyond their own authority. That includes the ways around it: a client can send users only
+  to redirect URIs the host trusts (DEC-32), and resetting an account to take it over is
+  limited to accounts with no more access than the administrator's (DEC-33).
 - AC9 (R-F11) A permission denial returns 403 on command, query and `/dispatch`
   endpoints.
 - AC10 (R-I5, R-S9) The reference identity setup uses authorization code + PKCE and/or

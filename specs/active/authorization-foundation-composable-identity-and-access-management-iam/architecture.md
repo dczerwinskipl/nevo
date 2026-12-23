@@ -1,6 +1,6 @@
 # Architecture
 
-This document covers the approved model only (decisions.md DEC-01…DEC-27). Code identifiers
+This document covers the approved model only (decisions.md DEC-01…DEC-34). Code identifiers
 are fixed in `api-draft.md`. This document defines structure, flow, invariants and
 semantics.
 
@@ -925,6 +925,12 @@ Levels 1–3 use DEC-09 for both attribute-based and programmatic checks. This d
     - `R[p]` must be a subset of `S` on each dimension. Otherwise the whole assignment is
       invalid and contributes nothing.
     - `Unrestricted ∩ X = X`.
+    - A restriction on a permission the role does not grant has no effect here: a stored IAM
+      assignment may keep one after a role edit, and `AssignRole` refuses a new one. In **local
+      roles** the configuration is code or settings, so it is a mistake: `LocalRoleAccessProvider`
+      drops the whole assignment with the diagnostic `RestrictionOnUngrantedPermission`, and
+      `StrictGrantDiagnostics` fails startup (DEC-34). A scoped claim value (DEC-28) already
+      contributes nothing in that case.
   - A direct grant `(p, constraints)` is taken as is.
   - The grant set is an additive union. Duplicates are kept separate, and set unions are
     not merged across grants, so correlated dimensions are preserved (R-S5).
@@ -1180,7 +1186,8 @@ and token security come from ASP.NET Core Identity and OpenIddict.
 - session and refresh-token revocation;
 - MFA for privileged human accounts in production. A privileged account is one whose
   effective access (§7c) contains any IAM management permission. Outside Development, such an account must use MFA (ASP.NET Core
-  Identity TOTP) before a token or session is issued to it. When a trusted external IdP
+  Identity TOTP) before a token or session is issued to it. It enrolls through the separate
+  enrollment flow (DEC-29), and an existing session without MFA ends (DEC-31); both are in §7f. When a trusted external IdP
   authenticates the account, its `amr`/`acr` claim must prove MFA. External federation is
   level 5, so only local accounts are built now.
 - CSRF protection, secure cookie settings and secure authentication defaults on the web
@@ -1227,9 +1234,10 @@ never contain passwords, tokens, client secrets, private keys or recovery codes.
 audited and authorized like the other IAM operations, are:
 - account lifecycle: create, deactivate, reactivate and delete;
 - administrative password reset;
-- MFA reset;
+- MFA reset, and issuing an enrollment code for recovery (§7f);
 - session and refresh-token revocation;
-- OAuth client registration and changes (redirect URIs, secret rotation).
+- OAuth client registration and changes (redirect URIs, secret rotation), only with redirect
+  URIs the host trusts (§7f).
 
 The anti-escalation rule applies to these operations too. The command shapes are finalized
 in the identity Task and recorded in the package doc.
@@ -1510,11 +1518,15 @@ capabilities stay subject to the approved scope.
      state changes. Record `authentication.rejected` (`Denied`, reason), commit, and
      return `Right(LockedOut)` or `Right(NotAllowed)`. No cookie.
   3. **Correct password.**
-     - In the transaction: reset `AccessFailedCount`.
-     - **No second factor required:** record `authentication.succeeded` and commit. Only
+     - **No second factor required:** in the transaction, reset `AccessFailedCount` and record
+       `authentication.succeeded`, then commit. In the other two cases the counter is **not**
+       reset (DEC-30). Only
        when the coordinator reports `Committed` does the service call
        `SignInManager.SignInWithClaimsAsync`. That issues the **application** cookie
        (`IdentityConstants.ApplicationScheme`). It returns `Right(Succeeded)`.
+     - **Enrollment required** (a privileged account without MFA, outside Development):
+       record `authentication.mfa-enrollment-required` and commit. After `Committed`, issue
+       **only** the enrollment cookie (§7f) and return `Right(MfaEnrollmentRequired)`.
      - **Second factor required** (MFA enabled, which is mandatory for privileged accounts
        outside Development):
        - record `authentication.mfa-required` and commit;
@@ -1553,6 +1565,7 @@ capabilities stay subject to the approved scope.
      |---|---|
      | `Succeeded` | Redirect to the return URL. The application cookie is set. |
      | `RequiresTwoFactor` | **Show the second-factor page.** The challenge cookie is set. The page posts the code to `TwoFactorSignInAsync`. |
+     | `MfaEnrollmentRequired` | **Show the enrollment page.** Only the enrollment cookie is set. The page posts the authorization code to `BeginMfaEnrollmentAsync`, then the first code of the new authenticator to `CompleteMfaEnrollmentAsync`. Then the user signs in again. |
      | `Failed`, `LockedOut`, `NotAllowed`, or any `Left` | The same generic "sign-in failed" response, so there is no account enumeration. |
      On the second-factor page, `TwoFactorSignInAsync` returns `Succeeded` (redirect), or
      a failure result or `Left` (the same generic failure, on the second-factor page while
@@ -1711,7 +1724,7 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 | T23 | **Handler-inbox duplicate with a transaction enabled:** the same IAM command is delivered twice, and the second delivery hits the handler inbox (400) | Second delivery `Right`, without invoking the handler. No completeness failure, no success record and no failure record for the duplicate. Exactly one success record from the first delivery |
 | T24 | **Retry with nested operations:** outer IAM command A dispatches inner B in-process (joined). Attempt 1 fails transiently after both flushed. Attempt 2 commits | `Right`. Fresh scope: A's and B's success records each carry attempt 2's distinct `OperationId`s. **No** failure records from attempt 1 (its collection was discarded). Variant, retries exhausted: exactly one `Failed` record each for A and B from the **last** attempt, with distinct ids and the parent link B → A |
 | T25 | **Uncertain-commit reconciliation by id**, for the T15 variants with nested A and B: the failure writer runs in a **fresh scope** with a new `IamDbContext` and connection | Committed variant: success records with A's and B's `OperationId`s are found, and no failure record is written. Not-committed variant: two `OutcomeUnknown` records, one per id. In both, the persisted ids equal the entries' ids |
-| T26 | **MFA two-step:** an MFA-enabled account signs in with a correct password | `Right(RequiresTwoFactor)`. The response sets **only** the `Identity.TwoFactorUserId` cookie, never `Identity.Application`. A follow-up request with it is **unauthenticated** at an `[Authorize]` endpoint and at the OpenIddict authorize endpoint. Wrong code: `Right(Failed)`, no application cookie, the counter persisted. Expired challenge (fake time after 5 min): `Right(Failed)` with `no-two-factor-challenge`. Valid code with an injected commit fault: `Left`, no application cookie. Valid code with a commit: the application cookie (with `amr=mfa`) is issued and the challenge cookie is cleared. **Host UI end-to-end** (the reference example's login UI over `WebApplicationFactory`): posting the correct password renders the second-factor page, not the generic failure. Posting the valid TOTP code (fake `TimeProvider`) redirects to the return URL, and the next request is authenticated. A wrong password renders the generic failure page, the same as an unknown user |
+| T26 | **MFA two-step:** an MFA-enabled account signs in with a correct password | `Right(RequiresTwoFactor)`. The response sets **only** the `Identity.TwoFactorUserId` cookie, never `Identity.Application`. A follow-up request with it is **unauthenticated** at an `[Authorize]` endpoint and at the OpenIddict authorize endpoint. Wrong code: `Right(Failed)`, no application cookie, the counter persisted. Expired challenge (fake time after 5 min): `Right(Failed)` with `no-two-factor-challenge`. Valid code with an injected commit fault: `Left`, no application cookie. Valid code with a commit: the application cookie (with `amr=mfa`) is issued and the challenge cookie is cleared. **Host UI end-to-end** (the reference example's login UI over `WebApplicationFactory`): posting the correct password renders the second-factor page, not the generic failure. Posting the valid TOTP code (fake `TimeProvider`) redirects to the return URL, and the next request is authenticated. A wrong password renders the generic failure page, the same as an unknown user. **Enrollment:** a privileged account without MFA gets `Right(MfaEnrollmentRequired)` and only the enrollment cookie, which is unauthenticated at an `[Authorize]` endpoint and at the authorize endpoint. The UI shows the enrollment page. Counter and recovery: H1, H2 and H10–H14 (§7f) |
 | T27 | **Tracked mutation without an explicit save:** a handler modifies a tracked role and returns `Right` without calling `SaveChangesAsync`, (a) after recording its audit, (b) without one | (a) Committed. Fresh scope: the change plus one success record with the entry's id. (b) `Left(IamAuditMissingException)`, rolled back. Fresh scope: no change |
 | T28 | **Nested tracked mutations:** outer A modifies a role without saving, then dispatches inner B in-process. B modifies a grant without saving and records its own audit. A records **no** audit. Variant: A audits and B does not | A's change is flushed on B's push and attributed to A, so A fails with `IamAuditMissingException`. B's record does not satisfy A, and everything rolls back. In the variant, B fails (`audit-missing`), and A's record does not mask it |
 | T29 | **Parallel siblings and `RequiresNew`:** an event with two IAM handlers under parallel processing: one succeeds, one fails. Separately, an outer command C runs a `RequiresNew` IAM child R, which commits; then C fails and rolls back | Siblings: the success committed, and exactly one `Failed` record for the failing sibling (the sibling is not dropped). R: its change and success record persist, with **no** failure record for R (rule 4). C gets one `Failed` record. Nothing is superseded. With message retry on C, only C's earlier attempts are discarded; R's committed change from attempt 1 remains |
@@ -1747,6 +1760,23 @@ the full DI composition. "Fresh scope" means a new DI scope with a new `IamDbCon
 
   Both come before `reference-example-iam-full`. `iam-role-concurrency` takes the corrected C4 and
   synchronization text of §7d. The documentation rows marked §7e below belong to these Tasks.
+- **Identity hardening (DEC-30 to DEC-33, §7f): two new Tasks.** Both come after
+  `identity-management-ops` (finished) and **before `reference-example-iam-full`**, whose hosts
+  configure trusted redirect URIs and may show the recovery flow, and before
+  `docs-auth-iam-final`:
+  1. `identity-redirect-trust`: the option and its startup validation, `RedirectTrust` in the
+     client writes, the authorize, token and end-session endpoints, tests H4–H9, and the
+     existing test hosts and example client configuration that need the list;
+  2. `identity-mfa-recovery`: the counter reset, the session rule, the hashed code store in place
+     of the token provider, `IssueMfaEnrollmentCode` with its endpoint, tests H1–H3 and
+     H10–H14. DEC-29 is already implemented.
+- **Local-role restrictions (DEC-34): one new small Task `local-role-restrictions`**, with no
+  dependency on the others: the diagnostic, its use in `LocalRoleAccessProvider` and in strict
+  startup, tests for all three configured forms, and `NEvo.Authorization.md`. It also adds the
+  missing `NEvo.Iam` test that a system-role upgrade whose attempts are exhausted fails the
+  start with the documented message (§7e, note 7b726663).
+- **Vulnerable example packages:** `reference-example-iam-full` updates the two packages named in
+  `decisions.md` (deferred list).
 - **Effective access (DEC-23): one new small Task `iam-effective-access`**, after
   `iam-role-concurrency` (same handlers) and before `identity-sign-in-mfa`, which uses the
   component for the MFA rule. It is an internal refactoring with no behaviour change:
@@ -1930,6 +1960,10 @@ participant:
   row first, which avoids lock-order deadlocks between them.
 - **Isolation.** The protocol needs `READ COMMITTED` or stronger, which is the default of the
   supported providers. No isolation level, lock hint or global transaction default changes.
+  A host that raises the level keeps the guarantee, but the losing operation may then get the
+  provider's own error (a deadlock victim, or an update conflict under snapshot isolation)
+  instead of `IamConcurrencyConflictException`, and an opted-in engine retry may repeat a
+  deadlock victim. The tests cover `READ COMMITTED` only, with and without row versioning.
   `READ UNCOMMITTED` is not supported for the IAM store: a dirty read could return the new
   revision together with the old dependent rows.
 
@@ -2191,6 +2225,182 @@ It is a `SaveChangesInterceptor`, never a delay. In S3 a transaction interceptor
 other host's row when the rollback has completed. S1 and S2 first run against the code without
 the retry and must fail there.
 
+### 7f. Identity hardening: sign-in counter, sessions, client trust and MFA recovery (DEC-29 to DEC-33)
+
+These rules close gaps found while `NEvo.Iam.Identity` was built. They use ASP.NET Core
+Identity and OpenIddict, change no table, and need no new package.
+
+#### MFA enrollment of a privileged account (DEC-29, implemented)
+
+A privileged account without MFA gets no session, so it needs a way to enroll:
+- After a correct password the result is `Right(MfaEnrollmentRequired)`. After the commit the
+  service issues only an **enrollment cookie**, scheme `Nevo.Iam.MfaEnrollment`: 5 minutes,
+  `HttpOnly`, `Secure`, `SameSite=Strict`. No endpoint, token or other account operation
+  accepts it as an identity.
+- The password alone never enrolls an authenticator. `BeginMfaEnrollmentAsync` also needs an
+  **authorization code**: an issued one (below), or `BootstrapMfaEnrollmentCode`. The bootstrap
+  code works only for the account of `Iam:Bootstrap:AdministratorSubject`, and only until its
+  first completed enrollment (the marker `MfaEnrolledOnce`, which an MFA reset keeps).
+- Enrollment completes only after a code of the new authenticator verifies. The enrollment
+  cookie then ends, and the user signs in again with the second factor.
+- The pending enrollment is in Identity's user token store. It ends on completion, on expiry
+  and when the security stamp changes.
+- The authorize endpoint and every code and refresh exchange apply the same rule: an account
+  that needs MFA gets a token only from a session with `amr=mfa`.
+
+#### Failure counter (DEC-30)
+
+The failure counter is reset only when the **whole** sign-in succeeds:
+- `PasswordSignInAsync` resets it only when it returns `Succeeded`, so not for
+  `RequiresTwoFactor` or `MfaEnrollmentRequired`;
+- `TwoFactorSignInAsync` resets it after a valid code, as before.
+
+Otherwise somebody who knows the password could enter it again after every few wrong codes and
+never reach the lockout. A completed enrollment and the administrative resets still clear the
+counter, because each needs more than the password.
+
+#### Sessions that predate a privilege (DEC-31)
+
+Today such a session gets no token, but its cookie stays valid until it expires. The periodic
+security-stamp validation therefore also applies the MFA rule: when the account now needs MFA
+(§7c) and the session has no `amr=mfa`, the session is rejected and its cookie removed. The next
+sign-in returns `MfaEnrollmentRequired` or `RequiresTwoFactor`.
+- It is one derived `SecurityStampValidator<IamUser>`, at Identity's existing
+  `ValidationInterval` (30 minutes by default). There is no second timer and no read per request.
+- Until the next validation the session still works in the host's own cookie-protected pages.
+  A host that needs a shorter time lowers `ValidationInterval`, or requires `amr=mfa` in its
+  policy.
+- When the access cannot be read, the request fails. The session is not accepted.
+
+#### Trusted redirect destinations (DEC-32)
+
+Clients are registered with automatic consent: the user is never asked. Without a further rule a
+holder of `iam.clients.manage` could register a client that sends users' codes to an address of
+their choice, and act with those users' business permissions. The **host** therefore decides
+where codes may go.
+
+**Configuration.** `IamIdentityOptions.TrustedRedirectUris` (`Iam:Identity:TrustedRedirectUris`)
+is a list of complete URIs, for redirect and post-logout redirect URIs. It is read from host
+configuration only. It is not stored in IAM, no command or endpoint changes it, and
+`iam.clients.manage` gives no way around it. A change needs a restart.
+
+**Matching.** Ordinal comparison of the complete URI, port and path included. There are no
+wildcards, no prefixes and no approval of a whole origin.
+
+| Environment | List | Result |
+|---|---|---|
+| Outside Development | empty | No redirect URI is trusted. The host starts, because client credentials need none, and logs a Warning |
+| Outside Development | not empty | Only listed URIs |
+| Development | empty | Every well-formed URI, as today, with a Warning |
+| Development | not empty | Only listed URIs |
+
+**Form of an entry.** Absolute, without fragment, user information or `*`. Outside Development it
+must be `https`, with two exceptions for native applications (RFC 8252), which only a **public**
+client may use:
+- `http` on the loopback literals `127.0.0.1` and `[::1]`, with a fixed port (`localhost` is not
+  accepted);
+- a private-use scheme in reverse-domain form, for example `com.example.app:/callback`.
+
+An invalid entry fails startup and is named in the message.
+
+**Where it is enforced.** One internal component, `RedirectTrust`, answers "is this URI trusted
+for this client type". It is used:
+1. by `RegisterClient` (redirect and post-logout URIs) and `ChangeClientRedirectUris`, before the
+   write. A refusal is the existing validation failure; its audit reason is
+   `redirect-not-trusted`. The check is in `IamClientWrites`, so no path that writes a client
+   misses it;
+2. at the authorize endpoint, and on every authorization-code and refresh exchange: **all**
+   redirect URIs registered for the client must be trusted. This covers clients that were
+   registered before the policy, or whose destination the host has since removed;
+3. at the end-session endpoint, for the requested post-logout URI.
+
+In 2 and 3 a refusal never redirects to the refused URI: the error is shown by the server itself.
+It writes a Warning with the client id and no audit record, because anonymous requests can cause
+it. Client credentials are not affected.
+
+**Unchanged guarantees.** OpenIddict still requires the requested URI to equal one registered for
+the client. PKCE stays mandatory for every client with the authorization-code flow. The
+anti-escalation check over the client's own `service:<clientId>` grants stays.
+
+**Changing the list.** To move a client: add the new URI to the list, change the client, then
+remove the old URI from the list. Removing a URI does not end existing access tokens; they expire.
+
+**First-party only.** A client with automatic consent is a **trusted first-party application**:
+the host vouches for it by listing its redirect URIs. Third-party applications, a consent page and
+application permissions delegated by the user are future extensions, not built here. So are
+variable loopback ports.
+
+#### MFA recovery: a code returned once to the administrator (DEC-33)
+
+When a privileged user loses the authenticator, an administrator resets MFA and issues an
+enrollment code. `IssueMfaEnrollmentCode` (`iam.accounts.manage`,
+`POST /accounts/mfa-enrollment-code`) is the built-in way. No sender is required.
+
+**Recovery flow:** `ResetAccountPassword` when the password may be known to others, then
+`ResetAccountMfa`, then `IssueMfaEnrollmentCode`. The administrator verifies the person and hands
+over the code through a separate channel. The user signs in with the password, gets
+`MfaEnrollmentRequired`, enters the code and enrolls. Every reset ends earlier codes, so the code
+comes last.
+
+**The code:**
+- 32 random bytes from the system's cryptographic generator, Base64Url. As for client secrets,
+  the endpoint generates it, passes it to the command and returns it in that one response, with
+  `Cache-Control: no-store`, only after the commit. The command's `ToString` leaves it out, and
+  the handler refuses a code of another form.
+- Only its SHA-256 hash is stored, with the expiry, the security stamp and the issuer, in
+  Identity's user token store (`[NevoIam]`/`MfaEnrollmentCode`). There is one entry per account,
+  so a new code replaces the previous one. A password hash is not needed for 256 random bits.
+- It works for that account only, for `MfaEnrollmentCodeLifetime` (1 hour), and until the
+  security stamp changes.
+- `IIamMfaEnrollmentAuthorization.CreateCodeAsync` stays, for host code, and uses the same store.
+  The data-protection token provider that issues today's codes is removed.
+
+**Issuing is refused** for an unknown or deactivated account, for an account with MFA still
+enabled (reset it first), and for the **actor's own account**: resetting and re-enrolling oneself
+would bypass the rule that removing MFA needs a code.
+
+**Anti-escalation.** Password reset, MFA reset and code issuance together can take over an
+account, so all three make the same check: the account holds no grant beyond the actor's own
+(`PrincipalGuard`). The check is **repeated when the code is used**, against the current access of
+the issuer and of the account (§7c). A code therefore stops working when the account has gained
+access that the issuer lacks, or the issuer has lost it. Codes of `CreateCodeAsync` have no issuer
+and skip only this repeated check: they come from trusted host code.
+
+**Use:**
+- A code is accepted only together with the enrollment cookie, so after the correct password.
+- Consuming it, starting the enrollment and their audit record commit in one transaction. Two
+  simultaneous uses both change the account row, and Identity's concurrency stamp lets only one
+  commit.
+- A wrong, expired, used or replaced code gives the same `EnrollmentNotAuthorized` error, is
+  compared in constant time and counts towards the lockout. `AccountRequestLimit` applies too.
+  With DEC-30, entering the password again does not reset the counter.
+
+**Audit.** Issuance is `mfa.enrollment-authorized` (actor, account, expiry). Consumption is part of
+`mfa.enrollment-started`, with the kind of authorization (`issued` or `bootstrap`) and the
+issuer. A refusal is `mfa.enrollment-failed` with a reason. No record or log contains a code or its
+hash.
+
+Other ways to deliver a code can be added later as an extension point.
+
+#### Verification (`NEvo.Iam.Identity.Tests`)
+
+| # | Test | Expected |
+|---|---|---|
+| H1 | Wrong second-factor codes with the correct password entered between them, up to the threshold | Locked out. The counter never goes down before a complete sign-in, and is 0 after one |
+| H2 | H1 with wrong enrollment codes and `MfaEnrollmentRequired` | Locked out |
+| H3 | A password-only session, then the account gets an IAM management permission; validation after the interval (fake time) | Rejected and the cookie removed. A session with `amr=mfa`, and one of an unprivileged account, stay valid. In Development nothing changes |
+| H4 | Outside Development with an empty list: register a client with a redirect URI, change one, authorize with a client written directly to the store | All refused, nothing stored, no redirect to the URI. A client-credentials client still works |
+| H5 | Registration, change and post-logout with an unlisted URI, including a different port, path, letter case, trailing slash or query, and another path on a trusted origin | Refused with `redirect-not-trusted` |
+| H6 | An existing client whose URI is removed from the list | Authorize, code exchange and refresh are refused, without a redirect |
+| H7 | List entries: `http` on a normal host, `localhost`, fragment, user information, `*`, relative URI, outside Development | Startup fails and names the entry. Loopback literals and a private-use scheme start, and only a public client may use them |
+| H8 | An actor with every IAM permission | No command or endpoint changes the policy, and no client reaches an unlisted URI |
+| H9 | A listed URI: the complete flow, without PKCE, and with another listed URI not registered for that client | The first works; the other two are refused |
+| H10 | Reset, issue, sign in, enroll, sign in with the second factor | Works. The code is in that one response only. No audit record, log entry or table contains it |
+| H11 | A code used twice, twice at once (SQL Server, trait `Category=SqlServer`), after expiry, after a newer code, after a password or MFA reset, for another account, without the password | Refused every time. Of two uses at once, exactly one succeeds |
+| H12 | Issue for an account with more access than the actor, for the actor's own account, for one with MFA enabled, for a deactivated one | Refused, one failure record, no code stored |
+| H13 | After issuing, the account gains access that the issuer lacks; or the issuer loses access | The code is refused |
+| H14 | An audit fault while issuing and while consuming | Nothing changes: no code is returned, and the unused code still works |
+
 ### 8. Designed only (levels 4–6, R-X1–R-X4)
 
 - **Remote access provider (level 4).** `RemoteIamAccessProvider : IAccessProvider` calls
@@ -2377,6 +2587,9 @@ installs nothing meets none of these concepts.
 | A role was changed by a concurrent operation after this one read it (§7d) | `Left(IamConcurrencyConflictException)`. Rolls back the whole operation, including its audit records; one `Failed` record with `concurrency-conflict`. Never retried by the engine | 500 |
 | Hosts starting together write the same catalog, role or proposal rows (§7e) | The loser rolls back and repeats the complete synchronization, at most 5 attempts. Then, or for any other failure, the host start fails with the database error | n/a |
 | A system-role upgrade is pending without a matching approval (§7e) | The role is unchanged, a Warning names the version, and the host starts | n/a |
+| A client is registered or changed with a redirect URI the host does not trust (§7f) | Validation failure, nothing stored; one `Failed` record with `redirect-not-trusted` | 500 |
+| An existing client with an untrusted redirect URI is used (§7f) | OAuth error from the server itself, never a redirect to that URI; a Warning, no audit record | n/a |
+| An enrollment code is wrong, expired, used, replaced, or no longer covered by its issuer (§7f) | `Left` with `EnrollmentNotAuthorized`. The failure counter and the audit record commit | n/a |
 | Cancellation | `OperationCanceledException` propagates unwrapped as `Left` (consistent with `TransactionExceptions.cs:12`) and is not memoized | n/a |
 
 **Transactions.**
@@ -2426,6 +2639,7 @@ installs nothing meets none of these concepts.
 | new `docs/development/iam-extensibility.md` | The direction, marked as not built: the five separate concepts and the trusted execution context (§8a), the extension requirements and their constraints (§9), and the effective-access rule for contributors (§7c) |
 | `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7d) | The role concurrency boundary, the conflict and how to repeat a command, `READ COMMITTED` as the minimum, the `Revision` column in the host's migration |
 | `NEvo.Iam.md`, `docs/usage/authorization.md` (IAM section) (§7e) | Starting several hosts together, the bounded repeat and its audit records; the system-role upgrade: how to find the version, approve and verify it. The limitations "a proposal nobody can apply" and "concurrent first start" are removed |
+| `NEvo.Iam.Identity.md`, `docs/usage/authorization.md` (IAM section) (§7f) | Trusted redirect URIs: configuration, native exceptions, changing the list, and that clients with automatic consent are trusted first-party applications; the recovery flow step by step and the separate channel for the code; the lockout and session rules. The limitations "no management command issues a code" and "a password-only session outlives a new grant" are removed |
 | `docs/development/architecture-overview.md`, `persistence-development.md` (§7d) | The invariant and the rule for later operations that change a role's permissions or assignments |
 | `docs/development/testing-strategy.md`, `local-setup.md` (§7d) | The SQL Server tests: `NEVO_TEST_SQLSERVER`, LocalDB, when they are skipped, and the CI service |
 | `docs/project/known-issues.md` | Remove "PermissionName not checked", "validator-type check disabled" and "500 not 403". Update the ServiceB entry. |
@@ -2445,6 +2659,7 @@ installs nothing meets none of these concepts.
 | Effective access (§7c) | E1–E5: enforcement, inspection and candidate evaluation agree; additivity; a single computation; unknown constraint kinds fail closed |
 | Role concurrency (§7d) | C1–C8: the race on SQL Server in both orders, with bootstrap and template proposals; fail-closed rollback with audit; no engine retry; every participant advances the revision |
 | Host startup (§7e) | S1–S4: hosts starting together on a fresh and on an existing database, unrecognized failures, bounded attempts. U1–U8: the approved system-role upgrade, its replay, atomicity, races and strict anti-escalation for administrators |
+| Identity hardening (§7f) | H1–H14: lockout across both factors, sessions older than a privilege, trusted redirect URIs at registration, change and use, MFA recovery codes |
 | Bootstrap | AC8: first start, restart after revocation (no re-assign), new-nonce recovery, an IAM management permission in the bootstrap grants rejected (no state, one failure audit), concurrent hosts (one run with its assignment, grants and success audit entries exactly once) |
 | Transactional execution foundation (§2b) | F1–F11 (F11: the compiled consumer samples): Messaging regression, direct and Messaging equivalence (including retry), ownership, nesting, composition in both directions, strict AbortOnly, rollback, cancellation, the closure-overload guard, shared defaults and policy, final-outcome observation, package independence, single engine |
 | Audit packages (audit.md §10) | A1–A15: IAM suite on NEvo.Audit, a non-IAM log, automatic change events, required operations, two logs, command convention, denial, retry preservation, reconciliation, failure-store outage, append-only, authorized reading, package independence, foundation refinements (outcome-tree helper, per-scope entries, commit ownership), compiled examples |

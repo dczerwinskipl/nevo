@@ -222,7 +222,8 @@ public sealed record GrantDiagnostic(GrantDiagnosticKind Kind, string Message, G
 public enum GrantDiagnosticKind
 {
     UnknownPermission, UndeclaredDimension, MissingDeclaredDimension,
-    RestrictionNotSubset, UnparseableValue, UnknownRole
+    RestrictionNotSubset, UnparseableValue, UnknownRole,
+    RestrictionOnUngrantedPermission   // local roles only (DEC-34)
 }
 ```
 
@@ -505,7 +506,9 @@ public static class AuthorizedQueryEntityFrameworkExtensions
 public sealed class LocalRolesBuilder
 {
     public LocalRoleBuilder Role(string roleId);
-    public LocalRolesBuilder AssignFromClaim(string claimType = "role");      // claim value = roleId, unscoped or with ScopedAssignment
+    public LocalRolesBuilder AssignFromClaim(string claimType = "role");      // claim value = roleId, unscoped
+    public LocalRolesBuilder AssignFromClaim(string claimType, Action<AssignmentBuilder> configure);   // every role of this claim type gets the configured scope
+    public LocalRolesBuilder AssignFromScopedClaim(string claimType = "role");   // claim value = "roleId;dimension=v1,v2;permission.id:dimension=v1": one role with its own scope (DEC-28)
     public LocalRolesBuilder Assign(Principal principal, string roleId, Action<AssignmentBuilder>? configure = null);
     public LocalRolesBuilder Grant(Principal principal, PermissionId permission, Action<ConstraintBuilder>? configure = null);
     public LocalRolesBuilder BindConfiguration(IConfigurationSection section);   // same model from appsettings
@@ -524,8 +527,34 @@ public sealed class AssignmentBuilder
 ```
 
 `LocalRoleAccessProvider.Capabilities` is `Grants | SubjectResolution` when no
-`AssignFromClaim` is configured. Otherwise it is `Grants` only, because claim-based
-assignments can only describe the actor.
+`AssignFromClaim`/`AssignFromScopedClaim` is configured. Otherwise it is `Grants` only, because
+claim-based assignments can only describe the actor.
+
+**Claim-assigned roles and scope (DEC-28).** The plain `AssignFromClaim("role")` is unscoped, so
+a scoped permission gets no access through it (`MissingDeclaredDimension`, fail closed). Scope
+reaches a claim-assigned role in exactly two explicit ways, both reusing `RoleAssignment`,
+`ScopeConstraint` and `GrantNormalizer`:
+- `AssignFromClaim(type, a => a.Scope(...).Restrict<...>(...))`: configured scope, applied to every
+  role value of that claim type; it is configuration, never derived from other claims.
+- `AssignFromScopedClaim(type)`: **each claim value is one assignment** that carries its role and
+  that role's own scope: `roleId[;dimension=v1,v2|*][;permission.id:dimension=v1,v2|*]`. The first
+  kind of segment is the assignment scope (`*` is the explicit `Unrestricted`; an empty list means
+  no access), the second a per-permission restriction that must be a subset of the scope (otherwise
+  the whole assignment is ignored with a `RestrictionNotSubset` diagnostic). Values never contain
+  `;`, `,`, `=` or `:`. A malformed value, an unknown role, a duplicate dimension or an invalid
+  permission id contributes nothing (fail closed). Two values for one role are two separate
+  assignments, so their scopes are never merged. A separate `company` claim is **not** a scope
+  source: independent role and scope claims are never crossed. Claims are trusted only because the
+  host validated the token. A claim type is assigned in one way only; assigning it with two
+  different scopings throws `AuthorizationConfigurationException`. `BindConfiguration` also accepts
+  `ScopedClaimType`. Startup `StrictGrantDiagnostics` validates the shape of the plain and the
+  configured form; scoped claim values are only known per request.
+
+A restriction on a permission the role does not grant is an error, never ignored:
+- in a scoped claim value, that value contributes nothing;
+- in `Assign(...).Restrict<...>`, `AssignFromClaim(type, configure)` and `BindConfiguration`, the
+  assignment contributes nothing and gives the diagnostic `RestrictionOnUngrantedPermission`
+  (DEC-34).
 
 ### NEvo.Authorization: exceptions
 
@@ -980,8 +1009,10 @@ public static IEndpointRouteBuilder MapNevoIamIdentity(this IEndpointRouteBuilde
 /// lockout transition and Denied audit events COMMIT atomically; no cookie/session for them. After Committed: Succeeded →
 /// application cookie (SignInWithClaimsAsync); RequiresTwoFactor → ONLY the short-lived TwoFactorUserIdScheme challenge
 /// (never the application scheme; authenticates nothing). Any transaction failure (incl. uncertain commit, cancellation)
-/// → Left and no cookie. UI contract: Succeeded → redirect; RequiresTwoFactor → second-factor page (a challenge transition, not a
-/// failure; only reachable with the correct password); Failed / LockedOut / NotAllowed / Left → one generic failure response.
+/// → Left and no cookie. The failure counter is reset only by a complete sign-in (DEC-30).
+/// UI contract: Succeeded → redirect; RequiresTwoFactor → second-factor page (a challenge transition, not a
+/// failure; only reachable with the correct password); MfaEnrollmentRequired → enrollment page (only the enrollment cookie, scheme
+/// "Nevo.Iam.MfaEnrollment", which authenticates nothing; DEC-29); Failed / LockedOut / NotAllowed / Left → one generic failure response.
 public interface IIamSignInService
 {
     Task<Either<Exception, IamSignInResult>> PasswordSignInAsync(string userName, string password, bool persistent, CancellationToken cancellationToken);
@@ -995,15 +1026,46 @@ public interface IIamAccountSelfService
     Task<Either<Exception, Unit>> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken);
     Task<Either<Exception, Unit>> RequestPasswordResetAsync(string userNameOrEmail, CancellationToken cancellationToken);   // same response for unknown accounts
     Task<Either<Exception, Unit>> ResetPasswordAsync(string userId, string token, string newPassword, CancellationToken cancellationToken);
-    Task<Either<Exception, MfaEnrollment>> BeginMfaEnrollmentAsync(CancellationToken cancellationToken);
+    Task<Either<Exception, MfaEnrollment>> BeginMfaEnrollmentAsync(string? authorizationCode, CancellationToken cancellationToken);   // the code is required with the enrollment cookie
     Task<Either<Exception, IReadOnlyList<string>>> CompleteMfaEnrollmentAsync(string code, CancellationToken cancellationToken);  // recovery codes, shown once
     Task<Either<Exception, Unit>> RemoveMfaAsync(string code, CancellationToken cancellationToken);
 }
-public enum IamSignInResult { Succeeded, RequiresTwoFactor, LockedOut, NotAllowed, Failed }   // Failed/LockedOut/NotAllowed: Denied events committed with their state change; RequiresTwoFactor: challenge
-public sealed record MfaEnrollment(string SharedKey, string AuthenticatorUri);
-public sealed class IamIdentityOptions
+/// Enrollment codes for trusted host code. It performs NO authorization check; administrators use IssueMfaEnrollmentCode.
+/// A new code replaces the previous one; only its hash is stored (DEC-33).
+public interface IIamMfaEnrollmentAuthorization
 {
+    Task<Either<Exception, string>> CreateCodeAsync(string userId, CancellationToken cancellationToken);
+}
+public enum IamSignInResult { Succeeded, RequiresTwoFactor, MfaEnrollmentRequired, LockedOut, NotAllowed, Failed }   // Failed/LockedOut/NotAllowed: Denied events committed with their state change; RequiresTwoFactor: challenge; MfaEnrollmentRequired: enrollment cookie only
+public sealed record MfaEnrollment(string SharedKey, string AuthenticatorUri);
+// Exceptions: IamAccountOperationException (Identity's or NEvo's error codes), IamRateLimitExceededException
+
+// Management command (iam.accounts.manage), POST /accounts/mfa-enrollment-code with the account id; the endpoint generates the
+// code and returns it once, with Cache-Control: no-store. ToString() leaves the code out (as RotateClientSecret does).
+public sealed record IssueMfaEnrollmentCode(string AccountId, string Code) : Command;
+public sealed record MfaEnrollmentCodeResponse(string AccountId, string Code, int ExpiresInSeconds);
+
+public sealed class IamIdentityOptions   // section "Iam:Identity"
+{
+    // Sign-in and MFA
     public TimeSpan TwoFactorChallengeLifetime { get; set; } = TimeSpan.FromMinutes(5);   // TwoFactorUserIdScheme cookie
+    public TimeSpan MfaEnrollmentLifetime { get; set; } = TimeSpan.FromMinutes(5);        // enrollment cookie and pending enrollment
+    public TimeSpan MfaEnrollmentCodeLifetime { get; set; } = TimeSpan.FromHours(1);
+    public string? BootstrapMfaEnrollmentCode { get; set; }                               // secret, at least 32 characters
+    public TimeSpan PasswordResetTokenLifetime { get; set; } = TimeSpan.FromHours(1);
+    public int AccountRequestLimit { get; set; } = 20;                                    // per remote address and window
+    public TimeSpan AccountRequestWindow { get; set; } = TimeSpan.FromMinutes(1);
+    // Clients (new, DEC-32): complete redirect and post-logout URIs, compared exactly; empty outside Development = none trusted
+    public IList<string> TrustedRedirectUris { get; } = [];
+    // Tokens
+    public Uri? Issuer { get; set; }
+    public string Audience { get; set; } = "nevo";
+    public TimeSpan AccessTokenLifetime { get; set; } = TimeSpan.FromMinutes(30);
+    public TimeSpan RefreshTokenLifetime { get; set; } = TimeSpan.FromDays(7);
+    public int TokenRequestLimit { get; set; } = 60;
+    public TimeSpan TokenRequestWindow { get; set; } = TimeSpan.FromMinutes(1);
+    public TimeSpan PruningInterval { get; set; } = TimeSpan.FromHours(1);
+    public TimeSpan PruningMinimumAge { get; set; } = TimeSpan.FromDays(14);
 }
 ```
 
@@ -1026,7 +1088,26 @@ Startup validation (via `ValidateOnStart`) fails when any of the following holds
   `[RequirePermission<T>]` does not cover every declared dimension of `T`;
 - `StrictGrantDiagnostics` is on and local-role diagnostics exist;
 - `NEvo.Iam.Identity` runs outside Development without signing and encryption
-  certificates.
+  certificates;
+- an entry of `Iam:Identity:TrustedRedirectUris` is invalid (architecture §7f). An empty list only
+  logs a Warning.
+
+**Example: trusted redirect URIs** (DEC-32). The host lists each address; administrators then
+register clients that use them:
+
+```json
+{
+  "Iam": {
+    "Identity": {
+      "TrustedRedirectUris": [
+        "https://app.example.com/signin-oidc",
+        "https://app.example.com/signout-callback-oidc",
+        "com.example.app:/callback"
+      ]
+    }
+  }
+}
+```
 
 ## Error & cancellation contracts
 

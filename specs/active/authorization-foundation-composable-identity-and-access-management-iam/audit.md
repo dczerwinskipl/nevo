@@ -709,9 +709,11 @@ foundation shrinks NEvo.Audit and gives every library the same behaviour.
 - the `"nevo-iam"` log registration;
 - `ApplyNevoAudit(schema: "iam")` inside `IamDbContext`;
 - `RequireAuditedOperation()`;
-- `IgnoreChangesOf` for OpenIddict protocol-state entities: protocol changes made inside
-  an IAM operation (a password grant that also updates a lockout counter, administrative
-  revocation) do not count toward completeness. It admits nothing;
+- the strict completeness rule, also for OpenIddict: NEvo.Iam.Identity does **not** call
+  `IgnoreChangesOf`. A token or authorization change made inside an audited operation needs
+  that operation's own success record, otherwise the operation fails with
+  `AuditRecordMissingException` (T17; confirmed by the owner in api-and-design attempt 25). Protocol
+  requests outside an operation use the exemption below;
 - `RejectRawSql()`;
 - no `RecordChangesOf`: IAM's events are explicit, so row 5 never blocks protocol bulk
   DML;
@@ -723,13 +725,10 @@ foundation shrinks NEvo.Audit and gives every library the same behaviour.
     redemption and rotation;
   - `AllowsCommand` is true only for `ExecuteUpdate`/`ExecuteDelete` inside an active,
     unused `IamProtocolOperation` that the command matches. It consumes the single-use
-    permit. The matching is IAM's own approved rule and **stays fail-closed**: today it
-    is the leading tag, so on SQLite a tagged `ExecuteUpdate` is rejected. Per the
-    owner's decision 90bf2fef (note 4e72c5c7), Task `identity-openiddict-server` owns any
-    replacement: tracked revocation through `SaveChanges`, or an explicitly authorized
-    single-use mechanism that does not rely on SQL comments. The exemption interface does
-    not change either way. That covers `PruneAsync`, the pruning hosted service and the bulk revocation
-    overrides (architecture §7b);
+    permit. The matching **stays fail-closed**. NEvo.Iam.Identity
+    needs no such command today: OpenIddict's bulk operations are disabled, and revocation
+    and pruning are tracked changes through `SaveChanges` (decision 90bf2fef on note
+    4e72c5c7);
   - everything else under protocol scope reaches row 8 and is rejected before SQL. That
     includes management entities, Identity users, an untagged or mismatched command, and
     a second command under a used permit. Audit rows and the failure writer are decided
