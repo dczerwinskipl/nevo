@@ -56,8 +56,8 @@ the screens is real:
 
 - what the signed-in user may do. `GET /iam/me` with the name, e-mail, MFA and permissions is in the example host (`OwnProfile.cs`), not
   in the library, and the console does not start without it. `admin/shared/rights.ts` turns permissions into what the console shows
-- filters for `/audit`, and the roles of all users in one request. The console reads the oldest 20,000 events and at most 500 accounts,
-  and asks for the roles of each user. Beyond that users are missing and statuses are out of date
+- filters for `/audit`, and the users of a role with their number. The console reads the oldest 20,000 events; beyond that statuses are out of date.
+  To say who has a role it asks for the access of each user, which is slow with thousands of them
 - codes for refusals: the reason is an English sentence, and a refused value is a 500. The console knows the common ones by their text
   (`reasons` in `admin/shared/form/ActionError.tsx`)
 - changing where a role or a permission applies. The console assigns it again and revokes the old one: two requests, no transaction. An

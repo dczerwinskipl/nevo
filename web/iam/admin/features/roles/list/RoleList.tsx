@@ -31,7 +31,7 @@ export function RoleList({ onAction, roles }: { onAction: (action: RoleAction) =
   const { t } = useTranslation();
   const format = useFormat();
   const permissions = usePermissions();
-  const { error, holders } = useHolders();
+  const { error, holders, pending } = useHolders();
   const summary = useRoleSummary();
   const showsUsers = may('users', 'access');
   const assigns = showsUsers && may('manageAccess');
@@ -50,7 +50,7 @@ export function RoleList({ onAction, roles }: { onAction: (action: RoleAction) =
                 ? [
                     <Faces
                       key="who"
-                      names={error ? undefined : holders(role.roleId).map(({ user }) => user.name)}
+                      names={error || pending ? undefined : holders(role.roleId).map(({ user }) => user.name)}
                     />,
                   ]
                 : []),

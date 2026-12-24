@@ -19,7 +19,7 @@ export function RolesWithAccess({ application }: { application: string }) {
   const roles = rolesOf(application, all.data ?? [], permissions.data ?? [])
     .map((role) => ({ name: format.role(role), role }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const { error, holders } = useHolders();
+  const { error, holders, pending: counting } = useHolders();
   const summary = useRoleSummary();
 
   return (
@@ -37,7 +37,9 @@ export function RolesWithAccess({ application }: { application: string }) {
             </Typography>
           </div>
           <Typography as="div" className="shrink-0 text-content-secondary" variant="body-sm">
-            <Faces names={error ? undefined : holders(role.roleId).map(({ user }) => user.name)} />
+            <Faces
+              names={error || counting ? undefined : holders(role.roleId).map(({ user }) => user.name)}
+            />
           </Typography>
         </li>
       ))}

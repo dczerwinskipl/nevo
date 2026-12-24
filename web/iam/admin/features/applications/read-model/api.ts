@@ -1,4 +1,4 @@
-import { http } from '../../../shared/api/http';
+import { readAll } from '../../../shared/api/pages';
 
 export interface Client {
   clientId: string;
@@ -9,4 +9,4 @@ export interface Client {
   postLogoutRedirectUris: string[];
 }
 
-export const listClients = () => http.get<Client[]>('/clients', { params: { take: 500 } });
+export const listClients = () => readAll<Client>('/clients');

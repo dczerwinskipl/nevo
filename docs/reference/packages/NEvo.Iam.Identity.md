@@ -299,7 +299,8 @@ of management access.
   but does not count towards the lockout (audit reason `code-already-used` instead of `invalid-code`). Of two requests at once
   one succeeds, and a code of an operation that did not commit can be entered again. The last accepted step is in Identity's
   user token table (`AspNetUserTokens`), so there is no migration; a new authenticator key starts without one. The enrollment
-  issues keys for six-digit HMAC-SHA-1 codes, and only those are accepted.
+  issues keys for six-digit HMAC-SHA-1 codes, and only those are accepted: a host's own `AuthenticatorTokenProvider` with other
+  codes does not work.
 
 Audit actions, with the account as target and no passwords, tokens, keys or codes: `authentication.succeeded`, `.failed`,
 `.rejected`, `.mfa-required`, `.mfa-enrollment-required`, `.recovery-code-used`, `.signed-out`, `account.locked-out`,

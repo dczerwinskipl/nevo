@@ -12,22 +12,18 @@ import { columns, shows, widths } from './columns';
 import { filterUsers, noFilters } from './filters';
 import { UserFilterBar } from './UserFilterBar';
 import { UserRow } from './UserRow';
-import { useRoleNames } from './useRoleNames';
 
 export function UserList({ users }: { users: User[] }) {
   const { t } = useTranslation();
-  const missing = useMissing()('missing.some', 'access', 'roles', 'events');
+  const missing = useMissing()('missing.some', 'events');
   const filters = useFilters(noFilters);
-  const roles = useRoleNames(users);
   const [asked, setAsked] = useState<{ action: UserAction; user: User }>();
   const shown = filterUsers(users, filters.value);
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-5">
       <UserFilterBar users={users} value={filters.value} onChange={filters.change} />
-      {missing ? (
-        <InlineNote>{[missing, shows.events() ? '' : t('missing.invited')].join(' ').trim()}</InlineNote>
-      ) : null}
+      {missing ? <InlineNote>{`${missing} ${t('missing.invited')}`}</InlineNote> : null}
       {shown.length === 0 ? (
         <EmptyState
           actions={
@@ -43,22 +39,11 @@ export function UserList({ users }: { users: User[] }) {
       ) : (
         <List
           columns={columns}
-          heads={[
-            t('user'),
-            ...(shows.roles() ? [t('role_one')] : []),
-            ...(shows.events() ? [t('lastSignIn')] : []),
-            'MFA',
-            t('accountStatus'),
-          ]}
+          heads={[t('user'), ...(shows.events() ? [t('lastSignIn')] : []), 'MFA', t('accountStatus')]}
           style={{ '--user-columns': widths() } as CSSProperties}
         >
           {shown.map((user) => (
-            <UserRow
-              key={user.id}
-              roles={roles.get(user.id)}
-              user={user}
-              onAction={(action) => setAsked({ action, user })}
-            />
+            <UserRow key={user.id} user={user} onAction={(action) => setAsked({ action, user })} />
           ))}
         </List>
       )}

@@ -112,3 +112,40 @@ it('keeps the change on top of permissions that were loaded again', async () => 
   await waitFor(() => expect([...edit().allowed]).toEqual(['invoices.approve', 'invoices.write']));
   expect(edit().changed).toBe(true);
 });
+
+it('keeps a change made after another role was saved in between', async () => {
+  const { choose, edit, open, save } = await openRole('sales');
+  choose('invoices.write');
+  await save();
+  open('accounting');
+  choose('invoices.approve');
+  await save();
+  open('sales');
+  choose('invoices.read', 'invoices.approve');
+  iam.answers['/roles'] = () => new Promise(() => undefined);
+  await act(async () => iam.writes[0]!.accept());
+
+  await waitFor(() => expect([...edit().allowed]).toContain('invoices.approve'));
+  expect(edit().changed).toBe(true);
+});
+
+it('can be changed again as soon as it is saved, while everything else is still being loaded', async () => {
+  const { choose, edit, save } = await openRole('sales');
+  choose('invoices.write');
+  await save();
+  iam.answers['/roles'] = () => new Promise(() => undefined);
+  await act(async () => iam.writes[0]!.accept());
+
+  await waitFor(() => expect(edit().saving).toBe(false));
+});
+
+it('forgets the refusal when the change is taken back by hand', async () => {
+  const { choose, edit, save } = await openRole('sales');
+  choose('invoices.read', 'invoices.write');
+  await save();
+  await act(async () => iam.writes[0]!.refuse(new Error('refused')));
+  await waitFor(() => expect(edit().error?.message).toBe('refused'));
+  choose('invoices.read');
+
+  expect(edit()).toMatchObject({ changed: false, error: null });
+});

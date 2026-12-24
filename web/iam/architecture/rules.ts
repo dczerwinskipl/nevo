@@ -1,3 +1,4 @@
+import manifest from '../package.json';
 import type { ImportGraph } from './importGraph';
 
 /**
@@ -24,11 +25,11 @@ const readModels: Record<string, readonly string[]> = {
 
 /** All a read model needs apart from other read models: requests, their cache and who may ask. */
 const readModelNeeds = [
-  '@nevo/http-client',
   '@tanstack/react-query',
   'react',
   'admin/made-up.ts',
   'admin/shared/api/http.ts',
+  'admin/shared/api/pages.ts',
   'admin/shared/api/scope.ts',
   'admin/shared/rights.ts',
 ];
@@ -58,14 +59,31 @@ export function partOf(file: string): string | undefined {
   return place && (place.readModel ? `${place.feature}/read-model` : place.feature);
 }
 
-const isPackage = (target: string) => !/^(admin|architecture|login|shared)\//.test(target);
+/** Everywhere code can be. Anything else would be code that no rule is about. */
+const places = [
+  /^admin\/(app|shared)\//,
+  /^admin\/features\/[^/]+\//,
+  /^admin\/made-up\.ts$/,
+  /^architecture\//,
+  /^login\//,
+  /^shared\//,
+  /^(live|vite\.config|vite\.login\.config|vitest\.config)\.ts$/,
+];
+
+/** Code that runs in the browser. The rest configures and checks it. */
+const isApplication = (file: string) => /^(admin|login|shared)\//.test(file);
+
+const isFile = (target: string) => target.includes('/') && !target.startsWith('@');
 
 /** Why this import is not allowed. */
 function refusal(file: string, target: string): string | undefined {
+  if (!isApplication(file)) {
+    return undefined;
+  }
   const from = placeOf(file);
   const to = placeOf(target);
 
-  if (target.includes('/test-support/')) {
+  if (target.includes('/test-support/') || /\.test\.tsx?$/.test(target)) {
     return 'only tests use what is made for them';
   }
   if (from?.readModel) {
@@ -76,8 +94,13 @@ function refusal(file: string, target: string): string | undefined {
       return 'a read model only reads: nothing about how the data looks belongs to it';
     }
   }
-  if (isPackage(target)) {
-    return undefined;
+  if (target === '@nevo/http-client' && file !== REQUESTS) {
+    return 'only shared/api/http.ts makes the client of IAM';
+  }
+  if (!isFile(target)) {
+    return target in manifest.dependencies
+      ? undefined
+      : 'it is neither a path nor a dependency in package.json';
   }
 
   const [area = ''] = file.split('/');
@@ -87,7 +110,7 @@ function refusal(file: string, target: string): string | undefined {
   if (file.startsWith('admin/shared/') && /^admin\/(?!shared\/)/.test(target)) {
     return 'shared code does not know what uses it';
   }
-  if (file === 'admin/made-up.ts' && to) {
+  if (file === 'admin/made-up.ts' && /^admin\/(?!shared\/)/.test(target)) {
     return 'made-up data is given what it needs, it does not ask features for it';
   }
   if (from && target.startsWith('admin/app/')) {
@@ -122,11 +145,15 @@ function refusal(file: string, target: string): string | undefined {
 /** What breaks the rules, one line for each import. */
 export const violationsOf = (graph: ImportGraph): string[] =>
   [...graph].flatMap(([file, imports]) => {
-    const markup =
-      placeOf(file)?.readModel && file.endsWith('.tsx') ? [`${file}: a read model has no components`] : [];
+    const wrong = [
+      ...(places.some((place) => place.test(file)) ? [] : [`${file}: no rule is about this place`]),
+      ...(placeOf(file)?.readModel && file.endsWith('.tsx')
+        ? [`${file}: a read model has no components`]
+        : []),
+    ];
 
     return [
-      ...markup,
+      ...wrong,
       ...imports.flatMap((target) => {
         const reason = refusal(file, target);
 
@@ -134,3 +161,7 @@ export const violationsOf = (graph: ImportGraph): string[] =>
       }),
     ];
   });
+
+/** Whether a read model does more than read. The name of a method is not an import, so its code is looked at. */
+export const writes = (code: string) =>
+  /\bhttp\s*\.\s*(?!get\b)\w+|\bhttp\s*\[|\buseMutation\b|\bsetQueryData\b/.test(code);

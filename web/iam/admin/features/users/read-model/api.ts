@@ -1,4 +1,4 @@
-import { http } from '../../../shared/api/http';
+import { readAll } from '../../../shared/api/pages';
 
 export interface Account {
   accountId: string;
@@ -9,4 +9,4 @@ export interface Account {
   mfaEnabled: boolean;
 }
 
-export const listAccounts = () => http.get<Account[]>('/accounts', { params: { take: 500 } });
+export const listAccounts = () => readAll<Account>('/accounts');

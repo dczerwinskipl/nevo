@@ -69,7 +69,7 @@ dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --
 ## Front end
 
 The IAM login pages and admin console are in `web/iam` and need Node 24. `NEvo.sln` builds without it: the compiled login pages are
-in the repository, and nothing in the solution uses the console. See [IAM front end](iam-frontend.md#commands).
+in the repository, and no project of the solution needs the console to build. AppHost builds it in a container when it starts. See [IAM front end](iam-frontend.md#commands).
 
 ## Nevo SpecFlow (optional AI workflow)
 

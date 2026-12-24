@@ -66,10 +66,13 @@ these requests fails. A screen must not show such a partial list or count as if 
 | --- | --- |
 | `admin/app/router.tsx`, `admin/app/messages.ts` | the pages and texts of all features |
 | the rest of `admin/app` | `index.ts` and read models of features, `admin/shared` |
-| a feature | its own files, every read model, `admin/shared`, and `index.ts` of the features on the list |
-| a read model | the read models on the list, `shared/api`, `shared/rights` and the query library |
+| a feature | its own files, every read model, `admin/shared`, `admin/made-up.ts`, and `index.ts` of the features on the list |
+| a read model | the read models on the list, `admin/shared/api`, `admin/shared/rights.ts`, `admin/made-up.ts`, React and the query library |
+| `admin/made-up.ts` | `admin/shared` |
 | `admin/shared` | itself and `shared` |
 | `login` | itself and `shared` |
+
+Except for the read models, all of them may also import `shared` and the `dependencies` of `package.json`.
 
 The features and read models on the list, as of now:
 
@@ -86,7 +89,8 @@ graph LR
 ```
 
 [`architecture/rules.ts`](../../web/iam/architecture/rules.ts) has the lists and rules, and `npm test` fails on an import that breaks them or
-on a cycle. `import type` counts as an import.
+on a cycle. `import type` counts as an import. It also fails on code outside the folders of this table, on an alias, on an `import()` whose
+address is not a plain text, and on a write in a read model.
 
 When the test refuses an import:
 
@@ -96,7 +100,8 @@ When the test refuses an import:
 3. If the new direction would close a cycle, one of the two features has code that belongs to the other. Move it. Never add an exception to
    the rules for a single file.
 
-`admin/shared/api/http.ts` is used only in the `api.ts` files, so all addresses of the API are easy to find. `api.ts` has functions with
+A feature sends requests only from its `api.ts` files, so the addresses of the API are easy to find. The one of the signed-in user, `/me`, is in
+`admin/shared/profile.ts`, and `readAll` in `admin/shared/api/pages.ts` reads a list that the API gives in pages. `api.ts` has functions with
 typed arguments and nothing else; a layer of services or repositories on top would only repeat it.
 
 ## State and hooks
@@ -115,9 +120,9 @@ typed arguments and nothing else; a layer of services or repositories on top wou
 
 ## Writes and the cache
 
-A mutation is in the folder of its operation. After it, invalidate what it changes. A change of a role reaches the access of users, their
-effective permissions and the log, so `useRoleEdit` invalidates everything. When the old state would show up before the new one is loaded, put
-the new one into the cache first.
+A mutation is in the folder of its operation. After it, invalidate what it changes, without waiting for the new data: the form is free as
+soon as the write is done. A change of a role reaches the access of users, their effective permissions and the log, so `useRoleEdit`
+invalidates everything. When the old state would show up before the new one is loaded, put the new one into the cache first.
 
 ## Start
 

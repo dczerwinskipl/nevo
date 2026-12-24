@@ -88,3 +88,7 @@ jobs:
       run: dotnet test tests/NEvo.Iam.AdminUi.Tests
     - name: Build the example
       run: dotnet build examples/IamConsole/NEvo.IamConsole.Host
+    - name: Build the image of the console and check its nginx configuration
+      run: |
+        docker build --file examples/IamConsole/Dockerfile --target admin --tag iam-console .
+        docker run --rm iam-console nginx -t

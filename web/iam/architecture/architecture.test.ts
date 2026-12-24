@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
-import { cyclesOf, partsOf, readImports } from './importGraph';
-import { partOf, violationsOf } from './rules';
+import { cyclesOf, partsOf, readImports, specifiersOf } from './importGraph';
+import { partOf, violationsOf, writes } from './rules';
 
-const graph = readImports(`${import.meta.dirname}/..`, ['admin', 'login', 'shared']);
+const root = `${import.meta.dirname}/..`;
+const graph = readImports(root);
 
 describe('the code of web/iam', () => {
   it('has every source file in the graph', () => {
@@ -15,6 +18,13 @@ describe('the code of web/iam', () => {
 
   it('depends only in the allowed directions', () => {
     expect(violationsOf(graph)).toEqual([]);
+  });
+
+  it('only reads in its read models', () => {
+    const files = [...graph.keys()].filter((file) => partOf(file)?.endsWith('/read-model'));
+
+    expect(files.length).toBeGreaterThan(10);
+    expect(files.filter((file) => writes(readFileSync(`${root}/${file}`, 'utf8')))).toEqual([]);
   });
 
   it('has no cycle of files', () => {
@@ -70,6 +80,12 @@ describe('the rules', () => {
       'admin/features/users/status.ts',
     ],
     ['a test helper', 'admin/shared/format.ts', 'admin/test-support/iam.ts'],
+    ['a test', 'admin/shared/format.ts', 'admin/shared/freeId.test.ts'],
+    ['a folder next to the features', 'admin/features/access/given.ts', 'widgets/x.ts'],
+    ['a client of its own', 'admin/features/users/api.ts', '@nevo/http-client'],
+    ['an alias', 'login/LoginApp.tsx', '@/features'],
+    ['a tool in the application', 'admin/shared/format.ts', 'vite'],
+    ['the application in made-up data', 'admin/made-up.ts', 'admin/app/start.ts'],
     ['the console in the login pages', 'login/LoginApp.tsx', 'admin/shared/format.ts'],
     ['the console in what both use', 'shared/i18n.ts', 'admin/shared/format.ts'],
   ])('refuse %s', (_, file, target) => {
@@ -92,6 +108,43 @@ describe('the rules', () => {
     ['what both sites use', 'login/LoginApp.tsx', 'shared/i18n.ts'],
   ])('allow %s', (_, file, target) => {
     expect(importing(file, target)).toEqual([]);
+  });
+
+  it.each([
+    'admin/widgets/x.ts',
+    'admin/x.ts',
+    'admin/features/common.ts',
+    'common/x.ts',
+    'x.ts',
+    'shared.ts',
+  ])('refuse code in %s', (file) => {
+    expect(violationsOf(new Map([[file, []]]))).toHaveLength(1);
+  });
+
+  it('see every way to import', () => {
+    const code = `
+      import a from './a';
+      import type { B } from './b';
+      import './c.css';
+      export * from './d';
+      export * as e from './e';
+      export type { F } from './f';
+      type G = import('./g').G;
+      const h = <p>don't \`stop</p>; const i = import('./i');
+      const j = import(name);
+      const k = import.meta.glob('./k/*.ts');
+    `;
+
+    expect(specifiersOf('x.tsx', code)).toEqual([
+      ...['./a', './b', './c.css', './d', './e', './f', './g', './i'],
+      ...['(computed)', '(computed)'],
+    ]);
+  });
+
+  it('see a write in a read model', () => {
+    expect(writes("http.get<Role[]>('/roles')")).toBe(false);
+    expect(writes("http.post('/roles', role)")).toBe(true);
+    expect(writes('useMutation({ mutationFn })')).toBe(true);
   });
 
   it('find a cycle', () => {

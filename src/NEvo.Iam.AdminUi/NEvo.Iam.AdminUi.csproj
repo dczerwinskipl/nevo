@@ -11,7 +11,7 @@
     <EmbeddedResource Include="$(Site)**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <Target Name="RequireSite" BeforeTargets="CoreCompile" Condition="!Exists('$(Site)')">
+  <Target Name="RequireSite" BeforeTargets="CoreCompile" Condition="!Exists('$(Site)index.html')">
     <Error Text="Build the frontend first: npm run build in web/iam." />
   </Target>
 

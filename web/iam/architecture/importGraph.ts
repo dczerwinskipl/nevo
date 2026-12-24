@@ -6,14 +6,14 @@ import ts from 'typescript';
 /** Source file → what it imports: another source file by its path from `web/iam`, or a package by its name. */
 export type ImportGraph = ReadonlyMap<string, readonly string[]>;
 
-const isSource = (name: string) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name);
+const isSource = (name: string) => /\.[cm]?[jt]sx?$/.test(name) && !/\.test\.tsx?$/.test(name);
 
 const sourcesIn = (folder: string): string[] =>
   readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
 
     if (entry.isDirectory()) {
-      return entry.name === 'test-support' ? [] : sourcesIn(path);
+      return entry.name === 'test-support' || skipped.includes(entry.name) ? [] : sourcesIn(path);
     }
 
     return isSource(entry.name) ? [path] : [];
@@ -37,24 +37,50 @@ function fileOf(importer: string, specifier: string): string {
   return file;
 }
 
-/**
- * The imports of the production code in `folders`. The compiler's own reader finds them, `import type`
- * and `import()` included: a dependency on a type is a dependency too.
- */
-export function readImports(root: string, folders: readonly string[]): ImportGraph {
+/** An address that is known only when the code runs. No package has this name, so the rules refuse it. */
+const UNKNOWN = '(computed)';
+
+/** What a file imports: `import`, `export … from`, types and `import()` included. */
+export function specifiersOf(name: string, text: string): string[] {
+  const found: string[] = [];
+  const add = (node: ts.Node | undefined) =>
+    found.push(node && ts.isStringLiteralLike(node) ? node.text : UNKNOWN);
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) || (ts.isExportDeclaration(node) && node.moduleSpecifier)) {
+      add(node.moduleSpecifier);
+    } else if (ts.isExternalModuleReference(node)) {
+      add(node.expression);
+    } else if (ts.isImportTypeNode(node)) {
+      add(ts.isLiteralTypeNode(node.argument) ? node.argument.literal : undefined);
+    } else if (ts.isCallExpression(node)) {
+      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        add(node.arguments[0]);
+      } else if (node.expression.getText().startsWith('import.meta.glob')) {
+        add(undefined);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true));
+
+  return found;
+}
+
+/** Not written here, or not a part of either application. */
+const skipped = ['.live', 'dist', 'node_modules', 'vendor'];
+
+/** The imports of all production code below `root`, wherever it is: a folder the rules do not know is a mistake as well. */
+export function readImports(root: string): ImportGraph {
   const name = (path: string) => relative(root, path).split(sep).join('/');
 
   return new Map(
-    folders
-      .flatMap((folder) => sourcesIn(join(root, folder)))
-      .map((path) => {
-        const { importedFiles } = ts.preProcessFile(readFileSync(path, 'utf8'), true, true);
-        const imports = importedFiles.map(({ fileName }) =>
-          fileName.startsWith('.') ? name(fileOf(path, fileName)) : packageOf(fileName),
-        );
+    sourcesIn(root).map((path) => {
+      const imports = specifiersOf(path, readFileSync(path, 'utf8')).map((specifier) =>
+        specifier.startsWith('.') ? name(fileOf(path, specifier)) : packageOf(specifier),
+      );
 
-        return [name(path), [...new Set(imports)]];
-      }),
+      return [name(path), [...new Set(imports)]];
+    }),
   );
 }
 

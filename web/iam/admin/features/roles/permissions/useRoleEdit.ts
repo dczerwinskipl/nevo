@@ -21,6 +21,14 @@ export interface RoleEdit {
   save: () => void;
 }
 
+interface Save {
+  roleId: string;
+  name: string;
+  permissions: string[];
+  /** What was sent: a change made since then stays. */
+  changes: RoleChanges;
+}
+
 const none: RoleChanges = new Map();
 
 /**
@@ -40,27 +48,28 @@ export function useRoleEdit(role?: Role): RoleEdit {
   const allowed = withChanges(permissions, changes);
 
   const send = useMutation({
-    mutationFn: ({ roleId, permissions }: { roleId: string; name: string; permissions: string[] }) =>
-      changeRole(roleId, permissions),
+    mutationFn: ({ permissions, roleId }: Save) => changeRole(roleId, permissions),
     // The answer is about the role that was sent, another one may be open by now.
-    onSuccess: async (_, { name, permissions, roleId }) => {
+    onSuccess: (_, { changes, name, permissions, roleId }) => {
       // The saved state is there before the draft goes, so the old one does not show up in between.
       queries.setQueryData<Role[]>(rolesKey, (roles) =>
         roles?.map((item) => (item.roleId === roleId ? { ...item, permissions } : item)),
       );
-      setDraft((current) => (current.roleId === roleId ? { changes: none } : current));
+      setDraft((current) => (current.changes === changes ? { changes: none } : current));
       notify(t('done.changeRole', { name }));
       // A role is in the access of its users, in the effective permissions and in the log.
-      await queries.invalidateQueries();
+      void queries.invalidateQueries();
     },
   });
+  const changed = isChanged(permissions, changes);
   const sent = send.variables?.roleId === roleId;
   const saving = sent && send.isPending;
 
   return {
     allowed,
-    changed: isChanged(permissions, changes),
-    error: sent ? send.error : null,
+    changed,
+    // It is about the change: when the reader takes that back, nothing is refused any more.
+    error: sent && changed ? send.error : null,
     saving,
     choose(application, next) {
       if (!saving) {
@@ -69,11 +78,13 @@ export function useRoleEdit(role?: Role): RoleEdit {
     },
     cancel() {
       setDraft({ changes: none });
-      send.reset();
+      if (sent) {
+        send.reset();
+      }
     },
     save() {
       if (role && !saving) {
-        send.mutate({ roleId: role.roleId, name: format.role(role), permissions: [...allowed] });
+        send.mutate({ changes, roleId: role.roleId, name: format.role(role), permissions: [...allowed] });
       }
     },
   };

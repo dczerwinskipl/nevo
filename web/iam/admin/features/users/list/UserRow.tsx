@@ -11,15 +11,7 @@ import { signsIn, statusTone } from '../status';
 import type { User } from '../read-model';
 import { columns, shows } from './columns';
 
-export function UserRow({
-  onAction,
-  roles,
-  user,
-}: {
-  onAction: (action: UserAction) => void;
-  roles?: string[];
-  user: User;
-}) {
+export function UserRow({ onAction, user }: { onAction: (action: UserAction) => void; user: User }) {
   const { t } = useTranslation();
   const format = useFormat();
   // Deleting is on the page of the user only.
@@ -42,18 +34,10 @@ export function UserRow({
               </Typography>
             </div>
           </div>
-          {shows.roles() ? (
-            <Cell>
-              {roles?.[0] ?? <span className="text-content-secondary">–</span>}
-              {roles && roles.length > 1 ? (
-                <span className="text-content-secondary"> +{roles.length - 1}</span>
-              ) : null}
-            </Cell>
-          ) : null}
           {shows.events() ? (
-            <Cell quiet>{user.lastSignIn ? format.ago(user.lastSignIn) : t('time.never')}</Cell>
+            <Cell>{user.lastSignIn ? format.ago(user.lastSignIn) : t('time.never')}</Cell>
           ) : null}
-          <Cell quiet>
+          <Cell>
             {user.mfa ? (
               t('mfa.on')
             ) : signsIn(user) ? (
@@ -64,7 +48,7 @@ export function UserRow({
           </Cell>
           {/* The normal status is quiet text; narrow rows leave it out. */}
           {user.status === 'active' ? (
-            <Cell quiet>{t('status.active')}</Cell>
+            <Cell>{t('status.active')}</Cell>
           ) : (
             <Badge className="ml-12 @min-[48rem]/page:ml-0" tone={statusTone[user.status]}>
               {t(`status.${user.status}`)}
@@ -86,10 +70,10 @@ export function UserRow({
 }
 
 /** Only wide rows have cells. */
-const Cell = ({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) => (
+const Cell = ({ children }: { children: ReactNode }) => (
   <Typography
     as="div"
-    className={cn('hidden truncate @min-[48rem]/page:block', quiet && 'text-content-secondary')}
+    className="hidden truncate text-content-secondary @min-[48rem]/page:block"
     variant="body-sm"
   >
     {children}
