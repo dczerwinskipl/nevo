@@ -4,7 +4,7 @@ export const eventsMessages = defineMessages({
   en: {
     system: 'IAM',
     by: 'by {{name}}',
-    deletedUser: 'Deleted user {{id}}',
+    deletedUser: 'Deleted user',
     noEvents: 'No events found',
     searchEvents: 'User, role or application',
     periodLabel: 'Period',
@@ -79,7 +79,7 @@ export const eventsMessages = defineMessages({
   pl: {
     system: 'IAM',
     by: 'przez: {{name}}',
-    deletedUser: 'Usunięty użytkownik {{id}}',
+    deletedUser: 'Usunięty użytkownik',
     noEvents: 'Nie znaleziono zdarzeń',
     searchEvents: 'Użytkownik, rola lub aplikacja',
     periodLabel: 'Okres',

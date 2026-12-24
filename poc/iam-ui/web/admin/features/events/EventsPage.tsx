@@ -76,7 +76,12 @@ function Events({ user }: { user?: string }) {
         opened - Date.parse(entry.recordedAt) < periods[period],
     ),
     about,
-  ).filter(({ entry }) => subjectOf(entry, names).name.toLocaleLowerCase().includes(wanted));
+  ).filter(({ entry }) => {
+    const { name, userId } = subjectOf(entry, names);
+
+    // An id is pasted, whole or its visible start; fewer characters are a part of a name.
+    return name.toLocaleLowerCase().includes(wanted) || (wanted.length >= 8 && userId?.startsWith(wanted));
+  });
   const days = Map.groupBy(rows.slice(0, limit), ({ entry }) => format.dayHeading(entry.recordedAt));
 
   return (
@@ -98,7 +103,7 @@ function Events({ user }: { user?: string }) {
       }}
       onRetry={events.refetch}
     >
-      {events.isPending ? (
+      {events.isPending || names.pending ? (
         <LoadingRows rows={8} />
       ) : (
         <div className="grid grid-cols-1 gap-5">

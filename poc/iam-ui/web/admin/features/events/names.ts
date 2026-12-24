@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { applicationOfClient, signedInTo } from '../../made-up';
+import { shortId } from '../../shared/ShortId';
 import { named, useFormat } from '../../shared/format';
 import { useClients } from '../applications/data';
 import { usePermissions, useRoles } from '../roles/data';
@@ -15,15 +16,16 @@ export function useNames() {
   const clients = useClients();
   const permissions = usePermissions();
   const roles = useRoles();
+  const userName = (id: string) => accounts.data?.find(({ accountId }) => accountId === id)?.userName;
+  const unnamed = t(accounts.data ? 'deletedUser' : 'user');
 
   return {
     clients: clients.data ?? [],
-    /** A deleted account leaves only its id; the start of it tells two of them apart. */
-    user: (id: string) =>
-      accounts.data?.find(({ accountId }) => accountId === id)?.userName ??
-      (accounts.data ? t('deletedUser', { id: id.slice(0, 8) }) : id),
-    /** There is a page to open. */
-    hasUser: (id: string) => accounts.data?.some(({ accountId }) => accountId === id) ?? false,
+    pending: accounts.isPending,
+    userName,
+    /** A deleted account leaves only its id. Without the right to see the accounts there is no name either. */
+    unnamed,
+    user: (id: string) => userName(id) ?? `${unnamed} ${shortId(id)}`,
     client: (id: string) => {
       const client = clients.data?.find(({ clientId }) => clientId === id);
 

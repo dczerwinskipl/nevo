@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AppTile, Avatar } from '../../shared/Avatar';
 import { When } from '../../shared/Section';
+import { ShortId } from '../../shared/ShortId';
 import { named, useFormat } from '../../shared/format';
 import { subjectId } from '../users/data';
 import type { AuditEntry } from './api';
@@ -18,8 +19,9 @@ import { lockedOut, problem, routine } from './rules';
 export function subjectOf({ action, actor, target }: AuditEntry, names: ReturnType<typeof useNames>) {
   // A change that failed has no target yet: the log knows only who tried.
   const userId = subjectId(target ?? (actor && `${actor.kind}:${actor.id}`));
+  const userName = userId && names.userName(userId);
   const name = userId
-    ? names.user(userId)
+    ? (userName ?? names.unnamed)
     : action.startsWith('client.')
       ? names.client(target ?? '')
       : action.startsWith('iam.role.')
@@ -29,7 +31,8 @@ export function subjectOf({ action, actor, target }: AuditEntry, names: ReturnTy
   return {
     name,
     userId,
-    opens: userId !== undefined && names.hasUser(userId),
+    /** There is a user to open; otherwise only the id says who it was. */
+    opens: Boolean(userName),
     icon: action.startsWith('client.') ? AppWindow : Shield,
   };
 }
@@ -69,13 +72,16 @@ export function HappeningRow({
         )}
       >
         {subject ? (
-          <Typography
-            as="h3"
-            className="[overflow-wrap:anywhere] @min-[48rem]/page:truncate"
-            variant={quiet ? 'body-md' : 'title-sm'}
-          >
-            <SubjectLink userId={subject.opens ? subject.userId : undefined}>{subject.name}</SubjectLink>
-          </Typography>
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <Typography
+              as="h3"
+              className="min-w-0 [overflow-wrap:anywhere] @min-[48rem]/page:truncate"
+              variant={quiet ? 'body-md' : 'title-sm'}
+            >
+              <SubjectLink userId={subject.opens ? subject.userId : undefined}>{subject.name}</SubjectLink>
+            </Typography>
+            {subject.userId && !subject.opens ? <ShortId id={subject.userId} /> : null}
+          </div>
         ) : null}
         <div className="flex min-w-0 items-start gap-2.5">
           <span
