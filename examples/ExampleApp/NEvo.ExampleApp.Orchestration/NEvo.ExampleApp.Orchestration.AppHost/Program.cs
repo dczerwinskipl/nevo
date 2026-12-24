@@ -32,8 +32,8 @@ var identity = builder.AddProject<Projects.NEvo_ExampleApp_Identity_Api>("Identi
 
 var identityHttps = identity.GetEndpoint("https");
 
-// The admin console of the identity host: static files, built from the proof of concept in poc/iam-ui.
-builder.AddDockerfile("AdminConsole", "../../../..", "poc/iam-ui/Dockerfile", "admin")
+// The admin console of the identity host: static files, built from web/iam.
+builder.AddDockerfile("AdminConsole", "../../../..", "examples/IamConsole/Dockerfile", "admin")
     .WithHttpEndpoint(port: 7207, targetPort: 80)
     .WithEnvironment("IAM_URL", "https://localhost:7204")
     .WaitFor(identity);

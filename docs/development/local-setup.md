@@ -94,7 +94,7 @@ dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.Exam
 ```
 
 Open the dashboard URL printed by AppHost. Wait for all nine resources to show
-**Running** and **Healthy**. AppHost builds the admin console from `poc/iam-ui` as a
+**Running** and **Healthy**. AppHost builds the admin console from `web/iam` as a
 container, which makes the first start slower. It starts SQL Server 2022 (`sql`) with
 a persistent volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`.
 Initial probes can fail while the databases are being created. Use the dashboard

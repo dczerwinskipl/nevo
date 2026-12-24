@@ -126,8 +126,8 @@ document.getElementById('root').append(form);
 
 ### Starting from the default pages
 
-[`poc/iam-ui/web/login`](../../poc/iam-ui/web/login) has the sources of the default pages: React and Nevo UI, all screens, two
-languages. `contract.ts` has the model as TypeScript types. Copy `web/login` with `web/shared`, change `outDir` in
+[`web/iam/login`](../../web/iam/login) has the sources of the default pages: React and Nevo UI, all screens, two
+languages. `contract.ts` has the model as TypeScript types. Copy `login` with `shared`, change `outDir` in
 `vite.login.config.ts`, add a `template.json` and point `Template` at the output.
 
 ## The screen model
@@ -206,13 +206,13 @@ any page could lead there.
 ## Changing the default pages
 
 The package embeds the compiled pages from `src/NEvo.Iam.Identity/Login/Template`, so a host needs no Node and no files. After a
-change in `poc/iam-ui/web/login` or `web/shared`:
+change in `web/iam/login` or `web/iam/shared`:
 
 ```bash
-cd poc/iam-ui/web
+cd web/iam
 npm ci
 npm run build:login   # writes src/NEvo.Iam.Identity/Login/Template; commit it with the sources
 ```
 
 For work with live reload run `npm run dev`, and start a host with `Iam__Identity__Login__Template` set to the full path of
-`poc/iam-ui/web/login/dev`.
+`web/iam/login/dev`.

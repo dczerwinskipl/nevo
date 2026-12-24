@@ -49,7 +49,7 @@ internal abstract class LoginTemplate(string assetPath)
         => ContentTypes.TryGetContentType(path, out var type) ? type : "application/octet-stream";
 }
 
-/// <summary>The pages of this package, compiled from <c>poc/iam-ui/web/login</c> and embedded, so a host needs neither Node nor files.</summary>
+/// <summary>The pages of this package, compiled from <c>web/iam/login</c> and embedded, so a host needs neither Node nor files.</summary>
 internal sealed class DefaultLoginTemplate() : LoginTemplate("/_nevo/login")
 {
     private const string Prefix = "login/";

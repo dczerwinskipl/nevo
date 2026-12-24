@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The compiled default login pages: "npm run build:login" in poc/iam-ui/web writes them. -->
+    <!-- The compiled default login pages: "npm run build:login" in web/iam writes them. -->
     <EmbeddedResource Include="Login/Template/**/*" LogicalName="login/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 

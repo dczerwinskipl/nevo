@@ -61,7 +61,7 @@ none. Read the invitations and password links on <http://localhost:7208>. The id
 
 ## The admin console
 
-AppHost builds the console from [`poc/iam-ui`](../../poc/iam-ui/README.md) as a container
+AppHost builds the console from [`web/iam`](../../web/iam/README.md) as a container
 (`AdminConsole`) and serves it on <http://localhost:7207>. The first start takes longer, because
 it builds the image. The console is a separate application: it signs in at the identity host as
 the client `iam-admin` and calls its API. Set the password of `admin` first
