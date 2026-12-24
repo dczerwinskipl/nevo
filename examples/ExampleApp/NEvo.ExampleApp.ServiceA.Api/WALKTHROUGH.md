@@ -121,7 +121,8 @@ The identity host creates the account `admin` **without a password**, so none is
 
 1. Open <https://localhost:7204/Account/ForgotPassword> and enter `admin`. In Development the link
    is written to the log of the identity host (`Password reset link: /Account/ResetPassword?...`);
-   open it on `https://localhost:7204` and choose a password of at least 12 characters.
+   with [Aspire](#all-services-with-aspire) it is in the mailbox, <http://localhost:7208>. Open it
+   on `https://localhost:7204` and choose a password of at least 12 characters.
 2. Open the Swagger UI of ServiceA, <http://localhost:7205>, choose **Authorize**, then **Identity**
    (client `web`, authorization code with PKCE), and sign in. The UI now sends the token.
 
@@ -182,8 +183,8 @@ What to configure, besides an https address for every client:
 
 - Identity host: `Iam:Identity:Issuer`, `SigningCertificate` and `EncryptionCertificate`; every
   redirect and post-logout URI in `Iam:Identity:TrustedRedirectUris` (required in Development too);
-  your own `IEmailSender<IamUser>` for the password links, because this example only has one for
-  Development; the first account and the clients in `Example:Setup`.
+  a mail server in `Example:Smtp` (`Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `From`) for the
+  password links; the first account and the clients in `Example:Setup`.
 - The first administrator enrolls with the **bootstrap enrollment code**. Put a random value of at
   least 32 characters in `Iam:Identity:BootstrapMfaEnrollmentCode` from a secret store. After the
   password, the login page asks for it ("Authorization code"), shows the authenticator key and the

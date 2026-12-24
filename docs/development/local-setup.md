@@ -93,7 +93,7 @@ Then launch ExampleApp through Aspire.
 dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost
 ```
 
-Open the dashboard URL printed by AppHost. Wait for all eight resources to show
+Open the dashboard URL printed by AppHost. Wait for all nine resources to show
 **Running** and **Healthy**. AppHost builds the admin console from `poc/iam-ui` as a
 container, which makes the first start slower. It starts SQL Server 2022 (`sql`) with
 a persistent volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`.

@@ -41,7 +41,7 @@ builder.Services.AddOpenIddict().AddValidation(validation =>
 });
 builder.Services.AddAuthorization(options => options.DefaultPolicy =
     new AuthorizationPolicyBuilder(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
-builder.Services.AddSingleton<IEmailSender<IamUser>, DevelopmentPasswordResetSender>();
+builder.Services.AddPasswordMail(configuration, builder.Environment);
 builder.Services.AddOptions<IdentitySetupOptions>().BindConfiguration(IdentitySetupOptions.SectionName);
 builder.Services.AddHostedService<IdentitySetup>();
 if (builder.Environment.IsDevelopment())

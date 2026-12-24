@@ -49,9 +49,8 @@ public static class IdentityHosting
         builder.Services.AddAuthorization(options => options.DefaultPolicy =
             new AuthorizationPolicyBuilder(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
 
-        // Password reset messages: this example only logs them, and only in Development. Elsewhere register your own sender.
-        if (builder.Environment.IsDevelopment())
-            builder.Services.AddSingleton<IEmailSender<IamUser>, DevelopmentPasswordResetSender>();
+        // Password links: by SMTP with Example:Smtp:Host, else in the log, and that only in Development.
+        builder.Services.AddPasswordMail(builder.Configuration, builder.Environment);
 
         var origins = builder.Configuration.GetSection(AllowedOriginsKey).Get<string[]>() ?? [];
         builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy.WithOrigins(origins).AllowAnyHeader().WithMethods("GET", "POST")));

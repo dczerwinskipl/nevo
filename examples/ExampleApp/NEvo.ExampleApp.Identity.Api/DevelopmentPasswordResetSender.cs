@@ -4,7 +4,7 @@ using NEvo.Iam.Identity;
 namespace NEvo.ExampleApp.Identity.Api;
 
 /// <summary>
-/// <b>Development only:</b> writes the reset link to the log, where a real host sends mail. A production sender must queue the
+/// <b>Development only:</b> writes the reset link to the log when no mail server is configured. A production sender must queue the
 /// message instead of sending it inside the request, so that the response time does not tell which accounts exist.
 /// </summary>
 internal sealed class DevelopmentPasswordResetSender(ILogger<DevelopmentPasswordResetSender> logger) : IEmailSender<IamUser>

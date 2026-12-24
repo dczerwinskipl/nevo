@@ -20,6 +20,7 @@
     <!-- The first administrator and the clients: host code of the example, not a part of the blocks. -->
     <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/IdentitySetup.cs" Link="Example/IdentitySetup.cs" />
     <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/DevelopmentPasswordResetSender.cs" Link="Example/DevelopmentPasswordResetSender.cs" />
+    <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/PasswordMail.cs" Link="Example/PasswordMail.cs" />
   </ItemGroup>
 
 </Project>

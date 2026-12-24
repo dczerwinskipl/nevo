@@ -1,7 +1,8 @@
-// Sets the first password of `admin` as its owner would: "Forgot your password?", then the link from the log of the container.
+// Sets the first password of `admin` as its owner would: "Forgot your password?", then the link from the mailbox.
 // Needed only without Poc:AdminPassword: node first-password.mjs '<password>'
-import { execSync } from 'node:child_process';
 import { request } from 'node:https';
+
+import { nextLink } from './mailbox.mjs';
 
 const password = process.argv[2];
 if (!password) throw new Error('Give a password.');
@@ -27,10 +28,10 @@ const call = (path, form) =>
   });
 
 const forgot = await call('/Account/ForgotPassword');
+const link = await nextLink('admin@example.test');
 await call(forgot.action, { ...forgot.hidden, UserName: 'admin' });
-const log = execSync('docker compose logs --no-color iam', { cwd: import.meta.dirname, encoding: 'utf8' });
-const link = [...log.matchAll(/Password reset link: (\S+)/g)].at(-1)[1];
-const reset = await call(link);
+const { pathname, search } = new URL(await link());
+const reset = await call(pathname + search);
 const done = await call(reset.action, { ...reset.hidden, Password: password });
 if (done.kind !== 'password-changed') throw new Error(`Refused: ${done.error}`);
 console.log('Sign in at http://localhost:5190 as admin.');

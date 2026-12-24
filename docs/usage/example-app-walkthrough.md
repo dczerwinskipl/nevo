@@ -33,7 +33,7 @@ container. Without it, supply your own connection strings.
 | `NEvo.ExampleApp.ServiceA.Api` | The Invoice reference module in three modes; calls ServiceB |
 | `NEvo.ExampleApp.ServiceB.Api` | Receives ServiceA's commands; only `service:servicea` may run them |
 | `NEvo.ExampleApp.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |
-| `NEvo.ExampleApp.Orchestration.AppHost` | .NET Aspire host for Identity, the admin console, ServiceA, ServiceB and SQL Server |
+| `NEvo.ExampleApp.Orchestration.AppHost` | .NET Aspire host for Identity, the admin console, a test mailbox, ServiceA, ServiceB and SQL Server |
 | `NEvo.ExampleApp.Orchestration.ServiceDefaults` | Shared telemetry, health checks and service discovery |
 
 "Orchestration" here is Aspire's service topology, not
@@ -51,6 +51,13 @@ dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.Exam
 It generates the `servicea` client secret, keeps it in its user secrets and wires ServiceB
 and ServiceA to the identity host. The SQL Server password is hardcoded in its `Program.cs`;
 that is for local development only.
+
+## The mailbox
+
+AppHost starts [Mailpit](https://mailpit.axllent.org) (`Mail`), a test mail server that accepts every message and delivers
+none. Read the invitations and password links on <http://localhost:7208>. The identity host sends them by SMTP when
+`Example:Smtp:Host` is set; otherwise, in Development, it writes the link to its log. Its sender
+(`PasswordMail.cs`) keeps the queue in memory and uses `System.Net.Mail`. For production, keep the messages in an outbox.
 
 ## The admin console
 

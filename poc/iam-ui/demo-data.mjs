@@ -1,9 +1,10 @@
 // Example applications and users for the PoC in Docker. Run once: node demo-data.mjs
 // The users are made the way real ones are: the administrator invites them over the API, and each of them sets a password
-// from the link in the container's log, signs in and perhaps turns MFA on.
-import { execSync } from 'node:child_process';
+// from the link in the mailbox, signs in and perhaps turns MFA on.
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request } from 'node:https';
+
+import { nextLink } from './mailbox.mjs';
 
 const ADMIN_PASSWORD = process.env.POC_ADMIN_PASSWORD ?? 'Admin123';
 const PASSWORD = 'Nordwind123';
@@ -120,17 +121,6 @@ async function administrator() {
   };
 }
 
-/** The message with the link: this host writes it to its log instead of sending it. */
-async function linkFor(id) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const log = execSync('docker compose logs --no-color iam', { cwd: import.meta.dirname, encoding: 'utf8', maxBuffer: 2 ** 28 });
-    const link = [...log.matchAll(/Password reset link: (\S+)/g)].map(([, found]) => found).findLast((found) => found.includes(id));
-    if (link) return link;
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`No link for ${id} in the log.`);
-}
-
 /** The six digits an authenticator app shows now. */
 function code(sharedKey) {
   const bits = [...sharedKey.replace(/\s/g, '').toUpperCase()]
@@ -166,7 +156,9 @@ for (const { name, roles = [], grants = [], mfa, locked, inactive, invited } of 
 
   const id = randomUUID();
   const subject = { kind: 'user', id };
-  await api('/accounts', { accountId: id, userName: name, email: `${name}@nordwind.example` });
+  const email = `${name}@nordwind.example`;
+  const link = await nextLink(email);
+  await api('/accounts', { accountId: id, userName: name, email });
   for (const [roleId, companies] of roles) {
     await api('/assignments', { subject, roleId, scope: companies === undefined ? { dimensions: {} } : scope(companies) });
   }
@@ -174,7 +166,8 @@ for (const { name, roles = [], grants = [], mfa, locked, inactive, invited } of 
 
   if (!invited) {
     const browser = new Browser();
-    expect('password-changed', await browser.submit(await browser.open(await linkFor(id)), { Password: PASSWORD }));
+    const { pathname, search } = new URL(await link());
+    expect('password-changed', await browser.submit(await browser.open(pathname + search), { Password: PASSWORD }));
     const signedIn = await browser.signIn(name, PASSWORD);
     if (signedIn.status !== 302) throw new Error(`${name} cannot sign in: ${signedIn.screen?.error}`);
     if (mfa) {
