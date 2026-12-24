@@ -8,6 +8,7 @@ import { Avatar } from '../../shared/Avatar';
 import { LoadingRows, Page, tabListClass, useTrail } from '../../shared/Page';
 import { useFormat } from '../../shared/format';
 import { may } from '../../shared/rights';
+import { useBack } from '../../shared/useBack';
 import { CredentialsTab } from './CredentialsTab';
 import { DetailsTab } from './DetailsTab';
 import { UserActionDialog } from './UserActionDialog';
@@ -30,11 +31,12 @@ export function UserPage() {
   const user = users.find(({ id }) => id === userId);
   const [action, setAction] = useState<UserAction>();
   const toUsers = () => void navigate({ to: '/users' });
+  const back = useBack(t('users'), toUsers);
   const trail = useTrail(t('users'), toUsers, user?.name);
 
   return (
     <Page
-      back={{ label: t('backToUsers'), onBack: toUsers }}
+      back={back}
       contentClassName="py-6"
       error={error}
       header={{
@@ -64,8 +66,8 @@ export function UserPage() {
       ) : (
         <EmptyState
           actions={
-            <Button variant="secondary" onClick={toUsers}>
-              {t('backToUsers')}
+            <Button variant="secondary" onClick={back.onBack}>
+              {back.label}
             </Button>
           }
           icon="users"
@@ -77,7 +79,8 @@ export function UserPage() {
         action={action}
         user={user}
         onClose={() => setAction(undefined)}
-        onDone={(done) => done === 'delete' && toUsers()}
+        // Nobody goes back to a user who is gone.
+        onDone={(done) => done === 'delete' && void navigate({ to: '/users', replace: true })}
       />
     </Page>
   );

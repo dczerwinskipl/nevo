@@ -9,6 +9,7 @@ import type { AuditEntry } from './api';
 
 /** The log names everything by id. */
 export function useNames() {
+  const { t } = useTranslation();
   const format = useFormat();
   const accounts = useAccounts();
   const clients = useClients();
@@ -17,7 +18,12 @@ export function useNames() {
 
   return {
     clients: clients.data ?? [],
-    user: (id: string) => accounts.data?.find(({ accountId }) => accountId === id)?.userName ?? id,
+    /** A deleted account leaves only its id; the start of it tells two of them apart. */
+    user: (id: string) =>
+      accounts.data?.find(({ accountId }) => accountId === id)?.userName ??
+      (accounts.data ? t('deletedUser', { id: id.slice(0, 8) }) : id),
+    /** There is a page to open. */
+    hasUser: (id: string) => accounts.data?.some(({ accountId }) => accountId === id) ?? false,
     client: (id: string) => {
       const client = clients.data?.find(({ clientId }) => clientId === id);
 

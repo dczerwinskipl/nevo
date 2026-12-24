@@ -26,7 +26,12 @@ export function subjectOf({ action, actor, target }: AuditEntry, names: ReturnTy
         ? names.role(target ?? '')
         : (target ?? '');
 
-  return { name, userId, icon: action.startsWith('client.') ? AppWindow : Shield };
+  return {
+    name,
+    userId,
+    opens: userId !== undefined && names.hasUser(userId),
+    icon: action.startsWith('client.') ? AppWindow : Shield,
+  };
 }
 
 export function HappeningRow({
@@ -69,7 +74,7 @@ export function HappeningRow({
             className="[overflow-wrap:anywhere] @min-[48rem]/page:truncate"
             variant={quiet ? 'body-md' : 'title-sm'}
           >
-            <SubjectLink userId={subject.userId}>{subject.name}</SubjectLink>
+            <SubjectLink userId={subject.opens ? subject.userId : undefined}>{subject.name}</SubjectLink>
           </Typography>
         ) : null}
         <div className="flex min-w-0 items-start gap-2.5">

@@ -22,6 +22,8 @@ import { useTranslation } from 'react-i18next';
 
 import { LoadingRows, Page } from '../../shared/Page';
 import { useFormat } from '../../shared/format';
+import { useBack } from '../../shared/useBack';
+import { useKept } from '../../shared/useKept';
 import { HappeningRow, subjectOf } from './HappeningRow';
 import { useEvents } from './data';
 import { groupEvents, HOUR } from './grouping';
@@ -39,20 +41,31 @@ type Period = keyof typeof periods;
 const route = getRouteApi('/events');
 
 export function EventsPage() {
+  const { user } = route.useSearch();
+
+  // The events of one user are a page of their own, with their own filters.
+  return <Events key={user} user={user} />;
+}
+
+function Events({ user }: { user?: string }) {
   const { t } = useTranslation();
   const format = useFormat();
   const navigate = useNavigate();
-  const { user } = route.useSearch();
   const events = useEvents();
   const names = useNames();
   const about = useAbout();
-  const [limit, setLimit] = useState(PAGE);
-  const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<Kind>('all');
-  const [period, setPeriod] = useState<Period>('week');
+  const [limit, setLimit] = useKept('limit', PAGE);
+  const [query, setQuery] = useKept('query', '');
+  const [kind, setKind] = useKept<Kind>('kind', 'all');
+  const [period, setPeriod] = useKept<Period>('period', 'week');
   const [opened] = useState(Date.now);
   const { supportsSplit } = useWorkspaceCapabilities();
-  const toUser = () => user && void navigate({ to: '/users/$userId', params: { userId: user } });
+  const toUser = () => {
+    if (user) {
+      void navigate({ to: '/users/$userId', params: { userId: user } });
+    }
+  };
+  const back = useBack(user ? names.user(user) : '', toUser);
   const activity = useMemo(() => (events.data ?? []).filter(isActivity), [events.data]);
   const wanted = query.trim().toLocaleLowerCase();
   const rows = groupEvents(
@@ -68,7 +81,7 @@ export function EventsPage() {
 
   return (
     <Page
-      back={user ? { label: t('backToUser'), onBack: toUser } : undefined}
+      back={user ? back : undefined}
       error={events.error}
       header={{
         icon: ScrollText,

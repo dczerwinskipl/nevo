@@ -4,6 +4,7 @@ export const eventsMessages = defineMessages({
   en: {
     system: 'IAM',
     by: 'by {{name}}',
+    deletedUser: 'Deleted user {{id}}',
     noEvents: 'No events found',
     searchEvents: 'User, role or application',
     periodLabel: 'Period',
@@ -72,11 +73,13 @@ export const eventsMessages = defineMessages({
       mfa_enrollment_required: 'MFA not set up',
       redirect_not_trusted: 'redirect address not allowed',
       validation: 'invalid data',
+      permission_denied: 'no permission',
     },
   },
   pl: {
     system: 'IAM',
     by: 'przez: {{name}}',
+    deletedUser: 'Usunięty użytkownik {{id}}',
     noEvents: 'Nie znaleziono zdarzeń',
     searchEvents: 'Użytkownik, rola lub aplikacja',
     periodLabel: 'Okres',
@@ -147,6 +150,7 @@ export const eventsMessages = defineMessages({
       mfa_enrollment_required: 'MFA nieskonfigurowane',
       redirect_not_trusted: 'niedozwolony adres przekierowania',
       validation: 'nieprawidłowe dane',
+      permission_denied: 'brak uprawnień',
     },
   },
 });

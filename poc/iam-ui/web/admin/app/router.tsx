@@ -55,7 +55,7 @@ const routeTree = rootRoute.addChildren([
   }),
 ]);
 export const createAdminRouter = () =>
-  createRouter({ routeTree, basepath: new URL(document.baseURI).pathname });
+  createRouter({ routeTree, basepath: new URL(document.baseURI).pathname, scrollRestoration: true });
 
 declare module '@tanstack/react-router' {
   interface Register {

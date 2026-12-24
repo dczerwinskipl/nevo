@@ -8,6 +8,7 @@ import { applicationOfClient } from '../../made-up';
 import { FormDialog } from '../../shared/FormDialog';
 import { LoadingRows, Page, useTrail } from '../../shared/Page';
 import { useNotify } from '../../shared/notify';
+import { useBack } from '../../shared/useBack';
 import { ApplicationSettings, isConsole } from './ApplicationSettings';
 import { RedirectsDialog } from './RedirectsDialog';
 import { SecretDialog } from './SecretDialog';
@@ -28,12 +29,13 @@ export function ApplicationPage() {
   const rotated = useRef<string>(undefined);
   const name = client && applicationOfClient(client);
   const toList = () => void navigate({ to: '/applications' });
+  const back = useBack(t('applications'), toList);
   const trail = useTrail(t('applications'), toList, name);
   const close = () => setDialog(undefined);
 
   return (
     <Page
-      back={{ label: t('backTo', { name: t('applications') }), onBack: toList }}
+      back={back}
       contentClassName="py-6"
       error={clients.error}
       header={{
@@ -61,8 +63,8 @@ export function ApplicationPage() {
       ) : (
         <EmptyState
           actions={
-            <Button variant="secondary" onClick={toList}>
-              {t('backTo', { name: t('applications') })}
+            <Button variant="secondary" onClick={back.onBack}>
+              {back.label}
             </Button>
           }
           icon={AppWindow}
@@ -93,7 +95,7 @@ export function ApplicationPage() {
           onClose={close}
           onDone={() => {
             notify(t('done.deleteApplication', { name }));
-            toList();
+            void navigate({ to: '/applications', replace: true });
           }}
         />
       ) : null}

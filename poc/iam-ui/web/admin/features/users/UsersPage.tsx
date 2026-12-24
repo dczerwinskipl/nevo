@@ -19,6 +19,7 @@ import { type CSSProperties, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LoadingRows, Page } from '../../shared/Page';
+import { useKept } from '../../shared/useKept';
 import { useMissing } from '../../shared/useMissing';
 import { AddUserDialog } from './AddUserDialog';
 import { UserActionDialog } from './UserActionDialog';
@@ -68,8 +69,8 @@ export function UsersPage() {
 function UserList({ users }: { users: User[] }) {
   const { t } = useTranslation();
   const missing = useMissing()('missing.some', 'access', 'roles', 'events');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useKept<Filter>('filter', 'all');
+  const [query, setQuery] = useKept('query', '');
   const [asked, setAsked] = useState<{ action: UserAction; user: User }>();
   const roles = useRoleNames(users);
   const wanted = query.trim().toLocaleLowerCase();

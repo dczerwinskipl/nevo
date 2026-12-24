@@ -9,7 +9,6 @@ export const usersMessages = defineMessages({
     added: 'Added',
     reset: 'Reset',
     sendAgain: 'Send again',
-    backToUsers: 'Back to Users',
     noUser: 'This user does not exist',
     search: {
       label: 'Search users',
@@ -151,7 +150,6 @@ export const usersMessages = defineMessages({
     added: 'Dodano',
     reset: 'Zresetuj',
     sendAgain: 'Wyślij ponownie',
-    backToUsers: 'Powrót do: Użytkownicy',
     noUser: 'Nie ma takiego użytkownika',
     search: {
       label: 'Szukaj użytkownika',

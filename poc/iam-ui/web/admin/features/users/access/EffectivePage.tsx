@@ -7,6 +7,7 @@ import { AppTile } from '../../../shared/Avatar';
 import { LoadingRows, Page, useTrail } from '../../../shared/Page';
 import { Heading } from '../../../shared/Section';
 import { useFormat } from '../../../shared/format';
+import { useBack } from '../../../shared/useBack';
 import { byApplication, usePermissions } from '../../roles/data';
 import { useUsers } from '../data';
 import { useAccessNames } from './accessNames';
@@ -27,6 +28,7 @@ export function EffectivePage() {
   const names = useAccessNames();
   const user = users.find(({ id }) => id === userId);
   const toUser = () => void navigate({ to: '/users/$userId', params: { userId }, search: { tab: 'access' } });
+  const back = useBack(user?.name ?? t('user'), toUser);
   const trail = useTrail(user?.name ?? '…', toUser, t('effectivePermissions'));
   const effective = mergeHeld(
     access.data?.effectiveGrants ?? [],
@@ -45,7 +47,7 @@ export function EffectivePage() {
 
   return (
     <Page
-      back={{ label: t('backToUser'), onBack: toUser }}
+      back={back}
       contentClassName="py-6"
       error={access.error ?? names.error}
       header={{ as: 'span', identityContent: trail, title: user?.name ?? t('user') }}
@@ -127,8 +129,8 @@ export function EffectivePage() {
           ) : (
             <EmptyState
               actions={
-                <Button variant="secondary" onClick={toUser}>
-                  {t('backToUser')}
+                <Button variant="secondary" onClick={back.onBack}>
+                  {back.label}
                 </Button>
               }
               icon={KeySquare}

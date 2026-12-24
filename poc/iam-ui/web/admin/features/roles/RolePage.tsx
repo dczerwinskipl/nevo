@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { LoadingRows, Page, tabListClass, useTrail } from '../../shared/Page';
 import { Heading } from '../../shared/Section';
 import { useFormat } from '../../shared/format';
+import { useBack } from '../../shared/useBack';
 import { CreateRoleDialog } from './CreateRoleDialog';
 import { RolePermissions } from './RolePermissions';
 import { RoleUsers } from './RoleUsers';
@@ -30,11 +31,12 @@ export function RolePage() {
   const role = roles.data?.find((item) => item.roleId === roleId);
   const [copying, setCopying] = useState(false);
   const toRoles = () => void navigate({ to: '/roles' });
+  const back = useBack(t('roles'), toRoles);
   const trail = useTrail(t('roles'), toRoles, role && format.role(role));
 
   return (
     <Page
-      back={{ label: t('backTo', { name: t('roles') }), onBack: toRoles }}
+      back={back}
       contentClassName="py-6"
       error={roles.error ?? permissions.error}
       header={{
@@ -53,8 +55,8 @@ export function RolePage() {
       ) : (
         <EmptyState
           actions={
-            <Button variant="secondary" onClick={toRoles}>
-              {t('backTo', { name: t('roles') })}
+            <Button variant="secondary" onClick={back.onBack}>
+              {back.label}
             </Button>
           }
           icon={Shield}
