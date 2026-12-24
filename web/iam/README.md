@@ -61,6 +61,7 @@ the screens is real:
   (`reasons` in `admin/shared/form/ActionError.tsx`)
 - changing where a role or a permission applies. The console assigns it again and revokes the old one: two requests, no transaction. An
   assignment with `restrictions` would lose them, so the console only says that it has them
+- a version of a role. Saving sends all its permissions, so of two administrators who save at the same moment the last one wins
 - the dates of an account and whether it has a password. They come from the events, so without `iam.audit.read` an invited user looks
   active
 - a check of duplicate e-mail addresses, the delivery status of a message, and a list of companies

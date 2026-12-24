@@ -10,24 +10,18 @@ import { byApplication } from '../byApplication';
 import { usePermissions } from '../data';
 import { ApplicationPermissions } from './ApplicationPermissions';
 import { SaveBar } from './SaveBar';
-import { allowOf } from './roleDraft';
 import type { RoleDraft } from './useRoleDraft';
 import { useSaveRole } from './useSaveRole';
 
 /** What the role allows and what it does not, application by application. Saving appears with the first change. */
-export function RolePermissions({
-  draft: { allow, allowed, changed, reset },
-  role,
-}: {
-  draft: RoleDraft;
-  role: Role;
-}) {
+export function RolePermissions({ draft, role }: { draft: RoleDraft; role: Role }) {
   const { t } = useTranslation();
   const notify = useNotify();
   const permissions = usePermissions();
   const { holders } = useHolders();
   const missing = useMissing()('missing.change', 'manageRoles');
-  const save = useSaveRole();
+  const { allowed, changed, choose, reset } = draft;
+  const save = useSaveRole(role, draft);
   const { supportsSplit } = useWorkspaceCapabilities();
   const fixed = role.isSystem || missing !== undefined;
 
@@ -50,12 +44,9 @@ export function RolePermissions({
             onChange={(next) => {
               // The message about the last change would lie above the buttons that appear now.
               notify();
-              allow(
-                allowOf(
-                  allowed,
-                  items.map(({ permission }) => permission),
-                  next,
-                ),
+              choose(
+                items.map(({ permission }) => permission),
+                next,
               );
             }}
           />
@@ -67,7 +58,7 @@ export function RolePermissions({
           affected={holders(role.roleId).length}
           disabled={save.isPending}
           onCancel={reset}
-          onSave={() => save.mutate({ allowed, role })}
+          onSave={() => save.mutate()}
         />
       ) : null}
     </div>

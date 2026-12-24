@@ -1,25 +1,32 @@
 import { useState } from 'react';
 
 import type { Role } from '../api';
-import { isChanged } from './roleDraft';
+import { choose, isChanged, type RoleChanges, withChanges } from './roleDraft';
 
 export interface RoleDraft {
+  /** What the role will allow once it is saved. */
   allowed: ReadonlySet<string>;
   changed: boolean;
-  allow: (permissions: ReadonlySet<string>) => void;
+  /** Chooses `next` out of the permissions of one application. */
+  choose: (application: readonly string[], next: readonly string[]) => void;
   reset: () => void;
 }
 
-/** What the role will allow once it is saved. A saved change starts again from what IAM has now. */
+const none: RoleChanges = new Map();
+
+/** Unsaved changes of a role. They stay when the role is loaded again, also when somebody else changed it. */
 export function useRoleDraft(role?: Role): RoleDraft {
-  const version = role && `${role.roleId} ${role.permissions.join()}`;
-  const [draft, setDraft] = useState<{ allowed: ReadonlySet<string>; version?: string }>();
-  const allowed = draft && draft.version === version ? draft.allowed : new Set(role?.permissions);
+  const [draft, setDraft] = useState<{ roleId?: string; changes: RoleChanges }>({ changes: none });
+  const roleId = role?.roleId;
+  const permissions = role?.permissions ?? [];
+  const changes = draft.roleId === roleId ? draft.changes : none;
 
   return {
-    allowed,
-    changed: role !== undefined && isChanged(role, allowed),
-    allow: (next) => setDraft({ allowed: next, version }),
-    reset: () => setDraft(undefined),
+    allowed: withChanges(permissions, changes),
+    changed: isChanged(permissions, changes),
+    choose: (application, next) =>
+      setDraft({ roleId, changes: choose(permissions, changes, application, next) }),
+    // A save may end when another role is open already.
+    reset: () => setDraft((current) => (current.roleId === roleId ? { changes: none } : current)),
   };
 }
