@@ -2,8 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { roleDescription } from '../../made-up';
 import { useFormat } from '../../shared/format';
-import type { Role } from './api';
-import { usePermissions } from './data';
+import { type Role, usePermissions } from './read-model';
 
 /** What the role is for: the description, or else what it allows. */
 export function useRoleSummary() {

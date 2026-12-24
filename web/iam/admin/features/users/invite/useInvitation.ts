@@ -1,10 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { assignRole, useScopeDraft } from '../../access';
-import { useRoleDimensions } from '../../roles';
+import { assignRole, useRoleDimensions, useScopeDraft } from '../../access';
 import { createAccount } from '../api';
-import { useUsers } from '../data';
+import { accountsKey, useUsers } from '../read-model';
 
 export const NO_ROLE = '-';
 
@@ -41,7 +40,7 @@ export function useInvitation() {
       if (!created) {
         await createAccount(id, draft.userName.trim(), email);
         setCreated(true);
-        void queries.invalidateQueries({ queryKey: ['accounts'] });
+        void queries.invalidateQueries({ queryKey: accountsKey });
       }
       if (draft.roleId !== NO_ROLE) {
         await assignRole(id, draft.roleId, scope.scope);

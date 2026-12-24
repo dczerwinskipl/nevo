@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { mayHaveExpired } from '../../../made-up';
 import { useFormat } from '../../../shared/format';
 import { may } from '../../../shared/rights';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 
 /** Next to the status: since when, and what it waits for. */
 export function StatusReason({ user }: { user: User }) {

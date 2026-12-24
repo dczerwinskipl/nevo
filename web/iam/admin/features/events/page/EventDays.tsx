@@ -3,7 +3,7 @@ import { ScrollText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { HappeningRow } from './HappeningRow';
-import type { EventRow } from './useHappenings';
+import type { EventRow } from './happenings';
 
 export function EventDays({
   days,

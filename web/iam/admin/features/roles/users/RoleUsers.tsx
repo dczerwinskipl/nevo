@@ -5,31 +5,30 @@ import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '../../../shared/Avatar';
 import { useFormat } from '../../../shared/format';
+import { LoadError } from '../../../shared/page/LoadError';
 import { LoadingRows } from '../../../shared/page/LoadingRows';
 import { Act, ScopeText, Section } from '../../../shared/page/Section';
 import { may } from '../../../shared/rights';
 import { useMissing } from '../../../shared/useMissing';
-import {
-  AccessActionDialog,
-  AccessMenu,
-  type AskedAccess,
-  AssignRoleDialog,
-  givenRole,
-  useHolders,
-} from '../../access';
-import type { User } from '../../users';
-import type { Role } from '../api';
+import { AccessActionDialog, AccessMenu, type AskedAccess, AssignRoleDialog, givenRole } from '../../access';
+import { useHolders } from '../../access/read-model';
+import type { User } from '../../users/read-model';
+import type { Role } from '../read-model';
 
 type RoleDialog = { action: 'assign' } | (AskedAccess & { user: User });
 
 export function RoleUsers({ role }: { role: Role }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const { holders, pending } = useHolders();
+  const { error, holders, pending, refetch } = useHolders();
   const [dialog, setDialog] = useState<RoleDialog>();
   const missing = useMissing()('missing.here', 'users', 'access');
   if (missing) {
     return <InlineNote>{missing}</InlineNote>;
+  }
+  // A list without some of the people would be taken for all of them.
+  if (error) {
+    return <LoadError error={error} onRetry={refetch} />;
   }
   if (pending) {
     return <LoadingRows rows={3} />;

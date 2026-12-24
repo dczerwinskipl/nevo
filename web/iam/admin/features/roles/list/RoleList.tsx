@@ -7,9 +7,8 @@ import { Faces } from '../../../shared/Avatar';
 import { useFormat } from '../../../shared/format';
 import { List, Row, rowLink } from '../../../shared/page/list';
 import { may } from '../../../shared/rights';
-import { useHolders } from '../../access';
-import type { Permission, Role } from '../api';
-import { usePermissions } from '../data';
+import { useHolders } from '../../access/read-model';
+import { type Permission, type Role, usePermissions } from '../read-model';
 import { useRoleSummary } from '../useRoleSummary';
 
 export interface RoleAction {
@@ -32,7 +31,7 @@ export function RoleList({ onAction, roles }: { onAction: (action: RoleAction) =
   const { t } = useTranslation();
   const format = useFormat();
   const permissions = usePermissions();
-  const { holders } = useHolders();
+  const { error, holders } = useHolders();
   const summary = useRoleSummary();
   const showsUsers = may('users', 'access');
   const assigns = showsUsers && may('manageAccess');
@@ -48,7 +47,12 @@ export function RoleList({ onAction, roles }: { onAction: (action: RoleAction) =
           <Row
             cells={[
               ...(showsUsers
-                ? [<Faces key="who" names={holders(role.roleId).map(({ user }) => user.name)} />]
+                ? [
+                    <Faces
+                      key="who"
+                      names={error ? undefined : holders(role.roleId).map(({ user }) => user.name)}
+                    />,
+                  ]
                 : []),
               applicationsOf(role, permissions.data ?? []).join(', ') || '–',
             ]}

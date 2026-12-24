@@ -2,7 +2,7 @@ import type { IconGlyph } from '@nevo/ui';
 import { AppWindow, Shield } from 'lucide-react';
 
 import { userIdOf } from '../../../shared/api/scope';
-import type { AuditEntry } from '../api';
+import type { AuditEntry } from '../read-model';
 import type { Names } from '../useNames';
 
 /** Whom or what an event is about: mostly a user, sometimes a role or an application. */

@@ -2,18 +2,20 @@ import { useTranslation } from 'react-i18next';
 
 import { applicationOfClient } from '../../made-up';
 import { shortId } from '../../shared/ShortId';
-import { useClients } from '../applications';
-import { useCatalogNames } from '../roles';
-import { useAccounts } from '../users';
+import { useFormat } from '../../shared/format';
+import { useClients } from '../applications/read-model';
+import { useCatalog } from '../roles/read-model';
+import { useAccounts } from '../users/read-model';
 
 export type Names = ReturnType<typeof useNames>;
 
 /** The log names everything by id. */
 export function useNames() {
   const { t } = useTranslation();
+  const format = useFormat();
   const accounts = useAccounts();
   const clients = useClients();
-  const { permission, role } = useCatalogNames();
+  const catalog = useCatalog();
   const userName = (id: string) => accounts.data?.find(({ accountId }) => accountId === id)?.userName;
   const unnamed = t(accounts.data ? 'deletedUser' : 'user');
 
@@ -29,7 +31,7 @@ export function useNames() {
 
       return client ? applicationOfClient(client) : id;
     },
-    role,
-    permission,
+    role: (id: string) => format.role(catalog.role(id) ?? id),
+    permission: (id: string) => format.permission(catalog.permission(id) ?? id),
   };
 }

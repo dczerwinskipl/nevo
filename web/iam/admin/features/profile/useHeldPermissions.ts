@@ -1,7 +1,7 @@
 import { applicationOf } from '../../made-up';
 import { useFormat } from '../../shared/format';
 import { currentProfile } from '../../shared/profile';
-import { mergeHeld } from '../access';
+import { mergeHeld } from '../access/read-model';
 
 /** What the signed-in user may do, by application. Each permission is there once for the same scope. */
 export function useHeldPermissions() {

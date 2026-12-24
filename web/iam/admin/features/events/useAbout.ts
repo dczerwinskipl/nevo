@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { applicationOfClient, signedInTo } from '../../made-up';
 import { named } from '../../shared/format';
-import type { AuditEntry } from './api';
+import type { AuditEntry } from './read-model';
 import { useNames } from './useNames';
 
 /** What is worth knowing about an event besides its name. */

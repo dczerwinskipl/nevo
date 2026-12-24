@@ -8,7 +8,8 @@ export function SaveBar({
   onCancel,
   onSave,
 }: {
-  affected: number;
+  /** Not said when it is not known. */
+  affected?: number;
   disabled: boolean;
   onCancel: () => void;
   onSave: () => void;

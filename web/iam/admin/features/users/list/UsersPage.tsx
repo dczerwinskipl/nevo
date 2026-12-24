@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { LoadingRows } from '../../../shared/page/LoadingRows';
 import { Page } from '../../../shared/page/Page';
 import { may } from '../../../shared/rights';
-import { useUsers } from '../data';
 import { AddUserDialog } from '../invite/AddUserDialog';
+import { useUsers } from '../read-model';
 import { UserList } from './UserList';
 
 export function UsersPage() {

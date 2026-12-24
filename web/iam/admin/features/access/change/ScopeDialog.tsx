@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { FormDialog } from '../../../shared/form/FormDialog';
 import { useNotify } from '../../../shared/notify';
-import type { User } from '../../users';
+import type { User } from '../../users/read-model';
 import type { GivenAccess } from '../given';
 import { ScopeFields } from '../scope/ScopeFields';
 import { useScopeDraft } from '../scope/useScopeDraft';

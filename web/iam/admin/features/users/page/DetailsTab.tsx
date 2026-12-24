@@ -6,7 +6,7 @@ import { Act, Entry, Section, Sections } from '../../../shared/page/Section';
 import { useFormat } from '../../../shared/format';
 import { useMissing } from '../../../shared/useMissing';
 import { EventEntry, isActivity } from '../../events';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 
 export function DetailsTab({ user }: { user: User }) {
   const { t } = useTranslation();

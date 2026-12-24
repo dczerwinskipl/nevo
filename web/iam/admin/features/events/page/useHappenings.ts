@@ -1,33 +1,21 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { useFormat } from '../../../shared/format';
-import { useEvents } from '../data';
-import { isActivity } from '../rules';
+import { useEvents } from '../read-model';
 import { useAbout } from '../useAbout';
 import { useNames } from '../useNames';
-import { type EventFilters, isWanted } from './filters';
-import { groupEvents, type Happening } from './grouping';
-import { matches, type Subject, subjectOf } from './subject';
+import type { EventFilters } from './filters';
+import { happeningsOf } from './happenings';
 
-export interface EventRow extends Happening {
-  subject: Subject;
-}
-
-/** The log as the page shows it: filtered, with repeated events in one row, by day. */
+/** The log as the page shows it: as many rows as asked for, by day. */
 export function useHappenings(filters: EventFilters, user?: string) {
   const format = useFormat();
   const events = useEvents();
   const names = useNames();
   const about = useAbout();
   // A period that moved would take rows away from under the reader's eyes.
-  const [opened] = useState(Date.now);
-  const activity = useMemo(() => (events.data ?? []).filter(isActivity), [events.data]);
-  const rows: EventRow[] = groupEvents(
-    activity.filter((entry) => isWanted(entry, filters, opened, user)),
-    about,
-  )
-    .map((item) => ({ ...item, subject: subjectOf(item.entry, names) }))
-    .filter(({ subject }) => matches(subject, filters.query));
+  const [now] = useState(Date.now);
+  const rows = happeningsOf(events.data ?? [], filters, { about, names, now, user });
 
   return {
     days: [...Map.groupBy(rows.slice(0, filters.limit), ({ entry }) => format.dayHeading(entry.recordedAt))],

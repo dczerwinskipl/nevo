@@ -11,5 +11,5 @@
     "resolveJsonModule": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["login", "admin", "shared", "*.ts"]
+  "include": ["login", "admin", "architecture", "shared", "*.ts"]
 }

@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Choice } from '../../../shared/form/Choice';
 import { FormDialog } from '../../../shared/form/FormDialog';
 import { useNotify } from '../../../shared/notify';
-import { useRoleDimensions, useRoleOptions } from '../../roles';
-import type { User } from '../../users';
+import type { User } from '../../users/read-model';
 import { assignRole } from '../api';
 import { ScopeFields } from '../scope/ScopeFields';
+import { useRoleDimensions } from '../scope/useRoleDimensions';
 import { useScopeDraft } from '../scope/useScopeDraft';
+import { useRoleOptions } from './useRoleOptions';
 import { UserPicker } from './UserPicker';
 
 /** From the user the role is chosen, from the role the user. */

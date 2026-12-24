@@ -6,9 +6,9 @@ import { applicationOfClient, lastUsed } from '../../../made-up';
 import { useFormat } from '../../../shared/format';
 import { useCopy } from '../../../shared/notify';
 import { List, Row, rowLink } from '../../../shared/page/list';
-import type { Client } from '../api';
 import { isConsole, kindOf } from '../client';
 import { ClientTile } from '../ClientTile';
+import type { Client } from '../read-model';
 
 const columns = '@min-[48rem]/page:grid-cols-[minmax(0,1fr)_12rem_9rem] @min-[48rem]/page:items-center';
 

@@ -2,7 +2,7 @@ import { Combobox, ComboboxItem, defaultComboboxFilter, Field } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
 import { usePickerLabels } from '../../../shared/form/usePickerLabels';
-import { useUsers } from '../../users';
+import { useUsers } from '../../users/read-model';
 
 export function UserPicker({ onChange, value }: { onChange: (userId: string) => void; value: string }) {
   const { t } = useTranslation();

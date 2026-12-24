@@ -9,9 +9,9 @@ import { PageTabs } from '../../../shared/page/PageTabs';
 import { Heading } from '../../../shared/page/Section';
 import { may } from '../../../shared/rights';
 import { CreateRoleDialog } from '../create/CreateRoleDialog';
-import { usePermissions, useRoles } from '../data';
 import { RolePermissions } from '../permissions/RolePermissions';
-import { useRoleDraft } from '../permissions/useRoleDraft';
+import { useRoleEdit } from '../permissions/useRoleEdit';
+import { usePermissions, useRoles } from '../read-model';
 import { useRoleSummary } from '../useRoleSummary';
 import { RoleUsers } from '../users/RoleUsers';
 import { type RoleTab, roleTabs } from './tabs';
@@ -28,8 +28,8 @@ export function RolePage() {
   const permissions = usePermissions();
   const summary = useRoleSummary();
   const role = roles.data?.find((item) => item.roleId === roleId);
-  // Kept above the page: neither its tabs nor a turned phone, which gets another layout, lose an unsaved change.
-  const draft = useRoleDraft(role);
+  // Kept above the page: neither its tabs nor a turned phone, which gets another layout, lose a change or a save.
+  const edit = useRoleEdit(role);
   const [copying, setCopying] = useState(false);
 
   return (
@@ -49,7 +49,7 @@ export function RolePage() {
               value={tab}
             >
               {tab === 'permissions' ? (
-                <RolePermissions draft={draft} role={role} />
+                <RolePermissions edit={edit} role={role} />
               ) : (
                 <RoleUsers role={role} />
               )}

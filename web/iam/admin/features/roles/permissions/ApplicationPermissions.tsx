@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AppTile } from '../../../shared/Avatar';
 import { useFormat } from '../../../shared/format';
 import { usePickerLabels } from '../../../shared/form/usePickerLabels';
-import type { Permission } from '../api';
+import type { Permission } from '../read-model';
 
 /** What the role allows in one application: a field, or only the names when it cannot be changed. */
 export function ApplicationPermissions({

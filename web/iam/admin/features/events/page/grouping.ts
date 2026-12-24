@@ -1,4 +1,4 @@
-import type { AuditEntry } from '../api';
+import type { AuditEntry } from '../read-model';
 import { lockedOut, refused } from '../rules';
 
 export const HOUR = 3_600_000;

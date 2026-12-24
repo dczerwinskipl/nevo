@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type { Status, User } from '../toUser';
+import type { Status, User } from '../read-model';
 import { filterUsers, noFilters, withStatus } from './filters';
 
 const user = (name: string, status: Status, mfa = false): User => ({

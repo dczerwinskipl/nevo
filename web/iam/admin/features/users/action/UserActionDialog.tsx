@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FormDialog } from '../../../shared/form/FormDialog';
 import { useNotify } from '../../../shared/notify';
 import { changeAccount } from '../api';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 import { actionKey, type UserAction } from './actions';
 
 /** What an action does is said here, when it is about to happen, not on the page. */

@@ -5,8 +5,7 @@ import { Choice } from '../../../shared/form/Choice';
 import { FormDialog } from '../../../shared/form/FormDialog';
 import { useNotify } from '../../../shared/notify';
 import { may } from '../../../shared/rights';
-import { ScopeFields } from '../../access';
-import { useRoleOptions } from '../../roles';
+import { ScopeFields, useRoleOptions } from '../../access';
 import { NO_ROLE, useInvitation } from './useInvitation';
 
 /** The browser takes `anna@firma`, and IAM takes even less. */

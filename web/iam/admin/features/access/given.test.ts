@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 
 import type { Scope } from '../../shared/api/scope';
-import type { Assignment } from './api';
 import { canChangeScope, givenPermission, givenRole } from './given';
+import type { Assignment } from './read-model';
 
 const company: Scope = { dimensions: { company: { values: ['Nordwind'], unrestricted: false } } };
 const assignment = (assignmentId: string, restrictions = {}): Assignment => ({

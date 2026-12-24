@@ -7,9 +7,9 @@ import { AppTile } from '../../../shared/Avatar';
 import { DetailPage } from '../../../shared/page/DetailPage';
 import { NothingHere } from '../../../shared/page/NothingHere';
 import { Heading } from '../../../shared/page/Section';
-import { byApplication, useCatalogNames, usePermissions } from '../../roles';
-import { useUsers } from '../../users';
-import { useAccess } from '../data';
+import { byApplication, useCatalog, usePermissions } from '../../roles/read-model';
+import { useUsers } from '../../users/read-model';
+import { useAccess } from '../read-model';
 import { EffectiveEntry } from './EffectiveEntry';
 import { effectiveAccess } from './effective';
 
@@ -23,7 +23,7 @@ export function EffectivePage() {
   const { users } = useUsers();
   const access = useAccess(userId);
   const permissions = usePermissions();
-  const names = useCatalogNames();
+  const catalog = useCatalog();
   const user = users.find(({ id }) => id === userId);
   const parent = {
     name: user?.name ?? t('user'),
@@ -31,7 +31,7 @@ export function EffectivePage() {
     onOpen: () => void navigate({ to: '/users/$userId', params: { userId }, search: { tab: 'access' } }),
   };
   const nothing = { icon: KeySquare, title: t('noAccess') };
-  const pending = !access.data || names.pending;
+  const pending = !access.data || catalog.pending;
   const applications = effectiveAccess(
     access.data?.effectiveGrants ?? [],
     byApplication(permissions.data ?? []),
@@ -70,7 +70,7 @@ export function EffectivePage() {
           </div>
         )
       }
-      error={access.error ?? names.error}
+      error={access.error ?? catalog.error}
       missing={nothing}
       name={t('effectivePermissions')}
       parent={parent}

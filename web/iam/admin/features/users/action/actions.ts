@@ -1,7 +1,7 @@
 import { may } from '../../../shared/rights';
 import type { changeAccount } from '../api';
 import { needsPassword } from '../status';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 
 export type UserAction = Parameters<typeof changeAccount>[0];
 

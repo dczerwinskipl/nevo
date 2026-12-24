@@ -1,5 +1,5 @@
 import { freeId } from '../../../shared/freeId';
-import { areAddresses, linesOf } from '../addresses';
+import { areAddresses, linesOf } from '../addresses/addresses';
 import type { registerClient } from '../api';
 import type { ClientKind } from '../client';
 

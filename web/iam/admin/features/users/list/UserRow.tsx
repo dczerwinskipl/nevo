@@ -8,7 +8,7 @@ import { useFormat } from '../../../shared/format';
 import { RowMenu, rowLink } from '../../../shared/page/list';
 import { actionKey, actionsFor, type UserAction } from '../action/actions';
 import { signsIn, statusTone } from '../status';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 import { columns, shows } from './columns';
 
 export function UserRow({

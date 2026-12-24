@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FilterSelect } from '../../../shared/form/FilterSelect';
 import { SearchField } from '../../../shared/form/SearchField';
 import { may } from '../../../shared/rights';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 import { statusFilters, type UserFilters, withStatus } from './filters';
 
 /** Who has no password is known from the events only. */

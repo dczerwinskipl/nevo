@@ -7,7 +7,7 @@ import { PageTabs } from '../../../shared/page/PageTabs';
 import { AccessTab } from '../../access';
 import { actionsFor, type UserAction } from '../action/actions';
 import { UserActionDialog } from '../action/UserActionDialog';
-import { useUsers } from '../data';
+import { useUsers } from '../read-model';
 import { CredentialsTab } from './CredentialsTab';
 import { DetailsTab } from './DetailsTab';
 import { type UserTab, userTabs } from './tabs';

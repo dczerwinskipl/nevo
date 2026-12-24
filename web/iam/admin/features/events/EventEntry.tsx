@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Entry, When } from '../../shared/page/Section';
 import { named, useFormat } from '../../shared/format';
-import type { AuditEntry } from './api';
+import type { AuditEntry } from './read-model';
 import { iconOf } from './icons';
 import { useAbout } from './useAbout';
 import { problem } from './rules';

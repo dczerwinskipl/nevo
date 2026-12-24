@@ -7,8 +7,8 @@ import { applicationOfClient } from '../../../made-up';
 import { LoadingRows } from '../../../shared/page/LoadingRows';
 import { Page } from '../../../shared/page/Page';
 import { AddApplicationDialog } from '../add/AddApplicationDialog';
-import { useClients } from '../data';
-import { SecretDialog } from '../SecretDialog';
+import { useClients } from '../read-model';
+import { SecretDialog } from '../secret/SecretDialog';
 import { ApplicationList } from './ApplicationList';
 
 export function ApplicationsPage() {

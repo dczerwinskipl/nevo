@@ -8,7 +8,7 @@ import { Page } from '../../../shared/page/Page';
 import { may } from '../../../shared/rights';
 import { AssignRoleDialog } from '../../access';
 import { CreateRoleDialog } from '../create/CreateRoleDialog';
-import { usePermissions, useRoles } from '../data';
+import { usePermissions, useRoles } from '../read-model';
 import { type RoleAction, RoleList } from './RoleList';
 
 export function RolesPage() {

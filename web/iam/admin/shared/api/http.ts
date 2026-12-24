@@ -1,11 +1,27 @@
-import { bearerTokenCredentials, createHttpClient, isHttpClientError } from '@nevo/http-client';
+import {
+  bearerTokenCredentials,
+  createHttpClient,
+  type HttpClient,
+  type HttpRequestOptions,
+  isHttpClientError,
+} from '@nevo/http-client';
 
-import { authority, currentToken } from '../session';
+import { currentConfig } from '../config';
+import { currentToken } from '../session';
 
-export const http = createHttpClient({
-  baseURL: `${authority}/iam`,
-  credentials: bearerTokenCredentials(currentToken),
-});
+let client: HttpClient | undefined;
+
+/** Made with the first request: the address of IAM is known only when the console has started. */
+const iam = () =>
+  (client ??= createHttpClient({
+    baseURL: `${currentConfig().authority}/iam`,
+    credentials: bearerTokenCredentials(currentToken),
+  }));
+
+export const http = {
+  get: <Data>(url: string, options?: HttpRequestOptions) => iam().get<Data>(url, options),
+  post: <Data>(url: string, body: unknown) => iam().post<Data>(url, body),
+};
 
 /** The answer of IAM to a request that the console does not even send. */
 export class MissingPermission extends Error {}

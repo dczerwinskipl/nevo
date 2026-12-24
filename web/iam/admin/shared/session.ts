@@ -1,23 +1,15 @@
+import { currentConfig } from './config';
+
 /**
  * Authorization code with PKCE against the identity host. The access token stays in memory; a
  * reload signs in again silently, because the identity host still has its own session.
  */
-interface Config {
-  /** Absent when the panel is served by the identity host itself. */
-  readonly authority?: string;
-  readonly clientId: string;
-}
-
 const PENDING = 'nevo-iam-admin.pending';
 
 /** Marks a sign-in started because the answer to the previous one was not expected, so it is not repeated forever. */
 const SECOND_TRY = 'again.';
 
 const at = (path: string) => new URL(path, document.baseURI).href;
-
-const config = (await (await fetch(at('config.json'))).json()) as Config;
-
-export const authority = (config.authority ?? location.origin).replace(/\/$/, '');
 
 let accessToken: string | undefined;
 
@@ -43,12 +35,13 @@ const random = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
 
 /** Leaves the page for a sign-in, at once or by way of another page of IAM; the returned promise never resolves. */
 async function leave(returnTo: string, prefix: string, way: (authorize: string) => string): Promise<never> {
+  const { authority, clientId } = currentConfig();
   const verifier = random();
   const state = prefix + random();
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   const query = new URLSearchParams({
     response_type: 'code',
-    client_id: config.clientId,
+    client_id: clientId,
     redirect_uri: at('callback'),
     scope: 'openid',
     state,
@@ -70,7 +63,7 @@ export const setUpMfa = () =>
   leave(location.href, '', (authorize) => {
     const { pathname, search } = new URL(authorize);
 
-    return `${authority}/Account/Mfa?${new URLSearchParams({ ReturnUrl: pathname + search })}`;
+    return `${currentConfig().authority}/Account/Mfa?${new URLSearchParams({ ReturnUrl: pathname + search })}`;
   });
 
 /** Returns once there is a token, going through the identity host when there is none. */
@@ -93,11 +86,12 @@ export async function ensureSession(): Promise<void> {
     throw new Error(query.get('error_description') ?? 'The sign-in response is not valid.');
   }
 
+  const { authority, clientId } = currentConfig();
   const response = await fetch(`${authority}/connect/token`, {
     method: 'POST',
     body: new URLSearchParams({
       grant_type: 'authorization_code',
-      client_id: config.clientId,
+      client_id: clientId,
       redirect_uri: at('callback'),
       code: query.get('code')!,
       code_verifier: pending.verifier,
@@ -118,8 +112,9 @@ export const isSignedOut = () => location.href.split('?')[0] === at('signed-out'
 
 /** The ID token proves who asks, so the identity host signs out without another question. */
 export function signOut(): void {
+  const { authority, clientId } = currentConfig();
   const query = new URLSearchParams({
-    client_id: config.clientId,
+    client_id: clientId,
     id_token_hint: idToken ?? '',
     post_logout_redirect_uri: at('signed-out'),
   });

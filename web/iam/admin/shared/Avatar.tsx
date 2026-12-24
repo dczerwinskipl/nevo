@@ -29,9 +29,12 @@ export function Avatar({ name, size = 'sm' }: { name: string; size?: keyof typeo
   );
 }
 
-/** Who has it: faces first, the number after them. */
-export function Faces({ names }: { names: string[] }) {
+/** Who has it: faces first, the number after them. Without names it is not known who. */
+export function Faces({ names }: { names?: string[] }) {
   const { t } = useTranslation();
+  if (!names) {
+    return '–';
+  }
 
   return (
     <span className="flex items-center gap-2.5">

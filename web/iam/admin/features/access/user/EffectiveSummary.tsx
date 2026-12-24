@@ -2,13 +2,13 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Act, Section } from '../../../shared/page/Section';
-import { useCatalogNames } from '../../roles';
+import { useCatalog } from '../../roles/read-model';
 
 /** How much the user can do in the end, and the way to all of it. */
 export function EffectiveSummary({ permissions, userId }: { permissions: string[]; userId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const names = useCatalogNames();
+  const catalog = useCatalog();
   const allowed = [...new Set(permissions)];
 
   return (
@@ -24,7 +24,7 @@ export function EffectiveSummary({ permissions, userId }: { permissions: string[
         allowed.length
           ? t('effectiveSummary', {
               count: allowed.length,
-              applications: [...new Set(allowed.map(names.application).filter(Boolean))].join(', '),
+              applications: [...new Set(allowed.map(catalog.application).filter(Boolean))].join(', '),
             })
           : t('noAccess')
       }

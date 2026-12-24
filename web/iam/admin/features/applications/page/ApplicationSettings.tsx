@@ -1,26 +1,18 @@
 import { useTranslation } from 'react-i18next';
 
 import { applicationOfClient } from '../../../made-up';
+import { currentConfig } from '../../../shared/config';
 import { useFormat } from '../../../shared/format';
 import { Act, Heading, Section, Sections } from '../../../shared/page/Section';
-import { authority } from '../../../shared/session';
-import { useEvents } from '../../events';
-import type { Client } from '../api';
+import { useEvents } from '../../events/read-model';
 import { isConsole, kindOf } from '../client';
 import { ClientTile } from '../ClientTile';
+import type { Client } from '../read-model';
+import { secretDateOf } from '../secret/secretDate';
 import { Address, AddressList } from './Address';
 import { CopyAction } from './CopyAction';
 import { RolesWithAccess } from './RolesWithAccess';
 import { Setting } from './Setting';
-
-/** The API of applications does not say when a secret was made, but the log does. */
-function useSecretDate({ clientId }: Client) {
-  const events = useEvents();
-
-  return events.data?.find(
-    ({ action, target }) => target === clientId && /^client\.(registered|secret-rotated)$/.test(action),
-  )?.recordedAt;
-}
 
 export function ApplicationSettings({
   client,
@@ -31,7 +23,9 @@ export function ApplicationSettings({
 }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const secretDate = useSecretDate(client);
+  const events = useEvents();
+  const secretDate = secretDateOf(client.clientId, events.data ?? []);
+  const { authority } = currentConfig();
   const kind = kindOf(client);
   const name = applicationOfClient(client);
 

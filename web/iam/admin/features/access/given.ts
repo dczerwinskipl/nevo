@@ -1,6 +1,5 @@
 import type { Scope } from '../../shared/api/scope';
-import type { Access, Assignment } from './api';
-import type { Held } from './held';
+import type { Access, Assignment, Held } from './read-model';
 
 /** A role or a permission given to a user, however many times: what a row shows and a dialog changes. */
 export interface GivenAccess {

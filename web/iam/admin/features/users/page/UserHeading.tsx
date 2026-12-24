@@ -5,7 +5,7 @@ import { Avatar } from '../../../shared/Avatar';
 import { Heading } from '../../../shared/page/Section';
 import { actionKey, actionsFor, type UserAction } from '../action/actions';
 import { statusTone } from '../status';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 import { StatusReason } from './StatusReason';
 
 /** Who this is, what is wrong and the way to fix it, in one place above every tab. */

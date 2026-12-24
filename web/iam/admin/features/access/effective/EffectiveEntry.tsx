@@ -3,20 +3,20 @@ import { KeySquare, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useFormat } from '../../../shared/format';
-import { useCatalogNames } from '../../roles';
+import { useCatalog } from '../../roles/read-model';
 import type { EffectivePermission } from './effective';
 
 /** One permission: where it applies and what gives it. */
 export function EffectiveEntry({ item: { id, scope, sources } }: { item: EffectivePermission }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const names = useCatalogNames();
+  const catalog = useCatalog();
 
   return (
     <li className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-1.5 @min-[44rem]/page:grid-cols-2">
       <div className="grid min-w-0 content-start gap-0.5">
         <Typography as="h3" variant="body-md">
-          {names.permission(id)}
+          {format.permission(catalog.permission(id) ?? id)}
         </Typography>
         <Typography as="div" className="text-content-secondary" variant="body-sm">
           {format.scope(scope).map((part) => (
@@ -29,7 +29,7 @@ export function EffectiveEntry({ item: { id, scope, sources } }: { item: Effecti
           <Source
             icon={source.roleId ? Shield : KeySquare}
             key={source.key}
-            name={source.roleId ? names.role(source.roleId) : t('direct')}
+            name={source.roleId ? format.role(catalog.role(source.roleId) ?? source.roleId) : t('direct')}
             // One source gives all of it, so its scope is the one on the left.
             scope={
               sources.length > 1

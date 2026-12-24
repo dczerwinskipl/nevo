@@ -3,6 +3,8 @@ export interface Subject {
   id: string;
 }
 
+export const userSubject = (id: string): Subject => ({ kind: 'user', id });
+
 const USER = 'user:';
 
 /** How the event log names a user. */

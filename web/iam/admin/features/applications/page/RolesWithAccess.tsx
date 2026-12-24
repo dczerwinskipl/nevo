@@ -2,37 +2,24 @@ import { Typography } from '@nevo/ui';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { applicationOf } from '../../../made-up';
 import { Faces } from '../../../shared/Avatar';
 import { useFormat } from '../../../shared/format';
 import { Section } from '../../../shared/page/Section';
-import { useHolders } from '../../access';
-import { usePermissions, useRoles, useRoleSummary } from '../../roles';
-
-/** The roles that allow something in the application, by name. */
-function useRolesOf(application: string) {
-  const format = useFormat();
-  const permissions = usePermissions();
-  const roles = useRoles();
-  const own = new Set(
-    (permissions.data ?? [])
-      .filter((permission) => applicationOf(permission) === application)
-      .map(({ permission }) => permission),
-  );
-
-  return {
-    pending: roles.isPending || permissions.isPending,
-    roles: (roles.data ?? [])
-      .filter((role) => role.permissions.some((permission) => own.has(permission)))
-      .map((role) => ({ name: format.role(role), role }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-  };
-}
+import { useHolders } from '../../access/read-model';
+import { useRoleSummary } from '../../roles';
+import { usePermissions, useRoles } from '../../roles/read-model';
+import { rolesOf } from './rolesOf';
 
 export function RolesWithAccess({ application }: { application: string }) {
   const { t } = useTranslation();
-  const { pending, roles } = useRolesOf(application);
-  const { holders } = useHolders();
+  const format = useFormat();
+  const permissions = usePermissions();
+  const all = useRoles();
+  const pending = all.isPending || permissions.isPending;
+  const roles = rolesOf(application, all.data ?? [], permissions.data ?? [])
+    .map((role) => ({ name: format.role(role), role }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const { error, holders } = useHolders();
   const summary = useRoleSummary();
 
   return (
@@ -50,7 +37,7 @@ export function RolesWithAccess({ application }: { application: string }) {
             </Typography>
           </div>
           <Typography as="div" className="shrink-0 text-content-secondary" variant="body-sm">
-            <Faces names={holders(role.roleId).map(({ user }) => user.name)} />
+            <Faces names={error ? undefined : holders(role.roleId).map(({ user }) => user.name)} />
           </Typography>
         </li>
       ))}

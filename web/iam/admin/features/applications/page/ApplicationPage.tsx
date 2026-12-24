@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next';
 
 import { applicationOfClient } from '../../../made-up';
 import { DetailPage } from '../../../shared/page/DetailPage';
+import { RedirectsDialog } from '../addresses/RedirectsDialog';
 import { isConsole } from '../client';
-import { useClients } from '../data';
-import { SecretDialog } from '../SecretDialog';
+import { DeleteApplicationDialog } from '../delete/DeleteApplicationDialog';
+import { useClients } from '../read-model';
+import { RotateSecretDialog } from '../secret/RotateSecretDialog';
+import { SecretDialog } from '../secret/SecretDialog';
 import { ApplicationSettings } from './ApplicationSettings';
-import { DeleteApplicationDialog } from './DeleteApplicationDialog';
-import { RedirectsDialog } from './RedirectsDialog';
-import { RotateSecretDialog } from './RotateSecretDialog';
 
 const route = getRouteApi('/applications/$clientId');
 

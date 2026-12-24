@@ -1,4 +1,4 @@
-import type { User } from '../../users';
+import type { User } from '../../users/read-model';
 import type { AskedAccess } from './AccessMenu';
 import { RemoveAccessDialog } from './RemoveAccessDialog';
 import { ScopeDialog } from './ScopeDialog';

@@ -1,5 +1,5 @@
 import { userTarget } from '../../../shared/api/scope';
-import type { AuditEntry } from '../api';
+import type { AuditEntry } from '../read-model';
 import { type Kind, kinds } from '../rules';
 import { HOUR } from './grouping';
 

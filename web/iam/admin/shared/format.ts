@@ -52,9 +52,11 @@ export function useFormat() {
 
       return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
     },
-    role: (role: { roleId: string; displayName: string }) => named(t, 'role', role.roleId, role.displayName),
-    permission: ({ permission, displayName }: { permission: string; displayName: string }) =>
-      named(t, 'permission', permission, displayName),
+    /** An id stays as it is: the catalog does not have it, or the user may not see it. */
+    role: (role: { roleId: string; displayName: string } | string) =>
+      typeof role === 'string' ? role : named(t, 'role', role.roleId, role.displayName),
+    permission: (item: { permission: string; displayName: string } | string) =>
+      typeof item === 'string' ? item : named(t, 'permission', item.permission, item.displayName),
     scope: ({ dimensions }: Scope) =>
       Object.entries(dimensions).map(([id, { unrestricted, values }]) => ({
         name: named(t, 'dimension', id, id),

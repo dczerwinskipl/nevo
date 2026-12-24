@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Page } from '../../../shared/page/Page';
 import { useBack } from '../../../shared/page/useBack';
-import { useEvents } from '../data';
+import { useEvents } from '../read-model';
 import { useNames } from '../useNames';
 import { EventList } from './EventList';
 

@@ -6,7 +6,7 @@ import { useFormat } from '../../../shared/format';
 import { may } from '../../../shared/rights';
 import { actionsFor, type UserAction } from '../action/actions';
 import { needsPassword } from '../status';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 
 export function CredentialsTab({ onAction, user }: { onAction: (action: UserAction) => void; user: User }) {
   const { t } = useTranslation();

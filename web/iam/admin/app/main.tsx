@@ -14,10 +14,10 @@ import { DEFAULT_THEME_PREFERENCE, THEME_STORAGE_KEY } from '../../shared/theme'
 import { statusOf } from '../shared/api/http';
 import { NotifyProvider } from '../shared/notify';
 import { PRODUCT } from '../shared/product';
-import { loadProfile } from '../shared/profile';
-import { ensureSession, isSignedOut, signIn } from '../shared/session';
+import { signIn } from '../shared/session';
 import { messages } from './messages';
 import { createAdminRouter } from './router';
+import { start } from './start';
 
 const i18n = createI18n(messages);
 const root = createRoot(document.getElementById('root')!);
@@ -45,34 +45,30 @@ const queries = new QueryClient({
 });
 
 document.title = PRODUCT;
-if (isSignedOut()) {
-  await signIn(document.baseURI);
-} else {
-  try {
-    await ensureSession();
-    await loadProfile();
-    render(
-      <QueryClientProvider client={queries}>
-        <NotifyProvider>
-          <RouterProvider router={createAdminRouter()} />
-        </NotifyProvider>
-      </QueryClientProvider>,
-    );
-  } catch (error) {
-    render(
-      <StandaloneScreen
-        brand={(size) => <ProductLogo name={PRODUCT} size={size} />}
-        brandPrimary={defaultNevoBrand.coreColor}
-      >
-        <div className="grid gap-6">
-          <Alert role="alert" title={i18n.t('signInFailed')} tone="danger">
-            {error instanceof Error ? error.message : String(error)}
-          </Alert>
-          <Button width="full" onClick={() => void signIn(document.baseURI)}>
-            {i18n.t('retry')}
-          </Button>
-        </div>
-      </StandaloneScreen>,
-    );
-  }
+try {
+  await start();
+  render(
+    <QueryClientProvider client={queries}>
+      <NotifyProvider>
+        <RouterProvider router={createAdminRouter()} />
+      </NotifyProvider>
+    </QueryClientProvider>,
+  );
+} catch (error) {
+  render(
+    <StandaloneScreen
+      brand={(size) => <ProductLogo name={PRODUCT} size={size} />}
+      brandPrimary={defaultNevoBrand.coreColor}
+    >
+      <div className="grid gap-6">
+        <Alert role="alert" title={i18n.t('signInFailed')} tone="danger">
+          {error instanceof Error ? error.message : String(error)}
+        </Alert>
+        {/* From the beginning: maybe not even the address of IAM is known. */}
+        <Button width="full" onClick={() => location.assign(document.baseURI)}>
+          {i18n.t('retry')}
+        </Button>
+      </div>
+    </StandaloneScreen>,
+  );
 }

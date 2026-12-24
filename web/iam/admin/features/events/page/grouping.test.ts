@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type { AuditEntry } from '../api';
+import type { AuditEntry } from '../read-model';
 import { groupEvents } from './grouping';
 
 /** An event of `target` at a time of one day. The console reads the log newest first. */

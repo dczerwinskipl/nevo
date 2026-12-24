@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Entry, ScopeText, Section } from '../../../shared/page/Section';
-import { useCatalogNames } from '../../roles';
+import { useCatalog } from '../../roles/read-model';
 import { AccessMenu, type AskedAccess } from '../change/AccessMenu';
 import type { GivenAccess } from '../given';
 
@@ -26,7 +26,7 @@ export function GivenSection({
   title: string;
 }) {
   const { t } = useTranslation();
-  const names = useCatalogNames();
+  const catalog = useCatalog();
 
   return (
     <Section action={changes ? action : undefined} empty={items.length === 0 && empty} title={title}>
@@ -38,7 +38,7 @@ export function GivenSection({
           key={item.sourceIds[0]}
           note={
             item.kind === 'permission'
-              ? names.application(item.id)
+              ? catalog.application(item.id)
               : item.restricted
                 ? t('restricted')
                 : undefined

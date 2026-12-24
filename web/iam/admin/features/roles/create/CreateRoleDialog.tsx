@@ -7,8 +7,8 @@ import { useFormat } from '../../../shared/format';
 import { FormDialog } from '../../../shared/form/FormDialog';
 import { freeId } from '../../../shared/freeId';
 import { useNotify } from '../../../shared/notify';
-import { createRole, type Role } from '../api';
-import { useRoles } from '../data';
+import { createRole } from '../api';
+import { type Role, useRoles } from '../read-model';
 
 /** A new role is empty, a copy starts with the permissions of the first one. The new one opens. */
 export function CreateRoleDialog({ from, onClose }: { from?: Role; onClose: () => void }) {

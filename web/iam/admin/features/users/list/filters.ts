@@ -1,5 +1,5 @@
 import { signsIn } from '../status';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 
 const statuses = {
   all: () => true,

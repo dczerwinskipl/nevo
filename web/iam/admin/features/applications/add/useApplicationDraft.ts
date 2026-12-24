@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useClients } from '../data';
+import { useClients } from '../read-model';
 import { type ApplicationDraft, isReady, newClient } from './newClient';
 
 export function useApplicationDraft() {

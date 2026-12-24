@@ -1,4 +1,4 @@
-import type { AuditEntry } from './api';
+import type { AuditEntry } from './read-model';
 
 /** Left out: steps inside another event, and what IAM does by itself when it starts. */
 const noise =

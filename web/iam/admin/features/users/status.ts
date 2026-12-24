@@ -1,6 +1,6 @@
 import type { StatusTone } from '@nevo/ui';
 
-import type { Status, User } from './toUser';
+import type { Status, User } from './read-model';
 
 export const statusTone: Record<Status, StatusTone> = {
   active: 'success',

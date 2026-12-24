@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Choice } from '../../../shared/form/Choice';
 import { FormDialog } from '../../../shared/form/FormDialog';
-import { AddressesField } from '../AddressesField';
+import { AddressesField } from '../addresses/AddressesField';
 import { registerClient, type Secret } from '../api';
 import { type ClientKind, clientKinds } from '../client';
 import { useApplicationDraft } from './useApplicationDraft';

@@ -1,7 +1,6 @@
 import type { Scope } from '../../../shared/api/scope';
-import type { Permission } from '../../roles';
-import type { Access } from '../api';
-import { type Held, mergeHeld } from '../held';
+import type { Permission } from '../../roles/read-model';
+import { type Access, type Held, mergeHeld } from '../read-model';
 
 type Grant = Access['effectiveGrants'][number];
 

@@ -7,7 +7,7 @@ import { useFilters } from '../../../shared/page/useFilters';
 import { useMissing } from '../../../shared/useMissing';
 import type { UserAction } from '../action/actions';
 import { UserActionDialog } from '../action/UserActionDialog';
-import type { User } from '../toUser';
+import type { User } from '../read-model';
 import { columns, shows, widths } from './columns';
 import { filterUsers, noFilters } from './filters';
 import { UserFilterBar } from './UserFilterBar';
