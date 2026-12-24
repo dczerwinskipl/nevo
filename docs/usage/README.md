@@ -35,6 +35,7 @@ Already have a working dispatch: pick the guide below matching what you're addin
 | [Transactional execution](transactional-execution.md) | Running application code in a transaction, without or together with Messaging. |
 | [Audit](audit.md) | An append-only audit trail of operations and entity changes. |
 | [IAM security and deployment](iam-security-and-deployment.md) | The security model of embedded IAM and the host's production checklist. |
+| [IAM login pages](iam-login-pages.md) | The login pages of embedded IAM: the default ones, another name, logo and color, or a template of your own. |
 | [Event Sourcing](event-sourcing.md) | Modeling an aggregate, choosing a command-handling level, authorization, optimistic concurrency, and reading state back through Query, with `NEvo.Ddd.EventSourcing`. |
 | [Troubleshooting](troubleshooting.md) | Common failure patterns and where to look, by symptom. |
 | [ExampleApp walkthrough](example-app-walkthrough.md) | End-to-end tour of `examples/ExampleApp`: the three authorization modes, the identity host, cross-service dispatch and event sourcing. |

@@ -118,8 +118,8 @@ public sealed class RedirectTrustTests
         }
 
         var trusted = "/connect/logout?post_logout_redirect_uri=" + Uri.EscapeDataString(SignedOut);
-        (await host.GetAsync(trusted)).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await host.GetAsync(trusted + "&client_id=listed")).StatusCode.Should().Be(HttpStatusCode.OK);
+        foreach (var path in new[] { trusted, trusted + "&client_id=listed" })
+            (await host.GetAsync(path)).Headers.Location!.OriginalString.Should().StartWith(SignedOut);
     }
 
     [Theory]

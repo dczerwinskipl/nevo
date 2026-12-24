@@ -93,10 +93,11 @@ Then launch ExampleApp through Aspire.
 dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost
 ```
 
-Open the dashboard URL printed by AppHost. Wait for all seven resources to show
-**Running** and **Healthy**. AppHost starts SQL Server 2022 (`sql`) with a persistent
-volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`. Initial probes can
-fail while the databases are being created. Use the dashboard endpoints to check
-that `/health` returns HTTP 200 on Identity, ServiceB and ServiceA and that Identity
-serves `/.well-known/openid-configuration` over HTTPS. The solution builds
-Documents.Api, but AppHost does not launch it.
+Open the dashboard URL printed by AppHost. Wait for all nine resources to show
+**Running** and **Healthy**. AppHost builds the admin console from `poc/iam-ui` as a
+container, which makes the first start slower. It starts SQL Server 2022 (`sql`) with
+a persistent volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`.
+Initial probes can fail while the databases are being created. Use the dashboard
+endpoints to check that `/health` returns HTTP 200 on Identity, ServiceB and ServiceA
+and that Identity serves `/.well-known/openid-configuration` over HTTPS. The solution
+builds Documents.Api, but AppHost does not launch it.

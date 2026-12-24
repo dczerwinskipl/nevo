@@ -47,4 +47,12 @@
     <ProjectReference Include="..\NEvo.ExampleApp.ServiceB.Api\NEvo.ExampleApp.ServiceB.Api.csproj" />
   </ItemGroup>
 
+  <!-- ServiceB is referenced for its command, but it is also an application: do not publish its settings over ours. -->
+  <Target Name="LeaveOutServiceBSettings" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ServiceBSettings Include="..\NEvo.ExampleApp.ServiceB.Api\appsettings*.json" />
+      <ResolvedFileToPublish Remove="@(ServiceBSettings->'%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+
 </Project>

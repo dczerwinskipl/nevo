@@ -129,16 +129,11 @@ public sealed class FormClient(HttpClient client)
     public async Task<(HttpResponseMessage Response, string Body)> GetAsync(string path)
         => await SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
 
+    public Task<(HttpResponseMessage Response, string Body)> PostAsync(string path) => SendAsync(new HttpRequestMessage(HttpMethod.Post, path));
+
     /// <summary>Posts the form of <paramref name="page"/>: its hidden fields plus <paramref name="fields"/>.</summary>
     public Task<(HttpResponseMessage Response, string Body)> SubmitAsync(string page, params (string Key, string Value)[] fields)
-    {
-        var action = Regex.Match(page, "action=\"([^\"]+)\"").Groups[1].Value;
-        var values = Regex.Matches(page, "<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\">")
-            .ToDictionary(m => m.Groups[1].Value, m => WebUtility.HtmlDecode(m.Groups[2].Value));
-        foreach (var (key, value) in fields)
-            values[key] = value;
-        return SendAsync(new HttpRequestMessage(HttpMethod.Post, action) { Content = new FormUrlEncodedContent(values) });
-    }
+        => SendAsync(LoginPage.Read(page).Submit(fields));
 
     private async Task<(HttpResponseMessage, string)> SendAsync(HttpRequestMessage request)
     {

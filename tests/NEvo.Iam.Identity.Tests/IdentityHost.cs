@@ -176,7 +176,7 @@ public sealed class IdentityHost : IAsyncDisposable
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapNevoIamIdentity();
-            app.MapIdentityLoginUi();
+            app.MapNevoIamLogin();
             MapTestEndpoints(app);
         }
 

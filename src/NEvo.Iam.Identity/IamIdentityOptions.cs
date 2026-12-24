@@ -33,6 +33,9 @@ public sealed class IamIdentityOptions
     /// </summary>
     public IList<string> TrustedRedirectUris { get; } = [];
 
+    /// <summary>The name, logo, color or template of the login pages.</summary>
+    public IamLoginOptions Login { get; } = new();
+
     /// <summary>The token issuer. Null: OpenIddict uses the address of the request.</summary>
     public Uri? Issuer { get; set; }
 

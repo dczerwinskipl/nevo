@@ -16,6 +16,9 @@ public static class IdentityHosting
     /// <summary>Origins of browser clients that call the token endpoint themselves (<c>Example:AllowedOrigins</c>).</summary>
     private const string AllowedOriginsKey = "Example:AllowedOrigins";
 
+    /// <summary>The admin console. A user who came from no application goes there after signing in or out.</summary>
+    private const string ConsoleKey = "Example:Console";
+
     public static WebApplicationBuilder AddExampleIdentity(this WebApplicationBuilder builder, Action<DbContextOptionsBuilder> database)
     {
         // nEvo: messaging with transactions, which the IAM operations run on
@@ -46,9 +49,8 @@ public static class IdentityHosting
         builder.Services.AddAuthorization(options => options.DefaultPolicy =
             new AuthorizationPolicyBuilder(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
 
-        // Password reset messages: this example only logs them, and only in Development. Elsewhere register your own sender.
-        if (builder.Environment.IsDevelopment())
-            builder.Services.AddSingleton<IEmailSender<IamUser>, DevelopmentPasswordResetSender>();
+        // Password links: by SMTP with Example:Smtp:Host, else in the log, and that only in Development.
+        builder.Services.AddPasswordMail(builder.Configuration, builder.Environment);
 
         var origins = builder.Configuration.GetSection(AllowedOriginsKey).Get<string[]>() ?? [];
         builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy.WithOrigins(origins).AllowAnyHeader().WithMethods("GET", "POST")));
@@ -68,8 +70,12 @@ public static class IdentityHosting
         app.UseAuthentication();
         app.UseAuthorization(); // after UseAuthentication, for the management API
 
+        app.MapNevoIam(); // roles, permissions and the audit log, for the admin console
         app.MapNevoIamIdentity();
-        app.MapIdentityLoginUi();
+        app.MapOwnProfile();
+        app.MapNevoIamLogin();
+        if (app.Configuration[ConsoleKey] is { Length: > 0 } console)
+            app.MapGet("/", () => Results.Redirect(console)).ExcludeFromDescription();
         return app;
     }
 }

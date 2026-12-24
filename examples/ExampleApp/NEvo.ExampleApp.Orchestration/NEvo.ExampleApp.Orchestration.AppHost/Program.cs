@@ -12,15 +12,31 @@ var mode = builder.Configuration["Authorization:Mode"] ?? "local-roles";
 var serviceAClientSecret = builder.AddParameter(
     "servicea-client-secret", new GenerateParameterDefault { MinLength = 40, Special = false }, secret: true, persist: true);
 
+// A test mailbox: it accepts every message and delivers none. Read them on http://localhost:7208.
+var mail = builder.AddContainer("Mail", "axllent/mailpit", "v1.35.1")
+    .WithHttpEndpoint(port: 7208, targetPort: 8025)
+    .WithEndpoint(targetPort: 1025, name: "smtp")
+    .WithHttpHealthCheck("/readyz");
+var smtp = mail.GetEndpoint("smtp");
+
 // identity
 var identitySql = sqlServer.AddDatabase("IdentitySql");
 var identity = builder.AddProject<Projects.NEvo_ExampleApp_Identity_Api>("Identity")
     // owned resources
     .WithReference(identitySql)
     .WithEnvironment("Example__Setup__Clients__servicea__Secret", serviceAClientSecret)
+    .WithEnvironment("Example__Smtp__Host", smtp.Property(EndpointProperty.Host))
+    .WithEnvironment("Example__Smtp__Port", smtp.Property(EndpointProperty.Port))
+    .WaitFor(mail)
     .WaitFor(identitySql);
 
 var identityHttps = identity.GetEndpoint("https");
+
+// The admin console of the identity host: static files, built from the proof of concept in poc/iam-ui.
+builder.AddDockerfile("AdminConsole", "../../../..", "poc/iam-ui/Dockerfile", "admin")
+    .WithHttpEndpoint(port: 7207, targetPort: 80)
+    .WithEnvironment("IAM_URL", "https://localhost:7204")
+    .WaitFor(identity);
 
 // Service B
 var serviceBSql = sqlServer.AddDatabase("ServiceBSql");

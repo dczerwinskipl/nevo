@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Site>$(MSBuildThisFileDirectory)../web/dist/admin/</Site>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="$(Site)**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="RequireSite" BeforeTargets="CoreCompile" Condition="!Exists('$(Site)')">
+    <Error Text="Build the frontend first: npm run build in poc/iam-ui/web." />
+  </Target>
+
+</Project>

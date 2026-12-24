@@ -121,7 +121,8 @@ The identity host creates the account `admin` **without a password**, so none is
 
 1. Open <https://localhost:7204/Account/ForgotPassword> and enter `admin`. In Development the link
    is written to the log of the identity host (`Password reset link: /Account/ResetPassword?...`);
-   open it on `https://localhost:7204` and choose a password of at least 12 characters.
+   with [Aspire](#all-services-with-aspire) it is in the mailbox, <http://localhost:7208>. Open it
+   on `https://localhost:7204` and choose a password of at least 12 characters.
 2. Open the Swagger UI of ServiceA, <http://localhost:7205>, choose **Authorize**, then **Identity**
    (client `web`, authorization code with PKCE), and sign in. The UI now sends the token.
 
@@ -133,6 +134,8 @@ ADMIN=<token of admin>
 curl -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
   -d '{"accountId":"anna","userName":"anna","email":"anna@example.test"}' https://localhost:7204/iam/accounts
 ```
+
+With [Aspire](#all-services-with-aspire) you can add the account in the admin console, <http://localhost:7207>, instead.
 
 Anna sets a password the same way. Their token is valid but has no access yet: `/api/invoices` gives `403`.
 
@@ -180,8 +183,8 @@ What to configure, besides an https address for every client:
 
 - Identity host: `Iam:Identity:Issuer`, `SigningCertificate` and `EncryptionCertificate`; every
   redirect and post-logout URI in `Iam:Identity:TrustedRedirectUris` (required in Development too);
-  your own `IEmailSender<IamUser>` for the password links, because this example only has one for
-  Development; the first account and the clients in `Example:Setup`.
+  a mail server in `Example:Smtp` (`Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `From`) for the
+  password links; the first account and the clients in `Example:Setup`.
 - The first administrator enrolls with the **bootstrap enrollment code**. Put a random value of at
   least 32 characters in `Iam:Identity:BootstrapMfaEnrollmentCode` from a secret store. After the
   password, the login page asks for it ("Authorization code"), shows the authenticator key and the
@@ -214,6 +217,10 @@ generates the client secret and keeps it in its user secrets:
 ```bash
 dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost --launch-profile embedded-iam
 ```
+
+It also starts the admin console of the identity host on <http://localhost:7207>. The console shows
+the accounts and roles of the identity host, not the invoice roles, which are in ServiceA's own IAM
+database.
 
 ## Calls
 

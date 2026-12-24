@@ -1,0 +1,12 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.live
+**/*.db*
+.git
+specs
+docs
+tests
+**/cert
+**/.env

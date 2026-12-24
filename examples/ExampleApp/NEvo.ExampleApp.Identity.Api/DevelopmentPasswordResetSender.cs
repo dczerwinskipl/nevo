@@ -4,7 +4,7 @@ using NEvo.Iam.Identity;
 namespace NEvo.ExampleApp.Identity.Api;
 
 /// <summary>
-/// <b>Development only:</b> writes the reset link to the log, where a real host sends mail. A production sender must queue the
+/// <b>Development only:</b> writes the reset link to the log when no mail server is configured. A production sender must queue the
 /// message instead of sending it inside the request, so that the response time does not tell which accounts exist.
 /// </summary>
 internal sealed class DevelopmentPasswordResetSender(ILogger<DevelopmentPasswordResetSender> logger) : IEmailSender<IamUser>
@@ -12,7 +12,7 @@ internal sealed class DevelopmentPasswordResetSender(ILogger<DevelopmentPassword
     public Task SendPasswordResetCodeAsync(IamUser user, string email, string resetCode)
     {
         logger.LogWarning("Password reset link: {Link}",
-            $"{LoginUi.ResetPassword}?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(resetCode)}");
+            $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(resetCode)}");
         return Task.CompletedTask;
     }
 
