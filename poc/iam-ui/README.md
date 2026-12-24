@@ -102,6 +102,10 @@ without a new password, changing the e-mail or username, changing one's own pass
 **The code needs:**
 
 - an owner's decision on the package: its name, its place under `src`, and the source of `@nevo/ui` in a release
+- a maintained OpenID Connect client in place of `web/admin/shared/session.ts`. That file has PKCE and `state`, but no `nonce` and no
+  check of the ID token, which it only hands back at sign-out. With the choice of the client comes a decision: tokens in the memory of
+  the browser, as now, or a small backend that keeps them. When the access token has expired (30 minutes), the console signs in again
+  without a question, and a form that was open is lost
 - a build job that compiles `web` and compares the committed login pages with their sources
 - tests of the console in a browser
 - a smaller login bundle: 793 kB (246 kB gzip) for a form, because `@nevo/ui` tree-shakes poorly

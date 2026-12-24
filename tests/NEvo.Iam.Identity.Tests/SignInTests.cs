@@ -1,3 +1,5 @@
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Net;
 using LanguageExt;
 using Microsoft.AspNetCore.Builder;
@@ -234,6 +236,19 @@ public sealed class SignInTests
             => System.Text.RegularExpressions.Regex.Replace(page, "\"__RequestVerificationToken\":\"[^\"]*\"", "");
     }
 
+    [Fact]
+    public async Task ASignInReturnsToAnApplicationNextToTheHost()
+    {
+        await using var host = await IdentityHost.StartAsync(pipeline: app => app.UsePathBase("/iam").UseRouting());
+        await host.CreateUserAsync("alice");
+        var client = new FormClient(host.Client);
+        var (_, login) = await client.GetAsync("/iam" + IamLoginPaths.Login + "?ReturnUrl=%2Fshop%2Forders");
+
+        var (redirect, _) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", IdentityHost.Password));
+
+        redirect.Headers.Location!.OriginalString.Should().Be("/shop/orders");
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("?ReturnUrl=https%3A%2F%2Fevil.test")]
@@ -334,13 +349,16 @@ public sealed class SignInTests
         Value(await new Browser(host).PasswordAsync("alice", newPassword)).Should().Be(IamSignInResult.Succeeded);
     }
 
-    [Fact]
-    public async Task APasswordSetFromALinkEndsTheSessionOfTheAccountSignedInBefore()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APasswordSetFromALinkEndsTheSessionOfTheAccountSignedInBefore(bool auditFails)
     {
         const string newPassword = "An0ther!-Password";
         var sent = new SentResets();
         await using var host = await IdentityHost.StartAsync(
-            services: s => s.AddSingleton<Microsoft.AspNetCore.Identity.IEmailSender<IamUser>>(sent));
+            services: s => s.AddSingleton<Microsoft.AspNetCore.Identity.IEmailSender<IamUser>>(sent),
+            interceptor: auditFails ? new SignOutAuditFault() : null);
         var admin = await host.CreateUserAsync("admin");
         await host.CreateUserAsync("alice");
         var client = new FormClient(host.Client);
@@ -359,10 +377,24 @@ public sealed class SignInTests
 
         LoginPage.Read(done).Kind.Should().Be("password-changed");
         client.Cookies.Should().NotContainKey(Browser.Application);
-        host.Audits().Should().ContainSingle(a => a.Action == "authentication.signed-out" && a.Target == "user:" + admin.Id);
+        host.Audits().Count(a => a.Action == "authentication.signed-out" && a.Target == "user:" + admin.Id).Should().Be(auditFails ? 0 : 1);
         (_, login) = await client.GetAsync(IamLoginPaths.Login);
         await client.SubmitAsync(login, ("UserName", "alice"), ("Password", newPassword));
         client.Cookies.Should().ContainKey(Browser.Application);
+    }
+
+    private sealed class SignOutAuditFault : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+            => IsSignOut(command) ? throw new InvalidOperationException("Injected audit fault.") : new(result);
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            => IsSignOut(command) ? throw new InvalidOperationException("Injected audit fault.") : new(result);
+
+        private static bool IsSignOut(DbCommand command)
+            => command.Parameters.Cast<DbParameter>().Any(p => p.Value is "authentication.signed-out");
     }
 
     [Fact]

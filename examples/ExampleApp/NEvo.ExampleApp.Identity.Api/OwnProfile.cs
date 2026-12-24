@@ -17,23 +17,24 @@ public static class OwnProfileEndpoint
     /// <summary>An endpoint of this example, for the admin console: the management API of NEvo.Iam has nothing about the caller.</summary>
     public static IEndpointConventionBuilder MapOwnProfile(this IEndpointRouteBuilder endpoints)
         => endpoints.MapGet("/iam/me", async (
-            UserManager<IamUser> users, IPermissionRegistry registry, IAuthorizer authorizer, CancellationToken cancellationToken) =>
+            UserManager<IamUser> users, ICurrentIdentity current, IPermissionRegistry registry, IAuthorizer authorizer,
+            CancellationToken cancellationToken) =>
         {
-            Principal? caller = null;
+            // An application signs in too, with client credentials, but it has no profile.
+            if (current.Identity.Effective is not { Kind: PrincipalKind.User } caller || await users.FindByIdAsync(caller.Id) is not { } user)
+                return Results.NotFound();
+
+            // The grants are read once for the request, not for every permission.
             var permissions = new List<OwnPermission>();
             foreach (var permission in registry.All.OrderBy(p => p.Id.Value, StringComparer.Ordinal))
             {
                 var access = (await authorizer.For(permission).GetAccessAsync(cancellationToken)).Match(value => value, error => throw error);
-                caller = access.Identity.Effective;
                 var grants = (await access.GetGrantsAsync(cancellationToken)).Match(value => value, error => throw error);
                 permissions.AddRange(grants.Select(grant => new OwnPermission(
                     permission.Id.Value, permission.DisplayName, permission.Group, Scope(grant))));
             }
 
-            // An application signs in too, with client credentials, but it has no profile.
-            return caller is { Kind: PrincipalKind.User } && await users.FindByIdAsync(caller.Id) is { } user
-                ? Results.Ok(new OwnProfile(user.UserName ?? user.Id, user.Email, user.TwoFactorEnabled, permissions))
-                : Results.NotFound();
+            return Results.Ok(new OwnProfile(user.UserName ?? user.Id, user.Email, user.TwoFactorEnabled, permissions));
         }).RequireAuthorization().ExcludeFromDescription();
 
     private static ScopeDto Scope(Grant grant) => new(grant.Constraints.ToDictionary(

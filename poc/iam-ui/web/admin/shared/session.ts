@@ -25,7 +25,7 @@ let idToken: string | undefined;
 
 export const currentToken = () => accessToken;
 
-/** IAM puts the name into the access token only; see "What the PoC found" in the README. */
+/** IAM puts the name into the access token only; see "Before the console is a package" in the README. */
 export function currentUserName(): string {
   const payload = accessToken?.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/') ?? '';
   const bytes = Uint8Array.from(atob(payload), (character) => character.charCodeAt(0));

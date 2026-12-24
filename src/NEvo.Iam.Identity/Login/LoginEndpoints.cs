@@ -174,11 +174,15 @@ internal static class LoginEndpoints
     }
 
     // An administrator may open the link of somebody else: the next sign-in is for the account of the link, not for the one still signed
-    // in here. The password is set by now, so a failure of the sign-out does not change the answer.
+    // in here. The password is set by now, so a sign-out that could not be recorded does not change the answer, and it still ends the session.
     private static async Task<IResult> PasswordChangedAsync(HttpContext context, LoginScreens screens)
     {
-        if ((await context.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded)
-            await context.RequestServices.GetRequiredService<IIamSignInService>().SignOutAsync(context.RequestAborted);
+        if ((await context.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded
+            && (await context.RequestServices.GetRequiredService<IIamSignInService>().SignOutAsync(context.RequestAborted)).IsLeft)
+        {
+            await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+
         return await screens.RenderAsync(context, screens.Create(context, LoginScreenKind.PasswordChanged));
     }
 }

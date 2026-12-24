@@ -18,7 +18,8 @@ internal static class IamReturnUrl
     public static string AddTo(string address, string returnUrl)
         => returnUrl == Root ? address : QueryHelpers.AddQueryString(address, Parameter, returnUrl);
 
-    // Only a path of this host, so the login pages are no open redirect. A browser drops tabs and line breaks from an address, which
+    // Only a path on the same origin, so the login pages are no open redirect. It may lie outside PathBase: an application next to the host
+    // signs in here too. A browser drops tabs and line breaks from an address, which
     // would turn "/<tab>/other.host" into another host.
     private static string Local(string? value)
         => value is ['/', ..] and not ['/', '/' or '\\', ..] && !value.Any(char.IsControl) ? value : Root;

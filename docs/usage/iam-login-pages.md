@@ -181,8 +181,9 @@ A sign-in starts at an address of the host, usually `/connect/authorize` of an a
 `links.continue` leads there, so the user ends in the application they came from. A template only has to use the addresses in `links`
 and post the fields in `hidden`.
 
-Only a path of the host is accepted; anything else counts as no address. The link in a password message carries none, because it may
-be opened in another browser: after it `password-changed` leads to `links.home`.
+Only a path on the origin of the host is accepted; anything else counts as no address. The path may lie outside `PathBase`, so with
+IAM at `/identity` an application at `/shop` can send its users here and get them back. The link in a password message carries no
+address, because it may be opened in another browser: after it `password-changed` leads to `links.home`.
 
 ## Signing out
 
