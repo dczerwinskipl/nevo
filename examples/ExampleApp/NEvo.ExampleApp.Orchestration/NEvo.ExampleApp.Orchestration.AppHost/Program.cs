@@ -21,7 +21,7 @@ var smtp = mail.GetEndpoint("smtp");
 
 // identity
 var identitySql = sqlServer.AddDatabase("IdentitySql");
-var identity = builder.AddProject<Projects.NEvo_ExampleApp_Identity_Api>("Identity")
+var identity = builder.AddDotnetProject("Identity", "../../NEvo.ExampleApp.Identity.Api/NEvo.ExampleApp.Identity.Api.csproj")
     // owned resources
     .WithReference(identitySql)
     .WithEnvironment("Example__Setup__Clients__servicea__Secret", serviceAClientSecret)
@@ -40,7 +40,7 @@ builder.AddDockerfile("AdminConsole", "../../../..", "examples/IamConsole/Docker
 
 // Service B
 var serviceBSql = sqlServer.AddDatabase("ServiceBSql");
-var serviceB = builder.AddProject<Projects.NEvo_ExampleApp_ServiceB_Api>("ServiceB")
+var serviceB = builder.AddDotnetProject("ServiceB", "../../NEvo.ExampleApp.ServiceB.Api/NEvo.ExampleApp.ServiceB.Api.csproj")
     // owned resources
     .WithReference(serviceBSql)
     // trusted issuer
@@ -50,7 +50,8 @@ var serviceB = builder.AddProject<Projects.NEvo_ExampleApp_ServiceB_Api>("Servic
 
 // Service A
 var serviceASql = sqlServer.AddDatabase("ServiceASql");
-var serviceA = builder.AddProject<Projects.NEvo_ExampleApp_ServiceA_Api>("ServiceA", launchProfileName: mode)
+var serviceA = builder.AddDotnetProject(
+    "ServiceA", "../../NEvo.ExampleApp.ServiceA.Api/NEvo.ExampleApp.ServiceA.Api.csproj", options => options.LaunchProfileName = mode)
     // owned resources (embedded-iam also keeps its IAM database, a SQLite file, in the project folder)
     .WithReference(serviceASql)
     // client credentials for ServiceB

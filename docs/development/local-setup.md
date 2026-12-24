@@ -20,14 +20,15 @@ related:
 
 Install the .NET 10 SDK and run `dotnet --version` from the repository root.
 CI reads [global.json](../../global.json). Its `latestPatch` policy selects the
-highest installed 10.0.4xx patch at or above 10.0.405. The same file pins
-`Aspire.AppHost.Sdk` to 17.0.2. NuGet restore supplies the SDK and its launch
-tooling. No Aspire workload, container engine or SQL Server is needed to build or test.
+highest installed 10.0.4xx patch at or above 10.0.405. Building the Aspire AppHost
+fetches the Aspire CLI bundle, which has the dashboard and the orchestrator, through
+`dnx`, so the first build needs a network connection. No installed Aspire CLI,
+container engine or SQL Server is needed to build or test.
 Without a SQL Server, the `Category=SqlServer` tests are skipped (see "Test").
 
 All projects inherit `net10.0` from [Directory.Build.props](../../Directory.Build.props).
 Keep package versions in [Directory.Packages.props](../../Directory.Packages.props)
-and SDK versions in `global.json`. Omit local targets, versions and version overrides
+and the SDK version in `global.json`. Omit local targets, versions and version overrides
 even for projects outside the solution.
 
 ## Build
