@@ -31,5 +31,6 @@ ENTRYPOINT ["dotnet", "host.dll"]
 # The admin console: static files that talk to an IAM somewhere else.
 FROM nginx:1.29-alpine AS admin
 COPY --from=web /web/dist/admin /usr/share/nginx/html
-COPY poc/iam-ui/admin-nginx.conf /etc/nginx/conf.d/default.conf
+ENV IAM_URL="https://\$host:7443"
+COPY poc/iam-ui/admin-nginx.conf /etc/nginx/templates/default.conf.template
 COPY poc/iam-ui/admin-nginx.inc /etc/nginx/console.inc

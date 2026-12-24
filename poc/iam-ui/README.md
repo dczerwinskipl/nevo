@@ -26,7 +26,7 @@ LOGIN_TEMPLATE=acme docker compose up -d                              # other pa
 | The same pages with another brand | configuration | `Iam:Identity:Login:Name`, `Logo`, `LogoDark`, `Color` |
 | Other pages | a directory, see `templates/acme` | `Iam:Identity:Login:Template`, no rebuild |
 | Own pages in .NET | - | `IIamSignInService`, `IIamAccountSelfService` |
-| Admin console | static files, image `nevo-iam-admin-poc` | `config.json` names the IAM |
+| Admin console | static files, image `nevo-iam-admin-poc` | `config.json` names the IAM; set its public address with `IAM_URL` (default: port 7443 of the same host name) |
 | Console inside a .NET host | `NEvo.Iam.AdminUi` (NuGet) | `MapNevoIamAdminUi("/admin")`, `Poc:Admin=true` here |
 
 [IAM login pages](../../docs/usage/iam-login-pages.md) describes the settings, the contract and how to make a template.

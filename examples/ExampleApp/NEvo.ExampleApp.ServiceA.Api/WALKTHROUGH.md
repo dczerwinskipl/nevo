@@ -134,6 +134,8 @@ curl -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/jso
   -d '{"accountId":"anna","userName":"anna","email":"anna@example.test"}' https://localhost:7204/iam/accounts
 ```
 
+With [Aspire](#all-services-with-aspire) you can add the account in the admin console, <http://localhost:7207>, instead.
+
 Anna sets a password the same way. Their token is valid but has no access yet: `/api/invoices` gives `403`.
 
 ### 3. The administrator gives the accountant access
@@ -214,6 +216,10 @@ generates the client secret and keeps it in its user secrets:
 ```bash
 dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost --launch-profile embedded-iam
 ```
+
+It also starts the admin console of the identity host on <http://localhost:7207>. The console shows
+the accounts and roles of the identity host, not the invoice roles, which are in ServiceA's own IAM
+database.
 
 ## Calls
 

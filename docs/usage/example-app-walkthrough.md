@@ -29,11 +29,11 @@ container. Without it, supply your own connection strings.
 
 | Project | Role |
 |---|---|
-| `NEvo.ExampleApp.Identity.Api` | Accounts, login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md); creates the first administrator and the clients `web` and `servicea` |
+| `NEvo.ExampleApp.Identity.Api` | Accounts, login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md), and the management API for the admin console; creates the first administrator and the clients `web`, `iam-admin` and `servicea` |
 | `NEvo.ExampleApp.ServiceA.Api` | The Invoice reference module in three modes; calls ServiceB |
 | `NEvo.ExampleApp.ServiceB.Api` | Receives ServiceA's commands; only `service:servicea` may run them |
 | `NEvo.ExampleApp.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |
-| `NEvo.ExampleApp.Orchestration.AppHost` | .NET Aspire host for Identity, ServiceA, ServiceB and SQL Server |
+| `NEvo.ExampleApp.Orchestration.AppHost` | .NET Aspire host for Identity, the admin console, ServiceA, ServiceB and SQL Server |
 | `NEvo.ExampleApp.Orchestration.ServiceDefaults` | Shared telemetry, health checks and service discovery |
 
 "Orchestration" here is Aspire's service topology, not
@@ -51,6 +51,21 @@ dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.Exam
 It generates the `servicea` client secret, keeps it in its user secrets and wires ServiceB
 and ServiceA to the identity host. The SQL Server password is hardcoded in its `Program.cs`;
 that is for local development only.
+
+## The admin console
+
+AppHost builds the console from [`poc/iam-ui`](../../poc/iam-ui/README.md) as a container
+(`AdminConsole`) and serves it on <http://localhost:7207>. The first start takes longer, because
+it builds the image. The console is a separate application: it signs in at the identity host as
+the client `iam-admin` and calls its API. Set the password of `admin` first
+([The administrator signs in](../../examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md#2-the-administrator-signs-in)).
+
+It manages the identity host only: accounts, applications, roles and events. The accountant's
+role is not there, because in `embedded-iam` ServiceA has its own IAM database; manage that one
+over ServiceA's `/iam`.
+
+A user who signs in at <https://localhost:7204> without coming from an application goes to the
+console (`Example:Console`).
 
 ## The Invoice reference module
 

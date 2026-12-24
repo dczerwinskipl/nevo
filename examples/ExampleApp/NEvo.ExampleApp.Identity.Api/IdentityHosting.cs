@@ -16,6 +16,9 @@ public static class IdentityHosting
     /// <summary>Origins of browser clients that call the token endpoint themselves (<c>Example:AllowedOrigins</c>).</summary>
     private const string AllowedOriginsKey = "Example:AllowedOrigins";
 
+    /// <summary>The admin console. A user who came from no application goes there after signing in or out.</summary>
+    private const string ConsoleKey = "Example:Console";
+
     public static WebApplicationBuilder AddExampleIdentity(this WebApplicationBuilder builder, Action<DbContextOptionsBuilder> database)
     {
         // nEvo: messaging with transactions, which the IAM operations run on
@@ -68,8 +71,11 @@ public static class IdentityHosting
         app.UseAuthentication();
         app.UseAuthorization(); // after UseAuthentication, for the management API
 
+        app.MapNevoIam(); // roles, permissions and the audit log, for the admin console
         app.MapNevoIamIdentity();
         app.MapNevoIamLogin();
+        if (app.Configuration[ConsoleKey] is { Length: > 0 } console)
+            app.MapGet("/", () => Results.Redirect(console)).ExcludeFromDescription();
         return app;
     }
 }
