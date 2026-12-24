@@ -7,6 +7,10 @@ profile: .agents/skills/nevo-agents-implementer/SKILL.md
 preferredProvider: claude
 providers:
   - provider: claude
-    model: claude-sonnet-5-5
+    model: sonnet
+    effort: medium
   - provider: codex
+    model: gpt-6.3-astra
+    effort: medium
   - provider: antigravity
+    model: gemini-4-neon-medium
