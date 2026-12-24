@@ -115,12 +115,14 @@ function Content({ onAction, user }: { onAction: (action: UserAction) => void; u
             </div>
           </div>
         </div>
-        <Button
-          variant={user.status === 'locked' || user.status === 'inactive' ? 'primary' : 'secondary'}
-          onClick={() => onAction(main)}
-        >
-          {t(`action.${actionKey(main, user)}`)}
-        </Button>
+        {actionsFor(user).includes(main) ? (
+          <Button
+            variant={user.status === 'locked' || user.status === 'inactive' ? 'primary' : 'secondary'}
+            onClick={() => onAction(main)}
+          >
+            {t(`action.${actionKey(main, user)}`)}
+          </Button>
+        ) : null}
       </div>
       <Tabs
         className="gap-5"

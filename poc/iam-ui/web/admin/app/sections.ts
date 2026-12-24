@@ -1,5 +1,5 @@
 import type { IconGlyph } from '@nevo/ui';
-import { AppWindow, ScrollText, Shield } from 'lucide-react';
+import { AppWindow, ScrollText, Shield, UserRound } from 'lucide-react';
 
 import { may, type Right } from '../shared/rights';
 
@@ -15,5 +15,11 @@ const sections = [
   needs: readonly Right[];
 }[];
 
-/** What the signed-in user can open. */
-export const openSections = () => sections.filter(({ needs }) => may(...needs));
+const profile = { to: '/profile', label: 'profile.title', icon: UserRound } as const;
+
+/** What the signed-in user can open. Everybody has the profile in the account menu; it is here for those who have nothing else. */
+export function openSections() {
+  const open = sections.filter(({ needs }) => may(...needs));
+
+  return open.length ? open : [profile];
+}

@@ -6,7 +6,10 @@ import { may, permissionFor, type Right } from './rights';
 export function useMissing() {
   const { t, i18n } = useTranslation();
 
-  return (key: 'missing.here' | 'missing.some', ...rights: Right[]): string | undefined => {
+  return (
+    key: 'missing.here' | 'missing.some' | 'missing.change',
+    ...rights: Right[]
+  ): string | undefined => {
     const missing = rights.filter((right) => !may(right));
     const permissions = missing.map((right) => t(`permission.${permissionFor(right).replace(/\./g, '_')}`));
 

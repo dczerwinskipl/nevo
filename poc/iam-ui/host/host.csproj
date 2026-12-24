@@ -21,6 +21,7 @@
     <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/IdentitySetup.cs" Link="Example/IdentitySetup.cs" />
     <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/DevelopmentPasswordResetSender.cs" Link="Example/DevelopmentPasswordResetSender.cs" />
     <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/PasswordMail.cs" Link="Example/PasswordMail.cs" />
+    <Compile Include="../../../examples/ExampleApp/NEvo.ExampleApp.Identity.Api/OwnProfile.cs" Link="Example/OwnProfile.cs" />
   </ItemGroup>
 
 </Project>

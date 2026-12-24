@@ -38,7 +38,7 @@ LOGIN_TEMPLATE=acme docker compose up -d                              # other pa
 | Folder | What |
 | --- | --- |
 | `web/login` | the default login pages. One folder for each part of the flow (`sign-in`, `password`, `mfa`, `sign-out`), `layout` for the card around them, `contract.ts` for the screen model of .NET |
-| `web/admin/features` | the console, one folder for each area: `users` (with `access` for roles and permissions of a user), `roles`, `applications`, `events`. A folder has its requests (`api.ts`), queries (`data.ts`), screens, dialogs and texts (`messages.ts`) |
+| `web/admin/features` | the console, one folder for each area: `users` (with `access` for roles and permissions of a user), `roles`, `applications`, `events`, `profile`. A folder has its requests (`api.ts`), queries (`data.ts`), screens, dialogs and texts (`messages.ts`) |
 | `web/admin/app` | the entry, routes, navigation and account menu |
 | `web/admin/shared` | what several features use: the HTTP client, the session, the page, section and row all screens share |
 | `web/admin/made-up.ts` | everything the screens show and the API does not have |
@@ -122,9 +122,11 @@ An admin console usually has these too. The API does not, so ours leaves them ou
 - the roles of all users: one request for each user
 - codes for refusals: the reason is an English sentence, and a refused value is a 500. The console recognizes the common ones by their
   text (`reasons` in `web/admin/shared/FormDialog.tsx`) and shows the others in English
-- what the signed-in user may do: the console tries every kind of read once when it starts (`web/admin/shared/rights.ts`), hides the
-  pages that are refused and names the missing permission where a part of a page is. IAM logs refused reads of accounts and applications.
-  The rights to change something cannot be tried like this, so the buttons stay visible and IAM refuses the action with a 403
+- what the signed-in user may do: `GET /iam/me` with the user's name, e-mail, MFA and permissions is in the example host
+  (`OwnProfile.cs`), not in the library, and the console does not start without it. `web/admin/shared/rights.ts` is the only place that
+  turns permissions into what the console shows. Once it is decided how fine the permissions are, the API could answer that itself,
+  also for a single record (`canManage`)
+- changing one's own password: the profile shows only MFA and permissions
 - whether an account has a password: it comes from the event log, so without `iam.audit.read` an invited user looks active
 - a list of companies: the console suggests those already used in somebody's access
 - whether a message was delivered: "sent" means that IAM accepted it
@@ -138,8 +140,8 @@ applications.
 ## What the PoC found
 
 - The ID token has no `name` and there is no userinfo endpoint, so the console reads the user's name from its access token.
-- After setting a password a user goes to the root of the host, here the console. Somebody without rights to it sees a page that says so;
-  the link has no application to return to.
+- After setting a password a user goes to the root of the host, here the console. Somebody without rights to it sees their own
+  profile there; the link has no application to return to.
 - Language and theme chosen in the console do not reach the sign-in page (another origin). `ui_locales` would carry the language.
 - IAM has no external identity providers yet, so the pages show the password and MFA only.
 - The login bundle is 793 kB (246 kB gzip) for a form: `@nevo/ui` tree-shakes poorly.

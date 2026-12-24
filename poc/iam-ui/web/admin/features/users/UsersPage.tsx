@@ -19,6 +19,7 @@ import { type CSSProperties, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LoadingRows, Page } from '../../shared/Page';
+import { may } from '../../shared/rights';
 import { useKept } from '../../shared/useKept';
 import { useMissing } from '../../shared/useMissing';
 import { AddUserDialog } from './AddUserDialog';
@@ -39,17 +40,18 @@ export function UsersPage() {
       error={error}
       header={{
         // Nobody adds users to a list they may not see.
-        actions: error
-          ? undefined
-          : [
-              {
-                id: 'add',
-                label: t('addUser.title'),
-                icon: 'plus',
-                primary: true,
-                onPress: () => setAdding(true),
-              },
-            ],
+        actions:
+          error || !may('manageUsers')
+            ? undefined
+            : [
+                {
+                  id: 'add',
+                  label: t('addUser.title'),
+                  icon: 'plus',
+                  primary: true,
+                  onPress: () => setAdding(true),
+                },
+              ],
         icon: 'users',
         title: t('users'),
       }}

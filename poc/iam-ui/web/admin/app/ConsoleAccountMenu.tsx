@@ -1,4 +1,6 @@
-import { AccountMenu, LanguageMenuItems, MenuSeparator, ThemeMenuItems } from '@nevo/ui';
+import { AccountMenu, LanguageMenuItems, MenuItem, MenuSeparator, ThemeMenuItems } from '@nevo/ui';
+import { useNavigate } from '@tanstack/react-router';
+import { UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useLanguageChoice } from '../../shared/useLanguageChoice';
@@ -6,6 +8,7 @@ import { currentUserName, signOut } from '../shared/session';
 
 export function ConsoleAccountMenu() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const userName = currentUserName();
 
   return (
@@ -18,6 +21,10 @@ export function ConsoleAccountMenu() {
       userName={userName}
       onSignOut={signOut}
     >
+      <MenuItem leadingIcon={UserRound} onSelect={() => void navigate({ to: '/profile' })}>
+        {t('profile.title')}
+      </MenuItem>
+      <MenuSeparator />
       <LanguageMenuItems {...useLanguageChoice()} />
       <MenuSeparator />
       <ThemeMenuItems

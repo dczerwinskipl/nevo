@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { LoadingRows, Page, tabListClass, useTrail } from '../../shared/Page';
 import { Heading } from '../../shared/Section';
 import { useFormat } from '../../shared/format';
+import { may } from '../../shared/rights';
 import { useBack } from '../../shared/useBack';
 import { CreateRoleDialog } from './CreateRoleDialog';
 import { RolePermissions } from './RolePermissions';
@@ -40,7 +41,10 @@ export function RolePage() {
       contentClassName="py-6"
       error={roles.error ?? permissions.error}
       header={{
-        actions: role ? [{ id: 'copy', label: t('duplicate'), onPress: () => setCopying(true) }] : undefined,
+        actions:
+          role && may('manageRoles')
+            ? [{ id: 'copy', label: t('duplicate'), onPress: () => setCopying(true) }]
+            : undefined,
         as: 'span',
         identityContent: trail,
         title: t('role_one'),

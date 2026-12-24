@@ -1,10 +1,14 @@
+import { may } from '../../shared/rights';
 import { changeAccount } from './api';
 import type { User } from './data';
 
 export type UserAction = Parameters<typeof changeAccount>[0];
 
-/** What makes sense for this user now. An invitation is a password reset that the user has not answered yet. */
+/** What the signed-in user may do and what makes sense for this user now. An invitation is a password reset that the user has not answered yet. */
 export function actionsFor(user: User): UserAction[] {
+  if (!may('manageUsers')) {
+    return [];
+  }
   if (user.status === 'inactive') {
     return ['reactivate', 'delete'];
   }

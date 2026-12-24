@@ -7,7 +7,11 @@ export const http = createHttpClient({
   credentials: bearerTokenCredentials(currentToken),
 });
 
-export const statusOf = (error: unknown) => (isHttpClientError(error) ? error.status : undefined);
+/** The answer of IAM to a request that the console does not even send. */
+export class MissingPermission extends Error {}
+
+export const statusOf = (error: unknown) =>
+  isHttpClientError(error) ? error.status : error instanceof MissingPermission ? 403 : undefined;
 
 /** What IAM says about a refusal, in English only: the API has no codes to translate. */
 export function reasonOf(error: Error): string {

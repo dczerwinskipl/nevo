@@ -1,6 +1,7 @@
 import { defineMessages } from '../../shared/i18n';
 import { applicationsMessages } from '../features/applications/messages';
 import { eventsMessages } from '../features/events/messages';
+import { profileMessages } from '../features/profile/messages';
 import { rolesMessages } from '../features/roles/messages';
 import { accessMessages } from '../features/users/access/messages';
 import { usersMessages } from '../features/users/messages';
@@ -10,11 +11,6 @@ import { sharedMessages } from '../shared/messages';
 const appMessages = defineMessages({
   en: {
     signInFailed: 'Sign-in failed',
-    noConsole: {
-      title: 'This page is for administrators',
-      description:
-        'You are signed in as {{name}}. Open your applications at their own addresses. If you should have access here, ask an administrator.',
-    },
     account: { openMenu: 'Open user menu for {{name}}', signOut: 'Sign out', menu: 'User menu' },
     navigation: {
       product: 'Product navigation',
@@ -26,11 +22,6 @@ const appMessages = defineMessages({
   },
   pl: {
     signInFailed: 'Logowanie nie powiodło się',
-    noConsole: {
-      title: 'Ta strona jest dla administratorów',
-      description:
-        'Logowanie się udało, Twoje konto to {{name}}. Swoje aplikacje otwórz pod ich adresami. Jeśli potrzebujesz dostępu tutaj, poproś administratora.',
-    },
     account: {
       openMenu: 'Otwórz menu użytkownika {{name}}',
       signOut: 'Wyloguj się',
@@ -54,5 +45,6 @@ export const messages = [
   rolesMessages,
   applicationsMessages,
   eventsMessages,
+  profileMessages,
   madeUpMessages,
 ];

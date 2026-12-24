@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { LoadError, LoadingRows } from '../../../shared/Page';
 import { Act, Entry, ScopeText, Section, Sections } from '../../../shared/Section';
+import { may } from '../../../shared/rights';
 import { useMissing } from '../../../shared/useMissing';
 import type { User } from '../data';
 import { AssignRoleDialog } from './AssignRoleDialog';
@@ -36,16 +37,18 @@ export function AccessTab({ user }: { user: User }) {
     return <LoadingRows rows={3} />;
   }
   const { assignments, effectiveGrants, grants } = access.data;
-  const menu = (item: Item) => (
-    <OverflowMenu label={item.name} size="sm" triggerLabel={t('actionsOf', { name: item.name })}>
-      {Object.keys(item.scope.dimensions).length ? (
-        <MenuItem onSelect={() => setDialog(item)}>{t('changeScope.title')}</MenuItem>
-      ) : null}
-      <MenuItem tone="danger" onSelect={() => setRemoving(item)}>
-        {t(item.kind === 'role' ? 'removeRole' : 'removePermission')}
-      </MenuItem>
-    </OverflowMenu>
-  );
+  const changes = may('manageAccess');
+  const menu = (item: Item) =>
+    changes ? (
+      <OverflowMenu label={item.name} size="sm" triggerLabel={t('actionsOf', { name: item.name })}>
+        {Object.keys(item.scope.dimensions).length ? (
+          <MenuItem onSelect={() => setDialog(item)}>{t('changeScope.title')}</MenuItem>
+        ) : null}
+        <MenuItem tone="danger" onSelect={() => setRemoving(item)}>
+          {t(item.kind === 'role' ? 'removeRole' : 'removePermission')}
+        </MenuItem>
+      </OverflowMenu>
+    ) : undefined;
   const roles: Item[] = mergeHeld(
     assignments,
     ({ roleId }) => roleId,
@@ -75,9 +78,11 @@ export function AccessTab({ user }: { user: User }) {
     <Sections>
       <Section
         action={
-          <Act leadingIcon="plus" onClick={() => setDialog('role')}>
-            {t('assignRole.title')}
-          </Act>
+          changes ? (
+            <Act leadingIcon="plus" onClick={() => setDialog('role')}>
+              {t('assignRole.title')}
+            </Act>
+          ) : undefined
         }
         empty={roles.length === 0 && t('noRoles')}
         title={t('roles')}
@@ -94,9 +99,11 @@ export function AccessTab({ user }: { user: User }) {
       </Section>
       <Section
         action={
-          <Act aria-label={t('grant.title')} leadingIcon="plus" onClick={() => setDialog('permission')}>
-            {t('grant.submit')}
-          </Act>
+          changes ? (
+            <Act aria-label={t('grant.title')} leadingIcon="plus" onClick={() => setDialog('permission')}>
+              {t('grant.submit')}
+            </Act>
+          ) : undefined
         }
         empty={direct.length === 0 && t('noGrants')}
         title={t('directPermissions')}

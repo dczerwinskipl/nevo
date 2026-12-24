@@ -84,7 +84,7 @@ export function AddUserDialog({ onClose, onDone }: { onClose: () => void; onDone
           <InlineNote tone="attention">{t('addUser.sameEmail', { name: sameEmail.name })}</InlineNote>
         ) : null}
       </Field>
-      {may('roles', 'permissions') ? (
+      {may('roles', 'permissions', 'manageAccess') ? (
         <Choice
           label={t('role_one')}
           options={[[NO_ROLE, t('addUser.noRole')], ...options]}

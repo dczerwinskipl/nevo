@@ -72,6 +72,7 @@ public static class IdentityHosting
 
         app.MapNevoIam(); // roles, permissions and the audit log, for the admin console
         app.MapNevoIamIdentity();
+        app.MapOwnProfile();
         app.MapNevoIamLogin();
         if (app.Configuration[ConsoleKey] is { Length: > 0 } console)
             app.MapGet("/", () => Results.Redirect(console)).ExcludeFromDescription();

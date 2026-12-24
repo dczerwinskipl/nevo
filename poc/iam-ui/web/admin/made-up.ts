@@ -45,7 +45,7 @@ export function signedInTo({ action, id, target }: AuditEntry, clients: Client[]
 }
 
 /** The catalog has groups of permissions, but no link from a group to the application that checks them. */
-export const applicationOf = ({ group, permission }: Permission) =>
+export const applicationOf = ({ group, permission }: Pick<Permission, 'group' | 'permission'>) =>
   permission.startsWith('reports.')
     ? 'Raporty'
     : group === 'IAM'

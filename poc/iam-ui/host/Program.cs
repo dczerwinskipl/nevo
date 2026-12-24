@@ -57,6 +57,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapNevoIam();
 app.MapNevoIamIdentity();
+app.MapOwnProfile();
 app.MapNevoIamLogin(); // their look: Iam:Identity:Login
 
 // The admin console is an application of its own; a host can also serve it.

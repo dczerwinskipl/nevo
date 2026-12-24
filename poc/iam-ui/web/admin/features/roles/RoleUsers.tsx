@@ -7,6 +7,7 @@ import { Avatar } from '../../shared/Avatar';
 import { LoadingRows } from '../../shared/Page';
 import { Act, ScopeText, Section } from '../../shared/Section';
 import { useFormat } from '../../shared/format';
+import { may } from '../../shared/rights';
 import { useMissing } from '../../shared/useMissing';
 import { AssignRoleDialog } from '../users/access/AssignRoleDialog';
 import { RemoveAccessDialog } from '../users/access/RemoveAccessDialog';
@@ -24,6 +25,7 @@ export function RoleUsers({ role }: { role: Role }) {
   const [removing, setRemoving] = useState<Holder>();
   const missing = useMissing()('missing.here', 'users', 'access');
   const name = format.role(role);
+  const changes = may('manageAccess');
   if (missing) {
     return <InlineNote>{missing}</InlineNote>;
   }
@@ -35,9 +37,11 @@ export function RoleUsers({ role }: { role: Role }) {
     <div className="grid grid-cols-1 gap-4">
       <Section
         action={
-          <Act leadingIcon="plus" onClick={() => setDialog('assign')}>
-            {t('assignToUser')}
-          </Act>
+          changes ? (
+            <Act leadingIcon="plus" onClick={() => setDialog('assign')}>
+              {t('assignToUser')}
+            </Act>
+          ) : undefined
         }
         empty={held.length === 0 && t('noHolders')}
         title={held.length ? t('peopleCount', { count: held.length }) : t('users')}
@@ -55,18 +59,20 @@ export function RoleUsers({ role }: { role: Role }) {
                 <ScopeText scope={holder.scope} />
               </Typography>
             </div>
-            <OverflowMenu
-              label={holder.user.name}
-              size="sm"
-              triggerLabel={t('actionsOf', { name: holder.user.name })}
-            >
-              {Object.keys(holder.scope.dimensions).length ? (
-                <MenuItem onSelect={() => setDialog(holder)}>{t('changeScope.title')}</MenuItem>
-              ) : null}
-              <MenuItem tone="danger" onSelect={() => setRemoving(holder)}>
-                {t('removeRole')}
-              </MenuItem>
-            </OverflowMenu>
+            {changes ? (
+              <OverflowMenu
+                label={holder.user.name}
+                size="sm"
+                triggerLabel={t('actionsOf', { name: holder.user.name })}
+              >
+                {Object.keys(holder.scope.dimensions).length ? (
+                  <MenuItem onSelect={() => setDialog(holder)}>{t('changeScope.title')}</MenuItem>
+                ) : null}
+                <MenuItem tone="danger" onSelect={() => setRemoving(holder)}>
+                  {t('removeRole')}
+                </MenuItem>
+              </OverflowMenu>
+            ) : null}
           </li>
         ))}
       </Section>

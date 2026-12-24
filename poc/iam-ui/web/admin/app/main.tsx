@@ -14,12 +14,10 @@ import { DEFAULT_THEME_PREFERENCE, THEME_STORAGE_KEY } from '../../shared/theme'
 import { statusOf } from '../shared/api/http';
 import { NotifyProvider } from '../shared/notify';
 import { PRODUCT } from '../shared/product';
-import { loadRights } from '../shared/rights';
+import { loadProfile } from '../shared/profile';
 import { ensureSession, isSignedOut, signIn } from '../shared/session';
-import { NoAccess } from './NoAccess';
 import { messages } from './messages';
 import { createAdminRouter } from './router';
-import { openSections } from './sections';
 
 const i18n = createI18n(messages);
 const root = createRoot(document.getElementById('root')!);
@@ -52,11 +50,11 @@ if (isSignedOut()) {
 } else {
   try {
     await ensureSession();
-    await loadRights();
+    await loadProfile();
     render(
       <QueryClientProvider client={queries}>
         <NotifyProvider>
-          {openSections().length ? <RouterProvider router={createAdminRouter()} /> : <NoAccess />}
+          <RouterProvider router={createAdminRouter()} />
         </NotifyProvider>
       </QueryClientProvider>,
     );

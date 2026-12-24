@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ApplicationPage } from '../features/applications/ApplicationPage';
 import { ApplicationsPage } from '../features/applications/ApplicationsPage';
 import { EventsPage } from '../features/events/EventsPage';
+import { ProfilePage } from '../features/profile/ProfilePage';
 import { RolePage, roleTabs, type RoleTab } from '../features/roles/RolePage';
 import { RolesPage } from '../features/roles/RolesPage';
 import { EffectivePage } from '../features/users/access/EffectivePage';
@@ -23,6 +24,7 @@ const routeTree = rootRoute.addChildren([
       throw redirect({ to: openSections()[0]!.to });
     },
   }),
+  page('/profile', ProfilePage),
   page('/users', UsersPage),
   createRoute({
     getParentRoute: () => rootRoute,

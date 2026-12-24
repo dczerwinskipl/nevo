@@ -33,6 +33,8 @@ export function RolesPage() {
   const [assigning, setAssigning] = useState<string>();
   const error = roles.error ?? permissions.error;
   const showsUsers = may('users', 'access');
+  const assigns = showsUsers && may('manageAccess');
+  const changes = may('manageRoles');
   const grid = showsUsers ? columns : withoutUsers;
   const sorted = roles.data?.toSorted((a, b) => format.role(a).localeCompare(format.role(b)));
   const where = (role: Role) =>
@@ -48,17 +50,18 @@ export function RolesPage() {
     <Page
       error={error}
       header={{
-        actions: error
-          ? undefined
-          : [
-              {
-                id: 'create',
-                label: t('createRole.title'),
-                icon: 'plus',
-                primary: true,
-                onPress: () => setCreating('new'),
-              },
-            ],
+        actions:
+          error || !changes
+            ? undefined
+            : [
+                {
+                  id: 'create',
+                  label: t('createRole.title'),
+                  icon: 'plus',
+                  primary: true,
+                  onPress: () => setCreating('new'),
+                },
+              ],
         icon: Shield,
         title: t('roles'),
       }}
@@ -87,12 +90,16 @@ export function RolesPage() {
                   </Link>
                 }
                 menu={
-                  <>
-                    {showsUsers ? (
-                      <MenuItem onSelect={() => setAssigning(role.roleId)}>{t('assignToUser')}</MenuItem>
-                    ) : null}
-                    <MenuItem onSelect={() => setCreating(role)}>{t('duplicate')}</MenuItem>
-                  </>
+                  assigns || changes ? (
+                    <>
+                      {assigns ? (
+                        <MenuItem onSelect={() => setAssigning(role.roleId)}>{t('assignToUser')}</MenuItem>
+                      ) : null}
+                      {changes ? (
+                        <MenuItem onSelect={() => setCreating(role)}>{t('duplicate')}</MenuItem>
+                      ) : null}
+                    </>
+                  ) : undefined
                 }
                 sub={summary(role)}
                 title={name}

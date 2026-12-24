@@ -6,6 +6,7 @@ import { AppTile } from '../../shared/Avatar';
 import { ActionError } from '../../shared/FormDialog';
 import { useFormat } from '../../shared/format';
 import { useNotify } from '../../shared/notify';
+import { useMissing } from '../../shared/useMissing';
 import { useHolders } from '../users/access/data';
 import { changeRole, type Role } from './api';
 import { byApplication, usePermissions } from './data';
@@ -25,6 +26,7 @@ export function RolePermissions({
   const notify = useNotify();
   const queries = useQueryClient();
   const permissions = usePermissions();
+  const missing = useMissing()('missing.change', 'manageRoles');
   const affected = useHolders().holders(role.roleId).length;
   const save = useMutation({
     mutationFn: () => changeRole(role.roleId, [...allowed]),
@@ -42,9 +44,9 @@ export function RolePermissions({
 
   return (
     <div className={cn('grid grid-cols-1 gap-2', changed && !supportsSplit && 'pb-16')}>
-      {role.isSystem ? (
+      {role.isSystem || missing ? (
         <Typography className="pb-4 text-content-secondary" variant="body-sm">
-          {t('systemRole')}
+          {role.isSystem ? t('systemRole') : missing}
         </Typography>
       ) : null}
       <div className="divide-y divide-border-subtle">
@@ -72,7 +74,7 @@ export function RolePermissions({
                 <CheckboxField
                   checked={allowed.has(item.permission)}
                   className="mt-0"
-                  disabled={role.isSystem || save.isPending}
+                  disabled={role.isSystem || missing !== undefined || save.isPending}
                   fieldClassName="items-center"
                   key={item.permission}
                   label={format.permission(item)}

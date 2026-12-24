@@ -49,6 +49,7 @@ export function UserRow({
 }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const actions = actionsFor(user);
   const quiet = cn('truncate text-content-secondary', wideOnly);
 
   return (
@@ -108,15 +109,19 @@ export function UserRow({
         </div>
       </InformationList.Content>
       <InformationList.Trailing className="relative z-10 self-center">
-        <OverflowMenu label={user.name} size="sm" triggerLabel={t('actionsOf', { name: user.name })}>
-          {actionsFor(user)
-            .filter((action) => action !== 'delete')
-            .map((action) => (
-              <MenuItem key={action} onSelect={() => onAction(action)}>
-                {t(`action.${actionKey(action, user)}`)}
-              </MenuItem>
-            ))}
-        </OverflowMenu>
+        <div className="w-control-height-compact">
+          {actions.length ? (
+            <OverflowMenu label={user.name} size="sm" triggerLabel={t('actionsOf', { name: user.name })}>
+              {actions
+                .filter((action) => action !== 'delete')
+                .map((action) => (
+                  <MenuItem key={action} onSelect={() => onAction(action)}>
+                    {t(`action.${actionKey(action, user)}`)}
+                  </MenuItem>
+                ))}
+            </OverflowMenu>
+          ) : null}
+        </div>
       </InformationList.Trailing>
     </InformationList.Item>
   );
