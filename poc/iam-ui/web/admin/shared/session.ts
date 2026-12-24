@@ -10,6 +10,9 @@ interface Config {
 
 const PENDING = 'nevo-iam-admin.pending';
 
+/** Marks a sign-in started because the answer to the previous one was not expected, so it is not repeated forever. */
+const SECOND_TRY = 'again.';
+
 const at = (path: string) => new URL(path, document.baseURI).href;
 
 const config = (await (await fetch(at('config.json'))).json()) as Config;
@@ -39,10 +42,9 @@ const base64Url = (bytes: Uint8Array) =>
 const random = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
 
 /** Leaves the page; the returned promise never resolves. */
-export async function signIn(returnTo = location.href): Promise<never> {
+export async function signIn(returnTo = location.href, prefix = ''): Promise<never> {
   const verifier = random();
-  const state = random();
-  sessionStorage.setItem(PENDING, JSON.stringify({ verifier, state, returnTo }));
+  const state = prefix + random();
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   const query = new URLSearchParams({
     response_type: 'code',
@@ -53,6 +55,8 @@ export async function signIn(returnTo = location.href): Promise<never> {
     code_challenge: base64Url(new Uint8Array(digest)),
     code_challenge_method: 'S256',
   });
+  // Together with leaving, so of several calls the last one is both remembered and followed.
+  sessionStorage.setItem(PENDING, JSON.stringify({ verifier, state, returnTo }));
   location.assign(`${authority}/connect/authorize?${query}`);
 
   return new Promise(() => undefined);
@@ -70,6 +74,10 @@ export async function ensureSession(): Promise<void> {
   const pending = stored
     ? (JSON.parse(stored) as { verifier: string; state: string; returnTo: string })
     : undefined;
+  if (query.get('state') !== pending?.state && !query.get('state')?.startsWith(SECOND_TRY)) {
+    // The sign-in page was open for long or in another tab. Its answer is not used, but IAM knows the user by now.
+    return signIn(pending?.returnTo ?? document.baseURI, SECOND_TRY);
+  }
   if (!pending || query.get('state') !== pending.state || !query.get('code')) {
     throw new Error(query.get('error_description') ?? 'The sign-in response is not valid.');
   }
