@@ -90,7 +90,7 @@ is real:
 - which application a user signed in to
 - which application a permission belongs to (the catalog has groups without a link to an application)
 
-The mocks have these, the API does not, and the console leaves them out:
+An admin console usually has these too. The API does not, so ours leaves them out:
 
 - first and last name: the console shows the username
 - signing in with Microsoft or another provider, and linked accounts
