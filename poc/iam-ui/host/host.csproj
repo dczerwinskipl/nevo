@@ -12,7 +12,6 @@
     <PackageReference Include="NEvo.Iam.Web" Version="$(NEvoVersion)" />
     <PackageReference Include="NEvo.Messaging.Authorization" Version="$(NEvoVersion)" />
     <PackageReference Include="NEvo.Messaging.EntityFramework" Version="$(NEvoVersion)" />
-    <PackageReference Include="NEvo.Iam.LoginUi" Version="$(NEvoVersion)" />
     <PackageReference Include="NEvo.Iam.AdminUi" Version="$(NEvoVersion)" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
   </ItemGroup>

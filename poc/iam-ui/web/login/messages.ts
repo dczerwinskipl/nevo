@@ -1,184 +1,14 @@
-const en = {
-  continue: 'Continue',
-  back: 'Back to sign in',
-  copy: 'Copy',
-  copied: 'Copied',
-  login: {
-    title: 'Sign in',
-    to: 'To continue to {{application}}',
-    description: 'Enter your account details.',
-    submit: 'Sign in',
-    forgot: 'Forgot your password?',
-  },
-  code: {
-    title: 'MFA verification',
-    description: 'Enter the code from your authenticator app.',
-    field: 'Verification code',
-    other: 'Use a recovery code',
-  },
-  recovery: {
-    title: 'Recovery code',
-    description: 'Enter one of the codes you saved.',
-    field: 'Recovery code',
-    none: 'No codes? Contact your administrator.',
-    other: 'Use your authenticator app',
-  },
-  forgot: {
-    title: 'Forgot your password?',
-    description: 'We will email you a link to set a new one.',
-    submit: 'Send link',
-  },
-  sent: { title: 'Check your email' },
-  reset: {
-    title: 'Set a new password',
-    description: 'Your password needs {{rules}}.',
-    submit: 'Set password',
-  },
-  changed: { title: 'Password set', description: 'You can sign in with it now.' },
-  mfa: {
-    title: 'Set up MFA',
-    start: 'When you sign in, you will also enter a code from an app on your phone. Have it at hand.',
-    description: 'When you sign in, you will also enter a code from an app on your phone.',
-    haveCode: 'I have a code from an administrator',
-    add: 'Add the account to your authenticator app',
-    apps: 'For example Google Authenticator or Microsoft Authenticator.',
-    open: 'Open the app',
-    showQr: 'Show the QR code',
-    qr: 'QR code',
-    key: 'Or enter this key:',
-    enter: 'Enter the verification code',
-    submit: 'Turn on MFA',
-    again: 'Start again with a new QR code',
-  },
-  codes: {
-    title: 'Recovery codes',
-    description:
-      'Each code lets you sign in once without your app. Save them now, they will not appear again.',
-    download: 'Download',
-    file: 'recovery-codes',
-  },
-  logout: { title: 'Sign out?', description: 'You will sign in again next time.', submit: 'Sign out' },
-  field: {
-    userName: 'Username',
-    userNameOrEmail: 'Username or email',
-    password: 'Password',
-    newPassword: 'New password',
-    authorizationCode: 'Code from an administrator',
-  },
-  error: {
-    'sign-in-failed': 'Incorrect username or password, or the account is locked.',
-    'request-failed': 'That did not work. Try again in a moment.',
-    'password-not-changed': 'The password was not set. It does not meet the rules, or the link has expired.',
-    'enrollment-failed': 'Setup could not start. Enter the code from your administrator, or sign in again.',
-    'code-not-accepted': 'Incorrect code. Try the next one.',
-  },
-  notice: {
-    'reset-sent': 'If this account exists, a link to set a new password is on its way.',
-  },
-  rule: {
-    length: 'at least {{count}} characters',
-    uppercase: 'an uppercase letter',
-    lowercase: 'a lowercase letter',
-    digit: 'a digit',
-    symbol: 'a symbol',
-  },
-};
+import type { ScreenKind } from './contract';
+import { layoutMessages } from './layout/messages';
+import { mfaMessages } from './mfa/messages';
+import { passwordMessages } from './password/messages';
+import { signInMessages } from './sign-in/messages';
+import { signOutMessages } from './sign-out/messages';
 
-const pl: typeof en = {
-  continue: 'Kontynuuj',
-  back: 'Powrót do logowania',
-  copy: 'Kopiuj',
-  copied: 'Skopiowano',
-  login: {
-    title: 'Zaloguj się',
-    to: 'Aby przejść do aplikacji {{application}}',
-    description: 'Podaj dane swojego konta.',
-    submit: 'Zaloguj się',
-    forgot: 'Nie pamiętasz hasła?',
-  },
-  code: {
-    title: 'Weryfikacja MFA',
-    description: 'Wprowadź kod z aplikacji uwierzytelniającej.',
-    field: 'Kod weryfikacyjny',
-    other: 'Użyj kodu odzyskiwania',
-  },
-  recovery: {
-    title: 'Kod odzyskiwania',
-    description: 'Wprowadź jeden z zapisanych kodów.',
-    field: 'Kod odzyskiwania',
-    none: 'Nie masz kodów? Skontaktuj się z administratorem.',
-    other: 'Użyj aplikacji uwierzytelniającej',
-  },
-  forgot: {
-    title: 'Nie pamiętasz hasła?',
-    description: 'Wyślemy Ci link do ustawienia nowego hasła.',
-    submit: 'Wyślij link',
-  },
-  sent: { title: 'Sprawdź pocztę' },
-  reset: {
-    title: 'Ustaw nowe hasło',
-    description: 'Hasło musi zawierać {{rules}}.',
-    submit: 'Ustaw hasło',
-  },
-  changed: { title: 'Hasło ustawione', description: 'Możesz się nim już zalogować.' },
-  mfa: {
-    title: 'Skonfiguruj MFA',
-    start: 'Przy logowaniu podasz też kod z aplikacji w telefonie. Przygotuj telefon.',
-    description: 'Przy logowaniu podasz też kod z aplikacji w telefonie.',
-    haveCode: 'Mam kod od administratora',
-    add: 'Dodaj konto w aplikacji uwierzytelniającej',
-    apps: 'Na przykład Google Authenticator lub Microsoft Authenticator.',
-    open: 'Otwórz aplikację',
-    showQr: 'Pokaż kod QR',
-    qr: 'Kod QR',
-    key: 'Lub wprowadź klucz:',
-    enter: 'Wprowadź kod weryfikacyjny',
-    submit: 'Włącz MFA',
-    again: 'Zacznij od nowa z nowym kodem QR',
-  },
-  codes: {
-    title: 'Kody odzyskiwania',
-    description:
-      'Każdy kod pozwala raz zalogować się bez aplikacji. Zapisz je teraz, nie pojawią się ponownie.',
-    download: 'Pobierz',
-    file: 'kody-odzyskiwania',
-  },
-  logout: {
-    title: 'Wylogować się?',
-    description: 'Następnym razem trzeba będzie zalogować się ponownie.',
-    submit: 'Wyloguj się',
-  },
-  field: {
-    userName: 'Nazwa użytkownika',
-    userNameOrEmail: 'Nazwa użytkownika lub e-mail',
-    password: 'Hasło',
-    newPassword: 'Nowe hasło',
-    authorizationCode: 'Kod od administratora',
-  },
-  error: {
-    'sign-in-failed': 'Nieprawidłowe dane logowania albo konto jest zablokowane.',
-    'request-failed': 'Nie udało się. Spróbuj ponownie za chwilę.',
-    'password-not-changed': 'Hasło nie zostało ustawione. Nie spełnia wymagań albo link wygasł.',
-    'enrollment-failed':
-      'Nie udało się rozpocząć konfiguracji. Podaj kod od administratora albo zaloguj się ponownie.',
-    'code-not-accepted': 'Nieprawidłowy kod. Spróbuj z następnym.',
-  },
-  notice: {
-    'reset-sent': 'Jeśli takie konto istnieje, link do ustawienia nowego hasła jest już w drodze.',
-  },
-  rule: {
-    length: 'co najmniej {{count}} znaków',
-    uppercase: 'wielką literę',
-    lowercase: 'małą literę',
-    digit: 'cyfrę',
-    symbol: 'znak specjalny',
-  },
-};
-
-export const messages = { en, pl };
+export const messages = [layoutMessages, signInMessages, passwordMessages, mfaMessages, signOutMessages];
 
 /** The page title of every screen of the contract. */
-export const titles = {
+export const titles: Record<ScreenKind, string> = {
   login: 'login.title',
   'two-factor': 'code.title',
   'forgot-password': 'forgot.title',
@@ -188,4 +18,4 @@ export const titles = {
   'mfa-confirm': 'mfa.title',
   'recovery-codes': 'codes.title',
   logout: 'logout.title',
-} as const;
+};

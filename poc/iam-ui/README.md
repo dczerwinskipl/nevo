@@ -1,11 +1,11 @@
 # PoC: distributing the IAM login and admin panel as separate blocks
 
-Code to try and to judge, on the real IAM API. Names, folders and screens are not final, and nothing in `src/` changes.
+Code to try and to judge, on the real IAM API. The login pages are already a part of `NEvo.Iam.Identity`; the admin console, its
+name, folders and screens are not final.
 
 The admin console is an application of its own. It redirects to IAM, IAM runs every sign-in step it has (password, MFA,
 password reset), and the user comes back to the page they asked for. "Sign out" in the account menu is one click: it ends the
-session at IAM and shows the sign-in page. IAM asks "Do you want to sign out?" only when a link of another site leads there. The sign-in pages are a part of IAM; ours are the
-default theme.
+session at IAM and shows the sign-in page.
 
 ```bash
 dotnet dev-certs https -ep ./cert/iam-poc.pfx -p iam-poc   # once
@@ -14,17 +14,22 @@ node demo-data.mjs                                         # once: four example 
 # open http://localhost:5190 and sign in as admin / Admin123
 docker compose logs iam | grep "Password reset link"       # invitations and resets are written here, no mail is sent
 
-LOGIN_THEME=acme docker compose up -d              # the same image, another theme; PowerShell: $env:LOGIN_THEME="acme"; docker compose up -d
+# The login pages, from the same image. A changed setting recreates the IAM container, which signs everybody out.
+LOGIN_NAME="Baltic ID" LOGIN_COLOR="#0f766e" docker compose up -d     # another name and color; LOGIN_LOGO=<file in ./templates>
+LOGIN_TEMPLATE=acme docker compose up -d                              # other pages: ./templates/acme
+# PowerShell: $env:LOGIN_TEMPLATE="acme"; docker compose up -d
 ```
 
 | Piece | Where | How to take or replace it |
 | --- | --- | --- |
-| Sign-in and sign-out pages | `NEvo.Iam.LoginUi` (NuGet, theme embedded) | `AddNevoIamLoginUi()`, `MapNevoIamLoginUi()` |
-| Another theme | a directory with `login.js` and `login.css`, see `themes/acme` | `Login:Theme`, no rebuild |
-| Another renderer | `ILoginScreenRenderer` in .NET, see `host/OwnLoginScreenRenderer.cs` | `Login:Renderer=own` in this host |
-| Own pages | - | `IIamSignInService`, as today |
+| Login pages | `NEvo.Iam.Identity` (NuGet, compiled pages embedded) | `MapNevoIamLogin()` |
+| The same pages with another brand | configuration | `Iam:Identity:Login:Name`, `Logo`, `LogoDark`, `Color` |
+| Other pages | a directory, see `templates/acme` | `Iam:Identity:Login:Template`, no rebuild |
+| Own pages in .NET | - | `IIamSignInService`, `IIamAccountSelfService` |
 | Admin console | static files, image `nevo-iam-admin-poc` | `config.json` names the IAM |
 | Console inside a .NET host | `NEvo.Iam.AdminUi` (NuGet) | `MapNevoIamAdminUi("/admin")`, `Poc:Admin=true` here |
+
+[IAM login pages](../../docs/usage/iam-login-pages.md) describes the settings, the contract and how to make a template.
 
 `web/` holds both frontends. `host/` is an outside consumer: it references packages from the local `feed/` only.
 
@@ -32,10 +37,19 @@ LOGIN_THEME=acme docker compose up -d              # the same image, another the
 
 | Folder | What |
 | --- | --- |
-| `web/login` | the pages of IAM: `LoginApp.tsx` has all of them, `screen.ts` is the contract with .NET |
-| `web/admin` | the console. `api.ts` every request, `data.ts` a user put together from accounts and events, `parts.tsx` the page, section and row all screens share, then one file for each screen. `made-up.ts` has everything the screens show and the API does not have |
-| `web/design` | the accepted mocks, without an API |
+| `web/login` | the default login pages. One folder for each part of the flow (`sign-in`, `password`, `mfa`, `sign-out`), `layout` for the card around them, `contract.ts` for the screen model of .NET |
+| `web/admin/features` | the console, one folder for each area: `users` (with `access` for roles and permissions of a user), `roles`, `applications`, `events`. A folder has its requests (`api.ts`), queries (`data.ts`), screens, dialogs and texts (`messages.ts`) |
+| `web/admin/app` | the entry, routes, navigation and account menu |
+| `web/admin/shared` | what several features use: the HTTP client, the session, the page, section and row all screens share |
+| `web/admin/made-up.ts` | everything the screens show and the API does not have |
+| `web/shared` | used by both applications: languages, styles, the logo |
+| `templates/acme` | a login template without React |
 | `host` | IAM as a customer would host it. `ExampleApplication.cs` has the example permissions and roles, `PocSetup.cs` and `PublicAddress.cs` exist for the PoC only |
+
+A feature may use `shared` and another feature, `shared` uses no feature.
+
+In `web`: `npm run typecheck`, `npm test`, `npm run build` for the console and `npm run build:login` for the login pages. The last
+one writes `src/NEvo.Iam.Identity/Login/Template`, which is committed with the sources.
 
 ## On a phone or another computer
 
@@ -53,8 +67,9 @@ Every device in the private network can then try `admin` / `Admin123`. Set `POC_
 Without Docker: `npm ci && npm run build` in `web`, `bash pack.sh`, then
 `ASPNETCORE_ENVIRONMENT=Development dotnet run --project host`.
 
-Live on the Nevo UI sources: put `NEVO_UI_REPO=<nevo-specflow checkout>` into `web/.env.local`, run `npm run dev` in `web`, and
-start the host with `Login__DevServer=http://localhost:5190`. The panel is then at <http://localhost:5190>.
+Live: run `npm run dev` in `web` and start the host with `Iam__Identity__Login__Template=<full path of web/login/dev>`. The panel is
+then at <http://localhost:5190>. With `NEVO_UI_REPO=<nevo-specflow checkout>` in `web/.env.local` both applications use the sources
+of Nevo UI.
 
 `@nevo/ui` and `@nevo/http-client` are tarballs in `web/vendor`, so a build needs no nevo-specflow checkout. For a new version run
 `pnpm ui:pack --to <this folder>/web/vendor` in nevo-specflow, remove the old tarballs and update the two `file:` versions in
@@ -96,37 +111,16 @@ applications.
 
 ## What the PoC found
 
-- One-click sign-out needs `id_token_hint`. `NEvo.Iam.Identity` ignores it and always asks; the PoC's own endpoint accepts it for the
-  signed-in user. This belongs in the library.
 - The ID token has no `name` and there is no userinfo endpoint, so the console reads the user's name from its access token.
 - Language and theme chosen in the console do not reach the sign-in page (another origin). `ui_locales` would carry the language.
-- The sign-out page is HTML inside `NEvo.Iam.Identity` (`IamTokenEndpoints.LogoutAsync`), while the sign-in pages are in the example
-  host. The PoC maps its own `/connect/logout` before it. The library should hand both to one renderer.
 - IAM has no external identity providers yet, so the pages show the password and MFA only.
-- The login bundle is 762 kB (234 kB gzip) for a form: `@nevo/ui` tree-shakes poorly.
+- The login bundle is 793 kB (246 kB gzip) for a form: `@nevo/ui` tree-shakes poorly.
+- Nothing checks that the committed login pages match their sources in `web/login`. A build job with Node could.
 - The container needs persistent data protection keys, real certificates and migrations before it is more than a test.
 
 ## Defects in Nevo UI
 
 The console works around these with classes:
 
-- `CheckboxField`: the label is 2 px above the centre of the box (`web/admin/role.tsx`).
-- The mobile sheet of `AppWorkspace` hides its overflow, so `position: sticky` does not work inside it (the save bar in `web/admin/role.tsx`).
-
-## Missing in Nevo UI
-
-`web/shared/from-specflow/` holds copies of SpecFlow code that `@nevo/ui` should offer. When a part moves there, SpecFlow and this
-application both use it and the copy goes away.
-
-| Part | SpecFlow source | What Nevo UI needs |
-| --- | --- | --- |
-| Logo: mark, wordmark, palette | `brand/nevo/{NevoMark,NevoBrandLogo,palette}` | the brand components, with `product` as a prop |
-| Product navigation: logo header, link list, account footer | layout inside `app/navigation/ProductNavigation.tsx` | a frame with `brand`, items and `footer`; the Specification parts stay in SpecFlow |
-| Account menu | `app/AccountMenu.tsx` | user name, sign-out action and labels as props, no session type |
-| Theme choice in a menu | `app/ThemeMenuItems.tsx` | labels as props; `useTheme` is there already |
-| Language choice in a menu, and the button for pages without navigation | `i18n/LocaleMenu.tsx` | locales, value and labels as props, no i18n library |
-| Card page with logo and language, and its title | `app/StandaloneScreenLayout.tsx` | a header slot is there (`StandaloneShell`); the title block is not |
-| Closing the drawer and moving the focus after navigation | `app/navigation/useNavigationFocus.ts` | a function without the router; the application calls it |
-
-Already in Nevo UI and used from there: `AppShell`, `StandaloneShell`, `NavigationRow`, `ScrollArea`, `Separator`, `Menu`, workspace
-and page header, table, dialog, fields. The labels of the copied parts are copied too (`web/shared/i18n.ts`).
+- `CheckboxField`: the label is 2 px above the centre of the box (`features/roles/RolePermissions.tsx`).
+- The mobile sheet of `AppWorkspace` hides its overflow, so `position: sticky` does not work inside it (the save bar in `features/roles/RolePermissions.tsx`).

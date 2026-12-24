@@ -1,7 +1,8 @@
 # docker compose up --build
 #   admin console  http://localhost:5190   an application of its own; it signs in at IAM and comes back
 #   IAM            https://localhost:7443  login, MFA, sign-out, tokens and the API
-# LOGIN_THEME=acme docker compose up -d   the same IAM image with another login theme (./themes/acme)
+# LOGIN_COLOR=#0f766e LOGIN_NAME=ACME docker compose up -d   the same IAM image and pages with another brand
+# LOGIN_TEMPLATE=acme docker compose up -d                   the same IAM image with other pages (./templates/acme)
 # node demo-data.mjs                      example users with roles, MFA and history, once
 # compose.network.yaml                    the same on one more address, for example for a phone
 # The certificate, once: dotnet dev-certs https -ep ./cert/iam-poc.pfx -p iam-poc
@@ -16,10 +17,13 @@ services:
       ASPNETCORE_Kestrel__Certificates__Default__Password: iam-poc
       # PoC only, set at every start; the ports are open to this computer alone. POC_ADMIN_PASSWORD= leaves the account alone.
       Poc__AdminPassword: ${POC_ADMIN_PASSWORD-Admin123}
-      Login__Theme: ${LOGIN_THEME:+/themes/${LOGIN_THEME:-}}
+      Iam__Identity__Login__Name: ${LOGIN_NAME:-nevo Identity}
+      Iam__Identity__Login__Color: ${LOGIN_COLOR:-}
+      Iam__Identity__Login__Logo: ${LOGIN_LOGO:+/templates/${LOGIN_LOGO:-}}
+      Iam__Identity__Login__Template: ${LOGIN_TEMPLATE:+/templates/${LOGIN_TEMPLATE:-}}
     volumes:
       - ./cert:/cert:ro
-      - ./themes:/themes:ro
+      - ./templates:/templates:ro
       - iam-example:/data
   admin:
     image: nevo-iam-admin-poc

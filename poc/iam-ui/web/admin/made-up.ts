@@ -1,4 +1,7 @@
-import type { AuditEntry, Client, Permission } from './api';
+import { defineMessages } from '../shared/i18n';
+import type { Client } from './features/applications/api';
+import type { AuditEntry } from './features/events/api';
+import type { Permission } from './features/roles/api';
 
 /**
  * PoC only: what the screens show and the API does not have. Nothing here is true. When IAM returns one of these, its function
@@ -6,8 +9,11 @@ import type { AuditEntry, Client, Permission } from './api';
  */
 
 const HOUR = 3_600_000;
+
 const opened = Date.now();
-const number = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+
+const number = (text: string) =>
+  [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
 
 /** IAM has no description of a role. */
 export const roleDescription = (roleId: string) => `madeUp.role.${roleId.replace(/[.-]/g, '_')}`;
@@ -20,6 +26,7 @@ const used: Record<string, number> = {
   'nordwind-invoices': 3,
   'nordwind-reports': 120,
 };
+
 export const lastUsed = ({ clientId }: Client) =>
   clientId in used ? new Date(opened - used[clientId]! * HOUR).toISOString() : undefined;
 
@@ -36,6 +43,36 @@ export function signedInTo({ action, id, target }: AuditEntry, clients: Client[]
 
 /** The catalog has groups of permissions, but no link from a group to the application that checks them. */
 export const applicationOf = ({ group, permission }: Permission) =>
-  permission.startsWith('reports.') ? 'Raporty' : group === 'IAM' ? 'nevo Identity' : (group ?? 'nevo Identity');
+  permission.startsWith('reports.')
+    ? 'Raporty'
+    : group === 'IAM'
+      ? 'nevo Identity'
+      : (group ?? 'nevo Identity');
+
 export const applicationOfClient = ({ clientId, displayName }: Client) =>
   clientId === 'iam-admin' ? 'nevo Identity' : (displayName ?? clientId);
+
+export const madeUpMessages = defineMessages({
+  en: {
+    madeUp: {
+      role: {
+        accounting: 'Creates and edits invoices',
+        invoice_approval: 'Approves and rejects invoices',
+        sales: 'Views invoices',
+        management: 'Views and approves invoices, downloads reports',
+        iam_administrator: 'Manages users, roles and applications',
+      },
+    },
+  },
+  pl: {
+    madeUp: {
+      role: {
+        accounting: 'Wystawia i poprawia faktury',
+        invoice_approval: 'Zatwierdza i odrzuca faktury',
+        sales: 'Przegląda faktury',
+        management: 'Przegląda i zatwierdza faktury, pobiera raporty',
+        iam_administrator: 'Zarządza użytkownikami, rolami i aplikacjami',
+      },
+    },
+  },
+});

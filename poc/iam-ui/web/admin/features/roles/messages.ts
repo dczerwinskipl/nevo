@@ -1,0 +1,58 @@
+import { defineMessages } from '../../../shared/i18n';
+
+export const rolesMessages = defineMessages({
+  en: {
+    saveChanges: 'Save changes',
+    duplicate: 'Duplicate',
+    noRole: 'This role does not exist',
+    noPermissions: 'No permissions yet',
+    ofAll: '{{some}} of {{all}}',
+    assignToUser: 'Assign to a user',
+    noHolders: 'Nobody has this role',
+    roleChange_one: 'This changes the access of {{count}} person',
+    roleChange_other: 'This changes the access of {{count}} people',
+    roleTab: { permissions: 'Permissions', users: 'Users' },
+    systemRole: 'This is a system role. Its permissions cannot be changed.',
+    createRole: {
+      title: 'Create role',
+      description: 'You choose the permissions in the next step.',
+      submit: 'Create',
+      copyTitle: 'Duplicate role',
+      copyDescription: 'The new role gets the same permissions, but no users.',
+      copyOf: '{{name}} (copy)',
+    },
+    done: {
+      revokeRoleOf: 'Role removed from {{user}}',
+      createRole: 'Role created: {{name}}',
+      changeRole: 'Permissions of {{name}} changed',
+    },
+  },
+  pl: {
+    saveChanges: 'Zapisz zmiany',
+    duplicate: 'Duplikuj',
+    noRole: 'Nie ma takiej roli',
+    noPermissions: 'Jeszcze bez uprawnień',
+    ofAll: '{{some}} z {{all}}',
+    assignToUser: 'Przypisz użytkownikowi',
+    noHolders: 'Nikt nie ma tej roli',
+    roleChange_one: 'Zmiana obejmie {{count}} osobę',
+    roleChange_few: 'Zmiana obejmie {{count}} osoby',
+    roleChange_many: 'Zmiana obejmie {{count}} osób',
+    roleChange_other: 'Zmiana obejmie {{count}} osoby',
+    roleTab: { permissions: 'Uprawnienia', users: 'Użytkownicy' },
+    systemRole: 'To rola systemowa. Jej uprawnień nie można zmienić.',
+    createRole: {
+      title: 'Utwórz rolę',
+      description: 'Uprawnienia wybierzesz w następnym kroku.',
+      submit: 'Utwórz',
+      copyTitle: 'Duplikuj rolę',
+      copyDescription: 'Nowa rola dostanie te same uprawnienia, ale bez użytkowników.',
+      copyOf: '{{name}} (kopia)',
+    },
+    done: {
+      revokeRoleOf: 'Odebrano rolę użytkownikowi {{user}}',
+      createRole: 'Utworzono rolę: {{name}}',
+      changeRole: 'Zmieniono uprawnienia roli {{name}}',
+    },
+  },
+});

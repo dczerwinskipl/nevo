@@ -7,14 +7,14 @@ import { I18nextProvider } from 'react-i18next';
 
 import { createI18n } from '../shared/i18n';
 import { THEME_STORAGE_KEY } from '../shared/theme';
+import { readScreen } from './contract';
 import { LoginApp } from './LoginApp';
 import { messages, titles } from './messages';
-import { readScreen } from './screen';
 
 const screen = readScreen();
 const i18n = createI18n(messages);
 const setTitle = () => {
-  document.title = `${i18n.t(titles[screen.kind])} · ${screen.product}`;
+  document.title = `${i18n.t(titles[screen.kind])} · ${screen.brand.name}`;
 };
 setTitle();
 i18n.on('languageChanged', setTitle);

@@ -5,7 +5,6 @@ using NEvo.ExampleApp.Identity.Api;
 using NEvo.Iam;
 using NEvo.Iam.AdminUi;
 using NEvo.Iam.Identity;
-using NEvo.Iam.LoginUi;
 using NEvo.IamPoc.Host;
 using OpenIddict.Validation.AspNetCore;
 
@@ -52,22 +51,13 @@ if (builder.Environment.IsDevelopment())
 var origins = configuration.GetSection("Poc:AdminOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy => policy.WithOrigins(origins).AllowAnyHeader().WithMethods("GET", "POST")));
 
-// The login and sign-out pages are a part of IAM. A theme, or a renderer in code, replaces their appearance only.
-builder.Services.AddNevoIamLoginUi(login =>
-{
-    login.Theme = configuration["Login:Theme"];
-    login.DevServer = configuration["Login:DevServer"];
-});
-if (configuration["Login:Renderer"] == "own")
-    builder.Services.AddSingleton<ILoginScreenRenderer, OwnLoginScreenRenderer>();
-
 var app = builder.Build();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapNevoIam();
 app.MapNevoIamIdentity();
-app.MapNevoIamLoginUi();
+app.MapNevoIamLogin(); // their look: Iam:Identity:Login
 
 // The admin console is an application of its own; a host can also serve it.
 if (configuration.GetValue<bool>("Poc:Admin"))

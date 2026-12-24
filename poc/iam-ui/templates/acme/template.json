@@ -1,0 +1,4 @@
+{
+  "contract": 1,
+  "screens": ["login", "two-factor", "forgot-password", "reset-password", "password-changed", "logout"]
+}

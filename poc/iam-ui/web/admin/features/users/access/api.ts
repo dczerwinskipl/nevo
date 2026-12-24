@@ -1,0 +1,24 @@
+import { http } from '../../../shared/api/http';
+import type { Scope, Subject } from '../../../shared/api/scope';
+
+export interface Access {
+  assignments: { assignmentId: string; roleId: string; scope: Scope }[];
+  grants: { grantId: string; permission: string; scope: Scope }[];
+  /** What the user can really do, and thanks to what. The source id is that of the assignment or of the grant. */
+  effectiveGrants: { permission: string; scope: Scope; roleId: string | null; sourceId: string }[];
+}
+
+export const user = (id: string): Subject => ({ kind: 'user', id });
+
+export const getAccess = (id: string) => http.get<Access>('/access', { params: user(id) });
+
+export const assignRole = (accountId: string, roleId: string, scope: Scope) =>
+  http.post<void>('/assignments', { subject: user(accountId), roleId, scope });
+
+export const revokeAssignment = (assignmentId: string) =>
+  http.post<void>('/assignments/revoke', { assignmentId });
+
+export const grantPermission = (accountId: string, permission: string, scope: Scope) =>
+  http.post<void>('/grants', { subject: user(accountId), permission, scope });
+
+export const revokeGrant = (grantId: string) => http.post<void>('/grants/revoke', { grantId });
