@@ -87,7 +87,7 @@ internal static class LoginEndpoints
             var (userId, token) = (form["UserId"].ToString(), form["Token"].ToString());
             var result = await accounts.ResetPasswordAsync(userId, token, form["Password"].ToString(), context.RequestAborted);
             return await result.Match(
-                _ => screens.RenderAsync(context, screens.Create(context, LoginScreenKind.PasswordChanged)),
+                _ => PasswordChangedAsync(context, screens),
                 error => ResetPageAsync(context, screens, userId, token,
                     error is IamAccountOperationException refused && refused.Errors.Contains(nameof(IdentityErrorDescriber.InvalidToken))
                         ? ResetLinkInvalid
@@ -170,6 +170,15 @@ internal static class LoginEndpoints
             Error = error,
             PasswordRules = new(policy.RequiredLength, policy.RequireUppercase, policy.RequireLowercase, policy.RequireDigit, policy.RequireNonAlphanumeric)
         });
+    }
+
+    // An administrator may open the link of somebody else: the next sign-in is for the account of the link, not for the one still signed
+    // in here. The password is set by now, so a failure of the sign-out does not change the answer.
+    private static async Task<IResult> PasswordChangedAsync(HttpContext context, LoginScreens screens)
+    {
+        if ((await context.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Succeeded)
+            await context.RequestServices.GetRequiredService<IIamSignInService>().SignOutAsync(context.RequestAborted);
+        return await screens.RenderAsync(context, screens.Create(context, LoginScreenKind.PasswordChanged));
     }
 
     // Only a path of this host, so the login page is no open redirect.

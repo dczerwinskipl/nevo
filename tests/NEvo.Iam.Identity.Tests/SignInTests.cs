@@ -293,6 +293,37 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public async Task APasswordSetFromALinkEndsTheSessionOfTheAccountSignedInBefore()
+    {
+        const string newPassword = "An0ther!-Password";
+        var sent = new SentResets();
+        await using var host = await IdentityHost.StartAsync(
+            services: s => s.AddSingleton<Microsoft.AspNetCore.Identity.IEmailSender<IamUser>>(sent));
+        var admin = await host.CreateUserAsync("admin");
+        await host.CreateUserAsync("alice");
+        var client = new FormClient(host.Client);
+        var (_, login) = await client.GetAsync(IamLoginPaths.Login);
+        await client.SubmitAsync(login, ("UserName", "admin"), ("Password", IdentityHost.Password));
+        var (_, forgot) = await client.GetAsync(IamLoginPaths.ForgotPassword);
+        await client.SubmitAsync(forgot, ("UserName", "alice"));
+        var (userId, token) = sent.Sent.Single();
+
+        var (_, reset) = await client.GetAsync(
+            $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}");
+        var (_, weak) = await client.SubmitAsync(reset, ("Password", "short"));
+        LoginPage.Read(weak).Error.Should().Be("password-not-changed");
+        client.Cookies.Should().ContainKey(Browser.Application);
+        var (_, done) = await client.SubmitAsync(reset, ("Password", newPassword));
+
+        LoginPage.Read(done).Kind.Should().Be("password-changed");
+        client.Cookies.Should().NotContainKey(Browser.Application);
+        host.Audits().Should().ContainSingle(a => a.Action == "authentication.signed-out" && a.Target == "user:" + admin.Id);
+        (_, login) = await client.GetAsync(IamLoginPaths.Login);
+        await client.SubmitAsync(login, ("UserName", "alice"), ("Password", newPassword));
+        client.Cookies.Should().ContainKey(Browser.Application);
+    }
+
+    [Fact]
     public async Task APostWithoutAntiforgeryIsRejected()
     {
         await using var host = await StartAsync();

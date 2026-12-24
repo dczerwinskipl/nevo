@@ -170,6 +170,8 @@ fields of the screen. IAM answers with a redirect or with the next page, so `fet
 
 - Errors are codes, and the template has the texts. Show a general text for a code it does not know.
 - `sign-in-failed` says neither whether the account exists nor whether it is locked. Do not guess in the text.
+- `password-changed` comes without a session: a password set from a link signs out whoever was signed in in this browser, for example
+  the administrator who opened the link of a new user.
 - `mfa-start` appears by itself when an account must have MFA, and a signed-in user can open it at `/Account/Mfa`. An account
   with management permissions needs the code from an administrator, see
   [MFA](../reference/packages/NEvo.Iam.Identity.md#mfa).

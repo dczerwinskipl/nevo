@@ -124,6 +124,7 @@ An admin console usually has these too. The API does not, so ours leaves them ou
   text (`reasons` in `web/admin/shared/FormDialog.tsx`) and shows the others in English
 - what the signed-in user may do: the console tries every kind of read once when it starts (`web/admin/shared/rights.ts`), hides the
   pages that are refused and names the missing permission where a part of a page is. IAM logs refused reads of accounts and applications
+  The rights to change something cannot be tried like this, so the buttons stay visible and IAM refuses the action with a 403
 - whether an account has a password: it comes from the event log, so without `iam.audit.read` an invited user looks active
 - a list of companies: the console suggests those already used in somebody's access
 - whether a message was delivered: "sent" means that IAM accepted it
