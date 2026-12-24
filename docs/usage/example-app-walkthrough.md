@@ -29,7 +29,7 @@ container. Without it, supply your own connection strings.
 
 | Project | Role |
 |---|---|
-| `NEvo.ExampleApp.Identity.Api` | Accounts, reference login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md); creates the first administrator and the clients `web` and `servicea` |
+| `NEvo.ExampleApp.Identity.Api` | Accounts, login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md); creates the first administrator and the clients `web` and `servicea` |
 | `NEvo.ExampleApp.ServiceA.Api` | The Invoice reference module in three modes; calls ServiceB |
 | `NEvo.ExampleApp.ServiceB.Api` | Receives ServiceA's commands; only `service:servicea` may run them |
 | `NEvo.ExampleApp.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |

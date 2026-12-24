@@ -103,7 +103,7 @@ internal sealed class IdentitySetup(
             throw new InvalidOperationException($"The administrator account was not created: {string.Join(", ", created.Errors.Select(e => e.Code))}.");
 
         scoped.GetRequiredService<IAuditLog>().Record(new AuditEvent("example.administrator-account-created", subject.ToKey()));
-        logger.LogInformation("Created the account {UserName} without a password; set one at {Page}.", setup.UserName, LoginUi.ForgotPassword);
+        logger.LogInformation("Created the account {UserName} without a password; set one at {Page}.", setup.UserName, IamLoginPaths.ForgotPassword);
     }
 
     private static async Task RegisterClientAsync(

@@ -21,6 +21,7 @@
   <ItemGroup>
     <!-- The SQL Server of the Category=SqlServer tests, shared with NEvo.Iam.Tests. -->
     <Compile Include="..\NEvo.Iam.Tests\SqlServerDatabase.cs" Link="SqlServerDatabase.cs" />
+    <Compile Include="..\NEvo.Iam.Identity.Tests\LoginPage.cs" Link="LoginPage.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 

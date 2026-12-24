@@ -69,7 +69,7 @@ public static class IdentityHosting
         app.UseAuthorization(); // after UseAuthentication, for the management API
 
         app.MapNevoIamIdentity();
-        app.MapIdentityLoginUi();
+        app.MapNevoIamLogin();
         return app;
     }
 }

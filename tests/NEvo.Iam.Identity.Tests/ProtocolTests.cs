@@ -168,16 +168,21 @@ public sealed class ProtocolTests
     public async Task LogoutNeedsAConfirmationWithAnAntiforgeryToken()
     {
         await using var host = await IdentityHost.StartAsync();
+        await host.CreateUserAsync("alice");
+        var cookie = await host.CookieAsync("/test/sign-in?user=alice");
 
-        var asked = await host.GetAsync("/connect/logout");
-        var forged = await host.Client.PostAsync("/connect/logout", IdentityHost.Form());
+        var asked = await host.GetAsync("/connect/logout?state=s1", cookie);
+        using var post = new HttpRequestMessage(HttpMethod.Post, "/connect/logout") { Content = IdentityHost.Form(("state", "s1")) };
+        post.Headers.Add("Cookie", cookie);
+        var forged = await host.Client.SendAsync(post);
 
         foreach (var response in new[] { asked, forged })
         {
             response.StatusCode.Should().Be(HttpStatusCode.OK);
-            (await response.Content.ReadAsStringAsync()).Should().Contain("Do you want to sign out?");
-            response.Headers.TryGetValues("Set-Cookie", out var cookies);
-            (cookies ?? []).Should().NotContain(c => c.StartsWith(".AspNetCore.Identity.Application=", StringComparison.Ordinal));
+            var page = LoginPage.Read(await response.Content.ReadAsStringAsync());
+            page.Kind.Should().Be("logout");
+            page.Model.GetProperty("hidden").GetProperty("state").GetString().Should().Be("s1");
+            EndsTheSession(response).Should().BeFalse();
         }
     }
 
@@ -185,21 +190,54 @@ public sealed class ProtocolTests
     public async Task AConfirmedLogoutEndsTheSession()
     {
         await using var host = await IdentityHost.StartAsync();
-        var form = await host.GetAsync("/connect/logout");
-        var antiforgery = string.Join("; ", form.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0]));
-        var field = System.Text.RegularExpressions.Regex.Match(
-            await form.Content.ReadAsStringAsync(), "name=\"(__RequestVerificationToken)\" value=\"([^\"]+)\"");
+        await host.CreateUserAsync("alice");
+        var browser = new FormClient(host.Client);
+        await browser.PostAsync("/test/sign-in?user=alice");
+        var (_, page) = await browser.GetAsync("/connect/logout");
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/connect/logout")
-        {
-            Content = IdentityHost.Form((field.Groups[1].Value, field.Groups[2].Value))
-        };
-        request.Headers.Add("Cookie", antiforgery);
-        var response = await host.Client.SendAsync(request);
+        var (response, _) = await browser.SubmitAsync(page);
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.GetValues("Set-Cookie").Should().Contain(c => c.StartsWith(".AspNetCore.Identity.Application=;", StringComparison.Ordinal));
+        EndsTheSession(response).Should().BeTrue();
     }
+
+    [Fact]
+    public async Task LogoutWithoutASessionAsksNothing()
+    {
+        await using var host = await IdentityHost.StartAsync();
+
+        (await host.GetAsync("/connect/logout")).StatusCode.Should().Be(HttpStatusCode.Found);
+    }
+
+    [Theory]
+    [InlineData("alice", true)]
+    [InlineData("bob", false)]
+    public async Task AnIdTokenHintConfirmsTheLogoutOfItsOwnUserOnly(string signedIn, bool ends)
+    {
+        await using var host = await IdentityHost.StartAsync();
+        await host.CreateUserAsync("alice");
+        await host.CreateUserAsync("bob");
+        var hint = await IdTokenAsync(host, "alice");
+
+        var response = await host.GetAsync(
+            $"/connect/logout?id_token_hint={Uri.EscapeDataString(hint)}", await host.CookieAsync($"/test/sign-in?user={signedIn}"));
+
+        response.StatusCode.Should().Be(ends ? HttpStatusCode.Found : HttpStatusCode.OK);
+        EndsTheSession(response).Should().Be(ends);
+    }
+
+    private static async Task<string> IdTokenAsync(IdentityHost host, string user)
+    {
+        var (verifier, challenge) = IdentityHost.Pkce();
+        var response = await host.GetAsync(
+            IdentityHost.AuthorizePath(challenge, "openid"), await host.CookieAsync($"/test/sign-in?user={user}"));
+        var tokens = await host.ExchangeAsync(IdentityHost.Query(response.Headers.Location!, "code"), verifier);
+        return tokens.Body.GetProperty("id_token").GetString()!;
+    }
+
+    private static bool EndsTheSession(HttpResponseMessage response)
+        => response.Headers.TryGetValues("Set-Cookie", out var cookies)
+           && cookies.Any(c => c.StartsWith(".AspNetCore.Identity.Application=;", StringComparison.Ordinal));
 
     [Fact]
     public async Task PromptNoneWithoutASessionReturnsLoginRequired()
@@ -432,8 +470,9 @@ public sealed class ProtocolTests
     public async Task TheLogoutFormCookieIsSecure()
     {
         await using var host = await IdentityHost.StartAsync();
+        await host.CreateUserAsync("alice");
 
-        var form = await host.GetAsync("/connect/logout");
+        var form = await host.GetAsync("/connect/logout", await host.CookieAsync("/test/sign-in?user=alice"));
 
         form.Headers.GetValues("Set-Cookie").Should().ContainSingle().Which.Should().ContainEquivalentOf("; secure");
     }

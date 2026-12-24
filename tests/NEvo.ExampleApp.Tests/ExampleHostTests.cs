@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Iam;
 using NEvo.Iam.Identity;
+using NEvo.Iam.Identity.Tests;
 using NEvo.Iam.Tests;
 using NEvo.Transactions;
 using Xunit;
@@ -64,9 +65,10 @@ public sealed class ExampleHostTests
         }
 
         var browser = new IdentityBrowser(http);
-        var (_, login) = await browser.GetAsync(LoginUi.Login + "?ReturnUrl=%2Fdone");
+        var (_, login) = await browser.GetAsync(IamLoginPaths.Login + "?ReturnUrl=%2Fdone");
         var (_, second) = await browser.SubmitAsync(login, ("UserName", "alice"), ("Password", ExampleIdentityHost.Password));
-        second.Should().Contain("Second factor").And.NotContain(LoginUi.SignInFailed);
+        LoginPage.Read(second).Kind.Should().Be("two-factor");
+        LoginPage.Read(second).Error.Should().BeNull();
         browser.Cookies.Should().NotContainKey(ApplicationCookie);
 
         var (redirect, _) = await browser.SubmitAsync(second, ("Code", IdentityBrowser.Totp(key)));

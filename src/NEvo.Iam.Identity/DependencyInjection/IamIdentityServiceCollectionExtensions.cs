@@ -16,6 +16,7 @@ using NEvo.Iam.Identity;
 using NEvo.Iam.Identity.Accounts;
 using NEvo.Iam.Identity.Clients;
 using NEvo.Iam.Identity.Features;
+using NEvo.Iam.Identity.Login;
 using NEvo.Iam.Identity.Persistence;
 using NEvo.Iam.Identity.Protocol;
 using OpenIddict.Abstractions;
@@ -78,7 +79,8 @@ public static class IamIdentityServiceCollectionExtensions
         services.AddSingleton<IamTokenPruningService>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<IamTokenPruningService>());
 
-        // The logout form's cookie; Identity's cookies are configured the same way.
+        services.AddSingleton<LoginScreens>();
+        // The cookie of the login and sign-out forms; Identity's cookies are configured the same way.
         services.AddAntiforgery(antiforgery => antiforgery.Cookie.SecurePolicy = CookieSecurePolicy.Always);
         services.AddSingleton<IamProtocolMiddleware>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, IamProtocolStartupFilter>());
@@ -102,7 +104,19 @@ public static class IamIdentityServiceCollectionExtensions
         endpoints.MapMethods(IamIdentityEndpoints.Token, [HttpMethods.Post], (Delegate)IamTokenEndpoints.TokenAsync).ExcludeFromDescription();
         endpoints.MapMethods(IamIdentityEndpoints.Logout, [HttpMethods.Get, HttpMethods.Post], (Delegate)IamTokenEndpoints.LogoutAsync)
             .ExcludeFromDescription();
+        LoginScreens.MapFiles(endpoints);
         IamIdentityManagementEndpoints.Map(endpoints, prefix);
+        return endpoints;
+    }
+
+    /// <summary>
+    /// Maps the login pages (<see cref="IamLoginPaths"/>): password, second factor, password reset and MFA enrollment. Their look
+    /// comes from <see cref="IamLoginOptions"/>. A host with pages of its own leaves this call out and uses
+    /// <see cref="IIamSignInService"/> and <see cref="IIamAccountSelfService"/>.
+    /// </summary>
+    public static IEndpointRouteBuilder MapNevoIamLogin(this IEndpointRouteBuilder endpoints)
+    {
+        LoginEndpoints.Map(Check.Null(endpoints));
         return endpoints;
     }
 

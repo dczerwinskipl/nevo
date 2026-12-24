@@ -12,7 +12,7 @@ internal sealed class DevelopmentPasswordResetSender(ILogger<DevelopmentPassword
     public Task SendPasswordResetCodeAsync(IamUser user, string email, string resetCode)
     {
         logger.LogWarning("Password reset link: {Link}",
-            $"{LoginUi.ResetPassword}?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(resetCode)}");
+            $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(resetCode)}");
         return Task.CompletedTask;
     }
 

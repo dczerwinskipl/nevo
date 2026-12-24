@@ -9,7 +9,6 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using FluentAssertions;
 using Identity::NEvo.ExampleApp.Identity.Api;
 using Microsoft.AspNetCore.Builder;
@@ -25,6 +24,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NEvo.Iam;
 using NEvo.Iam.Identity;
+using NEvo.Iam.Identity.Tests;
 
 namespace NEvo.ExampleApp.Tests;
 
@@ -113,12 +113,12 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     public async Task SetPasswordAsync(string userName)
     {
         var browser = Browser();
-        var (_, forgot) = await browser.GetAsync(LoginUi.ForgotPassword);
+        var (_, forgot) = await browser.GetAsync(IamLoginPaths.ForgotPassword);
         await browser.SubmitAsync(forgot, ("UserName", userName));
         _resets.Sent.TryDequeue(out var reset).Should().BeTrue("a reset message was sent");
-        var (_, page) = await browser.GetAsync($"{LoginUi.ResetPassword}?userId={Uri.EscapeDataString(reset.UserId)}&token={Uri.EscapeDataString(reset.Token)}");
+        var (_, page) = await browser.GetAsync($"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(reset.UserId)}&token={Uri.EscapeDataString(reset.Token)}");
         var (_, done) = await browser.SubmitAsync(page, ("Password", Password));
-        done.Should().Contain("Password changed");
+        LoginPage.Read(done).Kind.Should().Be("password-changed");
     }
 
     /// <summary>The administrator creates an account over the management API; its owner sets the password.</summary>
@@ -203,18 +203,11 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
 
     /// <summary>Posts the form of <paramref name="page"/>: its hidden fields plus <paramref name="fields"/>.</summary>
     public Task<(HttpResponseMessage Response, string Body)> SubmitAsync(string page, params (string Key, string Value)[] fields)
-    {
-        var action = Regex.Match(page, "action=\"([^\"]+)\"").Groups[1].Value;
-        var values = Regex.Matches(page, "<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\">")
-            .ToDictionary(m => m.Groups[1].Value, m => WebUtility.HtmlDecode(m.Groups[2].Value));
-        foreach (var (key, value) in fields)
-            values[key] = value;
-        return SendAsync(new HttpRequestMessage(HttpMethod.Post, action) { Content = new FormUrlEncodedContent(values) });
-    }
+        => SendAsync(LoginPage.Read(page).Submit(fields));
 
     public async Task<(HttpResponseMessage Response, string Body)> PasswordAsync(string userName)
     {
-        var (_, login) = await GetAsync(LoginUi.Login);
+        var (_, login) = await GetAsync(IamLoginPaths.Login);
         return await SubmitAsync(login, ("UserName", userName), ("Password", ExampleIdentityHost.Password));
     }
 
@@ -222,7 +215,7 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
     public async Task TwoFactorAsync(string userName, string key)
     {
         var (_, second) = await PasswordAsync(userName);
-        second.Should().Contain("Second factor");
+        LoginPage.Read(second).Kind.Should().Be("two-factor");
         var (done, _) = await SubmitAsync(second, ("Code", Totp(key)));
         done.StatusCode.Should().Be(HttpStatusCode.Found);
     }
@@ -230,12 +223,11 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
     /// <summary>Enrolls an authenticator on the MFA page; returns its key.</summary>
     public async Task<string> EnrollAsync(string authorizationCode = "")
     {
-        var (_, start) = await GetAsync(LoginUi.Mfa);
+        var (_, start) = await GetAsync(IamLoginPaths.Mfa);
         var (_, confirm) = await SubmitAsync(start, ("AuthorizationCode", authorizationCode));
-        var key = Regex.Match(confirm, "id=\"shared-key\">([^<]+)<").Groups[1].Value.Replace(" ", "").ToUpperInvariant();
-        key.Should().NotBeEmpty(confirm);
+        var key = LoginPage.Read(confirm).Text("sharedKey")!.Replace(" ", "").ToUpperInvariant();
         var (_, codes) = await SubmitAsync(confirm, ("Code", Totp(key)));
-        codes.Should().Contain("Recovery codes");
+        LoginPage.Read(codes).Kind.Should().Be("recovery-codes");
         return key;
     }
 

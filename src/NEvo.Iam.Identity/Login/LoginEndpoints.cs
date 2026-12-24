@@ -1,0 +1,166 @@
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OpenIddict.Abstractions;
+
+namespace NEvo.Iam.Identity.Login;
+
+/// <summary>
+/// The login pages over <see cref="IIamSignInService"/> and <see cref="IIamAccountSelfService"/>. Every POST needs an antiforgery
+/// token, and every failure of a sign-in looks the same.
+/// </summary>
+internal static class LoginEndpoints
+{
+    public static void Map(IEndpointRouteBuilder endpoints)
+    {
+        MapSignIn(endpoints);
+        MapPasswordReset(endpoints);
+        MapMfaEnrollment(endpoints);
+    }
+
+    private static void MapSignIn(IEndpointRouteBuilder endpoints)
+    {
+        Get(endpoints, IamLoginPaths.Login, (context, screens) => LoginPageAsync(context, screens, ReturnUrl(context.Request.Query["ReturnUrl"])));
+        Post<IIamSignInService>(endpoints, IamLoginPaths.Login, async (context, form, screens, signIn) =>
+        {
+            var returnUrl = ReturnUrl(form["ReturnUrl"]);
+            var result = await signIn.PasswordSignInAsync(
+                form["UserName"].ToString(), form["Password"].ToString(), persistent: false, context.RequestAborted);
+            return result.Match(outcome => outcome, _ => IamSignInResult.Failed) switch
+            {
+                IamSignInResult.Succeeded => Results.LocalRedirect(returnUrl),
+                IamSignInResult.RequiresTwoFactor => await TwoFactorPageAsync(context, screens, returnUrl),
+                IamSignInResult.MfaEnrollmentRequired => Results.LocalRedirect("~" + IamLoginPaths.Mfa),
+                _ => await LoginPageAsync(context, screens, returnUrl, SignInFailed)
+            };
+        });
+
+        Post<IIamSignInService>(endpoints, IamLoginPaths.TwoFactor, async (context, form, screens, signIn) =>
+        {
+            var returnUrl = ReturnUrl(form["ReturnUrl"]);
+            var result = await signIn.TwoFactorSignInAsync(form["Code"].ToString(), persistent: false, context.RequestAborted);
+            if (result.Match(outcome => outcome == IamSignInResult.Succeeded, _ => false))
+                return Results.LocalRedirect(returnUrl);
+
+            // Stay on the second step only while its challenge is valid.
+            var challenge = await context.AuthenticateAsync(IdentityConstants.TwoFactorUserIdScheme);
+            return challenge.Succeeded
+                ? await TwoFactorPageAsync(context, screens, returnUrl, SignInFailed)
+                : await LoginPageAsync(context, screens, returnUrl, SignInFailed);
+        });
+    }
+
+    private static void MapPasswordReset(IEndpointRouteBuilder endpoints)
+    {
+        static LoginScreen Forgot(HttpContext context, LoginScreens screens)
+            => screens.Create(context, LoginScreenKind.ForgotPassword, IamLoginPaths.ForgotPassword);
+
+        Get(endpoints, IamLoginPaths.ForgotPassword, (context, screens) => screens.RenderAsync(context, Forgot(context, screens)));
+        Post<IIamAccountSelfService>(endpoints, IamLoginPaths.ForgotPassword, async (context, form, screens, accounts) =>
+        {
+            var result = await accounts.RequestPasswordResetAsync(form["UserName"].ToString(), context.RequestAborted);
+            var screen = Forgot(context, screens);
+            return await screens.RenderAsync(context, result.Match(
+                _ => screen with { Notice = "reset-sent" },
+                _ => screen with { Error = "request-failed" }));
+        });
+
+        Get(endpoints, IamLoginPaths.ResetPassword, (context, screens) => ResetPageAsync(
+            context, screens, context.Request.Query["userId"].ToString(), context.Request.Query["token"].ToString()));
+        Post<IIamAccountSelfService>(endpoints, IamLoginPaths.ResetPassword, async (context, form, screens, accounts) =>
+        {
+            var (userId, token) = (form["UserId"].ToString(), form["Token"].ToString());
+            var result = await accounts.ResetPasswordAsync(userId, token, form["Password"].ToString(), context.RequestAborted);
+            return await result.Match(
+                _ => screens.RenderAsync(context, screens.Create(context, LoginScreenKind.PasswordChanged)),
+                _ => ResetPageAsync(context, screens, userId, token, "password-not-changed"));
+        });
+    }
+
+    private static void MapMfaEnrollment(IEndpointRouteBuilder endpoints)
+    {
+        static LoginScreen Start(HttpContext context, LoginScreens screens)
+            => screens.Create(context, LoginScreenKind.MfaStart, IamLoginPaths.Mfa);
+        static LoginScreen Confirm(HttpContext context, LoginScreens screens)
+            => screens.Create(context, LoginScreenKind.MfaConfirm, IamLoginPaths.MfaConfirm);
+
+        Get(endpoints, IamLoginPaths.Mfa, (context, screens) => screens.RenderAsync(context, Start(context, screens)));
+        Post<IIamAccountSelfService>(endpoints, IamLoginPaths.Mfa, async (context, form, screens, accounts) =>
+        {
+            var code = form["AuthorizationCode"].ToString();
+            // Issued now: for a signed-in account the next call renews the session, which would bind the form below to a user that the
+            // confirming request does not have.
+            context.RequestServices.GetRequiredService<IAntiforgery>().GetAndStoreTokens(context);
+            var result = await accounts.BeginMfaEnrollmentAsync(code.Length == 0 ? null : code, context.RequestAborted);
+            return await screens.RenderAsync(context, result.Match(
+                enrollment => Confirm(context, screens) with
+                {
+                    SharedKey = enrollment.SharedKey, AuthenticatorUri = enrollment.AuthenticatorUri
+                },
+                _ => Start(context, screens) with { Error = "enrollment-failed" }));
+        });
+        Post<IIamAccountSelfService>(endpoints, IamLoginPaths.MfaConfirm, async (context, form, screens, accounts) =>
+        {
+            var result = await accounts.CompleteMfaEnrollmentAsync(form["Code"].ToString(), context.RequestAborted);
+            return await screens.RenderAsync(context, result.Match(
+                codes => screens.Create(context, LoginScreenKind.RecoveryCodes) with { RecoveryCodes = codes },
+                _ => Confirm(context, screens) with { Error = "code-not-accepted" }));
+        });
+    }
+
+    private const string SignInFailed = "sign-in-failed";
+
+    private static void Get(IEndpointRouteBuilder endpoints, string path, Func<HttpContext, LoginScreens, Task<IResult>> page)
+        => endpoints.MapGet(path, (HttpContext context, LoginScreens screens) => page(context, screens)).ExcludeFromDescription();
+
+    private static void Post<TService>(
+        IEndpointRouteBuilder endpoints, string path, Func<HttpContext, IFormCollection, LoginScreens, TService, Task<IResult>> handle)
+        where TService : notnull
+        => endpoints.MapPost(path, async (HttpContext context, IAntiforgery antiforgery, LoginScreens screens) =>
+        {
+            if (!await antiforgery.IsRequestValidAsync(context))
+                return Results.BadRequest();
+            var form = await context.Request.ReadFormAsync(context.RequestAborted);
+            return await handle(context, form, screens, context.RequestServices.GetRequiredService<TService>());
+        }).ExcludeFromDescription();
+
+    // The address names a client id; only the name of a registered client is shown.
+    private static async Task<IResult> LoginPageAsync(HttpContext context, LoginScreens screens, string returnUrl, string? error = null)
+    {
+        var clients = context.RequestServices.GetRequiredService<IOpenIddictApplicationManager>();
+        var query = QueryHelpers.ParseQuery(returnUrl[Math.Max(returnUrl.IndexOf('?', StringComparison.Ordinal), 0)..]);
+        var client = query.TryGetValue(OpenIddictConstants.Parameters.ClientId, out var id) && id.ToString() is { Length: > 0 } clientId
+            ? await clients.FindByClientIdAsync(clientId, context.RequestAborted)
+            : null;
+        return await screens.RenderAsync(context, screens.Create(context, LoginScreenKind.Login, IamLoginPaths.Login, ("ReturnUrl", returnUrl)) with
+        {
+            Error = error,
+            Application = client is null ? null : await clients.GetDisplayNameAsync(client, context.RequestAborted)
+        });
+    }
+
+    private static Task<IResult> TwoFactorPageAsync(HttpContext context, LoginScreens screens, string returnUrl, string? error = null)
+        => screens.RenderAsync(context,
+            screens.Create(context, LoginScreenKind.TwoFactor, IamLoginPaths.TwoFactor, ("ReturnUrl", returnUrl)) with { Error = error });
+
+    private static Task<IResult> ResetPageAsync(HttpContext context, LoginScreens screens, string userId, string token, string? error = null)
+    {
+        var policy = context.RequestServices.GetRequiredService<IOptions<IdentityOptions>>().Value.Password;
+        var screen = screens.Create(context, LoginScreenKind.ResetPassword, IamLoginPaths.ResetPassword, ("UserId", userId), ("Token", token));
+        return screens.RenderAsync(context, screen with
+        {
+            Error = error,
+            PasswordRules = new(policy.RequiredLength, policy.RequireUppercase, policy.RequireLowercase, policy.RequireDigit, policy.RequireNonAlphanumeric)
+        });
+    }
+
+    // Only a path of this host, so the login page is no open redirect.
+    private static string ReturnUrl(string? value)
+        => value is ['/', ..] and not ['/', '/' or '\\', ..] ? value : "/";
+}
