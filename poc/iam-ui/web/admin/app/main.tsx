@@ -10,7 +10,7 @@ import { I18nextProvider } from 'react-i18next';
 
 import { ProductLogo } from '../../shared/ProductLogo';
 import { createI18n } from '../../shared/i18n';
-import { THEME_STORAGE_KEY } from '../../shared/theme';
+import { DEFAULT_THEME_PREFERENCE, THEME_STORAGE_KEY } from '../../shared/theme';
 import { statusOf } from '../shared/api/http';
 import { NotifyProvider } from '../shared/notify';
 import { PRODUCT } from '../shared/product';
@@ -24,7 +24,12 @@ const render = (content: ReactNode) =>
   root.render(
     <StrictMode>
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider storageKey={THEME_STORAGE_KEY}>{content}</ThemeProvider>
+        <ThemeProvider
+          storageKey={THEME_STORAGE_KEY}
+          defaultPreference={DEFAULT_THEME_PREFERENCE}
+        >
+          {content}
+        </ThemeProvider>
       </I18nextProvider>
     </StrictMode>,
   );

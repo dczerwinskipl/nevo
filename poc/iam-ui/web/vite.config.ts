@@ -4,7 +4,7 @@ import { renderThemeBootstrapScript } from '@nevo/ui/design-system/theme-prefere
 import { defineConfig, loadEnv } from 'vite';
 
 import { nevoUiLive } from './live';
-import { THEME_STORAGE_KEY } from './shared/theme';
+import { DEFAULT_THEME_PREFERENCE, THEME_STORAGE_KEY } from './shared/theme';
 
 const PORT = 5190;
 
@@ -30,7 +30,10 @@ export default defineConfig(({ command, mode }) => {
         transformIndexHtml: () => [
           {
             tag: 'script',
-            children: renderThemeBootstrapScript({ storageKey: THEME_STORAGE_KEY }),
+            children: renderThemeBootstrapScript({
+              storageKey: THEME_STORAGE_KEY,
+              defaultPreference: DEFAULT_THEME_PREFERENCE,
+            }),
             injectTo: 'head-prepend' as const,
           },
         ],

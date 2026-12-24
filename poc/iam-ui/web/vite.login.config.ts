@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-import { THEME_STORAGE_KEY } from './shared/theme';
+import { DEFAULT_THEME_PREFERENCE, THEME_STORAGE_KEY } from './shared/theme';
 
 /**
  * Compiles the default login pages into NEvo.Iam.Identity, which embeds them. The output is committed,
@@ -22,7 +22,10 @@ export default defineConfig({
       transformIndexHtml: () => [
         {
           tag: 'script',
-          children: renderThemeBootstrapScript({ storageKey: THEME_STORAGE_KEY }),
+          children: renderThemeBootstrapScript({
+              storageKey: THEME_STORAGE_KEY,
+              defaultPreference: DEFAULT_THEME_PREFERENCE,
+            }),
           injectTo: 'head' as const,
         },
       ],

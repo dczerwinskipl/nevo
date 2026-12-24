@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
 import { createI18n } from '../shared/i18n';
-import { THEME_STORAGE_KEY } from '../shared/theme';
+import { DEFAULT_THEME_PREFERENCE, THEME_STORAGE_KEY } from '../shared/theme';
 import { readScreen } from './contract';
 import { LoginApp } from './LoginApp';
 import { messages, titles } from './messages';
@@ -22,7 +22,7 @@ i18n.on('languageChanged', setTitle);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider storageKey={THEME_STORAGE_KEY}>
+      <ThemeProvider storageKey={THEME_STORAGE_KEY} defaultPreference={DEFAULT_THEME_PREFERENCE}>
         <LoginApp screen={screen} />
       </ThemeProvider>
     </I18nextProvider>
