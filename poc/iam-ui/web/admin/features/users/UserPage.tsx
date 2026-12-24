@@ -3,9 +3,11 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { mayHaveExpired } from '../../made-up';
 import { Avatar } from '../../shared/Avatar';
 import { LoadingRows, Page, tabListClass, useTrail } from '../../shared/Page';
 import { useFormat } from '../../shared/format';
+import { may } from '../../shared/rights';
 import { CredentialsTab } from './CredentialsTab';
 import { DetailsTab } from './DetailsTab';
 import { UserActionDialog } from './UserActionDialog';
@@ -156,10 +158,19 @@ function StatusReason({ user }: { user: User }) {
     case 'locked':
       return [since('account.locked-out'), t('reason.locked')].filter(Boolean).join(', ');
     case 'invited':
-      return t('reason.invited');
+    case 'reset':
+      return user.linkSentAt
+        ? t(`reason.${user.status}${mayHaveExpired(user.linkSentAt) ? 'Expired' : ''}`, {
+            when: format.ago(user.linkSentAt),
+          })
+        : t('password.unset');
     case 'inactive':
       return since('account.deactivated');
     case 'active':
+      if (!may('events')) {
+        return null;
+      }
+
       return user.lastSignIn
         ? t('reason.active', { when: format.ago(user.lastSignIn) })
         : t('reason.neverSignedIn');

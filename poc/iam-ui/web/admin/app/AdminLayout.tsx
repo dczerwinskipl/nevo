@@ -1,20 +1,13 @@
 import { AppNavigationFrame, AppShell, AppWorkspaceProvider, NavigationList, NavigationRow } from '@nevo/ui';
 import { defaultNevoBrand } from '@nevo/ui/brand';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { AppWindow, ScrollText, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { ProductLogo } from '../../shared/ProductLogo';
 import { PRODUCT } from '../shared/product';
 import { ConsoleAccountMenu } from './ConsoleAccountMenu';
+import { openSections } from './sections';
 import { useNavigationFocus } from './useNavigationFocus';
-
-const items = [
-  { to: '/users', label: 'users', icon: 'users' },
-  { to: '/applications', label: 'applications', icon: AppWindow },
-  { to: '/roles', label: 'roles', icon: Shield },
-  { to: '/events', label: 'events', icon: ScrollText },
-] as const;
 
 export function AdminLayout() {
   const { t } = useTranslation();
@@ -47,7 +40,7 @@ function Navigation() {
       label={t('navigation.product')}
     >
       <NavigationList>
-        {items.map(({ icon, label, to }) => (
+        {openSections().map(({ icon, label, to }) => (
           <NavigationRow
             active={pathname === to || pathname.startsWith(`${to}/`)}
             icon={icon}

@@ -161,7 +161,7 @@ fields of the screen. IAM answers with a redirect or with the next page, so `fet
 | `login` | `UserName`, `Password` | `sign-in-failed` | The application, `two-factor` or `mfa-start` |
 | `two-factor` | `Code`: from the authenticator app, or a recovery code | `sign-in-failed` | The application |
 | `forgot-password` | `UserName`: also an e-mail address | `request-failed` | The same screen with `notice` |
-| `reset-password` | `Password` | `password-not-changed` | `password-changed` |
+| `reset-password` | `Password` | `password-not-changed`; `reset-link-invalid`, also when the page opens: used or expired, ask for a new one at `links.forgotPassword` | `password-changed` |
 | `password-changed` | no form | | A link to `links.home` or `links.login` |
 | `mfa-start` | `AuthorizationCode`: optional, from an administrator | `enrollment-failed` | `mfa-confirm` |
 | `mfa-confirm` | `Code` | `code-not-accepted` | `recovery-codes` |

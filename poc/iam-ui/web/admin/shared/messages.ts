@@ -35,15 +35,26 @@ export const sharedMessages = defineMessages({
       some: 'selected',
       placeholder: 'Nordwind Logistics',
       hint: 'Separate several with commas.',
+      unknown: 'Check the spelling, this was not used before: {{values}}',
     },
     error: {
       load: 'The data could not be loaded',
       action: 'The change was not saved',
       taken: 'This client ID is already in use. Choose another one.',
+      userNameTaken: 'This username is already in use. Choose another one.',
+      userNameInvalid: 'A username can have letters without accents, digits and the characters - . _ @ +',
+      accountData: 'Check the username and the email address.',
       redirect:
         'This installation of IAM does not allow this address. The allowed ones are in its configuration, in Iam:Identity:TrustedRedirectUris.',
       forbidden: 'You have no access to this page',
       forbiddenHint: 'Your account does not have the required permission. Ask an administrator.',
+    },
+    missing: {
+      here_one: 'To see this, you need the permission: {{permissions}}.',
+      here_other: 'To see this, you need the permissions: {{permissions}}.',
+      some_one: 'Some data is hidden. To see it, you need the permission: {{permissions}}.',
+      some_other: 'Some data is hidden. To see it, you need the permissions: {{permissions}}.',
+      invited: 'Invited people are shown as Active here.',
     },
     role: { iam_administrator: 'IAM administrator' },
     permission: {
@@ -98,15 +109,31 @@ export const sharedMessages = defineMessages({
       some: 'wybrane',
       placeholder: 'Nordwind Logistics',
       hint: 'Kilka pozycji oddziel przecinkami.',
+      unknown: 'Sprawdź pisownię, tego jeszcze nie używano: {{values}}',
     },
     error: {
       load: 'Nie udało się wczytać danych',
       action: 'Zmiana nie została zapisana',
       taken: 'Ten identyfikator klienta jest już zajęty. Wpisz inny.',
+      userNameTaken: 'Ta nazwa użytkownika jest już zajęta. Wpisz inną.',
+      userNameInvalid:
+        'Nazwa użytkownika może zawierać litery bez polskich znaków, cyfry oraz znaki - . _ @ +',
+      accountData: 'Sprawdź nazwę użytkownika i adres e-mail.',
       redirect:
         'Ta instalacja IAM nie zezwala na ten adres. Lista dozwolonych jest w jej konfiguracji, w Iam:Identity:TrustedRedirectUris.',
       forbidden: 'Nie masz dostępu do tej strony',
       forbiddenHint: 'Twoje konto nie ma wymaganego uprawnienia. Poproś administratora.',
+    },
+    missing: {
+      here_one: 'Aby to zobaczyć, potrzebujesz uprawnienia: {{permissions}}.',
+      here_few: 'Aby to zobaczyć, potrzebujesz uprawnień: {{permissions}}.',
+      here_many: 'Aby to zobaczyć, potrzebujesz uprawnień: {{permissions}}.',
+      here_other: 'Aby to zobaczyć, potrzebujesz uprawnień: {{permissions}}.',
+      some_one: 'Część danych jest ukryta. Aby je zobaczyć, potrzebujesz uprawnienia: {{permissions}}.',
+      some_few: 'Część danych jest ukryta. Aby je zobaczyć, potrzebujesz uprawnień: {{permissions}}.',
+      some_many: 'Część danych jest ukryta. Aby je zobaczyć, potrzebujesz uprawnień: {{permissions}}.',
+      some_other: 'Część danych jest ukryta. Aby je zobaczyć, potrzebujesz uprawnień: {{permissions}}.',
+      invited: 'Zaproszone osoby mają tu status Aktywne.',
     },
     role: { iam_administrator: 'Administrator IAM' },
     permission: {

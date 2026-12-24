@@ -22,7 +22,6 @@ export const rolesMessages = defineMessages({
       copyOf: '{{name}} (copy)',
     },
     done: {
-      revokeRoleOf: 'Role removed from {{user}}',
       createRole: 'Role created: {{name}}',
       changeRole: 'Permissions of {{name}} changed',
     },
@@ -50,7 +49,6 @@ export const rolesMessages = defineMessages({
       copyOf: '{{name}} (kopia)',
     },
     done: {
-      revokeRoleOf: 'Odebrano rolę użytkownikowi {{user}}',
       createRole: 'Utworzono rolę: {{name}}',
       changeRole: 'Zmieniono uprawnienia roli {{name}}',
     },

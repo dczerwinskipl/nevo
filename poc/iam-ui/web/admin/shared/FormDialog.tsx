@@ -20,6 +20,7 @@ export function FormDialog({
   children,
   danger = false,
   description,
+  errorTitle,
   onClose,
   onDone,
   ready = true,
@@ -30,6 +31,8 @@ export function FormDialog({
   children?: ReactNode;
   danger?: boolean;
   description?: string;
+  /** When a part of it was saved. */
+  errorTitle?: string;
   onClose: () => void;
   onDone?: () => void;
   ready?: boolean;
@@ -63,7 +66,7 @@ export function FormDialog({
           {children || send.error ? (
             <DialogBody>
               <div className="grid gap-5">
-                <ActionError error={send.error} />
+                <ActionError error={send.error} title={errorTitle} />
                 {children}
               </div>
             </DialogBody>
@@ -86,20 +89,24 @@ export function FormDialog({
   );
 }
 
+/** The API explains a refusal in English and has no codes, so the common ones are known by their text. */
+const reasons = [
+  [/^The redirect URI/, 'error.redirect'],
+  [/is already registered\.$/, 'error.taken'],
+  [/^Username '.*' is already taken\./, 'error.userNameTaken'],
+  [/^Username '.*' is invalid/, 'error.userNameInvalid'],
+  [/^(Email '.*' is invalid|An account needs a user name and an email)/, 'error.accountData'],
+] as const;
+
 /** Why a dialog could not do what was asked. */
-export function ActionError({ error }: { error: Error | null }) {
+export function ActionError({ error, title }: { error: Error | null; title?: string }) {
   const { t } = useTranslation();
-  const reason = error && reasonOf(error);
+  const reason = error ? reasonOf(error) : '';
+  const known = reasons.find(([text]) => text.test(reason))?.[1];
 
   return error ? (
-    <Alert role="alert" title={t('error.action')} tone="danger">
-      {statusOf(error) === 403
-        ? t('error.forbiddenHint')
-        : reason?.startsWith('The redirect URI')
-          ? t('error.redirect')
-          : reason?.endsWith('is already registered.')
-            ? t('error.taken')
-            : reason}
+    <Alert role="alert" title={title ?? t('error.action')} tone="danger">
+      {statusOf(error) === 403 ? t('error.forbiddenHint') : known ? t(known) : reason}
     </Alert>
   ) : null;
 }

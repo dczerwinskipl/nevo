@@ -9,6 +9,7 @@ import { Faces } from '../../shared/Avatar';
 import { LoadingRows, Page } from '../../shared/Page';
 import { useFormat } from '../../shared/format';
 import { List, Row, rowLink } from '../../shared/list';
+import { may } from '../../shared/rights';
 import { AssignRoleDialog } from '../users/access/AssignRoleDialog';
 import { useHolders } from '../users/access/data';
 import { CreateRoleDialog } from './CreateRoleDialog';
@@ -17,6 +18,8 @@ import { usePermissions, useRoles } from './data';
 import { useRoleSummary } from './useRoleSummary';
 
 const columns = '@min-[48rem]/page:grid-cols-[minmax(0,1fr)_11rem_11rem] @min-[48rem]/page:items-center';
+
+const withoutUsers = '@min-[48rem]/page:grid-cols-[minmax(0,1fr)_11rem] @min-[48rem]/page:items-center';
 
 export function RolesPage() {
   const { t } = useTranslation();
@@ -29,6 +32,8 @@ export function RolesPage() {
   const [creating, setCreating] = useState<Role | 'new'>();
   const [assigning, setAssigning] = useState<string>();
   const error = roles.error ?? permissions.error;
+  const showsUsers = may('users', 'access');
+  const grid = showsUsers ? columns : withoutUsers;
   const sorted = roles.data?.toSorted((a, b) => format.role(a).localeCompare(format.role(b)));
   const where = (role: Role) =>
     [
@@ -62,17 +67,19 @@ export function RolesPage() {
       {!sorted || permissions.isPending ? (
         <LoadingRows />
       ) : (
-        <List columns={columns} heads={[t('role_one'), t('users'), t('applications')]}>
+        <List columns={grid} heads={[t('role_one'), ...(showsUsers ? [t('users')] : []), t('applications')]}>
           {sorted.map((role) => {
             const name = format.role(role);
 
             return (
               <Row
                 cells={[
-                  <Faces key="who" names={holders(role.roleId).map(({ user }) => user.name)} />,
+                  ...(showsUsers
+                    ? [<Faces key="who" names={holders(role.roleId).map(({ user }) => user.name)} />]
+                    : []),
                   where(role) || '–',
                 ]}
-                columns={columns}
+                columns={grid}
                 key={role.roleId}
                 link={
                   <Link className={rowLink} params={{ roleId: role.roleId }} to="/roles/$roleId">
@@ -81,7 +88,9 @@ export function RolesPage() {
                 }
                 menu={
                   <>
-                    <MenuItem onSelect={() => setAssigning(role.roleId)}>{t('assignToUser')}</MenuItem>
+                    {showsUsers ? (
+                      <MenuItem onSelect={() => setAssigning(role.roleId)}>{t('assignToUser')}</MenuItem>
+                    ) : null}
                     <MenuItem onSelect={() => setCreating(role)}>{t('duplicate')}</MenuItem>
                   </>
                 }

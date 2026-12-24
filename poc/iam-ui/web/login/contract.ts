@@ -31,7 +31,12 @@ export type ScreenKind =
   | 'logout';
 
 export type ErrorCode =
-  'sign-in-failed' | 'request-failed' | 'password-not-changed' | 'enrollment-failed' | 'code-not-accepted';
+  | 'sign-in-failed'
+  | 'request-failed'
+  | 'password-not-changed'
+  | 'reset-link-invalid'
+  | 'enrollment-failed'
+  | 'code-not-accepted';
 
 export interface Brand {
   readonly name: string;

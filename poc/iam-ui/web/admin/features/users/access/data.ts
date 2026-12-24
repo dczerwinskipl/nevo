@@ -1,10 +1,14 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 
+import { may, reading } from '../../../shared/rights';
 import { useUsers } from '../data';
 import { type Access, getAccess } from './api';
 import { mergeHeld } from './held';
 
-const access = (id: string) => ({ queryKey: ['access', id], queryFn: () => getAccess(id) });
+const access = (id: string) => ({
+  queryKey: ['access', id],
+  queryFn: reading('access', () => getAccess(id)),
+});
 
 export const useAccess = (id: string) => useQuery(access(id));
 
@@ -22,7 +26,7 @@ export function useHolders() {
   const access = useAccessOf(users.map(({ id }) => id));
 
   return {
-    pending: pending || access.size < users.length,
+    pending: pending || (may('access') && access.size < users.length),
     holders: (roleId: string) =>
       users.flatMap((user) => {
         const held = mergeHeld(
@@ -34,4 +38,23 @@ export function useHolders() {
         return held.map((item) => ({ ...item, user }));
       }),
   };
+}
+
+/** The values already used in each dimension, for example the companies: IAM has no list of them. */
+export function useScopeValues(): ReadonlyMap<string, string[]> {
+  const { users } = useUsers();
+  const values = new Map<string, Set<string>>();
+  for (const { assignments, grants } of useAccessOf(users.map(({ id }) => id)).values()) {
+    for (const { scope } of [...assignments, ...grants]) {
+      for (const [dimension, limit] of Object.entries(scope.dimensions)) {
+        const known = values.get(dimension) ?? new Set();
+        limit.values?.forEach((value) => known.add(value));
+        values.set(dimension, known);
+      }
+    }
+  }
+
+  return new Map(
+    [...values].map(([dimension, known]) => [dimension, [...known].sort((a, b) => a.localeCompare(b))]),
+  );
 }

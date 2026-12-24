@@ -4,14 +4,23 @@ import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '../../shared/Avatar';
 import { useFormat } from '../../shared/format';
+import { may } from '../../shared/rights';
 import { useRoles } from '../roles/data';
 import { useAccessOf } from './access/data';
 import { actionKey, actionsFor, type UserAction } from './actions';
 import type { User } from './data';
 import { signsIn, statusTone } from './status';
 
-export const columns =
-  '@min-[48rem]/page:grid-cols-[minmax(0,1fr)_9rem_8.5rem_5rem_7rem] @min-[48rem]/page:items-center';
+/** The columns that need more than the right to see the accounts. */
+export const shows = { roles: () => may('access', 'roles'), events: () => may('events') };
+
+/** For `--user-columns` on the list. */
+export const widths = () =>
+  ['minmax(0,1fr)', shows.roles() && '9rem', shows.events() && '8.5rem', '5rem', '7rem']
+    .filter(Boolean)
+    .join(' ');
+
+export const columns = '@min-[48rem]/page:grid-cols-(--user-columns) @min-[48rem]/page:items-center';
 
 const wideOnly = 'hidden @min-[48rem]/page:block';
 
@@ -64,15 +73,19 @@ export function UserRow({
               </Typography>
             </div>
           </div>
-          <Typography as="div" className={cn('truncate', wideOnly)} variant="body-sm">
-            {roles?.[0] ?? <span className="text-content-secondary">–</span>}
-            {roles && roles.length > 1 ? (
-              <span className="text-content-secondary"> +{roles.length - 1}</span>
-            ) : null}
-          </Typography>
-          <Typography as="div" className={quiet} variant="body-sm">
-            {user.lastSignIn ? format.ago(user.lastSignIn) : t('time.never')}
-          </Typography>
+          {shows.roles() ? (
+            <Typography as="div" className={cn('truncate', wideOnly)} variant="body-sm">
+              {roles?.[0] ?? <span className="text-content-secondary">–</span>}
+              {roles && roles.length > 1 ? (
+                <span className="text-content-secondary"> +{roles.length - 1}</span>
+              ) : null}
+            </Typography>
+          ) : null}
+          {shows.events() ? (
+            <Typography as="div" className={quiet} variant="body-sm">
+              {user.lastSignIn ? format.ago(user.lastSignIn) : t('time.never')}
+            </Typography>
+          ) : null}
           <Typography as="div" className={quiet} variant="body-sm">
             {user.mfa ? (
               t('mfa.on')

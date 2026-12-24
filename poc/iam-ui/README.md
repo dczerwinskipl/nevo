@@ -12,7 +12,7 @@ dotnet dev-certs https -ep ./cert/iam-poc.pfx -p iam-poc   # once
 docker compose up --build -d
 node demo-data.mjs                                         # once: four example applications, eight users with roles, MFA and history
 # open http://localhost:5190 and sign in as admin / Admin123
-docker compose logs iam | grep "Password reset link"       # invitations and resets are written here, no mail is sent
+# open http://localhost:8025 for the mail IAM sends: invitations and password resets
 
 # The login pages, from the same image. A changed setting recreates the IAM container, which signs everybody out.
 LOGIN_NAME="Baltic ID" LOGIN_COLOR="#0f766e" docker compose up -d     # another name and color; LOGIN_LOGO=<file in ./templates>
@@ -45,11 +45,28 @@ LOGIN_TEMPLATE=acme docker compose up -d                              # other pa
 | `web/shared` | used by both applications: languages, styles, the logo |
 | `templates/acme` | a login template without React |
 | `host` | IAM as a customer would host it. `ExampleApplication.cs` has the example permissions and roles, `PocSetup.cs` and `PublicAddress.cs` exist for the PoC only |
+| `mailbox.mjs` | the link from the newest message to an address, for scripts and end-to-end tests |
 
 A feature may use `shared` and another feature, `shared` uses no feature.
 
 In `web`: `npm run typecheck`, `npm test`, `npm run build` for the console and `npm run build:login` for the login pages. The last
 one writes `src/NEvo.Iam.Identity/Login/Template`, which is committed with the sources.
+
+## E-mail
+
+`Example:Smtp` sends password links to an SMTP server; without a host they go to the log. Here the server is
+[Mailpit](https://mailpit.axllent.org), a test mailbox in a container: it accepts every message, delivers none and forgets them when the
+container is recreated. A test reads the link over its API:
+
+```js
+const link = await nextLink('anna@example.test'); // from mailbox.mjs, before the step that sends the message
+await inviteAnna();
+await page.goto(await link());
+```
+
+The message is in Polish when the browser that caused it asks for Polish, else in English: IAM stores no language of an account.
+
+`POC_MAILBOX` is the address of another mailbox. For a real server set `Example:Smtp:EnableSsl`, `UserName` and `Password`.
 
 ## On a phone or another computer
 
@@ -59,10 +76,11 @@ localhost, so `network-cert.sh` makes a certificate and the browser warns about 
 ```bash
 tailscale serve --bg --tcp 5190 tcp://127.0.0.1:5191       # console, https://<address>:5190
 tailscale serve --bg --tcp 7443 tcp://127.0.0.1:7443       # IAM
-tailscale serve --tcp=5190 off && tailscale serve --tcp=7443 off
+tailscale serve --bg --tcp 8025 tcp://127.0.0.1:8025       # mailbox, http://<address>:8025
+for port in 5190 7443 8025; do tailscale serve --tcp=$port off; done
 ```
 
-Every device in the private network can then try `admin` / `Admin123`. Set `POC_ADMIN_PASSWORD` in `.env` for another password.
+Every device in the private network can then try `admin` / `Admin123` and read the links in the mailbox. Set `POC_ADMIN_PASSWORD` in `.env` for another password.
 
 Without Docker: `npm ci && npm run build` in `web`, `bash pack.sh`, then
 `ASPNETCORE_ENVIRONMENT=Development dotnet run --project host`.
@@ -89,6 +107,7 @@ is real:
 - when an application was last used
 - which application a user signed in to
 - which application a permission belongs to (the catalog has groups without a link to an application)
+- how long a link to set a password works: the console assumes the default hour
 
 An admin console usually has these too. The API does not, so ours leaves them out:
 
@@ -101,8 +120,14 @@ An admin console usually has these too. The API does not, so ours leaves them ou
 - renaming or deleting a role, and changing the sign-out addresses of an application
 - dates of an account: they come from the event log, which the console reads whole, because `/audit` has no filter
 - the roles of all users: one request for each user
-- codes for refusals: the reason is an English sentence, and a refused value is a 500. The console recognizes two sentences, a taken
-  client ID and an address that is not trusted
+- codes for refusals: the reason is an English sentence, and a refused value is a 500. The console recognizes the common ones by their
+  text (`reasons` in `web/admin/shared/FormDialog.tsx`) and shows the others in English
+- what the signed-in user may do: the console tries every kind of read once when it starts (`web/admin/shared/rights.ts`), hides the
+  pages that are refused and names the missing permission where a part of a page is. IAM logs refused reads of accounts and applications
+- whether an account has a password: it comes from the event log, so without `iam.audit.read` an invited user looks active
+- a list of companies: the console suggests those already used in somebody's access
+- whether a message was delivered: "sent" means that IAM accepted it
+- refusing an e-mail address that another account has: the console only warns, and a password reset by that address sends nothing
 
 Changing the companies of a role or a permission assigns it again and then revokes the old one: two requests, no transaction.
 
@@ -112,6 +137,8 @@ applications.
 ## What the PoC found
 
 - The ID token has no `name` and there is no userinfo endpoint, so the console reads the user's name from its access token.
+- After setting a password a user goes to the root of the host, here the console. Somebody without rights to it sees a page that says so;
+  the link has no application to return to.
 - Language and theme chosen in the console do not reach the sign-in page (another origin). `ui_locales` would carry the language.
 - IAM has no external identity providers yet, so the pages show the password and MFA only.
 - The login bundle is 793 kB (246 kB gzip) for a form: `@nevo/ui` tree-shakes poorly.

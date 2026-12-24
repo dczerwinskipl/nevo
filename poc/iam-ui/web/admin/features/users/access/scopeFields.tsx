@@ -1,4 +1,4 @@
-import { Field, TextInput } from '@nevo/ui';
+import { Button, Field, TextInput } from '@nevo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,6 +6,7 @@ import { Choice } from '../../../shared/Choice';
 import type { Scope } from '../../../shared/api/scope';
 import { useFormat } from '../../../shared/format';
 import { usePermissions, useRoles } from '../../roles/data';
+import { useScopeValues } from './data';
 
 const split = (text: string) =>
   text
@@ -17,6 +18,7 @@ const split = (text: string) =>
 export function useScope(dimensions: readonly string[], initial?: Scope) {
   const { t } = useTranslation();
   const format = useFormat();
+  const used = useScopeValues();
   const [limits, setLimits] = useState<Record<string, string | undefined>>(() =>
     Object.fromEntries(
       Object.entries(initial?.dimensions ?? {}).map(([id, { unrestricted, values }]) => [
@@ -37,6 +39,10 @@ export function useScope(dimensions: readonly string[], initial?: Scope) {
   };
   const fields = dimensions.map((id) => {
     const text = limits[id];
+    const typed = split(text ?? '');
+    const known = used.get(id) ?? [];
+    const unknown = known.length ? typed.filter((value) => !known.includes(value)) : [];
+    const more = known.filter((value) => !typed.includes(value)).slice(0, 6);
 
     return (
       <div className="grid gap-3" key={id}>
@@ -58,7 +64,25 @@ export function useScope(dimensions: readonly string[], initial?: Scope) {
               value={text}
               onChange={(event) => setLimits({ ...limits, [id]: event.target.value })}
             />
-            <Field.Description>{t('scope.hint')}</Field.Description>
+            <Field.Description>
+              {unknown.length ? t('scope.unknown', { values: unknown.join(', ') }) : t('scope.hint')}
+            </Field.Description>
+            {more.length ? (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {more.map((value) => (
+                  <Button
+                    key={value}
+                    leadingIcon="plus"
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setLimits({ ...limits, [id]: [...typed, value].join(', ') })}
+                  >
+                    {value}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
           </Field>
         )}
       </div>

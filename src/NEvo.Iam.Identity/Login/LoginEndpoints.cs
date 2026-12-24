@@ -24,6 +24,8 @@ internal static class LoginEndpoints
         MapMfaEnrollment(endpoints);
     }
 
+    private const string ResetLinkInvalid = "reset-link-invalid";
+
     private static void MapSignIn(IEndpointRouteBuilder endpoints)
     {
         Get(endpoints, IamLoginPaths.Login, (context, screens) => LoginPageAsync(context, screens, ReturnUrl(context.Request.Query["ReturnUrl"])));
@@ -71,15 +73,25 @@ internal static class LoginEndpoints
                 _ => screen with { Error = "request-failed" }));
         });
 
-        Get(endpoints, IamLoginPaths.ResetPassword, (context, screens) => ResetPageAsync(
-            context, screens, context.Request.Query["userId"].ToString(), context.Request.Query["token"].ToString()));
+        // Nobody chooses a password first and learns only then that the link does not work. The same answer for an unknown account.
+        Get(endpoints, IamLoginPaths.ResetPassword, async (context, screens) =>
+        {
+            var (userId, token) = (context.Request.Query["userId"].ToString(), context.Request.Query["token"].ToString());
+            var users = context.RequestServices.GetRequiredService<UserManager<IamUser>>();
+            var works = await users.FindByIdAsync(userId) is { } user && await users.VerifyUserTokenAsync(
+                user, users.Options.Tokens.PasswordResetTokenProvider, UserManager<IamUser>.ResetPasswordTokenPurpose, token);
+            return await ResetPageAsync(context, screens, userId, token, works ? null : ResetLinkInvalid);
+        });
         Post<IIamAccountSelfService>(endpoints, IamLoginPaths.ResetPassword, async (context, form, screens, accounts) =>
         {
             var (userId, token) = (form["UserId"].ToString(), form["Token"].ToString());
             var result = await accounts.ResetPasswordAsync(userId, token, form["Password"].ToString(), context.RequestAborted);
             return await result.Match(
                 _ => screens.RenderAsync(context, screens.Create(context, LoginScreenKind.PasswordChanged)),
-                _ => ResetPageAsync(context, screens, userId, token, "password-not-changed"));
+                error => ResetPageAsync(context, screens, userId, token,
+                    error is IamAccountOperationException refused && refused.Errors.Contains(nameof(IdentityErrorDescriber.InvalidToken))
+                        ? ResetLinkInvalid
+                        : "password-not-changed"));
         });
     }
 

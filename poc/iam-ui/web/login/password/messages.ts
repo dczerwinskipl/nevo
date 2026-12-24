@@ -18,6 +18,11 @@ export const passwordMessages = defineMessages({
       password: 'New password',
       submit: 'Set password',
     },
+    expired: {
+      title: 'This link no longer works',
+      description: 'It has expired or was already used. We can send you a new one.',
+      submit: 'Get a new link',
+    },
     rule: {
       length: 'at least {{count}} characters',
       uppercase: 'an uppercase letter',
@@ -27,7 +32,7 @@ export const passwordMessages = defineMessages({
     },
     changed: {
       title: 'Password set',
-      description: 'You can sign in with it now.',
+      description: 'Use it from now on to sign in to your applications.',
       submit: 'Sign in',
     },
   },
@@ -48,6 +53,11 @@ export const passwordMessages = defineMessages({
       password: 'Nowe hasło',
       submit: 'Ustaw hasło',
     },
+    expired: {
+      title: 'Ten link już nie działa',
+      description: 'Wygasł albo został już użyty. Możemy wysłać Ci nowy.',
+      submit: 'Poproś o nowy link',
+    },
     rule: {
       length: 'co najmniej {{count}} znaków',
       uppercase: 'wielką literę',
@@ -57,7 +67,7 @@ export const passwordMessages = defineMessages({
     },
     changed: {
       title: 'Hasło ustawione',
-      description: 'Możesz się nim już zalogować.',
+      description: 'Od teraz loguj się nim do swoich aplikacji.',
       submit: 'Zaloguj się',
     },
   },

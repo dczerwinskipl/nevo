@@ -274,12 +274,21 @@ public sealed class SignInTests
         var (_, answer) = await client.SubmitAsync(forgot, ("UserName", "alice"));
         LoginPage.Read(answer).Notice.Should().Be("reset-sent");
         var (userId, token) = sent.Sent.Single();
-        var (_, reset) = await client.GetAsync(
-            $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}");
+        var link = $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}";
+        var (_, reset) = await client.GetAsync(link);
+        var (_, unknown) = await client.GetAsync($"{IamLoginPaths.ResetPassword}?userId=nobody&token={Uri.EscapeDataString(token)}");
+        var (_, weak) = await client.SubmitAsync(reset, ("Password", "short"));
         var (_, done) = await client.SubmitAsync(reset, ("Password", newPassword));
+        var (_, used) = await client.SubmitAsync(reset, ("Password", newPassword));
+        var (_, opened) = await client.GetAsync(link);
 
         LoginPage.Read(reset).Model.GetProperty("passwordRules").GetProperty("length").GetInt32().Should().Be(12);
+        LoginPage.Read(reset).Error.Should().BeNull();
+        LoginPage.Read(unknown).Error.Should().Be("reset-link-invalid");
+        LoginPage.Read(weak).Error.Should().Be("password-not-changed");
         LoginPage.Read(done).Kind.Should().Be("password-changed");
+        LoginPage.Read(used).Error.Should().Be("reset-link-invalid");
+        LoginPage.Read(opened).Error.Should().Be("reset-link-invalid");
         Value(await new Browser(host).PasswordAsync("alice", newPassword)).Should().Be(IamSignInResult.Succeeded);
     }
 

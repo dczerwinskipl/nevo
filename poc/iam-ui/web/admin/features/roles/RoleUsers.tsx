@@ -1,47 +1,38 @@
-import { MenuItem, OverflowMenu, Typography } from '@nevo/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { InlineNote, MenuItem, OverflowMenu, Typography } from '@nevo/ui';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Avatar } from '../../shared/Avatar';
-import { ActionError } from '../../shared/FormDialog';
 import { LoadingRows } from '../../shared/Page';
 import { Act, ScopeText, Section } from '../../shared/Section';
 import { useFormat } from '../../shared/format';
-import { useNotify } from '../../shared/notify';
+import { useMissing } from '../../shared/useMissing';
 import { AssignRoleDialog } from '../users/access/AssignRoleDialog';
+import { RemoveAccessDialog } from '../users/access/RemoveAccessDialog';
 import { ScopeDialog } from '../users/access/ScopeDialog';
-import { revokeAssignment } from '../users/access/api';
 import { useHolders } from '../users/access/data';
 import type { Role } from './api';
 
 export function RoleUsers({ role }: { role: Role }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const notify = useNotify();
-  const queries = useQueryClient();
   const { holders, pending } = useHolders();
   const held = holders(role.roleId);
   type Holder = (typeof held)[number];
   const [dialog, setDialog] = useState<'assign' | Holder>();
+  const [removing, setRemoving] = useState<Holder>();
+  const missing = useMissing()('missing.here', 'users', 'access');
   const name = format.role(role);
-  const remove = useMutation({
-    mutationFn: async ({ sources }: Holder) => {
-      for (const { assignmentId } of sources) {
-        await revokeAssignment(assignmentId);
-      }
-    },
-    onSuccess: (_, { user }) => notify(t('done.revokeRoleOf', { user: user.name })),
-    onSettled: () => queries.invalidateQueries(),
-  });
+  if (missing) {
+    return <InlineNote>{missing}</InlineNote>;
+  }
   if (pending) {
     return <LoadingRows rows={3} />;
   }
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <ActionError error={remove.error} />
       <Section
         action={
           <Act leadingIcon="plus" onClick={() => setDialog('assign')}>
@@ -72,13 +63,22 @@ export function RoleUsers({ role }: { role: Role }) {
               {Object.keys(holder.scope.dimensions).length ? (
                 <MenuItem onSelect={() => setDialog(holder)}>{t('changeScope.title')}</MenuItem>
               ) : null}
-              <MenuItem tone="danger" onSelect={() => remove.mutate(holder)}>
+              <MenuItem tone="danger" onSelect={() => setRemoving(holder)}>
                 {t('removeRole')}
               </MenuItem>
             </OverflowMenu>
           </li>
         ))}
       </Section>
+      {removing ? (
+        <RemoveAccessDialog
+          kind="role"
+          name={name}
+          sourceIds={removing.sources.map(({ assignmentId }) => assignmentId)}
+          user={removing.user}
+          onClose={() => setRemoving(undefined)}
+        />
+      ) : null}
       {dialog === 'assign' ? (
         <AssignRoleDialog roleId={role.roleId} onClose={() => setDialog(undefined)} />
       ) : null}

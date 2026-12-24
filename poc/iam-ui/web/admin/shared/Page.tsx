@@ -54,7 +54,7 @@ export function Page({
   );
 }
 
-function LoadError({ error, onRetry }: { error: Error; onRetry?: () => unknown }) {
+export function LoadError({ error, onRetry }: { error: Error; onRetry?: () => unknown }) {
   const { t } = useTranslation();
   const forbidden = statusOf(error) === 403;
 

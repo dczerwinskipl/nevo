@@ -4,6 +4,7 @@ import {
   EmptyState,
   Icon,
   InformationList,
+  InlineNote,
   InputGroup,
   Select,
   SelectContent,
@@ -14,16 +15,17 @@ import {
   Typography,
 } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LoadingRows, Page } from '../../shared/Page';
+import { useMissing } from '../../shared/useMissing';
 import { AddUserDialog } from './AddUserDialog';
 import { UserActionDialog } from './UserActionDialog';
-import { columns, useRoleNames, UserRow } from './UserRow';
+import { columns, shows, useRoleNames, UserRow, widths } from './UserRow';
 import type { UserAction } from './actions';
 import { type User, useUsers } from './data';
-import { type Filter, filters } from './status';
+import { type Filter, filters, usableFilters } from './status';
 
 export function UsersPage() {
   const { t } = useTranslation();
@@ -65,6 +67,7 @@ export function UsersPage() {
 
 function UserList({ users }: { users: User[] }) {
   const { t } = useTranslation();
+  const missing = useMissing()('missing.some', 'access', 'roles', 'events');
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [asked, setAsked] = useState<{ action: UserAction; user: User }>();
@@ -102,7 +105,7 @@ function UserList({ users }: { users: User[] }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(filters) as Filter[]).map((key) => (
+              {usableFilters().map((key) => (
                 <SelectItem key={key} value={key}>
                   {`${t(`filter.${key}`)} (${users.filter(filters[key]).length})`}
                 </SelectItem>
@@ -111,6 +114,9 @@ function UserList({ users }: { users: User[] }) {
           </Select>
         </div>
       </div>
+      {missing ? (
+        <InlineNote>{[missing, shows.events() ? '' : t('missing.invited')].join(' ').trim()}</InlineNote>
+      ) : null}
       {shown.length === 0 ? (
         <EmptyState
           actions={
@@ -125,7 +131,10 @@ function UserList({ users }: { users: User[] }) {
         />
       ) : (
         // Rows keep their hover inset, their text starts on the edge of the header and the search field.
-        <div className="-mx-2 grid min-w-0 grid-cols-1 gap-1">
+        <div
+          className="-mx-2 grid min-w-0 grid-cols-1 gap-1"
+          style={{ '--user-columns': widths() } as CSSProperties}
+        >
           <div className="flex gap-3 px-2 @max-[48rem]/page:hidden">
             <Typography
               as="div"
@@ -133,8 +142,8 @@ function UserList({ users }: { users: User[] }) {
               variant="label-sm"
             >
               <span>{t('user')}</span>
-              <span>{t('role_one')}</span>
-              <span>{t('lastSignIn')}</span>
+              {shows.roles() ? <span>{t('role_one')}</span> : null}
+              {shows.events() ? <span>{t('lastSignIn')}</span> : null}
               <span>MFA</span>
               <span>{t('accountStatus')}</span>
             </Typography>

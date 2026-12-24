@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { reading } from '../../shared/rights';
 import type { AuditEntry } from '../events/api';
 import { useEvents } from '../events/data';
-import { type Account, listAccounts } from './api';
+import { listAccounts } from './api';
+import { toUser } from './toUser';
 
-export type Status = 'active' | 'locked' | 'invited' | 'inactive';
+/** `reset`: an administrator reset the password and the user has not set a new one yet. */
+export type Status = 'active' | 'locked' | 'invited' | 'reset' | 'inactive';
 
 /** An account with what the event log knows about it: the account itself has no dates. */
 export interface User {
@@ -17,10 +20,14 @@ export interface User {
   /** Newest first. */
   events: AuditEntry[];
   lastSignIn?: string;
+  /** Absent when there is no password now. */
   passwordSetAt?: string;
+  /** The newest link to set a password. */
+  linkSentAt?: string;
 }
 
-export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: listAccounts });
+export const useAccounts = () =>
+  useQuery({ queryKey: ['accounts'], queryFn: reading('users', listAccounts) });
 
 const TARGET = 'user:';
 
@@ -41,30 +48,6 @@ export function useUsers() {
     error: accounts.error,
     pending: accounts.isPending || events.isPending,
     refetch: accounts.refetch,
-  };
-}
-
-function toUser(account: Account, events: AuditEntry[]): User {
-  const last = (...actions: string[]) => events.find(({ action }) => actions.includes(action))?.recordedAt;
-  const lastSignIn = last('authentication.succeeded');
-  const passwordSetAt = last('password.reset', 'password.changed', 'poc.admin-password-set');
-  const invited = last('account.created') && !passwordSetAt && !lastSignIn;
-
-  return {
-    id: account.accountId,
-    name: account.userName ?? account.accountId,
-    email: account.email ?? '',
-    mfa: account.mfaEnabled,
-    status: account.isDeactivated
-      ? 'inactive'
-      : account.isLockedOut
-        ? 'locked'
-        : invited
-          ? 'invited'
-          : 'active',
-    events,
-    lastSignIn,
-    passwordSetAt,
   };
 }
 

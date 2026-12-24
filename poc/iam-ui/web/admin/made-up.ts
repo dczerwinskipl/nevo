@@ -30,6 +30,9 @@ const used: Record<string, number> = {
 export const lastUsed = ({ clientId }: Client) =>
   clientId in used ? new Date(opened - used[clientId]! * HOUR).toISOString() : undefined;
 
+/** How long a link to set a password works. The host decides, the API does not say; this is the default of IAM. */
+export const mayHaveExpired = (linkSentAt: string) => Date.now() - Date.parse(linkSentAt) > HOUR;
+
 /** The log does not say which application a user signed in to. */
 export function signedInTo({ action, id, target }: AuditEntry, clients: Client[]): Client | undefined {
   if (action !== 'authentication.succeeded') {

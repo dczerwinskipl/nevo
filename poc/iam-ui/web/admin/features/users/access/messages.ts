@@ -27,12 +27,25 @@ export const accessMessages = defineMessages({
       choose: 'Choose a permission',
       submit: 'Add',
     },
+    remove: {
+      what: '{{name}}, user: {{user}}',
+      role: {
+        title: 'Remove the role?',
+        description: 'The user immediately loses the access that only this role gives.',
+      },
+      permission: {
+        title: 'Remove the permission?',
+        description: 'The user keeps it only if one of their roles gives it too.',
+      },
+    },
     changeScope: { title: 'Change companies', description: '{{name}}, user: {{user}}' },
     done: {
       assignRole: 'Role assigned: {{name}}',
       grant: 'Permission added: {{name}}',
-      revokeRole: 'Role removed: {{name}}',
-      revokeGrant: 'Permission removed: {{name}}',
+      remove: {
+        role: 'Role removed: {{name}}',
+        permission: 'Permission removed: {{name}}',
+      },
       changeScope: 'Companies changed: {{name}}',
     },
   },
@@ -64,12 +77,25 @@ export const accessMessages = defineMessages({
       choose: 'Wybierz uprawnienie',
       submit: 'Dodaj',
     },
+    remove: {
+      what: '{{name}}, użytkownik: {{user}}',
+      role: {
+        title: 'Odebrać rolę?',
+        description: 'Użytkownik od razu straci dostęp, który daje mu tylko ta rola.',
+      },
+      permission: {
+        title: 'Usunąć uprawnienie?',
+        description: 'Użytkownik zachowa je tylko wtedy, gdy daje mu je też któraś z ról.',
+      },
+    },
     changeScope: { title: 'Zmień firmy', description: '{{name}}, użytkownik: {{user}}' },
     done: {
       assignRole: 'Przypisano rolę: {{name}}',
       grant: 'Dodano uprawnienie: {{name}}',
-      revokeRole: 'Odebrano rolę: {{name}}',
-      revokeGrant: 'Usunięto uprawnienie: {{name}}',
+      remove: {
+        role: 'Odebrano rolę: {{name}}',
+        permission: 'Usunięto uprawnienie: {{name}}',
+      },
       changeScope: 'Zmieniono firmy: {{name}}',
     },
   },

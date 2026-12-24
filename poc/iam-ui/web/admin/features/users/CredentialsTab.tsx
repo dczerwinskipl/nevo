@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Act, Entry, Section, Sections } from '../../shared/Section';
 import { useFormat } from '../../shared/format';
-import { actionsFor, type UserAction } from './actions';
+import { may } from '../../shared/rights';
+import { actionsFor, needsPassword, type UserAction } from './actions';
 import type { User } from './data';
 
 export function CredentialsTab({ onAction, user }: { onAction: (action: UserAction) => void; user: User }) {
@@ -18,14 +19,16 @@ export function CredentialsTab({ onAction, user }: { onAction: (action: UserActi
           action={
             available.includes('reset-password') ? (
               <Act onClick={() => onAction('reset-password')}>
-                {t(user.status === 'invited' ? 'sendAgain' : 'reset')}
+                {t(needsPassword(user) ? 'sendAgain' : 'reset')}
               </Act>
             ) : undefined
           }
           detail={
             user.passwordSetAt
               ? t('password.set', { when: format.day(user.passwordSetAt) })
-              : t('password.unset')
+              : may('events')
+                ? t('password.unset')
+                : undefined
           }
           icon={KeyRound}
           title={t('password.title')}

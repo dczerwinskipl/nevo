@@ -1,20 +1,18 @@
-import { MenuItem, OverflowMenu } from '@nevo/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { InlineNote, MenuItem, OverflowMenu } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { KeySquare, Shield } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ActionError } from '../../../shared/FormDialog';
-import { LoadingRows } from '../../../shared/Page';
+import { LoadError, LoadingRows } from '../../../shared/Page';
 import { Act, Entry, ScopeText, Section, Sections } from '../../../shared/Section';
-import { useNotify } from '../../../shared/notify';
+import { useMissing } from '../../../shared/useMissing';
 import type { User } from '../data';
 import { AssignRoleDialog } from './AssignRoleDialog';
 import { GrantPermissionDialog } from './GrantPermissionDialog';
+import { RemoveAccessDialog } from './RemoveAccessDialog';
 import { ScopeDialog } from './ScopeDialog';
 import { type Item, useAccessNames } from './accessNames';
-import { revokeAssignment, revokeGrant } from './api';
 import { useAccess } from './data';
 import { mergeHeld } from './held';
 
@@ -22,25 +20,17 @@ import { mergeHeld } from './held';
 export function AccessTab({ user }: { user: User }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const notify = useNotify();
-  const queries = useQueryClient();
   const access = useAccess(user.id);
   const names = useAccessNames();
   const [dialog, setDialog] = useState<'role' | 'permission' | Item>();
-  const remove = useMutation({
-    mutationFn: async ({ kind, sourceIds }: Item) => {
-      for (const id of sourceIds) {
-        await (kind === 'role' ? revokeAssignment : revokeGrant)(id);
-      }
-    },
-    onSuccess: (_, { kind, name }) =>
-      notify(t(kind === 'role' ? 'done.revokeRole' : 'done.revokeGrant', { name })),
-    // Also after a refusal: a part of it may be gone already.
-    onSettled: () => queries.invalidateQueries(),
-  });
+  const [removing, setRemoving] = useState<Item>();
+  const missing = useMissing()('missing.here', 'access', 'roles', 'permissions');
+  if (missing) {
+    return <InlineNote>{missing}</InlineNote>;
+  }
   const error = access.error ?? names.error;
   if (error) {
-    return <ActionError error={error} />;
+    return <LoadError error={error} onRetry={access.refetch} />;
   }
   if (!access.data || names.pending) {
     return <LoadingRows rows={3} />;
@@ -51,7 +41,7 @@ export function AccessTab({ user }: { user: User }) {
       {Object.keys(item.scope.dimensions).length ? (
         <MenuItem onSelect={() => setDialog(item)}>{t('changeScope.title')}</MenuItem>
       ) : null}
-      <MenuItem tone="danger" onSelect={() => remove.mutate(item)}>
+      <MenuItem tone="danger" onSelect={() => setRemoving(item)}>
         {t(item.kind === 'role' ? 'removeRole' : 'removePermission')}
       </MenuItem>
     </OverflowMenu>
@@ -83,7 +73,6 @@ export function AccessTab({ user }: { user: User }) {
 
   return (
     <Sections>
-      {remove.error ? <ActionError error={remove.error} /> : null}
       <Section
         action={
           <Act leadingIcon="plus" onClick={() => setDialog('role')}>
@@ -149,6 +138,9 @@ export function AccessTab({ user }: { user: User }) {
       {dialog === 'permission' ? <GrantPermissionDialog user={user} onClose={close} /> : null}
       {typeof dialog === 'object' ? (
         <ScopeDialog access={dialog} kind={dialog.kind} name={dialog.name} user={user} onClose={close} />
+      ) : null}
+      {removing ? (
+        <RemoveAccessDialog {...removing} user={user} onClose={() => setRemoving(undefined)} />
       ) : null}
     </Sections>
   );

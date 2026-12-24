@@ -10,6 +10,7 @@ import { EffectivePage } from '../features/users/access/EffectivePage';
 import { UserPage, userTabs, type UserTab } from '../features/users/UserPage';
 import { UsersPage } from '../features/users/UsersPage';
 import { AdminLayout } from './AdminLayout';
+import { openSections } from './sections';
 
 const rootRoute = createRootRoute({ component: AdminLayout });
 const page = <const Path extends string>(path: Path, component: () => ReactNode) =>
@@ -19,7 +20,7 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/',
     beforeLoad: () => {
-      throw redirect({ to: '/users' });
+      throw redirect({ to: openSections()[0]!.to });
     },
   }),
   page('/users', UsersPage),

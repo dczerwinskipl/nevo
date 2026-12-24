@@ -14,9 +14,12 @@ import { DEFAULT_THEME_PREFERENCE, THEME_STORAGE_KEY } from '../../shared/theme'
 import { statusOf } from '../shared/api/http';
 import { NotifyProvider } from '../shared/notify';
 import { PRODUCT } from '../shared/product';
+import { loadRights } from '../shared/rights';
 import { ensureSession, isSignedOut, signIn } from '../shared/session';
+import { NoAccess } from './NoAccess';
 import { messages } from './messages';
 import { createAdminRouter } from './router';
+import { openSections } from './sections';
 
 const i18n = createI18n(messages);
 const root = createRoot(document.getElementById('root')!);
@@ -24,10 +27,7 @@ const render = (content: ReactNode) =>
   root.render(
     <StrictMode>
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider
-          storageKey={THEME_STORAGE_KEY}
-          defaultPreference={DEFAULT_THEME_PREFERENCE}
-        >
+        <ThemeProvider storageKey={THEME_STORAGE_KEY} defaultPreference={DEFAULT_THEME_PREFERENCE}>
           {content}
         </ThemeProvider>
       </I18nextProvider>
@@ -52,10 +52,11 @@ if (isSignedOut()) {
 } else {
   try {
     await ensureSession();
+    await loadRights();
     render(
       <QueryClientProvider client={queries}>
         <NotifyProvider>
-          <RouterProvider router={createAdminRouter()} />
+          {openSections().length ? <RouterProvider router={createAdminRouter()} /> : <NoAccess />}
         </NotifyProvider>
       </QueryClientProvider>,
     );
