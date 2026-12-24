@@ -1,9 +1,11 @@
+import { Combobox, ComboboxItem, defaultComboboxFilter, Field } from '@nevo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Choice } from '../../../shared/Choice';
 import { FormDialog } from '../../../shared/FormDialog';
 import { useNotify } from '../../../shared/notify';
+import { usePickerLabels } from '../../../shared/usePickerLabels';
 import { type User, useUsers } from '../data';
 import { assignRole } from './api';
 import { useRoleDimensions, useRoleOptions, useScope } from './scopeFields';
@@ -20,6 +22,7 @@ export function AssignRoleDialog({
 }) {
   const { t } = useTranslation();
   const notify = useNotify();
+  const labels = usePickerLabels();
   const roles = useRoleOptions();
   const { users } = useUsers();
   const [roleId, setRoleId] = useState(givenRole ?? '');
@@ -50,13 +53,25 @@ export function AssignRoleDialog({
           onChange={setRoleId}
         />
       ) : (
-        <Choice
-          label={t('user')}
-          options={users.map(({ id, name }) => [id, name] as const)}
-          placeholder={t('assignRole.chooseUser')}
-          value={userId}
-          onChange={setUserId}
-        />
+        <Field>
+          <Field.Label>{t('user')}</Field.Label>
+          <Combobox
+            // The name is what the field shows, the e-mail finds the user too.
+            filter={(name, query) =>
+              defaultComboboxFilter(`${name} ${users.find((user) => user.name === name)?.email}`, query)
+            }
+            labels={labels}
+            placeholder={t('assignRole.chooseUser')}
+            value={userId || null}
+            onValueChange={(id) => setUserId(id ?? '')}
+          >
+            {users.map(({ email, id, name }) => (
+              <ComboboxItem description={email} key={id} value={id}>
+                {name}
+              </ComboboxItem>
+            ))}
+          </Combobox>
+        </Field>
       )}
       {fields}
     </FormDialog>

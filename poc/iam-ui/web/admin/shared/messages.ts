@@ -31,11 +31,18 @@ export const sharedMessages = defineMessages({
     peopleCount_other: '{{count}} people',
     removeRole: 'Remove role',
     time: { now: 'just now', never: 'never' },
+    picker: {
+      add: 'Add…',
+      show: 'Show options',
+      none: 'No results',
+      loading: 'Loading…',
+      remove: 'Remove {{name}}',
+    },
     scope: {
       all: 'all',
       some: 'selected',
-      placeholder: 'Nordwind Logistics',
-      hint: 'Separate several with commas.',
+      placeholder: 'Choose or type…',
+      new: 'Add “{{value}}”',
       unknown: 'Check the spelling, this was not used before: {{values}}',
     },
     error: {
@@ -108,11 +115,18 @@ export const sharedMessages = defineMessages({
     peopleCount_other: '{{count}} osoby',
     removeRole: 'Odbierz rolę',
     time: { now: 'przed chwilą', never: 'nigdy' },
+    picker: {
+      add: 'Dodaj…',
+      show: 'Pokaż opcje',
+      none: 'Brak wyników',
+      loading: 'Wczytywanie…',
+      remove: 'Usuń: {{name}}',
+    },
     scope: {
       all: 'wszystkie',
       some: 'wybrane',
-      placeholder: 'Nordwind Logistics',
-      hint: 'Kilka pozycji oddziel przecinkami.',
+      placeholder: 'Wybierz lub wpisz…',
+      new: 'Dodaj „{{value}}”',
       unknown: 'Sprawdź pisownię, tego jeszcze nie używano: {{values}}',
     },
     error: {

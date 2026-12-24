@@ -31,6 +31,11 @@ export function RolePage() {
   const permissions = usePermissions();
   const role = roles.data?.find((item) => item.roleId === roleId);
   const [copying, setCopying] = useState(false);
+  // Kept above the page: neither its tabs nor a turned phone, which gets another layout, lose an unsaved change.
+  // A saved change starts again from what IAM has now.
+  const version = role && `${role.roleId} ${role.permissions.join()}`;
+  const [draft, setDraft] = useState<{ allowed: Set<string>; version?: string }>();
+  const allowed = draft && draft.version === version ? draft.allowed : new Set(role?.permissions);
   const toRoles = () => void navigate({ to: '/roles' });
   const back = useBack(t('roles'), toRoles);
   const trail = useTrail(t('roles'), toRoles, role && format.role(role));
@@ -52,8 +57,7 @@ export function RolePage() {
       onRetry={() => Promise.all([roles.refetch(), permissions.refetch()])}
     >
       {role && permissions.data ? (
-        // A saved change starts the form again from what IAM has now.
-        <Content key={`${role.roleId} ${role.permissions.join()}`} role={role} />
+        <Content allowed={allowed} role={role} onChange={(next) => setDraft({ allowed: next, version })} />
       ) : roles.isPending || permissions.isPending ? (
         <LoadingRows />
       ) : (
@@ -79,14 +83,20 @@ export function RolePage() {
   );
 }
 
-function Content({ role }: { role: Role }) {
+function Content({
+  allowed,
+  onChange,
+  role,
+}: {
+  allowed: Set<string>;
+  onChange: (allowed: Set<string>) => void;
+  role: Role;
+}) {
   const { t } = useTranslation();
   const format = useFormat();
   const navigate = useNavigate();
   const { tab = 'permissions' }: { tab?: RoleTab } = route.useSearch();
   const summary = useRoleSummary();
-  // Kept here, so looking at the users does not lose a change that is not saved yet.
-  const [allowed, setAllowed] = useState<Set<string>>(() => new Set(role.permissions));
 
   return (
     <div className="grid grid-cols-1 gap-6">
@@ -112,7 +122,7 @@ function Content({ role }: { role: Role }) {
         </Tabs.List>
         <Tabs.Content value={tab}>
           {tab === 'permissions' ? (
-            <RolePermissions allowed={allowed} role={role} onChange={setAllowed} />
+            <RolePermissions allowed={allowed} role={role} onChange={onChange} />
           ) : (
             <RoleUsers role={role} />
           )}

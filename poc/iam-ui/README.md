@@ -152,5 +152,5 @@ applications.
 
 The console works around these with classes:
 
-- `CheckboxField`: the label is 2 px above the centre of the box (`features/roles/RolePermissions.tsx`).
 - The mobile sheet of `AppWorkspace` hides its overflow, so `position: sticky` does not work inside it (the save bar in `features/roles/RolePermissions.tsx`).
+- `AppWorkspace` draws the page anew when it goes from one column to two, for example when a phone is turned, so an open dialog closes and its fields are lost. The role page keeps its unsaved change above the workspace (`features/roles/RolePage.tsx`).

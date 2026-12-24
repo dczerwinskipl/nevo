@@ -1,48 +1,35 @@
-import { Button, Field, TextInput } from '@nevo/ui';
+import { ComboboxItem, Field, MultiSelect } from '@nevo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Choice } from '../../../shared/Choice';
 import type { Scope } from '../../../shared/api/scope';
 import { useFormat } from '../../../shared/format';
+import { usePickerLabels } from '../../../shared/usePickerLabels';
 import { usePermissions, useRoles } from '../../roles/data';
 import { useScopeValues } from './data';
-
-const split = (text: string) =>
-  text
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean);
 
 /** Where the access applies. The dimensions come from the permissions, so an application brings its own. */
 export function useScope(dimensions: readonly string[], initial?: Scope) {
   const { t } = useTranslation();
   const format = useFormat();
   const used = useScopeValues();
-  const [limits, setLimits] = useState<Record<string, string | undefined>>(() =>
+  /** Undefined is no limit. */
+  const [limits, setLimits] = useState<Record<string, string[] | undefined>>(() =>
     Object.fromEntries(
       Object.entries(initial?.dimensions ?? {}).map(([id, { unrestricted, values }]) => [
         id,
-        unrestricted ? undefined : (values ?? []).join(', '),
+        unrestricted ? undefined : (values ?? []),
       ]),
     ),
   );
   const scope: Scope = {
     dimensions: Object.fromEntries(
-      dimensions.map((id) => [
-        id,
-        limits[id] === undefined
-          ? { values: null, unrestricted: true }
-          : { values: split(limits[id]), unrestricted: false },
-      ]),
+      dimensions.map((id) => [id, { values: limits[id] ?? null, unrestricted: limits[id] === undefined }]),
     ),
   };
   const fields = dimensions.map((id) => {
-    const text = limits[id];
-    const typed = split(text ?? '');
-    const known = used.get(id) ?? [];
-    const unknown = known.length ? typed.filter((value) => !known.includes(value)) : [];
-    const more = known.filter((value) => !typed.includes(value)).slice(0, 6);
+    const values = limits[id];
 
     return (
       <div className="grid gap-3" key={id}>
@@ -52,45 +39,71 @@ export function useScope(dimensions: readonly string[], initial?: Scope) {
             ['all', t('scope.all')],
             ['some', t('scope.some')],
           ]}
-          value={text === undefined ? 'all' : 'some'}
-          onChange={(value) => setLimits({ ...limits, [id]: value === 'all' ? undefined : '' })}
+          value={values === undefined ? 'all' : 'some'}
+          onChange={(value) => setLimits({ ...limits, [id]: value === 'all' ? undefined : [] })}
         />
-        {text === undefined ? null : (
-          <Field>
-            <TextInput
-              aria-label={format.dimension(id)}
-              autoFocus
-              placeholder={t('scope.placeholder')}
-              value={text}
-              onChange={(event) => setLimits({ ...limits, [id]: event.target.value })}
-            />
-            <Field.Description>
-              {unknown.length ? t('scope.unknown', { values: unknown.join(', ') }) : t('scope.hint')}
-            </Field.Description>
-            {more.length ? (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {more.map((value) => (
-                  <Button
-                    key={value}
-                    leadingIcon="plus"
-                    size="sm"
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setLimits({ ...limits, [id]: [...typed, value].join(', ') })}
-                  >
-                    {value}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
-          </Field>
+        {values === undefined ? null : (
+          <ScopeValues
+            known={used.get(id) ?? []}
+            label={format.dimension(id)}
+            values={values}
+            onChange={(next) => setLimits({ ...limits, [id]: next })}
+          />
         )}
       </div>
     );
   });
-  const ready = dimensions.every((id) => limits[id] === undefined || split(limits[id]).length > 0);
+  const ready = dimensions.every((id) => limits[id] === undefined || limits[id].length > 0);
 
   return { fields, ready, scope };
+}
+
+/** IAM has no list of companies, so the values already in use are suggested and a new one can be typed. */
+function ScopeValues({
+  known,
+  label,
+  onChange,
+  values,
+}: {
+  known: string[];
+  label: string;
+  onChange: (values: string[]) => void;
+  values: string[];
+}) {
+  const { t } = useTranslation();
+  const labels = usePickerLabels();
+  const [typed, setTyped] = useState('');
+  const text = typed.trim();
+  const options = [...new Set([...known, ...values])];
+  const unknown = known.length ? values.filter((value) => !known.includes(value)) : [];
+
+  return (
+    <Field>
+      <MultiSelect
+        addPlaceholder={t('picker.add')}
+        aria-label={label}
+        labels={labels}
+        placeholder={t('scope.placeholder')}
+        value={values}
+        onInputChange={setTyped}
+        onValueChange={onChange}
+      >
+        {options.map((value) => (
+          <ComboboxItem key={value} value={value}>
+            {value}
+          </ComboboxItem>
+        ))}
+        {text && !options.includes(text) ? (
+          <ComboboxItem key={text} textValue={text} value={text}>
+            {t('scope.new', { value: text })}
+          </ComboboxItem>
+        ) : null}
+      </MultiSelect>
+      {unknown.length ? (
+        <Field.Description>{t('scope.unknown', { values: unknown.join(', ') })}</Field.Description>
+      ) : null}
+    </Field>
+  );
 }
 
 /** The dimensions of everything a role allows. */
