@@ -6,6 +6,8 @@ using System.Text.RegularExpressions;
 using LanguageExt;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Iam.Management;
 
@@ -39,12 +41,16 @@ public sealed class SentResets : IEmailSender<IamUser>
 /// <summary>An authenticator application: RFC 6238 with the key of the enrollment.</summary>
 public static class Totp
 {
-    public static string Code(string base32Key)
+    /// <summary>
+    /// The code shown now or, <paramref name="stepsAhead"/> times 30 seconds later: a code is accepted once, so a test that needs
+    /// another one takes the next. Identity accepts codes of up to two steps ahead.
+    /// </summary>
+    public static string Code(string base32Key, int stepsAhead = 0)
     {
         var bits = string.Concat(base32Key.TrimEnd('=').Select(c => Convert.ToString("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".IndexOf(c), 2).PadLeft(5, '0')));
         var key = Enumerable.Range(0, bits.Length / 8).Select(i => Convert.ToByte(bits.Substring(i * 8, 8), 2)).ToArray();
         var counter = new byte[8];
-        BinaryPrimitives.WriteInt64BigEndian(counter, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30);
+        BinaryPrimitives.WriteInt64BigEndian(counter, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30 + stepsAhead);
         var hash = HMACSHA1.HashData(key, counter);
         var offset = hash[^1] & 0x0f;
         var value = BinaryPrimitives.ReadInt32BigEndian(hash.AsSpan(offset)) & 0x7fffffff;
@@ -53,6 +59,32 @@ public static class Totp
 
     /// <summary>A code of no time step that is accepted now.</summary>
     public static string Wrong(string base32Key) => Code(base32Key) == "000000" ? "111111" : "000000";
+}
+
+/// <summary>Holds the first two saves that change the user token <paramref name="name"/> until both arrived, so that both have read its old value.</summary>
+public sealed class TokenWriteBarrier(string name) : SaveChangesInterceptor
+{
+    private readonly TaskCompletionSource _both = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _arrived;
+    private volatile bool _armed;
+
+    public int Arrived => Volatile.Read(ref _arrived);
+
+    public void Arm() => _armed = true;
+
+    public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        if (_armed && eventData.Context!.ChangeTracker.Entries<IdentityUserToken<string>>()
+                .Any(e => e.State != EntityState.Unchanged && e.Entity.Name == name))
+        {
+            if (Interlocked.Increment(ref _arrived) == 2)
+                _both.SetResult();
+            await _both.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+        }
+
+        return result;
+    }
 }
 
 /// <summary>Calls the account services as requests of one browser: each call a new scope and HTTP context, cookies kept.</summary>

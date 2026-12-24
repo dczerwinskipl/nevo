@@ -7,7 +7,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Iam.Identity.Accounts;
 using NEvo.Iam.Management;
@@ -41,7 +40,7 @@ public sealed class FailureCounterTests
         (await WrongCodeAsync(0)).Should().Be(IamSignInResult.Failed);
         (await WrongCodeAsync(1)).Should().Be(IamSignInResult.Failed);
         Value(await browser.PasswordAsync("alice"));
-        Value(await browser.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Succeeded);
+        Value(await browser.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Succeeded);
         host.User(alice.Id)!.AccessFailedCount.Should().Be(0, "the whole sign-in succeeded");
 
         for (var attempt = 0; attempt < Threshold - 1; attempt++)
@@ -92,7 +91,7 @@ public sealed class FailureCounterTests
         }
 
         host.User(alice.Id)!.LockoutEnd.Should().BeAfter(DateTimeOffset.UtcNow);
-        Refusal(await browser.SelfAsync(a => a.RemoveMfaAsync(Totp.Code(key), default))).Should().Be("LockedOut");
+        Refusal(await browser.SelfAsync(a => a.RemoveMfaAsync(Totp.Code(key, 1), default))).Should().Be("LockedOut");
         host.User(alice.Id)!.TwoFactorEnabled.Should().BeTrue();
     }
 
@@ -168,7 +167,7 @@ public sealed class MfaRecoveryTests
         var (key, _) = await browser.EnrollAsync(code);
         var signIn = new Browser(host);
         Value(await signIn.PasswordAsync("alice", password)).Should().Be(IamSignInResult.RequiresTwoFactor);
-        Value(await signIn.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Succeeded);
+        Value(await signIn.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Succeeded);
 
         var issued = management.Records("mfa.enrollment-authorized").Where(r => r.ActorId == "manager").Should().ContainSingle().Subject;
         issued.Target.Should().Be("user:alice");
@@ -245,7 +244,7 @@ public sealed class MfaRecoveryTests
     public async Task H11_OfTwoUsesAtOnceExactlyOneSucceeds()
     {
         await using var database = await SqlServerDatabase.CreateAsync();
-        var barrier = new CodeUseBarrier();
+        var barrier = new TokenWriteBarrier("MfaEnrollmentCode");
         await using var management = await ManagementIdentityHost.StartAsync(sqlServer: database.ConnectionString, interceptor: barrier);
         var host = management.Host;
         await PrivilegedAsync(management, "alice");
@@ -474,31 +473,5 @@ public sealed class MfaRecoveryTests
         }
 
         return text.ToString();
-    }
-
-    /// <summary>Holds the first two saves that consume a code until both arrived, so that both have read it unused.</summary>
-    private sealed class CodeUseBarrier : SaveChangesInterceptor
-    {
-        private readonly TaskCompletionSource _both = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private int _arrived;
-        private volatile bool _armed;
-
-        public int Arrived => Volatile.Read(ref _arrived);
-
-        public void Arm() => _armed = true;
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            if (_armed && eventData.Context!.ChangeTracker.Entries<IdentityUserToken<string>>()
-                    .Any(e => e.State == EntityState.Deleted && e.Entity.Name == "MfaEnrollmentCode"))
-            {
-                if (Interlocked.Increment(ref _arrived) == 2)
-                    _both.SetResult();
-                await _both.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
-            }
-
-            return result;
-        }
     }
 }

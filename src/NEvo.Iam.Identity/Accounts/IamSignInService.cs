@@ -151,10 +151,11 @@ internal sealed class IamSignInService(
         if (await RejectAsync(scope, user) is { } rejected)
             return rejected;
 
-        if (!await IamSecondFactor.VerifyAsync(scope, user, code))
+        var verified = await IamSecondFactor.VerifyAsync(scope, user, code);
+        if (verified != IamCodeResult.Accepted)
         {
-            var locked = await scope.CountFailureAsync(user);
-            scope.Deny("authentication.failed", user, "invalid-code");
+            var (reason, locked) = await IamSecondFactor.RefuseAsync(scope, user, verified);
+            scope.Deny("authentication.failed", user, reason);
             return new Step(locked ? IamSignInResult.LockedOut : IamSignInResult.Failed);
         }
 
@@ -192,26 +193,6 @@ internal sealed class IamSignInService(
         => new(new ClaimsIdentity(
             [new Claim(IamMfaEnrollmentScheme.UserClaim, user.Id), new Claim(IamMfaEnrollmentScheme.TicketClaim, ticket)],
             IamMfaEnrollmentScheme.Name));
-}
-
-/// <summary>A TOTP code of the authenticator, or a recovery code, which is consumed and audited.</summary>
-internal static class IamSecondFactor
-{
-    public static Task<bool> VerifyTotpAsync(IamAccountScope scope, IamUser user, string code)
-        => scope.Users.VerifyTwoFactorTokenAsync(user, scope.Users.Options.Tokens.AuthenticatorTokenProvider,
-            code.Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal));
-
-    public static async Task<bool> VerifyAsync(IamAccountScope scope, IamUser user, string code)
-    {
-        if (await VerifyTotpAsync(scope, user, code))
-            return true;
-
-        if (!(await scope.Users.RedeemTwoFactorRecoveryCodeAsync(user, code.Trim())).Succeeded)
-            return false;
-
-        scope.Record("authentication.recovery-code-used", user);
-        return true;
-    }
 }
 
 /// <summary>A password hash nobody knows, verified where no account's hash is.</summary>

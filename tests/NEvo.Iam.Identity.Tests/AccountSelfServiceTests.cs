@@ -167,7 +167,7 @@ public sealed class AccountSelfServiceTests
 
         var signIn = new Browser(host);
         Value(await signIn.PasswordAsync("boss")).Should().Be(IamSignInResult.RequiresTwoFactor);
-        Value(await signIn.SecondFactorAsync(Totp.Code(enrollment.SharedKey))).Should().Be(IamSignInResult.Succeeded);
+        Value(await signIn.SecondFactorAsync(Totp.Code(enrollment.SharedKey, 1))).Should().Be(IamSignInResult.Succeeded);
         host.Audits().Should().ContainSingle(a => a.Action == "mfa.enrollment-authorized" && a.Target == "user:" + boss.Id);
         Records(host).Should().NotContain(code).And.NotContain(enrollment.SharedKey);
     }
@@ -223,7 +223,7 @@ public sealed class AccountSelfServiceTests
         // Removed again, as an administrative reset would: the password and the old bootstrap code are not enough.
         var signedIn = new Browser(host);
         Value(await signedIn.PasswordAsync("root"));
-        Value(await signedIn.SecondFactorAsync(Totp.Code(key)));
+        Value(await signedIn.SecondFactorAsync(Totp.Code(key, 1)));
         Value(await signedIn.SelfAsync(a => a.RemoveMfaAsync(recovery[0], default)));
         signedIn.Cookies.Should().NotContainKey(Browser.Application);
         var reset = new Browser(host);
@@ -283,7 +283,7 @@ public sealed class AccountSelfServiceTests
         await host.GrantAsync(boss.Id, Manage);
         var browser = new Browser(host);
         Value(await browser.PasswordAsync("boss"));
-        Value(await browser.SecondFactorAsync(Totp.Code(key)));
+        Value(await browser.SecondFactorAsync(Totp.Code(key, 1)));
 
         var (verifier, challenge) = IdentityHost.Pkce();
         var authorize = await host.GetAsync(IdentityHost.AuthorizePath(challenge), browser.Header);
@@ -308,7 +308,7 @@ public sealed class AccountSelfServiceTests
         await host.GrantAsync(boss.Id, Manage);
         var signedIn = new Browser(host);
         Value(await signedIn.PasswordAsync("boss"));
-        Value(await signedIn.SecondFactorAsync(Totp.Code(key)));
+        Value(await signedIn.SecondFactorAsync(Totp.Code(key, 1)));
 
         Value(await signedIn.SelfAsync(a => a.RemoveMfaAsync(recovery[0], default)));
 

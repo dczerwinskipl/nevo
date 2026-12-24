@@ -187,11 +187,11 @@ public sealed class SignInTests
         host.User(alice.Id)!.AccessFailedCount.Should().Be(1);
 
         host.Spy.FailCommit(committed: false);
-        (await browser.SecondFactorAsync(Totp.Code(key))).IsLeft.Should().BeTrue();
+        (await browser.SecondFactorAsync(Totp.Code(key, 1))).IsLeft.Should().BeTrue();
         browser.Written.Should().BeEmpty();
 
         var challenge = browser.Header;
-        Value(await browser.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Succeeded);
+        Value(await browser.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Succeeded);
         browser.Cookies.Keys.Should().BeEquivalentTo(Browser.Application);
         await AuthorizeStatusAsync(host, browser.Header, expectCode: true);
         host.Audits().Should().Contain(a => a.Action == "authentication.succeeded" && a.ReasonCode == "mfa");
@@ -200,7 +200,7 @@ public sealed class SignInTests
         var late = new Browser(host);
         foreach (var pair in challenge.Split("; ").Select(c => c.Split('=', 2)))
             late.Cookies[pair[0]] = pair[1];
-        Value(await late.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Failed);
+        Value(await late.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Failed);
         late.Written.Should().BeEmpty();
         host.Audits().Should().ContainSingle(a => a.ReasonCode == "no-two-factor-challenge");
     }
@@ -226,7 +226,7 @@ public sealed class SignInTests
         LoginPage.Read(second).Kind.Should().Be("two-factor");
         LoginPage.Read(second).Error.Should().BeNull();
 
-        var (redirect, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key)));
+        var (redirect, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key, 1)));
         redirect.StatusCode.Should().Be(HttpStatusCode.Found);
         redirect.Headers.Location!.OriginalString.Should().Be(authorize);
         var (next, _) = await client.GetAsync(redirect.Headers.Location.OriginalString);
@@ -294,7 +294,7 @@ public sealed class SignInTests
         var (challenge, _) = await client.GetAsync(authorize);
         (_, login) = await client.GetAsync(challenge.Headers.Location!.PathAndQuery);
         var (_, second) = await client.SubmitAsync(login, ("UserName", "boss"), ("Password", IdentityHost.Password));
-        var (signedIn, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key)));
+        var (signedIn, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key, 1)));
         signedIn.StatusCode.Should().Be(HttpStatusCode.Found);
         signedIn.Headers.Location!.OriginalString.Should().Be(authorize);
         client.Cookies.Should().ContainKey(Browser.Application);
