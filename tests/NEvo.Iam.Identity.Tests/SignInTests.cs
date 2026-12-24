@@ -1,9 +1,9 @@
 using System.Data.Common;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Net;
 using LanguageExt;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Audit.EntityFramework;

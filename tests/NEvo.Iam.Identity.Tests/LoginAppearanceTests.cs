@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Options;
 
 namespace NEvo.Iam.Identity.Tests;
@@ -29,6 +30,24 @@ public sealed class LoginAppearanceTests : IDisposable
         (await host.GetAsync("/_nevo/login/assets/none.js")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await host.GetAsync("/_nevo/login-template/index.html")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await host.GetAsync("/_nevo/login-logo/light")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData(IamLoginPaths.Login)]
+    [InlineData(IamLoginPaths.ResetPassword + "?userId=nobody&token=secret")]
+    public async Task ThePagesCannotBeFramedAndKeepTheirAddress(string path)
+    {
+        await using var host = await IdentityHost.StartAsync(pipeline: app => app.Use((context, next) =>
+        {
+            context.Response.Headers.ContentSecurityPolicy = "img-src 'self'";
+            return next(context);
+        }));
+
+        var response = await host.Client.GetAsync(path);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.GetValues("Content-Security-Policy").Should().Equal("img-src 'self'", "frame-ancestors 'self'");
+        response.Headers.GetValues("Referrer-Policy").Should().Equal("strict-origin");
     }
 
     [Fact]

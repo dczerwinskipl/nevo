@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Net.Http.Headers;
 
 namespace NEvo.Iam.Identity.Login;
 
@@ -29,7 +30,12 @@ internal abstract class LoginTemplate(string assetPath)
 
     public async Task<IResult> RenderAsync(HttpContext context, LoginScreen screen)
     {
-        context.Response.Headers.CacheControl = "no-store";
+        var headers = context.Response.Headers;
+        headers.CacheControl = "no-store";
+        // Another site must not draw these pages in a frame and lead a click. Added, not set: a policy of the host applies as well.
+        headers.Append(HeaderNames.ContentSecurityPolicy, "frame-ancestors 'self'");
+        // The address of the reset page has a token. "no-referrer" would also send "Origin: null" with the forms.
+        headers["Referrer-Policy"] = "strict-origin";
         var page = await ReadPageAsync(context.RequestAborted);
         // The default encoder of System.Text.Json escapes '<', so the model cannot close its script element. The model goes in last:
         // it holds values of the request, which must not act as a mark.

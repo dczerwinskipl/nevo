@@ -285,6 +285,8 @@ of management access.
   is shorter than a minute.
 - The account rate limit is per instance and per remote address (see forwarded headers below). A limited request is not
   evaluated and not audited.
+- The login pages send `Content-Security-Policy: frame-ancestors 'self'`, so no other site can frame them, and
+  `Referrer-Policy: strict-origin`, so the token of a reset link stays out of the `Referer` header.
 - Cookies are `HttpOnly` and `Secure`; the application cookie is `SameSite=Lax`, the challenge and enrollment cookies `Strict`.
 - **Lockout.** The failure count is reset only when the whole sign-in succeeds: the password alone resets nothing when a
   second factor or an enrollment follows, so entering it again does not give new guesses of a second-factor or enrollment
