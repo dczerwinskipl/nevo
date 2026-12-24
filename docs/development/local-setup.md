@@ -66,6 +66,11 @@ dotnet restore tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
 dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --no-restore
 ```
 
+## Front end
+
+The IAM login pages and admin console are in `web/iam` and need Node 24. `NEvo.sln` builds without it: the compiled login pages are
+in the repository, and nothing in the solution uses the console. See [IAM front end](iam-frontend.md#commands).
+
 ## Nevo SpecFlow (optional AI workflow)
 
 Specification management, documentation discovery, and AI sessions are provided externally

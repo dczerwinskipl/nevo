@@ -18,15 +18,16 @@ The front end of IAM: React and Nevo UI, one npm project with two applications.
 | `admin/app` | the entry, routes, navigation and account menu |
 | `admin/shared` | what several features use: the HTTP client and the session, `page` with the layout of all screens, `form` with their dialogs and fields |
 | `admin/made-up.ts` | everything the screens show and the API does not have |
+| `admin/test-support` | IAM and the surroundings of a page for tests |
+| `architecture` | which code may import which, and the test of it |
 | `shared` | used by both applications: languages, styles, the logo |
 
-In a feature each screen or operation has its folder, with its components, hooks and rules: `users/list`, `users/invite`, `roles/permissions`.
-A component describes the screen. State that changes together is one object in a hook of its own (`useInvitation`, `useScopeDraft`), and
-rules that need no React are functions with tests beside them (`filters.ts`, `newClient.ts`, `scopeLimits.ts`).
+How a feature is built, what it may use of another one and how state and saves work is in
+[IAM front end](../../docs/development/iam-frontend.md). `npm test` checks the directions of imports (`architecture`).
 
-A feature may use `shared`, and another feature through its `index.ts`; `shared` uses no feature. Only `admin/app/router.tsx` takes the
-pages from their folders. [`src/NEvo.Iam.AdminUi`](../../src/NEvo.Iam.AdminUi) embeds the
-compiled console in a .NET library: `app.MapNevoIamAdminUi("/admin")`. Any web server can serve it too.
+[`src/NEvo.Iam.AdminUi`](../../src/NEvo.Iam.AdminUi) embeds the compiled console in a .NET library: `app.MapNevoIamAdminUi("/admin")`. Any web
+server can serve it too: it needs `config.json` with `authority` and `clientId` next to the page, `index.html` for every unknown address, and the
+header `Content-Security-Policy: frame-ancestors 'self'` ([an example for nginx](../../examples/IamConsole/docker/console.inc)).
 
 ## Working on it
 
@@ -76,7 +77,6 @@ without a new password, changing the e-mail or username, changing one's own pass
   check of the ID token, which it only hands back at sign-out. With the choice of the client comes a decision: tokens in the memory of
   the browser, as now, or a small backend that keeps them. When the access token has expired (30 minutes), the console signs in again
   without a question, and a form that was open is lost
-- a build job that compiles this folder and compares the committed login pages with their sources
 - tests of the console in a browser
 - a smaller login bundle: 793 kB (246 kB gzip) for a form, because `@nevo/ui` tree-shakes poorly
 - the language and theme of the console on the login pages, which are on another origin. `ui_locales` would carry the language

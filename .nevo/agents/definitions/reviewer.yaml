@@ -30,6 +30,14 @@ instructions:
     applies:
       when: reviewing API designs, package changes, or .NET implementation Tasks
     delivery: auto
+  - id: web-conventions
+    title: NEvo front-end rules (source of truth)
+    description: Structure, dependency directions, state ownership and verification of the React code in web/iam.
+    source: ../instructions/web-conventions.md
+    required: true
+    applies:
+      when: reviewing front-end designs, Tasks or code of web/iam or src/NEvo.Iam.AdminUi
+    delivery: auto
   - id: testing
     title: Verification by Task type
     description: Task-type-specific verification commands and testing discipline.
