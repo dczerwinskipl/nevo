@@ -1,5 +1,6 @@
 using System.Net;
 using LanguageExt;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
@@ -231,6 +232,22 @@ public sealed class SignInTests
 
         static string WithoutToken(string page)
             => System.Text.RegularExpressions.Regex.Replace(page, "\"__RequestVerificationToken\":\"[^\"]*\"", "");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?ReturnUrl=https%3A%2F%2Fevil.test")]
+    public async Task ASignInWithoutAnApplicationEndsAtTheRootOfTheHostBelowItsPathBase(string query)
+    {
+        await using var host = await IdentityHost.StartAsync(pipeline: app => app.UsePathBase("/iam").UseRouting());
+        await host.CreateUserAsync("alice");
+        var client = new FormClient(host.Client);
+        var (_, login) = await client.GetAsync("/iam" + IamLoginPaths.Login + query);
+
+        var (redirect, _) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", IdentityHost.Password));
+
+        redirect.StatusCode.Should().Be(HttpStatusCode.Found);
+        redirect.Headers.Location!.OriginalString.Should().Be("/iam/");
     }
 
     [Fact]

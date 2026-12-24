@@ -132,7 +132,11 @@ An admin console usually has these too. The API does not, so ours leaves them ou
 - whether a message was delivered: "sent" means that IAM accepted it
 - refusing an e-mail address that another account has: the console only warns, and a password reset by that address sends nothing
 
-Changing the companies of a role or a permission assigns it again and then revokes the old one: two requests, no transaction.
+Changing the companies of a role or a permission assigns it again and then revokes the old one: two requests, no transaction. An
+assignment with `restrictions` (a permission that applies to less than its role) would lose them, so the console only says that it has
+them.
+
+The console reads at most 500 accounts and the oldest 20,000 events. Beyond that users are missing and statuses are out of date.
 
 An application can use only the redirect addresses in `Iam:Identity:TrustedRedirectUris`. `host/appsettings.json` has those of the example
 applications.

@@ -38,7 +38,12 @@ export const accessMessages = defineMessages({
         description: 'The user keeps it only if one of their roles gives it too.',
       },
     },
-    changeScope: { title: 'Change companies', description: '{{name}}, user: {{user}}' },
+    restricted: 'Some permissions of this role apply to less',
+    changeScope: {
+      title: 'Change companies',
+      description: '{{name}}, user: {{user}}',
+      oldLeft: 'The new companies were added, but the previous ones were not removed',
+    },
     done: {
       assignRole: 'Role assigned: {{name}}',
       grant: 'Permission added: {{name}}',
@@ -88,7 +93,12 @@ export const accessMessages = defineMessages({
         description: 'Użytkownik zachowa je tylko wtedy, gdy daje mu je też któraś z ról.',
       },
     },
-    changeScope: { title: 'Zmień firmy', description: '{{name}}, użytkownik: {{user}}' },
+    restricted: 'Część uprawnień tej roli ma węższy zakres',
+    changeScope: {
+      title: 'Zmień firmy',
+      description: '{{name}}, użytkownik: {{user}}',
+      oldLeft: 'Dodano nowe firmy, ale nie usunięto poprzednich',
+    },
     done: {
       assignRole: 'Przypisano rolę: {{name}}',
       grant: 'Dodano uprawnienie: {{name}}',

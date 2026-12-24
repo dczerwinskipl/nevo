@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormDialog } from '../../../shared/FormDialog';
 import type { Scope } from '../../../shared/api/scope';
 import { useNotify } from '../../../shared/notify';
 import type { User } from '../data';
-import { assignRole, grantPermission, revokeAssignment, revokeGrant } from './api';
+import { assignRole, grantPermission } from './api';
 import { useScope } from './scopeFields';
+import { useRemoveAll } from './useRemoveAll';
 
 /** Where a role or a permission of a user applies. The API cannot change it, so the new one comes before the old one goes. */
 export function ScopeDialog({
@@ -23,24 +25,29 @@ export function ScopeDialog({
 }) {
   const { t } = useTranslation();
   const notify = useNotify();
+  const removeOld = useRemoveAll(kind, access.sourceIds);
+  // Two steps: when only the old one could not be removed, a second try must not add the new one again.
+  const [added, setAdded] = useState(false);
   const { fields, ready, scope } = useScope(Object.keys(access.scope.dimensions), access.scope);
 
   return (
     <FormDialog
       description={t('changeScope.description', { name, user: user.name })}
+      errorTitle={added ? t('changeScope.oldLeft') : undefined}
       ready={ready}
       submit={async () => {
-        await (kind === 'role' ? assignRole : grantPermission)(user.id, access.id, scope);
-        for (const id of access.sourceIds) {
-          await (kind === 'role' ? revokeAssignment : revokeGrant)(id);
+        if (!added) {
+          await (kind === 'role' ? assignRole : grantPermission)(user.id, access.id, scope);
+          setAdded(true);
         }
+        await removeOld();
       }}
       submitLabel={t('save')}
       title={t('changeScope.title')}
       onClose={onClose}
       onDone={() => notify(t('done.changeScope', { name }))}
     >
-      {fields}
+      {added ? null : fields}
     </FormDialog>
   );
 }

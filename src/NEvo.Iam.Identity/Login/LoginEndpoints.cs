@@ -181,7 +181,7 @@ internal static class LoginEndpoints
         return await screens.RenderAsync(context, screens.Create(context, LoginScreenKind.PasswordChanged));
     }
 
-    // Only a path of this host, so the login page is no open redirect.
+    // Only a path of this host, so the login page is no open redirect. Without one it is the root of the host, below its PathBase.
     private static string ReturnUrl(string? value)
-        => value is ['/', ..] and not ['/', '/' or '\\', ..] ? value : "/";
+        => value is ['/', ..] and not ['/', '/' or '\\', ..] ? value : "~/";
 }

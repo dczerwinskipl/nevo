@@ -126,7 +126,7 @@ internal static class IamTokenEndpoints
             || (HttpMethods.IsPost(context.Request.Method) && await antiforgery.IsRequestValidAsync(context)))
         {
             await context.SignOutAsync(IdentityConstants.ApplicationScheme);
-            return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, [Scheme]);
+            return Results.SignOut(new AuthenticationProperties { RedirectUri = context.Request.PathBase + "/" }, [Scheme]);
         }
 
         // The request goes along, so the user returns to the application.

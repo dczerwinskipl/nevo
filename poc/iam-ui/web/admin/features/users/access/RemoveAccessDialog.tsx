@@ -1,11 +1,10 @@
 import { Typography } from '@nevo/ui';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { FormDialog } from '../../../shared/FormDialog';
 import { useNotify } from '../../../shared/notify';
 import type { User } from '../data';
-import { revokeAssignment, revokeGrant } from './api';
+import { useRemoveAll } from './useRemoveAll';
 
 /** It works at once and for everything the user has open, so it is asked first. */
 export function RemoveAccessDialog({
@@ -23,22 +22,13 @@ export function RemoveAccessDialog({
 }) {
   const { t } = useTranslation();
   const notify = useNotify();
-  const queries = useQueryClient();
+  const removeAll = useRemoveAll(kind, sourceIds);
 
   return (
     <FormDialog
       danger
       description={t(`remove.${kind}.description`)}
-      submit={async () => {
-        try {
-          for (const id of sourceIds) {
-            await (kind === 'role' ? revokeAssignment : revokeGrant)(id);
-          }
-        } finally {
-          // Also after a refusal: a part of it may be gone already.
-          void queries.invalidateQueries();
-        }
-      }}
+      submit={removeAll}
       submitLabel={t(kind === 'role' ? 'removeRole' : 'removePermission')}
       title={t(`remove.${kind}.title`)}
       onClose={onClose}

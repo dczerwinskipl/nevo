@@ -9,6 +9,8 @@ export interface Item {
   name: string;
   scope: Scope;
   sourceIds: string[];
+  /** See `isRestricted`. */
+  restricted?: boolean;
 }
 
 export function useAccessNames() {

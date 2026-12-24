@@ -14,6 +14,7 @@ import { GrantPermissionDialog } from './GrantPermissionDialog';
 import { RemoveAccessDialog } from './RemoveAccessDialog';
 import { ScopeDialog } from './ScopeDialog';
 import { type Item, useAccessNames } from './accessNames';
+import { isRestricted } from './api';
 import { useAccess } from './data';
 import { mergeHeld } from './held';
 
@@ -41,7 +42,7 @@ export function AccessTab({ user }: { user: User }) {
   const menu = (item: Item) =>
     changes ? (
       <OverflowMenu label={item.name} size="sm" triggerLabel={t('actionsOf', { name: item.name })}>
-        {Object.keys(item.scope.dimensions).length ? (
+        {Object.keys(item.scope.dimensions).length && !item.restricted ? (
           <MenuItem onSelect={() => setDialog(item)}>{t('changeScope.title')}</MenuItem>
         ) : null}
         <MenuItem tone="danger" onSelect={() => setRemoving(item)}>
@@ -59,6 +60,7 @@ export function AccessTab({ user }: { user: User }) {
     name: names.role(id),
     scope,
     sourceIds: sources.map(({ assignmentId }) => assignmentId),
+    restricted: isRestricted(sources),
   }));
   const direct: Item[] = mergeHeld(
     grants,
@@ -93,6 +95,7 @@ export function AccessTab({ user }: { user: User }) {
             detail={<ScopeText scope={item.scope} />}
             icon={Shield}
             key={item.sourceIds[0]}
+            note={item.restricted ? t('restricted') : undefined}
             title={item.name}
           />
         ))}

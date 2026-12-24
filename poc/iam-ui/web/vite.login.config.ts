@@ -23,9 +23,9 @@ export default defineConfig({
         {
           tag: 'script',
           children: renderThemeBootstrapScript({
-              storageKey: THEME_STORAGE_KEY,
-              defaultPreference: DEFAULT_THEME_PREFERENCE,
-            }),
+            storageKey: THEME_STORAGE_KEY,
+            defaultPreference: DEFAULT_THEME_PREFERENCE,
+          }),
           injectTo: 'head' as const,
         },
       ],

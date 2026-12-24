@@ -12,6 +12,7 @@ import { useMissing } from '../../shared/useMissing';
 import { AssignRoleDialog } from '../users/access/AssignRoleDialog';
 import { RemoveAccessDialog } from '../users/access/RemoveAccessDialog';
 import { ScopeDialog } from '../users/access/ScopeDialog';
+import { isRestricted } from '../users/access/api';
 import { useHolders } from '../users/access/data';
 import type { Role } from './api';
 
@@ -57,6 +58,7 @@ export function RoleUsers({ role }: { role: Role }) {
               </Typography>
               <Typography as="div" className="text-content-secondary" variant="body-sm">
                 <ScopeText scope={holder.scope} />
+                {isRestricted(holder.sources) ? <div>{t('restricted')}</div> : null}
               </Typography>
             </div>
             {changes ? (
@@ -65,7 +67,7 @@ export function RoleUsers({ role }: { role: Role }) {
                 size="sm"
                 triggerLabel={t('actionsOf', { name: holder.user.name })}
               >
-                {Object.keys(holder.scope.dimensions).length ? (
+                {Object.keys(holder.scope.dimensions).length && !isRestricted(holder.sources) ? (
                   <MenuItem onSelect={() => setDialog(holder)}>{t('changeScope.title')}</MenuItem>
                 ) : null}
                 <MenuItem tone="danger" onSelect={() => setRemoving(holder)}>
