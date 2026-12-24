@@ -12,7 +12,7 @@ export interface Client {
 export const listClients = () => http.get<Client[]>('/clients', { params: { take: 500 } });
 
 /** The answer is the only place that ever has the secret. */
-interface Secret {
+export interface Secret {
   clientId: string;
   clientSecret: string | null;
 }

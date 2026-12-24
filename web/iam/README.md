@@ -14,13 +14,18 @@ The front end of IAM: React and Nevo UI, one npm project with two applications.
 | Folder | What |
 | --- | --- |
 | `login` | the default login pages. One folder for each part of the flow (`sign-in`, `password`, `mfa`, `sign-out`), `layout` for the card around them, `contract.ts` for the screen model of .NET |
-| `admin/features` | the console, one folder for each area: `users` (with `access` for roles and permissions of a user), `roles`, `applications`, `events`, `profile` |
+| `admin/features` | the console, one folder for each area: `users`, `access` (the roles and permissions of a user), `roles`, `applications`, `events`, `profile` |
 | `admin/app` | the entry, routes, navigation and account menu |
-| `admin/shared` | what several features use: the HTTP client, the session, the page, section and row all screens share |
+| `admin/shared` | what several features use: the HTTP client and the session, `page` with the layout of all screens, `form` with their dialogs and fields |
 | `admin/made-up.ts` | everything the screens show and the API does not have |
 | `shared` | used by both applications: languages, styles, the logo |
 
-A feature may use `shared` and another feature, `shared` uses no feature. [`src/NEvo.Iam.AdminUi`](../../src/NEvo.Iam.AdminUi) embeds the
+In a feature each screen or operation has its folder, with its components, hooks and rules: `users/list`, `users/invite`, `roles/permissions`.
+A component describes the screen. State that changes together is one object in a hook of its own (`useInvitation`, `useScopeDraft`), and
+rules that need no React are functions with tests beside them (`filters.ts`, `newClient.ts`, `scopeLimits.ts`).
+
+A feature may use `shared`, and another feature through its `index.ts`; `shared` uses no feature. Only `admin/app/router.tsx` takes the
+pages from their folders. [`src/NEvo.Iam.AdminUi`](../../src/NEvo.Iam.AdminUi) embeds the
 compiled console in a .NET library: `app.MapNevoIamAdminUi("/admin")`. Any web server can serve it too.
 
 ## Working on it
@@ -53,7 +58,7 @@ the screens is real:
 - filters for `/audit`, and the roles of all users in one request. The console reads the oldest 20,000 events and at most 500 accounts,
   and asks for the roles of each user. Beyond that users are missing and statuses are out of date
 - codes for refusals: the reason is an English sentence, and a refused value is a 500. The console knows the common ones by their text
-  (`reasons` in `admin/shared/FormDialog.tsx`)
+  (`reasons` in `admin/shared/form/ActionError.tsx`)
 - changing where a role or a permission applies. The console assigns it again and revokes the old one: two requests, no transaction. An
   assignment with `restrictions` would lose them, so the console only says that it has them
 - the dates of an account and whether it has a password. They come from the events, so without `iam.audit.read` an invited user looks
@@ -77,5 +82,5 @@ without a new password, changing the e-mail or username, changing one's own pass
 - the user's name in the ID token; the console reads it from the access token
 
 **Nevo UI needs two fixes in `AppWorkspace`,** which the console works around: its mobile sheet hides the overflow, so
-`position: sticky` does not work inside it (`admin/features/roles/RolePermissions.tsx`), and it draws the page anew when it goes from one
+`position: sticky` does not work inside it (`admin/features/roles/permissions/SaveBar.tsx`), and it draws the page anew when it goes from one
 column to two, so an open dialog closes and loses its fields.

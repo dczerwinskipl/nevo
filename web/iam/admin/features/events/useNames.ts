@@ -1,0 +1,35 @@
+import { useTranslation } from 'react-i18next';
+
+import { applicationOfClient } from '../../made-up';
+import { shortId } from '../../shared/ShortId';
+import { useClients } from '../applications';
+import { useCatalogNames } from '../roles';
+import { useAccounts } from '../users';
+
+export type Names = ReturnType<typeof useNames>;
+
+/** The log names everything by id. */
+export function useNames() {
+  const { t } = useTranslation();
+  const accounts = useAccounts();
+  const clients = useClients();
+  const { permission, role } = useCatalogNames();
+  const userName = (id: string) => accounts.data?.find(({ accountId }) => accountId === id)?.userName;
+  const unnamed = t(accounts.data ? 'deletedUser' : 'user');
+
+  return {
+    clients: clients.data ?? [],
+    pending: accounts.isPending,
+    userName,
+    /** A deleted account leaves only its id. Without the right to see the accounts there is no name either. */
+    unnamed,
+    user: (id: string) => userName(id) ?? `${unnamed} ${shortId(id)}`,
+    client: (id: string) => {
+      const client = clients.data?.find(({ clientId }) => clientId === id);
+
+      return client ? applicationOfClient(client) : id;
+    },
+    role,
+    permission,
+  };
+}

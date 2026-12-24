@@ -1,32 +1,18 @@
 import { KeySquare, ShieldCheck, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { applicationOf } from '../../made-up';
 import { Avatar } from '../../shared/Avatar';
-import { Page } from '../../shared/Page';
-import { Act, Entry, Heading, ScopeText, Section, Sections } from '../../shared/Section';
-import { useFormat } from '../../shared/format';
+import { Page } from '../../shared/page/Page';
+import { Act, Entry, Heading, ScopeText, Section, Sections } from '../../shared/page/Section';
 import { currentProfile } from '../../shared/profile';
 import { setUpMfa } from '../../shared/session';
-import { mergeHeld } from '../users/access/held';
+import { useHeldPermissions } from './useHeldPermissions';
 
 /** The one page everybody can open: who am I here, how do I sign in and what may I do. */
 export function ProfilePage() {
   const { t } = useTranslation();
-  const format = useFormat();
-  const { email, mfaEnabled, permissions, userName } = currentProfile();
-  const held = mergeHeld(
-    permissions,
-    ({ permission }) => permission,
-    ({ permission, scope }) => `${permission} ${JSON.stringify(scope)}`,
-  )
-    .map(({ scope, sources }) => ({
-      ...sources[0]!,
-      scope,
-      application: applicationOf(sources[0]!),
-      name: format.permission(sources[0]!),
-    }))
-    .sort((a, b) => a.application.localeCompare(b.application) || a.name.localeCompare(b.name));
+  const { email, mfaEnabled, userName } = currentProfile();
+  const held = useHeldPermissions();
 
   return (
     <Page contentClassName="py-6" header={{ as: 'span', icon: UserRound, title: t('profile.title') }}>

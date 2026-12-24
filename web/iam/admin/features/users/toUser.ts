@@ -1,6 +1,24 @@
-import type { AuditEntry } from '../events/api';
+import type { AuditEntry } from '../events';
 import type { Account } from './api';
-import type { User } from './data';
+
+/** `reset`: an administrator reset the password and the user has not set a new one yet. */
+export type Status = 'active' | 'locked' | 'invited' | 'reset' | 'inactive';
+
+/** An account with what the event log knows about it: the account itself has no dates. */
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  mfa: boolean;
+  status: Status;
+  /** Newest first. */
+  events: AuditEntry[];
+  lastSignIn?: string;
+  /** Absent when there is no password now. */
+  passwordSetAt?: string;
+  /** The newest link to set a password. */
+  linkSentAt?: string;
+}
 
 /** The API has no state of the password: the newest event about it tells. */
 export function toUser(account: Account, events: AuditEntry[]): User {

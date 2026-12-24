@@ -3,7 +3,7 @@ import { AppWindow, Server } from 'lucide-react';
 import { applicationOfClient } from '../../made-up';
 import { AppTile } from '../../shared/Avatar';
 import type { Client } from './api';
-import { kindOf } from './data';
+import { kindOf } from './client';
 
 export const ClientTile = ({ client, size }: { client: Client; size?: 'sm' | 'lg' }) => (
   <AppTile

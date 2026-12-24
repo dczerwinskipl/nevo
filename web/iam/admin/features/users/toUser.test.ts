@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type { AuditEntry } from '../events/api';
+import type { AuditEntry } from '../events';
 import { toUser } from './toUser';
 
 const account = {

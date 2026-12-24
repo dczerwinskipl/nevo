@@ -1,15 +1,18 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
-import { ApplicationPage } from '../features/applications/ApplicationPage';
-import { ApplicationsPage } from '../features/applications/ApplicationsPage';
-import { EventsPage } from '../features/events/EventsPage';
+import { EffectivePage } from '../features/access/effective/EffectivePage';
+import { ApplicationsPage } from '../features/applications/list/ApplicationsPage';
+import { ApplicationPage } from '../features/applications/page/ApplicationPage';
+import { EventsPage } from '../features/events/page/EventsPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
-import { RolePage, roleTabs, type RoleTab } from '../features/roles/RolePage';
-import { RolesPage } from '../features/roles/RolesPage';
-import { EffectivePage } from '../features/users/access/EffectivePage';
-import { UserPage, userTabs, type UserTab } from '../features/users/UserPage';
-import { UsersPage } from '../features/users/UsersPage';
+import { RolesPage } from '../features/roles/list/RolesPage';
+import { RolePage } from '../features/roles/page/RolePage';
+import { roleTabs } from '../features/roles/page/tabs';
+import { UsersPage } from '../features/users/list/UsersPage';
+import { userTabs } from '../features/users/page/tabs';
+import { UserPage } from '../features/users/page/UserPage';
+import { tabSearch } from '../shared/page/PageTabs';
 import { AdminLayout } from './AdminLayout';
 import { openSections } from './sections';
 
@@ -30,10 +33,7 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/users/$userId',
     component: UserPage,
-    // The tab is a part of the address, so a link opens the same tab.
-    validateSearch: ({ tab }: Record<string, unknown>): { tab?: UserTab } => ({
-      tab: userTabs.find((known) => known === tab),
-    }),
+    validateSearch: tabSearch(userTabs),
   }),
   page('/users/$userId/permissions', EffectivePage),
   page('/applications', ApplicationsPage),
@@ -43,9 +43,7 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/roles/$roleId',
     component: RolePage,
-    validateSearch: ({ tab }: Record<string, unknown>): { tab?: RoleTab } => ({
-      tab: roleTabs.find((known) => known === tab),
-    }),
+    validateSearch: tabSearch(roleTabs),
   }),
   createRoute({
     getParentRoute: () => rootRoute,

@@ -13,11 +13,6 @@ import { useTranslation } from 'react-i18next';
 
 import { useCopy } from '../../shared/notify';
 
-export interface NewSecret {
-  clientId: string;
-  secret: string | null;
-}
-
 /** The one time a secret can be read. */
 export function SecretDialog({ onClose, secret }: { onClose: () => void; secret: string }) {
   const { t } = useTranslation();

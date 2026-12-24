@@ -1,9 +1,9 @@
 import { defineMessages } from '../../shared/i18n';
+import { accessMessages } from '../features/access/messages';
 import { applicationsMessages } from '../features/applications/messages';
 import { eventsMessages } from '../features/events/messages';
 import { profileMessages } from '../features/profile/messages';
 import { rolesMessages } from '../features/roles/messages';
-import { accessMessages } from '../features/users/access/messages';
 import { usersMessages } from '../features/users/messages';
 import { madeUpMessages } from '../made-up';
 import { sharedMessages } from '../shared/messages';
