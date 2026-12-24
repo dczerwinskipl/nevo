@@ -12,6 +12,7 @@ summary: >
   Test stack, project structure, coverage expectations, conventions, and which tests
   are required when changing each documented subsystem. Includes relational scenario tests and SQLite limits.
 related:
+  - development.iam-frontend
   - development.local-setup
   - development.contributing
 ---
@@ -50,10 +51,13 @@ tests/
   NEvo.Iam.Tests               IAM management, persistence boundary, bootstrap, role concurrency
   NEvo.Iam.Web.Tests           IAM HTTP endpoints
   NEvo.Iam.Identity.Tests      Sign-in, MFA, OpenIddict flows, revocation
+  NEvo.Iam.AdminUi.Tests       How the compiled admin console is served; not in NEvo.sln, needs `npm run build` in web/iam
   NEvo.ExampleApp.Tests        The example scenario from the real launch profiles in all three modes,
                                with the example identity host in process, and that host on SQL Server
   NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
+
+The front end in `web/iam` has its own tests, run with `npm test`; see [IAM front end](iam-frontend.md#tests).
 
 `NEvo.Authorization.TestExecutor` under `tests/` is a helper project, not a test suite.
 
@@ -107,6 +111,7 @@ subsystem documented under `docs/development/`:
 | Authorization | `NEvo.Authorization.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Messaging.Authorization.Tests`, `NEvo.Web.Authorization.Tests` | Cover grants and scopes, query filtering, message checks, stage ordering and HTTP identity. `PackageBoundaryTests` in `NEvo.Authorization.Tests` guards which packages reference what. |
 | Audit | `NEvo.Audit.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests` | Verify success and failure records, admission of writes and rollback. |
 | IAM | `NEvo.Iam.Tests`, `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.ExampleApp.Tests` | Verify durable state from a fresh scope; run the SQL Server tests for concurrency changes. |
+| IAM login pages and admin console (`web/iam`) | `npm test` in `web/iam`, `NEvo.Iam.AdminUi.Tests` | Rules, saves and refusals, allowed dependencies between features; see [IAM front end](iam-frontend.md#tests). |
 | Inbox/outbox | `NEvo.Messaging.EntityFramework.Tests` | Verify duplicate handling, header round trips and atomicity with business writes. |
 | Persistence / transactions | `NEvo.EntityFramework.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check enlistment, checkpoints, visibility, rollback, cancellation, retry and commit outcomes. |
 | Orchestration (`docs/development/orchestration.md`) | `tests/NEvo.Orchestrating.Tests` (full-success and fail-then-compensate scenarios) | No test project for `NEvo.Orchestrating.EntityFramework` (which currently has no real implementation to test — see that doc's "Persistence"). |

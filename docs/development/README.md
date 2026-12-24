@@ -49,6 +49,7 @@ Core rule: dependencies flow downward only, no upward references — see
 | [Local setup](local-setup.md) | Prerequisites, build commands, running the example apps. |
 | [Coding conventions](coding-conventions.md) | Standing rules: `Either<Exception, T>`, dependency direction, DI registration shape. |
 | [Testing strategy](testing-strategy.md) | Test stack, project structure, coverage expectations, per-subsystem required tests. |
+| [IAM front end](iam-frontend.md) | React code in `web/iam`: features, read models, allowed directions, state, tests. |
 | [Commit conventions](commit-conventions.md) | Conventional Commits format (also the PR title format). |
 | [Git workflow](git-workflow.md) | Branch naming, PR strategy, specs CLI integration. |
 | [Pull requests](pull-requests.md) | PR format and review expectations by change class. |

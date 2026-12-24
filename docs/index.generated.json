@@ -324,6 +324,25 @@
       ]
     },
     {
+      "id": "development.iam-frontend",
+      "type": "engineering",
+      "title": "IAM front end",
+      "status": "current",
+      "file": "docs/development/iam-frontend.md",
+      "read_when": [
+        "changing the admin console or the login pages in web/iam",
+        "adding a feature, a screen or an operation to the console",
+        "using data of one feature of the console in another",
+        "reviewing React code of this repository"
+      ],
+      "summary": "Conventions of the front end in web/iam: features split by operation, read models, the allowed directions between features and the test that checks them, ownership of state, requests, application start and tests.",
+      "related": [
+        "development.testing",
+        "development.package-boundaries"
+      ],
+      "scope": "web"
+    },
+    {
       "id": "development.local-setup",
       "type": "engineering",
       "title": "Local setup",
@@ -385,6 +404,7 @@
       ],
       "summary": "Test stack, project structure, coverage expectations, conventions, and which tests are required when changing each documented subsystem. Includes relational scenario tests and SQLite limits.",
       "related": [
+        "development.iam-frontend",
         "development.local-setup",
         "development.contributing"
       ]

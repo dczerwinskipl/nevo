@@ -211,12 +211,12 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
         return await SubmitAsync(login, ("UserName", userName), ("Password", ExampleIdentityHost.Password));
     }
 
-    /// <summary>Password and authenticator code.</summary>
+    /// <summary>Password and the next authenticator code: the current one may have completed the enrollment, and a code is accepted once.</summary>
     public async Task TwoFactorAsync(string userName, string key)
     {
         var (_, second) = await PasswordAsync(userName);
         LoginPage.Read(second).Kind.Should().Be("two-factor");
-        var (done, _) = await SubmitAsync(second, ("Code", Totp(key)));
+        var (done, _) = await SubmitAsync(second, ("Code", Totp(key, stepsAhead: 1)));
         done.StatusCode.Should().Be(HttpStatusCode.Found);
     }
 
@@ -270,13 +270,13 @@ public sealed class IdentityBrowser(HttpClient client, string redirectUri = "")
         return (response, await response.Content.ReadAsStringAsync());
     }
 
-    // An authenticator application (RFC 6238).
-    internal static string Totp(string base32Key)
+    // An authenticator application (RFC 6238); a step is 30 seconds.
+    internal static string Totp(string base32Key, int stepsAhead = 0)
     {
         var bits = string.Concat(base32Key.TrimEnd('=').Select(c => Convert.ToString("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".IndexOf(c), 2).PadLeft(5, '0')));
         var key = Enumerable.Range(0, bits.Length / 8).Select(i => Convert.ToByte(bits.Substring(i * 8, 8), 2)).ToArray();
         var counter = new byte[8];
-        BinaryPrimitives.WriteInt64BigEndian(counter, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30);
+        BinaryPrimitives.WriteInt64BigEndian(counter, DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30 + stepsAhead);
         var hash = HMACSHA1.HashData(key, counter);
         var value = BinaryPrimitives.ReadInt32BigEndian(hash.AsSpan(hash[^1] & 0x0f)) & 0x7fffffff;
         return (value % 1_000_000).ToString("D6");

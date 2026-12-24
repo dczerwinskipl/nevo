@@ -293,7 +293,14 @@ of management access.
   code. A completed enrollment, `ResetAccountPassword` and a successful `RemoveMfaAsync` also clear the count. A successful
   `ChangePasswordAsync` clears it only for an account **without** MFA, where the password is the whole proof; with MFA it does
   not, so password changes give no new guesses of a code for `RemoveMfaAsync`.
-- Limits: a TOTP code can be used again within its time window.
+- **A code is accepted once** (RFC 6238 §5.2). After a TOTP code is accepted, by a sign-in, an enrollment or
+  `RemoveMfaAsync`, only a code of a later 30-second step is accepted, at every instance that uses the database. So the code
+  that completed the enrollment does not sign in: the user enters the next one. A repeated code gets the answer of a wrong one
+  but does not count towards the lockout (audit reason `code-already-used` instead of `invalid-code`). Of two requests at once
+  one succeeds, and a code of an operation that did not commit can be entered again. The last accepted step is in Identity's
+  user token table (`AspNetUserTokens`), so there is no migration; a new authenticator key starts without one. The enrollment
+  issues keys for six-digit HMAC-SHA-1 codes, and only those are accepted: a host's own `AuthenticatorTokenProvider` with other
+  codes does not work.
 
 Audit actions, with the account as target and no passwords, tokens, keys or codes: `authentication.succeeded`, `.failed`,
 `.rejected`, `.mfa-required`, `.mfa-enrollment-required`, `.recovery-code-used`, `.signed-out`, `account.locked-out`,

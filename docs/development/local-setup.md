@@ -20,14 +20,15 @@ related:
 
 Install the .NET 10 SDK and run `dotnet --version` from the repository root.
 CI reads [global.json](../../global.json). Its `latestPatch` policy selects the
-highest installed 10.0.4xx patch at or above 10.0.405. The same file pins
-`Aspire.AppHost.Sdk` to 17.0.2. NuGet restore supplies the SDK and its launch
-tooling. No Aspire workload, container engine or SQL Server is needed to build or test.
+highest installed 10.0.4xx patch at or above 10.0.405. Building the Aspire AppHost
+fetches the Aspire CLI bundle, which has the dashboard and the orchestrator, through
+`dnx`, so the first build needs a network connection. No installed Aspire CLI,
+container engine or SQL Server is needed to build or test.
 Without a SQL Server, the `Category=SqlServer` tests are skipped (see "Test").
 
 All projects inherit `net10.0` from [Directory.Build.props](../../Directory.Build.props).
 Keep package versions in [Directory.Packages.props](../../Directory.Packages.props)
-and SDK versions in `global.json`. Omit local targets, versions and version overrides
+and the SDK version in `global.json`. Omit local targets, versions and version overrides
 even for projects outside the solution.
 
 ## Build
@@ -65,6 +66,11 @@ dotnet restore tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
 dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --no-restore
 ```
 
+## Front end
+
+The IAM login pages and admin console are in `web/iam` and need Node 24. `NEvo.sln` builds without it: the compiled login pages are
+in the repository, and no project of the solution needs the console to build. AppHost builds it in a container when it starts. See [IAM front end](iam-frontend.md#commands).
+
 ## Nevo SpecFlow (optional AI workflow)
 
 Specification management, documentation discovery, and AI sessions are provided externally
@@ -94,7 +100,7 @@ dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.Exam
 ```
 
 Open the dashboard URL printed by AppHost. Wait for all nine resources to show
-**Running** and **Healthy**. AppHost builds the admin console from `poc/iam-ui` as a
+**Running** and **Healthy**. AppHost builds the admin console from `web/iam` as a
 container, which makes the first start slower. It starts SQL Server 2022 (`sql`) with
 a persistent volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`.
 Initial probes can fail while the databases are being created. Use the dashboard

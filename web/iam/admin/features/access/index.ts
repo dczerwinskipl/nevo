@@ -1,0 +1,10 @@
+export { assignRole } from './api';
+export { AccessActionDialog } from './change/AccessActionDialog';
+export { AccessMenu, type AskedAccess } from './change/AccessMenu';
+export { AssignRoleDialog } from './give/AssignRoleDialog';
+export { useRoleOptions } from './give/useRoleOptions';
+export { givenRole } from './given';
+export { ScopeFields } from './scope/ScopeFields';
+export { useRoleDimensions } from './scope/useRoleDimensions';
+export { useScopeDraft } from './scope/useScopeDraft';
+export { AccessTab } from './user/AccessTab';

@@ -21,7 +21,7 @@ var smtp = mail.GetEndpoint("smtp");
 
 // identity
 var identitySql = sqlServer.AddDatabase("IdentitySql");
-var identity = builder.AddProject<Projects.NEvo_ExampleApp_Identity_Api>("Identity")
+var identity = builder.AddDotnetProject("Identity", "../../NEvo.ExampleApp.Identity.Api/NEvo.ExampleApp.Identity.Api.csproj")
     // owned resources
     .WithReference(identitySql)
     .WithEnvironment("Example__Setup__Clients__servicea__Secret", serviceAClientSecret)
@@ -32,15 +32,15 @@ var identity = builder.AddProject<Projects.NEvo_ExampleApp_Identity_Api>("Identi
 
 var identityHttps = identity.GetEndpoint("https");
 
-// The admin console of the identity host: static files, built from the proof of concept in poc/iam-ui.
-builder.AddDockerfile("AdminConsole", "../../../..", "poc/iam-ui/Dockerfile", "admin")
+// The admin console of the identity host: static files, built from web/iam.
+builder.AddDockerfile("AdminConsole", "../../../..", "examples/IamConsole/Dockerfile", "admin")
     .WithHttpEndpoint(port: 7207, targetPort: 80)
     .WithEnvironment("IAM_URL", "https://localhost:7204")
     .WaitFor(identity);
 
 // Service B
 var serviceBSql = sqlServer.AddDatabase("ServiceBSql");
-var serviceB = builder.AddProject<Projects.NEvo_ExampleApp_ServiceB_Api>("ServiceB")
+var serviceB = builder.AddDotnetProject("ServiceB", "../../NEvo.ExampleApp.ServiceB.Api/NEvo.ExampleApp.ServiceB.Api.csproj")
     // owned resources
     .WithReference(serviceBSql)
     // trusted issuer
@@ -50,7 +50,8 @@ var serviceB = builder.AddProject<Projects.NEvo_ExampleApp_ServiceB_Api>("Servic
 
 // Service A
 var serviceASql = sqlServer.AddDatabase("ServiceASql");
-var serviceA = builder.AddProject<Projects.NEvo_ExampleApp_ServiceA_Api>("ServiceA", launchProfileName: mode)
+var serviceA = builder.AddDotnetProject(
+    "ServiceA", "../../NEvo.ExampleApp.ServiceA.Api/NEvo.ExampleApp.ServiceA.Api.csproj", options => options.LaunchProfileName = mode)
     // owned resources (embedded-iam also keeps its IAM database, a SQLite file, in the project folder)
     .WithReference(serviceASql)
     // client credentials for ServiceB

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>NEvo.IamConsole.Host</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/NEvo.Iam.Identity/NEvo.Iam.Identity.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Iam.Web/NEvo.Iam.Web.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Messaging.Authorization/NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Messaging.EntityFramework/NEvo.Messaging.EntityFramework.csproj" />
+    <ProjectReference Include="../../../src/NEvo.Iam.AdminUi/NEvo.Iam.AdminUi.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The first administrator and the clients: host code of the example, not a part of the blocks. -->
+    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/IdentitySetup.cs" Link="Example/IdentitySetup.cs" />
+    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/DevelopmentPasswordResetSender.cs" Link="Example/DevelopmentPasswordResetSender.cs" />
+    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/PasswordMail.cs" Link="Example/PasswordMail.cs" />
+    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/OwnProfile.cs" Link="Example/OwnProfile.cs" />
+  </ItemGroup>
+
+</Project>
