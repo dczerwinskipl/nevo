@@ -132,7 +132,7 @@ internal static class IamTokenEndpoints
         // The request goes along, so the user returns to the application.
         var tokenField = antiforgery.GetAndStoreTokens(context).FormFieldName;
         var request = RequestParameters(context).Where(p => p.Key != tokenField).Select(p => (p.Key, p.Value.ToString()));
-        return await screens.RenderAsync(context, screens.Create(context, LoginScreenKind.Logout, IamIdentityEndpoints.Logout, [.. request]));
+        return await screens.RenderAsync(context, screens.Create(context, LoginScreenKind.Logout, IamIdentityEndpoints.Logout, fields: [.. request]));
     }
 
     // OpenIddict has validated id_token_hint by now, and another site has no ID token of this user, so a hint of the signed-in user

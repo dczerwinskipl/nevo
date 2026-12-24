@@ -7,7 +7,7 @@ import { Page } from '../../shared/Page';
 import { Act, Entry, Heading, ScopeText, Section, Sections } from '../../shared/Section';
 import { useFormat } from '../../shared/format';
 import { currentProfile } from '../../shared/profile';
-import { authority } from '../../shared/session';
+import { setUpMfa } from '../../shared/session';
 import { mergeHeld } from '../users/access/held';
 
 /** The one page everybody can open: who am I here, how do I sign in and what may I do. */
@@ -36,12 +36,7 @@ export function ProfilePage() {
           <Section title={t('signInMethods')}>
             <Entry
               action={
-                mfaEnabled ? undefined : (
-                  // A page of IAM, like every step of a sign-in. It leads back to the console.
-                  <Act onClick={() => location.assign(`${authority}/Account/Mfa`)}>
-                    {t('profile.setUpMfa')}
-                  </Act>
-                )
+                mfaEnabled ? undefined : <Act onClick={() => void setUpMfa()}>{t('profile.setUpMfa')}</Act>
               }
               detail={t(mfaEnabled ? 'mfa.app' : 'mfa.none')}
               icon={ShieldCheck}

@@ -1,4 +1,4 @@
-// Example applications and users for the PoC in Docker. Run once: node demo-data.mjs
+// Example applications and users for the PoC in Docker. Run once: node demo/demo-data.mjs
 // The users are made the way real ones are: the administrator invites them over the API, and each of them sets a password
 // from the link in the mailbox, signs in and perhaps turns MFA on.
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';

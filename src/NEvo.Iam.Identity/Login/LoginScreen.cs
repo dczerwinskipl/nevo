@@ -63,8 +63,10 @@ internal sealed record LoginLogo(string Light, string Dark);
 
 internal sealed record LoginPasswordRules(int Length, bool Uppercase, bool Lowercase, bool Digit, bool Symbol);
 
+/// <summary>The first three keep the return address, so the user still gets to the application after a detour.</summary>
 /// <param name="Home">Where the host sends a user who came from no application.</param>
-internal sealed record LoginLinks(string Login, string ForgotPassword, string Home);
+/// <param name="Continue">Where the user was going: the application that asked for the sign-in, or <paramref name="Home"/>.</param>
+internal sealed record LoginLinks(string Login, string ForgotPassword, string Mfa, string Home, string Continue);
 
 /// <summary>The <c>template.json</c> of a custom template.</summary>
 internal sealed record LoginTemplateManifest(int Contract, IReadOnlyList<string>? Screens);

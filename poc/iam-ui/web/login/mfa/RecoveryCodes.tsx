@@ -42,7 +42,7 @@ export function RecoveryCodes({ screen }: { screen: LoginScreen }) {
           </Button>
         </div>
       </div>
-      <Button width="full" onClick={() => location.assign(screen.links.home)}>
+      <Button width="full" onClick={() => location.assign(screen.links.continue)}>
         {t('continue')}
       </Button>
     </Step>

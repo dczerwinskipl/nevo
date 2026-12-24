@@ -1,10 +1,8 @@
 # docker compose up --build
 #   admin console  http://localhost:5190   an application of its own; it signs in at IAM and comes back
 #   IAM            https://localhost:7443  login, MFA, sign-out, tokens and the API
-# LOGIN_COLOR=#0f766e LOGIN_NAME=ACME docker compose up -d   the same IAM image and pages with another brand
-# LOGIN_TEMPLATE=acme docker compose up -d                   the same IAM image with other pages (./templates/acme)
 #   mailbox        http://localhost:8025   every message IAM sends; none leaves this computer
-# node demo-data.mjs                      example users with roles, MFA and history, once
+# node demo/demo-data.mjs                 example users with roles, MFA and history, once
 # compose.network.yaml                    the same on one more address, for example for a phone
 # The certificate, once: dotnet dev-certs https -ep ./cert/iam-poc.pfx -p iam-poc
 services:
@@ -21,13 +19,8 @@ services:
       Example__Smtp__Host: mail
       Example__Smtp__Port: 1025
       Example__Smtp__PublicUrl: https://${PUBLIC_HOST:-localhost}:7443
-      Iam__Identity__Login__Name: ${LOGIN_NAME:-nevo Identity}
-      Iam__Identity__Login__Color: ${LOGIN_COLOR:-}
-      Iam__Identity__Login__Logo: ${LOGIN_LOGO:+/templates/${LOGIN_LOGO:-}}
-      Iam__Identity__Login__Template: ${LOGIN_TEMPLATE:+/templates/${LOGIN_TEMPLATE:-}}
     volumes:
       - ./cert:/cert:ro
-      - ./templates:/templates:ro
       - iam-example:/data
     depends_on: [mail]
   admin:

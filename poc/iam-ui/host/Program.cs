@@ -59,12 +59,7 @@ app.MapNevoIam();
 app.MapNevoIamIdentity();
 app.MapOwnProfile();
 app.MapNevoIamLogin(); // their look: Iam:Identity:Login
-
-// The admin console is an application of its own; a host can also serve it.
-if (configuration.GetValue<bool>("Poc:Admin"))
-{
-    app.MapNevoIamAdminUi("/admin");
-}
+app.MapNevoIamAdminUi("/admin"); // the console served by IAM itself, next to the one that runs on its own
 
 // Where a sign-in without an application leads.
 app.MapGet("/", (HttpContext context) => Results.Redirect(PublicAddress.ConsoleAt(context.Request.Host.Host)));

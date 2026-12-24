@@ -31,12 +31,18 @@ internal sealed partial class LoginScreens : IDisposable
         _custom = Locate(_options.Template, environment) is { } directory ? new CustomLoginTemplate(directory) : null;
     }
 
-    /// <summary>A screen; with an <paramref name="action"/> it has a form, which carries <paramref name="fields"/> and the antiforgery token.</summary>
-    public LoginScreen Create(HttpContext context, string kind, string? action = null, params (string Name, string Value)[] fields)
+    /// <summary>
+    /// A screen; with an <paramref name="action"/> it has a form, which carries <paramref name="fields"/>, the
+    /// <paramref name="returnUrl"/> and the antiforgery token.
+    /// </summary>
+    public LoginScreen Create(
+        HttpContext context, string kind, string? action = null, string returnUrl = IamReturnUrl.Root, params (string Name, string Value)[] fields)
     {
         var hidden = fields.ToDictionary(f => f.Name, f => f.Value);
         if (action is not null)
         {
+            if (returnUrl != IamReturnUrl.Root)
+                hidden[IamReturnUrl.Parameter] = returnUrl;
             var tokens = _antiforgery.GetAndStoreTokens(context);
             hidden[tokens.FormFieldName] = tokens.RequestToken!;
         }
@@ -50,7 +56,12 @@ internal sealed partial class LoginScreens : IDisposable
                 Empty(_options.Color)),
             Action = action is null ? null : Address(action),
             Hidden = hidden,
-            Links = new LoginLinks(Address(IamLoginPaths.Login), Address(IamLoginPaths.ForgotPassword), Address("/"))
+            Links = new LoginLinks(
+                IamReturnUrl.AddTo(Address(IamLoginPaths.Login), returnUrl),
+                IamReturnUrl.AddTo(Address(IamLoginPaths.ForgotPassword), returnUrl),
+                IamReturnUrl.AddTo(Address(IamLoginPaths.Mfa), returnUrl),
+                Address("/"),
+                returnUrl == IamReturnUrl.Root ? Address("/") : returnUrl)
         };
     }
 

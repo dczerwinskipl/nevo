@@ -1,37 +1,28 @@
-# PoC: distributing the IAM login and admin panel as separate blocks
+# IAM admin console and login pages
 
-Code to try and to judge, on the real IAM API. The login pages are already a part of `NEvo.Iam.Identity`; the admin console, its
-name, folders and screens are not final.
+The login pages are a part of [`NEvo.Iam.Identity`](../../docs/usage/iam-login-pages.md); their sources are here. The admin console is a
+proof of concept: the concept is accepted, and [what is missing](#before-the-console-is-a-package) stands between it and a package.
 
-The admin console is an application of its own. It redirects to IAM, IAM runs every sign-in step it has (password, MFA,
-password reset), and the user comes back to the page they asked for. "Sign out" in the account menu is one click: it ends the
-session at IAM and shows the sign-in page.
+The console is an application of its own. It redirects to IAM, IAM runs every step of the sign-in, and the user comes back to the page
+they asked for. "Sign out" ends the session at IAM and shows the sign-in page.
+
+## Running it
 
 ```bash
 dotnet dev-certs https -ep ./cert/iam-poc.pfx -p iam-poc   # once
 docker compose up --build -d
-node demo-data.mjs                                         # once: four example applications, eight users with roles, MFA and history
-# open http://localhost:5190 and sign in as admin / Admin123
-# open http://localhost:8025 for the mail IAM sends: invitations and password resets
-
-# The login pages, from the same image. A changed setting recreates the IAM container, which signs everybody out.
-LOGIN_NAME="Baltic ID" LOGIN_COLOR="#0f766e" docker compose up -d     # another name and color; LOGIN_LOGO=<file in ./templates>
-LOGIN_TEMPLATE=acme docker compose up -d                              # other pages: ./templates/acme
-# PowerShell: $env:LOGIN_TEMPLATE="acme"; docker compose up -d
+node demo/demo-data.mjs                                    # once: four example applications, eight users with roles, MFA and history
 ```
 
-| Piece | Where | How to take or replace it |
-| --- | --- | --- |
-| Login pages | `NEvo.Iam.Identity` (NuGet, compiled pages embedded) | `MapNevoIamLogin()` |
-| The same pages with another brand | configuration | `Iam:Identity:Login:Name`, `Logo`, `LogoDark`, `Color` |
-| Other pages | a directory, see `templates/acme` | `Iam:Identity:Login:Template`, no rebuild |
-| Own pages in .NET | - | `IIamSignInService`, `IIamAccountSelfService` |
-| Admin console | static files, image `nevo-iam-admin-poc` | `config.json` names the IAM; set its public address with `IAM_URL` (default: port 7443 of the same host name) |
-| Console inside a .NET host | `NEvo.Iam.AdminUi` (NuGet) | `MapNevoIamAdminUi("/admin")`, `Poc:Admin=true` here |
+| Address | What |
+| --- | --- |
+| <http://localhost:5190> | the console; sign in as `admin` / `Admin123` |
+| <https://localhost:7443> | IAM. It also serves the console itself, at `/admin` |
+| <http://localhost:8025> | the mailbox with the invitations and password links ([Mailpit](https://mailpit.axllent.org)); nothing leaves this computer |
 
-[IAM login pages](../../docs/usage/iam-login-pages.md) describes the settings, the contract and how to make a template.
+The [Aspire example](../../docs/usage/example-app-walkthrough.md#the-admin-console) runs the console with the example identity host.
 
-`web/` holds both frontends. `host/` is an outside consumer: it references packages from the local `feed/` only.
+Without Docker: `npm ci && npm run build` in `web`, then `ASPNETCORE_ENVIRONMENT=Development dotnet run --project host`.
 
 ## Where the code is
 
@@ -43,35 +34,33 @@ LOGIN_TEMPLATE=acme docker compose up -d                              # other pa
 | `web/admin/shared` | what several features use: the HTTP client, the session, the page, section and row all screens share |
 | `web/admin/made-up.ts` | everything the screens show and the API does not have |
 | `web/shared` | used by both applications: languages, styles, the logo |
-| `templates/acme` | a login template without React |
-| `host` | IAM as a customer would host it. `ExampleApplication.cs` has the example permissions and roles, `PocSetup.cs` and `PublicAddress.cs` exist for the PoC only |
-| `mailbox.mjs` | the link from the newest message to an address, for scripts and end-to-end tests |
+| `NEvo.Iam.AdminUi` | the console embedded in a .NET library: `app.MapNevoIamAdminUi("/admin")` |
+| `host` | an IAM to try it on. `ExampleApplication.cs` has example permissions and roles; `PocSetup.cs`, `PublicAddress.cs` and `PlainHttpRedirect.cs` make trying it easier |
+| `docker` | the web server of the console image, and the certificate for another address |
+| `demo` | example data, and `mailbox.mjs`, which reads a link from the mailbox for scripts and end-to-end tests |
 
 A feature may use `shared` and another feature, `shared` uses no feature.
+
+## Working on it
 
 In `web`: `npm run typecheck`, `npm test`, `npm run build` for the console and `npm run build:login` for the login pages. The last
 one writes `src/NEvo.Iam.Identity/Login/Template`, which is committed with the sources.
 
-## E-mail
+For live reload run `npm run dev` in `web` and start the host with `Iam__Identity__Login__Template=<full path of web/login/dev>`. With
+`NEVO_UI_REPO=<nevo-specflow checkout>` in `web/.env.local` both applications use the sources of Nevo UI.
 
-`Example:Smtp` sends password links to an SMTP server; without a host they go to the log. Here the server is
-[Mailpit](https://mailpit.axllent.org), a test mailbox in a container: it accepts every message, delivers none and forgets them when the
-container is recreated. A test reads the link over its API:
+`@nevo/ui` and `@nevo/http-client` are tarballs in `web/vendor`, so a build needs no nevo-specflow checkout. For a new version run
+`pnpm ui:pack --to <this folder>/web/vendor` in nevo-specflow, remove the old tarballs and update the two `file:` versions in
+`web/package.json`.
 
-```js
-const link = await nextLink('anna@example.test'); // from mailbox.mjs, before the step that sends the message
-await inviteAnna();
-await page.goto(await link());
-```
-
-The message is in Polish when the browser that caused it asks for Polish, else in English: IAM stores no language of an account.
-
-`POC_MAILBOX` is the address of another mailbox. For a real server set `Example:Smtp:EnableSsl`, `UserName` and `Password`.
+The host has a weaker password policy than IAM's default (`PasswordPolicy` in `host/appsettings.json`), and five wrong passwords lock an
+account for a day. A restart unlocks `admin`.
 
 ## On a phone or another computer
 
 `compose.network.yaml` adds one more address; its header says what to put into `.env`. Signing in needs https on every address other than
-localhost, so `network-cert.sh` makes a certificate and the browser warns about it once for the console and once for IAM. With Tailscale:
+localhost, so `docker/network-cert.sh` makes a certificate and the browser warns about it once for the console and once for IAM. With
+Tailscale:
 
 ```bash
 tailscale serve --bg --tcp 5190 tcp://127.0.0.1:5191       # console, https://<address>:5190
@@ -80,28 +69,12 @@ tailscale serve --bg --tcp 8025 tcp://127.0.0.1:8025       # mailbox, http://<ad
 for port in 5190 7443 8025; do tailscale serve --tcp=$port off; done
 ```
 
-Every device in the private network can then try `admin` / `Admin123` and read the links in the mailbox. Set `POC_ADMIN_PASSWORD` in `.env` for another password.
+Every device in the private network can then try the default password; `POC_ADMIN_PASSWORD` in `.env` sets another one.
 
-Without Docker: `npm ci && npm run build` in `web`, `bash pack.sh`, then
-`ASPNETCORE_ENVIRONMENT=Development dotnet run --project host`.
+## Before the console is a package
 
-Live: run `npm run dev` in `web` and start the host with `Iam__Identity__Login__Template=<full path of web/login/dev>`. The panel is
-then at <http://localhost:5190>. With `NEVO_UI_REPO=<nevo-specflow checkout>` in `web/.env.local` both applications use the sources
-of Nevo UI.
-
-`@nevo/ui` and `@nevo/http-client` are tarballs in `web/vendor`, so a build needs no nevo-specflow checkout. For a new version run
-`pnpm ui:pack --to <this folder>/web/vendor` in nevo-specflow, remove the old tarballs and update the two `file:` versions in
-`web/package.json`.
-
-The host sets the password policy in `PasswordPolicy` of `host/appsettings.json` (8 characters, upper and lower case, a digit) and the
-page for a new password shows it. IAM's own default is stricter (12 characters and a symbol too) and it accepts no minimum below 8.
-
-Five wrong passwords lock an account for a day (`Lockout`). A restart unlocks `admin`.
-
-## What the console could not show
-
-The API does not have these, so the console makes them up. All of it is in `web/admin/made-up.ts`; an empty file means that every value
-is real:
+**Made-up data has to go.** The API does not have these, so `web/admin/made-up.ts` invents them. When the file is empty, every value on
+the screens is real:
 
 - the description of a role
 - when an application was last used
@@ -109,52 +82,32 @@ is real:
 - which application a permission belongs to (the catalog has groups without a link to an application)
 - how long a link to set a password works: the console assumes the default hour
 
-An admin console usually has these too. The API does not, so ours leaves them out:
+**The API needs:**
 
-- first and last name: the console shows the username
-- signing in with Microsoft or another provider, and linked accounts
-- a list of sessions with devices: only "sign out everywhere" exists
-- unlocking alone: a password reset unlocks the account too
-- changing the e-mail or the username
-- user groups: effective permissions come from roles and direct permissions only
-- renaming or deleting a role, and changing the sign-out addresses of an application
-- dates of an account: they come from the event log, which the console reads whole, because `/audit` has no filter
-- the roles of all users: one request for each user
-- codes for refusals: the reason is an English sentence, and a refused value is a 500. The console recognizes the common ones by their
-  text (`reasons` in `web/admin/shared/FormDialog.tsx`) and shows the others in English
-- what the signed-in user may do: `GET /iam/me` with the user's name, e-mail, MFA and permissions is in the example host
-  (`OwnProfile.cs`), not in the library, and the console does not start without it. `web/admin/shared/rights.ts` is the only place that
-  turns permissions into what the console shows. Once it is decided how fine the permissions are, the API could answer that itself,
-  also for a single record (`canManage`)
-- changing one's own password: the profile shows only MFA and permissions
-- whether an account has a password: it comes from the event log, so without `iam.audit.read` an invited user looks active
-- a list of companies: the console suggests those already used in somebody's access
-- whether a message was delivered: "sent" means that IAM accepted it
-- refusing an e-mail address that another account has: the console only warns, and a password reset by that address sends nothing
+- what the signed-in user may do. `GET /iam/me` with the name, e-mail, MFA and permissions is in the example host (`OwnProfile.cs`), not
+  in the library, and the console does not start without it. `web/admin/shared/rights.ts` turns permissions into what the console shows
+- filters for `/audit`, and the roles of all users in one request. The console reads the oldest 20,000 events and at most 500 accounts,
+  and asks for the roles of each user. Beyond that users are missing and statuses are out of date
+- codes for refusals: the reason is an English sentence, and a refused value is a 500. The console knows the common ones by their text
+  (`reasons` in `web/admin/shared/FormDialog.tsx`)
+- changing where a role or a permission applies. The console assigns it again and revokes the old one: two requests, no transaction. An
+  assignment with `restrictions` would lose them, so the console only says that it has them
+- the dates of an account and whether it has a password. They come from the events, so without `iam.audit.read` an invited user looks
+  active
+- a check of duplicate e-mail addresses, the delivery status of a message, and a list of companies
 
-Changing the companies of a role or a permission assigns it again and then revokes the old one: two requests, no transaction. An
-assignment with `restrictions` (a permission that applies to less than its role) would lose them, so the console only says that it has
-them.
+**An admin console usually also has:** first and last names, external sign-in providers, a list of sessions with devices, unlocking
+without a new password, changing the e-mail or username, changing one's own password, user groups, renaming and deleting a role.
 
-The console reads at most 500 accounts and the oldest 20,000 events. Beyond that users are missing and statuses are out of date.
+**The code needs:**
 
-An application can use only the redirect addresses in `Iam:Identity:TrustedRedirectUris`. `host/appsettings.json` has those of the example
-applications.
+- an owner's decision on the package: its name, its place under `src`, and the source of `@nevo/ui` in a release
+- a build job that compiles `web` and compares the committed login pages with their sources
+- tests of the console in a browser
+- a smaller login bundle: 793 kB (246 kB gzip) for a form, because `@nevo/ui` tree-shakes poorly
+- the language and theme of the console on the login pages, which are on another origin. `ui_locales` would carry the language
+- the user's name in the ID token; the console reads it from the access token
 
-## What the PoC found
-
-- The ID token has no `name` and there is no userinfo endpoint, so the console reads the user's name from its access token.
-- After setting a password a user goes to the root of the host, here the console. Somebody without rights to it sees their own
-  profile there; the link has no application to return to.
-- Language and theme chosen in the console do not reach the sign-in page (another origin). `ui_locales` would carry the language.
-- IAM has no external identity providers yet, so the pages show the password and MFA only.
-- The login bundle is 793 kB (246 kB gzip) for a form: `@nevo/ui` tree-shakes poorly.
-- Nothing checks that the committed login pages match their sources in `web/login`. A build job with Node could.
-- The container needs persistent data protection keys, real certificates and migrations before it is more than a test.
-
-## Defects in Nevo UI
-
-The console works around these with classes:
-
-- The mobile sheet of `AppWorkspace` hides its overflow, so `position: sticky` does not work inside it (the save bar in `features/roles/RolePermissions.tsx`).
-- `AppWorkspace` draws the page anew when it goes from one column to two, for example when a phone is turned, so an open dialog closes and its fields are lost. The role page keeps its unsaved change above the workspace (`features/roles/RolePage.tsx`).
+**Nevo UI needs two fixes in `AppWorkspace`,** which the console works around: its mobile sheet hides the overflow, so
+`position: sticky` does not work inside it (`features/roles/RolePermissions.tsx`), and it draws the page anew when it goes from one
+column to two, so an open dialog closes and loses its fields.

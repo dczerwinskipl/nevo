@@ -2,8 +2,6 @@
 **/obj
 **/node_modules
 **/dist
-**/.nuget
-**/feed
 **/.live
 **/*.db*
 .git

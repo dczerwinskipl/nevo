@@ -22,7 +22,7 @@ export function MfaSetup({ screen }: { screen: LoginScreen }) {
         <ScreenForm screen={screen} submit={t('mfa.submit')}>
           <TextField autoComplete="one-time-code" inputMode="numeric" label={t('code.field')} name="Code" />
         </ScreenForm>
-        <TextLink href={screen.action?.replace(/\/Confirm$/, '')}>{t('mfa.again')}</TextLink>
+        <TextLink href={screen.links.mfa}>{t('mfa.again')}</TextLink>
       </Step>
     );
   }

@@ -6,7 +6,7 @@ namespace NEvo.Iam.Identity.Tests;
 /// <summary>The three ways to choose the look of the login pages: the default, its brand and a custom template.</summary>
 public sealed class LoginAppearanceTests : IDisposable
 {
-    private const string Page = """<main data-look="acme"></main><script type="application/json" id="nevo-iam-screen">{{screen}}</script>""";
+    private const string Page = """<main data-look="contoso"></main><script type="application/json" id="nevo-iam-screen">{{screen}}</script>""";
 
     private readonly string _directory = Directory.CreateTempSubdirectory("nevo-login-").FullName;
 
@@ -37,12 +37,12 @@ public sealed class LoginAppearanceTests : IDisposable
         var logo = Write("logo.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
         await using var host = await IdentityHost.StartAsync(seed: false, settings:
         [
-            (Setting("Name"), "ACME </script><b>"), (Setting("Color"), "#0f766e"), (Setting("Logo"), logo)
+            (Setting("Name"), "Contoso </script><b>"), (Setting("Color"), "#0f766e"), (Setting("Logo"), logo)
         ]);
 
         var brand = LoginPage.Read(await BodyAsync(host, IamLoginPaths.Login)).Model.GetProperty("brand");
 
-        brand.GetProperty("name").GetString().Should().Be("ACME </script><b>", "the model cannot close its script element");
+        brand.GetProperty("name").GetString().Should().Be("Contoso </script><b>", "the model cannot close its script element");
         brand.GetProperty("color").GetString().Should().Be("#0f766e");
         foreach (var theme in new[] { "light", "dark" })
         {
@@ -57,15 +57,15 @@ public sealed class LoginAppearanceTests : IDisposable
     {
         Template("""{ "contract": 1, "screens": ["login"] }""");
         Write("login.css", "main {}");
-        await using var host = await IdentityHost.StartAsync(seed: false, settings: [(Setting("Template"), _directory), (Setting("Name"), "ACME")]);
+        await using var host = await IdentityHost.StartAsync(seed: false, settings: [(Setting("Template"), _directory), (Setting("Name"), "Contoso")]);
 
         var login = await BodyAsync(host, IamLoginPaths.Login + "?ReturnUrl=%2F%7B%7Bscreen%7D%7D");
         var forgot = await BodyAsync(host, IamLoginPaths.ForgotPassword);
 
-        login.Should().Contain("data-look=\"acme\"");
+        login.Should().Contain("data-look=\"contoso\"");
         LoginPage.Read(login).Model.GetProperty("hidden").GetProperty("ReturnUrl").GetString().Should().Be("/{{screen}}");
         forgot.Should().NotContain("data-look").And.Contain("/_nevo/login/");
-        LoginPage.Read(forgot).Model.GetProperty("brand").GetProperty("name").GetString().Should().Be("ACME");
+        LoginPage.Read(forgot).Model.GetProperty("brand").GetProperty("name").GetString().Should().Be("Contoso");
         (await host.GetAsync("/_nevo/login-template/login.css")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await host.GetAsync("/_nevo/login-template/..%2F..%2Fsecret")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

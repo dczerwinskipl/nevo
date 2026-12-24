@@ -41,8 +41,8 @@ const base64Url = (bytes: Uint8Array) =>
 
 const random = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
 
-/** Leaves the page; the returned promise never resolves. */
-export async function signIn(returnTo = location.href, prefix = ''): Promise<never> {
+/** Leaves the page for a sign-in, at once or by way of another page of IAM; the returned promise never resolves. */
+async function leave(returnTo: string, prefix: string, way: (authorize: string) => string): Promise<never> {
   const verifier = random();
   const state = prefix + random();
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
@@ -57,10 +57,21 @@ export async function signIn(returnTo = location.href, prefix = ''): Promise<nev
   });
   // Together with leaving, so of several calls the last one is both remembered and followed.
   sessionStorage.setItem(PENDING, JSON.stringify({ verifier, state, returnTo }));
-  location.assign(`${authority}/connect/authorize?${query}`);
+  location.assign(way(`${authority}/connect/authorize?${query}`));
 
   return new Promise(() => undefined);
 }
+
+export const signIn = (returnTo = location.href, prefix = '') =>
+  leave(returnTo, prefix, (authorize) => authorize);
+
+/** MFA is set up on the pages of IAM. The sign-in goes on from there, so the user comes back to this page. */
+export const setUpMfa = () =>
+  leave(location.href, '', (authorize) => {
+    const { pathname, search } = new URL(authorize);
+
+    return `${authority}/Account/Mfa?${new URLSearchParams({ ReturnUrl: pathname + search })}`;
+  });
 
 /** Returns once there is a token, going through the identity host when there is none. */
 export async function ensureSession(): Promise<void> {

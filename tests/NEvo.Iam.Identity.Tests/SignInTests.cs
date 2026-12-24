@@ -237,12 +237,15 @@ public sealed class SignInTests
     [Theory]
     [InlineData("")]
     [InlineData("?ReturnUrl=https%3A%2F%2Fevil.test")]
+    [InlineData("?ReturnUrl=%2F%2Fevil.test")]
+    [InlineData("?ReturnUrl=%2F%09%2Fevil.test")]
     public async Task ASignInWithoutAnApplicationEndsAtTheRootOfTheHostBelowItsPathBase(string query)
     {
         await using var host = await IdentityHost.StartAsync(pipeline: app => app.UsePathBase("/iam").UseRouting());
         await host.CreateUserAsync("alice");
         var client = new FormClient(host.Client);
         var (_, login) = await client.GetAsync("/iam" + IamLoginPaths.Login + query);
+        login.Should().NotContain("evil");
 
         var (redirect, _) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", IdentityHost.Password));
 
@@ -258,11 +261,12 @@ public sealed class SignInTests
         await host.GrantAsync(boss.Id, Manage);
         var code = await host.AuthorizeEnrollmentAsync(boss.Id);
         var client = new FormClient(host.Client);
-        var (_, login) = await client.GetAsync(IamLoginPaths.Login);
+        var authorize = IdentityHost.AuthorizePath(IdentityHost.Pkce().Challenge);
+        var (_, login) = await client.GetAsync(IamLoginPaths.Login + "?ReturnUrl=" + Uri.EscapeDataString(authorize));
 
         var (redirect, _) = await client.SubmitAsync(login, ("UserName", "boss"), ("Password", IdentityHost.Password));
-        redirect.Headers.Location!.OriginalString.Should().Be(IamLoginPaths.Mfa);
-        var (_, start) = await client.GetAsync(IamLoginPaths.Mfa);
+        redirect.Headers.Location!.OriginalString.Should().StartWith(IamLoginPaths.Mfa);
+        var (_, start) = await client.GetAsync(redirect.Headers.Location.OriginalString);
         var (_, confirm) = await client.SubmitAsync(start, ("AuthorizationCode", code));
         var key = LoginPage.Read(confirm).Text("sharedKey")!;
         LoginPage.Read(confirm).Text("authenticatorUri").Should().StartWith("otpauth://totp/").And.Contain(key);
@@ -270,11 +274,32 @@ public sealed class SignInTests
 
         LoginPage.Read(recovery).Model.GetProperty("recoveryCodes").GetArrayLength().Should().BePositive();
         client.Cookies.Should().NotContainKey(Browser.Application).And.NotContainKey(Browser.Enrollment);
-        (_, login) = await client.GetAsync(IamLoginPaths.Login);
+        // The user goes on to the application, which now asks for the password and the code.
+        LoginPage.Read(recovery).Model.GetProperty("links").GetProperty("continue").GetString().Should().Be(authorize);
+        var (challenge, _) = await client.GetAsync(authorize);
+        (_, login) = await client.GetAsync(challenge.Headers.Location!.PathAndQuery);
         var (_, second) = await client.SubmitAsync(login, ("UserName", "boss"), ("Password", IdentityHost.Password));
         var (signedIn, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key)));
         signedIn.StatusCode.Should().Be(HttpStatusCode.Found);
+        signedIn.Headers.Location!.OriginalString.Should().Be(authorize);
         client.Cookies.Should().ContainKey(Browser.Application);
+    }
+
+    [Fact]
+    public async Task TheWayToAForgottenPasswordAndBackKeepsTheReturnAddress()
+    {
+        await using var host = await IdentityHost.StartAsync(seed: false);
+        const string target = "/connect/authorize?client_id=a&state=b";
+        var client = new FormClient(host.Client);
+
+        var (_, page) = await client.GetAsync(IamLoginPaths.Login + "?ReturnUrl=" + Uri.EscapeDataString(target));
+        (_, page) = await client.GetAsync(Link(page, "forgotPassword"));
+        (_, page) = await client.SubmitAsync(page, ("UserName", "nobody"));
+        (_, page) = await client.GetAsync(Link(page, "login"));
+
+        LoginPage.Read(page).Model.GetProperty("hidden").GetProperty("ReturnUrl").GetString().Should().Be(target);
+
+        static string Link(string page, string name) => LoginPage.Read(page).Model.GetProperty("links").GetProperty(name).GetString()!;
     }
 
     [Fact]

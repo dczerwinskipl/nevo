@@ -1,7 +1,5 @@
 bin/
 obj/
-feed/
-.nuget/
 *.db*
 *.pfx
 cert/

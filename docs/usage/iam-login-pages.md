@@ -124,15 +124,11 @@ if (screen.error) form.prepend('The sign-in failed.');
 document.getElementById('root').append(form);
 ```
 
-### Examples
+### Starting from the default pages
 
-| Example | What it shows |
-|---|---|
-| [`poc/iam-ui/templates/acme`](../../poc/iam-ui/templates/acme) | Six screens in one script, without a framework or a build. MFA setup stays with the default pages |
-| [`poc/iam-ui/web/login`](../../poc/iam-ui/web/login) | The sources of the default pages: React and Nevo UI, all screens, two languages. `contract.ts` has the model as TypeScript types |
-
-To start from the default pages, copy `web/login` with `web/shared`, change `outDir` in `vite.login.config.ts`, add a
-`template.json` and point `Template` at the output.
+[`poc/iam-ui/web/login`](../../poc/iam-ui/web/login) has the sources of the default pages: React and Nevo UI, all screens, two
+languages. `contract.ts` has the model as TypeScript types. Copy `web/login` with `web/shared`, change `outDir` in
+`vite.login.config.ts`, add a `template.json` and point `Template` at the output.
 
 ## The screen model
 
@@ -141,7 +137,7 @@ To start from the default pages, copy `web/login` with `web/shared`, change `out
 | `contract` | always | `1`. The number changes when a template has to change; new optional fields and new error codes do not change it |
 | `kind` | always | The [screen](#screens) |
 | `brand` | always | `name`, and when configured `logo` (`light` and `dark`, addresses) and `color` |
-| `links` | always | Addresses: `login`, `forgotPassword`, and `home`, the root of the host |
+| `links` | always | Addresses: `login`, `forgotPassword` and `mfa`, which keep the [return address](#the-return-address); `home`, the root of the host; `continue`, where the user was going, or `home` |
 | `hidden` | always | Fields to post back unchanged, among them the antiforgery token. Empty without a form |
 | `action` | with a form | Where the form is posted |
 | `application` | `login`, for a registered application | The name of the application that asked for the sign-in |
@@ -165,7 +161,7 @@ fields of the screen. IAM answers with a redirect or with the next page, so `fet
 | `password-changed` | no form | | A link to `links.home` or `links.login` |
 | `mfa-start` | `AuthorizationCode`: optional, from an administrator | `enrollment-failed` | `mfa-confirm` |
 | `mfa-confirm` | `Code` | `code-not-accepted` | `recovery-codes` |
-| `recovery-codes` | no form | | A link to `links.home` or `links.login` |
+| `recovery-codes` | no form | | A link to `links.continue` |
 | `logout` | none, only the button | | The application, or the root of the host |
 
 - Errors are codes, and the template has the texts. Show a general text for a code it does not know.
@@ -177,6 +173,16 @@ fields of the screen. IAM answers with a redirect or with the next page, so `fet
   [MFA](../reference/packages/NEvo.Iam.Identity.md#mfa).
 - `logout` appears only when nobody proves that the user asked for it, see [Signing out](#signing-out).
 - External identity providers are not supported yet, so the model has no list of sign-in methods.
+
+## The return address
+
+A sign-in starts at an address of the host, usually `/connect/authorize` of an application. The login page receives it as
+`ReturnUrl`, and every step hands it on: the second factor, MFA setup, and the way to a forgotten password and back. After MFA setup
+`links.continue` leads there, so the user ends in the application they came from. A template only has to use the addresses in `links`
+and post the fields in `hidden`.
+
+Only a path of the host is accepted; anything else counts as no address. The link in a password message carries none, because it may
+be opened in another browser: after it `password-changed` leads to `links.home`.
 
 ## Signing out
 

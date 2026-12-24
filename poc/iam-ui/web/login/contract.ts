@@ -12,11 +12,22 @@ export interface LoginScreen {
   readonly hidden: Readonly<Record<string, string>>;
   readonly error?: ErrorCode;
   readonly notice?: 'reset-sent';
-  readonly links: { readonly login: string; readonly forgotPassword: string; readonly home: string };
+  readonly links: Links;
   readonly sharedKey?: string;
   readonly authenticatorUri?: string;
   readonly recoveryCodes?: readonly string[];
   readonly passwordRules?: PasswordRules;
+}
+
+/** `login`, `forgotPassword` and `mfa` keep the return address. */
+export interface Links {
+  readonly login: string;
+  readonly forgotPassword: string;
+  readonly mfa: string;
+  /** The root of the host. */
+  readonly home: string;
+  /** Where the user was going: the application that asked for the sign-in, or `home`. */
+  readonly continue: string;
 }
 
 export type ScreenKind =
