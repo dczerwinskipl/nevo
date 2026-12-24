@@ -32,7 +32,6 @@ export const sharedMessages = defineMessages({
     removeRole: 'Remove role',
     time: { now: 'just now', never: 'never' },
     picker: {
-      add: 'Add…',
       show: 'Show options',
       none: 'No results',
       loading: 'Loading…',
@@ -116,7 +115,6 @@ export const sharedMessages = defineMessages({
     removeRole: 'Odbierz rolę',
     time: { now: 'przed chwilą', never: 'nigdy' },
     picker: {
-      add: 'Dodaj…',
       show: 'Pokaż opcje',
       none: 'Brak wyników',
       loading: 'Wczytywanie…',

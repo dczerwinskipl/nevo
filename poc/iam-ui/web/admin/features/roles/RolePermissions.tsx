@@ -85,11 +85,10 @@ export function RolePermissions({
                 </Typography>
               ) : (
                 <MultiSelect
-                  addPlaceholder={chosen.length < ids.length ? t('picker.add') : undefined}
                   aria-label={t('permissionsOf', { name: application })}
                   disabled={save.isPending}
                   labels={labels}
-                  placeholder={t('choosePermissions')}
+                  placeholder={chosen.length < ids.length ? t('choosePermissions') : undefined}
                   value={chosen}
                   onValueChange={(next) => {
                     notify();

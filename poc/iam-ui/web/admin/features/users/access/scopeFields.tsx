@@ -80,7 +80,6 @@ function ScopeValues({
   return (
     <Field>
       <MultiSelect
-        addPlaceholder={t('picker.add')}
         aria-label={label}
         labels={labels}
         placeholder={t('scope.placeholder')}

@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@nevo/http-client": "file:./vendor/nevo-http-client-0.0.0-g2b81a04e.hb3f1d704f9.tgz",
-    "@nevo/ui": "file:./vendor/nevo-ui-0.0.0-g28522dee.h3d76ae80ce.tgz",
+    "@nevo/ui": "file:vendor/nevo-ui-0.0.0-g6d213030.h5d7645ea56.tgz",
     "@tanstack/react-query": "5.108.9",
     "@tanstack/react-router": "1.171.0",
     "i18next": "27.2.15",
