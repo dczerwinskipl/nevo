@@ -94,13 +94,26 @@ names to `IInboundHeaderPolicy.Admit` (a `Left` ends the request) and copies onl
 remaining headers into the message context. `RestExternalMessageDispatchStrategy` sends the
 dispatching context's headers minus reserved ones.
 
-Every endpoint (command, query, `/dispatch`) maps a `Left` as follows:
+The command, query and `/dispatch` endpoints answer a `Left` with problem details, which have the additional members
+`nevoOutcome` and, for a refusal, `nevoCode`:
 
-| `Left` type | Status |
-|---|---|
-| `UnauthorizedAccessException` and subclasses | 403 |
-| `ResourceNotFoundException` and subclasses | 404 |
-| anything else, including `KeyNotFoundException` | 500 |
+| `Left` of a command or query | Status | `nevoOutcome` |
+|---|---|---|
+| `MessageRefusedException` and subclasses | 409 | `refused`, with `nevoCode` |
+| `ResourceNotFoundException` and subclasses | 404 | `not-found` |
+| `UnauthorizedAccessException` and subclasses | 403 | `forbidden` |
+| a [transient failure](../../development/failure-semantics.md#answers-of-the-receiver), only at `/dispatch` | 500 | `unavailable` |
+| anything else, including `KeyNotFoundException` | 500 | `failed` |
+
+An answer without `nevoOutcome` did not come from a NEvo handler.
+
+**An event at `/dispatch` has only two outcomes, both with status 500:** `unavailable` when every single error is transient,
+otherwise `failed`. See [answers of the receiver](../../development/failure-semantics.md#answers-of-the-receiver).
+
+`/dispatch` also answers and logs a thrown exception, for example of a middleware or of an unknown message type. It is a 500
+with `unavailable` or `failed`; only a thrown `MessageRefusedException` of a message that is not an event is a 409. An aborted
+request gets no answer. **Change for existing applications:** an exception handler of the application no longer sees these
+exceptions.
 
 ## Configuration
 
@@ -132,8 +145,9 @@ See `docs/usage/cross-service-messaging.md` for the full end-to-end walkthrough.
   shape in a future revision (currently a delegate, may move to a builder pattern).
 - `MapCommandEndpoint`'s success/failure branches currently write to `Console.WriteLine`
   — no structured logging.
-- Only `UnauthorizedAccessException` (403) and `ResourceNotFoundException` (404) have a
-  dedicated status; every other `Left` is a generic 500.
+- Only `MessageRefusedException` (409), `UnauthorizedAccessException` (403) and
+  `ResourceNotFoundException` (404) have a dedicated status; every other `Left` is a 500.
+- The REST client does not read `nevoOutcome` or `nevoCode` yet: a caller in another host gets an HTTP error.
 
 ## Related packages
 
@@ -144,4 +158,4 @@ See `docs/usage/cross-service-messaging.md` for the full end-to-end walkthrough.
 
 ## Examples and tests
 
-No dedicated `tests/NEvo.Messaging.Web.Tests/` project exists in this repository today.
+`tests/NEvo.Messaging.Web.Tests/` — the answers of the endpoints and the REST client.

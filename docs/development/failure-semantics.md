@@ -106,6 +106,22 @@ and discards the suspect connection. **Never automatically replay this outcome.*
 Check the durable business and inbox records in a fresh scope first. After
 confirmed commit, cleanup trouble does not turn success into a retryable failure.
 
+## Answers of the receiver
+
+`/dispatch` of `NEvo.Messaging.Web` tells the sender whether the same message may be sent again. It says `unavailable` for a
+transient failure; the [status mapping](../reference/packages/NEvo.Messaging.Web.md) lists the other answers.
+
+An error is transient when it or one of its causes is a `TimeoutException` or a `DbException` with `IsTransient`, or when the
+`ITransactionProvider` of the request says so. The provider may be missing. It is asked with the state `RolledBack`, because
+processing has ended. An error with a cancellation or an uncertain commit among its causes is not transient.
+`MessageReceiverUnavailableException` is always transient. It is checked before its causes, so an event waits when a handler
+calls a third host that is down.
+
+**Several handlers.** `/dispatch` takes the single errors out of every `AggregateException`, and the cause out of every
+`IsolatedHandlerException`. The answer is `unavailable` only when **every** single error is transient: a time limit and a
+refusal are `failed`, in either order. In a transaction, sequential handlers stop at the first error, so only that one is seen.
+If it is transient, the event comes again and the next error shows then.
+
 ## Outbox partition-assignment semantics
 
 The outbox supports filtering by partition. Automatic partition assignment and

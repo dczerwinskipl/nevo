@@ -1,11 +1,16 @@
 ﻿using LanguageExt;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Transporting;
+using NEvo.Messaging.Web;
+using NEvo.Transactions.Extensibility;
 
 namespace Microsoft.AspNetCore.Routing
 {
@@ -22,29 +27,47 @@ namespace Microsoft.AspNetCore.Routing
                 IMessageContextAccessor messageContextAccessor,
                 IMessageContextProvider messageContextProvider,
                 IInboundHeaderPolicy inboundHeaderPolicy,
+                HttpContext httpContext,
+                ILoggerFactory loggerFactory,
                 CancellationToken cancellationToken) =>
             {
-                var result = await mapper
-                    .ToMessageEnvelope(dto)
-                    .BindAsync(async envelope =>
-                    {
-                        // TODO - read headers from envelope
-                        var context = messageContextAccessor.MessageContext ??= messageContextProvider.CreateContext();
-                        var (headers, removed) = ReservedHeaders.Strip(envelope.Headers);
-                        var admitted = inboundHeaderPolicy.Admit(removed, context);
-                        if (admitted.IsLeft)
+                var isEvent = false;
+                try
+                {
+                    var result = await mapper
+                        .ToMessageEnvelope(dto)
+                        .BindAsync(async envelope =>
                         {
-                            return admitted.Map(_ => Unit.Default);
-                        }
+                            isEvent = envelope.Message is Event;
 
-                        foreach (var header in headers)
-                        {
-                            context.Headers.Add(header.Key, header.Value);
-                        }
-                        return await messageProcessor.ProcessMessageAsync(envelope.Message, messageContextAccessor.MessageContext, cancellationToken);
-                    });
+                            // TODO - read headers from envelope
+                            var context = messageContextAccessor.MessageContext ??= messageContextProvider.CreateContext();
+                            var (headers, removed) = ReservedHeaders.Strip(envelope.Headers);
+                            var admitted = inboundHeaderPolicy.Admit(removed, context);
+                            if (admitted.IsLeft)
+                            {
+                                return admitted.Map(_ => Unit.Default);
+                            }
 
-                return result.ToHttpResult();
+                            foreach (var header in headers)
+                            {
+                                context.Headers.Add(header.Key, header.Value);
+                            }
+                            return await messageProcessor.ProcessMessageAsync(envelope.Message, messageContextAccessor.MessageContext, cancellationToken);
+                        });
+
+                    return result.Match(
+                        Right: value => Results.Ok(value),
+                        Left: ex => DispatchProblem(ex, isEvent, httpContext));
+                }
+                // An aborted request gets no answer: nobody waits for it.
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    loggerFactory.CreateLogger(typeof(RoutesExtensions))
+                        .LogError(ex, "Dispatch of message {MessageId} of type {MessageType} threw an exception.", dto.MessageId, dto.MessageType);
+
+                    return ThrownProblem(ex, isEvent, httpContext);
+                }
             });
 
             return group;
@@ -76,20 +99,55 @@ namespace Microsoft.AspNetCore.Routing
             return handler;
         }
 
-        // Shared Right→200/Left→Problem mapping for the command, query and /dispatch endpoints, and for NEvo.Iam.Web.
-        // Matches on the BCL UnauthorizedAccessException (403) and NEvo.Messaging's
+        // Shared Right→200/Left→Problem mapping for the command and query endpoints, and for NEvo.Iam.Web; /dispatch builds on
+        // it. Matches on the BCL UnauthorizedAccessException (403) and NEvo.Messaging's MessageRefusedException (409) and
         // ResourceNotFoundException (404), not on NEvo.Messaging.Authorization's derived types —
         // this file has, and gains, no project reference to that package. Everything else,
         // including KeyNotFoundException, stays a 500.
         internal static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result)
             => result.Match(
                 Right: value => Results.Ok(value),
-                Left: ex => ex switch
-                {
-                    UnauthorizedAccessException => Results.Problem(detail: ex.Message, statusCode: 403),
-                    ResourceNotFoundException => Results.Problem(detail: ex.Message, statusCode: 404),
-                    _ => Results.Problem(detail: ex.Message, statusCode: 500)
-                }
+                Left: ex => ToProblem(ex)
             );
+
+        private static IResult ToProblem(Exception exception, string otherOutcome = Failed)
+            => exception switch
+            {
+                MessageRefusedException refused => Problem(exception, StatusCodes.Status409Conflict, "refused", refused.Code),
+                UnauthorizedAccessException => Problem(exception, StatusCodes.Status403Forbidden, "forbidden"),
+                ResourceNotFoundException => Problem(exception, StatusCodes.Status404NotFound, "not-found"),
+                _ => Problem(exception, StatusCodes.Status500InternalServerError, otherOutcome)
+            };
+
+        // Handlers of an event return their errors inside an AggregateException, so an event has no other outcome than these two.
+        private static IResult DispatchProblem(Exception exception, bool isEvent, HttpContext httpContext)
+        {
+            var outcome = TransientFailures.IsTransient(exception, httpContext.RequestServices.GetService<ITransactionProvider>())
+                ? "unavailable"
+                : Failed;
+
+            return isEvent
+                ? Problem(exception, StatusCodes.Status500InternalServerError, outcome)
+                : ToProblem(exception, outcome);
+        }
+
+        // A thrown exception was a 500 before /dispatch answered it, and stays one. Only the refusal, a new type, has its own status.
+        private static IResult ThrownProblem(Exception exception, bool isEvent, HttpContext httpContext)
+            => exception is UnauthorizedAccessException or ResourceNotFoundException
+                ? Problem(exception, StatusCodes.Status500InternalServerError, Failed)
+                : DispatchProblem(exception, isEvent, httpContext);
+
+        private const string Failed = "failed";
+
+        private static IResult Problem(Exception exception, int statusCode, string outcome, string? code = null)
+        {
+            var members = new Dictionary<string, object?> { ["nevoOutcome"] = outcome };
+            if (code is not null)
+            {
+                members["nevoCode"] = code;
+            }
+
+            return Results.Problem(detail: exception.Message, statusCode: statusCode, extensions: members);
+        }
     }
 }

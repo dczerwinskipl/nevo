@@ -77,6 +77,18 @@ and before commit. Propagate a nested `Left`. A shared failure marks the transac
 rollback-only even if the outer command returns success. Keep external sends in
 the [outbox](inbox-outbox.md).
 
+### 5. Refuse a command
+
+Return `MessageRefusedException` for an expected business "no", with a stable code and a message:
+
+```csharp
+return new MessageRefusedException("room.not-available", "The room is taken in this period.");
+```
+
+The HTTP endpoints of `NEvo.Messaging.Web` answer it with 409 and send the code as `nevoCode` in the problem details (see
+[status mapping](../reference/packages/NEvo.Messaging.Web.md)). Callers compare the code. A refusal is still a `Left`: it rolls
+back a shared transaction.
+
 ## Constraints and failure modes
 
 Command handler resolution requires exactly one handler for a given command type —

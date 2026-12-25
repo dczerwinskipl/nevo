@@ -114,6 +114,11 @@ public interface IInboundHeaderPolicy
 }
 
 public class ResourceNotFoundException(string message) : Exception(message);
+
+public class MessageRefusedException(string code, string message) : Exception(message)
+{
+    public string Code { get; }   // stable, for example "room.not-available"
+}
 ```
 
 Reserved headers are framework-owned and never cross an untrusted boundary. They are
@@ -121,7 +126,21 @@ stripped at `/dispatch` ingress, by `OutboxMessagePublishStrategy` before the ou
 persists, on save and restore in the EF outbox, and on REST egress.
 `AddMessages()` registers an admit-all `IInboundHeaderPolicy` with `TryAdd`; register your
 own first to reject messages that carried reserved keys. `ResourceNotFoundException` is
-the intentional not-found result that `NEvo.Messaging.Web` maps to 404.
+the intentional not-found result that `NEvo.Messaging.Web` maps to 404. `MessageRefusedException` is an expected business "no"
+of a handler, which it maps to 409; a module may derive its own type, and callers compare the `Code`.
+
+`NEvo.Messaging.Outbox` also has the failure for a receiver that gave no usable answer:
+
+```csharp
+public class MessageReceiverUnavailableException(string receiver, bool reached, Exception innerException) : Exception
+{
+    public string Receiver { get; }
+    public bool Reached { get; }   // false when the way to the receiver seems broken
+}
+```
+
+The same message may be sent again, although the receiver may have handled it. `/dispatch` of `NEvo.Messaging.Web` treats it as
+[transient](../../development/failure-semantics.md), whatever its cause is. Nothing in NEvo throws it yet.
 
 ### Events (`NEvo.Messaging.Events`)
 

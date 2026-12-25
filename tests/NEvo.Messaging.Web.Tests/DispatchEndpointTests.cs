@@ -16,7 +16,7 @@ using NEvo.Messaging.Transporting;
 
 namespace NEvo.Messaging.Web.Tests;
 
-/// <summary>What /dispatch answers today, with the real mapper, pipeline and handlers.</summary>
+/// <summary>What /dispatch answers, with the real mapper, pipeline and handlers.</summary>
 public sealed class DispatchEndpointTests : IAsyncLifetime
 {
     public record RefusedEvent : Event;
@@ -117,25 +117,22 @@ public sealed class DispatchEndpointTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
     }
 
-    // Changes on purpose (F10): the exception ("Sequence contains no matching element") leaves the endpoint today, so
-    // outside Development the answer has no body. Later /dispatch answers it with problem details.
+    // The query still has no answer (F10), but /dispatch now answers the exception that the pipeline throws for it.
     [Fact]
-    public async Task Query_AnswerHasNoBody()
+    public async Task Query_AnswerIsAProblemThatSaysFailed()
     {
         var response = await Dispatch(Envelope(new PlainQuery()));
 
-        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+        (await Outcome(response)).Should().Be("failed");
     }
 
-    // Changes on purpose (F11): the answer does not say yet what kind of failure it was.
     [Theory]
     [MemberData(nameof(Failures))]
-    public async Task HandlerFailure_DoesNotSayItsKind(IMessage message, string error)
+    public async Task HandlerFailure_SaysItFailed(IMessage message, string error)
     {
         var response = await Dispatch(Envelope(message));
 
-        var body = await response.Content.ReadAsStringAsync();
-        body.Should().Contain(error).And.NotContain("nevoOutcome");
+        (await Outcome(response)).Should().Be("failed", error);
     }
 
     private MessageEnvelopeDto Envelope(IMessage message)
@@ -145,6 +142,9 @@ public sealed class DispatchEndpointTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> Dispatch(MessageEnvelopeDto envelope)
         => _http.PostAsJsonAsync("/api/messages/dispatch", envelope);
+
+    private static async Task<string?> Outcome(HttpResponseMessage response)
+        => (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("nevoOutcome").GetString();
 
     private static async Task<string?> Detail(HttpResponseMessage response)
         => (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
