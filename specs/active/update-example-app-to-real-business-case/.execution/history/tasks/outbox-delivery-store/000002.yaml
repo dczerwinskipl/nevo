@@ -1,0 +1,158 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-delivery-store
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T17:13:55.306Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 448a45b8-01be-49f6-8df0-2be9d98a5306
+hostData:
+  kind: agent-attempt
+  attemptId: 6bf0c6b0-bf2e-4940-92f4-9251ca7634ef
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 95c3b3ea618f602b6cd23fedeb8a07aed9dae78ba73fdd5f301eab5bb11e38dc
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T17:35:28.656Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 448a45b8-01be-49f6-8df0-2be9d98a5306
+requestDigest: 562b5bb857b16030ec46e874cfdd9e2ec08a1aab7c7b60e1fc4fecdcb5013ff5
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested for one blocking finding: the speed of `LeaseAsync`. It is a small change of one condition. The rules of the Task are
+    implemented correctly, and I found no wrong result.
+
+    **Reviewed:** the whole commit 7dcf83a9 (code, tests, docs) against the Task, the approved API draft and the architecture. The public
+    types match the draft, no package reference was added, and `EntityFrameworkMessageOutbox` behaves as before.
+
+    **The choices you asked about** are all fine: counters back to 0 on retry, settling an ended lease nobody took over, a key blocked by any
+    taken row, unreadable headers set aside without an attempt, the order of `GetUndeliveredAsync`, repeated receivers stored once.
+
+    **Checks I ran** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, the same number as before.
+    - `dotnet test --no-build` for each of the 25 test projects of the solution, six at a time: all passed, 0 failed, 0 skipped.
+      `NEvo.Messaging.EntityFramework.Tests` 152 of 152, its SQL Server tests on LocalDB.
+    - `dotnet format whitespace --verify-no-changes` on the changed `.cs` files: no report. `nevo-specflow docs check`: OK.
+    - A temporary program on LocalDB, READ_COMMITTED_SNAPSHOT off and on: 6 publishers in transactions, 8 workers, random set aside events and
+      an operator who retries them. No row taken twice, no two events of one key at once, order per key kept. In the first, heavier run the
+      time limit ended before everything was delivered; in the later one all events arrived in both modes.
+    - Nine kinds of unusual headers: five set aside, four readable, and none stopped the others.
+    - One set aside event with 2,000 waiting behind it and 20,000 delivered rows of its key: five healthy events were still taken, in 443 ms.
+
+    **Not covered:** speed on SQLite, a real SQL Server instead of LocalDB, and your two deliberately broken guards, which I did not repeat.
+    `tests/NEvo.Iam.AdminUi.Tests` is not in the solution and was not run.
+
+    **Open risk, accepted by the architecture:** the key rule is checked when candidates are read. Two publishers of one key that do not exclude
+    each other can still get two events out at once.
+
+    Note for `outbox-worker`: a settling call can return a temporary `Left`; see the agent note I added there.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging.EntityFramework/EntityFrameworkOutboxDeliveryStore.cs, Takeable (the subquery over `other`)
+        severity: blocking
+        text: |-
+          LeaseAsync gets slower with every event that was ever delivered. The test for "another row of this key is taken"
+          (`other.LeasedUntil > now`) stands outside the status filter, so for each waiting row the database reads all rows of its key,
+          the published ones included. Nothing in the package deletes published rows, so this cost only grows.
+
+          Measured on LocalDB, 20 keys with one waiting row each, `LeaseAsync(["A"], 20)`:
+          2,000 delivered rows per key: 244 ms, 10,000 per key: 1,260 ms. With the status filter first: 50 ms in both cases.
+          The candidate query alone (median of 7): 1,177 ms against 1.4 ms. At 10,000 per key one worker can take about 16 events per second.
+
+          Expected fix: apply the status filter to the whole condition:
+          `(other.Status == Created || other.Status == Failed) && (other.LeasedUntil > now || other.Order < m.Order || (same Order and smaller MessageId))`.
+          The rule stays the same, because a taken row always has the status Created: every call that changes the status also clears the
+          lease. A scratch copy of the store with this change kept all rules in my concurrency run. Please state in the feedback what you
+          measured after the change; a timing test is not needed.
+      - id: F2
+        change: raised
+        place: docs/reference/packages/NEvo.Messaging.EntityFramework.md, "Outbox delivery storage"
+        severity: minor
+        text: |-
+          The section does not say that calls can end as a deadlock victim on SQL Server when READ_COMMITTED_SNAPSHOT is off, the default of a
+          database that was not created by EF Core. With publishers, 8 workers and an operator at the same time, LeaseAsync, the settling
+          calls and RetryAsync returned `Left` with error 1205. No rule was broken and a repeated call worked. With the option on there was
+          no error, and the same work took 8 seconds instead of 17. The existing concurrency test stores all events before the workers start,
+          so it does not show this.
+          Expected fix: one bullet that recommends READ_COMMITTED_SNAPSHOT ON and says that such a `Left` is temporary and the call can be repeated.
