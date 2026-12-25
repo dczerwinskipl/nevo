@@ -240,9 +240,9 @@ internal sealed class EntityFrameworkOutboxDeliveryStore(
             && (m.LeasedUntil == null || m.LeasedUntil <= now)
             && (m.PartitionKey == null || !messages.Any(other =>
                 other.Receiver == m.Receiver && other.PartitionKey == m.PartitionKey && other.MessageId != m.MessageId
-                && (other.LeasedUntil > now
-                    || ((other.Status == Status.Created || other.Status == Status.Failed)
-                        && (other.Order < m.Order || (other.Order == m.Order && other.MessageId.CompareTo(m.MessageId) < 0)))))));
+                // The status first, so that the delivered rows of a key are not read. A taken row is always a waiting one.
+                && (other.Status == Status.Created || other.Status == Status.Failed)
+                && (other.LeasedUntil > now || other.Order < m.Order || (other.Order == m.Order && other.MessageId.CompareTo(m.MessageId) < 0)))));
     }
 
     private IQueryable<OutboxMessage> Row(Guid messageId, string receiver) =>

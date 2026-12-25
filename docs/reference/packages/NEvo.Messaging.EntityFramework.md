@@ -148,6 +148,10 @@ application that does not call it behaves as before.
 - The time comes from the `TimeProvider` of the container, or `TimeProvider.System`. Use synchronized clocks on all instances:
   a clock that is ahead by more than the lease takes rows that another instance still sends.
 - A lease that ended can be taken again. Until then its holder can still settle the row.
+- On SQL Server, set `READ_COMMITTED_SNAPSHOT ON`. EF Core turns it on for a database that it creates; otherwise it is off.
+  With it off, publishers, workers and an operator at the same time can deadlock, and a call of the store returns `Left` with
+  error 1205. Such a `Left` is temporary and the call can be repeated. Rows that a failed `LeaseAsync` had already taken come
+  back when their lease ends.
 
 ## Breaking changes and migration
 

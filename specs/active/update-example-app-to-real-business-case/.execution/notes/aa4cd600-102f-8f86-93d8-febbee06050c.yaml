@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: aa4cd600-102f-8f86-93d8-febbee06050c
+kind: idea
+title: LeaseAsync still reads delivered rows of a key on SQLite
+body: |-
+  `IOutboxDeliveryStore.LeaseAsync` still reads the delivered rows of a key on SQLite. Measured with a temporary test (20 keys, one waiting row each, `LeaseAsync` of 20, median of 7): 15 ms with 2,000 delivered rows per key, 67 ms with 10,000. On SQL Server LocalDB it is 13 ms and 9 ms after the fix of F1.
+
+  A likely cause, not checked with a query plan: SQLite looks the key up through the index `(Receiver, PartitionKey, Sequence)`, which has no `Status`. An index that includes `Status` may remove the growth. That changes the table mapping and `UpgradeNevoOutbox`, so it is outside Task `outbox-delivery-store`. Removing published rows, which the application has to do anyway, also limits the cost.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: c12e88d7-0ffc-43b6-81cf-b9083a3906e1
+  sessionId: 44d570fe-d6fd-49e5-8b69-7c0b310e5e69
+  taskId: outbox-delivery-store
+target: {}
+refs:
+  - path: src/NEvo.Messaging.EntityFramework/Configurations/OutboxEntityTypeConfiguration.cs
+createdAt: 2026-12-25T17:38:28.832Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
