@@ -73,6 +73,26 @@ code-fix backlog.
 - **Source:** `NEvo.Orchestrating.EntityFramework`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
+## `PersistentStepExecutor` does not record a failed or finished orchestration
+
+- **Affected feature:** `NEvo.Orchestrating`'s `PersistentStepExecutor` and
+  `OrchestrationRunner`.
+- **Current behavior:** `PersistentStepExecutor` chains the lock, the step and `SaveAsync`
+  with `BindAsync`, so a step that returns `Left` skips `SaveAsync`, although the comment
+  below says that partial state is committed. `OrchestrationRunner` sets `Failed` and
+  `Completed` after the executor has returned, and nothing saves the state then.
+- **Practical consequence:** Applies once an `IOrchestratorStateRepository` exists (see "No
+  orchestration-state persistence implementation exists" above). An orchestration that
+  stops after a failed step and before a compensation step is saved is still `Running` in
+  the store, so resuming it repeats the failed step instead of compensating. An
+  orchestration that finished successfully also stays `Running`.
+- **Intended behavior:** The repository holds the failed and the finished status.
+- **Severity / usage recommendation:** Do not rely on the stored status to resume an
+  orchestration.
+- **Source:** `NEvo.Orchestrating` (`PersistentStepExecutor.cs`, `OrchestrationRunner.cs`).
+- **Related spec/task:** Found during the `update-example-app-to-real-business-case`
+  specification, which does not repair it.
+
 ## Outbox publishing and relational test coverage
 
 `AddEntityFrameworkOutbox<TDbContext>()` now registers the EF store and message
@@ -100,23 +120,6 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Severity / usage recommendation:** Likely unintentional — confirm this is what you
   want before relying on `GetAsync` with query parameters.
 - **Source:** `NEvo.Web`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## `AggregateEvolver`'s evolver map does not rebuild across instances
-
-- **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AggregateEvolver`.
-- **Current behavior:** The evolver map is a `static` field, lazily built via `??=` from
-  whichever `AggregateEvolver` instance is constructed first with its `aggregateTypes`
-  array. Constructing a second `AggregateEvolver` with a *different* set of aggregate
-  types does not rebuild the map — it silently keeps the first instance's set.
-- **Practical consequence:** In a process that constructs more than one
-  `AggregateEvolver` with different aggregate-type sets, the second (and later)
-  instances silently evolve against the wrong/incomplete type map.
-- **Intended behavior:** Per-instance evolver maps, or a DI-registered registry (source
-  itself has a `// TODO: add DI with some registry?` comment acknowledging this).
-- **Severity / usage recommendation:** Only construct one `AggregateEvolver` per
-  process, covering every aggregate type you need.
-- **Source:** `NEvo.Ddd.EventSourcing`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
 ## A persistently failing migration takes the whole host down
@@ -161,3 +164,20 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Intended behavior:** A registration method for client credentials.
 - **Severity / usage recommendation:** Follow the example's shape.
 - **Source:** `NEvo.Web`.
+
+## An `[Audited]` handler without a default store key fails with an unclear error
+
+- **Affected feature:** `NEvo.Messaging.Audit`'s audited message handlers.
+- **Current behavior:** When the handler's transaction policy has no store key (no default
+  store key and no explicit `StoreKey`), `AuditedHandlerSelector.Select` returns `null`
+  from `Match`. LanguageExt rejects that with `ResultIsNullException` instead of the
+  documented `AuditConfigurationException`. The same applies to the command handlers that
+  `AuditAllCommands` selects.
+- **Practical consequence:** The handler is not run, and the error does not say that a
+  store key is missing.
+- **Intended behavior:** `Left(AuditConfigurationException)`, as the
+  [audit guide](../usage/audit.md) describes.
+- **Severity / usage recommendation:** Name the store and make it the default store.
+- **Source:** `NEvo.Messaging.Audit` (`MessageAudit.cs`).
+- **Related spec/task:** Found during the `update-example-app-to-real-business-case`
+  specification, which does not repair it.

@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: c9bde813-b816-829c-86fa-7ad5b3943125
+kind: issue
+title: Summary of the known issues says every entry came from a package doc
+body: "The front matter `summary` and the text of `docs/project/known-issues.md` present it as a consolidation: the summary says that every entry was previously documented only inside a package doc's Limitations section. That is not true for the client-credentials entry, nor for the two entries added by the Task correct-known-issues. The sentence can be dropped from the summary (then run `nevo-specflow docs check --write`)."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 52d4b095-a9be-4ec0-ba95-9145d8be57b6
+  sessionId: 6f82e69c-5ecf-4412-84c6-6058594006f1
+  taskId: correct-known-issues
+target: {}
+refs:
+  - path: docs/project/known-issues.md
+createdAt: 2026-12-25T14:31:04.523Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
