@@ -60,7 +60,8 @@ Quotes of the owner are translated from Polish where needed.
 - The requirements R12 to R14, the acceptance criteria AC10, AC11 and AC13, and the domain rules without a decision number.
 - Q4 (one query between modules is shown) and Q6 (the identity host moves with the new system).
 
-**Still to approve:** the public API in `api-draft.md`, with the outbox worker in `NEvo.Messaging.EntityFramework` (Q8).
+**Approved by the owner on 2026-12-25 (C1):** the public API in `api-draft.md`, with the outbox worker in `NEvo.Messaging.EntityFramework` (Q8), the changes for existing applications and the
+stricter AC3. The answer to the decision request was "Its ok". The request said that the findings F32 to F35 are corrected in the draft or in the Tasks; they are in the draft.
 
 ## Consequences
 

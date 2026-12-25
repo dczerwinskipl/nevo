@@ -1,0 +1,155 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: breakdown-review
+attempt: 1
+sequence: 22
+startedAt: 2026-12-25T13:58:40.713Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: 10564bd6-a83b-4841-bd4d-ce61d66a2c48
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T14:01:08.143Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: 73b4d18ed79cb76b0d57218406bbb10a8dc9660489fc8afc9156b1b223f34c47
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    The breakdown is complete and in a sensible order. The three new findings are minor and add a sentence or a test to four Tasks. They should be corrected in the Tasks before those are started.
+
+    **What I checked**
+
+    - Every acceptance criterion AC1 to AC18 has at least one Task that shows it, and `remove-example-app` asks for the final table. The same for the new types, registrations and checks at start in the API draft, and
+      for each row of the documentation table in the architecture.
+    - The dependencies: no cycle, and every Task finds what it builds on. No Task between `outbox-table-upgrade` and `remove-example-app` leaves ServiceA or ServiceB without a migration.
+    - Statements about the repository, read in the source: the clustered layout in both services, the only users of the outbox mapping, the four linked files and the `COPY` of IamConsole, CI building only the
+      target `admin`, the warning in `ExampleHostTests`, and the shared `SqlServerDatabase`. All are right.
+    - F32 to F35 are answered in the documents and in the Tasks as described. They can be closed by the design review or the owner; I agree with `Reached` = true for unknown types.
+    - `specs documents validate`: valid. `nevo-specflow docs check`: OK, 66 documents. All document ids named in the Tasks exist.
+
+    **Approval of the API:** the owner answered the decision request with "Its ok". This step carries it out: I recorded it in `decisions.md` and resolved the request. The sentence "Before you start" in eight Tasks is
+    therefore fulfilled. This is the only text I changed.
+
+    **The first administrator (R16):** the reading in `booking-authorization` agrees with the authorization guide ("you can give only what you hold"; business permissions to hand on go into the bootstrap grants). The
+    role has no business access, but the first administrator does. No change of the Task is needed unless the owner wants something else.
+
+    **What I did not cover**
+
+    - The build and the tests of the repository, because nothing under `src`, `tests` or `examples` has changed.
+    - Whether the Tasks fit into one attempt each. `booking-reservations` and `booking-authorization` are the ones to watch.
+    - Docker, which `booking-apphost` and `booking-walkthrough` need.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F36
+        change: raised
+        place: tasks/rest-client-outcomes/task.md, Group by what happened
+        severity: minor
+        text: |-
+          An error answer of the token endpoint can be taken for an answer of the receiver. `OAuthAuthenticationStrategy` gets its token through the same `HttpClientServiceBase.SendAsync` as
+          the message (read). With the new client, a 400 of the token endpoint (`invalid_client`) becomes an `HttpResponseException` with status 400, exactly like a 400 of the receiver, and that one is
+          counted. The events would be set aside after ten attempts, although by the API draft "no token" means not reached and is not counted. The Task names the rule but not this trap, and its
+          list of tests has no case without a token.
+
+          Expected fix: say in the Task that errors from getting the token have to be separated from answers of the receiver, and add tests with a token endpoint that is down and one that answers 400.
+      - id: F37
+        change: raised
+        place: tasks/booking-service-hosting/task.md, Scope
+        severity: minor
+        text: |-
+          The Task does not say what else a service host needs besides messaging. The architecture asks for more: the audit log of the host with its `AuditDbContext` and a named default store, the
+          migrations of all contexts one after another before the start, `ServiceDefaults` with the health addresses for the AppHost, and Swagger (R11). `booking-room-management` lists these for the
+          monolith only. Audit and migrations would show up through the shared scenarios; Swagger and health would not before `booking-apphost`.
+
+          Expected fix: list them in the scope, and say where the code for them lives, because `ServiceHosting` may contain only what a split needs.
+      - id: F38
+        change: raised
+        place: tasks/booking-domain/task.md and tasks/booking-availability/task.md, codes of refusals
+        severity: minor
+        text: |-
+          The codes of refusals get two homes. The domain returns them (`room.not-available`), and `Availability.Contracts` has "the codes of the refusals" for other modules. The Domain project may
+          reference only LanguageExt and Contracts no module, so neither can use the constants of the other. If one text changes, callers in another module compare with an old code and no compiler sees it.
+
+          Expected fix: name one source. For example the domain returns its own kind of refusal and the handler translates it to the code of Contracts, or a test compares both lists.
+confirmation:
+  state: pending

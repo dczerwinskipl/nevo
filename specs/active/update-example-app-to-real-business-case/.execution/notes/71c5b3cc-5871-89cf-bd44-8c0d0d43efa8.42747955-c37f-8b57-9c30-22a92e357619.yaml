@@ -1,0 +1,23 @@
+schemaVersion: 2
+id: 42747955-c37f-8b57-9c30-22a92e357619
+noteId: 71c5b3cc-5871-89cf-bd44-8c0d0d43efa8
+previous: 7b0fe581-96bb-8193-bb8a-6fcf1180199f
+at: 2026-12-25T14:00:57.024Z
+author:
+  kind: attempt
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 1
+  attemptId: 10564bd6-a83b-4841-bd4d-ce61d66a2c48
+  sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The owner approved the public API (Its ok). decisions.md now records the approval instead of listing the API as still to approve. F32 to F35 were corrected in the API draft and the architecture by the breakdown step, as the request announced.
+  refs:
+    - path: specs/active/update-example-app-to-real-business-case/decisions.md
+  decision: 7b0fe581-96bb-8193-bb8a-6fcf1180199f
