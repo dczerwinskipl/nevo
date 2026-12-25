@@ -73,6 +73,25 @@ public sealed class InboxOutboxContractTests : IDisposable
         result.ExpectLeft();
     }
 
+    // F4: one malformed row hides the readable ones. This stays for GetMessagesToPublishAsync (C2); the repair of F4
+    // skips such a row only in the new leasing of the outbox delivery.
+    [Fact]
+    public async Task Outbox_MalformedRow_FailsTheWholeBatch()
+    {
+        using (var context = CreateContext())
+        {
+            context.OutboxMessages.Add(new OutboxMessage(Guid.NewGuid(), "p", "t", "{}", null, 0));
+            context.OutboxMessages.Add(new OutboxMessage(Guid.NewGuid(), "p", "t", "{not json", null, 0));
+            context.OutboxMessages.Add(new OutboxMessage(Guid.NewGuid(), "p", "t", "{}", null, 0));
+            await context.SaveChangesAsync();
+        }
+
+        using var readContext = CreateContext();
+        var result = await new EntityFrameworkMessageOutbox(readContext).GetMessagesToPublishAsync(10);
+
+        result.ExpectLeft();
+    }
+
     [Fact]
     public async Task Outbox_ReturnsOnlyCreated_InOrder_LimitedByCount_AndPartition()
     {
