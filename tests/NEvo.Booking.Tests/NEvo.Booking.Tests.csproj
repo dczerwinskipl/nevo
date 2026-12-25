@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Availability.Domain\NEvo.Booking.Availability.Domain.csproj" />
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Reservations.Domain\NEvo.Booking.Reservations.Domain.csproj" />
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.RoomManagement.Domain\NEvo.Booking.RoomManagement.Domain.csproj" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Monolith\NEvo.Booking.Monolith.csproj" Aliases="Monolith" />
   </ItemGroup>
 
 </Project>

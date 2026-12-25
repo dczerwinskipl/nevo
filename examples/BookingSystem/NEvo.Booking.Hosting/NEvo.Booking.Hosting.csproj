@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Audit.EntityFramework\NEvo.Audit.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.EntityFramework\NEvo.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Audit\NEvo.Messaging.Audit.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.ServiceDefaults\NEvo.Booking.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

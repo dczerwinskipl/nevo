@@ -1,0 +1,59 @@
+using NEvo.Audit.EntityFramework;
+
+namespace NEvo.Booking.Tests.Scenarios;
+
+/// <summary>
+/// The booking system as a scenario knows it: an HTTP address per module, and users with roles. It does not know whether the
+/// modules run in one host or in several.
+/// </summary>
+public interface IBookingSystem : IAsyncDisposable
+{
+    /// <summary>A client of RoomManagement, signed in as <paramref name="user"/>; without a token for null.</summary>
+    HttpClient RoomManagement(User? user);
+
+    /// <summary>The audit log in which the changes of rooms are recorded.</summary>
+    Task<IReadOnlyList<AuditRecord>> RoomManagementAuditAsync();
+}
+
+/// <summary>A user with at most one role, held in some hotels.</summary>
+public sealed record User(string Name, string? Role, params Guid[] Hotels);
+
+public static class Hotels
+{
+    public static readonly Guid A = Guid.Parse("00000000-0000-0000-0000-00000000000a");
+    public static readonly Guid B = Guid.Parse("00000000-0000-0000-0000-00000000000b");
+}
+
+public static class Users
+{
+    public static readonly User ManagerOfA = new("manager-a", "hotel-manager", Hotels.A);
+    public static readonly User ManagerOfB = new("manager-b", "hotel-manager", Hotels.B);
+    public static readonly User ReceptionOfA = new("reception-a", "reception", Hotels.A);
+    public static readonly User PlannerOfA = new("planner-a", "maintenance-planner", Hotels.A);
+    public static readonly User Nobody = new("nobody", null);
+
+    public static IReadOnlyList<User> All { get; } = [ManagerOfA, ManagerOfB, ReceptionOfA, PlannerOfA, Nobody];
+}
+
+/// <summary>
+/// For a step that waits for an event: between services it arrives a moment after the change. In one host it has arrived already.
+/// </summary>
+public static class Eventually
+{
+    public static async Task HoldsAsync(Func<Task> assertion, TimeSpan? timeout = null)
+    {
+        var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
+        while (true)
+        {
+            try
+            {
+                await assertion();
+                return;
+            }
+            catch (Exception) when (DateTime.UtcNow < until)
+            {
+                await Task.Delay(100);
+            }
+        }
+    }
+}

@@ -11,6 +11,8 @@ public enum RoomStatus
 /// <summary>A room of a hotel. An inactive room cannot be changed, and deactivation is final.</summary>
 public sealed class Room
 {
+    public const int MaxNameLength = 100;
+
     private Room(Guid id, Guid hotelId, string name, int capacity)
     {
         Id = id;
@@ -33,7 +35,9 @@ public sealed class Room
     public int Version { get; private set; }
 
     public static Either<Refusal, Room> Register(Guid id, Guid hotelId, string name, int capacity) =>
-        Validate(name, capacity).Map(_ => new Room(id, hotelId, name, capacity));
+        id == Guid.Empty
+            ? Refusals.MissingId
+            : Validate(name, capacity).Map(_ => new Room(id, hotelId, name, capacity));
 
     public Either<Refusal, Unit> Change(string name, int capacity) =>
         EnsureActive()
@@ -66,6 +70,11 @@ public sealed class Room
         if (string.IsNullOrWhiteSpace(name))
         {
             return Refusals.InvalidName;
+        }
+
+        if (name.Length > MaxNameLength)
+        {
+            return Refusals.NameTooLong;
         }
 
         return capacity < 1 ? Refusals.InvalidCapacity : unit;

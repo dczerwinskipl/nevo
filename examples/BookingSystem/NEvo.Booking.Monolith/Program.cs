@@ -1,0 +1,41 @@
+using NEvo.Booking.Monolith;
+using NEvo.Booking.RoomManagement;
+
+// All modules in one host: their data shares one database and one transaction, so there is no outbox and no inbox.
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+
+// messaging
+builder.Services.AddMessages();
+builder.Services.AddCommands();
+builder.Services.AddQueries();
+builder.Services.AddEvents();
+builder.Services.AddTransactionalMessaging();
+
+// data: one connection for every context
+builder.Services.AddBookingDatabase();
+builder.Services.AddBookingDbContext<RoomManagementDbContext>(RoomManagementDbContext.Schema);
+builder.Services.AddBookingAudit("booking-monolith", log => log.TrackChangesIn<RoomManagementDbContext>());
+
+// modules
+builder.Services.AddRoomManagement();
+
+builder.Services.AddMonolithAuthorization(builder.Configuration, builder.Environment);
+builder.Services.AddBookingSwagger(builder.Configuration, "NEvo.Booking.Monolith");
+
+var app = builder.Build();
+
+app.MapDefaultEndpoints();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRoomManagementEndpoints();
+app.UseBookingSwagger();
+
+await app.MigrateBookingDatabaseAsync(); // before the host starts
+
+app.Run();
+
+// Lets WebApplicationFactory<Program> start this host in tests.
+public partial class Program;

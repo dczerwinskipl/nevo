@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 1cd209cb-bae6-8d78-a2e0-1302fdfbf615
+noteId: b816c90c-e901-8c0e-923c-2c973c377043
+previous: null
+at: 2026-12-25T18:21:03.795Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 27f854a7-5358-445f-b743-35baa15b6cb4
+  sessionId: 7ccf8d03-5474-41ab-85d8-c11475bfad35
+  taskId: booking-room-management
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "The Domain had Room.Version already. It is now mapped as concurrency token; the handlers save before publishing and turn a conflict into room.changed-meanwhile. A SQL Server test overlaps a change with a deactivation: 409 and the inactive room stays unedited."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.RoomManagement/RoomCommands.cs
+    - path: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerTests.cs

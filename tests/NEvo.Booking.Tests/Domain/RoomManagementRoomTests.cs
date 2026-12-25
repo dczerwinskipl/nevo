@@ -26,6 +26,20 @@ public class RoomManagementRoomTests
         Room.Register(Id, HotelId, name, capacity).ShouldBeRefused().Code.Should().Be(code);
 
     [Fact]
+    public void Register_WithoutAnId_IsRefused() =>
+        Room.Register(Guid.Empty, HotelId, "101", 2).ShouldBeRefused().Code.Should().Be("room.missing-id");
+
+    [Fact]
+    public void ANameLongerThanTheLimit_IsRefused_AtRegistrationAndChange()
+    {
+        var longest = new string('a', Room.MaxNameLength);
+        var room = Room.Register(Id, HotelId, longest, 2).ShouldSucceed();
+
+        Room.Register(Id, HotelId, longest + "a", 2).ShouldBeRefused().Code.Should().Be("room.name-too-long");
+        room.Change(longest + "a", 2).ShouldBeRefused().Should().Be(Refusals.NameTooLong);
+    }
+
+    [Fact]
     public void ActiveRoom_CanBeChanged()
     {
         var room = ARoom();
