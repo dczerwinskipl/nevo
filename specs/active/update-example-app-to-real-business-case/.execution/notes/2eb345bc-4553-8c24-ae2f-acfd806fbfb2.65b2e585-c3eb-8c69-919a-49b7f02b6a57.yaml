@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 65b2e585-c3eb-8c69-919a-49b7f02b6a57
+noteId: 2eb345bc-4553-8c24-ae2f-acfd806fbfb2
+previous: null
+at: 2026-12-25T22:26:30.188Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e6e71510-e624-4a8f-b020-9d7697dfa34f
+  sessionId: b929e051-ce32-4256-8eee-5b747c61cb07
+  taskId: booking-apphost
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "The AppHost configures Reservations: the client secret on both sides, token endpoint, availability and rooms addresses, identity authority and its own database. Verified with the microservices profile: reserve, confirm and cancel succeeded."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.AppHost/Program.cs

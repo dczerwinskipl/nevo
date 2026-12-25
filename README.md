@@ -404,7 +404,7 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 ## Examples & documentation
 
 - [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Runnable examples covering invoicing, transactions, scoped authorization, and auditing.
-- [`examples/ExampleApp`](examples/ExampleApp): A .NET Aspire topology (`ServiceA.Api`, `ServiceB.Api`, with the identity host, AppHost and ServiceDefaults from [`examples/BookingSystem`](examples/BookingSystem)) demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch. See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
+- [`examples/ExampleApp`](examples/ExampleApp): `ServiceA.Api` and `ServiceB.Api`, with the identity host and ServiceDefaults from [`examples/BookingSystem`](examples/BookingSystem), demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch. See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
 - [`examples/EventSourcing`](examples/EventSourcing): a standalone Documents service on the experimental `NEvo.Ddd.EventSourcing`. See its [walkthrough](examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md).
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 

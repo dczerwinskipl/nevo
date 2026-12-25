@@ -22,8 +22,8 @@ example.
 ## Prerequisites
 
 Follow [Local setup](../development/local-setup.md#example-applications): Docker with Linux
-containers and a trusted local HTTPS certificate. AppHost supplies SQL Server in a
-container. Without it, supply your own connection strings.
+containers and a trusted local HTTPS certificate. AppHost starts the booking system and no longer
+starts ServiceA and ServiceB: run them yourself, with your own connection strings.
 
 ## The projects
 
@@ -36,21 +36,15 @@ The identity host, the AppHost and the service defaults are in `examples/Booking
 | `NEvo.ExampleApp.ServiceA.Api` | The Invoice reference module in three modes; calls ServiceB |
 | `NEvo.ExampleApp.ServiceB.Api` | Receives ServiceA's commands; only `service:servicea` may run them |
 | `NEvo.EventSourcingExample.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |
-| `NEvo.Booking.AppHost` | .NET Aspire host for Identity, the admin console, a test mailbox, ServiceA, ServiceB and SQL Server |
+| `NEvo.Booking.AppHost` | .NET Aspire host of the booking system, with Identity, the admin console, a test mailbox and SQL Server |
 | `NEvo.Booking.ServiceDefaults` | Shared telemetry, health checks and service discovery |
 
 ## Running the full set
 
-The AppHost has one launch profile per mode (`local-roles`, the default, `claims-roles` and
-`embedded-iam`):
-
-```bash
-dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile embedded-iam
-```
-
-It generates the `servicea` client secret, keeps it in its user secrets and wires ServiceB
-and ServiceA to the identity host. The SQL Server password is hardcoded in its `Program.cs`;
-that is for local development only.
+Start the identity host, ServiceB and ServiceA as
+[ServiceA's WALKTHROUGH.md](../../examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md)
+describes. The booking system has its own setups under AppHost, see
+[Local setup](../development/local-setup.md#example-applications).
 
 ## The mailbox
 
@@ -109,8 +103,7 @@ of the identity host, never with the caller's token. ServiceB requires a token (
 the permission `serviceb.commands.run`, which its configuration gives only to
 `service:servicea` (a user's token gets `403`).
 
-This needs the identity host and a shared secret in every mode of ServiceA. AppHost supplies
-both; otherwise see
+This needs the identity host and a shared secret in every mode of ServiceA; see
 [Calling ServiceB](../../examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md#calling-serviceb).
 
 ## The Document event-sourcing example

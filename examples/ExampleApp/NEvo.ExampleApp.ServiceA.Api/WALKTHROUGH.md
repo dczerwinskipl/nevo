@@ -51,7 +51,6 @@ validation: headers and request data never supply them.
    export ConnectionStrings__ServiceASql='Server=localhost,1433;Database=ServiceASql;User Id=sa;Password=<Your_strong_password1>;TrustServerCertificate=True'
    ```
 
-   (The [Aspire AppHost](#all-services-with-aspire) injects the connection string.)
 2. **`claims-roles` and `local-roles`: create the token before you start the host.** The project has a `UserSecretsId`; the first `dotnet user-jwts create` writes the
    signing key to user secrets, which a host that is already running has not loaded. If you create the first token while the host
    runs, **restart** it.
@@ -120,9 +119,8 @@ In ServiceA the bootstrap also gives them the business permissions in `Iam:Boots
 The identity host creates the account `admin` **without a password**, so none is in the repository:
 
 1. Open <https://localhost:7204/Account/ForgotPassword> and enter `admin`. In Development the link
-   is written to the log of the identity host (`Password reset link: /Account/ResetPassword?...`);
-   with [Aspire](#all-services-with-aspire) it is in the mailbox, <http://localhost:7208>. Open it
-   on `https://localhost:7204` and choose a password of at least 12 characters.
+   is written to the log of the identity host (`Password reset link: /Account/ResetPassword?...`).
+   Open it on `https://localhost:7204` and choose a password of at least 12 characters.
 2. Open the Swagger UI of ServiceA, <http://localhost:7205>, choose **Authorize**, then **Identity**
    (client `web`, authorization code with PKCE), and sign in. The UI now sends the token.
 
@@ -134,8 +132,6 @@ ADMIN=<token of admin>
 curl -X POST -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
   -d '{"accountId":"anna","userName":"anna","email":"anna@example.test"}' https://localhost:7204/iam/accounts
 ```
-
-With [Aspire](#all-services-with-aspire) you can add the account in the admin console, <http://localhost:7207>, instead.
 
 Anna sets a password the same way. Their token is valid but has no access yet: `/api/invoices` gives `403`.
 
@@ -208,19 +204,6 @@ same value for both before you start them, and run ServiceB (`ConnectionStrings_
 export Example__Setup__Clients__servicea__Secret=<secret>   # identity host
 export ServiceB__ClientSecret=<secret>                      # ServiceA
 ```
-
-## All services with Aspire
-
-The AppHost has one launch profile for each mode; it starts ServiceA with the profile of that name,
-generates the client secret and keeps it in its user secrets:
-
-```bash
-dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile embedded-iam
-```
-
-It also starts the admin console of the identity host on <http://localhost:7207>. The console shows
-the accounts and roles of the identity host, not the invoice roles, which are in ServiceA's own IAM
-database.
 
 ## Calls
 
