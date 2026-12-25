@@ -53,7 +53,8 @@ tests/
   NEvo.Iam.Identity.Tests      Sign-in, MFA, OpenIddict flows, revocation
   NEvo.Iam.AdminUi.Tests       How the compiled admin console is served; not in NEvo.sln, needs `npm run build` in web/iam
   NEvo.ExampleApp.Tests        The example scenario from the real launch profiles in all three modes,
-                               with the example identity host in process, and that host on SQL Server
+                               with the example identity host in process
+  NEvo.Booking.Tests           The example identity host: own profile, password mail, sign-in on SQL Server
   NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
 
@@ -73,18 +74,21 @@ storage tests do not establish end-to-end external delivery or HTTP behavior.
 
 SQLite serializes writers, so it cannot show races between concurrent transactions. `NEvo.Iam.Tests` runs those on SQL
 Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation, pruning and two uses of one MFA enrollment code at once
-(`MfaRecoveryTests`, H11) there too. `ExampleHostTests` in `NEvo.ExampleApp.Tests` signs in at the example identity host with
+(`MfaRecoveryTests`, H11) there too. `ExampleHostTests` in `NEvo.Booking.Tests` signs in at the example identity host with
 its own SQL Server composition. All have the trait `Category=SqlServer` and a new database per test, dropped afterwards. The races include role concurrency, startup synchronization and the system-role upgrade
 (`SystemRoleUpgradeSqlServerTests`):
 
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer
-dotnet test tests/NEvo.ExampleApp.Tests --filter Category=SqlServer   # ExampleHostTests
+dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer      # ExampleHostTests
 ```
 
-`ExampleHostTests` keeps EF Core's `ManyServiceProvidersCreatedWarning`, which is an error after more than twenty internal
-service providers in one process. It therefore does not belong in `NEvo.Iam.Identity.Tests`, which starts many hosts.
+EF Core's `ManyServiceProvidersCreatedWarning` is an error after more than twenty internal service providers in one process,
+so a test process that starts many hosts ignores it in each of them, `ExampleHostTests` included. IAM accepts context options
+only from `IamBuilder.UseDbContext`, so a test cannot add this setting to a host that `Program.cs` composes.
+`ExampleHostTests` therefore composes the identity host itself, through `AddExampleIdentity` and the host's own SQL Server
+settings, and does not run `Program.cs`.
 
 The server is the one named by `NEVO_TEST_SQLSERVER` (a connection string of a server that may create databases),
 otherwise LocalDB when it is installed. With neither, the tests are reported as skipped with the reason, and a skipped
@@ -110,7 +114,7 @@ subsystem documented under `docs/development/`:
 | CQRS command/query dispatch | `NEvo.Messaging.Cqrs.Tests` | Cover adapters, strategy selection, registration, cancellation and transaction defaults. |
 | Authorization | `NEvo.Authorization.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Messaging.Authorization.Tests`, `NEvo.Web.Authorization.Tests` | Cover grants and scopes, query filtering, message checks, stage ordering and HTTP identity. `PackageBoundaryTests` in `NEvo.Authorization.Tests` guards which packages reference what. |
 | Audit | `NEvo.Audit.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`, `NEvo.Messaging.Audit.Tests` | Verify success and failure records, admission of writes and rollback. |
-| IAM | `NEvo.Iam.Tests`, `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.ExampleApp.Tests` | Verify durable state from a fresh scope; run the SQL Server tests for concurrency changes. |
+| IAM | `NEvo.Iam.Tests`, `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Booking.Tests`, `NEvo.ExampleApp.Tests` | Verify durable state from a fresh scope; run the SQL Server tests for concurrency changes. |
 | IAM login pages and admin console (`web/iam`) | `npm test` in `web/iam`, `NEvo.Iam.AdminUi.Tests` | Rules, saves and refusals, allowed dependencies between features; see [IAM front end](iam-frontend.md#tests). |
 | Inbox/outbox | `NEvo.Messaging.EntityFramework.Tests` | Verify duplicate handling, header round trips and atomicity with business writes. |
 | Persistence / transactions | `NEvo.EntityFramework.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check enlistment, checkpoints, visibility, rollback, cancellation, retry and commit outcomes. |

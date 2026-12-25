@@ -12,7 +12,7 @@ embedded IAM the `Iam` folder and a few lines of `Program.cs`.
 |---|---|---|
 | [`claims-roles`](#mode-claims-roles) | `role` claims of the token | `dotnet user-jwts` |
 | [`local-roles`](#mode-local-roles) | configuration, by the token's `sub` | `dotnet user-jwts`, optionally also the identity host |
-| [`embedded-iam`](#mode-embedded-iam) | ServiceA's IAM database, managed over `/iam` | the identity host (`NEvo.ExampleApp.Identity.Api`) |
+| [`embedded-iam`](#mode-embedded-iam) | ServiceA's IAM database, managed over `/iam` | the identity host (`NEvo.Booking.Identity.Api`) |
 
 | Concept | Where |
 |---|---|
@@ -100,7 +100,7 @@ its own accounts and its own IAM database: a role in one gives nothing in the ot
 
 ```bash
 # terminal 1: accounts, login pages and tokens, https://localhost:7204
-cd examples/ExampleApp/NEvo.ExampleApp.Identity.Api
+cd examples/BookingSystem/NEvo.Booking.Identity.Api
 export ConnectionStrings__IdentitySql='Server=localhost,1433;Database=IdentitySql;User Id=sa;Password=<Your_strong_password1>;TrustServerCertificate=True'
 dotnet run --launch-profile https
 
@@ -215,7 +215,7 @@ The AppHost has one launch profile for each mode; it starts ServiceA with the pr
 generates the client secret and keeps it in its user secrets:
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost --launch-profile embedded-iam
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile embedded-iam
 ```
 
 It also starts the admin console of the identity host on <http://localhost:7207>. The console shows

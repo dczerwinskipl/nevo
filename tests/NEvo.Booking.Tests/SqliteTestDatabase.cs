@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using NEvo.EntityFramework.Migrations;
 
-namespace NEvo.ExampleApp.Tests;
+namespace NEvo.Booking.Tests;
 
 /// <summary>A SQLite file of one host, deleted with it.</summary>
 internal sealed class SqliteTestDatabase(string name) : IDisposable

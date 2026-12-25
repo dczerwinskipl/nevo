@@ -14,7 +14,7 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    # The Category=SqlServer tests (NEvo.Iam.Tests, NEvo.Iam.Identity.Tests, NEvo.ExampleApp.Tests) run against this container.
+    # The Category=SqlServer tests (NEvo.Iam.Tests, NEvo.Iam.Identity.Tests, NEvo.Booking.Tests) run against this container.
     # Its password is a throwaway value of the container, which only this job reaches, not a secret.
     services:
       sqlserver:

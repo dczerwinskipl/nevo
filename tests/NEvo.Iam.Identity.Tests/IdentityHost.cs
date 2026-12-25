@@ -26,7 +26,7 @@ using Microsoft.Extensions.Logging;
 using NEvo.Audit;
 using NEvo.Audit.EntityFramework;
 using NEvo.Authorization;
-using NEvo.ExampleApp.Identity.Api;
+using NEvo.Booking.Identity.Api;
 using NEvo.Iam.Identity.Clients;
 using NEvo.Transactions;
 using OpenIddict.Abstractions;

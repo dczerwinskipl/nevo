@@ -5,7 +5,7 @@ using NEvo.Audit.Internal;
 using NEvo.Iam.Identity;
 using OpenIddict.Validation.AspNetCore;
 
-namespace NEvo.ExampleApp.Identity.Api;
+namespace NEvo.Booking.Identity.Api;
 
 /// <summary>
 /// The composition of the identity host. Only the database provider is a parameter, so the tests of the example run this same

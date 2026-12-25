@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using NEvo.Iam.Identity;
 
-namespace NEvo.ExampleApp.Identity.Api;
+namespace NEvo.Booking.Identity.Api;
 
 /// <summary>
 /// <b>Development only:</b> writes the reset link to the log when no mail server is configured. A production sender must queue the

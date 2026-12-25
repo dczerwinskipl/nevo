@@ -9,7 +9,7 @@ using NEvo.Transactions;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace NEvo.ExampleApp.Identity.Api;
+namespace NEvo.Booking.Identity.Api;
 
 /// <summary><c>Example:Setup</c>: what an empty identity database needs before anybody can sign in.</summary>
 public sealed class IdentitySetupOptions

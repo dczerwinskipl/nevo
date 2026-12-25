@@ -16,10 +16,10 @@
 
   <ItemGroup>
     <!-- The first administrator and the clients: host code of the example, not a part of the blocks. -->
-    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/IdentitySetup.cs" Link="Example/IdentitySetup.cs" />
-    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/DevelopmentPasswordResetSender.cs" Link="Example/DevelopmentPasswordResetSender.cs" />
-    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/PasswordMail.cs" Link="Example/PasswordMail.cs" />
-    <Compile Include="../../ExampleApp/NEvo.ExampleApp.Identity.Api/OwnProfile.cs" Link="Example/OwnProfile.cs" />
+    <Compile Include="../../BookingSystem/NEvo.Booking.Identity.Api/IdentitySetup.cs" Link="Example/IdentitySetup.cs" />
+    <Compile Include="../../BookingSystem/NEvo.Booking.Identity.Api/DevelopmentPasswordResetSender.cs" Link="Example/DevelopmentPasswordResetSender.cs" />
+    <Compile Include="../../BookingSystem/NEvo.Booking.Identity.Api/PasswordMail.cs" Link="Example/PasswordMail.cs" />
+    <Compile Include="../../BookingSystem/NEvo.Booking.Identity.Api/OwnProfile.cs" Link="Example/OwnProfile.cs" />
   </ItemGroup>
 
 </Project>

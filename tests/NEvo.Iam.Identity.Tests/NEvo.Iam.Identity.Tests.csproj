@@ -34,7 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.Identity.Api\NEvo.ExampleApp.Identity.Api.csproj" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Identity.Api\NEvo.Booking.Identity.Api.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Iam.Identity\NEvo.Iam.Identity.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Messaging.EntityFramework\NEvo.Messaging.EntityFramework.csproj" />

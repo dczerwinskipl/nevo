@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Audit.EntityFramework;
-using NEvo.ExampleApp.Identity.Api;
+using NEvo.Booking.Identity.Api;
 using NEvo.Transactions;
 using static NEvo.Iam.Identity.Tests.AccountHost;
 

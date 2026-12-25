@@ -21,7 +21,7 @@ var smtp = mail.GetEndpoint("smtp");
 
 // identity
 var identitySql = sqlServer.AddDatabase("IdentitySql");
-var identity = builder.AddDotnetProject("Identity", "../../NEvo.ExampleApp.Identity.Api/NEvo.ExampleApp.Identity.Api.csproj")
+var identity = builder.AddDotnetProject("Identity", "../NEvo.Booking.Identity.Api/NEvo.Booking.Identity.Api.csproj")
     // owned resources
     .WithReference(identitySql)
     .WithEnvironment("Example__Setup__Clients__servicea__Secret", serviceAClientSecret)
@@ -33,14 +33,14 @@ var identity = builder.AddDotnetProject("Identity", "../../NEvo.ExampleApp.Ident
 var identityHttps = identity.GetEndpoint("https");
 
 // The admin console of the identity host: static files, built from web/iam.
-builder.AddDockerfile("AdminConsole", "../../../..", "examples/IamConsole/Dockerfile", "admin")
+builder.AddDockerfile("AdminConsole", "../../..", "examples/IamConsole/Dockerfile", "admin")
     .WithHttpEndpoint(port: 7207, targetPort: 80)
     .WithEnvironment("IAM_URL", "https://localhost:7204")
     .WaitFor(identity);
 
 // Service B
 var serviceBSql = sqlServer.AddDatabase("ServiceBSql");
-var serviceB = builder.AddDotnetProject("ServiceB", "../../NEvo.ExampleApp.ServiceB.Api/NEvo.ExampleApp.ServiceB.Api.csproj")
+var serviceB = builder.AddDotnetProject("ServiceB", "../../ExampleApp/NEvo.ExampleApp.ServiceB.Api/NEvo.ExampleApp.ServiceB.Api.csproj")
     // owned resources
     .WithReference(serviceBSql)
     // trusted issuer
@@ -51,7 +51,7 @@ var serviceB = builder.AddDotnetProject("ServiceB", "../../NEvo.ExampleApp.Servi
 // Service A
 var serviceASql = sqlServer.AddDatabase("ServiceASql");
 var serviceA = builder.AddDotnetProject(
-    "ServiceA", "../../NEvo.ExampleApp.ServiceA.Api/NEvo.ExampleApp.ServiceA.Api.csproj", options => options.LaunchProfileName = mode)
+    "ServiceA", "../../ExampleApp/NEvo.ExampleApp.ServiceA.Api/NEvo.ExampleApp.ServiceA.Api.csproj", options => options.LaunchProfileName = mode)
     // owned resources (embedded-iam also keeps its IAM database, a SQLite file, in the project folder)
     .WithReference(serviceASql)
     // client credentials for ServiceB

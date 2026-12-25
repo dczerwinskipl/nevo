@@ -9,11 +9,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- A test composes the host with the provider settings of the host itself. -->
+    <InternalsVisibleTo Include="NEvo.Booking.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\src\NEvo.Iam.Identity\NEvo.Iam.Identity.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Iam.Web\NEvo.Iam.Web.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.EntityFramework\NEvo.Messaging.EntityFramework.csproj" />
-    <ProjectReference Include="..\NEvo.ExampleApp.Orchestration\NEvo.ExampleApp.Orchestration.ServiceDefaults\NEvo.ExampleApp.Orchestration.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.ServiceDefaults\NEvo.Booking.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

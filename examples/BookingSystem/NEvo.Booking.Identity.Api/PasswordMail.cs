@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using NEvo.Iam.Identity;
 
-namespace NEvo.ExampleApp.Identity.Api;
+namespace NEvo.Booking.Identity.Api;
 
 /// <summary><c>Example:Smtp</c>: the mail server for password links.</summary>
 public sealed class SmtpOptions

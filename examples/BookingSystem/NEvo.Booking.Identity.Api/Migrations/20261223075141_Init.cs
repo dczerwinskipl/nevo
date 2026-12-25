@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace NEvo.ExampleApp.Identity.Api.Migrations
+namespace NEvo.Booking.Identity.Api.Migrations
 {
     /// <inheritdoc />
     public partial class Init : Migration

@@ -4,7 +4,7 @@ using NEvo.Authorization.Extensibility;
 using NEvo.Iam;
 using NEvo.Iam.Identity;
 
-namespace NEvo.ExampleApp.Identity.Api;
+namespace NEvo.Booking.Identity.Api;
 
 /// <summary>What a signed-in user may know about the own account. No permission is needed: nobody can ask about somebody else.</summary>
 public sealed record OwnProfile(string UserName, string? Email, bool MfaEnabled, IReadOnlyList<OwnPermission> Permissions);

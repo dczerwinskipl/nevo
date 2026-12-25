@@ -33,7 +33,7 @@
     <ProjectReference Include="..\..\..\src\NEvo.Messaging\NEvo.Messaging.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Web\NEvo.Web.csproj" />
-    <ProjectReference Include="..\NEvo.ExampleApp.Orchestration\NEvo.ExampleApp.Orchestration.ServiceDefaults\NEvo.ExampleApp.Orchestration.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\BookingSystem\NEvo.Booking.ServiceDefaults\NEvo.Booking.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

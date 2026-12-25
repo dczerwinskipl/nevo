@@ -22,7 +22,7 @@
     <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Web\NEvo.Messaging.Web.csproj" />
-    <ProjectReference Include="..\NEvo.ExampleApp.Orchestration\NEvo.ExampleApp.Orchestration.ServiceDefaults\NEvo.ExampleApp.Orchestration.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\BookingSystem\NEvo.Booking.ServiceDefaults\NEvo.Booking.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

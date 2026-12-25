@@ -10,7 +10,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using FluentAssertions;
-using Identity::NEvo.ExampleApp.Identity.Api;
+using Identity::NEvo.Booking.Identity.Api;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -26,7 +26,7 @@ using NEvo.Iam;
 using NEvo.Iam.Identity;
 using NEvo.Iam.Identity.Tests;
 
-namespace NEvo.ExampleApp.Tests;
+namespace NEvo.Booking.Tests;
 
 /// <summary>
 /// The example identity host in the test process: its own composition, settings files, setup and login pages, on SQLite and a test
@@ -53,7 +53,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             EnvironmentName = development ? Environments.Development : Environments.Production,
-            ContentRootPath = ExampleRepository.Example("NEvo.ExampleApp.Identity.Api")   // its real appsettings
+            ContentRootPath = ExampleRepository.BookingSystem("NEvo.Booking.Identity.Api")   // its real appsettings
         });
         builder.Logging.ClearProviders();
         builder.WebHost.UseTestServer();

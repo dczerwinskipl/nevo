@@ -2,11 +2,16 @@ extern alias Identity;
 
 using System.Net;
 using FluentAssertions;
-using Identity::NEvo.ExampleApp.Identity.Api;
+using Identity::NEvo.Booking.Identity.Api;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using NEvo.Audit;
 using NEvo.Iam;
 using NEvo.Iam.Identity;
@@ -15,12 +20,11 @@ using NEvo.Iam.Tests;
 using NEvo.Transactions;
 using Xunit;
 
-namespace NEvo.ExampleApp.Tests;
+namespace NEvo.Booking.Tests;
 
 /// <summary>
-/// T26 end to end over the example identity host as it is composed, on its own database provider. Unlike
-/// <see cref="ExampleIdentityHost"/> it keeps EF Core's warning about many service providers, so it must not run in a process with
-/// many other IAM hosts (architecture §7g).
+/// T26 end to end over the example identity host as it is composed, on its own database provider. Like
+/// <see cref="ExampleIdentityHost"/> it ignores EF Core's warning about many service providers: its test process starts many hosts.
 /// </summary>
 public sealed class ExampleHostTests
 {
@@ -31,24 +35,15 @@ public sealed class ExampleHostTests
     public async Task T26_TheExampleHostSignsInWithTheSecondFactor()
     {
         await using var database = await SqlServerDatabase.CreateAsync();
-        await using var factory = new WebApplicationFactory<Identity::Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Development"); // development certificates, and the host migrates its database
-            builder.UseSetting("ConnectionStrings:IdentitySql", database.ConnectionString);
-        });
-        using var http = factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false,
-            HandleCookies = false
-        });
+        await using var app = await StartAsync(database.ConnectionString);
+        using var http = new HttpClient(app.GetTestServer().CreateHandler()) { BaseAddress = new Uri("https://localhost") };
 
         // The management API is mapped and takes bearer tokens only.
         var probe = await http.GetAsync("/iam/accounts");
         probe.StatusCode.Should().Be(HttpStatusCode.Unauthorized, await probe.Content.ReadAsStringAsync());
 
         string key;
-        await using (var scope = factory.Services.CreateAsyncScope())
+        await using (var scope = app.Services.CreateAsyncScope())
         {
             var created = await scope.ServiceProvider.GetRequiredService<IAuditedExecutor>().ExecuteAsync<IServiceProvider, string>(
                 "test.create-user", new TransactionPolicy(StoreKey: IamPersistence.StoreKey), async (services, _) =>
@@ -75,5 +70,30 @@ public sealed class ExampleHostTests
         redirect.StatusCode.Should().Be(HttpStatusCode.Found);
         redirect.Headers.Location!.OriginalString.Should().Be("/done");
         browser.Cookies.Should().ContainKey(ApplicationCookie);
+    }
+
+    // Program.cs of the host, except that the warning is ignored: IAM accepts options only from the call that registers the context.
+    private static async Task<WebApplication> StartAsync(string connectionString)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = Environments.Development, // development certificates, and the database is migrated
+            ContentRootPath = ExampleRepository.BookingSystem("NEvo.Booking.Identity.Api")
+        });
+        builder.WebHost.UseTestServer();
+        builder.Configuration["ConnectionStrings:IdentitySql"] = connectionString;
+        builder.AddServiceDefaults();
+        builder.AddExampleIdentity(options =>
+        {
+            IdentityDatabase.Configure(options, builder.Configuration.GetConnectionString("IdentitySql"));
+            options.ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
+        });
+        var app = builder.Build();
+        app.MapDefaultEndpoints();
+        app.UseExampleIdentity();
+        await using (var scope = app.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<IamDbContext>().Database.MigrateAsync();
+        await app.StartAsync();
+        return app;
     }
 }

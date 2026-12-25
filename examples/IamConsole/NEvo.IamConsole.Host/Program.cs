@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using NEvo.ExampleApp.Identity.Api;
+using NEvo.Booking.Identity.Api;
 using NEvo.Iam;
 using NEvo.Iam.AdminUi;
 using NEvo.Iam.Identity;

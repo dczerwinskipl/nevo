@@ -9,7 +9,7 @@ using NEvo.Iam;
 
 #nullable disable
 
-namespace NEvo.ExampleApp.Identity.Api.Migrations
+namespace NEvo.Booking.Identity.Api.Migrations
 {
     [DbContext(typeof(IamDbContext))]
     [Migration("20261223075141_Init")]

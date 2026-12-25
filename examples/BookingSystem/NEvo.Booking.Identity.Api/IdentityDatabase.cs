@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using NEvo.Iam;
 
-namespace NEvo.ExampleApp.Identity.Api;
+namespace NEvo.Booking.Identity.Api;
 
 /// <summary>The provider of the identity host's database, shared by the running host and <c>dotnet ef</c>.</summary>
 internal static class IdentityDatabase

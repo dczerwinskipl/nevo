@@ -27,17 +27,17 @@ container. Without it, supply your own connection strings.
 
 ## The projects
 
+The identity host, the AppHost and the service defaults are in `examples/BookingSystem`; the other projects are in
+`examples/ExampleApp`.
+
 | Project | Role |
 |---|---|
-| `NEvo.ExampleApp.Identity.Api` | Accounts, login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md), and the management API for the admin console; creates the first administrator and the clients `web`, `iam-admin` and `servicea` |
+| `NEvo.Booking.Identity.Api` | Accounts, login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md), and the management API for the admin console; creates the first administrator and the clients `web`, `iam-admin` and `servicea` |
 | `NEvo.ExampleApp.ServiceA.Api` | The Invoice reference module in three modes; calls ServiceB |
 | `NEvo.ExampleApp.ServiceB.Api` | Receives ServiceA's commands; only `service:servicea` may run them |
 | `NEvo.ExampleApp.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |
-| `NEvo.ExampleApp.Orchestration.AppHost` | .NET Aspire host for Identity, the admin console, a test mailbox, ServiceA, ServiceB and SQL Server |
-| `NEvo.ExampleApp.Orchestration.ServiceDefaults` | Shared telemetry, health checks and service discovery |
-
-"Orchestration" here is Aspire's service topology, not
-[`NEvo.Orchestrating`](../reference/packages/NEvo.Orchestrating.md).
+| `NEvo.Booking.AppHost` | .NET Aspire host for Identity, the admin console, a test mailbox, ServiceA, ServiceB and SQL Server |
+| `NEvo.Booking.ServiceDefaults` | Shared telemetry, health checks and service discovery |
 
 ## Running the full set
 
@@ -45,7 +45,7 @@ The AppHost has one launch profile per mode (`local-roles`, the default, `claims
 `embedded-iam`):
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost --launch-profile embedded-iam
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile embedded-iam
 ```
 
 It generates the `servicea` client secret, keeps it in its user secrets and wires ServiceB
@@ -142,7 +142,8 @@ describes. See also [Event Sourcing](event-sourcing.md).
 
 ## Verification
 
-`dotnet test tests/NEvo.ExampleApp.Tests` runs the scenarios without Docker.
+`dotnet test tests/NEvo.ExampleApp.Tests` runs the scenarios without Docker. `dotnet test tests/NEvo.Booking.Tests` checks the
+identity host.
 
 ## Next steps
 

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using NEvo.ExampleApp.Identity.Api;
+using NEvo.Booking.Identity.Api;
 using NEvo.Iam;
 
 var builder = WebApplication.CreateBuilder(args);

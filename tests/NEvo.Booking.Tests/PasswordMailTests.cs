@@ -10,11 +10,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
-using Identity::NEvo.ExampleApp.Identity.Api;
+using Identity::NEvo.Booking.Identity.Api;
 using NEvo.Iam.Identity;
 using Xunit;
 
-namespace NEvo.ExampleApp.Tests;
+namespace NEvo.Booking.Tests;
 
 /// <summary>The sender of password links that <c>Example:Smtp</c> turns on.</summary>
 public sealed class PasswordMailTests

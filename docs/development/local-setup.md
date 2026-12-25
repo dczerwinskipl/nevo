@@ -46,12 +46,12 @@ dotnet build --no-restore
 dotnet test --no-build --verbosity normal
 ```
 
-The `Category=SqlServer` tests of `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests` and `NEvo.ExampleApp.Tests` use the server named by
+The `Category=SqlServer` tests of `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests` and `NEvo.Booking.Tests` use the server named by
 `NEVO_TEST_SQLSERVER`, or SQL Server LocalDB when it is installed, and are reported as skipped when there is neither. CI provides a SQL Server
 service container. To run only the sign-in test of the example identity host:
 
 ```bash
-dotnet test tests/NEvo.ExampleApp.Tests --filter FullyQualifiedName~ExampleHostTests
+dotnet test tests/NEvo.Booking.Tests --filter FullyQualifiedName~ExampleHostTests
 ```
 
 See [Testing strategy](testing-strategy.md#sql-server-tests).
@@ -96,7 +96,7 @@ If needed, run `dotnet dev-certs https --trust` and accept the trust prompt.
 Then launch ExampleApp through Aspire.
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost
 ```
 
 Open the dashboard URL printed by AppHost. Wait for all nine resources to show

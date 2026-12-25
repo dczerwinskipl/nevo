@@ -288,7 +288,7 @@ When an application outgrows static role configuration, `NEvo.Iam` plugs into `N
 - **Bootstrap & recovery:** seeds initial administrator access via configuration and supports controlled recovery when admin access is lost.
 - **Audited by default:** every IAM write runs through `NEvo.Audit` and rejects un-audited or raw-SQL mutations.
 
-> **Scope note:** `NEvo.Iam` currently covers permission catalogs, role management, access assignments, and bootstrap/recovery. User directory, password/passkey credentials, and OAuth/OIDC token issuance remain outside `NEvo.Iam` (see `examples/ExampleApp/NEvo.ExampleApp.Identity.Api` for a separate OpenIddict host).
+> **Scope note:** `NEvo.Iam` currently covers permission catalogs, role management, access assignments, and bootstrap/recovery. User directory, password/passkey credentials, and OAuth/OIDC token issuance remain outside `NEvo.Iam` (see `examples/BookingSystem/NEvo.Booking.Identity.Api` for a separate OpenIddict host).
 
 See [`NEvo.Iam`](docs/reference/packages/NEvo.Iam.md).
 
@@ -404,7 +404,7 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 ## Examples & documentation
 
 - [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Runnable examples covering invoicing, transactions, scoped authorization, and auditing.
-- [`examples/ExampleApp`](examples/ExampleApp): A 5-project .NET Aspire topology (`Identity.Api`, `ServiceA.Api`, `ServiceB.Api`, `Orchestration.AppHost`, `Orchestration.ServiceDefaults`) demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch (also exercises experimental `NEvo.Ddd.EventSourcing`). See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
+- [`examples/ExampleApp`](examples/ExampleApp): A .NET Aspire topology (`ServiceA.Api`, `ServiceB.Api`, with the identity host, AppHost and ServiceDefaults from [`examples/BookingSystem`](examples/BookingSystem)) demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch (also exercises experimental `NEvo.Ddd.EventSourcing`). See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 
 Build and run the test suite locally:

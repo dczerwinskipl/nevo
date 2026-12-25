@@ -5,7 +5,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Xunit;
 
-namespace NEvo.ExampleApp.Tests;
+namespace NEvo.Booking.Tests;
 
 /// <summary><c>/iam/me</c>: what the admin console asks before it shows anything.</summary>
 public sealed class OwnProfileTests

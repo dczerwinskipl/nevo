@@ -1,13 +1,15 @@
 using System.Text.Json;
 
-namespace NEvo.ExampleApp.Tests;
+namespace NEvo.Booking.Tests;
 
-/// <summary>The example sources: the tests start the hosts with the values of their real launch profiles and settings files.</summary>
+/// <summary>The sources of the examples: the tests start the hosts with the values of their real launch profiles and settings files.</summary>
 internal static class ExampleRepository
 {
     public static string Root { get; } = FindRoot();
 
     public static string Example(params string[] path) => Path.Combine([Root, "examples", "ExampleApp", .. path]);
+
+    public static string BookingSystem(params string[] path) => Path.Combine([Root, "examples", "BookingSystem", .. path]);
 
     /// <summary>The environment variables of a launch profile, as configuration keys.</summary>
     public static Dictionary<string, string> LaunchProfile(string project, string profile)
