@@ -74,7 +74,8 @@ Everything is in `examples/BookingSystem`.
 earlier context map only Reservations depended on Availability. Each new kind of claim would add events that Availability has to know. We accept this because the owner wants
 events for what has happened. The walkthrough names it.
 
-It never becomes a circular project reference: **a Contracts project references no other module**, and only the module projects reference Contracts. Identifiers in contracts are plain `Guid` values.
+It never becomes a circular project reference: **a Contracts project references no other module**. Contracts are referenced only by module projects and by the `.Service` hosts, which
+need the types to configure where a message goes. Identifiers in contracts are plain `Guid` values.
 
 ### In the framework
 
@@ -113,7 +114,7 @@ All commands and events can be repeated without harm. Events carry an order key:
 |---|---|
 | Reserve | Store as `Pending`; `HoldRoom`; on an error `ReleaseHold`, then return the error |
 | Change period | Store the proposed period and its hold id, status and period stay; publish `PeriodGivenUp` for an earlier proposal; `HoldRoom`; on an error `ReleaseHold`, then return the error |
-| Confirm | Take over the proposed period if there is one and publish `PeriodGivenUp` for the old one; `ConfirmClaim`; if there is **no answer**, once more with the same message; return the result |
+| Confirm | Take over the proposed period if there is one and publish `PeriodGivenUp` for the old one; `ConfirmClaim`; if there is **no usable answer** (`MessageReceiverUnavailableException`), once more with the same message; return the result |
 | Cancel | Store as `Cancelled`; publish `ReservationCancelled` |
 | List overdue | Reservations and proposals whose time to confirm is over. Confirming or cancelling again solves them |
 
@@ -170,15 +171,21 @@ All contexts of a host share one connection through `AddEntityFrameworkSharedCon
 | Answer | Then |
 |---|---|
 | Success | The row is marked as published |
-| No answer, or an answer that does not come from NEvo (proxy, login, wrong address) | The event waits. Pauses grow to a limit, without a limit of attempts |
-| The receiver says that it cannot work now | The same |
-| The receiver could not handle the event | Counts as an attempt. After the last one the row is set aside with its error, and later events with the same key wait for an operator |
+| The receiver is not reached (connection, login, wrong address, proxy) | The event waits with growing pauses, without a limit of attempts. After three different events in a row the whole receiver is paused |
+| The receiver says that it cannot work now, or gives no result in time | The event waits in the same way, but the receiver is not paused |
+| The receiver does not accept the event (for example too large) or could not handle it | Counts as an attempt. After the last one the row is set aside with its error, and later events with the same key wait for an operator |
+
+**One bad event does not stop the others.** A failure delays only its own key, and rows that were delayed least come first. An operator can see, retry or discard every undelivered event, also
+one that still waits. The [API draft](api-draft.md#how-the-caller-reads-an-answer) has the exact rules and the run: 40 of 40 healthy events passed six bad ones; with the former rule it was none.
+
+**Several handlers in the receiver:** it says "cannot work now" only if every error is temporary. Otherwise the attempt counts.
 
 **Run on SQLite and SQL Server LocalDB:** four workers, one stopped with rows in its hands, two receivers, eight keys and random unreachable answers. 92 of 96 events arrived without a
 duplicate and in order. The other four were the event that cannot be handled and the three behind it.
 
 **What the order does not promise.** It follows the moment of publishing. For one key this is right as long as changes of the same object exclude each other, for example through a row
-version. Two instances of a service whose clocks differ by more than the time between two changes can swap them. Every handler of the example gives the same result then.
+version. Two instances of a service whose clocks differ by more than the time between two changes can swap them. If the clocks differ by more than the lease (30 seconds), one worker takes rows that another still
+sends: delivery stays "at least once", but the order of a key can be lost. Every handler of the example gives the same result then.
 
 ## Failure & transaction semantics
 
@@ -189,10 +196,11 @@ version. Two instances of a service whose clocks differ by more than the time be
 | Crash after the hold | Everything rolled back | The hold ends after 15 minutes |
 | Availability is down | Cannot happen | Reserving, changing and confirming fail with 500 and store nothing. Cancelling works, the room is freed later |
 | One answer to a confirmation lost | Cannot happen | The second try succeeds |
+| Database or outbox table of a service missing or down | The host does not start, or requests fail | The worker logs the error, pauses and goes on. The host keeps running, and events arrive later |
 | Both lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list (R15) |
 
-- **A refusal is a value, a failure is anything else.** Modules return `MessageRefusedException` with a stable code. The handler of Reservations tries again only when the error is
-  something else.
+- **A refusal is a value, a failure is anything else.** Modules return `MessageRefusedException` with a stable code. The handler of Reservations asks a second time only
+  when there is no usable answer (`MessageReceiverUnavailableException`), which never happens in the monolith. Every other error is returned at once.
 - **A refusal always rolls back the shared transaction** in the monolith ([failure semantics](../../../docs/development/failure-semantics.md)). So a handler never asks "is it
   free?" with a command and continues after a no. It returns the refusal.
 - **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.not-available`. Without this the loser gets a technical
@@ -210,8 +218,8 @@ version. Two instances of a service whose clocks differ by more than the time be
 |---|---|
 | `guides.example-app-walkthrough` | Rewritten: one scenario in the monolith, the same one split, then the failure table above |
 | `guides.cross-service-messaging` | Command or event; refusals; queries; the outbox worker; cleaning up after a failed call |
-| `guides.inbox-outbox`, `development.inbox-outbox` | Delivery, lease, order and its limits, events that were set aside, the migration |
-| `development.failure-semantics` | Answers of the receiver, partition assignment |
+| `guides.inbox-outbox`, `development.inbox-outbox` | Delivery, lease, order and its limits, events that wait or were set aside, the migration, **the corrected block for the SQL Server layout** |
+| `development.failure-semantics` | Answers of the receiver, also for several handlers, partition assignment |
 | `guides.commands`, `guides.queries`, `guides.troubleshooting` | 409 and refusals, queries over REST |
 | `guides.audit` | One log for several modules in one database |
 | References of `NEvo.Messaging`, `.Cqrs`, `.Web`, `.EntityFramework` and `NEvo.Web` | New types. The reference of `.Cqrs` no longer says that queries never leave the host |
@@ -228,6 +236,9 @@ version. Two instances of a service whose clocks differ by more than the time be
 | Simultaneous reservations | SQL Server, both setups | AC10 |
 | Roles, scopes, audit | The scenarios of today's `NEvo.ExampleApp.Tests`, in the three modes | AC7, AC14, AC15 |
 | Outbox, migration, lease, F6, refusals, queries | Tests of the framework packages, on SQLite and SQL Server | AC3 to AC6, AC18 |
+| Bad events | For each group of answers one bad event and healthy ones with other keys; several bad ones at once; a receiver that is really down | AC3 |
+| Errors of events at `/dispatch` | Single, several, isolated and thrown errors, with and without a transaction provider | AC3 |
+| Migration with the clustered layout | SQL Server: the table equals the model, one event for two receivers | AC3 |
 | References of the module projects | A test that reads the project files | AC1 |
 
 The tests move to `tests/NEvo.Booking.Tests` and, for `Documents.Api`, `tests/NEvo.EventSourcingExample.Tests`. `NEvo.Booking.Tests` gets the tests with `Category=SqlServer`; the
@@ -235,5 +246,5 @@ container in CI exists already.
 
 ### Not tested yet
 
-Three separate hosts at once, the time limit together with the repetitions of `ServiceDefaults`, migrations of several contexts in one database, and a
-receiver whose database is down.
+Three separate hosts at once, the time limit together with the repetitions of `ServiceDefaults`, migrations of several contexts in one database, a
+receiver whose database is down, separate loops for several receivers, and clocks that differ. The worker went on after a missing table on SQL Server (run); a database that goes down later was not tried.

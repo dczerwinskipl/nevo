@@ -1,6 +1,6 @@
 # Decisions
 
-**Status:** approved by the owner at the architecture gate. The answers were given in the Session on 2026-12-25. The full wording of D1 to D14 is in the
+**Status:** approved by the owner at the architecture gate. The answers were given in the Session on 2026-12-25. The full wording of D1 to D15 is in the
 [overview](overview.md#owner-decisions-2026-12-25); this document gives the basis, the price and the place of each input.
 
 ## Context
@@ -36,12 +36,14 @@ Quotes of the owner are translated from Polish where needed.
 | Last day | Free, for departure and maintenance (D12) | One rule for both |
 | Source of roles | Embedded IAM in the monolith, identity host for the services (D13) | Shows both ways |
 | F6: local and remote receivers of one event | Repaired, tested in the framework (D14) | Small addition to the repaired outbox; useful for a gradual split |
+| Misspelled namespace `NEvo.Messaging.Attribues` | Corrected at once, the old name is not kept (D15). Answered in the API step, after the gate | The attribute becomes part of normal use, and applications have to migrate anyway |
 
 ## Accepted trade-offs & deferred decisions
 
 **Accepted**
 
-- Every application with an outbox needs a migration.
+- Every application with an outbox needs a migration. With the SQL Server layout of the guide it must also correct its own mapping.
+- An application that uses the partition key attributes must change one `using`.
 - In microservices there are no new reservations while Availability is down.
 - After a crash a room can be blocked for up to 15 minutes. If both answers to a confirmation are lost, it is blocked until reception acts.
 - The two kinds of hosts do not behave the same in a failure.
@@ -76,12 +78,17 @@ Quotes of the owner are translated from Polish where needed.
 | Owner: `try/catch` and a maximum time; saga and separate transaction later | D7, "What comes later" |
 | Owner: repair the outbox; 15 minutes | D8, C2, "Choices for the outbox" 4 |
 | Owner: changed period, setups, roles and audit, last day, source of roles, F6 | D9 to D14 |
+| Owner: correct the misspelled namespace | D15, change table in the API draft |
 | Review findings F1 to F14 | Verified by the reviewer in earlier attempts |
 | Review F15: releasing by reservation id | "Every hold has its own id" in Model E, AC16 |
 | Review F16: a firm claim never ends | R15, AC17, risk 3 |
 | Review F17: outbox without delivery registration | "Choices for the outbox" 3 and 4 |
 | Review F18: both modules know each other | "Between the modules" in the architecture |
 | Review F19: leftovers in the comparison | "Differentiating trade-offs" in the solution options |
+| Review F20, F21: errors of events, one bad event stops a receiver | "What an endpoint answers" and "How the caller reads an answer" in the API draft |
+| Review F22 to F24: key in the guide's layout, storage without the worker, waiting rows | "DI registration" and "Compatibility" in the API draft |
+| Review F25 to F29: own store, operator, transaction, `Option`, second call | API draft |
+| Review F30, F31: worker without a database, clocks, Contracts | Architecture |
 | Decision request about the changed period | The owner decided option 1 on the request; carried out as D9, AC16 and "A changed period is a proposal" in Model E |
 | Note: `PersistentStepExecutor` does not record a failed orchestration | "Known issues to update" in the overview. The note stays open until a Task covers it |
 | Note: outdated known issue about `AggregateEvolver` | The same |

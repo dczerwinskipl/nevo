@@ -43,6 +43,7 @@ changing any business logic**.
 | D12 | Whole days, end excluded: the day of departure and the last day of maintenance are free for the next guest |
 | D13 | The monolith uses embedded IAM. The microservices use the separate identity host, with roles from the token or from configuration. All three modes stay tested |
 | D14 | F6 is repaired although the example does not need it after D10 (an addition to D2). A test of the framework covers it, not the example |
+| D15 | Added in the API step: `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` move from the misspelled namespace `NEvo.Messaging.Attribues` to `NEvo.Messaging.Attributes` at once, without keeping the old one |
 
 They replace the answers of the first attempt where these differ: the example no longer works around missing framework parts, and
 `src/` is no longer frozen.
@@ -51,7 +52,7 @@ They replace the answers of the first attempt where these differ: the example no
 
 ### Confirmed
 
-They follow from the goal and from D1 to D14.
+They follow from the goal and from D1 to D15.
 
 - **R1** Three modules, each with its own domain model and data: **RoomManagement** (what a room is and whether it is active),
   **Availability** (the only authority on whether a room is free in a period), **Reservations** (the reservation and its lifecycle).
@@ -162,7 +163,7 @@ maximum time. Only a claim that was confirmed without Reservations knowing it ne
 
 - **C1** Changes in `src/` stay within D2. Their public API is drafted in `api-draft.md` and approved by the owner before
   implementation, as [the approval boundaries](../../../.nevo/agent-instructions.md) require for API, message processing and persistence.
-- **C2** The extensions are opt-in: an application that uses none of them behaves as before. The exceptions are the migration of the outbox table (D8)
+- **C2** The extensions are opt-in: an application that uses none of them behaves as before. The exceptions are the migration of the outbox table (D8), the corrected namespace (D15)
   and the small changes listed in the [API draft](api-draft.md#what-changes-for-existing-applications).
 - **C3** No new external package without the owner's approval.
 - **C4** `NEvo.Messaging.Cqrs` stays free of HTTP and EF references ([package boundaries](../../../docs/development/package-boundaries.md)).
@@ -228,7 +229,7 @@ For the solution and architecture steps. All are answered now.
   to their own hosts changes no file in the module projects, and those projects reference no host and no transport package.
 - **AC2** (R2) The business rules are covered by tests of the domain model that need no host and no database.
 - **AC3** (R6) On SQL Server: messages are delivered in the order in which one transaction published them; two workers at once do not
-  both take a message; an unreadable message does not stop the others; after a restart, undelivered messages are delivered.
+  both take a message; a message that cannot be read, sent or handled does not stop messages with other keys; after a restart, undelivered messages are delivered.
 - **AC4** (R6) The outbox works on SQLite with the mapping of the package.
 - **AC5** (R7) The same query returns the same result from a local and from a remote module. Without the new registration, queries stay local.
 - **AC6** (R8) A refusal returns 4xx with its reason, never 500. A caller in another host can tell it from a failure of the network

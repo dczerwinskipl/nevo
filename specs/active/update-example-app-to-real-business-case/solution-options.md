@@ -159,8 +159,8 @@ AC12 as drafted (finish a reservation later that was made while Availability was
 
 The outbox carries events only. These rules come from the earlier versions and stay valid for events.
 
-**1. Not every failure counts as a failed attempt.** If the other host cannot be reached or cannot work now, the event waits, with growing pauses and without a limit. Only an
-event that the receiver cannot handle counts attempts and is then set aside with its error, visible to an operator. In the program a stopped host was tried
+**1. Not every failure counts as a failed attempt.** If the other host cannot be reached or cannot work now, the event waits, with growing pauses and without a limit, but events with other keys
+go on. Only an event that the receiver does not accept or cannot handle counts attempts and is then set aside with its error, visible to an operator. In the program a stopped host was tried
 eight times and the event arrived after the restart; the limit for real errors was three (run). Over REST the worker needs to see the kind of failure (F11).
 
 **2. After a failure, later events with the same key for the same receiving module wait.** Others go on. Without the key an old event can overtake a newer one; without the

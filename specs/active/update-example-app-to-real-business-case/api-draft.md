@@ -1,6 +1,6 @@
 # Public API draft
 
-Additions to the framework for Model E. **The owner approves this draft before implementation** (C1). Nothing existing is removed. Changes for existing applications are under
+Additions to the framework for Model E. **The owner approves this draft before implementation** (C1). Nothing existing is removed; two attributes move to a correctly spelled namespace (D15). Changes for existing applications are under
 [Compatibility](#compatibility--migration-notes).
 
 | # | Capability | Solves |
@@ -14,17 +14,18 @@ Additions to the framework for Model E. **The owner approves this draft before i
 
 | Package | New public types |
 |---|---|
-| `NEvo.Messaging` | `MessageRefusedException`, `MessageReceiverUnavailableException`, `EventWithoutReceiverException`, `IOutboxDeliveryStore`, `OutboxDelivery`, `IOutboxTransport`, `OutboxDeliveryOptions` |
+| `NEvo.Messaging` | `MessageRefusedException`, `MessageReceiverUnavailableException`, `EventWithoutReceiverException`, `IOutboxDeliveryStore`, `OutboxDelivery`, `UndeliveredEvent`, `IOutboxTransport`, `OutboxDeliveryOptions`; `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` in `NEvo.Messaging.Attributes` |
 | `NEvo.Messaging.Cqrs` | `QueryDispatchStrategyConfiguration`; a second constructor of `QueryDispatcher` |
 | `NEvo.Messaging.Web` | `MessagesEndpointOptions`, `AddRestEventReceiver`; an overload of `MapMessagesEndpoints` |
 | `NEvo.Web` | `HttpResponseException`; overloads with a `CancellationToken` |
 | `NEvo.Messaging.EntityFramework` | `AddEntityFrameworkOutboxDelivery`, `UpgradeNevoOutbox`; new properties of `OutboxMessage` |
 
 **No new project, package or project reference.** The hosted worker is internal in `NEvo.Messaging.EntityFramework`, which already has the hosting abstractions through
-`NEvo.EntityFramework` (read). The delivery logic itself is internal in `NEvo.Messaging` and knows neither hosting nor EF.
+`NEvo.EntityFramework` (read). The delivery logic itself is internal in `NEvo.Messaging` and knows neither hosting nor EF; `NEvo.Messaging` gives the EF package access with
+`InternalsVisibleTo`, which is new. **The worker supports only EF for now.** An own `IOutboxDeliveryStore` replaces the storage, but `AddEntityFrameworkOutboxDelivery` is the only way to get the worker.
 
 **Checked first:** `ProblemDetails`, `BackgroundService`, `TimeProvider` and the existing `IExternalMessageDispatchStrategy` are used as they are. `IPartitionProvider` stays unused; the order key
-comes from the existing `PartitionKeyAttribute`.
+comes from the existing `PartitionKeyAttribute`, which nothing uses today.
 
 ## Public types and interfaces
 
@@ -74,6 +75,7 @@ namespace NEvo.Messaging.Web;
 public sealed class MessagesEndpointOptions
 {
     /// <summary>Lets /dispatch answer this query. Queries that are not listed are refused as today.</summary>
+    /// <remarks>The host does not start when TResult, its elements or their public properties are Option or Either.</remarks>
     public MessagesEndpointOptions AcceptQuery<TQuery, TResult>() where TQuery : Query<TResult>;
 
     /// <summary>An event without a handler in this host is a failure instead of a silent success. Default: false, as today.</summary>
@@ -89,7 +91,13 @@ public sealed class MessagesEndpointOptions
 namespace NEvo.Messaging.Outbox;
 
 /// <summary>One stored event on its way to one receiver, taken for a limited time.</summary>
-public sealed record OutboxDelivery(MessageEnvelopeDto Message, string Receiver, int Attempts, Guid LeaseId, DateTime LeasedUntil);
+public sealed record OutboxDelivery(MessageEnvelopeDto Message, string Receiver, int Attempts, int Deferrals, Guid LeaseId, DateTime LeasedUntil);
+
+/// <summary>For an operator: an event that has not arrived, and why.</summary>
+public sealed record UndeliveredEvent(Guid MessageId, string MessageType, string Receiver, string? Key, OutboxDeliveryStatus Status,
+    int Attempts, int Deferrals, DateTime? NextAttemptAt, string? LastError, int Behind);   // Behind: later events that wait for this one
+
+public enum OutboxDeliveryStatus { Waiting, SetAside }
 
 /// <summary>The storage side. Separate from IMessageOutbox, so existing implementations of that interface still compile.</summary>
 public interface IOutboxDeliveryStore
@@ -97,17 +105,19 @@ public interface IOutboxDeliveryStore
     /// <summary>Stores one row per receiver in the active transaction.</summary>
     Task<Either<Exception, Unit>> SaveAsync(MessageEnvelopeDto message, IReadOnlyCollection<string> receivers, CancellationToken cancellationToken = default);
 
-    /// <summary>Takes the first undelivered event of each key and receiver. A row that cannot be read is set aside and does not stop the others.</summary>
+    /// <summary>Takes the first undelivered event of each key and receiver, those with the fewest deferrals first, then in order. A row that cannot be read is set aside and does not stop the others.</summary>
     Task<Either<Exception, IReadOnlyList<OutboxDelivery>>> LeaseAsync(IReadOnlyCollection<string> receivers, int count, TimeSpan duration, CancellationToken cancellationToken = default);
 
     // Right(false): the lease has ended and the row belongs to another worker.
     Task<Either<Exception, bool>> CompleteAsync(OutboxDelivery delivery, CancellationToken cancellationToken = default);
-    Task<Either<Exception, bool>> ReleaseAsync(OutboxDelivery delivery, CancellationToken cancellationToken = default);          // not counted
+    Task<Either<Exception, bool>> ReleaseAsync(OutboxDelivery delivery, CancellationToken cancellationToken = default);          // not tried; the row is as before
+    Task<Either<Exception, bool>> DeferAsync(OutboxDelivery delivery, string error, DateTime retryAt, CancellationToken cancellationToken = default);   // tried, not counted as an attempt
     Task<Either<Exception, bool>> FailAsync(OutboxDelivery delivery, string error, DateTime? retryAt, CancellationToken cancellationToken = default);   // counted; null sets it aside
 
-    // For an operator. Right(false): no such row was set aside.
-    Task<Either<Exception, bool>> RetryFailedAsync(Guid messageId, string receiver, CancellationToken cancellationToken = default);
-    Task<Either<Exception, bool>> DiscardFailedAsync(Guid messageId, string receiver, CancellationToken cancellationToken = default);
+    // For an operator. They work for every undelivered row, also one that still waits. Right(false): no such row, or a worker has it right now.
+    Task<Either<Exception, IReadOnlyList<UndeliveredEvent>>> GetUndeliveredAsync(int count, string? receiver = null, string? key = null, CancellationToken cancellationToken = default);
+    Task<Either<Exception, bool>> RetryAsync(Guid messageId, string receiver, CancellationToken cancellationToken = default);
+    Task<Either<Exception, bool>> DiscardAsync(Guid messageId, string receiver, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The way to one receiver. NEvo.Messaging.Web brings REST; an application can add a broker.</summary>
@@ -115,7 +125,7 @@ public interface IOutboxTransport
 {
     string Receiver { get; }
 
-    /// <summary>Left(MessageReceiverUnavailableException): try again without counting. Any other Left counts as an attempt.</summary>
+    /// <summary>Left(MessageReceiverUnavailableException): deferred, not counted. Any other Left counts as an attempt.</summary>
     Task<Either<Exception, Unit>> SendAsync(MessageEnvelopeDto message, CancellationToken cancellationToken);
 }
 
@@ -129,11 +139,13 @@ public sealed class OutboxDeliveryOptions
     public TimeSpan MaxPause { get; set; } = TimeSpan.FromMinutes(5);
 }
 
-public class MessageReceiverUnavailableException(string receiver, Exception innerException) : Exception;
+/// <summary>There is no usable answer, so the same message may be sent again. In every case the receiver may still have handled it.
+/// Reached: false when the way to the receiver seems broken. It only decides whether the outbox may pause the receiver.</summary>
+public class MessageReceiverUnavailableException(string receiver, bool reached, Exception innerException) : Exception;
 public class EventWithoutReceiverException(Type eventType) : InvalidOperationException;
 ```
 
-**Order key.** A property with `[PartitionKey]` gives the key; with `Type` set, the key is `Type:value`. An event without it has no order. Two such properties are an error when publishing.
+**Order key.** A property with `[PartitionKey]` (`NEvo.Messaging.Attributes`, today misspelled `Attribues`) gives the key; with `Type` set, the key is `Type:value`. An event without it has no order. Two such properties are an error when publishing.
 
 ### 4. The table
 
@@ -143,13 +155,18 @@ public class EventWithoutReceiverException(Type eventType) : InvalidOperationExc
 |---|---|
 | `Receiver` | Empty for an application that delivers by itself. Part of the primary key, together with `MessageId` |
 | `Order` | As before, but set by the application when the object is created, and stored in the new column `Sequence` |
-| `Attempts`, `NextAttemptAt`, `LastError` | Counted failures |
+| `Attempts` | Counted failures |
+| `Deferrals` | Failures that do not count. They make the pause grow and move the row behind others |
+| `NextAttemptAt`, `LastError` | For both kinds |
 | `LeaseId`, `LeasedUntil` | Who has taken the row and until when, in UTC |
 | `Status` | New values `Failed` (set aside) and `Discarded` after `Created` and `Published` |
 
 ## DI registration & configuration
 
 ```csharp
+// NEvo.Messaging.EntityFramework, existing: now also registers IOutboxDeliveryStore. No worker, and an event without a receiver still does not fail.
+public static IServiceCollection AddEntityFrameworkOutbox<TDbContext>(this IServiceCollection services) where TDbContext : DbContext, IOutboxDbContext;
+
 // NEvo.Messaging.EntityFramework: storage, the publish strategy with receivers, and the worker. Replaces AddOutbox() + AddEntityFrameworkOutbox<T>().
 public static IServiceCollection AddEntityFrameworkOutboxDelivery<TDbContext>(this IServiceCollection services, Action<OutboxDeliveryOptions>? configure = null)
     where TDbContext : DbContext, IOutboxDbContext;
@@ -164,45 +181,86 @@ public static IServiceCollection AddRestMessageDispatcher(this IServiceCollectio
 public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = "/api/messages") where T : IEndpointRouteBuilder;
 
 // NEvo.Messaging.EntityFramework, for migrations
-public static MigrationBuilder UpgradeNevoOutbox(this MigrationBuilder migrationBuilder, string schema = "nEvo");
+public static MigrationBuilder UpgradeNevoOutbox(this MigrationBuilder migrationBuilder, string schema = "nEvo", bool clusteredByOrder = false);
 ```
 
 - The order of the calls does not matter. An own `IExternalMessagePublishStrategy` or `IOutboxDeliveryStore` that was registered first is kept.
-- The host does not start when an event is routed to a receiver without a transport, when `AddRestEventReceiver` gets a type that is not an event, or when `LeaseDuration`, `BatchSize`
-  or `MaxAttempts` is not positive.
+- The host does not start when an event is routed to a receiver without a transport, when `AddRestEventReceiver` gets a type that is not an event, when `LeaseDuration`, `BatchSize`
+  or `MaxAttempts` is not positive, or when the primary key of `OutboxMessage` in the model is not `MessageId` and `Receiver`.
 - `[PrivateMessage]` events stay in process, as today.
 
 ## Error & cancellation contracts
 
 ### What an endpoint answers
 
-| `Left` of the handler | Status | `nevoOutcome` | What the caller in another host gets |
+| `Left` of a command or query | Status | `nevoOutcome` | What the caller in another host gets |
 |---|---|---|---|
 | `MessageRefusedException` | **409** (new) | `refused`, with `nevoCode` | `MessageRefusedException` with the same code and message |
 | `ResourceNotFoundException` | 404 | `not-found` | `ResourceNotFoundException` |
 | `UnauthorizedAccessException` | 403 | `forbidden` | `HttpResponseException`: the service lacks a permission, which is not the fault of the user |
-| A failure that the transaction provider calls transient, or `TimeoutException`; only at `/dispatch` | 500 | `unavailable` | `HttpResponseException` |
+| A transient failure; only at `/dispatch` | 500 | `unavailable` | `MessageReceiverUnavailableException` |
 | Anything else | 500 | `failed` | `HttpResponseException` |
 
 `nevoOutcome` and `nevoCode` are additional members of the problem details. An answer without `nevoOutcome` did not come from a NEvo handler and is never treated as a refusal, for
 example a 404 of a wrong address.
 
-### How the outbox reads an answer
+**Events have only two outcomes, both with 500: `unavailable` and `failed`.** Handlers of an event always return their errors inside an `AggregateException`, so the types above would never
+match. `/dispatch` reads such an error like this:
 
-| Result of the transport | Delivery |
+1. It takes the single errors out of every `AggregateException`, and the cause out of every `IsolatedHandlerException`.
+2. The outcome is `unavailable` only if **every** single error is transient. Otherwise it is `failed`.
+
+An error is **transient** when it or one of its causes is a `TimeoutException` or a `DbException` with `IsTransient`, or when the `ITransactionProvider` of the request says so. The provider may be
+missing. It is asked with the state `RolledBack`, because processing has ended before the endpoint looks at the error. An error with a cancellation or an uncertain commit among its causes is not
+transient.
+
+**`/dispatch` answers every exception**, also one thrown outside a handler, and logs it. Only an aborted request gets no answer.
+
+| Run behind a `/dispatch` with this rule, with and without a transaction provider | Outcome |
 |---|---|
-| `Right` | Published |
-| Connection error, time limit, no token, `unavailable`, or no `nevoOutcome` | `MessageReceiverUnavailableException`: released, not counted. The worker leaves this receiver alone for a growing pause |
-| `failed`, `refused`, `not-found`, `forbidden` | Counted; next attempt after a growing pause; set aside after `MaxAttempts` and logged as an error |
+| Time limit; two parallel handlers with a time limit; an isolated handler with a time limit (only with a provider) | `unavailable` |
+| Parallel handlers: a time limit and a refusal, in either order | `failed` |
+| Not found, refused, thrown exception, unknown message type | `failed` |
 
-A receiver whose database is down is recognized as `unavailable` only if the provider reports the error as transient. Otherwise the attempts count. Pauses start at one
-second and double up to `MaxPause`, so with the defaults an event is set aside after about eight and a half minutes (calculated).
+In a transaction, sequential handlers stop at the first error, so only that one is seen. If it is transient, the event comes again and the next error shows then.
+
+### How the caller reads an answer
+
+The outbox and the dispatcher for commands and queries use the same table. The former error is the `InnerException`.
+
+| Group | Answer | Result | Delivery of an event |
+|---|---|---|---|
+| **Not reached** | Connection error, no token, or **without `nevoOutcome`**: 3xx, 401, 403, 404, 405, 408, 429, 502, 503, 504 | `MessageReceiverUnavailableException`, `Reached` = false | Deferred, not counted. May pause the receiver |
+| **No result** | `unavailable`, a time limit, or another 5xx without `nevoOutcome` | `MessageReceiverUnavailableException`, `Reached` = true | Deferred, not counted. Never pauses the receiver |
+| **Not accepted** | Another 4xx without `nevoOutcome`, for example 400, 413, 415 | `HttpResponseException` | Counted |
+| **Handled with an error** | `failed`, `refused`, `not-found`, `forbidden` | As in the table above | Counted |
+
+- **Counted:** next attempt after a growing pause. After `MaxAttempts` the row is set aside and logged as an error.
+- **Deferred:** only this event, and later ones with its key, wait for a growing pause. There is no limit, but every deferral is stored with its error, and `GetUndeliveredAsync` shows it.
+- **A receiver is paused** only after **three different events** in a row were not reached, without a success between them. The pause grows until an event arrives. The rows that the worker
+  still holds are released.
+- **Rows with the fewest deferrals come first.** Without this, a few bad events would take every try after a pause.
+- Each receiver has its own loop, so a slow one does not delay the others.
+
+Pauses start at one second and double up to `MaxPause`, so with the defaults an event is set aside after about eight and a half minutes (calculated). A receiver whose database is down is
+recognized only if the error is transient by the rule above. Otherwise the attempts count.
+
+**Run on SQLite and SQL Server LocalDB**, two workers, one receiver. Six bad events came first: four not reached, one `unavailable`, one 413. Behind them were 40 healthy events with other keys.
+
+| Rule | Healthy events delivered in 6 seconds |
+|---|---|
+| Former draft: every uncounted failure pauses the receiver | **0 of 40** |
+| This draft | 40 of 40, in order; the 413 set aside, the other five deferred |
+
+After an operator discarded a deferred event and the one that was set aside, the events behind them arrived. When the receiver was then really down, two workers made 12 to 13 calls in 2.5 seconds
+(pauses were shortened to at most 0.5 seconds), and everything healthy arrived afterwards.
 
 ### Publishing
 
 | Situation | Result |
 |---|---|
-| Handlers here and receivers elsewhere | Rows are stored first, then the handlers run, all in the active transaction |
+| Handlers here and receivers elsewhere | Rows are stored first, then the handlers run. Rows and handlers that **join** the active transaction commit or roll back together |
+| Parallel or isolated handlers here | They commit on their own, as today. Their work stays when the rows are rolled back, and they may run again when the publisher repeats |
 | Neither handler nor receiver, **delivery registered** | `Left(EventWithoutReceiverException)` |
 | Neither handler nor receiver, only `AddOutbox()` | One row with an empty receiver, as today |
 | Outside a transaction | The rows are saved at once. A handler that fails afterwards does not take them back |
@@ -210,14 +268,17 @@ second and double up to `MaxPause`, so with the defaults an event is set aside a
 ### Cancellation
 
 - Publishing, dispatching and queries pass the token on. A cancelled call returns `Left(OperationCanceledException)`. Today the REST client ignores the token (read).
-- A time limit of the HTTP client is not a cancellation: it returns `Left` with `TaskCanceledException`, whose cause is a `TimeoutException`. The outbox treats it as "receiver not available".
+- A time limit of the HTTP client is not a cancellation: it returns `Left(MessageReceiverUnavailableException)`. The `TaskCanceledException` is inside.
 - When the host stops, the worker cancels the running call and releases its rows without the cancelled token. If that fails, the lease ends by itself.
 - A call is cancelled when its lease ends. The receiver may still have handled the event, so **delivery is at least once** and the receiver needs the inbox.
 
 ### Results of queries
 
 The result is written and read as web JSON (`JsonSerializerOptions.Web`), whatever the host configures. This is necessary: the client reads with default options today, and a result in
-web JSON then arrives with empty values and without an error (run). Results have to be plain records or lists; `Option<T>` and `Either` are not supported.
+web JSON then arrives with empty values and without an error (run). Results have to be plain records or lists.
+
+- **`Option` and `Either` are refused by `AcceptQuery` when the host starts**: as the result, as its elements, or as public properties of either. So the difference shows before the first call.
+- **`null` is not a result**, in either setup: LanguageExt throws `ValueIsNullException` when a handler returns it as `Right` (run). Over REST the caller gets `Left`. Return an empty list or `ResourceNotFoundException`.
 
 ## Consumer usage examples
 
@@ -245,30 +306,54 @@ public async Task<Either<Exception, Unit>> HandleAsync(ConfirmReservation comman
     // ... change and save the reservation ...
     var ask = new ConfirmClaim(reservation.HoldId);
     var answer = await commands.DispatchAsync(ask, ct);
-    var unanswered = answer.Match(Right: _ => false, Left: e => e is not MessageRefusedException);
+    // Only a missing answer is worth a second call. In the monolith this never happens.
+    var unanswered = answer.Match(Right: _ => false, Left: e => e is MessageReceiverUnavailableException);
     return unanswered ? await commands.DispatchAsync(ask, ct) : answer;
 }
 
-// An event with an order key
+// An event with an order key; the attribute is in NEvo.Messaging.Attributes
 public sealed record ReservationCancelled([property: PartitionKey(Type = "reservation")] Guid ReservationId) : Event;
 ```
 
 ```csharp
 // The migration of an application with an outbox
 protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.UpgradeNevoOutbox();
+
+// The same with the clustered index of the guide on SQL Server
+protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.UpgradeNevoOutbox(clusteredByOrder: true);
 ```
 
 ## Compatibility & migration notes
 
 ### Every application with an outbox needs this migration (D8)
 
-1. Update the package and run `dotnet ef migrations add UpgradeOutbox`.
-2. **Replace the generated operations on `OutboxMessages` with `UpgradeNevoOutbox()`.** On SQL Server the generated ones cannot be applied, because EF cannot remove the identity from a
+1. **Look for `HasKey(x => x.MessageId)` on `OutboxMessage` in your own `DbContext`** and correct it as shown below. The outbox guide recommends this block today.
+2. Update the package and run `dotnet ef migrations add UpgradeOutbox`.
+3. **Replace the generated operations on `OutboxMessages` with `UpgradeNevoOutbox()`.** On SQL Server the generated ones cannot be applied, because EF cannot remove the identity from a
    column (run: `InvalidOperationException`). The generated model snapshot stays.
-3. Stop the old version before migrating. It writes to the column `Order`, which no longer exists.
+4. Stop the old version before migrating. It writes to the column `Order`, which no longer exists.
 
 `UpgradeNevoOutbox` adds the columns, copies `Order` to `Sequence`, gives waiting rows an empty receiver, and replaces the primary key and the indexes. Run on SQL Server LocalDB and SQLite:
 five waiting events and a published one kept their state and order, and new events came after them. There is no way back once an event has several receivers, so `Down` is not offered.
+
+**With the SQL Server layout of the guide** ([inbox and outbox](../../../docs/usage/inbox-outbox.md), "To retain the previous SQL Server layout"), the old block would set the key back to `MessageId`
+alone. The first event for two receivers would then fail. Replace the part for the outbox, and pass `clusteredByOrder: true`:
+
+```csharp
+modelBuilder.Entity<OutboxMessage>(builder =>
+{
+    builder.HasKey(x => new { x.MessageId, x.Receiver }).IsClustered(false);
+    builder.HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered();
+});
+```
+
+- Run on LocalDB: the table then equals the model, the five waiting rows keep their order, and one event for two receivers is saved. Without the parameter the primary key becomes the clustered one and
+  the table differs from the model.
+- The parameter has an effect only on SQL Server. The guide gets the corrected block. The blocks for the inbox do not change.
+- A host with delivery does not start with the old key, so the mistake shows at once.
+
+**When you move from your own publisher to the new delivery,** waiting rows have an empty receiver and the worker does not take them. Empty the outbox with the old publisher first, or set
+`Receiver` of the waiting rows with SQL in the migration. The worker logs a warning for waiting rows whose receiver has no transport, also after a receiver was renamed.
 
 ### What changes for existing applications
 
@@ -278,6 +363,9 @@ five waiting events and a published one kept their state and order, and new even
 | `nevoOutcome` in error responses | Nobody, unless a client rejects unknown members |
 | A "not found" of another host arrives as `ResourceNotFoundException` | An application that passes commands on: its endpoint now answers 404 instead of 500 |
 | The REST client respects cancellation | Callers that cancel |
+| A connection error or a time limit of another host arrives as `MessageReceiverUnavailableException`, with the former `HttpRequestException` or `TaskCanceledException` inside | An application that checks for the former types |
+| `/dispatch` answers a thrown exception itself, with 500 and problem details, and logs it | An application whose own exception handler formats errors of `/dispatch` |
+| `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` move from `NEvo.Messaging.Attribues` to `NEvo.Messaging.Attributes` (D15) | An application that uses them: change one `using`. Nothing in this repository does |
 | `AddRestMessageDispatcher` with a query type | Until now this had no effect |
 
 **What does not change**
@@ -291,4 +379,6 @@ five waiting events and a published one kept their state and order, and new even
 
 - Published rows are not deleted. The application removes them, for example by age.
 - The order has limits, see [Architecture](architecture.md#the-outbox-between-services).
-- An event that was set aside holds back later events with the same key until `RetryFailedAsync` or `DiscardFailedAsync` is called.
+- An event that was set aside holds back later events with the same key until `RetryAsync` or `DiscardAsync` is called.
+- A receiver with an older NEvo sends no `nevoOutcome`, so its failures are deferred and never counted. Update receivers first.
+- Any 2xx answer counts as delivered, also one that a proxy sends.
