@@ -1,0 +1,64 @@
+using static LanguageExt.Prelude;
+
+namespace NEvo.Booking.RoomManagement.Domain;
+
+public enum RoomStatus
+{
+    Active,
+    Inactive
+}
+
+/// <summary>A room of a hotel. An inactive room cannot be changed, and deactivation is final.</summary>
+public sealed class Room
+{
+    private Room(Guid id, Guid hotelId, string name, int capacity)
+    {
+        Id = id;
+        HotelId = hotelId;
+        Name = name;
+        Capacity = capacity;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid HotelId { get; private set; }
+
+    public string Name { get; private set; }
+
+    public int Capacity { get; private set; }
+
+    public RoomStatus Status { get; private set; } = RoomStatus.Active;
+
+    public static Either<Refusal, Room> Register(Guid id, Guid hotelId, string name, int capacity) =>
+        Validate(name, capacity).Map(_ => new Room(id, hotelId, name, capacity));
+
+    public Either<Refusal, Unit> Change(string name, int capacity) =>
+        EnsureActive()
+            .Bind(_ => Validate(name, capacity))
+            .Map(_ =>
+            {
+                Name = name;
+                Capacity = capacity;
+                return unit;
+            });
+
+    public Either<Refusal, Unit> Deactivate() =>
+        EnsureActive().Map(_ =>
+        {
+            Status = RoomStatus.Inactive;
+            return unit;
+        });
+
+    private Either<Refusal, Unit> EnsureActive() =>
+        Status == RoomStatus.Active ? unit : Refusals.RoomInactive;
+
+    private static Either<Refusal, Unit> Validate(string name, int capacity)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return Refusals.InvalidName;
+        }
+
+        return capacity < 1 ? Refusals.InvalidCapacity : unit;
+    }
+}

@@ -27,6 +27,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Identity.Api\NEvo.Booking.Identity.Api.csproj" Aliases="Identity" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Availability.Domain\NEvo.Booking.Availability.Domain.csproj" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Reservations.Domain\NEvo.Booking.Reservations.Domain.csproj" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.RoomManagement.Domain\NEvo.Booking.RoomManagement.Domain.csproj" />
   </ItemGroup>
 
 </Project>
