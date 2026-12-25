@@ -35,6 +35,7 @@ any business logic**.
 | D4 | Three modules from the owner's earlier project: RoomManagement, Availability and Reservations. A concrete room is reserved. Room types, rates, payments and check-in come later |
 | D5 | The example is split: the new system in `examples/BookingSystem`, the event sourcing example (`Documents.Api`) moves to `examples/EventSourcing`, ServiceA and ServiceB are removed |
 | D6 | API only: HTTP API with Swagger, a walkthrough and automated tests; no front end |
+| D7 | Added in the solution step: the business logic is the same in both kinds of hosts, the behaviour in a failure is not. In the monolith a failure rolls everything back. Outbox and inbox are for events between services. Without a hold on the room there is no reservation. A saga, and a forced separate transaction in the monolith, may be shown later |
 
 They replace the answers of the first attempt where these differ: the example no longer works around missing framework parts, and
 `src/` is no longer frozen.
@@ -72,13 +73,13 @@ Proposed by the spec writer, not confirmed one by one. The domain rules come fro
 |---|---|
 | RoomManagement | A room has a name, a capacity and a status. An inactive room cannot be edited, and deactivation is final |
 | Availability | Two claims on a room never overlap, whether they are reservations or maintenance. It keeps its own list of rooms and asks no other module when it answers. Maintenance is `Planned`, then `Completed` (possibly earlier than planned) or `Cancelled`; only planned maintenance can be changed |
-| Reservations | `Pending`, `Confirmed`, `Cancelled`. Changing the period of a confirmed reservation makes it pending again. A cancelled one cannot change. The period starts in the future |
+| Reservations | `Pending` (waits for the confirmation by reception, for a limited time), `Confirmed`, `Cancelled`. Changing the period of a confirmed reservation makes it pending again. A cancelled one cannot change. The period starts in the future |
 
 - **R12** When two people reserve the same room for overlapping periods at the same time, one of them is refused.
 - **R13** Planning maintenance over an existing reservation is refused, and so is reserving a room during maintenance.
 - **R14** Cancelling a reservation or changing its period frees the room for others.
-- **R15** A business operation ends with the same result in both kinds of hosts, also when the other module refuses or is
-  temporarily unavailable. "Eventually the same" is enough: the result may arrive later in microservices.
+- **R15** A business operation has the same result in both kinds of hosts, also when the other module refuses. When a module or the connection
+  *fails*, the monolith rolls everything back. Separate services may leave a hold behind, which ends after a maximum time (D7).
 - **R16** Roles, scoped by hotel: reception (reservations), maintenance planner (maintenance), hotel manager (rooms and both), and an
   administrator who assigns roles and gets no business access from that. The earlier project had one kind of user and no roles.
 - **R17** Changes of rooms and of maintenance are audited.
@@ -117,12 +118,12 @@ host and in two. *Run* means observed in such a program, *read* means seen in th
 
 ### The central problem for the design
 
-R4 and F12 conflict if modules call each other directly inside a transaction. The earlier project has exactly this: its decision puts
-the claim in Availability and the reservation in one database transaction, and says that extracting a module would then need another
-pattern. Here extraction is the point, so **that decision cannot be taken over**.
+R4 and F12 meet when modules call each other directly. The earlier project does this: its decision puts the claim in Availability and the reservation in
+one database transaction, and says that extracting a module would then need another pattern.
 
-The logic has to be written from the start as if the other module were remote. Without sagas (D1) this means that a reservation can be
-pending while Availability decides, and that the answer comes back as a message. How exactly is the main question of the next step.
+The monolith keeps this one transaction. After a split the same call goes over REST, and a failure of the caller can leave a claim behind. The owner accepts
+that the hosts differ here (D7): it shows why a simple monolith is a good start. The logic must only make sure that such a claim does not block a room for ever.
+[Solution options](solution-options.md) compares the ways to do it.
 
 ## What the replacement must preserve
 
@@ -190,8 +191,8 @@ For the solution and architecture steps. The proposal is what happens if nobody 
 
 | # | Question | Proposal |
 |---|---|---|
-| Q1 | How do modules talk so that both hosts give the same result (R15, F12)? | The main subject of the solution options, with the owner's decision |
-| Q2 | Does the monolith also use the outbox between its modules? | To be compared under Q1: it gives the same behaviour as microservices, for more moving parts |
+| Q1 | How do modules talk to each other (R15, F12)? | The main subject of the solution options, with the owner's decision |
+| Q2 | Does the monolith also use the outbox between its modules? | No (D7) |
 | Q3 | Which splits are shown? | All in one; Availability taken out while the others stay; all three separate. The middle one shows F6 |
 | Q4 | Is a query between modules needed at all? | One is shown (R7), where a module needs data for display. Decisions do not depend on it |
 | Q5 | Which roles source fits which host? | Embedded IAM in the monolith, the identity host with roles from tokens or configuration in the services; all three modes stay tested |
@@ -204,7 +205,7 @@ For the solution and architecture steps. The proposal is what happens if nobody 
 - **Size.** Framework work, three modules, several hosts and the move of the tests are one change. The plan should deliver the framework
   parts first, each on its own, then the modules in the monolith, then the split.
 - **R15 is the hardest requirement.** If the logic is first written for the monolith, the split will show the differences too late.
-  The same scenario tests should run against both kinds of hosts from the first module on.
+  The same scenario tests should run against both kinds of hosts from the first module on; failures are tested per kind of host.
 - **Order.** Repairing F2 inside one transaction does not give order between services or after a retry. The modules should tolerate
   messages out of order where possible, and the guarantee has to be written down.
 - **The outbox stays "at least once".** Every receiver needs the inbox or a handler that is safe to repeat.
@@ -235,7 +236,8 @@ For the solution and architecture steps. The proposal is what happens if nobody 
   in both kinds of hosts.
 - **AC11** (R13, R14) Maintenance over a reservation and a reservation over maintenance are refused. After a cancellation or a
   changed period, the freed days can be reserved.
-- **AC12** (R15) With Availability stopped, a reservation made in the meantime reaches its final state after Availability starts again.
+- **AC12** (R15) With Availability stopped, a new reservation is refused with an error and nothing is stored. A cancellation made in the meantime frees the room after
+  Availability starts again. A hold whose reservation was never stored no longer blocks the room after the maximum time.
 - **AC13** (R15) A message delivered twice changes the receiving module once.
 - **AC14** (R16) Reception of hotel A does not see reservations of hotel B in a list, and gets the same answer for one of them as for one
   that does not exist.

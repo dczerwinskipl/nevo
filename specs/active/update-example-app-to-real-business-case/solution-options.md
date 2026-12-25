@@ -1,343 +1,226 @@
 # Solution options
 
-**Decision needed:** how the modules talk to each other, so that a business operation ends the same way in the monolith and in separate
-services (Q1 and Q2 of the [overview](overview.md)). Most other choices follow from it.
+**Decision needed:** when a module needs another module, does it use a command, an event, or a message through the outbox (Q1 and Q2 of the
+[overview](overview.md))?
 
-**Recommendation:** Model C. Modules in one host work in **one transaction**, without outbox or inbox. Messages to a module in another host go through
-the outbox. The module code is the same in both cases; the host decides. This follows the owner's direction of the last review: "The monolith probably
-does not need an outbox at all, because everything should close in one transaction."
+**Recommendation:** Model E.
 
-Earlier versions recommended Model A, an outbox in every host. The last test shows that A and C can share all module code, so the outbox in the
-monolith is an extra that can be left out.
+- **A question that needs an answer is a direct command.** "Hold this room" runs in the same transaction in the monolith, and over REST between services.
+  No hold means no reservation.
+- **Something that has happened is an event.** "Reservation cancelled" is handled in the same transaction in the monolith, and goes through outbox and
+  inbox between services.
+- **What a split breaks is repaired simply:** a `try/catch` that releases the hold, and a maximum time after which an unconfirmed hold no longer counts.
+
+The business logic is the same in both kinds of hosts, the behaviour in a failure is not. That difference is a lesson of the example: start with the simple
+monolith, because it does not have these problems.
 
 In this document, *run* means observed in a temporary program on SQLite and on SQL Server LocalDB; *read* means seen in the source or
 documentation; *inferred* means a conclusion that nothing has tested yet. F, R, AC, C, D and Q numbers are those of the overview.
 
 ## Existing solutions & framework constraints
 
-**What NEvo already has**
-
-| Need | Already there | Missing |
+| Need | Already in NEvo | Missing |
 |---|---|---|
-| Save a message with the business change | `OutboxMessagePublishStrategy`, `EntityFrameworkMessageOutbox` | Only events use it. A command cannot be sent through the outbox |
-| Ignore a repeated message | `InboxMessageProcessingMiddleware`, per message or per handler | Nothing |
-| Handle a stored message in its own transaction | `IMessageProcessor`, `IMessageContextAccessor.BeginScope` | A loop that does it (F1, F8) |
-| Send a stored message to another host | `IRestMessageClientFactory` and `POST /dispatch` | More than one target per message type (F7) |
-| Keep messages about one thing together | `PartitionKey` in the envelope and in the outbox row; `PartitionKeyAttribute`, `PartitionKeyTypeAttribute` and `IPartitionProvider` | Nothing uses them: `MessageEnvelopeMapper` always passes `null`. The API draft decides between using them and something new |
-| Send a query to another host | `IExternalMessageDispatchStrategy` declares `DispatchAsync<TResult>`, and the REST strategy implements it | `QueryDispatcher` never uses it (F9); the endpoint cannot answer (F10) |
-| Isolate a called command | `[Transactional(RequiresNew)]`, `[Transactional(Suppress)]` | Nothing |
+| Call a module here or in another host with the same code | `ICommandDispatcher`; `AddRestMessageDispatcher` switches a command to REST by registration | The caller cannot tell a refusal from a failure (F11) |
+| One transaction for several modules | A command joins the transaction of its caller; `AddTransactionalDbContext` for one `DbContext` per module | Nothing |
+| Handle an event in the same transaction | `IEventPublisher` without `AddOutbox()` | Nothing |
+| Save an event with the business change | `AddOutbox()`, `EntityFrameworkMessageOutbox` | A worker that delivers it (F1, F8); a decision per receiver (F6, F7) |
+| Ignore a repeated event | `AddInbox()` | Nothing |
+| Keep events about one thing in order | `PartitionKey` in the envelope and the outbox row; `PartitionKeyAttribute`, `PartitionKeyTypeAttribute`, `IPartitionProvider` | Nothing uses them. The API draft decides between using them and something new |
+| Ask another host a query | The REST strategy implements `DispatchAsync<TResult>` | `QueryDispatcher` never uses it (F9); the endpoint cannot answer (F10) |
 
-`IMessageBus` with `MessageBusPublishStrategy` exists too, but nothing in the repository implements it (read).
+**.NET** has what a worker needs (`BackgroundService`, `PeriodicTimer`, `TimeProvider`). **NuGet:** no referenced package delivers messages. MassTransit, Wolverine,
+NServiceBus and CAP bring their own handler pipeline, which would replace the part of NEvo that the example shows, and C3 requires approval.
 
-**What .NET has.** `BackgroundService`, `PeriodicTimer` and `TimeProvider` are enough for a delivery loop. `System.Threading.Channels` is not:
-it loses its content when the process stops. `Microsoft.Extensions.Hosting.Abstractions` is already referenced by `NEvo.EntityFramework`,
-not by `NEvo.Messaging`.
-
-**What NuGet has.** No package in `Directory.Packages.props` delivers messages. MassTransit, Wolverine, NServiceBus and CAP bring their own
-outbox, but also their own handler pipeline. They would replace the part of NEvo that the example has to show, and C3 requires approval for a
-new package. Not considered further.
-
-**Fixed by the repository**
-
-- There is no transaction across two connections ([transaction model](../../../docs/development/transaction-model.md)). A model that needs
-  one is not possible.
-- A joined command that returns `Left` always rolls back the shared transaction, even if the caller handles the error
-  ([failure semantics](../../../docs/development/failure-semantics.md)).
-- A message from another process runs under the identity of the receiving side, never of the user
-  ([ADR-0002](../../../docs/decisions/ADR-0002-authorization-model.md)).
-- A host has one inbox context and one outbox context (F14), and an outbox that cannot join the transaction of the sender is rejected
-  ([inbox and outbox](../../../docs/development/inbox-outbox.md)).
+**Fixed by the repository:** no transaction spans two connections ([transaction model](../../../docs/development/transaction-model.md)). A joined command that
+returns `Left` always rolls back the shared transaction ([failure semantics](../../../docs/development/failure-semantics.md)). Another host sees the
+calling service, not the user ([ADR-0002](../../../docs/decisions/ADR-0002-authorization-model.md)).
 
 ## Candidate models
 
-The example in all of them: Reservations wants a room, Availability decides. The letters are those of the earlier versions.
+The example in all of them: Reservations wants a room, Availability decides. The letters continue those of the earlier versions of this document.
 
-### Models A and C: one way to write modules, two ways to run them
+| Model | "Hold this room" | "Reservation cancelled" | While waiting for Availability |
+|---|---|---|---|
+| **E: direct command, events through the outbox** | Monolith: same transaction. Split: REST, the caller waits | Monolith: same transaction. Split: outbox | There is no waiting: held or refused |
+| **C: everything between hosts through the outbox** | Monolith: same transaction. Split: outbox, the answer comes as an event | As E | The reservation is `Pending` |
+| **A: outbox in the monolith as well** | Outbox | Outbox | The reservation is `Pending` |
+| **B: direct command, always its own transaction** | Commits separately, also in the monolith | Outbox | There is no waiting |
 
-A module sends the command `ClaimRoom` and gets the answer as an event. It never knows where the other module runs. The host decides how a message to a
-module **in the same host** travels:
+A and C were recommended in earlier versions. They assumed that both hosts must behave the same in a failure, and that a reservation made while Availability is
+down is finished later. The owner wants neither.
 
-| | Module in the same host | Module in another host |
-|---|---|---|
-| **C: transaction inside, mailbox outside** | Handled at once, in the transaction of the sender | Stored with the change, delivered by a worker over REST |
-| **A: mailbox everywhere** | Stored with the change, delivered by a worker in process | Stored with the change, delivered by a worker over REST |
+### Model E in detail
 
 ```mermaid
 sequenceDiagram
     actor U as Reception
     participant R as Reservations
     participant A as Availability
-    rect rgb(235, 245, 235)
-    note over R,A: Model C, monolith: one transaction
-    U->>R: Request reservation
-    R->>A: ClaimRoom
-    A->>R: RoomClaimed or ClaimRefused
-    R-->>U: Confirmed or Refused
+    U->>R: Reserve room
+    R->>A: HoldRoom, until ... (command)
+    alt free
+        A-->>R: Held
+        R-->>U: Pending
+    else taken, or Availability cannot be reached
+        A-->>R: Refused, or no answer
+        R-->>U: Error, no reservation
     end
-    rect rgb(235, 240, 250)
-    note over R,A: Model C, two hosts (Model A: in every host)
-    U->>R: Request reservation
-    R->>R: Pending + ClaimRoom in the outbox
-    R->>A: Worker delivers ClaimRoom
-    A->>A: Claim + RoomClaimed in the outbox
-    A->>R: Worker delivers RoomClaimed
-    R-->>U: Outcome, or "accepted" when the waiting time is over
-    end
+    U->>R: Confirm
+    R->>A: ConfirmClaim (command)
+    A-->>R: Firm, or refused because the time is over
+    R-->>U: Confirmed, or error
+    U->>R: Cancel
+    R-)A: ReservationCancelled (event)
 ```
 
-Usage sketch, **not binding**; names and shapes belong to the API draft:
+`Pending` has the meaning of the owner's earlier project: the reservation waits for the **confirmation by reception**, not for Availability. The hold behind it has a
+maximum time. That one rule also cleans up holds whose reservation was never stored. Nothing has to run for it: Availability simply ignores expired
+holds when it looks for a free room.
+
+A changed period is held next to the old one, and the old one is given up only when the change is confirmed. So a failure cannot lose the old period.
+
+Usage sketch, **not binding**. Only NEvo types that exist today, no new call in the module:
 
 ```csharp
-// Module code, the same in every host and in both models
-reservations.Add(Reservation.Request(id, room, period));
-return await messages.SendAsync(new ClaimRoom(id, room, period), ct);      // sending is the last step
+reservations.Add(reservation);
+await db.SaveChangesAsync(ct);                                             // own errors first, the other module last
+var held = await commands.DispatchAsync(new HoldRoom(id, room, period, until), ct);
+if (held.IsLeft) { await commands.DispatchAsync(new ReleaseHold(id), ct); }   // the "catch": best effort
+return held;
 
-// Monolith, Model C: nothing to register. Host without Availability:
-services.AddOutboxDelivery(d => d.To("availability", uri, typeof(ClaimRoom), typeof(ReleaseClaim)));
+// Host with Availability inside: nothing to register. Host without it:
+services.AddRestMessageDispatcher(o => { /* name, address */ }, typeof(HoldRoom), typeof(ConfirmClaim), typeof(ReleaseHold));
 ```
 
-**The endpoint may wait.** It commits, then watches the stored status for a set time. In the monolith of Model C the status is final at once. Between hosts the
-answer usually comes while the endpoint waits; if not, the user gets "accepted" and reads the status later. The same endpoint code serves both.
+### What happened in the test
 
-**What a module author must respect** so that the same code works both ways:
+The same module code ran in one host and in two, on both databases, with the same outcomes.
 
-1. Sending is the last step of a handler. In one transaction the answer arrives *before* `SendAsync` returns, and later changes could overwrite it (inferred).
-2. A business refusal is an outcome with its own event, not a `Left` (choice 2).
-3. The state `Pending` and late answers belong to the domain model, although the monolith of Model C never leaves a reservation pending.
-4. Permissions are checked on the command of the user, not on messages between modules. In one transaction these run as the user, from another
-   host as the service (F13).
-
-### Model B: direct command that commits on its own
-
-Reservations calls Availability with a normal command and waits, then stores the reservation. The command always commits separately, also in the
-monolith. If Reservations fails between the two steps, a claim stays that belongs to no reservation.
-
-```csharp
-[Transactional(TransactionPropagation.Suppress)]                                        // no transaction around the two steps
-public sealed record CreateReservation(/* ... */) : Command;
-
-var claim = await commands.DispatchAsync(new ClaimRoom(id, room, period), ct);          // commits in Availability
-return claim.IsLeft ? claim : await commands.DispatchAsync(new StoreReservation(id, /* ... */), ct);
-```
-
-### Model D: `Pending` first, then a direct command
-
-Like B, but in three steps: store the reservation as `Pending`, call Availability directly, store the outcome. A failure leaves a visible
-`Pending` reservation instead of a claim nobody knows. Trying again is safe because the claim carries the id of the reservation. But somebody has
-to try again: the user, or a job in the module. Cancelling needs the same care, because releasing a claim is a direct call too.
-
-### What the test programs showed
-
-A and C ran with identical module code: `ClaimRoom` and `ReleaseClaim` as commands, answers as events, one `DbContext` per module on one shared connection, a
-separate delivery table. With **two hosts** both models behave the same in the first six rows. A message that cannot be handled is set aside after **three** attempts.
-
-| Situation | C, monolith | A, monolith | A and C, two hosts |
+| Situation | Monolith | Two hosts | What helps after the split |
 |---|---|---|---|
-| Free room; taken room | `Confirmed`; `Refused`, both at once. **No message stored** | `Pending`, then the same | `Pending`, then the same |
-| Cancelled, then the freed days reserved again | Works | Works | Works |
-| Sender fails after sending | Nothing stored, no claim | Nothing stored, no claim | Nothing stored, no claim |
-| Availability fails six times in a row, temporarily | **Error, nothing stored**; the user tries again | `Confirmed` by itself | `Confirmed` by itself |
-| Availability can never handle the claim | **Error, nothing stored** | Stays `Pending`, message set aside | Stays `Pending`, message set aside |
-| Availability stopped during eight tries, then started | Does not apply | Does not apply | `Confirmed` |
-| One event for two modules, one of them fails | Error, neither module handles it | Neither handles it, tried again | **C:** error if the failing module is in the sender's host. **A:** the other module handles it |
+| Free room, then confirmed | Held, then firm | The same | |
+| Room taken | Refused, no reservation | The same | Refusals readable over REST (R8) |
+| Two guests at once, 15 rounds | Exactly one reservation in every round | The same | Row version of the room, in both |
+| Cancelled | Room free at once, **no outbox used** | Room free when the event arrives; delivered twice it did no harm | Outbox and inbox |
+| Error after the hold | Everything rolled back | Hold released | **`try/catch`** |
+| Crash after the hold | Everything rolled back; the next guest gets the room | **The room stays blocked**, then free again after the maximum time | **Maximum time** |
+| Crash while the period is changed | Everything rolled back | Old period still firm; the new hold expires | **Maximum time** |
+| Crash after confirming | Everything rolled back, still held | Claim firm, reservation still `Pending`; confirming again repaired it | Confirming can be repeated |
+| Answer from Availability is lost | Cannot happen | No reservation, hold released | `try/catch`, otherwise maximum time |
+| Availability is stopped | Cannot happen | New reservation: error. Cancelling works, and the room is freed after the restart | Outbox |
+| Confirmed too late | Refused | The same | |
 
-| Situation | B | D |
-|---|---|---|
-| Free room | `Confirmed` at once | `Confirmed` at once |
-| Room taken | Refused; **two hosts:** reason lost (F11) | `Refused`; **two hosts:** stays `Pending`, because the refusal is not recognized (F11) |
-| Availability fails once | Error, nothing stored, no claim | Stays `Pending` until somebody tries again |
-| Availability stopped (two hosts) | Error, nothing stored | Not run; inferred: stays `Pending` |
-| Sender fails after the claim | **Claim without reservation** | `Pending` with a claim; trying again finished it with one claim |
-
-B is the two-step form shown above; its failing and stopped rows were run by the review. B with the call *inside* the caller's transaction (`RequiresNew`)
-fails on SQLite with `database is locked`.
-
-**Waiting endpoint:** the answer, "room taken" included, came after 12 to 15 ms in the monolith of C and after 50 to 265 ms wherever a worker delivers. With
-Availability stopped the endpoint gave up after its 1.5 seconds, and the reservation was confirmed after the restart. The times are from small programs
-with a worker that looks every 20 ms.
+**This table is the core of the walkthrough.** Its second column has no special handling at all; every entry in the last column is work that only the split causes.
 
 ## Acceptance criteria coverage
 
-Only the criteria that separate the models. All others, including the queries over REST (AC5), refusals (AC6), the move of the examples (AC7) and
-the build (AC9), need the same work in each model. AC15 holds in each: rooms and maintenance are changed by commands that come from the user directly to
-the owning module.
+Only the criteria that separate the models. The others need the same work in each.
 
-| Criterion | C | A | B | D |
+| Criterion | E | C | A | B |
 |---|---|---|---|---|
-| AC1 Same scenario tests against both hosts | Yes for results and refusals. Tests of a failing module differ | Yes | Yes | Yes, once refusals are recognized (R8) |
-| AC3, AC4 Reliable outbox | Yes; tested with split hosts and in the framework, not by the monolith | Yes, used by every host | Yes, but only for side messages | As B |
-| AC8 The walkthrough shows what changed in the hosts | Yes, and what a split adds: outbox, inbox, worker | Yes | Yes | Yes |
-| AC11 (R14) A cancelled reservation frees the room | Yes | Yes, with choice 3 | Yes, but leftover claims need a cleanup | Only if releasing is tried again too |
-| AC12 A reservation made while Availability is stopped is finished later | Yes (only possible when split) | Yes | **No** | **Only with a job** that tries again |
+| AC1 Same scenario tests against both hosts | Yes, for results and refusals | Yes, after waiting for the answer | Yes | Yes |
+| No hold, no reservation (owner) | **Yes** | No: a `Pending` reservation exists before the answer | No | Yes |
+| Monolith rolls everything back (owner) | **Yes** | Yes | No | **No** |
+| AC3 Reliable outbox | Used for events between hosts | Used for all messages between hosts | Used everywhere | Used for events |
+| AC8 The walkthrough shows what changed in the hosts | Yes, and which problems a split adds | Yes | Only that nothing changes | Partly |
+| AC10 One of two simultaneous reservations | Yes (run) | Not run | Not run | Not run |
 
-**R15 decides between A and C, and it is a draft.** It asks for the same result "also when the other module refuses or is temporarily unavailable".
-C meets it for refusals. For a failing module it does not: the monolith answers with an error and stores nothing, separate hosts finish the
-reservation later. Question 2 asks the owner how R15 is meant. AC10 depends on how Availability protects a room against two writers, not on the
-model; it has not been tested yet.
+AC12 as drafted (finish a reservation later that was made while Availability was down) contradicts the owner's direction. The overview now asks for the opposite.
 
 ## Differentiating trade-offs (cost, quality, coupling, DX)
 
-| Dimension | C: transaction inside, mailbox outside | A: mailbox everywhere | B: direct command | D: `Pending`, then direct |
+| Dimension | E | C | A | B |
 |---|---|---|---|---|
-| Infrastructure in the monolith | **None**: no outbox, inbox or worker | Outbox, inbox, worker | Outbox for side messages | As B |
-| Fits D2 ("only where splitting needs it") | **Yes** | Goes further | Yes | Yes |
-| Answer in the same response | Monolith always; split normally, if the endpoint waits | Normally, if the endpoint waits | **Always** | Normally |
-| When one module fails | Monolith: everything rolls back, the user tries again. Split: the worker tries again | The worker tries again | Leftover claims; the example cleans up | A job per kind of call in the example |
-| Coupling in the monolith | A failing module also fails the one that called it, and one transaction holds the locks of both | Modules fail independently | Reservations needs Availability | Reservations needs it to finish |
-| Identity of the receiving handler | User in the monolith, service when split | The worker's or service's own | User in the monolith, service when split | As B |
-| Framework work beyond what R6 to R8 need anyway | Decide per receiver: now or through the outbox (F6) | Local delivery, and **an identity for the worker** | None | None |
-| Finding mistakes early | A module that only works in one transaction is noticed when the split hosts are tested | Noticed in the monolith | Noticed in both | Noticed in both |
-| What a reader learns | You pay for distribution when you distribute | Splitting changes only the hosts | Splitting works while everything is up | How to build a small delivery mechanism by hand |
+| Module code | Calls that exist today | A new way to send commands, late answers, an extra state | As C | Calls that exist today, in separate steps |
+| Framework work beyond R6 to R8 | **None** | Commands through the outbox; endpoints that wait for the answer | As C, plus an identity for the worker | None |
+| Infrastructure in the monolith | **None** | None | Outbox, inbox, worker | Outbox for events |
+| Availability is down | **No new reservations** | Accepted and finished later | Accepted and finished later | No new reservations |
+| Leftovers after a failure | Only when split; end after the maximum time | Failed messages for an operator | Failed messages for an operator | In the monolith too |
+| Message order problems | Only between events | Also between a claim and its release | Also inside the monolith | Only between events |
+| What a reader learns | When to use a command or an event, and what a split costs | How to work without immediate answers | How to hide the difference | How to separate transactions |
 
-**Changing between A and C is a setting of the host.** In the program one flag switched between them and no module changed (run). So the choice is easy to
-reverse, and a host could use the mailbox inside as well if that is ever needed. B and D need other module code.
+### Choices for the outbox between hosts
 
-### Choices for messages between hosts
+The outbox carries events only. These rules come from the earlier versions and stay valid for events.
 
-They apply to Model C as soon as a module is taken out, and to Model A in every host.
+**1. Not every failure counts as a failed attempt.** If the other host cannot be reached or cannot work now, the event waits, with growing pauses and without a limit. Only an
+event that the receiver cannot handle counts attempts and is then set aside with its error, visible to an operator. In the program a stopped host was tried
+eight times and the event arrived after the restart; the limit for real errors was three (run). Over REST the worker needs to see the kind of failure (F11).
 
-**1. What Reservations sends: a command, answered by an event.** With events only, Availability would have to know Reservations and every later kind of
-claim. With the command `ClaimRoom`, dependencies point one way, as in the owner's earlier context map. The price is a new, visible call to send a command.
-It must not hide behind `ICommandDispatcher`, whose `Right` means "handled" and would silently become "accepted".
+**2. After a failure, later events with the same key for the same receiving module wait.** Others go on. Without the key an old event can overtake a newer one; without the
+receiver, one module can block another (both run, with commands). Example: "room deactivated" must not arrive before "room registered".
 
-**2. A business refusal is an outcome, and failures are told apart.** A handler answers "room taken" with `Right` and the event `ClaimRefused`. If it returns
-`Left`, its event is rolled back and the reservation stays `Pending` between hosts, or is not stored at all in the monolith of C (run). This differs from the
-usual NEvo style and has to be in the guide. The worker treats what goes wrong in four ways:
+**3. An event can have several receivers, in the same host and in others (F6, F7).** Local ones handle it in the transaction, each remote one gets its own row. A host that
+forgets a receiver would drop the event silently (run), so it should fail for an event with neither a local handler nor a target.
 
-| What happened | How the worker sees it over REST | What it does |
-|---|---|---|
-| The other host cannot be reached | No connection, or 502, 503 or 504 that does not come from NEvo | **The whole target waits**, with growing pauses and **without a limit** |
-| The receiver cannot work now, for example its database is down | 503 with a NEvo problem type | Messages with this key wait, without a limit. A message that is stuck for long is shown to an operator |
-| The message cannot be handled | Any other error | Counts attempts, then sets the message aside with its error |
-| A refusal came as a `Left` by mistake | 4xx with a NEvo problem type (R8) | Sets it aside at once |
-
-Run with a limit of three: eight tries against a stopped host and six temporary failures both ended `Confirmed`; a message that could not be handled was
-set aside after three attempts, a refusal after one. The pauses were not modelled. Today `/dispatch` answers 500 for all of this and the REST client drops the
-status and the body (F11), so this rule needs the work of R8 at both ends. In the program its own endpoint did that.
-
-**3. After a failure, only messages with the same key and the same receiving module wait.**
-
-| Option | Result |
-|---|---|
-| The worker goes on with everything | A release overtook the failed claim: the reservation was `Cancelled`, but **the claim stayed and blocked the room** (run) |
-| The worker stops the whole target | Order is kept, but one bad message stops all others, against AC3 (inferred) |
-| Same key only, here the reservation | In the monolith of A a failed *answer to Reservations* held back the *release to Availability*, and the claim stayed (run by the review) |
-| **Recommended:** same key **and** same receiver | No claim stayed in any of the four setups (run) |
-
-The receiver is the **module**, not the host. Hosts name it when they register a target, and two modules may have the same address. The monolith of C has no
-stored messages, so the question does not arise there.
-
-Availability should **also** remember a release that arrives before its claim, by comparing versions. That alone prevented the leftover claim in the first
-row as well (run), and it still protects the room when an operator sends a set-aside message again by hand.
-
-**4. Where delivery data is stored: a separate table.**
-
-| Option | Who needs a migration | Assessment |
-|---|---|---|
-| Extend today's `OutboxMessages` | **Every** application with an outbox, also one with its own publisher | One table, but it breaks C2 |
-| Add a second table with delivery data only | Applications that turn delivery on | Two writes per message and a join; storing a message still fails on SQLite (F5) |
-| **Recommended:** a separate table that holds the whole message, one row per message and receiving module | Applications that turn delivery on | C2 holds. F1 to F5 and F7 can be solved there; the programs already cover F1, F2, F5, F7 and the error state of F4, but not two workers (F3) or an unreadable row (F4). Two formats to maintain; messages still waiting in the old table are not taken over |
-
-A stopped service then delays only its own messages. An event for two modules behind one address arrives twice; the inbox skips the second (run in the
-monolith of A). The monolith of C needs neither table.
-
-**What today's `OutboxMessages` table can still get without a migration:**
+**4. Delivery gets its own table.** It holds the whole event, one row per event and receiving module, with a number that keeps the order, attempts and the last error. Only
+applications that turn delivery on need a migration, so C2 holds. Extending today's `OutboxMessages` would force one on every application with an outbox. What that
+table can still get:
 
 | Finding | Needs a schema change? | Proposal |
 |---|---|---|
-| F1 Nothing marks a message as sent | No: `Status` already has `Published`. A new member of `IMessageOutbox` would break other implementations | Leave it; delivery uses the new table |
+| F1 Nothing marks an event as sent | No, but a new member of `IMessageOutbox` would break other implementations | Leave it; delivery uses the new table |
 | F2 Order is lost | Yes on SQL Server: `Order` is an identity column | Known issue |
-| F3 Two readers get the same message | Yes for a lease. Row locks need none, but work only on SQL Server | Known issue |
-| F4 One unreadable message fails the batch | **No** for skipping and reporting it; yes for an attempt count | **Repair** the skipping |
+| F3 Two readers get the same event | Yes for a lease; row locks work only on SQL Server | Known issue |
+| F4 One unreadable event fails the batch | **No** for skipping and reporting it; yes for an attempt count | **Repair** the skipping |
 | F5 Storing fails on SQLite | **Probably not**: the value could come from the application on SQLite only (inferred) | **Repair** |
 
-**5. Order number: assigned by the application when a message is stored.** 1 to 8 stayed in order in five of five runs on both databases (run). Order is
-promised inside one transaction, not between two instances.
+### What comes later
 
-**6. Several modules handling one event in one host: own transaction per handler, with the handler inbox.** By default a failing module also rolled
-back the other one (run). This is for messages that arrive from outside; inside the transaction of a sender, C keeps everything together on purpose.
-With `Suppress` on the event, `Required` on the handlers and `EnableHandlerLevel`, the first kept its result and did not run
-twice (run). This exists today.
-
-### What this means for the databases
-
-In the monolith all modules share **one database and one connection**: in Model C because one transaction covers them, in Model A because the mailbox has to
-commit with them (F14). Each module keeps its own `DbContext`, tables and migrations, registered with `AddTransactionalDbContext`; that worked (run). In
-split hosts the inbox and the delivery table have a context of their own, owned by the host, not by a module. A module gets its own database when it moves to
-its own host. Existing data is not moved by this change. Separate migrations per context were not tried: the programs created the tables directly.
+- **A separate transaction in the monolith** (`RequiresNew`), to show that the monolith can choose this where it needs it. It fails on SQLite with `database is locked` when
+  the caller has already written (run), so this case needs SQL Server.
+- **A saga**, as the next step after `try/catch` and the maximum time: the same business logic, plus a component that finishes or undoes a process after a crash. Today that
+  is left to the maximum time and to reception, who can confirm again.
 
 ## Evidence & open risks
 
-**Evidence.** Three temporary programs, not committed, under `.nevo/local/scratch`: `probe-hosts` (A and C with the same module code, kinds of failure, receivers),
-`probe-options` (D, order after a failure, waiting while Availability is stopped) and `probe-models` (B, order numbers, two handlers of one event). Their
-worker uses existing extension points only, so neither model needs a change to the message pipeline.
+**Evidence.** Model E: `.nevo/local/scratch/probe-direct`, 4 parts (normal, fails, outage, race) on both databases. It uses the real `ICommandDispatcher`, `IEventPublisher` and
+transactions of NEvo. Its worker, its endpoint and a REST client that reads the kind of failure are its own, because NEvo lacks them. A crash was simulated by an error
+that skips the `catch`. The other models: `probe-hosts`, `probe-options` and `probe-models` in the same folder. None of them is committed.
 
-**Not tested:** several workers at once, two simultaneous claims (AC10), permissions and audit, separate migrations per module, a third host.
+**Not tested:** several workers at once, permissions and audit, separate migrations per module, a third host, growing pauses.
 
-| # | Risk or concern | Model | Answer |
-|---|---|---|---|
-| 1 | A module works in one transaction and breaks when it is split | C | The same scenario tests run against split hosts from the first module on. Tests of failures are written per kind of host |
-| 2 | An outdated answer arrives: a reservation is cancelled while its claim is on the way | A, C split | The answer carries the version of the reservation; an old one changes nothing (run) |
-| 3 | A claim stays without an active reservation and blocks the room | A, B, D, C split | A and C: choice 3. B: expiry time or cleanup job. D: the release has to be tried again |
-| 4 | The worker has no user, so permission checks refuse what it handles in process | A | An identity for the worker, given by the host. In C the worker only sends, and the receiver sees the service as ServiceB does today |
-| 5 | A message that cannot be handled leaves its reservation `Pending` | A, C split | Error state, visible to an operator. No automatic repair without sagas (D1) |
-| 6 | Two workers take the same message, or two messages with one key | A, C split | A time-limited lease works on every database; row locks such as `READPAST` only on SQL Server. Test on SQL Server (AC3) |
-| 7 | **An event can be lost silently.** An event without a handler succeeds, so a host that forgets a target drops it (run) | A, C | The host should fail for a message with neither a target nor a local handler. Decide the exact rule in the API draft |
-| 8 | A message stored before a module moves still has the old target | A, C split | The API draft decides whether the target is fixed when storing or when delivering. From the monolith of C nothing is left waiting |
-| 9 | Waiting endpoints hold requests open while Availability is down | A, C split | A short time limit; the endpoint can also be used without waiting |
-| 10 | The audit names the user for a claim in the monolith and the service when split | C | Accepted (F13): AC15 covers rooms and maintenance, which the user changes directly |
+| # | Risk or concern | Answer |
+|---|---|---|
+| 1 | Reservations depends on Availability being up when split | Wanted: no hold, no reservation. A short time limit for the call, so that the user does not wait long |
+| 2 | After a crash the room is blocked for the maximum time | Accepted, and shown in the walkthrough. A shorter time blocks less, but gives reception less time to confirm |
+| 3 | After a crash while confirming, the claim is firm although the reservation is `Pending`, and does not expire | Reception sees the reservation and confirms again or cancels. A saga would finish it |
+| 4 | The caller keeps its transaction open during the REST call | Ask the other module last, and keep the time limit short |
+| 5 | In the monolith the called module sees the user, when split the calling service (F13) | Check permissions on the command of the user, not on commands between modules. **Not tested**: check first in the API draft |
+| 6 | On SQL Server the loser of two simultaneous reservations gets a technical error instead of "room taken" (run) | Turn a version conflict into a refusal, or try once more |
+| 7 | Reservations and Availability may disagree about the time | Only Availability decides whether a hold is still valid |
 
-**Coupling check.** No model needs a reference against the package direction. The delivery loop belongs in `NEvo.Messaging` or
-`NEvo.Messaging.EntityFramework` (Q8), and REST delivery in `NEvo.Messaging.Web` behind an abstraction. A worker in `NEvo.Messaging` would need the
-hosting abstractions there, which is a change of package references and needs approval. All of it stays opt-in: without the new registration,
-nothing is delivered and queries stay local.
+**Databases.** In the monolith all modules share one database and one connection, because one transaction covers them; each has its own `DbContext` and tables. When split, each
+host has its own database, and the inbox and the delivery table belong to the host. The programs created the tables directly, without migrations.
 
-**Documentation affected** by Models A and C beyond the list in the overview: the outbox contract in `development.inbox-outbox`, delivery guarantees in
-`guides.inbox-outbox` and `development.failure-semantics`, and in `guides.cross-service-messaging` asynchronous communication with the rule for refusals.
+**Coupling check.** No model needs a reference against the package direction. Reservations knows the commands of Availability; Availability knows the event `ReservationCancelled`.
+The worker belongs in `NEvo.Messaging` or `NEvo.Messaging.EntityFramework` (Q8). In `NEvo.Messaging` it would need the hosting abstractions, a change of package
+references that needs approval. Without the new registration nothing is delivered and queries stay local.
+
+**Documentation affected** beyond the list in the overview: `development.inbox-outbox`, `guides.inbox-outbox` and `development.failure-semantics` for delivery, and
+`guides.cross-service-messaging` for "command or event" and for cleaning up after a failed call.
 
 ## Direction questions for owner
 
-None blocks the review of this document. Question 1 has to be answered at the architecture gate; the others have a default.
+Question 1 has to be answered at the architecture gate; the others have a default.
 
-1. **How should modules in the monolith work together?**
-
-   | Answer | Model |
-   |---|---|
-   | In one transaction; outbox and inbox only between hosts | **C** (default, the owner's direction) |
-   | Through the outbox as well, so that the monolith behaves like separate services also when a module fails | A |
-   | A final answer always, also when split. While Availability is down, no reservation is taken | B |
-
-2. **How is R15 meant?** Default: the same result in normal cases and for refusals. When a module *fails*, the monolith may answer with an error and store
-   nothing, while separate hosts finish later. If failures must also end the same, the answer to question 1 is A.
-3. **May an endpoint wait briefly for the outcome when modules are split?** Default: yes. Otherwise reception always sees "accepted" there and reads the
-   result later.
-4. **Does a successful claim confirm the reservation by itself?** Default: yes, and a refused one ends as `Refused`, a new state. In the earlier
-   project a person confirms a pending reservation. Keeping that would need two different kinds of "pending".
-5. **What happens to a confirmed reservation while a changed period is being checked?** Default: the old period stays claimed until Availability
-   has accepted the new one; if it refuses, the reservation stays confirmed with the old period. This refines the draft rule "changing the period
-   makes it pending again" in the overview.
-6. **May F2 and F3 stay known issues of today's outbox table, while F4 (skipping) and F5 are repaired and delivery gets its own table?** Default: yes. No
-   existing application has to migrate. Repairing everything in place means a migration for every application with an outbox, and an exception to C2.
+1. **Model E?** Default: yes, as you described it.
+2. **How long may a reservation stay unconfirmed?** Default: 15 minutes, configurable. After that it cannot be confirmed, and the room is free for others.
+3. **May F2 and F3 stay known issues of today's outbox table, while F4 (skipping) and F5 are repaired and delivery gets its own table?** Default: yes. No existing application
+   has to migrate.
 
 ## Recommendation
 
-**Model C**, with an endpoint that may wait and the six choices for messages between hosts.
+**Model E.** It follows the owner's direction: the same logic in both hosts, one transaction in the monolith, no reservation without a hold, and the outbox for events. It needs
+the least new code of all models, in the framework and in the modules, and it shows the cost of a split most clearly.
 
-**Basis.** The goal is to take a module out without rewriting it. A and C both reach that with the same module code (run). C is the one that adds nothing to the
-monolith: no outbox, no inbox, no worker and no identity for one. That fits D2, the owner's direction, and NEvo's principle that a simple service must not
-need the full messaging stack. It also shows more clearly what a split costs. If the monolith needs the mailbox later, that is a host setting.
+**Why not C.** It keeps taking reservations while Availability is down, but for that every reservation needs a waiting state and a late answer. The owner does not want a reservation
+without a hold.
 
-**What the owner accepts with C.** When a module fails, the monolith answers with an error and stores nothing, while separate hosts finish later. Modules carry
-the state `Pending` for a case the monolith does not have. The outbox is exercised by the tests of the split hosts, not by the monolith.
+**Why not A.** It hides the difference between the hosts, which the example should show, and puts outbox, inbox and worker into a monolith that needs none of them.
 
-**Why not A.** It behaves the same in both kinds of hosts also when a module fails, and modules fail independently. In one process with one database that case is
-rare, and the clean error is acceptable. It is the right choice if question 2 is answered with "failures too".
+**Why not B.** The monolith would get the leftovers of a split without being split. As a single case it comes later.
 
-**Why not B.** It is simple to read, but no reservation can be made while Availability is down (AC12), and a failure between its steps leaves a blocked room
-that the example has to clean up.
-
-**Why not D.** To meet AC12 and R14 it needs a stored intention and a job that tries again, for claims and for releases. That is an outbox built by hand in a
-module, next to the one R6 completes in the framework.
-
-**Not part of the choice.** Queries over REST (R7) stay synchronous in every model and are used only for display. Refusals (R8) are needed in every model: the
-4xx status at the HTTP endpoints, and recognition by a caller in another host for queries and for the worker (choice 2). Both are designed in the API draft.
+**Not part of the choice.** Queries over REST (R7) are used only for display. Refusals (R8) are essential for Model E: without them the caller cannot tell "room taken" from "Availability is
+broken". Both are designed in the API draft.
