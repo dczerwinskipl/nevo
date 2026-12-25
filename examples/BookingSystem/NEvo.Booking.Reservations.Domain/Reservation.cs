@@ -61,6 +61,9 @@ public sealed class Reservation
 
     public ProposedPeriod? Proposal { get; private set; }
 
+    /// <summary>Raised by every change, so that of two simultaneous writers one can be made to fail.</summary>
+    public int Version { get; private set; }
+
     public static Either<Refusal, Reservation> Reserve(
         Guid id, Guid hotelId, Guid roomId, Period period, Guid holdId, TimeSpan timeToConfirm, DateTimeOffset now) =>
         period.StartsAfter(now)
@@ -79,6 +82,7 @@ public sealed class Reservation
 
             var givenUp = Optional(Proposal).Map(earlier => earlier.HoldId);
             Proposal = new ProposedPeriod(period, holdId, now + timeToConfirm);
+            Version++;
             return givenUp;
         });
 
@@ -86,6 +90,11 @@ public sealed class Reservation
     public Either<Refusal, Confirmation> Confirm() =>
         EnsureNotCancelled().Map(_ =>
         {
+            if (Status == ReservationStatus.Confirmed && Proposal is null)
+            {
+                return new Confirmation(HoldId, None);
+            }
+
             Option<Guid> givenUp = None;
             if (Proposal is { } proposal)
             {
@@ -96,6 +105,7 @@ public sealed class Reservation
             }
 
             Status = ReservationStatus.Confirmed;
+            Version++;
             return new Confirmation(HoldId, givenUp);
         });
 
@@ -104,6 +114,7 @@ public sealed class Reservation
         {
             Status = ReservationStatus.Cancelled;
             Proposal = null;
+            Version++;
             return unit;
         });
 

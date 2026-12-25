@@ -60,6 +60,43 @@ public class RoomManagementRoomTests
     }
 
     [Fact]
+    public void EveryChange_RaisesTheVersion()
+    {
+        var room = ARoom();
+        var version = room.Version;
+
+        room.Change("Suite", 2).ShouldSucceed();
+        room.Version.Should().Be(++version);
+        room.Change("Suite", 3).ShouldSucceed();
+        room.Version.Should().Be(++version);
+        room.Deactivate().ShouldSucceed();
+        room.Version.Should().Be(++version);
+    }
+
+    [Fact]
+    public void RefusedOrEmptyChange_DoesNotRaiseTheVersion()
+    {
+        var room = ARoom();
+        var version = room.Version;
+
+        room.Change("101", 2).ShouldSucceed();
+        room.Change("", 2).ShouldBeRefused();
+        room.Change("101", 0).ShouldBeRefused();
+        room.Version.Should().Be(version);
+
+        room.Deactivate().ShouldSucceed();
+        version = room.Version;
+        room.Change("Suite", 3).ShouldBeRefused();
+        room.Deactivate().ShouldBeRefused();
+
+        room.Version.Should().Be(version);
+    }
+
+    [Fact]
+    public void VersionConflict_HasAStableCode() =>
+        Refusals.RoomChangedMeanwhile.Code.Should().Be("room.changed-meanwhile");
+
+    [Fact]
     public void Deactivation_IsFinal()
     {
         var room = ARoom();

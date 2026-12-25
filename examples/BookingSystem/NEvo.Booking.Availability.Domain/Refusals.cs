@@ -13,4 +13,6 @@ public static class Refusals
     public static Refusal MaintenanceNotPlanned { get; } = new("maintenance.not-planned", "Only planned maintenance can be changed.");
 
     public static Refusal InvalidPeriod { get; } = new("period.invalid", "A period ends after it starts.");
+
+    public static Refusal RoomChangedMeanwhile { get; } = new("room.changed-meanwhile", "The room was changed meanwhile. Look again and repeat.");
 }

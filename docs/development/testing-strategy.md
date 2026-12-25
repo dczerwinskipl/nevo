@@ -54,7 +54,8 @@ tests/
   NEvo.Iam.AdminUi.Tests       How the compiled admin console is served; not in NEvo.sln, needs `npm run build` in web/iam
   NEvo.ExampleApp.Tests        The example scenario from the real launch profiles in all three modes,
                                with the example identity host in process
-  NEvo.Booking.Tests           The example identity host: own profile, password mail, sign-in on SQL Server
+  NEvo.Booking.Tests           The booking system: rules of the domain models; the example identity host:
+                               own profile, password mail, sign-in on SQL Server
   NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
 

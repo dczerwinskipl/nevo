@@ -281,6 +281,32 @@ public class AvailabilityRoomTests
     }
 
     [Fact]
+    public void RefusedOperation_DoesNotRaiseTheVersion()
+    {
+        var holdId = AHold();
+        var planned = AMaintenance(20, 25);
+        var cancelled = AMaintenance(1, 5);
+        _room.CancelMaintenance(cancelled).ShouldSucceed();
+        var version = _room.Version;
+
+        RefusedHold(10, 15);
+        _room.Hold(Guid.NewGuid(), _reservation, Guid.NewGuid(), Days(1, 5), Duration, Now).ShouldBeRefused();
+        _room.ConfirmClaim(holdId, Now + Duration).ShouldBeRefused();
+        _room.ConfirmClaim(Guid.NewGuid(), Now).ShouldBeRefused();
+        _room.PlanMaintenance(Guid.NewGuid(), Days(10, 15), Now).ShouldBeRefused();
+        _room.ChangeMaintenance(planned, Days(10, 15), Now).ShouldBeRefused();
+        _room.ChangeMaintenance(cancelled, Days(1, 5), Now).ShouldBeRefused();
+        _room.CompleteMaintenance(cancelled).ShouldBeRefused();
+        _room.CancelMaintenance(Guid.NewGuid()).ShouldBeRefused();
+
+        _room.Version.Should().Be(version);
+    }
+
+    [Fact]
+    public void VersionConflict_HasAStableCode() =>
+        Refusals.RoomChangedMeanwhile.Code.Should().Be("room.changed-meanwhile");
+
+    [Fact]
     public void PlannedMaintenance_CanBeChanged_AlsoOntoDaysItAlreadyHas()
     {
         var id = AMaintenance();

@@ -163,6 +163,48 @@ public class ReservationTests
     }
 
     [Fact]
+    public void EveryChange_RaisesTheVersion()
+    {
+        var reservation = AReservation();
+        var version = reservation.Version;
+
+        reservation.Confirm().ShouldSucceed();
+        reservation.Version.Should().Be(++version);
+        Propose(reservation);
+        reservation.Version.Should().Be(++version);
+        Propose(reservation, 12, 14);
+        reservation.Version.Should().Be(++version);
+        reservation.Confirm().ShouldSucceed();
+        reservation.Version.Should().Be(++version);
+        reservation.Cancel().ShouldSucceed();
+        reservation.Version.Should().Be(++version);
+    }
+
+    [Fact]
+    public void RefusedOrRepeatedOperation_DoesNotRaiseTheVersion()
+    {
+        var reservation = AReservation();
+        reservation.Confirm().ShouldSucceed();
+        var version = reservation.Version;
+
+        reservation.Confirm().ShouldSucceed();
+        reservation.ProposePeriod(Days(10, 25), Guid.NewGuid(), TimeToConfirm, Now).ShouldBeRefused();
+        reservation.Version.Should().Be(version);
+
+        reservation.Cancel().ShouldSucceed();
+        version = reservation.Version;
+        reservation.Cancel().ShouldBeRefused();
+        reservation.Confirm().ShouldBeRefused();
+        reservation.ProposePeriod(Days(22, 28), Guid.NewGuid(), TimeToConfirm, Now).ShouldBeRefused();
+
+        reservation.Version.Should().Be(version);
+    }
+
+    [Fact]
+    public void VersionConflict_HasAStableCode() =>
+        Refusals.ReservationChangedMeanwhile.Code.Should().Be("reservation.changed-meanwhile");
+
+    [Fact]
     public void PendingReservation_IsOverdue_FromTheEndOfItsTime()
     {
         var reservation = AReservation();
