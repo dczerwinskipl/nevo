@@ -1,0 +1,16 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: characterize-rest-and-outbox
+kind: attempt
+step: review
+attempt: 2
+sequence: 3
+startedAt: 2026-12-25T14:26:00.351Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-25T14:26:12.359Z
+outcome:
+  kind: taken-over

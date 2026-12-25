@@ -7,17 +7,6 @@ run:
     version: 1
     revision: 214352d8ae2e815f2b694e66e360452374c8d99bfd6b7598fa1f1d85a1233a65
   position:
-    state: active
-    step: review
-    attempt: 2
-  lastEntry: 2
-  active:
-    step: review
-    attempt: 2
-    sequence: 3
-    startedAt: 2026-12-25T14:26:00.351Z
-    actor:
-      class: human
-      details:
-        actorId: user:dominikczerwinski
-        trust: authenticated
+    state: terminal
+    outcome: completed
+  lastEntry: 4
