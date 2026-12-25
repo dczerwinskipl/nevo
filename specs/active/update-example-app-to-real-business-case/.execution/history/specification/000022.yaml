@@ -152,4 +152,11 @@ outcome:
 
           Expected fix: name one source. For example the domain returns its own kind of refusal and the handler translates it to the code of Contracts, or a test compares both lists.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-25T14:01:17.963Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 3f6a0ee576e5c08d4e5e9f298e0c7a4e73675c12303bfe9d4d0736199e29ba5e

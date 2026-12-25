@@ -2,7 +2,7 @@ schemaVersion: 1
 id: rest-client-outcomes
 title: Let the REST client tell a refusal, a failure and a missing answer apart
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - refusals-at-endpoints
 origin:

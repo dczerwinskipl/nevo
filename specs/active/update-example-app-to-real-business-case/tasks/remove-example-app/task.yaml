@@ -2,7 +2,7 @@ schemaVersion: 1
 id: remove-example-app
 title: Remove the old example and finish the documentation
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - booking-walkthrough
   - move-documents-example

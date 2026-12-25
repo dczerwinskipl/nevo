@@ -2,7 +2,7 @@ schemaVersion: 1
 id: correct-known-issues
 title: Correct three entries of the known issues
 type: documentation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: outbox-delivery-store
 title: Store, lease and settle outbox rows
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - outbox-table-upgrade
 origin:

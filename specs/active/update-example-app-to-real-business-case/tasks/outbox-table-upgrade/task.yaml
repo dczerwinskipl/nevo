@@ -2,7 +2,7 @@ schemaVersion: 1
 id: outbox-table-upgrade
 title: Repair the outbox table and give applications a migration
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - characterize-rest-and-outbox
 origin:

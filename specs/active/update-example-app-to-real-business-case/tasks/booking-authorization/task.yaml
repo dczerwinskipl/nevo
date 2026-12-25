@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-authorization
 title: Complete roles, IAM and the three modes
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - booking-reservations
 origin:

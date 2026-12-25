@@ -2,7 +2,7 @@ schemaVersion: 1
 id: characterize-rest-and-outbox
 title: Record today's behaviour of REST dispatch and the outbox in tests
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

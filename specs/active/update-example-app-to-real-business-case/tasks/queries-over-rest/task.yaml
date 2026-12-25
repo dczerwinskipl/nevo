@@ -2,7 +2,7 @@ schemaVersion: 1
 id: queries-over-rest
 title: Let another host answer a query
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - rest-client-outcomes
 origin:

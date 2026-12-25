@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-apphost
 title: Start either setup with one command
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - booking-authorization
 origin:

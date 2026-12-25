@@ -2,7 +2,7 @@ schemaVersion: 1
 id: move-documents-example
 title: Move the event sourcing example to examples/EventSourcing
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - move-shared-hosting
 origin:

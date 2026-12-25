@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-domain
 title: Write the domain models of the booking system
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - move-shared-hosting
 origin:

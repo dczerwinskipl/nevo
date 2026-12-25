@@ -2,7 +2,7 @@ schemaVersion: 1
 id: refusals-at-endpoints
 title: Answer refusals with 409 and say what kind of failure it was
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - characterize-rest-and-outbox
 origin:

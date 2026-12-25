@@ -2,7 +2,7 @@ schemaVersion: 1
 id: outbox-worker
 title: Deliver the outbox in the background
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - outbox-publishing
   - refusals-at-endpoints

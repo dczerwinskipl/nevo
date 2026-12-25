@@ -2,7 +2,7 @@ schemaVersion: 1
 id: docs-outbox-delivery
 title: Document the delivery of the outbox
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - outbox-rest-receivers
 origin:

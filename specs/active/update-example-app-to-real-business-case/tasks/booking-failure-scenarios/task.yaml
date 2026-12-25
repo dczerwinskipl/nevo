@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-failure-scenarios
 title: Show in tests what a failure does in each setup
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - booking-reservations
 origin:

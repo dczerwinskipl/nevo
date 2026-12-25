@@ -2,7 +2,7 @@ schemaVersion: 1
 id: outbox-rest-receivers
 title: Send outbox events to other hosts over REST
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - outbox-worker
   - queries-over-rest

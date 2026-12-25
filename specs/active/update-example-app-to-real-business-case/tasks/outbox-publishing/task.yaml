@@ -2,7 +2,7 @@ schemaVersion: 1
 id: outbox-publishing
 title: Publish one event to local handlers and to several receivers
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - outbox-delivery-store
 origin:

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: move-shared-hosting
 title: Move the identity host, AppHost and ServiceDefaults to examples/BookingSystem
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

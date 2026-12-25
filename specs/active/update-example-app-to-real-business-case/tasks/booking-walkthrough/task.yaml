@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-walkthrough
 title: Write the walkthrough of the booking system
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - booking-apphost
   - booking-failure-scenarios

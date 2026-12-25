@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-availability
 title: Add Availability to the monolith
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - booking-room-management
 origin:

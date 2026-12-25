@@ -2,7 +2,7 @@ schemaVersion: 1
 id: booking-reservations
 title: Add Reservations to both setups
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - booking-service-hosting
 origin:
