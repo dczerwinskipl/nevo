@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 3aea5742-25eb-8c3f-8786-e79c16c93aab
+noteId: 2ce7c861-4294-8444-9b9d-b2a47ece0ea7
+previous: null
+at: 2026-12-25T13:51:07.700Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: dff3919c-3dc0-4996-9367-ab94cdcda588
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The Task correct-known-issues removes the entry and the same advice elsewhere in docs/. I checked the source: the map is a readonly instance field that the constructor of AggregateEvolver builds."
+  taskId: correct-known-issues
+  taskTitle: Correct three entries of the known issues

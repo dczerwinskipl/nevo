@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: outbox-rest-receivers
+title: Send outbox events to other hosts over REST
+type: implementation
+status: draft
+dependsOn:
+  - outbox-worker
+  - queries-over-rest
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: how-the-caller-reads-an-answer
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: 2-queries-over-rest
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Web.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-web
+    required: true
+  - kind: project-document
+    id: development.transport-development
+    required: true

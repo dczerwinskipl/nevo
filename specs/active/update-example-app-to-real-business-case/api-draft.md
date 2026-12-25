@@ -14,7 +14,7 @@ Additions to the framework for Model E. **The owner approves this draft before i
 
 | Package | New public types |
 |---|---|
-| `NEvo.Messaging` | `MessageRefusedException`, `MessageReceiverUnavailableException`, `EventWithoutReceiverException`, `IOutboxDeliveryStore`, `OutboxDelivery`, `UndeliveredEvent`, `IOutboxTransport`, `OutboxDeliveryOptions`; `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` in `NEvo.Messaging.Attributes` |
+| `NEvo.Messaging` | `MessageRefusedException`, `MessageReceiverUnavailableException`, `EventWithoutReceiverException`, `IOutboxDeliveryStore`, `OutboxDelivery`, `UndeliveredEvent`, `OutboxDeliveryStatus`, `IOutboxTransport`, `OutboxDeliveryOptions`; `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` in `NEvo.Messaging.Attributes` |
 | `NEvo.Messaging.Cqrs` | `QueryDispatchStrategyConfiguration`; a second constructor of `QueryDispatcher` |
 | `NEvo.Messaging.Web` | `MessagesEndpointOptions`, `AddRestEventReceiver`; an overload of `MapMessagesEndpoints` |
 | `NEvo.Web` | `HttpResponseException`; overloads with a `CancellationToken` |
@@ -214,6 +214,9 @@ An error is **transient** when it or one of its causes is a `TimeoutException` o
 missing. It is asked with the state `RolledBack`, because processing has ended before the endpoint looks at the error. An error with a cancellation or an uncertain commit among its causes is not
 transient.
 
+**`MessageReceiverUnavailableException` is always transient.** It is checked before its causes, which can be a cancellation or a connection error. So when a handler calls a third host that is down, the event waits
+instead of being set aside.
+
 **`/dispatch` answers every exception**, also one thrown outside a handler, and logs it. Only an aborted request gets no answer.
 
 | Run behind a `/dispatch` with this rule, with and without a transaction provider | Outcome |
@@ -227,6 +230,10 @@ In a transaction, sequential handlers stop at the first error, so only that one 
 ### How the caller reads an answer
 
 The outbox and the dispatcher for commands and queries use the same table. The former error is the `InnerException`.
+
+**What happened decides, not the type of the exception.** Every error while sending that leaves no response becomes `MessageReceiverUnavailableException`, except a cancellation by the caller. This includes
+`TimeoutRejectedException` and `BrokenCircuitException` of the resilience handler in `ServiceDefaults`, which `NEvo.Web` cannot name without a new package (C3). `Reached` is false for an `HttpRequestException`
+without a response and when no token could be obtained. It is true for a time limit and for every type that is not known: a wrong guess then costs some calls, but never pauses a receiver.
 
 | Group | Answer | Result | Delivery of an event |
 |---|---|---|---|

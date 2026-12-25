@@ -206,7 +206,9 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 - **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.not-available`. Without this the loser gets a technical
   error on SQL Server; with it, every loser in 15 rounds got the refusal, in both setups and on both databases (run).
 - **Time limit.** The caller keeps its transaction open during the call, so the client for Availability gets a total limit of 5 seconds, including the repetitions that
-  `ServiceDefaults` adds. These repetitions send the same message id, which the inbox ignores.
+  `ServiceDefaults` adds. These repetitions send the same message id, which the inbox ignores. The limit is `HttpClient.Timeout` of that named client, set in the host with
+  `services.AddHttpClient("availability", c => c.Timeout = TimeSpan.FromSeconds(5))`. This works because `ServiceDefaults` adds the resilience handler with `ConfigureHttpClientDefaults`. A handler added
+  to the client itself would silently replace the limit with none (run), so the test of the limit measures the real duration.
 - **Cancellation.** A cancelled request returns `Left(OperationCanceledException)` and rolls back. The cleanup with `ReleaseHold` does not use the cancelled token, but a short one of its own.
 - **Isolation.** No transaction spans two hosts.
 

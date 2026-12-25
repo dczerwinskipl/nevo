@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: outbox-delivery-store
+title: Store, lease and settle outbox rows
+type: implementation
+status: draft
+dependsOn:
+  - outbox-table-upgrade
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: 3-delivery-of-the-outbox
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: 4-the-table
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: how-the-caller-reads-an-answer
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: the-outbox-between-services
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true
+  - kind: project-document
+    id: development.inbox-outbox
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+    section: relational-coverage-and-limits

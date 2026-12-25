@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: correct-known-issues
+title: Correct three entries of the known issues
+type: documentation
+status: draft
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: project-document
+    id: project.known-issues
+    required: true
+  - kind: path
+    path: src/NEvo.Ddd.EventSourcing/Evolving/AggregateEvolver.cs
+    required: true
+  - kind: path
+    path: src/NEvo.Orchestrating
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Audit/MessageAudit.cs
+    required: true
+  - kind: project-document
+    id: guides.audit
+    required: true
+  - kind: project-document
+    id: packages.nevo-ddd-eventsourcing
+    required: true

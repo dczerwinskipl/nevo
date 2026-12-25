@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: move-shared-hosting
+title: Move the identity host, AppHost and ServiceDefaults to examples/BookingSystem
+type: implementation
+status: draft
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: projects
+    required: true
+  - kind: specification-document
+    id: overview
+    section: affected-areas
+    required: true
+  - kind: path
+    path: examples/ExampleApp
+    required: true
+  - kind: path
+    path: examples/IamConsole
+    required: true
+  - kind: path
+    path: tests/NEvo.ExampleApp.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Identity.Tests
+    required: true
+  - kind: path
+    path: .github/workflows/dotnet.yml
+    required: true
+  - kind: path
+    path: NEvo.sln
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true

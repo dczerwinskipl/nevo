@@ -1,0 +1,65 @@
+schemaVersion: 1
+id: booking-walkthrough
+title: Write the walkthrough of the booking system
+type: documentation
+status: draft
+dependsOn:
+  - booking-apphost
+  - booking-failure-scenarios
+  - docs-outbox-delivery
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: goal
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: runtime-flow-invariants
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: between-the-modules
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: documentation
+    required: true
+  - kind: specification-document
+    id: solution-options
+    section: what-happened-in-the-test
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: project-document
+    id: guides.example-app-walkthrough
+    required: true
+  - kind: project-document
+    id: guides.cross-service-messaging
+    required: true
+  - kind: project-document
+    id: guides.audit
+    required: true
+  - kind: project-document
+    id: project.known-issues
+    required: true

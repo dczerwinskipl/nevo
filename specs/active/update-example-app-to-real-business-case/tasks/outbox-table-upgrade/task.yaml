@@ -1,0 +1,56 @@
+schemaVersion: 1
+id: outbox-table-upgrade
+title: Repair the outbox table and give applications a migration
+type: implementation
+status: draft
+dependsOn:
+  - characterize-rest-and-outbox
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: 4-the-table
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: every-application-with-an-outbox-needs-this-migration-d8
+    required: true
+  - kind: specification-document
+    id: overview
+    section: findings-inbox-outbox-and-rest
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Tests/SqlServerDatabase.cs
+    required: true
+  - kind: path
+    path: examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api
+    required: true
+  - kind: path
+    path: examples/ExampleApp/NEvo.ExampleApp.ServiceB.Api
+    required: true
+  - kind: project-document
+    id: guides.inbox-outbox
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-entityframework
+    required: true
+  - kind: project-document
+    id: development.persistence-development
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+    section: relational-coverage-and-limits

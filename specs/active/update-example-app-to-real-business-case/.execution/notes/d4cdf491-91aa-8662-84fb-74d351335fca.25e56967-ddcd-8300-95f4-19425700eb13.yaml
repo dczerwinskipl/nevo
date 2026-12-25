@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 25e56967-ddcd-8300-95f4-19425700eb13
+noteId: d4cdf491-91aa-8662-84fb-74d351335fca
+previous: null
+at: 2026-12-25T13:51:08.455Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: dff3919c-3dc0-4996-9367-ab94cdcda588
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The Task correct-known-issues adds this defect to docs/project/known-issues.md with the advice to name the store and make it the default. I checked the source: MessageAudit.cs:78 still passes null through Match. The Task does not repair it: D2 limits changes in src/ to what the split needs, and the booking example names its store. The repair itself (MatchUnsafe) is one line and can be done later or added by the owner."
+  taskId: correct-known-issues
+  taskTitle: Correct three entries of the known issues

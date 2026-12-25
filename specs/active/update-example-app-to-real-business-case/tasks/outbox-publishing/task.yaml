@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: outbox-publishing
+title: Publish one event to local handlers and to several receivers
+type: implementation
+status: draft
+dependsOn:
+  - outbox-delivery-store
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: 3-delivery-of-the-outbox
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: publishing
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true
+  - kind: project-document
+    id: development.failure-semantics
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true

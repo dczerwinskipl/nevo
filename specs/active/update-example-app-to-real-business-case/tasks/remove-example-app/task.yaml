@@ -1,0 +1,52 @@
+schemaVersion: 1
+id: remove-example-app
+title: Remove the old example and finish the documentation
+type: implementation
+status: draft
+dependsOn:
+  - booking-walkthrough
+  - move-documents-example
+  - correct-known-issues
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: what-the-replacement-must-preserve
+    required: true
+  - kind: specification-document
+    id: overview
+    section: affected-areas
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: documentation-verification-impact
+    required: true
+  - kind: path
+    path: examples/ExampleApp
+    required: false
+  - kind: path
+    path: tests/NEvo.ExampleApp.Tests
+    required: false
+  - kind: path
+    path: NEvo.sln
+    required: true
+  - kind: path
+    path: README.md
+    required: true
+  - kind: path
+    path: .github/workflows/dotnet.yml
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

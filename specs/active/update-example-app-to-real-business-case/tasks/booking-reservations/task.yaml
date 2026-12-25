@@ -1,0 +1,58 @@
+schemaVersion: 1
+id: booking-reservations
+title: Add Reservations to both setups
+type: implementation
+status: draft
+dependsOn:
+  - booking-service-hosting
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: solution-options
+    section: model-e-in-detail
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: between-the-modules
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: runtime-flow-invariants
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+    artifact: true
+  - kind: project-document
+    id: guides.cross-service-messaging
+    required: true
+  - kind: project-document
+    id: guides.queries
+    required: true

@@ -1,0 +1,50 @@
+schemaVersion: 1
+id: booking-availability
+title: Add Availability to the monolith
+type: implementation
+status: draft
+dependsOn:
+  - booking-room-management
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: what-each-module-owns
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: between-the-modules
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: runtime-flow-invariants
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+    artifact: true
+  - kind: project-document
+    id: development.failure-semantics
+    required: true
+  - kind: project-document
+    id: guides.audit
+    required: true

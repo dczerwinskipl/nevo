@@ -1,0 +1,64 @@
+schemaVersion: 1
+id: booking-authorization
+title: Complete roles, IAM and the three modes
+type: implementation
+status: draft
+dependsOn:
+  - booking-reservations
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: what-the-replacement-must-preserve
+    required: true
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: overview
+    section: owner-decisions-2026-12-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: permissions
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: audit
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: data
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+    artifact: true
+  - kind: path
+    path: examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api
+    required: true
+  - kind: path
+    path: tests/NEvo.ExampleApp.Tests
+    required: true
+  - kind: project-document
+    id: guides.authorization
+    required: true
+  - kind: project-document
+    id: guides.iam-security-and-deployment
+    required: true

@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: booking-apphost
+title: Start either setup with one command
+type: implementation
+status: draft
+dependsOn:
+  - booking-authorization
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: two-setups-the-same-modules
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: data
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: path
+    path: examples/IamConsole/Dockerfile
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true
