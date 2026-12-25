@@ -92,6 +92,7 @@ stricter AC3. The answer to the decision request was "Its ok". The request said 
 | Review F30, F31: worker without a database, clocks, Contracts | Architecture |
 | Review F32 to F35: errors of the resilience handler, the time limit, a third host that is down, a missing type | "How the caller reads an answer", "What an endpoint answers" and "Package placement" in the API draft; "Time limit" in the architecture |
 | Decision request about the changed period | The owner decided option 1 on the request; carried out as D9, AC16 and "A changed period is a proposal" in Model E |
+| Decision request: may a changed period overlap the period the reservation already holds? | The owner decided option 2, keep the rule; carried out in rule 1 of "Rules that always hold" in the architecture and in the Tasks `booking-reservations` and `booking-walkthrough` |
 | Note: `PersistentStepExecutor` does not record a failed orchestration | "Known issues to update" in the overview, done by the Task `correct-known-issues` |
 | Note: outdated known issue about `AggregateEvolver` | The same |
 

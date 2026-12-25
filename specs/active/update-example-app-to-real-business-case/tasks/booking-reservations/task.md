@@ -23,6 +23,8 @@ The module that uses the others, and the reason for Model E. It is built in the 
 
 - Scenarios in both setups: reserve, confirm, cancel; refused for a taken room and during maintenance, with 409 and the same code; days become free after a cancellation or a changed period (AC11).
 - Changed period (AC16): refused, failed and not confirmed in time, for a `Pending` and for a `Confirmed` reservation. The claim on the old period stays.
+- A changed period must have no day in common with the period the reservation holds. One that shares a day (longer, shorter or shifted) is refused with 409 and `room.not-available`, and
+  the reservation keeps its status and period. One that only touches the old period is accepted. Every other scenario that changes a period uses periods without a common day.
 - Reception of hotel A does not see reservations of hotel B in lists, and gets the same answer as for one that does not exist (AC14).
 - A hold ends after its time. Use a `TimeProvider` of the test, not a wait.
 

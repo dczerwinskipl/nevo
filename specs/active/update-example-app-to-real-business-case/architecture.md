@@ -87,7 +87,8 @@ No new project, package or reference is needed. The outbox worker is in `NEvo.Me
 ### Rules that always hold
 
 1. **Two valid claims on a room never overlap.** A claim is valid when it is firm or its hold has not ended. Every change of claims raises the row version of the room, so of two
-   simultaneous writers one fails (run: 15 of 15 rounds).
+   simultaneous writers one fails (run: 15 of 15 rounds). The rule also covers claims of the same reservation: a changed period that shares a day with a period the reservation still
+   holds is refused as `room.not-available`. Extending, shortening or shifting a stay by a few days is therefore not possible as a change.
 2. **Without a hold there is no reservation.**
 3. **Only Availability decides whether a hold is still valid**, with its own clock. Reservations sends a duration, not a point in time. The time that Reservations stores is for display.
 4. **Every hold has its own id**, created by Reservations. Confirming, releasing and giving up name that id.

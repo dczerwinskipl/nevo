@@ -6,7 +6,9 @@ The document a reader of the example starts with: why begin with a monolith, and
 
 - **Rewrite `guides.example-app-walkthrough`:**
   1. the three modules and what each decides;
-  2. one scenario in the monolith: register a room, reserve, confirm, change the period, cancel;
+  2. one scenario in the monolith: register a room, reserve, confirm, change the period, cancel. The new period has
+     no day in common with the old one. Say why: two claims on a room never overlap, also those of one reservation, so extending, shortening or shifting a stay by a few days is refused as
+     `room.not-available`. For that, reception cancels and reserves again, and can lose the room in between;
   3. the same scenario with three services, and what changed: only hosts and configuration;
   4. what a failure does in each setup. The table in "Failure & transaction semantics" is the core, with steps the reader can repeat, for example stopping Availability;
   5. when to use a command and when an event;
