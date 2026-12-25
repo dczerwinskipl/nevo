@@ -115,6 +115,43 @@ with `unavailable` or `failed`; only a thrown `MessageRefusedException` of a mes
 request gets no answer. **Change for existing applications:** an exception handler of the application no longer sees these
 exceptions.
 
+### How the caller reads an answer
+
+The REST client of messages turns a call without a success status into one of these. What happened decides, not the type of the
+exception, so errors of a resilience handler are covered too. Any 2xx status means the message was handled.
+
+| Answer | `Left` of the caller |
+|---|---|
+| `refused` | `MessageRefusedException` with the same code and message |
+| `not-found` | `ResourceNotFoundException` with the same message |
+| `failed`, `forbidden` | `HttpResponseException` with status and body |
+| `unavailable` | `MessageReceiverUnavailableException`, `Reached` = true |
+| without `nevoOutcome`: 3xx, 401, 403, 404, 405, 408, 429, 502, 503, 504 | `MessageReceiverUnavailableException`, `Reached` = false |
+| without `nevoOutcome`: another 5xx | `MessageReceiverUnavailableException`, `Reached` = true |
+| without `nevoOutcome`: another 4xx, for example 400, 413, 415 | `HttpResponseException` |
+| no response: a connection error, or no token could be obtained (`HttpRequestException`) | `MessageReceiverUnavailableException`, `Reached` = false |
+| no response: a time limit, or any other error while sending | `MessageReceiverUnavailableException`, `Reached` = true |
+| the caller cancelled | `OperationCanceledException` |
+
+`MessageReceiverUnavailableException` (`NEvo.Messaging.Outbox`) means there is no usable answer: the same message may be sent
+again, and the receiver may still have handled it. `Receiver` is the name of the client. The former error is its
+`InnerException`; a refusal and "not found" have none.
+
+Because a caller keeps only the first 32 KB of an answer, the endpoints cut a `detail` that takes more than 24 KB of JSON to
+its first 4096 characters.
+
+**The client of messages does not follow redirects**, so that a sign-in page or a moved address is never read as "handled".
+
+**Changes for existing applications:**
+
+- A connection error or a time limit of another host arrives as `MessageReceiverUnavailableException`, with the former
+  `HttpRequestException` or `TaskCanceledException` inside.
+- A "not found" of another host arrives as `ResourceNotFoundException`, so an endpoint that passes commands on answers 404
+  instead of 500.
+- The client respects the `CancellationToken`.
+- A receiver behind a redirect, for example from `http` to `https`, is no longer followed there: configure its real address.
+- A receiver with an older NEvo sends no `nevoOutcome`, so its failures are read by their status alone. Update receivers first.
+
 ## Configuration
 
 ```csharp
@@ -147,7 +184,7 @@ See `docs/usage/cross-service-messaging.md` for the full end-to-end walkthrough.
   — no structured logging.
 - Only `MessageRefusedException` (409), `UnauthorizedAccessException` (403) and
   `ResourceNotFoundException` (404) have a dedicated status; every other `Left` is a 500.
-- The REST client does not read `nevoOutcome` or `nevoCode` yet: a caller in another host gets an HTTP error.
+- A refusal keeps only its code and message over REST, so compare the code and not a derived type.
 
 ## Related packages
 

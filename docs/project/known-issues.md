@@ -138,20 +138,6 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Source:** `NEvo.EntityFramework`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## A failed HTTP response's body is discarded
-
-- **Affected feature:** `NEvo.Web`'s `HttpClientServiceBase.SendAsync`.
-- **Current behavior:** The error branch has a `// TOOD: add some extractor for details
-  of error` comment — a non-success response's body is discarded; only the status code
-  reaches the resulting `HttpRequestException` message.
-- **Practical consequence:** Callers cannot see the failed response's body (e.g. a
-  downstream API's structured error details) through this wrapper.
-- **Intended behavior:** Extract and surface the response body's error detail.
-- **Severity / usage recommendation:** If you need the failed response body, don't rely
-  on `HttpClientServiceBase.SendAsync`'s error wrapping alone.
-- **Source:** `NEvo.Web`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
 ## Client-credentials authentication configured through options hangs the client
 
 - **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with

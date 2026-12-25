@@ -1,4 +1,5 @@
-﻿using LanguageExt;
+﻿using System.Text.Json;
+using LanguageExt;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -163,7 +164,21 @@ namespace Microsoft.AspNetCore.Routing
                 members["nevoCode"] = code;
             }
 
-            return Results.Problem(detail: exception.Message, statusCode: statusCode, extensions: members);
+            return Results.Problem(detail: Detail(exception.Message), statusCode: statusCode, extensions: members);
+        }
+
+        // A caller keeps the first 32 KB of an answer, and nevoOutcome comes after the detail. So a longer message is cut.
+        private static string Detail(string message)
+        {
+            const int maxBytes = 24 * 1024;
+            if (JsonSerializer.SerializeToUtf8Bytes(message).Length <= maxBytes)
+            {
+                return message;
+            }
+
+            // A character takes at most six bytes of JSON.
+            var length = maxBytes / 6;
+            return message[..(char.IsHighSurrogate(message[length - 1]) ? length - 1 : length)];
         }
     }
 }

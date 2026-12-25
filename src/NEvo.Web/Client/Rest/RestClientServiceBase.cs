@@ -14,7 +14,10 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
     {
     }
 
-    protected async Task<Either<Exception, TResponse>> GetAsync<TResponse>(string url, IDictionary<string, string>? queryParams = null)
+    protected Task<Either<Exception, TResponse>> GetAsync<TResponse>(string url, IDictionary<string, string>? queryParams = null)
+        => GetAsync<TResponse>(url, queryParams, default);
+
+    protected async Task<Either<Exception, TResponse>> GetAsync<TResponse>(string url, IDictionary<string, string>? queryParams, CancellationToken cancellationToken)
     {
         try
         {
@@ -24,7 +27,7 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
                 request.Content = new FormUrlEncodedContent(queryParams);
             }
 
-            return await SendAsync(request).BindAsync(ParseAsync<TResponse>);
+            return await SendAsync(request, cancellationToken).BindAsync(ParseAsync<TResponse>);
         }
         catch (Exception ex)
         {
@@ -32,7 +35,10 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
         }
     }
 
-    protected async Task<Either<Exception, TResponse>> PostAsync<TResponse>(string url, IDictionary<string, string>? queryParams = null)
+    protected Task<Either<Exception, TResponse>> PostAsync<TResponse>(string url, IDictionary<string, string>? queryParams = null)
+        => PostAsync<TResponse>(url, queryParams, default);
+
+    protected async Task<Either<Exception, TResponse>> PostAsync<TResponse>(string url, IDictionary<string, string>? queryParams, CancellationToken cancellationToken)
     {
         try
         {
@@ -43,7 +49,7 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
 
             var request = new HttpRequestMessage(HttpMethod.Post, url.TrimStart('/'));
 
-            return await SendAsync(request).BindAsync(ParseAsync<TResponse>);
+            return await SendAsync(request, cancellationToken).BindAsync(ParseAsync<TResponse>);
         }
         catch (Exception ex)
         {
@@ -51,7 +57,10 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
         }
     }
 
-    protected async Task<Either<Exception, TResponse>> PostAsync<TRequest, TResponse>(string url, TRequest requestData, IDictionary<string, string>? queryParams = null)
+    protected Task<Either<Exception, TResponse>> PostAsync<TRequest, TResponse>(string url, TRequest requestData, IDictionary<string, string>? queryParams = null)
+        => PostAsync<TRequest, TResponse>(url, requestData, queryParams, default);
+
+    protected async Task<Either<Exception, TResponse>> PostAsync<TRequest, TResponse>(string url, TRequest requestData, IDictionary<string, string>? queryParams, CancellationToken cancellationToken)
     {
         try
         {
@@ -65,7 +74,7 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
                 Content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, JsonMediaType)
             };
 
-            return await SendAsync(request).BindAsync(ParseAsync<TResponse>);
+            return await SendAsync(request, cancellationToken).BindAsync(ParseAsync<TResponse>);
         }
         catch (Exception ex)
         {

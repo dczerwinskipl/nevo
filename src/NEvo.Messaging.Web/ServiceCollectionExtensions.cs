@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddRestMessageDispatcher();
         services.AddHttpClientServices(configure, out var name);
+        services.AddHttpClient(name).DoNotFollowRedirects();
         services.Configure<RestMessageClientFactoryConfiguration>(opts =>
         {
             foreach (var type in messages)
@@ -36,4 +37,19 @@ public static class ServiceCollectionExtensions
         });
         return services;
     }
+
+    // A redirect is an answer of something on the way. Followed, a sign-in page that answers 200 would count as handled.
+    private static void DoNotFollowRedirects(this IHttpClientBuilder builder)
+        => builder.ConfigurePrimaryHttpMessageHandler((handler, _) =>
+        {
+            switch (handler)
+            {
+                case SocketsHttpHandler sockets:
+                    sockets.AllowAutoRedirect = false;
+                    break;
+                case HttpClientHandler client:
+                    client.AllowAutoRedirect = false;
+                    break;
+            }
+        });
 }

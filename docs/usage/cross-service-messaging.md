@@ -69,9 +69,14 @@ REST from another service is indistinguishable from a local one.
   `.RequireAuthorization()` call), rather than leaving it open. The
   [example application](example-app-walkthrough.md#cross-service-dispatch) shows service-to-service
   authorization: the caller uses a client-credentials token and the receiver requires a permission.
-- Every dispatch failure surfaces as the same generic behavior described in
-  [Commands](commands.md)/[Troubleshooting](troubleshooting.md) — a network failure and
-  an application-level `Left` are not distinguished specially for cross-service calls.
+- The caller can tell three things apart (see
+  [how the caller reads an answer](../reference/packages/NEvo.Messaging.Web.md#how-the-caller-reads-an-answer)):
+  - **Refusal:** `MessageRefusedException` with the same code as in process. Compare the code.
+  - **Failure:** the other host answered that it failed, or did not accept the request: `HttpResponseException`,
+    or `ResourceNotFoundException` when something was not found.
+  - **No answer:** `MessageReceiverUnavailableException`. The receiver may still have handled the message, so send it again only
+    when handling it twice is harmless, for example with the [inbox](inbox-outbox.md).
+- A cancelled call returns `Left(OperationCanceledException)`.
 
 ## Verification
 

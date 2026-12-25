@@ -67,6 +67,12 @@ public interface IAuthenticationStrategy
 public abstract class HttpClientServiceBase(IHttpClientServiceFactory httpClientFactory, IOptions<HttpClientServiceConfiguration> options)
 {
     protected Task<Either<Exception, HttpResponseMessage>> SendAsync(HttpRequestMessage request);
+    protected Task<Either<Exception, HttpResponseMessage>> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken);
+}
+
+public class HttpResponseException(HttpStatusCode statusCode, string? body) : HttpRequestException
+{
+    public string? Body { get; }
 }
 
 public abstract class RestClientServiceBase : HttpClientServiceBase
@@ -74,13 +80,26 @@ public abstract class RestClientServiceBase : HttpClientServiceBase
     protected Task<Either<Exception, TResponse>> GetAsync<TResponse>(string url, IDictionary<string, string>? queryParams = null);
     protected Task<Either<Exception, TResponse>> PostAsync<TResponse>(string url, IDictionary<string, string>? queryParams = null);
     protected Task<Either<Exception, TResponse>> PostAsync<TRequest, TResponse>(string url, TRequest requestData, IDictionary<string, string>? queryParams = null);
+    // Each of the three also has an overload that takes queryParams and then a CancellationToken, both required.
 }
 ```
 
-`HttpClientServiceBase.SendAsync` wraps `HttpClient.SendAsync`, converting a
-non-success status code into a `Left(HttpRequestException)` and any thrown exception
-(network failure, etc.) into `Left(ex)` — a caller never needs a `try`/`catch` around
-it, per NEvo's `Either<Exception, T>` convention (see [`NEvo.Core.md`](NEvo.Core.md)).
+`HttpClientServiceBase.SendAsync` wraps `HttpClient.SendAsync`, so a caller never needs a `try`/`catch` around
+it, per NEvo's `Either<Exception, T>` convention (see [`NEvo.Core.md`](NEvo.Core.md)):
+
+| What happened | `Left` |
+|---|---|
+| A response without a success status | `HttpResponseException`, which is an `HttpRequestException`, with `StatusCode` and the first 32 KB of the body, read as UTF-8 |
+| The client could not be created or authenticated, so nothing was sent | `HttpRequestException` without a status, with the former error inside. This keeps an answer of a token endpoint apart from an answer of the called service |
+| The caller cancelled | `OperationCanceledException` |
+| Anything else that was thrown while sending, for example a connection error or a time limit | That exception |
+
+**Cancellation.** The overloads without a `CancellationToken` pass `default`. Getting a token cannot be cancelled:
+`IAuthenticationStrategy` and `IHttpClientServiceFactory` take no token. Give the client of a token endpoint a time limit of its
+own (`HttpClient.Timeout`), because the limit of the client that sends the request does not cover it.
+
+**Changes for existing applications.** An error while getting a token, also "Token was null or empty", now arrives as
+`HttpRequestException` with the former error inside.
 
 ## Configuration
 
@@ -113,8 +132,6 @@ refresh-token, or token-caching support; a token is fetched fresh on every
 
 - `OAuthAuthenticationStrategy` only supports the client-credentials grant, with no
   token caching between requests.
-- A failed response's body is discarded — see `docs/project/known-issues.md` § "A
-  failed HTTP response's body is discarded".
 - `RestClientServiceBase.GetAsync` puts `queryParams` in the request body rather than
   the URL query string — see `docs/project/known-issues.md` § "`RestClientServiceBase.GetAsync`
   puts query parameters in the request body" before relying on it.
@@ -129,4 +146,5 @@ refresh-token, or token-caching support; a token is fetched fresh on every
 
 ## Examples and tests
 
-No dedicated `tests/NEvo.Web.Tests/` project exists in this repository today.
+No dedicated `tests/NEvo.Web.Tests/` project exists in this repository today. `tests/NEvo.Messaging.Web.Tests/` covers the errors and
+cancellation of this package through the REST client of messages.

@@ -39,6 +39,20 @@ permission, and a row outside the scope looks like a missing one. A `403` on `/i
 Development usually means the session has no MFA
 ([IAM security and deployment](iam-security-and-deployment.md)).
 
+### A call to another service fails
+
+The type of the `Left` says what happened (see
+[how the caller reads an answer](../reference/packages/NEvo.Messaging.Web.md#how-the-caller-reads-an-answer)). For
+`MessageReceiverUnavailableException`, read the `InnerException`:
+
+- `Reached` = false: check the address, that the receiver maps its endpoints at it, that it does not answer with a redirect, and
+  the token. A token that cannot be obtained is an `HttpRequestException` without a status, with the answer of the token endpoint
+  inside.
+- `Reached` = true: the receiver or something in front of it was too slow or could not finish. Read its logs; it may have
+  handled the message.
+
+For an `HttpResponseException`, read `StatusCode` and `Body`.
+
 ### An operation reports success but the data is gone or was never persisted
 
 If you're using `NEvo.Ddd.EventSourcing` without registering your own `IEventStreamStore`,
