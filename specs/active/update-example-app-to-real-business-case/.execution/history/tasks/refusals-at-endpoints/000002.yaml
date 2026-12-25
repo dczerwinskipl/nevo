@@ -1,0 +1,155 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: refusals-at-endpoints
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T18:01:13.642Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 79df8bee-6891-4697-8c26-f3a71810d7de
+hostData:
+  kind: agent-attempt
+  attemptId: 3fa4ed6c-c075-4921-bc95-42867177187a
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 4e997b104bac25593a7ed950071d3f51e0ce298f8c0567f6e28e4c4117e6196f
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T18:06:36.607Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 79df8bee-6891-4697-8c26-f3a71810d7de
+requestDigest: 1d9da613c8791a3bb82e3ee74549a3765e3190676db37a5984c13545ff8a2562
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested: one blocking finding (errors inside a wrapped AggregateException) and two minor ones. The rest matches task.md and the approved API draft.
+
+    Confirmed by reading the whole change (source, tests, docs):
+    - Public types have the approved shape and place. No new project or package reference.
+    - The status table, `nevoOutcome` and `nevoCode` are right at the three kinds of endpoints. NEvo.Iam.Web shares the mapping and its tests are unchanged.
+    - Thrown exceptions are answered and logged; an aborted request is not answered.
+
+    Your choices:
+    1. Events always 500, also for a rejection by IInboundHeaderPolicy: agreed. The draft says it explicitly for events, and the caller counts it as before.
+    2. Thrown UnauthorizedAccessException and ResourceNotFoundException stay 500: agreed.
+    3. MessageReceiverUnavailableException ends the check: agreed. After the fix this holds for its own branch.
+    4. A failure to construct the services of the endpoint is left to ASP.NET: agreed. The transaction provider is another case, see the finding.
+    Your open risk (a raw EfTransactionCommitOutcomeUncertainException of code that uses the EF coordinator directly) is acceptable: NEvo.Messaging.Web must not reference EF, and the provider path maps the exception. I read this and did not run it.
+
+    Checks I ran from the root:
+    - dotnet build NEvo.sln --no-incremental: 0 errors, 5 warnings (CS8767, EF1001), none in files of this Task.
+    - dotnet test --no-build for each of the 25 test projects of NEvo.sln, six at a time: all passed, 0 failed, 0 skipped. Among them Messaging.Web 110, Messaging 203, Messaging.EntityFramework 184, Iam.Web 20.
+    - nevo-specflow docs check: OK, 66 documents.
+    - Own probe through the real /dispatch, without a provider, with the EF provider on SQLite and with a provider that cannot be built (.nevo/local/scratch/probe-review-refusals, not part of the change). Single and isolated errors were right with EF; the two code findings come from it.
+
+    Not covered: tests/NEvo.Iam.AdminUi.Tests (not in NEvo.sln, not touched), a real transient error of SQL Server, mutation of the new tests, and repeated runs for flakiness (each test project ran once).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging.Web/TransientFailures.cs:32
+        severity: blocking
+        text: |-
+          An AggregateException below another error is read only through InnerException, that is only its first error. The outcome then depends on the order, and a refusal or a cancellation is missed.
+          Run through the real /dispatch, without a provider and with the EF provider: an event handler publishes a nested parallel event and returns its Left wrapped in an own exception.
+          - time limit + refusal: `unavailable`; refusal + time limit: `failed`
+          - time limit + cancellation: `unavailable`; cancellation + time limit: `failed`
+          Why it matters: the API draft takes the single errors out of "every AggregateException", wants "every single error" to be transient, and says that an error with a cancellation among its causes is not transient. task.md asks for the same answer in both orders. With `unavailable` the outbox defers the event without counting, so while the time limit goes on it is never set aside, although one handler refused it.
+          By reading: TransactionAbortedException carries the RollbackReason, which can be such an AggregateException too.
+          Expected fix: follow all InnerExceptions of an aggregate anywhere among the causes, and require every error in it to be transient. A cancellation or an uncertain commit in any branch gives `failed`; MessageReceiverUnavailableException still ends the check of its own branch. Do not ask the provider about the error around the aggregate: EfTransactionProvider and EfTransactionCoordinator also follow only InnerException and would say "transient" for time limit + refusal. Ask it about the single errors.
+          Add tests for a wrapped aggregate: time limit + refusal and time limit + cancellation, each in both orders, with and without a provider. The fake provider of the tests looks only at the error itself, so let it follow InnerException like the EF one, otherwise the provider part stays untested.
+      - id: F2
+        change: raised
+        place: src/NEvo.Messaging.Web/RoutesExtensions.cs:125
+        severity: minor
+        text: |-
+          When the ITransactionProvider cannot be constructed, /dispatch gives no answer of its own. GetService throws in DispatchProblem, the catch block calls DispatchProblem again, and the second throw leaves the endpoint.
+          Run with a provider whose factory throws: a refusal and a time limit both give a 500 with an empty body. For a Left, the original error is not in the answer, and the log of /dispatch shows only the error of the provider.
+          Why it matters: the draft says that /dispatch answers every exception. Without `nevoOutcome` the caller reads this 500 as "no result" and defers without a limit.
+          Expected fix: an error while getting or asking the provider must not hide the first error. Log it and go on as if there were no provider. Add one test.
+      - id: F3
+        change: raised
+        place: docs/development/messaging-pipeline.md:144
+        severity: minor
+        text: |-
+          This change made statements in other current documents wrong. They are not in the Docs list of task.md, and I found no later Task that names them.
+          - messaging-pipeline.md:144-146: "On every endpoint" a Left is 403, 404 or, for anything else, 500. Now 409 exists, and an event at /dispatch is always 500.
+          - message-context.md:107 and docs/reference/packages/NEvo.Messaging.Authorization.md:43: a rejected `nevo-auth-*` key maps to 403. For an event it is now 500 with `failed`.
+          - event-sourcing.md:368: the line reference RoutesExtensions.cs:80-86 points at other code now, and "500 otherwise" was already incomplete.
+          Expected fix: correct them shortly and link to the status mapping of NEvo.Messaging.Web instead of repeating it; name the method without line numbers.
