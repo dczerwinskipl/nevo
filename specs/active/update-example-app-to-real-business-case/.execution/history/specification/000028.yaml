@@ -149,4 +149,11 @@ outcome:
           Expected fix: use `room.changed-meanwhile` here as well, or read the room again once after a conflict and then answer. AC10 holds with both. If the present answer stays, name it as
           a known limit.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-25T16:20:51.907Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: a403395bba592cebf9b1894ec96e52b0c3000ff79564e7f9c75224f0eaa5eb78
