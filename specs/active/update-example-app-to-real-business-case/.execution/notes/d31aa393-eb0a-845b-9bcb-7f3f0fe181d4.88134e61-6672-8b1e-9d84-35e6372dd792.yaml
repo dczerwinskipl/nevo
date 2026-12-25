@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 88134e61-6672-8b1e-9d84-35e6372dd792
+noteId: d31aa393-eb0a-845b-9bcb-7f3f0fe181d4
+previous: null
+at: 2026-12-25T16:23:23.588Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: 951e9f10-b9a6-4154-bb85-79d69d829103
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: Replaced by note 14fa2a4b on the same Task, which has all of its content. After review finding F41 a version conflict when holding a room is room.changed-meanwhile, not room.not-available.

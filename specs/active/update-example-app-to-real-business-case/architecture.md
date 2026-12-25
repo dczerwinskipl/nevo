@@ -105,7 +105,7 @@ No new project, package or reference is needed. The outbox worker is in `NEvo.Me
 
 | Message | Kind | Effect in Availability |
 |---|---|---|
-| `HoldRoom` (hold id, reservation, hotel, room, period, duration) | Command | Adds a hold, or refuses: `room.not-available`, `room.unknown` |
+| `HoldRoom` (hold id, reservation, hotel, room, period, duration) | Command | Adds a hold, or refuses: `room.not-available`, `room.unknown`, `room.changed-meanwhile` |
 | `ConfirmClaim` (hold id) | Command | Makes the hold firm, or refuses: `hold.expired`, `room.changed-meanwhile`. Firm already: success |
 | `ReleaseHold` (hold id) | Command | Deletes a hold that is not firm. Nothing there: success |
 | `ReservationCancelled` (reservation) | Event | Deletes all claims of the reservation |
@@ -245,13 +245,14 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 
   | Where | Code |
   |---|---|
-  | Holding a room, planning maintenance | `room.not-available` |
-  | `ConfirmClaim`, changing or ending maintenance, changing a room in RoomManagement | `room.changed-meanwhile` |
+  | Holding a room, `ConfirmClaim`, every operation on maintenance, changing a room in RoomManagement | `room.changed-meanwhile` |
   | Every operation on a reservation | `reservation.changed-meanwhile` |
 
   When an event meets a conflict, it stays an error: between services it counts as an attempt and is sent again, in the monolith the operation is rolled back.
-- **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.not-available`. Without this the loser gets a technical
-  error on SQL Server; with it, every loser in 15 rounds got the refusal, in both setups and on both databases (run).
+- **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.changed-meanwhile`. Without this the loser gets a technical
+  error on SQL Server; with it, every loser in 15 rounds got a refusal, in both setups and on both databases (run, with the code `room.not-available` at that time).
+  The version belongs to the whole room, so two guests who reserve the same room for **different** days at the same moment can conflict too. `room.not-available` would be wrong for the loser, whose days are free:
+  `room.changed-meanwhile` says that it is worth trying again. A loser that reads the room only after the winner has finished gets `room.not-available` when the days overlap. Tests of a race accept both codes.
 - **Time limit.** The caller keeps its transaction open during the call, so the client for Availability gets a total limit of 5 seconds, including the repetitions that
   `ServiceDefaults` adds. These repetitions send the same message id, which the inbox ignores. The limit is `HttpClient.Timeout` of that named client, set in the host with
   `services.AddHttpClient("availability", c => c.Timeout = TimeSpan.FromSeconds(5))`. This works because `ServiceDefaults` adds the resilience handler with `ConfigureHttpClientDefaults`. A handler added

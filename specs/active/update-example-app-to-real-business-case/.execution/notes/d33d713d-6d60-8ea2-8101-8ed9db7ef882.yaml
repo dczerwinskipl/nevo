@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: d33d713d-6d60-8ea2-8101-8ed9db7ef882
+kind: issue
+title: Show withdrawing a change, overlapping operations and the identity host
+body: |-
+  The design has grown since this Task was written. The walkthrough should show these points too:
+
+  - **Withdraw a changed period (D17):** how reception clears the overdue list. The table "How reception clears the overdue list" in `architecture.md` has the cases.
+  - **Two people change one reservation at the same time:** the second gets 409 with `reservation.changed-meanwhile` and repeats. The same in both setups, so it is not a cost of the split.
+  - **The identity host is one more thing that can fail after a split:** a service then gets no token for other services. In the monolith only the sign-in of users is affected.
+  - **Projects:** `NEvo.Booking.Hosting` is what every host needs, `NEvo.Booking.ServiceHosting` is what only a split needs. The second one is the cost to point at.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: 951e9f10-b9a6-4154-bb85-79d69d829103
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+target:
+  taskId: booking-walkthrough
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:23:04.375Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
