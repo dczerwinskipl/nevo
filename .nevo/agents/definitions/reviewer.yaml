@@ -38,6 +38,14 @@ instructions:
     applies:
       when: reviewing front-end designs, Tasks or code of web/iam or src/NEvo.Iam.AdminUi
     delivery: auto
+  - id: ux-review
+    title: Review of screens
+    description: First look without the author's reasons, then the design rules, the use of Nevo UI and the measured layout.
+    source: ../instructions/ux-review.md
+    required: true
+    applies:
+      when: reviewing a mock, a screenshot, a screen or any change of what the user sees
+    delivery: auto
   - id: testing
     title: Verification by Task type
     description: Task-type-specific verification commands and testing discipline.

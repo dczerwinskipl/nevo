@@ -11,5 +11,6 @@ code there, and do not restate or invent conventions.
   and an edit during the save.
 - **Verify**: in `web/iam` run `npm run typecheck`, `npm test` and `npm run build`. After a change of `login` or `shared` also run
   `npm run build:login` and commit its output. After a change of `src/NEvo.Iam.AdminUi` run `dotnet test tests/NEvo.Iam.AdminUi.Tests`.
-- **Look at the result**: open the changed screens on a wide and a narrow window, in English and Polish. Tests do not check the look.
+- **Screens**: before you change what the user sees, load `development.ui-design` and `development.nevo-ui`. Tests do not check the look, so check the
+  rendered screens as the first one says.
 - New npm packages, visual changes nobody asked for and new projects need the owner's approval.
