@@ -84,7 +84,7 @@ its own SQL Server composition. All have the trait `Category=SqlServer` and a ne
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer
-dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer      # ExampleHostTests, MonolithSqlServerTests
+dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer      # ExampleHostTests, MonolithSqlServer*Tests
 ```
 
 EF Core's `ManyServiceProvidersCreatedWarning` is an error after more than twenty internal service providers in one process,
@@ -102,7 +102,8 @@ signals, never by delays: a `SaveChangesInterceptor` barrier holds every host at
 the old state.
 
 `MonolithSqlServerTests` in `NEvo.Booking.Tests` runs what the booking monolith cannot show on SQLite: the migrations of
-its contexts and two changes of one room that overlap. Its other tests start the same host on SQLite, where the tables are
+its contexts and two changes of one room that overlap. `MonolithSqlServerClaimTests` adds simultaneous holds, confirmations
+and maintenance on one room in Availability. Its other tests start the same host on SQLite, where the tables are
 created from the models, context by context. The scenario tests (`Scenarios/`) know the system only through HTTP addresses,
 users and the audit log, so another setup of the system runs them unchanged. `ModuleReferenceTests` reads the project files
 and checks that no module project reaches a host or a transport package.

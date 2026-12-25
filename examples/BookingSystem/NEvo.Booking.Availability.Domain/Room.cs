@@ -100,6 +100,16 @@ public sealed class Room
 
     public Either<Refusal, Unit> PlanMaintenance(Guid maintenanceId, Period period, DateTimeOffset now)
     {
+        if (maintenanceId == Guid.Empty)
+        {
+            return Refusals.MissingMaintenanceId;
+        }
+
+        if (_maintenances.Any(maintenance => maintenance.Id == maintenanceId))
+        {
+            return Refusals.MaintenanceAlreadyPlanned;
+        }
+
         if (!IsFree(period, now))
         {
             return Refusals.RoomNotAvailable;

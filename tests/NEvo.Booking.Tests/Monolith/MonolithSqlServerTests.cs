@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
+using NEvo.Booking.Availability;
 using NEvo.Booking.Hosting;
 using NEvo.Booking.RoomManagement;
 using NEvo.Booking.Tests.Scenarios;
@@ -32,6 +33,7 @@ public sealed class MonolithSqlServerTests
         foreach (var context in new DbContext[]
                  {
                      scope.ServiceProvider.GetRequiredService<RoomManagementDbContext>(),
+                     scope.ServiceProvider.GetRequiredService<AvailabilityDbContext>(),
                      scope.ServiceProvider.GetRequiredService<AuditDbContext>()
                  })
         {

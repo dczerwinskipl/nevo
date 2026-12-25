@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Text.Json;
 using FluentAssertions;
 using LanguageExt;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,8 +76,13 @@ public sealed class MonolithHostTests
         await (await client.GetAsync("/health")).ShouldBeOkAsync();
         var swagger = await client.GetStringAsync("/swagger/v1/swagger.json");
 
-        swagger.Should().Contain("/api/rooms/deactivate").And.Contain("Bearer").And.NotContain("authorizationCode");
-        system.SqliteTables().Should().BeEquivalentTo("Rooms", "audit_records");
+        swagger.Should().Contain("/api/rooms/deactivate").And.Contain("/api/maintenance/cancel")
+            .And.Contain("/api/availability/free-rooms").And.Contain("Bearer").And.NotContain("authorizationCode");
+        // The commands of other modules have no endpoint.
+        JsonDocument.Parse(swagger).RootElement.GetProperty("paths").EnumerateObject().Select(p => p.Name)
+            .Should().NotContain(p => p.Contains("hold", StringComparison.OrdinalIgnoreCase) || p.Contains("claim", StringComparison.OrdinalIgnoreCase)
+                                      || p.Contains("dispatch", StringComparison.OrdinalIgnoreCase));
+        system.SqliteTables().Should().BeEquivalentTo("Rooms", "KnownRooms", "Claims", "Maintenances", "audit_records");
     }
 
     [Fact]

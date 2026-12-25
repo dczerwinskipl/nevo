@@ -13,6 +13,8 @@
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
     <ProjectReference Include="..\NEvo.Booking.Hosting\NEvo.Booking.Hosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability\NEvo.Booking.Availability.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability.Api\NEvo.Booking.Availability.Api.csproj" />
     <ProjectReference Include="..\NEvo.Booking.RoomManagement\NEvo.Booking.RoomManagement.csproj" />
     <ProjectReference Include="..\NEvo.Booking.RoomManagement.Api\NEvo.Booking.RoomManagement.Api.csproj" />
   </ItemGroup>

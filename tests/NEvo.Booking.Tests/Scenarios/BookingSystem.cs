@@ -13,6 +13,12 @@ public interface IBookingSystem : IAsyncDisposable
 
     /// <summary>The audit log in which the changes of rooms are recorded.</summary>
     Task<IReadOnlyList<AuditRecord>> RoomManagementAuditAsync();
+
+    /// <summary>A client of Availability, signed in as <paramref name="user"/>; without a token for null.</summary>
+    HttpClient Availability(User? user);
+
+    /// <summary>The audit log in which the changes of maintenance are recorded.</summary>
+    Task<IReadOnlyList<AuditRecord>> AvailabilityAuditAsync();
 }
 
 /// <summary>A user with at most one role, held in some hotels.</summary>

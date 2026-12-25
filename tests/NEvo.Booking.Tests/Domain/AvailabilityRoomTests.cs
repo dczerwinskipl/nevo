@@ -376,6 +376,17 @@ public class AvailabilityRoomTests
     }
 
     [Fact]
+    public void MaintenanceId_IsNeeded_AndUsedOnce_AlsoAfterACancellation()
+    {
+        var id = AMaintenance();
+        _room.CancelMaintenance(id).ShouldSucceed();
+
+        _room.PlanMaintenance(id, Days(1, 5), Now).ShouldBeRefused().Code.Should().Be("maintenance.already-planned");
+        _room.PlanMaintenance(Guid.Empty, Days(1, 5), Now).ShouldBeRefused().Code.Should().Be("maintenance.missing-id");
+        _room.Maintenances.Should().ContainSingle();
+    }
+
+    [Fact]
     public void EndedHold_DoesNotBlockMaintenance()
     {
         AHold();

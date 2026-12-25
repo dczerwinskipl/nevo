@@ -1,3 +1,4 @@
+using NEvo.Booking.Availability;
 using NEvo.Booking.Monolith;
 using NEvo.Booking.RoomManagement;
 
@@ -16,10 +17,14 @@ builder.Services.AddTransactionalMessaging();
 // data: one connection for every context
 builder.Services.AddBookingDatabase();
 builder.Services.AddBookingDbContext<RoomManagementDbContext>(RoomManagementDbContext.Schema);
-builder.Services.AddBookingAudit("booking-monolith", log => log.TrackChangesIn<RoomManagementDbContext>());
+builder.Services.AddBookingDbContext<AvailabilityDbContext>(AvailabilityDbContext.Schema);
+builder.Services.AddBookingAudit("booking-monolith", log => log
+    .TrackChangesIn<RoomManagementDbContext>()
+    .TrackChangesIn<AvailabilityDbContext>());
 
 // modules
 builder.Services.AddRoomManagement();
+builder.Services.AddAvailability();
 
 builder.Services.AddMonolithAuthorization(builder.Configuration, builder.Environment);
 builder.Services.AddBookingSwagger(builder.Configuration, "NEvo.Booking.Monolith");
@@ -31,6 +36,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapRoomManagementEndpoints();
+app.MapAvailabilityEndpoints();
 app.UseBookingSwagger();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts

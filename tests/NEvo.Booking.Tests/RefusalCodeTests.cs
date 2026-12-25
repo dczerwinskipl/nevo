@@ -1,0 +1,46 @@
+using System.Reflection;
+using FluentAssertions;
+using NEvo.Booking.Availability.Contracts;
+using NEvo.Booking.Availability.Domain;
+using NEvo.Booking.Tests.Domain;
+
+namespace NEvo.Booking.Tests;
+
+/// <summary>The codes in Contracts are copies of those of the domain (AC6).</summary>
+public sealed class RefusalCodeTests
+{
+    private static readonly string[] Contracted = typeof(AvailabilityRefusalCodes)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Select(field => (string)field.GetRawConstantValue()!)
+        .ToArray();
+
+    [Fact]
+    public void EveryCodeInContracts_IsACodeOfTheDomain()
+    {
+        var domain = typeof(Refusals).GetProperties(BindingFlags.Public | BindingFlags.Static)
+            .Select(property => ((Refusal)property.GetValue(null)!).Code);
+
+        Contracted.Should().NotBeEmpty().And.BeSubsetOf(domain);
+    }
+
+    [Fact]
+    public void EveryCodeThatTheThreeCommandsCanRefuseWith_IsInContracts()
+    {
+        var now = new DateTimeOffset(2027, 1, 10, 12, 0, 0, TimeSpan.Zero);
+        var period = Period.Create(new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 5)).ShouldSucceed();
+        var hotel = Guid.NewGuid();
+        var room = Room.Register(Guid.NewGuid(), hotel);
+        room.Hold(Guid.NewGuid(), Guid.NewGuid(), hotel, period, TimeSpan.FromMinutes(1), now).ShouldSucceed();
+
+        // What the domain answers to HoldRoom and ConfirmClaim, and the refusal of a lost race. ReleaseHold has no other.
+        string[] refused =
+        [
+            room.Hold(Guid.NewGuid(), Guid.NewGuid(), hotel, period, TimeSpan.FromMinutes(1), now).ShouldBeRefused().Code,
+            room.Hold(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), period, TimeSpan.FromMinutes(1), now).ShouldBeRefused().Code,
+            room.ConfirmClaim(Guid.NewGuid(), now).ShouldBeRefused().Code,
+            Refusals.RoomChangedMeanwhile.Code
+        ];
+
+        Contracted.Should().BeEquivalentTo(refused);
+    }
+}
