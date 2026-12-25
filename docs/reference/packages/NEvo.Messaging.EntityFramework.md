@@ -66,9 +66,30 @@ public static class ModelBuilderExtensions // in Configurations namespace
     public static ModelBuilder ApplyInboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo");
     public static ModelBuilder ApplyOutboxConfiguration(this ModelBuilder modelBuilder, string schema = "nEvo");
 }
+
+public static class MigrationBuilderExtensions // in the package namespace
+{
+    public static MigrationBuilder UpgradeNevoOutbox(this MigrationBuilder migrationBuilder, string schema = "nEvo", bool clusteredByOrder = false);
+}
 ```
 
-`GetMessagesToPublishAsync` reads `Created` rows ordered by `Order` then `MessageId`.
+`OutboxMessage` has the primary key `MessageId` and `Receiver`, and these columns beside the envelope and `Partition`:
+
+| Property | Meaning |
+|---|---|
+| `Receiver` | Who the row is for. Empty for an application that delivers by itself, which is every row the store saves |
+| `Order` | Stored in the column `Sequence`. Set by the application when the object is created; rising within a process |
+| `Status` | `Created`, `Published`, `Failed` (set aside) or `Discarded` |
+| `Attempts`, `Deferrals` | Delivery failures that count, and that do not |
+| `NextAttemptAt`, `LastError` | When to try again, and why the last try failed |
+| `LeaseId`, `LeasedUntil` | Who has taken the row and until when, in UTC |
+
+The package does not deliver rows yet: the application's publisher changes `Status`.
+
+`UpgradeNevoOutbox` upgrades the table of the former mapping; see
+[Upgrading the outbox table](#upgrading-the-outbox-table).
+
+`GetMessagesToPublishAsync` reads `Created` rows without a receiver, ordered by `Order` then `MessageId`.
 The EF store round-trips JSON headers and stages writes until an enlisted flush.
 `EntityFrameworkMessageOutbox` strips reserved headers (`nevo-auth-*`; see
 `NEvo.Messaging`) on save and again on restore, so rows persisted earlier cannot leak them.
@@ -126,8 +147,9 @@ public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxD
 | `EfMessagingTransactionProvider` | Now `NEvo.EntityFramework.Transactions.EfTransactionProvider`, registered by `AddEntityFrameworkTransactions<TDbContext>()`. Registration through `AddEntityFrameworkMessageTransactions<TDbContext>()` is unchanged. |
 | Custom `ResolvedTransactionPolicy` | Renamed `NEvo.Transactions.TransactionPolicy`. Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
 | 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
+| Outbox table with one row per message, ordered by a database number | **Add an EF migration** with `UpgradeNevoOutbox()`; see [Upgrading the outbox table](#upgrading-the-outbox-table). |
 
-To retain the previous SQL Server layout, follow ExampleApp in `OnModelCreating`.
+To retain the previous SQL Server layout, add this in `OnModelCreating`.
 Apply **both** the nonclustered primary keys and the clustered secondary indexes
 after the base mappings, before generating the migration.
 
@@ -147,14 +169,57 @@ modelBuilder.Entity<InboxProcessedHandler>(builder =>
 });
 modelBuilder.Entity<OutboxMessage>(builder =>
 {
-    builder.HasKey(x => x.MessageId).IsClustered(false);
+    builder.HasKey(x => new { x.MessageId, x.Receiver }).IsClustered(false);
     builder.HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered();
 });
 ```
 
-With these overrides and no other model changes, the migration should only alter
-`Headers`. Without them, the generated SQL Server migration makes the primary keys
-clustered and drops the clustered secondary indexes. Inspect the migration before deployment.
+With this layout, pass `clusteredByOrder: true` to `UpgradeNevoOutbox`. **An older
+block with `HasKey(x => x.MessageId)` for `OutboxMessage` has to be corrected:** it
+sets the key back to the message alone, and the first event for two receivers then
+fails. The blocks for the inbox have not changed. Without these overrides, the
+generated SQL Server migration makes the primary keys clustered and drops the
+clustered secondary indexes. Inspect the migration before deployment.
+
+### Upgrading the outbox table
+
+The outbox table can hold one row per receiver of a message, and it keeps the order
+of publishing. Every application with an outbox needs this migration.
+
+1. Correct your own mapping of `OutboxMessage`: a `HasKey(x => x.MessageId)` (see the
+   block above), and on SQLite any value generator or `ValueGeneratedOnAdd` for `Order`.
+2. Update the package and run `dotnet ef migrations add UpgradeOutbox`.
+3. Replace the generated operations on `OutboxMessages` with `UpgradeNevoOutbox()`, and
+   let `Down` throw. Keep the generated model snapshot, and any operation on another
+   table. The generated operations for this table cannot be applied on SQL Server,
+   because EF cannot remove the identity from a column.
+4. Stop the old version before you migrate. It writes to the column `Order`, which no
+   longer exists.
+
+```csharp
+using NEvo.Messaging.EntityFramework;
+
+public partial class UpgradeOutbox : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder) =>
+        migrationBuilder.UpgradeNevoOutbox();   // clusteredByOrder: true for the SQL Server layout above
+
+    protected override void Down(MigrationBuilder migrationBuilder) =>
+        throw new NotSupportedException("The outbox upgrade cannot be undone.");
+}
+```
+
+Pass `schema:` when you passed one to `ApplyOutboxConfiguration`. The method adds the
+new columns, copies `Order` to the column `Sequence`, gives the existing rows an empty
+receiver, and replaces the primary key and the indexes. Rows keep their state and
+order, and new rows come after them. There is no way back once a message has rows for
+several receivers.
+
+- It supports SQL Server and SQLite; for another provider it throws `NotSupportedException`.
+- It expects the key and index names that the former mapping created
+  (`PK_OutboxMessages`, `IX_OutboxMessages_Status_Order`,
+  `IX_OutboxMessages_Status_Partition_Order`).
+- On SQLite, EF rebuilds the table from the target model of the migration.
 
 ## Inbox and transactions on another connection
 

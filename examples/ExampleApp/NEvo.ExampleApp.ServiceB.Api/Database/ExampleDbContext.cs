@@ -39,7 +39,7 @@ public class ExampleDbContext : DbContext, IInboxDbContext, IOutboxDbContext
         });
         modelBuilder.Entity<OutboxMessage>(builder =>
         {
-            builder.HasKey(x => x.MessageId).IsClustered(false);
+            builder.HasKey(x => new { x.MessageId, x.Receiver }).IsClustered(false);
             builder.HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered();
         });
     }

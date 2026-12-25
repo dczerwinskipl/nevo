@@ -1,7 +1,5 @@
 using LanguageExt;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.ValueGeneration;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.Context;
@@ -36,19 +34,7 @@ public class OrdersMessagingDbContext : DbContext, IInboxDbContext, IOutboxDbCon
     {
         modelBuilder.Entity<BusinessOrder>().ToTable("Orders");
         modelBuilder.ApplyInboxConfiguration();
-        modelBuilder.ApplyOutboxConfiguration();
-        // SQLite only auto-increments primary keys, so the test model generates Order on the client.
-        modelBuilder.Entity<OutboxMessage>().Property(x => x.Order).HasValueGenerator<OrderValueGenerator>();
-    }
-
-    private sealed class OrderValueGenerator : ValueGenerator<long>
-    {
-        private static long _current;
-
-        public override bool GeneratesTemporaryValues => false;
-
-        public override long Next(EntityEntry entry) => Interlocked.Increment(ref _current);
-    }
+        modelBuilder.ApplyOutboxConfiguration();    }
 }
 
 /// <summary>A second DbContext type with its own DbConnection: it can never join the orders transaction.</summary>

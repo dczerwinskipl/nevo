@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 5c44d762-36eb-873f-a620-84a6fece6d2e
+kind: issue
+title: Testing docs still describe the former outbox order and miss the new SQL Server tests
+body: |-
+  Found while doing `outbox-table-upgrade`; both files are outside its documentation scope.
+
+  - `docs/development/testing-strategy.md`, "SQL Server tests": `NEvo.Messaging.EntityFramework.Tests` now has `Category=SqlServer` tests
+    (`OutboxTableTests`: order of publishing and the outbox upgrade) and is not listed. The sentence after it still names
+    "identity-generated outbox order" as something that needs separate integration tests; the order is now set by the application.
+  - `tests/NEvo.EntityFramework.Tests/README.md`, "Behaviors not verified by SQLite": the bullet "`IDENTITY` value generation for
+    `OutboxMessage.Order`" no longer applies.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bec9a171-088e-469c-9db8-ac06bc782d56
+  sessionId: d7533c4d-46f4-47b3-8019-92f284982cd0
+  taskId: outbox-table-upgrade
+target:
+  taskId: remove-example-app
+refs:
+  - path: docs/development/testing-strategy.md
+  - path: tests/NEvo.EntityFramework.Tests/README.md
+createdAt: 2026-12-25T16:54:04.937Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

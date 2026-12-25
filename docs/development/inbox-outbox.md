@@ -123,9 +123,10 @@ EF saves immediately. A persistence failure marks an active transaction rollback
 EF serializes the string header dictionary as JSON using `System.Text.Json`.
 `GetMessagesToPublishAsync` restores `MessageContextHeaders` with the message ID,
 type, payload and partition key. Blank legacy headers become empty headers.
-Malformed JSON fails the batch with `Left`. Reads select `Created` rows by `Order`,
-then `MessageId`, optionally filtering by partition. Writes currently use partition
-zero. Supply your own publisher and coordinate readers to avoid duplicate sends.
+Malformed JSON fails the batch with `Left`. Reads select `Created` rows without a
+receiver by `Order` (set by the application when the row is created), then
+`MessageId`, optionally filtering by partition. Writes currently use partition
+zero and an empty receiver. Supply your own publisher and coordinate readers to avoid duplicate sends.
 
 ## Wire format
 

@@ -19,7 +19,7 @@ namespace NEvo.ExampleApp.ServiceB.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -69,23 +69,42 @@ namespace NEvo.ExampleApp.ServiceB.Api.Migrations
             modelBuilder.Entity("NEvo.Messaging.EntityFramework.Models.OutboxMessage", b =>
                 {
                     b.Property<Guid>("MessageId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Receiver")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Deferrals")
+                        .HasColumnType("int");
 
                     b.Property<string>("Headers")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LeasedUntil")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("MessageType")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.Property<long>("Order")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime2");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Order"));
+                    b.Property<long>("Order")
+                        .HasColumnType("bigint")
+                        .HasColumnName("Sequence");
 
                     b.Property<int>("Partition")
                         .HasColumnType("int");
@@ -102,15 +121,17 @@ namespace NEvo.ExampleApp.ServiceB.Api.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.HasKey("MessageId");
+                    b.HasKey("MessageId", "Receiver");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("MessageId"), false);
+                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("MessageId", "Receiver"), false);
 
-                    b.HasIndex("Status", "Order");
+                    b.HasIndex("Receiver", "PartitionKey", "Order");
 
                     b.HasIndex("Status", "Partition", "Order");
 
                     SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("Status", "Partition", "Order"));
+
+                    b.HasIndex("Status", "Receiver", "Order");
 
                     b.ToTable("OutboxMessages", "nEvo");
                 });

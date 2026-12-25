@@ -42,7 +42,8 @@ public sealed class EntityFrameworkMessageOutbox(
         {
             IQueryable<OutboxMessage> query = _dbContext.OutboxMessages
                 .AsNoTracking()
-                .Where(m => m.Status == OutboxMessage.OutboxMessageStatus.Created);
+                // Rows with a receiver belong to the delivery of the package, not to the publisher of the application.
+                .Where(m => m.Status == OutboxMessage.OutboxMessageStatus.Created && m.Receiver == string.Empty);
 
             if (partition.HasValue)
             {
