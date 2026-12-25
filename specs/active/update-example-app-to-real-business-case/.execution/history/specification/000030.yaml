@@ -137,4 +137,11 @@ outcome:
           The Domain is the source of the codes, and a test compares it with Contracts. Note 14fa2a4b on booking-availability has all four codes and says where it overrides the text of the Task. The two older
           notes are closed, so nothing contradicts it.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-25T16:30:46.480Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: de49a2335266d106221dff9c4f491541a3de84362668a353ed06d9808d5e510c
