@@ -1,0 +1,25 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: architecture-gate
+attempt: 1
+sequence: 13
+startedAt: 2026-12-25T12:17:38.286Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-25T12:18:40.794Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 375f3fac9fc12397dcfe9f68d67f9248ea158ef2a6bab526ff57711102359bc1
+outcome:
+  kind: transition
+  transition: revise-options
+  result: fail
+  feedback: Please Confirm that weve got all we need and also all notes, decisions form me od reviewer are in spec
+  artifacts: []
