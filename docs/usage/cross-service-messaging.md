@@ -4,8 +4,8 @@ type: product
 title: Cross-service messaging
 status: current
 summary: >
-  Dispatching a command from one service to another over REST, generalized from the
-  example app's cross-service scenario.
+  Dispatching a command or a query from one service to another over REST, generalized from
+  the example app's cross-service scenario.
 read_when:
   - sending messages across services over HTTP with NEvo.Messaging.Web
 ---
@@ -15,7 +15,7 @@ read_when:
 ## Goal
 
 Dispatch a command from one service (the caller) to another (the receiver) over HTTP,
-instead of handling it locally.
+instead of handling it locally. A [query](#asking-another-service) works the same way.
 
 ## Prerequisites
 
@@ -60,6 +60,21 @@ app.MapMessagesEndpoints(); // generic message-envelope endpoint
 The target service needs a normal `ICommandHandler<ProcessOrder>` registered (see
 [Commands](commands.md)) — from the handler's perspective, a dispatch that arrived over
 REST from another service is indistinguishable from a local one.
+
+## Asking another service
+
+A query type is given to `AddRestMessageDispatcher` like a command, and `IQueryDispatcher` then asks the other service. The
+receiver must list the query, otherwise `/dispatch` refuses it:
+
+```csharp
+// caller
+builder.Services.AddRestMessageDispatcher(o => { o.Name = "rooms"; o.BaseAddress = rooms; }, typeof(GetRoomNames));
+
+// receiver
+app.MapMessagesEndpoints(o => o.AcceptQuery<GetRoomNames, IReadOnlyList<RoomName>>());
+```
+
+See [Queries](queries.md#5-let-another-host-answer-a-query) for what a result may hold.
 
 ## Constraints and failure modes
 

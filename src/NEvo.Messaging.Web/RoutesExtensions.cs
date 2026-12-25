@@ -18,7 +18,14 @@ namespace Microsoft.AspNetCore.Routing
     public static class RoutesExtensions
     {
         public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = "/api/messages") where T : IEndpointRouteBuilder
+            => routeBuilder.MapMessagesEndpoints(_ => { }, prefix);
+
+        public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = "/api/messages") where T : IEndpointRouteBuilder
         {
+            // Read now, so that a query result that cannot travel stops the start.
+            var options = new MessagesEndpointOptions();
+            configure(options);
+
             var group = routeBuilder.MapGroup(prefix);
 
             group.MapPost("/dispatch", async (
@@ -48,18 +55,26 @@ namespace Microsoft.AspNetCore.Routing
                             var admitted = inboundHeaderPolicy.Admit(removed, context);
                             if (admitted.IsLeft)
                             {
-                                return admitted.Map(_ => Unit.Default);
+                                return admitted.Map(_ => Results.Empty);
                             }
 
                             foreach (var header in headers)
                             {
                                 context.Headers.Add(header.Key, header.Value);
                             }
-                            return await messageProcessor.ProcessMessageAsync(envelope.Message, messageContextAccessor.MessageContext, cancellationToken);
+
+                            var query = options.TryAnswerQuery(messageProcessor, envelope.Message, context, cancellationToken);
+                            if (query is not null)
+                            {
+                                return await query;
+                            }
+
+                            var processed = await messageProcessor.ProcessMessageAsync(envelope.Message, context, cancellationToken);
+                            return processed.Map(unit => Results.Ok(unit));
                         });
 
                     return result.Match(
-                        Right: value => Results.Ok(value),
+                        Right: answer => answer,
                         Left: ex => DispatchProblem(ex, isEvent, httpContext, logger));
                 }
                 // An aborted request gets no answer: nobody waits for it.

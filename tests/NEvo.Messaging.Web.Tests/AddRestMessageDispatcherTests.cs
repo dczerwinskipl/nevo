@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Outbox;
 
 namespace NEvo.Messaging.Web.Tests;
 
@@ -15,9 +16,8 @@ public class AddRestMessageDispatcherTests
             => Task.FromResult<Either<Exception, string>>("local");
     }
 
-    // Changes on purpose (F9): today the registration of a query type has no effect.
     [Fact]
-    public async Task QueryTypeGivenToTheDispatcher_IsStillHandledInProcess()
+    public async Task QueryTypeGivenToTheDispatcher_IsAskedOverRest_AlsoWithAHandlerHere()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -32,6 +32,6 @@ public class AddRestMessageDispatcherTests
 
         var result = await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>().DispatchAsync(new ListedQuery(), CancellationToken.None);
 
-        result.Match(Right: value => value, Left: ex => ex.Message).Should().Be("local");
+        result.Match(Right: _ => null!, Left: ex => ex).Should().BeOfType<MessageReceiverUnavailableException>();
     }
 }

@@ -1,0 +1,123 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: queries-over-rest
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T19:30:33.506Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d88ff147-db8e-433c-8b00-26e593c2999b
+hostData:
+  kind: agent-attempt
+  attemptId: 09cd1f0b-69ba-40e5-817f-7f2fed29a06f
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: f89913a074e3912f0f47677b4dd2ea4f83d02fe96192a41b09e7e509beffb503
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T19:36:28.987Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: d88ff147-db8e-433c-8b00-26e593c2999b
+requestDigest: e8782388c580ce9363d3560d976dfa0422d57cbd3b43d3bb6c46b45bcf81b34d
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Another host can now answer a query. `IQueryDispatcher` is unchanged and `NEvo.Messaging.Cqrs` has no new reference.
+
+    **What changed**
+    - `NEvo.Messaging.Cqrs`: `QueryDispatchStrategyConfiguration`; a second constructor of `QueryDispatcher` that sends a listed type to the `IExternalMessageDispatchStrategy` that applies.
+    - `NEvo.Messaging.Web`: `AddRestMessageDispatcher` accepts query types; `MessagesEndpointOptions.AcceptQuery` (no `RejectEventsWithoutHandler`, that is `outbox-rest-receivers`); `MapMessagesEndpoints(configure, prefix)`; internal `QueryResults` for the `Option`/`Either` check; the client reads results with web JSON.
+    - Tests: new `QueriesOverRestTests` and `QueryDispatcherExternalTests`. The test in `AddRestMessageDispatcherTests` that recorded the former behaviour (marked as changing on purpose, F9) now expects a REST call.
+    - Docs: `guides.queries`, `guides.cross-service-messaging`, `packages.nevo-messaging-web`, `packages.nevo-messaging-cqrs`, and the generated index.
+
+    **Choices to check (not spelled out in task.md or the draft)**
+    1. A listed query without an applicable strategy is processed in this host, as a command is.
+    2. `/dispatch` serializes a query result before it answers, so an error of writing is also answered with problem details.
+    3. A success answer whose body is `null` or cannot be read gives `Left`. A `null` from a NEvo handler arrives as `HttpResponseException` (500 `failed`).
+    4. The `Option`/`Either` check covers the result, its elements (for a dictionary: keys and values) and the public properties of both. It does not look deeper, and it does not cover `OptionUnsafe` or `EitherUnsafe`. The guide says to keep `Option` and `Either` out of nested objects.
+
+    **Open limits**
+    - A receiving host that renames properties in its HTTP JSON options (for example snake case) cannot receive any message, commands included. This is older than this Task; the results themselves ignore host options. Recorded as a note.
+    - Not run, from reading the code: a host that calls only the parameterless `AddRestMessageDispatcher()`, without any HTTP client, and `AddQueries()` should now fail when `IQueryDispatcher` is resolved, because the strategy needs `IHttpClientServiceFactory`. Such a host already cannot dispatch commands, and nothing in this repository is set up that way.
+
+    **Checks, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings.
+    - `dotnet test NEvo.sln --no-build`: all 25 test projects passed, 0 failed, 0 skipped; `NEvo.Messaging.Web.Tests` 185, `NEvo.Messaging.Cqrs.Tests` 109.
+    - `nevo-specflow docs check --write`: OK, 66 documents.
+
+    **Not run**: `tests/NEvo.Iam.AdminUi.Tests` (not in `NEvo.sln`, not touched); repeated runs for flakiness.
+  artifacts: []

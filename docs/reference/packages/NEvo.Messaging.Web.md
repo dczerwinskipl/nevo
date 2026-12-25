@@ -25,7 +25,7 @@ can receive messages/commands (`RoutesExtensions`).
 
 ## When to use
 
-Whenever a service needs to dispatch commands to another NEvo-based service over HTTP,
+Whenever a service needs to dispatch commands or queries to another NEvo-based service over HTTP,
 or expose its own message/command endpoints. See `docs/usage/cross-service-messaging.md`
 for the task-oriented walkthrough.
 
@@ -77,6 +77,7 @@ namespace Microsoft.AspNetCore.Routing;
 public static class RoutesExtensions
 {
     public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, string prefix = "/api/messages") where T : IEndpointRouteBuilder;
+    public static RouteGroupBuilder MapMessagesEndpoints<T>(this T routeBuilder, Action<MessagesEndpointOptions> configure, string prefix = "/api/messages") where T : IEndpointRouteBuilder;
     public static RouteHandlerBuilder MapCommandEndpoint<TCommand>(this IEndpointRouteBuilder routeBuilder, string routeName) where TCommand : Command;
 }
 ```
@@ -85,6 +86,22 @@ public static class RoutesExtensions
 `MessageEnvelopeDto` and routing it through `IMessageProcessor`. `MapCommandEndpoint`
 maps a single typed command directly to `ICommandDispatcher.DispatchAsync` (from
 [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md)). `MapQueryEndpoint` does the same for queries.
+
+### Queries at `/dispatch`
+
+```csharp
+namespace NEvo.Messaging.Web;
+
+public sealed class MessagesEndpointOptions
+{
+    public MessagesEndpointOptions AcceptQuery<TQuery, TResult>() where TQuery : Query<TResult>;
+}
+```
+
+`/dispatch` answers only the queries listed with `AcceptQuery`; another query is refused with `failed`. The result is written
+and read with `JsonSerializerOptions.Web`, whatever the hosts configure. `AcceptQuery` throws, so the host does not start, when
+the result, its elements (of a dictionary: keys and values) or a public property of either is `Option` or `Either`. See
+[Queries](../../usage/queries.md#5-let-another-host-answer-a-query).
 
 ### Inbound headers and status mapping
 
@@ -118,7 +135,8 @@ exceptions.
 ### How the caller reads an answer
 
 The REST client of messages turns a call without a success status into one of these. What happened decides, not the type of the
-exception, so errors of a resilience handler are covered too. Any 2xx status means the message was handled.
+exception, so errors of a resilience handler are covered too. Any 2xx status means the message was handled. A query also needs
+a result in the body: `null` or a body that cannot be read is a `Left`.
 
 | Answer | `Left` of the caller |
 |---|---|
@@ -160,13 +178,14 @@ builder.Services.AddCommands();                // NEvo.Messaging.Cqrs
 builder.Services.AddRestMessageDispatcher(configure =>
 {
     // HttpClientServiceConfiguration — see NEvo.Web.md
-}, typeof(MyExternalCommand));
+}, typeof(MyExternalCommand), typeof(MyExternalQuery));
 ```
 
 The single-argument `AddRestMessageDispatcher()` overload registers only
 `IRestMessageClientFactory`/`IExternalMessageDispatchStrategy`; the overload above also
 wires up the HTTP client (`AddHttpClientServices`, from `NEvo.Web`) and marks the given
-message types as externally-routed. On the receiving side, map endpoints in
+command and query types as externally-routed. **Change for existing applications:** until now a query type given here had no
+effect. On the receiving side, map endpoints in
 `Program.cs`:
 
 ```csharp

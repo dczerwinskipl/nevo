@@ -488,7 +488,7 @@
       "read_when": [
         "sending messages across services over HTTP with NEvo.Messaging.Web"
       ],
-      "summary": "Dispatching a command from one service to another over REST, generalized from the example app's cross-service scenario.",
+      "summary": "Dispatching a command or a query from one service to another over REST, generalized from the example app's cross-service scenario.",
       "related": []
     },
     {
