@@ -11,8 +11,8 @@ public sealed class CallRoomManagement : IPermissionDefinition
 }
 
 /// <summary>
-/// What the caller may do: users have roles assigned in configuration (<c>Authorization:LocalRoles:Assignments</c>), other
-/// services have grants (<c>Authorization:LocalRoles:Grants</c>).
+/// What the caller may do. The roles of users come from their token or from configuration (<c>Authorization:Mode</c>); other
+/// services have configured grants (<c>Authorization:LocalRoles:Grants</c>).
 /// </summary>
 internal static class ServiceAuthorization
 {
@@ -30,7 +30,9 @@ internal static class ServiceAuthorization
                 roles.Role("hotel-manager").Grants<ReadRooms>().Grants<ManageRooms>();
                 roles.Role("reception").Grants<ReadRooms>();
                 roles.Role("maintenance-planner").Grants<ReadRooms>();
-                roles.BindConfiguration(configuration.GetSection("Authorization:LocalRoles"));
+                // It assigns roles in the other setup and gets no business access; known, so that its assignment is valid.
+                roles.Role("iam-administrator");
+                roles.AssignBookingRoles(configuration);
             }));
 
         return services;

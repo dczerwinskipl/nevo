@@ -49,7 +49,7 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
     {
         var roomId = Guid.NewGuid();
         var registered = new RoomRegistered(roomId, Hotels.A);
-        var user = _system.TokenOf(Users.ManagerOfA, "http://localhost:7212");
+        var user = _system.Token(Module.Availability, Users.ManagerOfA);
 
         (await DispatchAsync(_system.AvailabilityHost.Services, _system.AvailabilityHost.Client(null), registered))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -67,7 +67,7 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
     {
         var roomId = await _system.RoomManagement(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
         var query = new GetRoomNames([roomId]);
-        var user = _system.TokenOf(Users.ManagerOfA, "http://localhost:7211");
+        var user = _system.Token(Module.RoomManagement, Users.ManagerOfA);
 
         (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(null), query)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await DispatchAsync(_system.Rooms.Services, _system.Rooms.Client(user), query)).StatusCode.Should().Be(HttpStatusCode.Forbidden);

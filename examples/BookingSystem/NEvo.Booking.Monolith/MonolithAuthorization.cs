@@ -1,20 +1,21 @@
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.RoomManagement;
 
 namespace NEvo.Booking.Monolith;
 
 /// <summary>
-/// Who calls comes from a bearer token, what the caller may do from roles assigned in configuration
-/// (<c>Authorization:LocalRoles</c>). Embedded IAM replaces this later.
+/// Embedded IAM: who calls comes from a token of the identity host, what the caller may do from this host's own IAM database,
+/// managed at <c>/iam</c>.
 /// </summary>
 internal static class MonolithAuthorization
 {
-    public static IServiceCollection AddMonolithAuthorization(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    public static IServiceCollection AddMonolithAuthorization(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddBookingAuthentication(configuration, environment);
+        services.AddBookingIdentityAuthentication(configuration);
 
         services.AddNevoAuthorization(auth => auth
             .AddRoomManagementPermissions()
@@ -23,16 +24,22 @@ internal static class MonolithAuthorization
             .AddEntityFrameworkQueries()
             .AddMessageAuthorization()
             .AddHttpIdentity()
-            .UseLocalRoles(roles =>
-            {
-                roles.Role("hotel-manager").Grants<ReadRooms>().Grants<ManageRooms>()
-                    .Grants<ReadAvailability>().Grants<ManageMaintenance>()
-                    .Grants<ReadReservations>().Grants<ManageReservations>();
-                roles.Role("reception").Grants<ReadRooms>().Grants<ReadAvailability>()
-                    .Grants<ReadReservations>().Grants<ManageReservations>();
-                roles.Role("maintenance-planner").Grants<ReadRooms>().Grants<ReadAvailability>().Grants<ManageMaintenance>();
-                roles.BindConfiguration(configuration.GetSection("Authorization:LocalRoles"));
-            }));
+            .UseNevoIam());
+
+        // The role templates, from the permissions of the modules. The administrator is the system role iam-administrator of
+        // NEvo.Iam, which holds the IAM management permissions and nothing of the business.
+        var database = new IamDatabase(configuration);
+        services.AddSingleton(database);
+        services.AddNevoIam(configuration, iam => iam
+            .UseDbContext(database.Configure)
+            .AddRoleTemplate("hotel-manager", "Hotel manager", role => role
+                .Grants<ReadRooms>().Grants<ManageRooms>()
+                .Grants<ReadAvailability>().Grants<ManageMaintenance>()
+                .Grants<ReadReservations>().Grants<ManageReservations>())
+            .AddRoleTemplate("reception", "Reception", role => role
+                .Grants<ReadRooms>().Grants<ReadAvailability>().Grants<ReadReservations>().Grants<ManageReservations>())
+            .AddRoleTemplate("maintenance-planner", "Maintenance planner", role => role
+                .Grants<ReadRooms>().Grants<ReadAvailability>().Grants<ManageMaintenance>()));
 
         return services;
     }

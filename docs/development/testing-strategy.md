@@ -56,7 +56,8 @@ tests/
                                with the example identity host in process
   NEvo.Booking.Tests           The booking system: rules of the domain models; the example identity host:
                                own profile, password mail, sign-in on SQL Server; the monolith
-                               and the split services: the same scenarios over HTTP; module references,
+                               and the split services: the same scenarios over HTTP, started from the real launch
+                               profiles in embedded-iam, local-roles and claims-roles; module references,
                                /dispatch, a stopped service, migrations and overlaps on SQL Server
   NEvo.EventSourcingExample.Tests  The event-sourcing example (Documents.Api): approval in both authorization modes
   NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
@@ -92,7 +93,8 @@ EF Core's `ManyServiceProvidersCreatedWarning` is an error after more than twent
 so a test process that starts many hosts ignores it in each of them, `ExampleHostTests` included. IAM accepts context options
 only from `IamBuilder.UseDbContext`, so a test cannot add this setting to a host that `Program.cs` composes.
 `ExampleHostTests` therefore composes the identity host itself, through `AddExampleIdentity` and the host's own SQL Server
-settings, and does not run `Program.cs`.
+settings, and does not run `Program.cs`. The booking monolith is composed by `Program.cs` in its tests, so its `IamDatabase`
+has a place for the extra options of a test (`Additionally`).
 
 The server is the one named by `NEVO_TEST_SQLSERVER` (a connection string of a server that may create databases),
 otherwise LocalDB when it is installed. With neither, the tests are reported as skipped with the reason, and a skipped
@@ -108,7 +110,9 @@ and maintenance on one room in Availability. `MonolithSqlServerReservationTests`
 operation on a reservation while its confirmation is slow. The other tests of the monolith start the same host on SQLite, where
 the tables are created from the models, context by context. The scenario tests (`Scenarios/`) know the system only through HTTP
 addresses, users, the audit log, a clock that the test moves and saves that it fails or holds back, so the monolith
-(`Monolith/`) and the split services (`Services/`) run them unchanged. The services listen on real ports, call each other over REST and take their tokens from the identity host in the test process; a step that
+(`Monolith/`) and the split services (`Services/`, once in `local-roles` and once in `claims-roles`) run them unchanged. The
+monolith's users get their roles through IAM; their tokens are signed with a key of the test in the place of the identity
+host's. `EmbeddedIamTests` and `EmbeddedIamProductionTests` use the tokens of the identity host itself. The services listen on real ports, call each other over REST and take their tokens from the identity host in the test process; a step that
 waits for an event polls for a short time. `ModuleReferenceTests` reads the project files and checks that no module project
 reaches a host or a transport package, and that a service hosts one module.
 

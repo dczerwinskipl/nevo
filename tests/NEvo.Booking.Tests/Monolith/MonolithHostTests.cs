@@ -77,25 +77,13 @@ public sealed class MonolithHostTests
         var swagger = await client.GetStringAsync("/swagger/v1/swagger.json");
 
         swagger.Should().Contain("/api/rooms/deactivate").And.Contain("/api/maintenance/cancel")
-            .And.Contain("/api/availability/free-rooms").And.Contain("/api/reservations/withdraw-change").And.Contain("Bearer").And.NotContain("authorizationCode");
+            .And.Contain("/api/availability/free-rooms").And.Contain("/api/reservations/withdraw-change").And.Contain("/iam/assignments")
+            .And.Contain("Bearer").And.Contain("https://localhost:7204/connect/authorize");
         // The commands of other modules have no endpoint.
         JsonDocument.Parse(swagger).RootElement.GetProperty("paths").EnumerateObject().Select(p => p.Name)
             .Should().NotContain(p => p.Contains("hold", StringComparison.OrdinalIgnoreCase) || p.Contains("claim", StringComparison.OrdinalIgnoreCase)
                                       || p.Contains("dispatch", StringComparison.OrdinalIgnoreCase));
         system.SqliteTables().Should().BeEquivalentTo("Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations", "audit_records");
-    }
-
-    [Fact]
-    public async Task WithAnIdentityHostNamed_SwaggerCanSignInThere()
-    {
-        // Read while the host is being built, so the value comes from the environment of the host's configuration.
-        await using var system = new MonolithSystem(Users.All);
-        await using var configured = system.WithWebHostBuilder(builder =>
-            builder.UseSetting("Authentication:Schemes:NevoIdentity:Authority", "https://identity.test/"));
-
-        var swagger = await configured.CreateClient().GetStringAsync("/swagger/v1/swagger.json");
-
-        swagger.Should().Contain("https://identity.test/connect/authorize").And.Contain("https://identity.test/connect/token");
     }
 
     private static MonolithSystem Start(Subscriber subscriber) => new(Users.All, services: services =>

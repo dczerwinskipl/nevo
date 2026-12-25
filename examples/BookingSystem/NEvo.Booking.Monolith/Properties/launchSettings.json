@@ -1,11 +1,20 @@
 {
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "profiles": {
-    "local-roles": {
+    "embedded-iam": {
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Authentication__Schemes__NevoIdentity__Authority": "https://localhost:7204",
+        "ConnectionStrings__BookingIam": "Data Source=booking-iam.db",
+        "Iam__Bootstrap__AdministratorSubject": "user:admin",
+        "Iam__Bootstrap__Grants__0": "rooms.read",
+        "Iam__Bootstrap__Grants__1": "rooms.manage",
+        "Iam__Bootstrap__Grants__2": "availability.read",
+        "Iam__Bootstrap__Grants__3": "maintenance.manage",
+        "Iam__Bootstrap__Grants__4": "reservations.read",
+        "Iam__Bootstrap__Grants__5": "reservations.manage"
       },
       "applicationUrl": "http://localhost:7210"
     }

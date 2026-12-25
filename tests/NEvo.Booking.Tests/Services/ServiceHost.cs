@@ -36,7 +36,10 @@ internal sealed class ServiceHost<TProgram> : WebApplicationFactory<TProgram> wh
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        var profile = ExampleRepository.BookingLaunchProfile(typeof(TProgram).Assembly.GetName().Name!, _settings.Mode);
+        foreach (var (key, value) in profile)
+            builder.UseSetting(key, value);
+        builder.UseEnvironment(profile["ASPNETCORE_ENVIRONMENT"]);
         builder.ConfigureLogging(logging => logging.ClearProviders());
         foreach (var (key, value) in _settings.Values)
             builder.UseSetting(key, value);
@@ -47,7 +50,7 @@ internal sealed class ServiceHost<TProgram> : WebApplicationFactory<TProgram> wh
             if (_settings.Clock is { } clock)
                 services.AddSingleton(clock);
             services.Configure<JwtBearerOptions>(
-                JwtBearerDefaults.AuthenticationScheme, o => o.BackchannelHttpHandler = _settings.Identity.Handler());
+                BookingBearerAuthentication.IdentityScheme, o => o.BackchannelHttpHandler = _settings.Identity.Handler());
             if (_settings.TokensFromTheIdentityHost)
                 services.AddHttpClient(BookingServiceCalls.TokenClient).ConfigurePrimaryHttpMessageHandler(_settings.Identity.Handler);
             // The tests do not wait as long as a deployment does.
@@ -65,6 +68,9 @@ internal sealed class ServiceHost<TProgram> : WebApplicationFactory<TProgram> wh
 internal sealed class ServiceSettings(ExampleIdentityHost identity)
 {
     public ExampleIdentityHost Identity { get; } = identity;
+
+    /// <summary>The launch profile the service is started with.</summary>
+    public string Mode { get; init; } = BookingRoleSources.LocalRoles;
 
     public int Port { get; } = FreePort();
 

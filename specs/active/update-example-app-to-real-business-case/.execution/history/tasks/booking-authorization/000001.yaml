@@ -1,0 +1,162 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-authorization
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T21:32:25.963Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 501e9fe2-c4cb-4b44-8121-814d19a7a369
+hostData:
+  kind: agent-attempt
+  attemptId: 9e2ccbd6-79a6-44bd-9987-1f1af79124dd
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: ae15d39aa1c88c529c482f3b5583892ec91a39e8ad18ad6dae98b99fbfdc244e
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T21:55:08.055Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 501e9fe2-c4cb-4b44-8121-814d19a7a369
+requestDigest: dbd4fb740373abd07fa4671b5baa4f368ab2a9231b5ac528110ac437b678a7c6
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The monolith now uses embedded IAM, and each service runs in `local-roles` or `claims-roles`. The provisional `local-roles` of the monolith is gone.
+
+    **Built** (`examples/BookingSystem`)
+    - Monolith: IAM in its own SQLite database (`ConnectionStrings:BookingIam`, migrations in `Migrations/Iam`, copied from ServiceA, whose IAM model is the same), `/iam`, sign-in at the identity host also from Swagger, administrator and six business grants from the launch profile `embedded-iam`. Role templates `hotel-manager`, `reception`, `maintenance-planner`; the administrator is the system role `iam-administrator`.
+    - Services: launch profiles `local-roles` and `claims-roles` (`Authorization:Mode`, required). `iam-administrator` is a role without permissions. In `claims-roles` only the configured grants to `service:` principals are read, so `/dispatch` works in both modes.
+    - Authentication: a service validates user tokens by `Bearer` and identity-host tokens by a scheme of their own, `NevoIdentity`, as ServiceA did. `Bearer:Authority` left the Development settings.
+    - Condition in a permission: `ReadAvailability` requires `room.IsActive`. The same filter was removed from the query. `Room.IsFree` still checks it, so no answer changes.
+    - Identity host settings: redirect URIs and origins for ports 7210-7213.
+
+    **For the owner to know**
+    - `NEvo.Booking.Monolith` got project references `NEvo.Iam` and `NEvo.Iam.Web` and package references `Microsoft.EntityFrameworkCore.Sqlite` and `.Design` (versions already central; no new external package). SQLite for the IAM database follows ServiceA; `package-boundaries` says so now.
+    - `IamDatabase.Additionally` is a seam for tests: IAM takes context options only at registration, and many monolith hosts in one process hit EF's twenty-providers error.
+    - The services offer sign-in at the identity host in Swagger too, because they now name it under `NevoIdentity`.
+
+    **Old tests of `NEvo.ExampleApp.Tests` and their replacements** (all in `tests/NEvo.Booking.Tests`; "modules" = `RoomScenarios`, `AvailabilityScenarios`, `ReservationScenarios`, which run in all three modes; "auth" = `AuthorizationScenarios`, also all three)
+
+    | Old test | Replacement |
+    |---|---|
+    | Create_in_a_granted_company_succeeds_and_persists | modules: ARegisteredRoom_IsListed..., ARoom_IsReserved_Confirmed_AndCancelled |
+    | Create_target_outside_the_create_scope_is_403... | RoomScenarios.ARoleInOneHotel_GivesNothingInAnother, ReservationScenarios.ReceptionOfOneHotel_SeesAndChangesNothingOfAnother |
+    | Delete_is_not_granted_so_it_is_403_and_the_row_stays | modules: WithoutAToken_OrWithoutTheRole_NothingIsDone, AUserWithoutTheRole_IsForbidden |
+    | List_contains_exactly_the_invoices_of_the_read_scope; Paging_and_total_apply_to_the_authorized_rows_only | RoomScenarios.AList_ShowsAndCountsOnlyTheRoomsOfTheCallersHotels, ReservationScenarios.Lists_AreOrderedByArrival_AndPaged |
+    | Read_by_id_returns_a_visible_invoice; Absent_and_invisible_invoices_give_the_same_404 | no read by id in this API; same 404 on changes: ARoleInOneHotel_GivesNothingInAnother, ReceptionOfOneHotel_SeesAndChangesNothingOfAnother |
+    | Update_in_the_update_scope_succeeds | RoomScenarios.ARoom_IsChanged_ThenDeactivated_AndThenStaysAsItIs |
+    | Update_of_a_readable_but_not_updatable_invoice_is_404... | auth: ARoomThatMayBeReadButNotChanged_IsNotFoundForAChange |
+    | Moving_..._without_update_access_is_403; Moving_..._persists_the_new_company | nothing moves between hotels; the target rule is the 403 rows above (task.md table) |
+    | Approve_within_the_limit; above_the_approval_limit_is_404; outside_the_approve_scope_is_404 | condition: auth TheConditionOfAPermission_AppliesToTheListAndToOneObjectAlike; outside scope: the 404 rows above |
+    | Point_checks_agree_with_the_filtered_collections_for_every_permission | TheConditionOfAPermission_... (`ReadAvailability` only; other permissions are covered by the framework's authorization tests) |
+    | Requests_without_a_token_are_401; A_foreign_signed_...; An_unsigned_token_... | auth: AMissingUnsignedOrForeignToken_Is401 |
+    | A_client_header_cannot_add_roles | auth: AClientHeader_CannotAddARole |
+    | An_authenticated_caller_without_any_grant_is_403... | modules (user `nobody`), auth: AClientHeader_CannotAddARole |
+    | Without_the_role_claim_..._even_for_a_configured_subject | ClaimsRolesAuthorizationTests.WithoutARoleClaim_AConfiguredUser_HasNoAccess |
+    | A_bare_role_claim_has_no_scope... | ClaimsRolesAuthorizationTests.ARoleClaimWithoutAHotel_GivesNothing |
+    | A_role_claim_scoped_to_one_company_sees_only_that_company | the three ClaimsRoles*Scenarios classes |
+    | A_role_claim_grants_nothing_in_this_mode; A_role_claim_on_the_assigned_subject_adds_nothing... | LocalRolesAuthorizationTests.ARoleClaim_GrantsNothing_AlsoOnAnAssignedUser, EmbeddedIamAuthorizationTests.ARoleClaim_GrantsNothing |
+    | The_administrator_cannot_grant_delete..._audited | EmbeddedIamTests.ASecondAdministratorWithOnlyTheRole_SeesNothing_AndCannotAssignReception_WhichIsAudited |
+    | The_bootstrap_gives_the_administrator_the_listed... | EmbeddedIamTests.TheFirstAdministrator_HasBusinessAccessFromTheBootstrapGrants_NotFromTheRole |
+    | The_inbox_leaves_iam_commands_alone_and_runs_a_business_command_delivered_twice_once | IAM part: framework test `InboxOnAnotherStoreTests.Row3_*` in `NEvo.Messaging.EntityFramework.Tests` (the monolith has no inbox, D7); twice-delivered: ServiceAuthorizationScenarios.Dispatch_TakesAnotherService_AndNoUser (an event, both service modes) |
+    | The_accountant_has_no_management_access | EmbeddedIamTests.TheAdministrator_GivesRoles_WhichTheStaffThenWorkWith |
+    | A_token_of_the_development_key_is_401... | EmbeddedIamTests.ATokenOfADevelopmentKey_Is401_EvenForTheAdministrator |
+    | Iam_and_the_invoices_are_in_separate_databases | EmbeddedIamTests.Iam_AndTheModules_HaveSeparateDatabases_AndTheMigrationsOfIamAreComplete |
+    | The_swagger_ui_signs_in_at_the_identity_host... | EmbeddedIamTests.TheSwaggerUi_SignsInAtTheIdentityHost_WithATrustedRedirectUri |
+    | Management_needs_a_token_of_an_mfa_session | EmbeddedIamProductionTests.Management_NeedsATokenOfAnMfaSession |
+    | Both_issuers_are_accepted_and_the_configuration_assigns_the_role | LocalRolesAuthorizationTests.AUserOfTheIdentityHost_IsAccepted_WithTheConfiguredRole, TheAssignmentsOfTheSettingsFile_AreUsed |
+    | Only_the_iam_folder_and_the_migrations_name_the_iam_context | IamIsolationTests.OnlyTheIamFolderAndTheMigrations_NameTheIamContext |
+    | Dispatch_needs_a_token_and_the_permission_of_the_service | Dispatch_TakesAnotherService_AndNoUser, existing ServiceDispatchTests |
+    | ServiceA_calls_it_with_its_own_client_credentials | ReservationScenarios in the split system, both service modes |
+
+    **Test setup**
+    The monolith's scenario users get their roles through IAM commands as the bootstrap administrator; their tokens are signed with a test key put in the place of the identity host's. `EmbeddedIam*Tests` use real identity-host tokens. Every host under test reads its real launch profile.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (CS8767, EF1001), none in a file I changed.
+    - `dotnet test NEvo.sln --no-build`: all projects passed except `NEvo.ExampleApp.Tests` (79 of 80 failed: I had pointed the shared `ExampleRepository.LaunchProfile` at the booking folder). After the fix: `dotnet build NEvo.sln` 0 errors, `NEvo.ExampleApp.Tests` 80/80; `NEvo.Booking.Tests` 289/289 after the last test was added, 0 skipped, SQL Server tests on LocalDB.
+    - One earlier booking run had one failure, `MonolithSqlServerClaimTests.OfSimultaneousHolds...` with a transient SQL error: the known flaky test (note f8b5826f).
+    - `dotnet format whitespace NEvo.sln --verify-no-changes --include examples/BookingSystem tests/NEvo.Booking.Tests`: nothing reported.
+    - `nevo-specflow docs check`: OK, 66 documents.
+
+    **Not covered**
+    - I did not start the built hosts as processes, and did not try a sign-in from Swagger in a real browser; the tests drive the same flow with the identity host in process.
+    - No test starts a service outside Development.
+
+    **Notes:** e2d53eb7 resolved. Added one for `booking-apphost` (settings) and one for `booking-walkthrough` (what to say about roles). The new twice-delivered test would also notice a lost inbox in Availability (note faf84319, left to its Task).
+  artifacts: []

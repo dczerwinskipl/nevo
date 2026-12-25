@@ -1,9 +1,11 @@
 using NEvo.Booking.Availability;
 using NEvo.Booking.Monolith;
+using NEvo.Booking.Monolith.Iam;
 using NEvo.Booking.Reservations;
 using NEvo.Booking.RoomManagement;
 
-// All modules in one host: their data shares one database and one transaction, so there is no outbox and no inbox.
+// All modules in one host: their data shares one database and one transaction, so there is no outbox and no inbox. Roles and
+// grants are managed by embedded IAM, which has a database of its own.
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
@@ -30,7 +32,7 @@ builder.Services.AddAvailability();
 builder.Services.AddReservations();
 builder.Services.Configure<ReservationOptions>(builder.Configuration.GetSection("Reservations"));
 
-builder.Services.AddMonolithAuthorization(builder.Configuration, builder.Environment);
+builder.Services.AddMonolithAuthorization(builder.Configuration);
 builder.Services.AddBookingSwagger(builder.Configuration, "NEvo.Booking.Monolith");
 
 var app = builder.Build();
@@ -42,9 +44,11 @@ app.UseAuthorization();
 app.MapRoomManagementEndpoints();
 app.MapAvailabilityEndpoints();
 app.MapReservationEndpoints();
+app.MapNevoIam();
 app.UseBookingSwagger();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts
+await app.MigrateIamAsync();
 
 app.Run();
 

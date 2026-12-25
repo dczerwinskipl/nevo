@@ -8,6 +8,18 @@ namespace NEvo.Booking.Tests.Scenarios;
 /// </summary>
 public interface IBookingSystem : IAsyncDisposable
 {
+    /// <summary>A client of one module that sends <paramref name="token"/> as it is; without a token for null.</summary>
+    HttpClient Client(Module module, string? token);
+
+    /// <summary>A token that the module trusts for <paramref name="user"/>, as this mode issues it.</summary>
+    string Token(Module module, User user);
+
+    /// <summary>The issuer and the audience of the tokens that <see cref="Token"/> gives for the module.</summary>
+    (string Issuer, string Audience) Trusted(Module module);
+
+    /// <summary>The services of the host that runs the module.</summary>
+    IServiceProvider ServicesOf(Module module);
+
     /// <summary>A client of RoomManagement, signed in as <paramref name="user"/>; without a token for null.</summary>
     HttpClient RoomManagement(User? user);
 
@@ -28,6 +40,13 @@ public interface IBookingSystem : IAsyncDisposable
 
     /// <summary>What a test does to the saves of the modules.</summary>
     SaveProbe Saves { get; }
+}
+
+public enum Module
+{
+    RoomManagement,
+    Availability,
+    Reservations
 }
 
 /// <summary>A user with at most one role, held in some hotels.</summary>

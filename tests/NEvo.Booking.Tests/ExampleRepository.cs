@@ -12,9 +12,15 @@ internal static class ExampleRepository
     public static string BookingSystem(params string[] path) => Path.Combine([Root, "examples", "BookingSystem", .. path]);
 
     /// <summary>The environment variables of a launch profile, as configuration keys.</summary>
-    public static Dictionary<string, string> LaunchProfile(string project, string profile)
+    public static Dictionary<string, string> LaunchProfile(string project, string profile) => ProfileIn(Example(project), profile);
+
+    /// <inheritdoc cref="LaunchProfile"/>
+    public static Dictionary<string, string> BookingLaunchProfile(string project, string profile) =>
+        ProfileIn(BookingSystem(project), profile);
+
+    private static Dictionary<string, string> ProfileIn(string project, string profile)
     {
-        using var settings = JsonDocument.Parse(File.ReadAllText(Example(project, "Properties", "launchSettings.json")));
+        using var settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(project, "Properties", "launchSettings.json")));
         return settings.RootElement.GetProperty("profiles").GetProperty(profile).GetProperty("environmentVariables").EnumerateObject()
             .ToDictionary(v => v.Name.Replace("__", ":"), v => v.Value.GetString()!);
     }

@@ -131,5 +131,5 @@ require owner approval before being added to `Directory.Packages.props`.
 `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`,
 `NEvo.Messaging.Audit.Tests`, `NEvo.ExampleApp.Tests`, `NEvo.Booking.Tests`, the `NEvo.Transactions*.Tests` projects and
 `NEvo.Documentation.Samples.Tests`. Outside tests it is used by the non-packable `samples/NEvo.Documentation.Samples`
-project and by `NEvo.ExampleApp.ServiceA.Api` (its IAM database). Production EF packages use relational APIs and leave
+project, by `NEvo.ExampleApp.ServiceA.Api` and by `NEvo.Booking.Monolith` (their IAM databases). Production EF packages use relational APIs and leave
 the provider to the application.

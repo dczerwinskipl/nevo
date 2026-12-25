@@ -32,7 +32,6 @@ public sealed class GetFreeRoomsHandler(IAuthorizer authorizer, AvailabilityDbCo
                 // What "free" means is a rule of the domain, so it is asked here and not written again as a database query.
                 var now = clock.GetUtcNow();
                 return visible
-                    .Where(room => room.IsActive)
                     .OrderBy(room => room.Id)
                     .ToListAsync(cancellationToken)
                     .MapAsync(rooms => new FreeRooms(
