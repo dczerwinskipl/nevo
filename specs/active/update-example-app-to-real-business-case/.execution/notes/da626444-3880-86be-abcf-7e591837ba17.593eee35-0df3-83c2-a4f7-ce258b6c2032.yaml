@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 593eee35-0df3-83c2-a4f7-ce258b6c2032
+noteId: da626444-3880-86be-abcf-7e591837ba17
+previous: 03b3784e-4a94-4ed1-8fbf-3bf3d9118408
+at: 2026-12-25T20:22:48.889Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: "Option 2, as a separate Task. Do not change outbox-rest-receivers: its current behaviour is accepted and documented for now. In the new Task, let the application or the provider-specific registration say which SQL Server and SQLite errors are transient. No provider reference in the framework."
+  route:
+    kind: in-place
