@@ -10,12 +10,6 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: active
-    step: implementation
-    attempt: 1
-  lastEntry: 22
-  active:
-    step: implementation
-    attempt: 1
-    sequence: 23
-    startedAt: 2026-12-25T14:01:17.963Z
+    state: ready
+    step: architecture-gate
+  lastEntry: 23

@@ -1,0 +1,12 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: implementation
+attempt: 1
+sequence: 23
+startedAt: 2026-12-25T14:01:17.963Z
+endedAt: 2026-12-25T15:48:12.773Z
+outcome:
+  kind: returned
+  to: architecture-gate
+  feedback: 'Owner decision on note 64ad1c36-0f01-86aa-8bea-05b062a895aa "May a changed period overlap the period the reservation already holds?": Option 2'
