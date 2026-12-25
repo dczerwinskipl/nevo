@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NEvo.Core;
 using NEvo.EntityFramework.Transactions;
@@ -54,9 +55,10 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Storage and publishing for delivery to several receivers; replaces <c>AddOutbox()</c> and
+    /// Storage, publishing and the background worker for delivery to several receivers; replaces <c>AddOutbox()</c> and
     /// <c>AddEntityFrameworkOutbox&lt;TDbContext&gt;()</c>. An own <see cref="IExternalMessagePublishStrategy"/> or
-    /// <see cref="IOutboxDeliveryStore"/> that is registered first is kept. The package has no worker yet.
+    /// <see cref="IOutboxDeliveryStore"/> that is registered first is kept. The worker sends through the
+    /// registered <see cref="IOutboxTransport"/>s; the host does not start when a route has none.
     /// </summary>
     public static IServiceCollection AddEntityFrameworkOutboxDelivery<TDbContext>(
         this IServiceCollection services,
@@ -84,6 +86,9 @@ public static class ServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OutboxDeliveryOptions>, OutboxDeliveryOptionsValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EfOutboxDeliveryStartup>, EfOutboxDeliveryStartupValidator>());
         services.AddOptions<EfOutboxDeliveryStartup>().ValidateOnStart();
+
+        services.TryAddSingleton<OutboxDeliveryProcessor>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboxDeliveryHostedService>());
         return services;
     }
 }

@@ -35,5 +35,7 @@ public sealed class OutboxDeliveryOptions
 
     public TimeSpan MaxPause { get; set; } = TimeSpan.FromMinutes(5);
 
+    internal IReadOnlyDictionary<Type, string[]> Routes => _routes;
+
     internal IReadOnlyCollection<string> ReceiversOf(Type eventType) => _routes.GetValueOrDefault(eventType) ?? [];
 }

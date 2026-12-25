@@ -86,8 +86,8 @@ public static class MigrationBuilderExtensions // in the package namespace
 | `NextAttemptAt`, `LastError` | When to try again, and why the last try failed |
 | `LeaseId`, `LeasedUntil` | Who has taken the row and until when, in UTC |
 
-The package does not deliver rows yet: the application's publisher changes `Status`, or calls the
-[delivery storage](#outbox-delivery-storage). Also the rows of the [outbox delivery](#outbox-delivery) wait there.
+The worker of the [outbox delivery](#outbox-delivery) sends the rows that have a receiver. With `AddOutbox()` alone the
+package sends nothing: the application's publisher changes `Status`, or calls the [delivery storage](#outbox-delivery-storage).
 
 `UpgradeNevoOutbox` upgrades the table of the former mapping; see
 [Upgrading the outbox table](#upgrading-the-outbox-table).
@@ -148,19 +148,29 @@ stores one row per receiver and then runs the handlers of this host, as describe
 [publishing to several receivers](NEvo.Messaging.md#publishing-to-several-receivers-nevomessagingoutbox). The transaction, event
 and context registrations stay as above.
 
-**There is no worker yet:** rows with a receiver stay `Created` until the application takes them with the
-[delivery storage](#outbox-delivery-storage). `GetMessagesToPublishAsync` does not return them.
+A hosted service sends the stored rows, one loop per registered
+[`IOutboxTransport`](NEvo.Messaging.md#delivery-of-the-outbox-nevomessagingoutbox), by the rules described there. The package
+brings no transport: register one per receiver, with any lifetime. `GetMessagesToPublishAsync` does not return rows with a receiver.
+
+```csharp
+services.AddScoped<IOutboxTransport, AvailabilityTransport>();   // Receiver => "availability"
+```
+
+The application also needs `AddMessages()` (each message is sent with its own message context) and logging. The worker logs
+a set-aside event as an error and, once at start, the waiting rows whose receiver has no transport as a warning. A missing
+table or a database that is down is logged; the worker pauses and goes on, and the host keeps running.
 
 - An own `IExternalMessagePublishStrategy` or `IOutboxDeliveryStore` that is registered first is kept. The order of this call,
   `AddOutbox()` and `AddEntityFrameworkOutbox<TDbContext>()` does not matter.
-- The host does not start when `LeaseDuration`, `BatchSize` or `MaxAttempts` is not positive, or when the primary key of
-  `OutboxMessage` in the model is not `MessageId` and `Receiver` (`OptionsValidationException`).
+- The host does not start when `LeaseDuration`, `BatchSize` or `MaxAttempts` is not positive, when the primary key of
+  `OutboxMessage` in the model is not `MessageId` and `Receiver`, when an event is routed to a receiver without a transport, or
+  when a receiver has more than one (`OptionsValidationException`).
 
 ## Outbox delivery storage
 
 The EF implementation of [`IOutboxDeliveryStore`](NEvo.Messaging.md#outbox-delivery-storage-nevomessagingoutbox) supports SQL
-Server and SQLite. Its rules are described there. The [outbox delivery](#outbox-delivery) saves through it. Taking and settling
-rows is for a worker of the application: the package has none yet.
+Server and SQLite. Its rules are described there. The [outbox delivery](#outbox-delivery) saves through it. Its worker takes and settles
+the rows; an application that delivers by itself can call the same methods.
 
 - Every call joins the active EF transaction, as the outbox does. Without one, each change is committed at once. A worker calls
   `LeaseAsync` and the settling methods outside a transaction, so that other workers see the lease.

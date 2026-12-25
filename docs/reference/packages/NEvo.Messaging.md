@@ -213,7 +213,8 @@ A row is **undelivered** while it waits or is set aside.
 
 With the outbox delivery, registered by
 [`AddEntityFrameworkOutboxDelivery`](NEvo.Messaging.EntityFramework.md#outbox-delivery), an event can have handlers in this host
-and several receivers elsewhere. No worker sends the rows yet.
+and several receivers elsewhere. The
+[worker](#delivery-of-the-outbox-nevomessagingoutbox) of that package sends the rows.
 
 ```csharp
 public sealed class OutboxDeliveryOptions
@@ -228,9 +229,6 @@ public sealed class OutboxDeliveryOptions
 
 public class EventWithoutReceiverException(Type eventType) : InvalidOperationException;
 ```
-
-`BatchSize`, `PollInterval`, `LeaseDuration`, `MaxAttempts` and `MaxPause` are settings of the worker, so nothing is sent or
-repeated by them yet.
 
 | Published event | Result |
 |---|---|
@@ -257,6 +255,40 @@ public sealed record ReservationCancelled([property: PartitionKey(Type = "reserv
 
 **Breaking change.** `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` moved from the misspelled namespace
 `NEvo.Messaging.Attribues` to `NEvo.Messaging.Attributes`. The former namespace is gone; change the `using`.
+
+### Delivery of the outbox (`NEvo.Messaging.Outbox`)
+
+```csharp
+public interface IOutboxTransport
+{
+    string Receiver { get; }
+    Task<Either<Exception, Unit>> SendAsync(MessageEnvelopeDto message, CancellationToken cancellationToken);
+}
+```
+
+A transport is the way to one receiver. The worker of
+[`AddEntityFrameworkOutboxDelivery`](NEvo.Messaging.EntityFramework.md#outbox-delivery) runs one loop per transport, so a slow
+receiver does not delay another one. It takes up to `BatchSize` rows for `LeaseDuration` and sends them one after the other;
+with nothing to take it waits `PollInterval`. Every message has its own service scope, from which the transport is resolved, and
+its own message context with the headers of the message.
+
+| What `SendAsync` returns | What happens with the event |
+|---|---|
+| Success | Marked as published |
+| `Left(MessageReceiverUnavailableException)` | Deferred, not counted, without a limit. Later events of its key wait |
+| Any other `Left`, or a thrown exception | Counted. After `MaxAttempts` the event is set aside and logged as an error |
+| No result when the lease ends (the token is cancelled) | Deferred, not counted |
+
+- **Pauses** start at one second and double up to `MaxPause`. With the defaults an event is set aside after about eight and a
+  half minutes.
+- **A receiver is paused** only after three different events in a row were not reached (`Reached` = false) without a success
+  between them. The rows the worker still holds are released. After the pause one more such answer pauses it again, until an
+  event arrives.
+- **Delivery is at least once.** An event is sent again when its outcome could not be recorded, so the receiver needs the inbox.
+  Recording is repeated a few times first, for example after a deadlock.
+- A later row of a batch is sent only while at least half of its lease is left; otherwise it is released and taken again.
+- When the host stops, the running call is cancelled and the rows are released. A transport that ignores the token delays the
+  stop, and its row comes back when the lease ends.
 
 ### Local transactions and persistence
 
@@ -327,8 +359,7 @@ events, not just commands.
   (events allow multiple handlers).
 - Outbox partition-assignment semantics are not yet implemented — see
   `docs/development/failure-semantics.md` § "Outbox partition-assignment semantics".
-- A background process to poll and publish outbox messages is expected but not part of
-  this package.
+- This package has no hosted service: the outbox delivery worker is in `NEvo.Messaging.EntityFramework`.
 
 ## Related packages
 
