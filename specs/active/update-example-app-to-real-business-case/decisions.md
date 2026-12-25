@@ -1,11 +1,84 @@
 # Decisions
 
+**Status:** the owner gave these answers in the Session on 2026-12-25. The formal approval is the architecture gate. The full wording of D1 to D14 is in the
+[overview](overview.md#owner-decisions-2026-12-25); this document gives the basis, the price and the place of each input.
+
 ## Context
+
+The example becomes a hotel booking system whose modules run in one monolith or as microservices with the same business logic. The main question was how the modules
+talk to each other, because a direct call behaves differently after a split when something fails.
 
 ## Options considered
 
+| Model | Result | Reason |
+|---|---|---|
+| **E** Direct command, events through the outbox | **Chosen** | No hold, no reservation; the monolith stays simple; the cost of a split is visible |
+| **C** Everything between hosts through the outbox | Rejected | A reservation would exist before the room is held |
+| **A** Outbox in the monolith as well | Rejected | Hides the difference between the hosts and gives the monolith parts it does not need |
+| **B** Direct command, always its own transaction | Rejected | The monolith gets the leftovers of a split. May come later as a single case |
+
+[Solution options](solution-options.md) has the comparison and the test results.
+
 ## Approved decision & basis
+
+Quotes of the owner are translated from Polish where needed.
+
+| Subject | Decision | Basis |
+|---|---|---|
+| Scope, modules, framework, repository layout, API only | D1 to D6 | Answers in the requirements step |
+| Communication between modules | Model E (D7) | "In the monolith failure means we roll everything back"; outbox "rather for events"; without a hold there should be no reservation |
+| Repair after a failure | `try/catch` and a maximum time (D7) | "Keep it simple for now" |
+| Outbox | Repair today's table (D8) | One table and no known defect left |
+| Time to confirm | 15 minutes, configurable (D8) | Owner's choice |
+| Changed period not confirmed in time | The reservation keeps its old period (D9) | A guest with a confirmed room must not lose it |
+| Setups | Full monolith and full microservices only (D10) | The owner sees no sense in a monolith with only Availability outside |
+| Roles and audit | Scoped by hotel, with audit (D11) | Shows permissions on data |
+| Last day | Free, for departure and maintenance (D12) | One rule for both |
+| Source of roles | Embedded IAM in the monolith, identity host for the services (D13) | Shows both ways |
+| F6: local and remote receivers of one event | Repaired, tested in the framework (D14) | Small addition to the repaired outbox; useful for a gradual split |
 
 ## Accepted trade-offs & deferred decisions
 
+**Accepted**
+
+- Every application with an outbox needs a migration.
+- In microservices there are no new reservations while Availability is down.
+- After a crash a room can be blocked for up to 15 minutes. If both answers to a confirmation are lost, it is blocked until reception acts.
+- The two kinds of hosts do not behave the same in a failure.
+
+**Later, not in this Specification**
+
+- A saga: the same business logic, plus a component that finishes or undoes a process.
+- A forced separate transaction in the monolith.
+- Event sourcing, room types, rates, payments and check-in.
+
+**Still open for the architecture gate**
+
+- The draft requirements R12 to R14, the draft acceptance criteria AC10, AC11 and AC13, and the domain rules without a decision number were not confirmed one by one.
+- Proposals that apply if nobody objects: Q4 (one query between modules is shown), Q6 (the identity host moves with the new system), Q8 (package of the outbox worker).
+
 ## Consequences
+
+**For `architecture.md`:** hold ids, `PeriodGivenUp`, the second try and the list for reception; one host per module; where permissions are checked (F13).
+
+**For `api-draft.md`:** the repaired table and its migration; an outbox without the new delivery keeps today's behaviour; F6 and F7; queries over REST; refusals.
+
+### Where each input is
+
+| Input | Place |
+|---|---|
+| Owner: same logic, different behaviour in a failure | D7, R15, "The central problem" |
+| Owner: outbox and inbox for events, synchronous calls between services, no hold means no reservation | D7, Model E, AC12 |
+| Owner: show the problems of microservices and why to start with a monolith | D7, AC8, test table in the solution options |
+| Owner: `try/catch` and a maximum time; saga and separate transaction later | D7, "What comes later" |
+| Owner: repair the outbox; 15 minutes | D8, C2, "Choices for the outbox" 4 |
+| Owner: changed period, setups, roles and audit, last day, source of roles, F6 | D9 to D14 |
+| Review findings F1 to F14 | Verified by the reviewer in earlier attempts |
+| Review F15: releasing by reservation id | "Every hold has its own id" in Model E, AC16 |
+| Review F16: a firm claim never ends | R15, AC17, risk 3 |
+| Review F17: outbox without delivery registration | "Choices for the outbox" 3 and 4 |
+| Decision request about the changed period | Answered as D9. The request itself is closed after the owner records the decision on it |
+| Note: `PersistentStepExecutor` does not record a failed orchestration | "Known issues to update" in the overview. The note stays open until a Task covers it |
+| Note: outdated known issue about `AggregateEvolver` | The same |
+
+The review findings F1 to F17 are not the findings F1 to F14 of the overview; both lists use the letter F.

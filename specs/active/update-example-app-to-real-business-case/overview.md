@@ -36,6 +36,7 @@ any business logic**.
 | D5 | The example is split: the new system in `examples/BookingSystem`, the event sourcing example (`Documents.Api`) moves to `examples/EventSourcing`, ServiceA and ServiceB are removed |
 | D6 | API only: HTTP API with Swagger, a walkthrough and automated tests; no front end |
 | D7 | Added in the solution step: the business logic is the same in both kinds of hosts, the behaviour in a failure is not. In the monolith a failure rolls everything back. Outbox and inbox are for events between services. Without a hold on the room there is no reservation. A saga, and a forced separate transaction in the monolith, may be shown later |
+| D8 | Added in the solution step: today's outbox table is repaired, although every application with an outbox then needs a migration. An unconfirmed reservation holds its room for 15 minutes, configurable |
 
 They replace the answers of the first attempt where these differ: the example no longer works around missing framework parts, and
 `src/` is no longer frozen.
@@ -152,8 +153,8 @@ that the hosts differ here (D7): it shows why a simple monolith is a good start.
 
 - **C1** Changes in `src/` stay within D2. Their public API is drafted in `api-draft.md` and approved by the owner before
   implementation, as [the approval boundaries](../../../.nevo/agent-instructions.md) require for API, message processing and persistence.
-- **C2** The extensions are opt-in: an application that uses none of them behaves as before. The exception is R8, which changes the
-  status of refusals.
+- **C2** The extensions are opt-in: an application that uses none of them behaves as before. The exceptions are R8, which changes the
+  status of refusals, and the migration of the outbox table (D8).
 - **C3** No new external package without the owner's approval.
 - **C4** `NEvo.Messaging.Cqrs` stays free of HTTP and EF references ([package boundaries](../../../docs/development/package-boundaries.md)).
 - **C5** The name of a message on the wire contains its .NET type and assembly. Both hosts need the same contract assembly, and moving

@@ -3,7 +3,7 @@
 **Decision needed:** when a module needs another module, does it use a command, an event, or a message through the outbox (Q1 and Q2 of the
 [overview](overview.md))?
 
-**Recommendation:** Model E.
+**Recommendation:** Model E. The owner agreed on 2026-12-25; the architecture gate records it in `decisions.md`.
 
 - **A question that needs an answer is a direct command.** "Hold this room" runs in the same transaction in the monolith, and over REST between services.
   No hold means no reservation.
@@ -154,17 +154,20 @@ receiver, one module can block another (both run, with commands). Example: "room
 **3. An event can have several receivers, in the same host and in others (F6, F7).** Local ones handle it in the transaction, each remote one gets its own row. A host that
 forgets a receiver would drop the event silently (run), so it should fail for an event with neither a local handler nor a target.
 
-**4. Delivery gets its own table.** It holds the whole event, one row per event and receiving module, with a number that keeps the order, attempts and the last error. Only
-applications that turn delivery on need a migration, so C2 holds. Extending today's `OutboxMessages` would force one on every application with an outbox. What that
-table can still get:
+**4. Today's `OutboxMessages` table is repaired** (owner, 2026-12-25). There is one outbox table and none of F1 to F5 stays a known issue. The price is an exception to C2: **every
+application with an outbox needs a migration**. The alternative was a second table for delivery next to the old one, without a migration for others, but with two formats and two
+known defects.
 
-| Finding | Needs a schema change? | Proposal |
-|---|---|---|
-| F1 Nothing marks an event as sent | No, but a new member of `IMessageOutbox` would break other implementations | Leave it; delivery uses the new table |
-| F2 Order is lost | Yes on SQL Server: `Order` is an identity column | Known issue |
-| F3 Two readers get the same event | Yes for a lease; row locks work only on SQL Server | Known issue |
-| F4 One unreadable event fails the batch | **No** for skipping and reporting it; yes for an attempt count | **Repair** the skipping |
-| F5 Storing fails on SQLite | **Probably not**: the value could come from the application on SQLite only (inferred) | **Repair** |
+| Finding | Repair in the table |
+|---|---|
+| F1 Nothing marks an event as sent | Use the existing `Status`. How the outbox contract grows without needlessly breaking other implementations is decided in the API draft |
+| F2 Order is lost; F5 storing fails on SQLite | A new column for the order, filled by the application when the event is stored, replaces `Order`. On SQL Server `Order` is an identity column, which cannot simply be changed |
+| F3 Two readers get the same event | A time-limited lease per row |
+| F4 One unreadable event fails the batch | Skip it, count attempts, keep the last error |
+| F7 Several receivers | One row per event and receiving module; the primary key is `MessageId` alone today |
+
+The migration has to keep events that are still waiting, with their order. The program used a separate table with the same columns except the lease, so **the repair itself, the lease and the
+migration are not tested yet**.
 
 ### What comes later
 
@@ -179,7 +182,7 @@ table can still get:
 transactions of NEvo. Its worker, its endpoint and a REST client that reads the kind of failure are its own, because NEvo lacks them. A crash was simulated by an error
 that skips the `catch`. The other models: `probe-hosts`, `probe-options` and `probe-models` in the same folder. None of them is committed.
 
-**Not tested:** several workers at once, permissions and audit, separate migrations per module, a third host, growing pauses.
+**Not tested:** the repaired outbox table and its migration, several workers at once, permissions and audit, separate migrations per module, a third host, growing pauses.
 
 | # | Risk or concern | Answer |
 |---|---|---|
@@ -192,7 +195,7 @@ that skips the `catch`. The other models: `probe-hosts`, `probe-options` and `pr
 | 7 | Reservations and Availability may disagree about the time | Only Availability decides whether a hold is still valid |
 
 **Databases.** In the monolith all modules share one database and one connection, because one transaction covers them; each has its own `DbContext` and tables. When split, each
-host has its own database, and the inbox and the delivery table belong to the host. The programs created the tables directly, without migrations.
+host has its own database, and the inbox and the outbox belong to the host. The programs created the tables directly, without migrations.
 
 **Coupling check.** No model needs a reference against the package direction. Reservations knows the commands of Availability; Availability knows the event `ReservationCancelled`.
 The worker belongs in `NEvo.Messaging` or `NEvo.Messaging.EntityFramework` (Q8). In `NEvo.Messaging` it would need the hosting abstractions, a change of package
@@ -203,12 +206,13 @@ references that needs approval. Without the new registration nothing is delivere
 
 ## Direction questions for owner
 
-Question 1 has to be answered at the architecture gate; the others have a default.
+All answered by the owner on 2026-12-25.
 
-1. **Model E?** Default: yes, as you described it.
-2. **How long may a reservation stay unconfirmed?** Default: 15 minutes, configurable. After that it cannot be confirmed, and the room is free for others.
-3. **May F2 and F3 stay known issues of today's outbox table, while F4 (skipping) and F5 are repaired and delivery gets its own table?** Default: yes. No existing application
-   has to migrate.
+| Question | Answer |
+|---|---|
+| Model E? | Yes |
+| How long may a reservation stay unconfirmed? | 15 minutes, configurable. After that it cannot be confirmed, and the room is free for others |
+| How is the outbox repaired? | In today's table, with a migration for every application with an outbox |
 
 ## Recommendation
 
