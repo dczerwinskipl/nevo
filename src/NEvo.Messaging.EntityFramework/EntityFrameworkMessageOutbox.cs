@@ -1,7 +1,5 @@
 using LanguageExt;
-using System.Text.Json;
 using NEvo.Core;
-using NEvo.Messaging.Context;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.EntityFramework.Models;
 using NEvo.Messaging.EntityFramework.Transactions;
@@ -61,7 +59,7 @@ public sealed class EntityFrameworkMessageOutbox(
             var result = new List<MessageEnvelopeDto>(rows.Count);
             foreach (var row in rows)
             {
-                var headers = DeserializeHeaders(row.Headers);
+                var headers = OutboxHeaders.Deserialize(row.Headers);
                 if (headers.IsLeft)
                 {
                     return headers
@@ -69,7 +67,7 @@ public sealed class EntityFrameworkMessageOutbox(
                         .Map(_ => (IReadOnlyList<MessageEnvelopeDto>)result);
                 }
 
-                headers.IfRight(h => result.Add(new MessageEnvelopeDto(row.MessageId, row.MessageType, row.Payload, ReservedHeaders.Strip(h).Headers, row.PartitionKey)));
+                headers.IfRight(h => result.Add(new MessageEnvelopeDto(row.MessageId, row.MessageType, row.Payload, h, row.PartitionKey)));
             }
 
             return result;
@@ -84,7 +82,7 @@ public sealed class EntityFrameworkMessageOutbox(
     {
         try
         {
-            var headers = JsonSerializer.Serialize<IDictionary<string, string>>(ReservedHeaders.Strip(message.Headers ?? new MessageContextHeaders()).Headers);
+            var headers = OutboxHeaders.Serialize(message.Headers);
 
             //TODO partitioning
             await _dbContext.OutboxMessages.AddAsync(new OutboxMessage(message.MessageId, message.Payload, message.MessageType, headers, message.PartitionKey, 0), cancellationToken);
@@ -99,26 +97,6 @@ public sealed class EntityFrameworkMessageOutbox(
         catch (Exception ex)
         {
             return EfTransactionParticipation.Fail(transaction, ex);
-        }
-    }
-
-    private static Either<Exception, MessageContextHeaders> DeserializeHeaders(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return new MessageContextHeaders();
-        }
-
-        try
-        {
-            var dictionary = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-            return dictionary is null
-                ? new InvalidOperationException("Outbox message headers are not a JSON object.")
-                : new MessageContextHeaders(dictionary);
-        }
-        catch (JsonException ex)
-        {
-            return new InvalidOperationException("Outbox message headers are malformed.", ex);
         }
     }
 }

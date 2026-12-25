@@ -147,6 +147,49 @@ how the processing strategy is selected per message, and
 `docs/development/failure-semantics.md` for what happens when one of several handlers
 fails.
 
+### Outbox delivery storage (`NEvo.Messaging.Outbox`)
+
+`IOutboxDeliveryStore` is the storage side of delivering the outbox to several receivers. It is separate from `IMessageOutbox`, so
+an implementation of that interface does not change. `NEvo.Messaging.EntityFramework` implements it; an application can register
+its own.
+
+```csharp
+public sealed record OutboxDelivery(MessageEnvelopeDto Message, string Receiver, int Attempts, int Deferrals, Guid LeaseId, DateTime LeasedUntil);
+
+public sealed record UndeliveredEvent(Guid MessageId, string MessageType, string Receiver, string? Key, OutboxDeliveryStatus Status,
+    int Attempts, int Deferrals, DateTime? NextAttemptAt, string? LastError, int Behind);
+
+public enum OutboxDeliveryStatus { Waiting, SetAside }
+
+public interface IOutboxDeliveryStore
+{
+    Task<Either<Exception, Unit>> SaveAsync(MessageEnvelopeDto message, IReadOnlyCollection<string> receivers, CancellationToken cancellationToken = default);
+    Task<Either<Exception, IReadOnlyList<OutboxDelivery>>> LeaseAsync(IReadOnlyCollection<string> receivers, int count, TimeSpan duration, CancellationToken cancellationToken = default);
+
+    Task<Either<Exception, bool>> CompleteAsync(OutboxDelivery delivery, CancellationToken cancellationToken = default);
+    Task<Either<Exception, bool>> ReleaseAsync(OutboxDelivery delivery, CancellationToken cancellationToken = default);
+    Task<Either<Exception, bool>> DeferAsync(OutboxDelivery delivery, string error, DateTime retryAt, CancellationToken cancellationToken = default);
+    Task<Either<Exception, bool>> FailAsync(OutboxDelivery delivery, string error, DateTime? retryAt, CancellationToken cancellationToken = default);
+
+    Task<Either<Exception, IReadOnlyList<UndeliveredEvent>>> GetUndeliveredAsync(int count, string? receiver = null, string? key = null, CancellationToken cancellationToken = default);
+    Task<Either<Exception, bool>> RetryAsync(Guid messageId, string receiver, CancellationToken cancellationToken = default);
+    Task<Either<Exception, bool>> DiscardAsync(Guid messageId, string receiver, CancellationToken cancellationToken = default);
+}
+```
+
+A row is **undelivered** while it waits or is set aside.
+
+- `SaveAsync` stores one row per receiver in the active transaction. The key of the order is `PartitionKey` of the envelope.
+- `LeaseAsync` takes, for a limited time, only the first undelivered event of each key and receiver. Rows with the fewest
+  deferrals come first, then the order of publishing. Events without a key do not wait for each other. A set aside row holds
+  back the later ones with its key. A row that cannot be read is set aside and does not stop the others.
+- The four calls that settle a delivery return `Right(false)` when another worker or an operator has changed the row since.
+  `ReleaseAsync` leaves the row as it was, `DeferAsync` counts a deferral, `FailAsync` counts an attempt and, with a `null` time,
+  sets the row aside. Times are in UTC.
+- `RetryAsync` and `DiscardAsync` work for every undelivered row that no worker holds. `RetryAsync` also sets both counters back
+  to zero. `GetUndeliveredAsync` lists set aside rows first, then rows with an error, then the others; `Behind` counts the later
+  events of the same key and receiver.
+
 ### Local transactions and persistence
 
 `AddTransactionalMessaging()` installs the retry (500), message transaction (300) and

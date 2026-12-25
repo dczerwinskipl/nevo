@@ -840,7 +840,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation"
       ],
-      "summary": "EF transaction adapter, inbox and outbox stores, registration and schema migration.",
+      "summary": "EF transaction adapter, inbox, outbox and outbox delivery stores, registration and schema migration.",
       "related": []
     },
     {

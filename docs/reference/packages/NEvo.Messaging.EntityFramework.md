@@ -7,7 +7,7 @@ dependencies:
   - NEvo.Messaging
   - NEvo.EntityFramework
 summary: >
-  EF transaction adapter, inbox and outbox stores, registration and schema migration.
+  EF transaction adapter, inbox, outbox and outbox delivery stores, registration and schema migration.
 read_when:
   - inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation
 ---
@@ -36,6 +36,7 @@ Skip this package for messaging without EF persistence.
 - `EntityFrameworkMessageOutbox` — implements `IMessageOutbox` against
   `IOutboxDbContext` (`OutboxMessages` table), including the partition-filtered query
   path described in `docs/development/inbox-outbox.md` under “Saving and reading envelopes”.
+- The storage of the [outbox delivery](#outbox-delivery-storage), against the same `IOutboxDbContext`.
 - EF model configuration helpers (`ApplyInboxConfiguration`, `ApplyOutboxConfiguration`)
   for a consumer's `DbContext.OnModelCreating`.
 
@@ -77,14 +78,15 @@ public static class MigrationBuilderExtensions // in the package namespace
 
 | Property | Meaning |
 |---|---|
-| `Receiver` | Who the row is for. Empty for an application that delivers by itself, which is every row the store saves |
+| `Receiver` | Who the row is for. Empty for an application that delivers by itself, which is every row `IMessageOutbox` saves |
 | `Order` | Stored in the column `Sequence`. Set by the application when the object is created; rising within a process |
 | `Status` | `Created`, `Published`, `Failed` (set aside) or `Discarded` |
 | `Attempts`, `Deferrals` | Delivery failures that count, and that do not |
 | `NextAttemptAt`, `LastError` | When to try again, and why the last try failed |
 | `LeaseId`, `LeasedUntil` | Who has taken the row and until when, in UTC |
 
-The package does not deliver rows yet: the application's publisher changes `Status`.
+The package does not deliver rows yet: the application's publisher changes `Status`, or calls the
+[delivery storage](#outbox-delivery-storage).
 
 `UpgradeNevoOutbox` upgrades the table of the former mapping; see
 [Upgrading the outbox table](#upgrading-the-outbox-table).
@@ -109,7 +111,8 @@ The generic transaction helper forwards to `AddEntityFrameworkTransactions<TDbCo
 (`NEvo.EntityFramework`), which registers the coordinator, `EfTransactionProvider` and
 `ITransactionalExecutor`, and then adds the messaging participation (inbox and outbox enlistment).
 Use the non-generic overload for [shared connections](../../usage/choosing-packages.md).
-Both EF store helpers use `TryAddScoped` for the store and context interface.
+Both EF store helpers use `TryAddScoped` for the stores and context interface.
+`AddEntityFrameworkOutbox` registers `IMessageOutbox` and `IOutboxDeliveryStore`.
 
 Call the model extensions in `OnModelCreating`.
 
@@ -131,6 +134,20 @@ public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxD
     }
 }
 ```
+
+## Outbox delivery storage
+
+The EF implementation of [`IOutboxDeliveryStore`](NEvo.Messaging.md#outbox-delivery-storage-nevomessagingoutbox) supports SQL
+Server and SQLite. Its rules are described there. It is for a worker of the application: the package has none yet, and an
+application that does not call it behaves as before.
+
+- Every call joins the active EF transaction, as the outbox does. Without one, each change is committed at once. A worker calls
+  `LeaseAsync` and the settling methods outside a transaction, so that other workers see the lease.
+- A row is taken with a conditional update, so several workers can run. `LeaseAsync` can return fewer rows than asked for while
+  others take rows.
+- The time comes from the `TimeProvider` of the container, or `TimeProvider.System`. Use synchronized clocks on all instances:
+  a clock that is ahead by more than the lease takes rows that another instance still sends.
+- A lease that ended can be taken again. Until then its holder can still settle the row.
 
 ## Breaking changes and migration
 
@@ -237,7 +254,8 @@ that cannot join is always rejected. See [the internals](../../development/inbox
 
 ## Limitations
 
-Writes use partition zero. Provide a publisher and locking for competing readers.
+Writes use partition zero. Provide a publisher. `GetMessagesToPublishAsync` takes no lock, so competing readers need their own,
+or the leases of the [delivery storage](#outbox-delivery-storage) with the empty receiver.
 See [inbox and outbox guarantees](../../development/inbox-outbox.md).
 
 ## Related packages

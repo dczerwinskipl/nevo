@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Core;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.EntityFramework;
+using NEvo.Messaging.Outbox;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -42,6 +43,10 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IMessageOutbox>(sp => new EntityFrameworkMessageOutbox(
             sp.GetRequiredService<IOutboxDbContext>(),
             sp.GetService<IEfTransactionCoordinator>()));
+        services.TryAddScoped<IOutboxDeliveryStore>(sp => new EntityFrameworkOutboxDeliveryStore(
+            sp.GetRequiredService<IOutboxDbContext>(),
+            sp.GetService<IEfTransactionCoordinator>(),
+            sp.GetService<TimeProvider>()));
         services.TryAddScoped<IOutboxDbContext>(sp => sp.GetRequiredService<TDbContext>());
         return services;
     }
