@@ -8,8 +8,8 @@ dependencies:
   - NEvo.Messaging.Cqrs
   - NEvo.Web
 summary: >
-  HTTP transport for messaging: REST dispatch to external services and ASP.NET Core
-  route mapping for commands and generic message envelopes.
+  HTTP transport for messaging: REST dispatch to external services, delivery of outbox
+  events over REST, and ASP.NET Core route mapping for commands and generic message envelopes.
 read_when:
   - inspecting NEvo.Messaging.Web HTTP transport and REST dispatch contracts
 ---
@@ -19,8 +19,8 @@ read_when:
 ## Purpose
 
 `NEvo.Messaging.Web` provides HTTP transport for the message pipeline in two
-directions: dispatching messages to *other* services over REST
-(`RestExternalMessageDispatchStrategy`), and exposing HTTP endpoints so *this* service
+directions: sending messages to *other* services over REST (commands and queries with
+`RestExternalMessageDispatchStrategy`, events of the outbox with `AddRestEventReceiver`), and exposing HTTP endpoints so *this* service
 can receive messages/commands (`RoutesExtensions`).
 
 ## When to use
@@ -39,6 +39,7 @@ package isn't needed — use `NEvo.Messaging`/`NEvo.Messaging.Cqrs` directly.
 - Dispatch a message externally over REST when configured to do so
   (`RestExternalMessageDispatchStrategy` implements `IExternalMessageDispatchStrategy`;
   `ShouldApply` checks whether the message type has REST routing configured).
+- Bring the REST `IOutboxTransport` of the [outbox delivery](NEvo.Messaging.md) (`AddRestEventReceiver`).
 - Map ASP.NET Core endpoints: a generic message-envelope dispatch endpoint
   (`MapMessagesEndpoints`) and a typed command endpoint
   (`MapCommandEndpoint<TCommand>`).
@@ -103,6 +104,54 @@ and read with `JsonSerializerOptions.Web`, whatever the hosts configure. `Accept
 the result, its elements (of a dictionary: keys and values) or a public property of either is `Option` or `Either`. See
 [Queries](../../usage/queries.md#5-let-another-host-answer-a-query).
 
+### Events to other hosts
+
+```csharp
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static IServiceCollection AddRestEventReceiver(this IServiceCollection services,
+    Action<HttpClientServiceConfiguration> configure, params Type[] events);
+```
+
+It registers an `IOutboxTransport` that sends to `POST dispatch` of one receiver, and routes the given event types to it. The
+name of the HTTP client is the name of the receiver, so it must not be empty. The worker of
+`AddEntityFrameworkOutboxDelivery` (see [`NEvo.Messaging.EntityFramework`](NEvo.Messaging.EntityFramework.md)) does the
+delivery; without it nothing is sent. The application writes no delivery code:
+
+```csharp
+// The sender: publishes, and names who else gets the event
+builder.Services.AddEntityFrameworkOutboxDelivery<MessagingDbContext>();
+builder.Services.AddRestEventReceiver(o => { o.Name = "availability"; o.BaseAddress = availability; },
+    typeof(ReservationCancelled), typeof(PeriodGivenUp));
+
+// The receiver: transactions and the inbox, so that an event delivered twice changes it once
+builder.Services.AddTransactionalMessaging();
+builder.Services.AddEntityFrameworkInbox<MessagingDbContext>();
+builder.Services.AddInbox();
+app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = true);
+```
+
+- `BaseAddress` is the address of the receiver's endpoints, with a trailing slash, for example `https://host/api/messages/`.
+- One application can use `AddRestMessageDispatcher` and `AddRestEventReceiver` with the same name. They share the HTTP
+  client, so give both the same settings.
+- Another call with the same name adds events. One event type can have several receivers.
+- The host does not start when a given type is not an event.
+- An answer is read by the [rules below](#how-the-caller-reads-an-answer). `MessageReceiverUnavailableException` defers the
+  event without counting an attempt; every other `Left` counts, and after `MaxAttempts` the event is set aside.
+- The `LastError` of a counted answer names the exception and the status, not the receiver's `detail`; look for that in the
+  log of the receiver.
+
+**An event without a handler** is a success at `/dispatch` by default, so the sender marks it as delivered.
+`MessagesEndpointOptions.RejectEventsWithoutHandler = true` (default `false`) answers `failed` instead, so the sender
+counts it and sets it aside.
+
+**A receiver whose database fails** defers its events only when the error is
+[transient](../../development/failure-semantics.md#answers-of-the-receiver): a `TimeoutException`, or a `DbException` with
+`IsTransient`. `SqlException` and `SqliteException` do not set `IsTransient`, so with SQL Server or SQLite most database
+errors, an offline database and a deadlock included, are answered `failed` and count as attempts. With the default options
+an event is then set aside after about eight and a half minutes. An operator sends it again with
+`IOutboxDeliveryStore.RetryAsync`; for longer outages raise `MaxAttempts`.
+
 ### Inbound headers and status mapping
 
 `/dispatch` strips reserved headers (`nevo-auth-*`; see
@@ -134,7 +183,7 @@ exceptions.
 
 ### How the caller reads an answer
 
-The REST client of messages turns a call without a success status into one of these. What happened decides, not the type of the
+The REST client of messages, which also sends the events of the outbox, turns a call without a success status into one of these. What happened decides, not the type of the
 exception, so errors of a resilience handler are covered too. Any 2xx status means the message was handled. A query also needs
 a result in the body: `null` or a body that cannot be read is a `Left`.
 

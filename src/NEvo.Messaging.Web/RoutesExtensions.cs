@@ -9,6 +9,7 @@ using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
+using NEvo.Messaging.Handling.Exceptions;
 using NEvo.Messaging.Transporting;
 using NEvo.Messaging.Web;
 using NEvo.Transactions.Extensibility;
@@ -61,6 +62,11 @@ namespace Microsoft.AspNetCore.Routing
                             foreach (var header in headers)
                             {
                                 context.Headers.Add(header.Key, header.Value);
+                            }
+
+                            if (isEvent && options.RejectEventsWithoutHandler && !HasHandler(envelope.Message.GetType(), httpContext))
+                            {
+                                return new NoHandlerFoundException(envelope.Message.GetType());
                             }
 
                             var query = options.TryAnswerQuery(messageProcessor, envelope.Message, context, cancellationToken);
@@ -134,6 +140,9 @@ namespace Microsoft.AspNetCore.Routing
                 ResourceNotFoundException => Problem(exception, StatusCodes.Status404NotFound, "not-found"),
                 _ => Problem(exception, StatusCodes.Status500InternalServerError, otherOutcome)
             };
+
+        private static bool HasHandler(Type messageType, HttpContext httpContext)
+            => httpContext.RequestServices.GetRequiredService<IMessageHandlerRegistry>().GetMessageHandlers(messageType).Any();
 
         // Handlers of an event return their errors inside an AggregateException, so an event has no other outcome than these two.
         private static IResult DispatchProblem(Exception exception, bool isEvent, HttpContext httpContext, ILogger logger)

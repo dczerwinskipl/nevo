@@ -1,0 +1,127 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-rest-receivers
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T19:42:06.531Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: dd69fa93-8e2c-409a-8a2f-1f9bbcac6d01
+hostData:
+  kind: agent-attempt
+  attemptId: b1323929-7666-4f69-91f1-86bbe430bb84
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 82b218c087c50fac3c5cf64e7813a7fd3ca8bcab1b2620ae508da515920861d4
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T19:54:38.871Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: dd69fa93-8e2c-409a-8a2f-1f9bbcac6d01
+requestDigest: d578a17165471354efe4492b0ad414c501c50d3c36a6cb9d0bcd98599112d667
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Events of the outbox now reach other hosts over REST, with the inbox on the receiving side and no delivery code in the application.
+
+    **Changes** (`NEvo.Messaging.Web`; no project or package reference changed)
+    - `AddRestEventReceiver` and an internal `RestOutboxTransport`. It sends with `RestMessageClientService`, so the answer rules are not copied; the client does not follow redirects.
+    - `MessagesEndpointOptions.RejectEventsWithoutHandler` (default off): `/dispatch` answers `failed` with `NoHandlerFoundException`.
+    - Docs: `packages.nevo-messaging-web`, generated index.
+    - Tests: `OutboxOverRestTests` (hosts on ports; in the EF test project, which already references Web), `AddRestEventReceiverTests`, `RejectEventsWithoutHandlerTests`. No former test changed.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, as before.
+    - `dotnet test NEvo.sln --no-build`: all 25 test projects passed, 0 failed, 0 skipped; `NEvo.Messaging.Web.Tests` 194, `NEvo.Messaging.EntityFramework.Tests` 210. The SQL Server tests ran on LocalDB.
+    - After that run I only changed `OutboxOverRestTests.cs` from CRLF to LF, then ran its 11 tests three more times: all passed.
+    - `nevo-specflow docs check --write`: OK, 66 documents.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on `src/NEvo.Messaging.Web` and the three new test files: clean.
+    - Not run: `tests/NEvo.Iam.AdminUi.Tests` (not in the solution, not touched).
+
+    **Please check: "a receiver whose database is down"**
+    It is deferred only when the error is transient, and `SqlException` and `SqliteException` never say so. So both outcomes are tested: a database that times out (simulated with an EF connection interceptor) is deferred; a SQL Server database set offline is counted, set aside (`MaxAttempts` 1 in the test) and delivered after `RetryAsync`. This follows the approved rule, and I did not change it. A decision request asks the owner whether it should stay so.
+
+    **Choices where the scope says nothing**
+    - Another `AddRestEventReceiver` call with the same name adds events; still one transport.
+    - A client without a name is refused with `ArgumentException` at registration.
+    - The check for non-event types also applies without `AddEntityFrameworkOutboxDelivery`.
+    - One application using both registrations for one name shares the HTTP client; with different settings the later call wins (documented: give both the same).
+
+    **Other**
+    - The note given to this Task (26f2ed81) is resolved. A new idea note: the outbox's `LastError` lacks the receiver's `detail`.
+    - The usage guides are left to `docs-outbox-delivery`.
+  artifacts: []

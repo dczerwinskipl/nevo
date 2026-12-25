@@ -12,6 +12,12 @@ public sealed class MessagesEndpointOptions
 {
     private readonly Dictionary<Type, Func<IMessageProcessor, IMessage, IMessageContext, CancellationToken, Task<Either<Exception, IResult>>>> _queries = [];
 
+    /// <summary>
+    /// An event without a handler in this host is a failure instead of a silent success, so that the sender keeps it.
+    /// Default: false.
+    /// </summary>
+    public bool RejectEventsWithoutHandler { get; set; }
+
     /// <summary>Lets <c>/dispatch</c> answer this query. Queries that are not listed are refused.</summary>
     /// <remarks>The host does not start when TResult, its elements or their public properties are Option or Either.</remarks>
     /// <exception cref="InvalidOperationException">The result cannot travel between hosts.</exception>

@@ -852,7 +852,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.Web HTTP transport and REST dispatch contracts"
       ],
-      "summary": "HTTP transport for messaging: REST dispatch to external services and ASP.NET Core route mapping for commands and generic message envelopes.",
+      "summary": "HTTP transport for messaging: REST dispatch to external services, delivery of outbox events over REST, and ASP.NET Core route mapping for commands and generic message envelopes.",
       "related": []
     },
     {
