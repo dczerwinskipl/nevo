@@ -40,14 +40,17 @@ Everything is in `examples/BookingSystem`.
 | `NEvo.Booking.<Module>.Contracts` | Commands, events and queries that **other modules** use, and codes of refusals | `NEvo.Messaging`, `NEvo.Messaging.Cqrs` |
 | `NEvo.Booking.<Module>` | Handlers, `DbContext` with migrations, permissions, the user's own commands and queries | Its Domain and Contracts, **Contracts of other modules**, NEvo packages without HTTP |
 | `NEvo.Booking.<Module>.Api` | HTTP endpoints of the module | Its module, `NEvo.Messaging.Web` |
-| `NEvo.Booking.Monolith` | Host of all modules, embedded IAM | All modules and their Api |
-| `NEvo.Booking.<Module>.Service` | Host of one module | That module, its Api, `ServiceHosting`, Contracts of the modules it calls |
+| `NEvo.Booking.Hosting` | **What every host needs, split or not:** `AuditDbContext` with its migrations, the named default store, running all migrations one after another before the start, Swagger with sign-in | NEvo packages, `ServiceDefaults` |
+| `NEvo.Booking.Monolith` | Host of all modules, embedded IAM | All modules and their Api, `Hosting` |
+| `NEvo.Booking.<Module>.Service` | Host of one module | That module, its Api, `Hosting`, `ServiceHosting`, Contracts of the modules it calls |
 | `NEvo.Booking.ServiceHosting` | **Everything that only a split needs:** inbox, outbox and their tables, `/dispatch`, calls with client credentials | NEvo packages |
 | `NEvo.Booking.Identity.Api` | The moved identity host (Q6) | As today |
 | `NEvo.Booking.AppHost`, `NEvo.Booking.ServiceDefaults` | One command starts either setup | As today |
 
 - `<Module>` is `RoomManagement`, `Availability` or `Reservations`.
-- The monolith does not reference `ServiceHosting`. A reader sees the cost of a split as one project.
+- The monolith does not reference `ServiceHosting`. A reader sees the cost of a split as one project. What both kinds of hosts need is in `Hosting`, so it does not blur that picture and is not
+  written four times. Telemetry, health addresses and the resilience handler stay in `ServiceDefaults`, which other examples use too.
+- **`Hosting` does not know the modules.** A host names the contexts whose migrations run and which the audit log tracks.
 - The Api projects exist because the endpoint mapping is in a transport package, which the module projects must not reference (AC1). A test checks the references.
 - `Documents.Api` moves to `examples/EventSourcing` and references the same `ServiceDefaults`.
 
@@ -57,7 +60,7 @@ Everything is in `examples/BookingSystem`.
 |---|---|---|---|
 | RoomManagement | Room: hotel, name, capacity, status | Register, change, deactivate and list rooms | Event `RoomRegistered`, event `RoomDeactivated`, query `GetRoomNames` |
 | Availability | Own list of rooms; claims (reservation or maintenance) | Plan, change, complete and cancel maintenance; show free rooms | Commands `HoldRoom`, `ConfirmClaim`, `ReleaseHold` |
-| Reservations | Reservation with its period and an optional proposed period | Reserve, change the period, confirm, cancel, list; list what is overdue | Event `ReservationCancelled`, event `PeriodGivenUp` |
+| Reservations | Reservation with its period and an optional proposed period | Reserve, change the period, withdraw the change, confirm, cancel, list; list what is overdue | Event `ReservationCancelled`, event `PeriodGivenUp` |
 
 ## Package boundaries & dependencies
 
@@ -74,8 +77,8 @@ Everything is in `examples/BookingSystem`.
 earlier context map only Reservations depended on Availability. Each new kind of claim would add events that Availability has to know. We accept this because the owner wants
 events for what has happened. The walkthrough names it.
 
-It never becomes a circular project reference: **a Contracts project references no other module**. Contracts are referenced only by module projects and by the `.Service` hosts, which
-need the types to configure where a message goes. Identifiers in contracts are plain `Guid` values.
+It never becomes a circular project reference: **a Contracts project references no other module**. Contracts are referenced only by module projects, by the `.Service` hosts, which
+need the types to configure where a message goes, and by the tests. Identifiers in contracts are plain `Guid` values.
 
 ### In the framework
 
@@ -88,7 +91,8 @@ No new project, package or reference is needed. The outbox worker is in `NEvo.Me
 
 1. **Two valid claims on a room never overlap.** A claim is valid when it is firm or its hold has not ended. Every change of claims raises the row version of the room, so of two
    simultaneous writers one fails (run: 15 of 15 rounds). The rule also covers claims of the same reservation: a changed period that shares a day with a period the reservation still
-   holds is refused as `room.not-available`. Extending, shortening or shifting a stay by a few days is therefore not possible as a change.
+   holds is refused as `room.not-available`. Extending, shortening or shifting a stay by a few days is therefore not possible as a change (D16). This includes the period of an earlier proposal
+   whose hold has not ended.
 2. **Without a hold there is no reservation.**
 3. **Only Availability decides whether a hold is still valid**, with its own clock. Reservations sends a duration, not a point in time. The time that Reservations stores is for display.
 4. **Every hold has its own id**, created by Reservations. Confirming, releasing and giving up name that id.
@@ -114,12 +118,28 @@ All commands and events can be repeated without harm. Events carry an order key:
 | Operation | Steps in the handler |
 |---|---|
 | Reserve | Store as `Pending`; `HoldRoom`; on an error `ReleaseHold`, then return the error |
-| Change period | Store the proposed period and its hold id, status and period stay; publish `PeriodGivenUp` for an earlier proposal; `HoldRoom`; on an error `ReleaseHold`, then return the error |
+| Change period | Store the proposed period and its hold id, status and period stay; `HoldRoom`; **only then** publish `PeriodGivenUp` for an earlier proposal; on an error `ReleaseHold` for the new hold, then return the error |
+| Withdraw the change | Remove the proposal, status and period stay; publish `PeriodGivenUp` for its hold. Without a proposal: success, nothing happens. A cancelled reservation refuses |
 | Confirm | Take over the proposed period if there is one and publish `PeriodGivenUp` for the old one; `ConfirmClaim`; if there is **no usable answer** (`MessageReceiverUnavailableException`), once more with the same message; return the result |
 | Cancel | Store as `Cancelled`; publish `ReservationCancelled` |
-| List overdue | Reservations and proposals whose time to confirm is over. Confirming or cancelling again solves them |
+| List overdue | Reservations and proposals whose time to confirm is over, see below |
 
-The other module is always asked **last**, after `SaveChangesAsync`, so an own error is found before a room is held.
+The other module is always asked after `SaveChangesAsync`, so an own error is found before a room is held.
+
+**Why a new period is held before the earlier proposal is given up:** the event works at once in the monolith, but only after the commit between services. In the other order, a second proposal that shares a
+day with the first one was accepted in the monolith and refused by the services. In this order both refuse it (run, both orders in both setups, on SQLite and SQL Server LocalDB). Whoever wants such
+days withdraws the change first. Between services the days are free a moment later, as after a cancellation.
+
+**How reception clears the overdue list** (D17):
+
+| Entry | Claim in Availability | What helps |
+|---|---|---|
+| `Pending` reservation | Ended | Cancel. Confirming is refused as `hold.expired` |
+| `Pending` reservation | Firm, because both answers were lost | Confirm again, or cancel |
+| Changed period | Ended | Withdraw the change. Confirming is refused as `hold.expired`; the reservation keeps its period |
+| Changed period | Firm, because both answers were lost | Confirm again, or withdraw the change: the event deletes a firm claim too (run) |
+
+Reservations cannot see which case it is, because only Availability knows it. Confirming first is always safe.
 
 ### Permissions
 
@@ -195,13 +215,16 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 | Availability refuses | Everything rolled back; 409 with the code | Reservation rolled back; the same 409 with the same code |
 | Error after the hold | Everything rolled back | The handler releases the hold; otherwise it ends after 15 minutes |
 | Crash after the hold | Everything rolled back | The hold ends after 15 minutes |
-| Availability is down | Cannot happen | Reserving, changing and confirming fail with 500 and store nothing. Cancelling works, the room is freed later |
+| Availability is down | Cannot happen | Reserving, changing and confirming fail with 500 and store nothing. Cancelling and withdrawing a change work, the room is freed later |
 | One answer to a confirmation lost | Cannot happen | The second try succeeds |
 | Database or outbox table of a service missing or down | The host does not start, or requests fail | The worker logs the error, pauses and goes on. The host keeps running, and events arrive later |
 | Both lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list (R15) |
 
 - **A refusal is a value, a failure is anything else.** Modules return `MessageRefusedException` with a stable code. The handler of Reservations asks a second time only
   when there is no usable answer (`MessageReceiverUnavailableException`), which never happens in the monolith. Every other error is returned at once.
+- **One place translates refusals.** The Domain returns its own `Refusal` with a code, and the module turns it into `MessageRefusedException` with the same code and message. The Domain is the source of the
+  codes. The Contracts project repeats, as constants, only those that another module can receive (`room.not-available`, `room.unknown`, `hold.expired`), because it may not reference the Domain.
+  A test compares both, so a changed text cannot go unnoticed.
 - **A refusal always rolls back the shared transaction** in the monolith ([failure semantics](../../../docs/development/failure-semantics.md)). So a handler never asks "is it
   free?" with a command and continues after a no. It returns the refusal.
 - **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.not-available`. Without this the loser gets a technical
@@ -224,7 +247,7 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 | `guides.inbox-outbox`, `development.inbox-outbox` | Delivery, lease, order and its limits, events that wait or were set aside, the migration, **the corrected block for the SQL Server layout** |
 | `development.failure-semantics` | Answers of the receiver, also for several handlers, partition assignment |
 | `guides.commands`, `guides.queries`, `guides.troubleshooting` | 409 and refusals, queries over REST |
-| `guides.audit` | One log for several modules in one database |
+| `guides.audit` | One log for several modules in one database; what really happens without a default store |
 | References of `NEvo.Messaging`, `.Cqrs`, `.Web`, `.EntityFramework` and `NEvo.Web` | New types. The reference of `.Cqrs` no longer says that queries never leave the host |
 | `project.known-issues` | Outbox entry and discarded response body removed; `AggregateEvolver` entry removed; `PersistentStepExecutor` added |
 | `development.testing-strategy`, `local-setup`, `package-boundaries`, `architecture-overview`, `coding-conventions`, `event-sourcing`, `README.md`, usage guides that name the old example | New paths and names; generated index |
@@ -234,6 +257,8 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 | What | How | Criteria |
 |---|---|---|
 | Rules of the domain | Unit tests of the Domain projects | AC2 |
+| Codes of refusals | Every code in `Contracts` exists in the Domain, and every code that the three commands can refuse with exists in `Contracts` | AC6 |
+| Changed periods | Shares a day with the period, or with an earlier proposal: refused in both setups. Withdrawn: the days are free, status and period stay | AC16 |
 | Same results in both setups | One set of scenario tests, run against the monolith and against three hosts on real ports. A step that waits for an event polls for a short time in both | AC1, AC11, AC16 |
 | Failures | Separate tests per setup: stopped service, lost answer, crash after the hold | AC12, AC13, AC17 |
 | Simultaneous reservations | SQL Server, both setups | AC10 |

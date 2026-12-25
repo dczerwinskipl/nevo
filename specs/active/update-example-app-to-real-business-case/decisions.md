@@ -1,6 +1,6 @@
 # Decisions
 
-**Status:** approved by the owner at the architecture gate. The answers were given in the Session on 2026-12-25. The full wording of D1 to D15 is in the
+**Status:** approved by the owner at the architecture gate. The answers were given in the Session on 2026-12-25. The full wording of D1 to D17 is in the
 [overview](overview.md#owner-decisions-2026-12-25); this document gives the basis, the price and the place of each input.
 
 ## Context
@@ -37,6 +37,8 @@ Quotes of the owner are translated from Polish where needed.
 | Source of roles | Embedded IAM in the monolith, identity host for the services (D13) | Shows both ways |
 | F6: local and remote receivers of one event | Repaired, tested in the framework (D14) | Small addition to the repaired outbox; useful for a gradual split |
 | Misspelled namespace `NEvo.Messaging.Attribues` | Corrected at once, the old name is not kept (D15). Answered in the API step, after the gate | The attribute becomes part of normal use, and applications have to migrate anyway |
+| Changed period that shares a day with the old one | Refused, the rule stays (D16). Decided during implementation, against the recommendation | One rule without an exception |
+| Ended proposal in the overdue list | New operation "withdraw the change" (D17). Answered in the API step, attempt 3 | Without it only cancelling the whole reservation or another proposal removes the entry |
 
 ## Accepted trade-offs & deferred decisions
 
@@ -47,6 +49,7 @@ Quotes of the owner are translated from Polish where needed.
 - In microservices there are no new reservations while Availability is down.
 - After a crash a room can be blocked for up to 15 minutes. If both answers to a confirmation are lost, it is blocked until reception acts.
 - The two kinds of hosts do not behave the same in a failure.
+- A stay cannot be extended, shortened or shifted by a few days as a change. Reception cancels and reserves again, and can lose the room in between (D16).
 - Reservations and Availability know each other: one sends commands, the other handles events. Contracts projects reference no other module.
 
 **Later, not in this Specification**
@@ -61,7 +64,7 @@ Quotes of the owner are translated from Polish where needed.
 - Q4 (one query between modules is shown) and Q6 (the identity host moves with the new system).
 
 **Approved by the owner on 2026-12-25 (C1):** the public API in `api-draft.md`, with the outbox worker in `NEvo.Messaging.EntityFramework` (Q8), the changes for existing applications and the
-stricter AC3. The answer to the decision request was "Its ok". The request said that the findings F32 to F35 are corrected in the draft or in the Tasks; they are in the draft.
+stricter AC3. The answer to the decision request was "Its ok". The request said that the findings F32 to F35 are corrected in the draft or in the Tasks; they are in the draft. F36 added later how an error of the token endpoint is told apart, without a new public type.
 
 ## Consequences
 
@@ -92,7 +95,9 @@ stricter AC3. The answer to the decision request was "Its ok". The request said 
 | Review F30, F31: worker without a database, clocks, Contracts | Architecture |
 | Review F32 to F35: errors of the resilience handler, the time limit, a third host that is down, a missing type | "How the caller reads an answer", "What an endpoint answers" and "Package placement" in the API draft; "Time limit" in the architecture |
 | Decision request about the changed period | The owner decided option 1 on the request; carried out as D9, AC16 and "A changed period is a proposal" in Model E |
-| Decision request: may a changed period overlap the period the reservation already holds? | The owner decided option 2, keep the rule; carried out in rule 1 of "Rules that always hold" in the architecture and in the Tasks `booking-reservations` and `booking-walkthrough` |
+| Decision request: may a changed period overlap the period the reservation already holds? | The owner decided option 2, keep the rule; D16, carried out in rule 1 of "Rules that always hold" in the architecture and in the Tasks `booking-reservations` and `booking-walkthrough` |
+| Note: an ended proposal stays in the overdue list | D17; "Operations of Reservations" in the architecture and a note on the Task `booking-reservations` |
+| Review F36 to F38: errors of the token endpoint, what every host needs, codes of refusals | "How the caller reads an answer" in the API draft; "Projects" and "One place translates refusals" in the architecture; notes on the Tasks concerned |
 | Note: `PersistentStepExecutor` does not record a failed orchestration | "Known issues to update" in the overview, done by the Task `correct-known-issues` |
 | Note: outdated known issue about `AggregateEvolver` | The same |
 

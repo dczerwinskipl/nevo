@@ -1,6 +1,6 @@
 # Public API draft
 
-Additions to the framework for Model E. **The owner approves this draft before implementation** (C1). Nothing existing is removed; two attributes move to a correctly spelled namespace (D15). Changes for existing applications are under
+Additions to the framework for Model E. **Approved by the owner on 2026-12-25** (C1, [decisions](decisions.md)). Nothing existing is removed; two attributes move to a correctly spelled namespace (D15). Changes for existing applications are under
 [Compatibility](#compatibility--migration-notes).
 
 | # | Capability | Solves |
@@ -235,6 +235,10 @@ The outbox and the dispatcher for commands and queries use the same table. The f
 `TimeoutRejectedException` and `BrokenCircuitException` of the resilience handler in `ServiceDefaults`, which `NEvo.Web` cannot name without a new package (C3). `Reached` is false for an `HttpRequestException`
 without a response and when no token could be obtained. It is true for a time limit and for every type that is not known: a wrong guess then costs some calls, but never pauses a receiver.
 
+**An error answer of the token endpoint is not an answer of the receiver.** Both come through the same `HttpClientServiceBase`, so a 400 of the token endpoint (`invalid_client`) would look like a 400 of the
+receiver and be counted. Therefore `HttpClientServiceBase` puts every error from creating or authenticating the client, that is before the message is sent, into a plain `HttpRequestException` without a
+status, with the former error inside. A cancellation by the caller stays as it is. By the rule above this means `Reached` = false, not counted. No new public type is needed.
+
 | Group | Answer | Result | Delivery of an event |
 |---|---|---|---|
 | **Not reached** | Connection error, no token, or **without `nevoOutcome`**: 3xx, 401, 403, 404, 405, 408, 429, 502, 503, 504 | `MessageReceiverUnavailableException`, `Reached` = false | Deferred, not counted. May pause the receiver |
@@ -371,6 +375,7 @@ modelBuilder.Entity<OutboxMessage>(builder =>
 | A "not found" of another host arrives as `ResourceNotFoundException` | An application that passes commands on: its endpoint now answers 404 instead of 500 |
 | The REST client respects cancellation | Callers that cancel |
 | A connection error or a time limit of another host arrives as `MessageReceiverUnavailableException`, with the former `HttpRequestException` or `TaskCanceledException` inside | An application that checks for the former types |
+| An error while getting a token arrives as `HttpRequestException` with the former error inside, also for "Token was null or empty" | An application that calls `HttpClientServiceBase` itself and checks for the former types |
 | `/dispatch` answers a thrown exception itself, with 500 and problem details, and logs it | An application whose own exception handler formats errors of `/dispatch` |
 | `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` move from `NEvo.Messaging.Attribues` to `NEvo.Messaging.Attributes` (D15) | An application that uses them: change one `using`. Nothing in this repository does |
 | `AddRestMessageDispatcher` with a query type | Until now this had no effect |

@@ -83,7 +83,8 @@ change cannot touch the original hold.
 
 **A changed period is a proposal** (D9), for a `Pending` and for a `Confirmed` reservation. It gets its own hold, and the reservation keeps its status and period. Confirming takes
 the new period. The old one is given up by an event, `PeriodGivenUp`, which is stored together with the confirmed change. So a failure or a lost answer cannot give
-away the period that the reservation still shows. A second proposal gives up the first one in the same way.
+away the period that the reservation still shows. A second proposal gives up the first one in the same way, after its own hold was accepted. The new
+period must have no day in common with one the reservation still holds (D16), and reception can withdraw the change (D17).
 
 **A lost answer to `ConfirmClaim`** looks like a failure to Reservations, but Availability has already made the claim firm. The handler asks once more, which is safe. If that
 answer is lost too, the claim stays firm and does not end by itself. What limits the damage: the reservation's own period is never lost, reception gets a list of
@@ -195,7 +196,7 @@ the repair itself. The repair, the lease and the migration were run in the next 
 
 ## Evidence & open risks
 
-**Evidence.** Model E: `.nevo/local/scratch/probe-changes`, 6 parts (normal, fails, outage, race, pending, lostconfirm) on both databases, with hold ids and proposed changes. It replaces `probe-direct`, where the review found two defects. It uses the real `ICommandDispatcher`, `IEventPublisher` and
+**Evidence.** Model E: `.nevo/local/scratch/probe-changes`, 6 parts (normal, fails, outage, race, pending, lostconfirm) on both databases, with hold ids and proposed changes. That program let claims of one reservation overlap; it was run again with the rule of D16 and with D17 (`probe-changes3`), and the other results stayed the same. It replaces `probe-direct`, where the review found two defects. It uses the real `ICommandDispatcher`, `IEventPublisher` and
 transactions of NEvo. Its worker, its endpoint and a REST client that reads the kind of failure are its own, because NEvo lacks them. A crash was simulated by an error
 that skips the `catch`. The other models: `probe-hosts`, `probe-options` and `probe-models` in the same folder. None of them is committed.
 

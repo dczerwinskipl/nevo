@@ -44,6 +44,8 @@ changing any business logic**.
 | D13 | The monolith uses embedded IAM. The microservices use the separate identity host, with roles from the token or from configuration. All three modes stay tested |
 | D14 | F6 is repaired although the example does not need it after D10 (an addition to D2). A test of the framework covers it, not the example |
 | D15 | Added in the API step: `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` move from the misspelled namespace `NEvo.Messaging.Attribues` to `NEvo.Messaging.Attributes` at once, without keeping the old one |
+| D16 | Added during implementation: the rule "two claims on a room never overlap" also holds for claims of one reservation. A changed period must have no day in common with a period that the reservation still holds. Extending, shortening or shifting a stay by a few days is refused as `room.not-available`; the way is to cancel and reserve again |
+| D17 | Added during implementation: reception can withdraw a changed period. Only the proposal goes, the reservation keeps its status and period |
 
 They replace the answers of the first attempt where these differ: the example no longer works around missing framework parts, and
 `src/` is no longer frozen.
@@ -52,7 +54,7 @@ They replace the answers of the first attempt where these differ: the example no
 
 ### Confirmed
 
-They follow from the goal and from D1 to D15.
+They follow from the goal and from D1 to D17.
 
 - **R1** Three modules, each with its own domain model and data: **RoomManagement** (what a room is and whether it is active),
   **Availability** (the only authority on whether a room is free in a period), **Reservations** (the reservation and its lifecycle).
@@ -73,22 +75,22 @@ They follow from the goal and from D1 to D15.
 - **R15** A business operation has the same result in both kinds of hosts, also when the other module refuses. When a module or the connection
   *fails*, the monolith rolls everything back. Separate services may leave a hold behind, which ends after a maximum time (D7).
   **One exception:** if the answer to a confirmation is lost, or Reservations stops at that moment, Availability may keep a firm claim that Reservations does not know as confirmed. It does not end by
-  itself. The confirmation is tried once more automatically, and reception can find such reservations and confirm again or cancel.
+  itself. The confirmation is tried once more automatically, and reception can find such reservations and confirm again, cancel, or withdraw the change (D17).
 - **R16** Roles, scoped by hotel: reception (reservations), maintenance planner (maintenance), hotel manager (rooms and both), and an
   administrator who assigns roles and gets no business access from that. The earlier project had one kind of user and no roles.
 - **R17** Changes of rooms and of maintenance are audited.
 
 ### Accepted at the architecture gate
 
-Proposed by the spec writer. The domain rules come from the owner's earlier project. The owner approved the model at the architecture gate without changing them.
+Proposed by the spec writer. The domain rules come from the owner's earlier project. The owner approved the model at the architecture gate without changing them. D16 and D17 were added later.
 
 **Rules of the domain**
 
 | Module | Rules |
 |---|---|
 | RoomManagement | A room has a name, a capacity and a status. An inactive room cannot be edited, and deactivation is final |
-| Availability | Two claims on a room never overlap, whether they are reservations or maintenance. It keeps its own list of rooms and asks no other module when it answers. Maintenance is `Planned`, then `Completed` (possibly earlier than planned) or `Cancelled`; only planned maintenance can be changed |
-| Reservations | `Pending` (waits for the confirmation by reception, for a limited time), `Confirmed`, `Cancelled`. A changed period is a proposal: the reservation keeps its status and period until the change is confirmed (D9). A cancelled one cannot change. The period starts in the future, in whole days with the end excluded (D12) |
+| Availability | Two claims on a room never overlap, whether they are reservations or maintenance, and also when both belong to one reservation (D16). It keeps its own list of rooms and asks no other module when it answers. Maintenance is `Planned`, then `Completed` (possibly earlier than planned) or `Cancelled`; only planned maintenance can be changed |
+| Reservations | `Pending` (waits for the confirmation by reception, for a limited time), `Confirmed`, `Cancelled`. A changed period is a proposal: the reservation keeps its status and period until the change is confirmed (D9). The change can be withdrawn (D17). A cancelled one cannot change. The period starts in the future, in whole days with the end excluded (D12) |
 
 - **R12** When two people reserve the same room for overlapping periods at the same time, one of them is refused.
 - **R13** Planning maintenance over an existing reservation is refused, and so is reserving a room during maintenance.
@@ -247,6 +249,7 @@ For the solution and architecture steps. All are answered now.
 - **AC15** (R17) A change of a room or of maintenance is in the audit log with who made it, in both kinds of hosts.
 - **AC16** (R15, D9) A change that is refused, fails or is not confirmed in time leaves the reservation with its status and its old period, and does not
   touch the claim on that period. This holds for a `Pending` and for a `Confirmed` reservation, in both kinds of hosts.
+  A changed period that shares a day with one the reservation still holds is refused in both (D16). After a change is withdrawn, its days can be reserved (D17).
 - **AC17** (R15) In the microservices, one lost answer to a confirmation still ends in `Confirmed`. When the second answer is lost too, reception finds the reservation
   in a list, and confirming it again completes it.
 - **AC18** (D14) An event with a handler in the same host and a receiver in another host reaches both. A test of the framework shows it.
