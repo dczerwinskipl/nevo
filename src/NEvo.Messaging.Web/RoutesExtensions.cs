@@ -31,6 +31,7 @@ namespace Microsoft.AspNetCore.Routing
                 ILoggerFactory loggerFactory,
                 CancellationToken cancellationToken) =>
             {
+                var logger = loggerFactory.CreateLogger(typeof(RoutesExtensions));
                 var isEvent = false;
                 try
                 {
@@ -58,15 +59,14 @@ namespace Microsoft.AspNetCore.Routing
 
                     return result.Match(
                         Right: value => Results.Ok(value),
-                        Left: ex => DispatchProblem(ex, isEvent, httpContext));
+                        Left: ex => DispatchProblem(ex, isEvent, httpContext, logger));
                 }
                 // An aborted request gets no answer: nobody waits for it.
                 catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
                 {
-                    loggerFactory.CreateLogger(typeof(RoutesExtensions))
-                        .LogError(ex, "Dispatch of message {MessageId} of type {MessageType} threw an exception.", dto.MessageId, dto.MessageType);
+                    logger.LogError(ex, "Dispatch of message {MessageId} of type {MessageType} threw an exception.", dto.MessageId, dto.MessageType);
 
-                    return ThrownProblem(ex, isEvent, httpContext);
+                    return ThrownProblem(ex, isEvent, httpContext, logger);
                 }
             });
 
@@ -120,9 +120,9 @@ namespace Microsoft.AspNetCore.Routing
             };
 
         // Handlers of an event return their errors inside an AggregateException, so an event has no other outcome than these two.
-        private static IResult DispatchProblem(Exception exception, bool isEvent, HttpContext httpContext)
+        private static IResult DispatchProblem(Exception exception, bool isEvent, HttpContext httpContext, ILogger logger)
         {
-            var outcome = TransientFailures.IsTransient(exception, httpContext.RequestServices.GetService<ITransactionProvider>())
+            var outcome = TransientFailures.IsTransient(exception, error => IsTransientForProvider(error, httpContext, logger))
                 ? "unavailable"
                 : Failed;
 
@@ -131,11 +131,27 @@ namespace Microsoft.AspNetCore.Routing
                 : ToProblem(exception, outcome);
         }
 
+        // A provider that cannot be built or asked must not replace the answer about the error of the message.
+        private static bool IsTransientForProvider(Exception error, HttpContext httpContext, ILogger logger)
+        {
+            try
+            {
+                // Processing has ended before the endpoint looks at the error.
+                return httpContext.RequestServices.GetService<ITransactionProvider>()
+                    ?.IsTransientFailure(error, TransactionCompletionState.RolledBack) == true;
+            }
+            catch (Exception providerError)
+            {
+                logger.LogError(providerError, "The transaction provider could not say whether an error is transient.");
+                return false;
+            }
+        }
+
         // A thrown exception was a 500 before /dispatch answered it, and stays one. Only the refusal, a new type, has its own status.
-        private static IResult ThrownProblem(Exception exception, bool isEvent, HttpContext httpContext)
+        private static IResult ThrownProblem(Exception exception, bool isEvent, HttpContext httpContext, ILogger logger)
             => exception is UnauthorizedAccessException or ResourceNotFoundException
                 ? Problem(exception, StatusCodes.Status500InternalServerError, Failed)
-                : DispatchProblem(exception, isEvent, httpContext);
+                : DispatchProblem(exception, isEvent, httpContext, logger);
 
         private const string Failed = "failed";
 

@@ -365,9 +365,9 @@ authorization layers above (it answers "who," not "are they allowed").
 (`src/NEvo.Authorization/Exceptions/Exceptions.cs`) derives from the BCL's
 `UnauthorizedAccessException` specifically so `NEvo.Messaging.Web` can recognize and map
 it without a new project reference in either direction.
-`RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs:80-86`)
-matches on the base `UnauthorizedAccessException` type — `Left` → 403 if the exception
-is (or derives from) `UnauthorizedAccessException`, 500 otherwise; `Right` → 200. An
+`RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs`)
+matches on the base `UnauthorizedAccessException` type, so a `Left` of it or of a derived type is 403; the other statuses are in the
+[mapping of `NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping). An
 unauthenticated request never reaches this mapping at all — the existing ASP.NET
 authentication/authorization gate returns 401 first, before any NEvo check runs.
 

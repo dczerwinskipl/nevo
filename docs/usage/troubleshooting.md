@@ -29,8 +29,9 @@ This guide is organized by symptom, not as a sequential walkthrough.
 ### A request always fails with a generic error, even with a seemingly-valid token
 
 Over `NEvo.Messaging.Web` a permission denial or a missing identity is `403`, an absent or
-invisible resource is `404`, and everything else, including an unavailable access provider and a
-validation failure, is `500`. For a `500`, read the problem `detail` and the logs.
+invisible resource is `404`, a refusal of a handler is `409`, and everything else, including an unavailable access provider and a
+validation failure, is `500`. An event at `/dispatch` is always `500` (see the
+[status mapping](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping)). For a `500`, read the problem `detail` and the logs.
 
 For a `403` or a `404` you did not expect, check the grant and its scope (see
 [Authorization](authorization.md)): a role assigned without a scope grants nothing on a scoped

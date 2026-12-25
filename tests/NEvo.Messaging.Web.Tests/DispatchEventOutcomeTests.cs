@@ -33,6 +33,9 @@ public sealed class DispatchEventOutcomeTests
     [EventExecution(EventExecutionMode.Parallel)]
     public record ParallelEvent(Failure First, Failure Second) : Event;
     public record IsolatedEvent(Failure Failure) : Event;
+    public record WrappedEvent(Failure First, Failure Second) : Event;
+
+    private sealed class WrapperException(Exception inner) : Exception("wrapped", inner);
 
     private sealed class ProviderTransientException : Exception;
 
@@ -103,6 +106,21 @@ public sealed class DispatchEventOutcomeTests
             => Run(message.Failure);
     }
 
+    // As a handler that returns the Left of a nested publish inside an exception of its own.
+    public class WrappedHandler : IEventHandler<WrappedEvent>
+    {
+        public async Task<Either<Exception, Unit>> HandleAsync(WrappedEvent message, IMessageContext messageContext, CancellationToken cancellationToken)
+        {
+            var errors = new List<Exception>();
+            foreach (var failure in new[] { message.First, message.Second })
+            {
+                (await Run(failure)).IfLeft(errors.Add);
+            }
+
+            return new WrapperException(new AggregateException(errors));
+        }
+    }
+
     public static TheoryData<IMessage, string> WithAndWithoutProvider => new()
     {
         { new SingleEvent(Failure.TimeLimit), "unavailable" },
@@ -123,6 +141,11 @@ public sealed class DispatchEventOutcomeTests
         { new ParallelEvent(Failure.TimeLimit, Failure.TimeLimit), "unavailable" },
         { new ParallelEvent(Failure.TimeLimit, Failure.Refused), "failed" },
         { new ParallelEvent(Failure.Refused, Failure.TimeLimit), "failed" },
+        { new WrappedEvent(Failure.TimeLimit, Failure.TimeLimit), "unavailable" },
+        { new WrappedEvent(Failure.TimeLimit, Failure.Refused), "failed" },
+        { new WrappedEvent(Failure.Refused, Failure.TimeLimit), "failed" },
+        { new WrappedEvent(Failure.TimeLimit, Failure.Cancellation), "failed" },
+        { new WrappedEvent(Failure.Cancellation, Failure.TimeLimit), "failed" },
     };
 
     [Theory]
@@ -139,7 +162,22 @@ public sealed class DispatchEventOutcomeTests
     [InlineData(false, "failed")]
     [InlineData(true, "unavailable")]
     public async Task Event_TransientOnlyByTheProvider(bool withProvider, string outcome)
-        => await AssertOutcome(new SingleEvent(Failure.KnownToProvider), withProvider, outcome);
+    {
+        await AssertOutcome(new SingleEvent(Failure.KnownToProvider), withProvider, outcome);
+        await AssertOutcome(new WrappedEvent(Failure.KnownToProvider, Failure.KnownToProvider), withProvider, outcome);
+    }
+
+    // The pipeline has no transactions here, so only the endpoint asks for the provider.
+    [Theory]
+    [InlineData(Failure.Refused, "failed", "taken")]
+    [InlineData(Failure.TimeLimit, "unavailable", "timed out")]
+    public async Task ProviderThatCannotBeBuilt_DoesNotHideTheError(Failure failure, string outcome, string detail)
+    {
+        var problem = await AssertOutcome(new SingleEvent(failure), withProvider: false, outcome,
+            services => services.AddScoped<ITransactionProvider>(_ => throw new InvalidOperationException("no provider")));
+
+        problem.GetProperty("detail").GetString().Should().Contain(detail);
+    }
 
     // Without a transaction both handlers run, so the second error counts too.
     [Fact]
@@ -153,7 +191,8 @@ public sealed class DispatchEventOutcomeTests
     public async Task IsolatedHandlerFailure_IsReadFromItsCause(Failure failure, string outcome)
         => await AssertOutcome(new IsolatedEvent(failure), withProvider: true, outcome);
 
-    private static async Task AssertOutcome(IMessage message, bool withProvider, string outcome)
+    private static async Task<JsonElement> AssertOutcome(IMessage message, bool withProvider, string outcome,
+        Action<IServiceCollection>? configure = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -166,6 +205,7 @@ public sealed class DispatchEventOutcomeTests
             builder.Services.AddScoped<ITransactionProvider, FakeTransactionProvider>();
         }
 
+        configure?.Invoke(builder.Services);
         builder.Services.Configure<MessageHandlerExtractorConfiguration>(o =>
         {
             o.Handlers.Add(typeof(SingleHandler));
@@ -173,6 +213,7 @@ public sealed class DispatchEventOutcomeTests
             o.Handlers.Add(typeof(SequentialSecondHandler));
             o.Handlers.Add(typeof(ParallelFirstHandler));
             o.Handlers.Add(typeof(ParallelSecondHandler));
+            o.Handlers.Add(typeof(WrappedHandler));
             if (withProvider) o.Handlers.Add(typeof(IsolatedHandler));
         });
         await using var app = builder.Build();
@@ -189,6 +230,7 @@ public sealed class DispatchEventOutcomeTests
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         problem.GetProperty("nevoOutcome").GetString().Should().Be(outcome, problem.GetProperty("detail").GetString());
         problem.TryGetProperty("nevoCode", out _).Should().BeFalse();
+        return problem;
     }
 
     private sealed class FakeTransactionProvider : ITransactionProvider
@@ -200,7 +242,18 @@ public sealed class DispatchEventOutcomeTests
             => await action(new FakeBoundary(), cancellationToken);
 
         public bool IsTransientFailure(Exception exception, TransactionCompletionState completionState)
-            => completionState == TransactionCompletionState.RolledBack && exception is ProviderTransientException;
+        {
+            // Reads the causes through InnerException, as the EF provider does.
+            for (var cause = exception; cause is not null; cause = cause.InnerException!)
+            {
+                if (cause is ProviderTransientException or TimeoutException)
+                {
+                    return completionState == TransactionCompletionState.RolledBack;
+                }
+            }
+
+            return false;
+        }
     }
 
     private sealed class FakeBoundary : ITransactionBoundary

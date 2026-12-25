@@ -2,7 +2,6 @@ using System.Data.Common;
 using NEvo.Messaging.Outbox;
 using NEvo.Messaging.Transactions;
 using NEvo.Transactions;
-using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.Web;
 
@@ -10,24 +9,18 @@ namespace NEvo.Messaging.Web;
 internal static class TransientFailures
 {
     /// <summary>
-    /// Every single error must be transient. Errors are taken out of <see cref="AggregateException"/> and
-    /// <see cref="IsolatedHandlerException"/> first.
+    /// Every single error must be transient. Errors are taken out of every <see cref="AggregateException"/>, also one that is the
+    /// cause of another error, and out of <see cref="IsolatedHandlerException"/>.
     /// </summary>
-    public static bool IsTransient(Exception error, ITransactionProvider? transactionProvider)
+    /// <param name="error">The failure of the dispatched message.</param>
+    /// <param name="knownToProvider">Whether the transaction provider calls a single error transient.</param>
+    public static bool IsTransient(Exception error, Func<Exception, bool> knownToProvider)
     {
-        var errors = SingleErrors(error).ToArray();
-        return errors.Length > 0 && errors.All(e => IsTransientSingle(e, transactionProvider));
-    }
+        if (error is IsolatedHandlerException { InnerException: { } isolated })
+        {
+            return IsTransient(isolated, knownToProvider);
+        }
 
-    private static IEnumerable<Exception> SingleErrors(Exception error) => error switch
-    {
-        AggregateException aggregate => aggregate.InnerExceptions.SelectMany(SingleErrors),
-        IsolatedHandlerException { InnerException: { } cause } => SingleErrors(cause),
-        _ => [error]
-    };
-
-    private static bool IsTransientSingle(Exception error, ITransactionProvider? transactionProvider)
-    {
         var timedOut = false;
         for (var cause = error; cause is not null; cause = cause.InnerException)
         {
@@ -38,13 +31,17 @@ internal static class TransientFailures
                     return true;
                 case OperationCanceledException or TransactionCommitOutcomeUncertainException:
                     return false;
+                // InnerException is only its first error. A provider reads the causes that way too, so it is not asked about
+                // the error around the aggregate.
+                case AggregateException aggregate:
+                    return aggregate.InnerExceptions.Count > 0
+                        && aggregate.InnerExceptions.All(e => IsTransient(e, knownToProvider));
                 case TimeoutException or DbException { IsTransient: true }:
                     timedOut = true;
                     break;
             }
         }
 
-        // Processing has ended before the endpoint looks at the error.
-        return timedOut || transactionProvider?.IsTransientFailure(error, TransactionCompletionState.RolledBack) == true;
+        return timedOut || knownToProvider(error);
     }
 }
