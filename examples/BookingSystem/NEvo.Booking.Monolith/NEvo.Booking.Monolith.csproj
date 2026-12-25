@@ -5,10 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\..\src\NEvo.Authorization.EntityFramework\NEvo.Authorization.EntityFramework.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />

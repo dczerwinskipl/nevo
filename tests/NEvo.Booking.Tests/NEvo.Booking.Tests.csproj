@@ -31,6 +31,8 @@
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Reservations.Domain\NEvo.Booking.Reservations.Domain.csproj" />
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.RoomManagement.Domain\NEvo.Booking.RoomManagement.Domain.csproj" />
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Monolith\NEvo.Booking.Monolith.csproj" Aliases="Monolith" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Availability.Service\NEvo.Booking.Availability.Service.csproj" Aliases="AvailabilityService" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.RoomManagement.Service\NEvo.Booking.RoomManagement.Service.csproj" Aliases="RoomManagementService" />
   </ItemGroup>
 
 </Project>

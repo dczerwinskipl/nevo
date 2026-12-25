@@ -77,6 +77,26 @@ public sealed class ModuleReferenceTests
         Project.Of("NEvo.Booking.Monolith")!.WithEverythingItReferences().Select(p => p.Name)
             .Should().NotContain("NEvo.Booking.ServiceHosting");
 
+    [Fact]
+    public void WhatOnlyASplitNeeds_KnowsNoModule() =>
+        Project.Of("NEvo.Booking.ServiceHosting")!.WithEverythingItReferences().Select(p => p.Name)
+            .Should().OnlyContain(name => name == "NEvo.Booking.ServiceHosting" || !name.StartsWith("NEvo.Booking."));
+
+    [Theory]
+    [InlineData("RoomManagement")]
+    [InlineData("Availability")]
+    public void AService_HostsOneModule_AndSeesOnlyTheContractsOfOthers(string module)
+    {
+        var references = Project.Of($"NEvo.Booking.{module}.Service")!.WithEverythingItReferences().Select(p => p.Name).ToList();
+
+        references.Should().Contain("NEvo.Booking.ServiceHosting");
+        foreach (var other in Modules.Where(m => m != module))
+        {
+            references.Should().NotContain(name => name == $"NEvo.Booking.{other}" || name == $"NEvo.Booking.{other}.Api"
+                                                   || name == $"NEvo.Booking.{other}.Domain");
+        }
+    }
+
     private sealed class Project
     {
         private readonly XDocument _file;

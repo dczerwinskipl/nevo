@@ -1,6 +1,5 @@
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using NEvo.Booking.Availability;
 using NEvo.Booking.RoomManagement;
 
@@ -14,18 +13,7 @@ internal static class MonolithAuthorization
 {
     public static IServiceCollection AddMonolithAuthorization(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
-        var bearer = configuration.GetSection("Authentication:Schemes:Bearer");
-        if (!environment.IsDevelopment())
-        {
-            if (string.IsNullOrEmpty(bearer["Authority"]) || !bearer.GetSection("ValidAudiences").GetChildren().Any())
-                throw new InvalidOperationException("Outside Development configure the trusted issuer: Authentication:Schemes:Bearer:Authority and ValidAudiences.");
-            if (bearer.GetSection("SigningKeys").GetChildren().Any())
-                throw new InvalidOperationException("A development signing key (dotnet user-jwts) is configured outside Development.");
-        }
-
-        // 'sub' and 'principal_kind' stay as issued.
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.MapInboundClaims = false);
-        services.AddAuthorization();
+        services.AddBookingAuthentication(configuration, environment);
 
         services.AddNevoAuthorization(auth => auth
             .AddRoomManagementPermissions()

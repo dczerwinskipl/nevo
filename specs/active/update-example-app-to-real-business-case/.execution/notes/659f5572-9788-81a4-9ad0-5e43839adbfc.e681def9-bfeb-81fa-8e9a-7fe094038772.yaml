@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: e681def9-bfeb-81fa-8e9a-7fe094038772
+noteId: 659f5572-9788-81a4-9ad0-5e43839adbfc
+previous: null
+at: 2026-12-25T20:49:43.234Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 38259e90-9c31-4f2b-a7c2-dc6a3d66c6d7
+  sessionId: 98ca5e0e-0c31-4d38-8df1-bbca34284a70
+  taskId: booking-service-hosting
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: ServiceHosting gives the token client HttpClient.Timeout of 2 seconds. ServiceHostTests measures it on the composed RoomManagement service with a silent token endpoint; with the limit raised to 100 s the same test failed after 30 s.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs
+    - path: tests/NEvo.Booking.Tests/Services/ServiceHostTests.cs

@@ -55,8 +55,9 @@ tests/
   NEvo.ExampleApp.Tests        The example scenario from the real launch profiles in all three modes,
                                with the example identity host in process
   NEvo.Booking.Tests           The booking system: rules of the domain models; the example identity host:
-                               own profile, password mail, sign-in on SQL Server; the monolith:
-                               scenarios over HTTP, module references, migrations and overlaps on SQL Server
+                               own profile, password mail, sign-in on SQL Server; the monolith
+                               and the split services: the same scenarios over HTTP; module references,
+                               /dispatch, a stopped service, migrations and overlaps on SQL Server
   NEvo.EventSourcingExample.Tests  The event-sourcing example (Documents.Api): approval in both authorization modes
   NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
@@ -84,7 +85,7 @@ its own SQL Server composition. All have the trait `Category=SqlServer` and a ne
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer
-dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer      # ExampleHostTests, MonolithSqlServer*Tests
+dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer      # ExampleHostTests, MonolithSqlServer*Tests, ServicesSqlServerTests
 ```
 
 EF Core's `ManyServiceProvidersCreatedWarning` is an error after more than twenty internal service providers in one process,
@@ -105,8 +106,10 @@ the old state.
 its contexts and two changes of one room that overlap. `MonolithSqlServerClaimTests` adds simultaneous holds, confirmations
 and maintenance on one room in Availability. Its other tests start the same host on SQLite, where the tables are
 created from the models, context by context. The scenario tests (`Scenarios/`) know the system only through HTTP addresses,
-users and the audit log, so another setup of the system runs them unchanged. `ModuleReferenceTests` reads the project files
-and checks that no module project reaches a host or a transport package.
+users and the audit log, so the monolith (`Monolith/`) and the split services (`Services/`) run them unchanged. The services
+listen on real ports, call each other over REST and take their tokens from the identity host in the test process; a step that
+waits for an event polls for a short time. `ModuleReferenceTests` reads the project files and checks that no module project
+reaches a host or a transport package, and that a service hosts one module.
 
 See [Behaviors not verified by SQLite](../../tests/NEvo.EntityFramework.Tests/README.md#behaviors-not-verified-by-sqlite).
 Outside the IAM and booking tests above, SQL Server locking and RCSI, deadlock victim error

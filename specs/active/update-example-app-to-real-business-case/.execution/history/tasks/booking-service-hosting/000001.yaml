@@ -1,0 +1,122 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-service-hosting
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T20:28:01.602Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 98ca5e0e-0c31-4d38-8df1-bbca34284a70
+hostData:
+  kind: agent-attempt
+  attemptId: 38259e90-9c31-4f2b-a7c2-dc6a3d66c6d7
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 2de175035a899e64719aca57f142c99c5616395d55fc45560a5c87a9e078fade
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T20:49:52.246Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 98ca5e0e-0c31-4d38-8df1-bbca34284a70
+requestDigest: e343e052660db333b91d6e62d19431680967803d2ef7f98a35fe25b37d4c209f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    RoomManagement and Availability now also run as two services with a database each. No file of a module project changed.
+
+    **Built** (`examples/BookingSystem`)
+    - `NEvo.Booking.ServiceHosting` (references only NEvo and EF packages): `MessagingDbContext` with migration `Init` (inbox and outbox), `AddBookingServiceMessaging` (inbox, outbox delivery), `MapBookingServiceDispatch<TPermission>` (permission on the whole endpoint, events without a handler refused), `AddBookingServiceDispatcher` and `AddBookingServiceEventReceiver` (client credentials, factory resolved at send time, token client limited to 2 s). Settings: `ServiceCalls`.
+    - `NEvo.Booking.RoomManagement.Service` (port 7211) sends `RoomRegistered` and `RoomDeactivated` to Availability and answers `GetRoomNames`; `NEvo.Booking.Availability.Service` (port 7212). Permissions `rooms.call` and `availability.call` are declared in the hosts. Users come from `local-roles`.
+    - Identity host: client `roommanagement` added by configuration; `IdentitySetup.cs` unchanged. Its secret is not committed: a local start needs `Example:Setup:Clients:roommanagement:Secret` (identity host) and `ServiceCalls:ClientSecret` (RoomManagement) with one value.
+    - Outside the two new services: the bearer check of the monolith moved unchanged to `Hosting` (`AddBookingAuthentication`), so three hosts do not copy it; `Hosting` now references the JwtBearer package and the monolith no longer does. Three projects added to `NEvo.sln`; `testing-strategy.md` updated.
+
+    **Tests** (`NEvo.Booking.Tests`): all room and availability scenarios also run against the services on real ports, with the identity host in process; `/dispatch` 401 / 403 / success, a service refused on a user's command, an event without a handler, `GetRoomNames` over REST with the service's token; Availability stopped during a registration; health, Swagger, tables; the token limit; SQL Server migrations with an event between two databases. Scenario users have `dotnet user-jwts` style tokens; only service tokens come from the identity host. `ExampleIdentityHost` got the second client secret.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings.
+    - `dotnet test NEvo.sln --no-build`: 25 test projects, 0 failed, 0 skipped; `NEvo.Booking.Tests` 154, SQL Server tests on LocalDB included. It then passed three more times in a row.
+    - `nevo-specflow docs check --write`: OK, 66 documents.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes --include examples/BookingSystem tests/NEvo.Booking.Tests`: nothing reported.
+    - Manual start of the built identity host and both services with their settings files on temporary LocalDB databases (dropped afterwards): all healthy, a room registered in RoomManagement was free in Availability, `/dispatch` without a token 401. User tokens were signed with a temporary key.
+
+    **To know**
+    - One earlier booking run failed once in `MonolithSqlServerClaimTests.OfSimultaneousHolds...` (a transient SQL error). It is the known flaky test of note f8b5826f; it passed in all later runs.
+    - No configuration grants `rooms.call` yet, because no service asks for names before Reservations; the test grants it itself.
+    - Services accept tokens of the identity host and, in Development, `dotnet user-jwts` tokens, as the monolith does.
+    - While a receiver is stopped, one delivery try takes long because of the retries of `ServiceDefaults`; the stopped-service test takes about 30 s.
+    - Two notes added: `booking-reservations` (client and grants) and `booking-apphost` (settings).
+  artifacts: []

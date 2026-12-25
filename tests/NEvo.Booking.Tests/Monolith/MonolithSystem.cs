@@ -1,19 +1,13 @@
 extern alias Monolith;
 
-using System.Data.Common;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using NEvo.Audit.EntityFramework;
 using NEvo.Booking.Hosting;
@@ -96,9 +90,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
         builder.ConfigureTestServices(services =>
         {
-            services.Replace(ServiceDescriptor.Singleton<BookingDatabase>(sp => _sqlServer is null
-                ? new SqliteBookingDatabase(sp.GetRequiredService<IConfiguration>(), _sqlite.ConnectionString, _interceptors)
-                : new SqlServerBookingDatabase(sp.GetRequiredService<IConfiguration>(), _interceptors)));
+            TestBookingDatabase.Use(services, _sqlServer is null ? _sqlite : null, _interceptors);
             _services?.Invoke(services);
         });
     }
@@ -107,38 +99,5 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
     {
         await DisposeAsync();
         _sqlite.Dispose();
-    }
-
-    // A test process starts many hosts, each with its own EF service provider.
-    private static void Prepare(DbContextOptionsBuilder options, IInterceptor[] interceptors)
-    {
-        options.ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning));
-        options.AddInterceptors(interceptors);
-    }
-
-    private sealed class SqlServerBookingDatabase(IConfiguration configuration, IInterceptor[] interceptors) : BookingDatabase(configuration)
-    {
-        public override void Configure(DbContextOptionsBuilder options, DbConnection connection, string schema)
-        {
-            base.Configure(options, connection, schema);
-            Prepare(options, interceptors);
-        }
-    }
-
-    /// <summary>The migrations are written for SQL Server; on SQLite the tables are made from the models.</summary>
-    private sealed class SqliteBookingDatabase(IConfiguration configuration, string connectionString, IInterceptor[] interceptors)
-        : BookingDatabase(configuration)
-    {
-        public override DbConnection CreateConnection() => new SqliteConnection(connectionString);
-
-        public override void Configure(DbContextOptionsBuilder options, DbConnection connection, string schema)
-        {
-            options.UseSqlite(connection);
-            Prepare(options, interceptors);
-        }
-
-        // EnsureCreated would make the tables of the first context only.
-        public override Task MigrateAsync(DbContext context, CancellationToken cancellationToken) =>
-            context.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(cancellationToken);
     }
 }

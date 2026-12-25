@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 89024563-e6a3-855b-a24a-bc2a6b3bcf27
+kind: issue
+title: Settings the AppHost has to give the services
+body: "To start the services, the AppHost has to set one client secret twice: `Example__Setup__Clients__roommanagement__Secret` on the identity host and `ServiceCalls__ClientSecret` on RoomManagement. It also sets `ServiceCalls__TokenEndpoint`, `ServiceCalls__Addresses__availability` and `Authentication__Schemes__Bearer__Authority`; the committed values are `http://localhost:7211` (RoomManagement), `http://localhost:7212` (Availability) and `https://localhost:7204` (identity). Each service needs its own `ConnectionStrings:BookingSql`."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 38259e90-9c31-4f2b-a7c2-dc6a3d66c6d7
+  sessionId: 98ca5e0e-0c31-4d38-8df1-bbca34284a70
+  taskId: booking-service-hosting
+target:
+  taskId: booking-apphost
+refs: []
+createdAt: 2026-12-25T20:49:40.511Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
