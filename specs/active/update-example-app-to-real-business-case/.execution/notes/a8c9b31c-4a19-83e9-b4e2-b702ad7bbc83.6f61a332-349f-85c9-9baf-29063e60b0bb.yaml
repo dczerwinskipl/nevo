@@ -1,0 +1,13 @@
+schemaVersion: 1
+id: 6f61a332-349f-85c9-9baf-29063e60b0bb
+noteId: a8c9b31c-4a19-83e9-b4e2-b702ad7bbc83
+previous: c31c14ec-86a0-86d7-a870-e5ae4cefab39
+at: 2026-12-25T18:23:49.541Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: Will do later
