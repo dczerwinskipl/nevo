@@ -85,6 +85,7 @@ public sealed class ModuleReferenceTests
     [Theory]
     [InlineData("RoomManagement")]
     [InlineData("Availability")]
+    [InlineData("Reservations")]
     public void AService_HostsOneModule_AndSeesOnlyTheContractsOfOthers(string module)
     {
         var references = Project.Of($"NEvo.Booking.{module}.Service")!.WithEverythingItReferences().Select(p => p.Name).ToList();

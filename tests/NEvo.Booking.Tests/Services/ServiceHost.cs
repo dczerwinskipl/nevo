@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NEvo.Messaging.Outbox;
@@ -42,7 +43,9 @@ internal sealed class ServiceHost<TProgram> : WebApplicationFactory<TProgram> wh
 
         builder.ConfigureTestServices(services =>
         {
-            TestBookingDatabase.Use(services, _settings.Sqlite);
+            TestBookingDatabase.Use(services, _settings.Sqlite, _settings.Interceptors);
+            if (_settings.Clock is { } clock)
+                services.AddSingleton(clock);
             services.Configure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme, o => o.BackchannelHttpHandler = _settings.Identity.Handler());
             if (_settings.TokensFromTheIdentityHost)
@@ -76,6 +79,11 @@ internal sealed class ServiceSettings(ExampleIdentityHost identity)
     public bool TokensFromTheIdentityHost { get; set; } = true;
 
     public Action<IServiceCollection>? Services { get; set; }
+
+    /// <summary>Null for the clock of the machine.</summary>
+    public TimeProvider? Clock { get; set; }
+
+    public IInterceptor[] Interceptors { get; set; } = [];
 
     private static int FreePort()
     {

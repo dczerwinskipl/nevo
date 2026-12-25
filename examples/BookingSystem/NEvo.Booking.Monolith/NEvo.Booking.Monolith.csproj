@@ -13,6 +13,8 @@
     <ProjectReference Include="..\NEvo.Booking.Availability.Api\NEvo.Booking.Availability.Api.csproj" />
     <ProjectReference Include="..\NEvo.Booking.RoomManagement\NEvo.Booking.RoomManagement.csproj" />
     <ProjectReference Include="..\NEvo.Booking.RoomManagement.Api\NEvo.Booking.RoomManagement.Api.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Reservations\NEvo.Booking.Reservations.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Reservations.Api\NEvo.Booking.Reservations.Api.csproj" />
   </ItemGroup>
 
 </Project>

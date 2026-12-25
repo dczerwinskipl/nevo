@@ -21,6 +21,8 @@ public static class AvailabilityServiceCollectionExtensions
             options.Handlers.Add(typeof(ReleaseHoldHandler));
             options.Handlers.Add(typeof(RoomRegisteredHandler));
             options.Handlers.Add(typeof(RoomDeactivatedHandler));
+            options.Handlers.Add(typeof(ReservationCancelledHandler));
+            options.Handlers.Add(typeof(PeriodGivenUpHandler));
             options.Handlers.Add(typeof(PlanMaintenanceHandler));
             options.Handlers.Add(typeof(ChangeMaintenanceHandler));
             options.Handlers.Add(typeof(CompleteMaintenanceHandler));

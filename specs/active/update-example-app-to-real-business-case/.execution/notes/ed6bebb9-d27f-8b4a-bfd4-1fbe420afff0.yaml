@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: ed6bebb9-d27f-8b4a-bfd4-1fbe420afff0
+kind: idea
+title: The question for room names has no time limit of its own
+body: "The HTTP client `rooms` of the Reservations service has no time limit of its own: the design gives one only to `availability` (5 s) and to the token client (2 s). When RoomManagement accepts a connection and does not answer, a list of reservations probably waits for the total limit of the resilience handler of `ServiceDefaults` (30 s by default) before it shows the rooms without names. Not run; only the refused answer is tested. The failure scenarios could measure it and decide whether a short limit is wanted."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0e1abc60-6a1e-43bf-a2ca-ce7f3cad52de
+  sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+  taskId: booking-reservations
+target:
+  taskId: booking-failure-scenarios
+refs: []
+createdAt: 2026-12-25T21:22:24.115Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

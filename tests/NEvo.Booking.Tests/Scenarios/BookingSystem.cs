@@ -19,6 +19,15 @@ public interface IBookingSystem : IAsyncDisposable
 
     /// <summary>The audit log in which the changes of maintenance are recorded.</summary>
     Task<IReadOnlyList<AuditRecord>> AvailabilityAuditAsync();
+
+    /// <summary>A client of Reservations, signed in as <paramref name="user"/>; without a token for null.</summary>
+    HttpClient Reservations(User? user);
+
+    /// <summary>The clock of the modules that keep time, which a test moves instead of waiting.</summary>
+    TestClock Clock { get; }
+
+    /// <summary>What a test does to the saves of the modules.</summary>
+    SaveProbe Saves { get; }
 }
 
 /// <summary>A user with at most one role, held in some hotels.</summary>
@@ -35,10 +44,11 @@ public static class Users
     public static readonly User ManagerOfA = new("manager-a", "hotel-manager", Hotels.A);
     public static readonly User ManagerOfB = new("manager-b", "hotel-manager", Hotels.B);
     public static readonly User ReceptionOfA = new("reception-a", "reception", Hotels.A);
+    public static readonly User ReceptionOfB = new("reception-b", "reception", Hotels.B);
     public static readonly User PlannerOfA = new("planner-a", "maintenance-planner", Hotels.A);
     public static readonly User Nobody = new("nobody", null);
 
-    public static IReadOnlyList<User> All { get; } = [ManagerOfA, ManagerOfB, ReceptionOfA, PlannerOfA, Nobody];
+    public static IReadOnlyList<User> All { get; } = [ManagerOfA, ManagerOfB, ReceptionOfA, ReceptionOfB, PlannerOfA, Nobody];
 }
 
 /// <summary>

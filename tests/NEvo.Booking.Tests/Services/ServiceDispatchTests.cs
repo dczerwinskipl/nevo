@@ -25,7 +25,7 @@ public sealed class ServiceDispatchTests : IAsyncLifetime
     {
         Configure = (rooms, availability) =>
         {
-            // The test stands for a service that asks for room names; no such service exists yet.
+            // The test stands for a service that asks for room names.
             rooms.Values["Authorization:LocalRoles:Grants:0:Principal"] = "service:roommanagement";
             rooms.Values["Authorization:LocalRoles:Grants:0:Permission"] = "rooms.call";
             var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

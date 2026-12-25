@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Hosting;
+using NEvo.Booking.Reservations;
 using NEvo.Booking.RoomManagement;
 using NEvo.Booking.ServiceHosting;
 using NEvo.Booking.Tests.Scenarios;
@@ -19,8 +20,10 @@ public sealed class ServicesSqlServerTests
     {
         await using var rooms = await SqlServerDatabase.CreateAsync();
         await using var availability = await SqlServerDatabase.CreateAsync();
+        await using var reservations = await SqlServerDatabase.CreateAsync();
         await using var system = await ServicesSystem.StartAsync(new(Users.All)
         {
+            SqlServerForReservations = reservations.ConnectionString,
             SqlServerForRooms = rooms.ConnectionString,
             SqlServerForAvailability = availability.ConnectionString
         });
@@ -34,14 +37,37 @@ public sealed class ServicesSqlServerTests
         await Eventually.HoldsAsync(async () =>
             (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(days)).Should().BeEmpty());
 
+        await ShouldBeMigratedAsync(system.ReservationsHost.Services, typeof(ReservationsDbContext), audited: false);
         await ShouldBeMigratedAsync(system.Rooms.Services, typeof(RoomManagementDbContext));
         await ShouldBeMigratedAsync(system.AvailabilityHost.Services, typeof(AvailabilityDbContext));
     }
 
-    private static async Task ShouldBeMigratedAsync(IServiceProvider services, Type module)
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData("withdraw")]
+    [InlineData("change")]
+    [InlineData("cancel")]
+    public async Task DuringASlowConfirmation_AnotherOperation_IsRefused_AndTheClaimStays(string secondOperation)
+    {
+        // Row versions are what a database that EF creates has, so a reader does not wait for a writer.
+        await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            SqlServerForRooms = rooms.ConnectionString,
+            SqlServerForAvailability = availability.ConnectionString,
+            SqlServerForReservations = reservations.ConnectionString
+        });
+
+        await OverlappingReservationScenarios.DuringASlowConfirmationAsync(system, secondOperation);
+    }
+
+    private static async Task ShouldBeMigratedAsync(IServiceProvider services, Type module, bool audited = true)
     {
         await using var scope = services.CreateAsyncScope();
-        foreach (var type in new[] { module, typeof(MessagingDbContext), typeof(AuditDbContext) })
+        Type[] ofEveryService = [module, typeof(MessagingDbContext)];
+        foreach (var type in audited ? [.. ofEveryService, typeof(AuditDbContext)] : ofEveryService)
         {
             var context = (DbContext)scope.ServiceProvider.GetRequiredService(type);
             context.Database.HasPendingModelChanges().Should().BeFalse($"{type.Name} has a migration for its model");

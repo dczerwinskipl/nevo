@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: cfbf18aa-b262-8986-aa70-efa216056ee5
+noteId: 0605d466-ab17-8799-a541-e1f4e3fed682
+previous: null
+at: 2026-12-25T21:22:03.733Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0e1abc60-6a1e-43bf-a2ca-ce7f3cad52de
+  sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+  taskId: booking-reservations
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Reception can withdraw a changed period (D17): WithdrawPeriodChange removes the proposal and publishes PeriodGivenUp. The test AChange_ThatIsNotConfirmedInTime runs in both setups: confirming is refused as hold.expired, withdrawing removes the entry from the overdue list (for a Pending reservation the entry stays for the reservation itself)."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs
+    - path: tests/NEvo.Booking.Tests/Scenarios/ReservationScenarios.cs

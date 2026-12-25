@@ -234,4 +234,39 @@ public class ReservationTests
 
         reservation.IsOverdue(Now.AddDays(1)).Should().BeFalse();
     }
+
+    [Fact]
+    public void Withdrawing_GivesUpTheProposal_AndKeepsStatusAndPeriod()
+    {
+        var reservation = AReservation();
+        reservation.Confirm().ShouldSucceed();
+        var holdId = Propose(reservation);
+        var version = reservation.Version;
+
+        reservation.WithdrawProposal().ShouldSucceed().Equals(Prelude.Some(holdId)).Should().BeTrue();
+
+        reservation.Proposal.Should().BeNull();
+        (reservation.Status, reservation.Period, reservation.HoldId).Should().Be((ReservationStatus.Confirmed, Days(20, 25), Hold));
+        reservation.Version.Should().Be(version + 1);
+    }
+
+    [Fact]
+    public void Withdrawing_WithoutAProposal_ChangesNothing()
+    {
+        var reservation = AReservation();
+        var version = reservation.Version;
+
+        reservation.WithdrawProposal().ShouldSucceed().IsNone.Should().BeTrue();
+
+        reservation.Version.Should().Be(version);
+    }
+
+    [Fact]
+    public void ACancelledReservation_RefusesToWithdraw()
+    {
+        var reservation = AReservation();
+        reservation.Cancel().ShouldSucceed();
+
+        reservation.WithdrawProposal().ShouldBeRefused().Should().Be(Refusals.ReservationCancelled);
+    }
 }

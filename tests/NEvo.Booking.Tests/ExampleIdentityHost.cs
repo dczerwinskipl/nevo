@@ -38,6 +38,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     public const string Audience = "nevo-example";
     public const string ServiceASecret = "servicea-test-secret-of-more-than-32-characters";
     public const string RoomManagementSecret = "roommanagement-test-secret-of-more-than-32-characters";
+    public const string ReservationsSecret = "reservations-test-secret-of-more-than-32-characters";
     public const string BootstrapCode = "bootstrap-enrollment-code-of-the-tests-0123456789";
     public const string Password = "Pa55word!-Long";
 
@@ -66,7 +67,8 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
             ["Iam:Identity:AccountRequestLimit"] = "1000",   // every test request has the same (absent) remote address
             ["Iam:Identity:TokenRequestLimit"] = "1000",
             ["Example:Setup:Clients:servicea:Secret"] = ServiceASecret,
-            ["Example:Setup:Clients:roommanagement:Secret"] = RoomManagementSecret
+            ["Example:Setup:Clients:roommanagement:Secret"] = RoomManagementSecret,
+            ["Example:Setup:Clients:reservations:Secret"] = ReservationsSecret
         };
         if (!development)
         {

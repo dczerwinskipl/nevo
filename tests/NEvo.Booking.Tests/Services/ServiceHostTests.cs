@@ -28,12 +28,17 @@ public sealed class ServiceHostTests
         await (await system.Availability(null).GetAsync("/health")).ShouldBeOkAsync();
         var rooms = await system.RoomManagement(null).GetStringAsync("/swagger/v1/swagger.json");
         var availability = await system.Availability(null).GetStringAsync("/swagger/v1/swagger.json");
+        await (await system.Reservations(null).GetAsync("/health")).ShouldBeOkAsync();
+        var reservations = await system.Reservations(null).GetStringAsync("/swagger/v1/swagger.json");
+        // No service calls Reservations.
+        reservations.Should().Contain("/api/reservations/confirm").And.NotContain("/api/messages").And.NotContain("/api/rooms");
 
         rooms.Should().Contain("/api/rooms/deactivate").And.Contain("/api/messages/dispatch").And.NotContain("/api/maintenance");
         availability.Should().Contain("/api/maintenance/cancel").And.Contain("/api/messages/dispatch").And.NotContain("/api/rooms");
         string[] ofEveryService = ["audit_records", "InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages"];
         system.RoomsTables().Should().BeEquivalentTo([.. ofEveryService, "Rooms"]);
         system.AvailabilityTables().Should().BeEquivalentTo([.. ofEveryService, "KnownRooms", "Claims", "Maintenances"]);
+        system.ReservationsTables().Should().BeEquivalentTo("InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages", "Reservations");
     }
 
     [Fact]
@@ -55,6 +60,69 @@ public sealed class ServiceHostTests
             var row = (await system.RoomsOutboxAsync()).Should().ContainSingle().Which;
             (row.Status, row.Attempts).Should().Be((Status.Published, 0));
         });
+    }
+
+    [Fact]
+    public async Task WithoutAnAnswerFromRoomManagement_TheListShowsTheRoomsWithoutNames()
+    {
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            // The grant of the settings file goes to nobody, so the question is refused.
+            Configure = (rooms, _) => rooms.Values["Authorization:LocalRoles:Grants:0:Principal"] = "service:nobody"
+        });
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.RoomManagement(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
+        await Eventually.HoldsAsync(async () =>
+            (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(Stay)).Should().Equal(roomId));
+
+        await reception.ReservedAsync(Hotels.A, roomId, Stay);
+
+        var listed = (await reception.ReservationsAsync()).Items.Should().ContainSingle().Which;
+        (listed.RoomId, listed.RoomName).Should().Be((roomId, null));
+    }
+
+    [Fact]
+    public async Task TheTimeToConfirm_IsConfigured()
+    {
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            ConfigureReservations = settings => settings.Values["Reservations:TimeToConfirm"] = "01:00:00"
+        });
+        var reception = system.Reservations(Users.ReceptionOfA);
+        var roomId = await system.RoomManagement(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
+        await Eventually.HoldsAsync(async () =>
+            (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(Stay)).Should().Equal(roomId));
+
+        var reservationId = await reception.ReservedAsync(Hotels.A, roomId, Stay);
+        system.Clock.Advance(TimeSpan.FromMinutes(30));
+
+        (await reception.OverdueAsync()).Total.Should().Be(0);
+        await (await reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
+    }
+
+    [Fact]
+    public async Task ASilentAvailability_EndsAReservation_AfterTheTimeLimit_AndNothingIsStored()
+    {
+        // Accepts the connection and never answers.
+        using var silent = new TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            ConfigureReservations = settings => settings.Values["ServiceCalls:Addresses:availability"] =
+                $"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}"
+        });
+        var reception = system.Reservations(Users.ReceptionOfA);
+        // The first token of a cold identity host can take longer than its limit, which would end the request before Availability.
+        await system.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret);
+
+        var watch = Stopwatch.StartNew();
+        var response = await reception.ReserveAsync(Guid.NewGuid(), Hotels.A, Guid.NewGuid(), Stay);
+        watch.Stop();
+
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        // Five seconds for the hold, and five for the release that follows it.
+        watch.Elapsed.Should().BeGreaterThan(TimeSpan.FromSeconds(9)).And.BeLessThan(TimeSpan.FromSeconds(16));
+        (await reception.ReservationsAsync()).Total.Should().Be(0);
     }
 
     [Fact]

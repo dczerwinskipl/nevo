@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Booking.Availability;
 using NEvo.Booking.Hosting;
+using NEvo.Booking.Reservations;
 using NEvo.Booking.RoomManagement;
 using NEvo.Booking.Tests.Scenarios;
 using NEvo.Iam.Tests;
@@ -34,6 +35,7 @@ public sealed class MonolithSqlServerTests
                  {
                      scope.ServiceProvider.GetRequiredService<RoomManagementDbContext>(),
                      scope.ServiceProvider.GetRequiredService<AvailabilityDbContext>(),
+                     scope.ServiceProvider.GetRequiredService<ReservationsDbContext>(),
                      scope.ServiceProvider.GetRequiredService<AuditDbContext>()
                  })
         {

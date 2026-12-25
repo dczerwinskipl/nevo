@@ -37,8 +37,12 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
         _users = users;
         _sqlServer = sqlServer;
         _services = services;
-        _interceptors = interceptors;
+        _interceptors = [.. interceptors, Saves];
     }
+
+    public TestClock Clock { get; } = new();
+
+    public SaveProbe Saves { get; } = new();
 
     /// <summary>The tables of the SQLite database.</summary>
     public List<string> SqliteTables() => _sqlite.Tables();
@@ -53,6 +57,8 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
     }
 
     public HttpClient Availability(User? user) => ClientOf(user);
+
+    public HttpClient Reservations(User? user) => ClientOf(user);
 
     // One host has one log.
     public Task<IReadOnlyList<AuditRecord>> AvailabilityAuditAsync() => RoomManagementAuditAsync();
@@ -91,6 +97,7 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
         builder.ConfigureTestServices(services =>
         {
             TestBookingDatabase.Use(services, _sqlServer is null ? _sqlite : null, _interceptors);
+            services.AddSingleton<TimeProvider>(Clock);
             _services?.Invoke(services);
         });
     }

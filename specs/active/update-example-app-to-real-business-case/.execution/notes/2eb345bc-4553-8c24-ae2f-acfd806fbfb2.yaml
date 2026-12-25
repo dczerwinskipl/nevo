@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 2eb345bc-4553-8c24-ae2f-acfd806fbfb2
+kind: issue
+title: The AppHost has to configure the Reservations service
+body: The Reservations service (`NEvo.Booking.Reservations.Service`, port 7213) exists now. To start it, the AppHost has to set one client secret twice, `Example__Setup__Clients__reservations__Secret` on the identity host and `ServiceCalls__ClientSecret` on Reservations, plus `ServiceCalls__TokenEndpoint`, `ServiceCalls__Addresses__availability`, `ServiceCalls__Addresses__rooms`, `Authentication__Schemes__Bearer__Authority` and its own `ConnectionStrings:BookingSql`. The committed addresses are `http://localhost:7212` (Availability) and `http://localhost:7211` (RoomManagement). The service has no `/dispatch`.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0e1abc60-6a1e-43bf-a2ca-ce7f3cad52de
+  sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+  taskId: booking-reservations
+target:
+  taskId: booking-apphost
+refs: []
+createdAt: 2026-12-25T21:22:19.827Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

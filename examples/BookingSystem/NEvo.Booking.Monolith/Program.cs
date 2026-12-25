@@ -1,5 +1,6 @@
 using NEvo.Booking.Availability;
 using NEvo.Booking.Monolith;
+using NEvo.Booking.Reservations;
 using NEvo.Booking.RoomManagement;
 
 // All modules in one host: their data shares one database and one transaction, so there is no outbox and no inbox.
@@ -18,6 +19,7 @@ builder.Services.AddTransactionalMessaging();
 builder.Services.AddBookingDatabase();
 builder.Services.AddBookingDbContext<RoomManagementDbContext>(RoomManagementDbContext.Schema);
 builder.Services.AddBookingDbContext<AvailabilityDbContext>(AvailabilityDbContext.Schema);
+builder.Services.AddBookingDbContext<ReservationsDbContext>(ReservationsDbContext.Schema);
 builder.Services.AddBookingAudit("booking-monolith", log => log
     .TrackChangesIn<RoomManagementDbContext>()
     .TrackChangesIn<AvailabilityDbContext>());
@@ -25,6 +27,8 @@ builder.Services.AddBookingAudit("booking-monolith", log => log
 // modules
 builder.Services.AddRoomManagement();
 builder.Services.AddAvailability();
+builder.Services.AddReservations();
+builder.Services.Configure<ReservationOptions>(builder.Configuration.GetSection("Reservations"));
 
 builder.Services.AddMonolithAuthorization(builder.Configuration, builder.Environment);
 builder.Services.AddBookingSwagger(builder.Configuration, "NEvo.Booking.Monolith");
@@ -37,6 +41,7 @@ app.UseAuthorization();
 
 app.MapRoomManagementEndpoints();
 app.MapAvailabilityEndpoints();
+app.MapReservationEndpoints();
 app.UseBookingSwagger();
 
 await app.MigrateBookingDatabaseAsync(); // before the host starts

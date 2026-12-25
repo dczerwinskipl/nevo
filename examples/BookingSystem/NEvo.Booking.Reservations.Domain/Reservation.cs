@@ -109,6 +109,21 @@ public sealed class Reservation
             return new Confirmation(HoldId, givenUp);
         });
 
+    /// <summary>Gives up the proposed period. The status and the period stay. Without a proposal nothing happens.</summary>
+    /// <returns>The hold of the proposal, which is given up.</returns>
+    public Either<Refusal, Option<Guid>> WithdrawProposal() =>
+        EnsureNotCancelled().Map(_ =>
+        {
+            var givenUp = Optional(Proposal).Map(proposal => proposal.HoldId);
+            if (Proposal is not null)
+            {
+                Proposal = null;
+                Version++;
+            }
+
+            return givenUp;
+        });
+
     public Either<Refusal, Unit> Cancel() =>
         EnsureNotCancelled().Map(_ =>
         {

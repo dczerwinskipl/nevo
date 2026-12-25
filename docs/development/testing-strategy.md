@@ -104,10 +104,11 @@ the old state.
 
 `MonolithSqlServerTests` in `NEvo.Booking.Tests` runs what the booking monolith cannot show on SQLite: the migrations of
 its contexts and two changes of one room that overlap. `MonolithSqlServerClaimTests` adds simultaneous holds, confirmations
-and maintenance on one room in Availability. Its other tests start the same host on SQLite, where the tables are
-created from the models, context by context. The scenario tests (`Scenarios/`) know the system only through HTTP addresses,
-users and the audit log, so the monolith (`Monolith/`) and the split services (`Services/`) run them unchanged. The services
-listen on real ports, call each other over REST and take their tokens from the identity host in the test process; a step that
+and maintenance on one room in Availability. `MonolithSqlServerReservationTests` and `ServicesSqlServerTests` run a second
+operation on a reservation while its confirmation is slow. The other tests of the monolith start the same host on SQLite, where
+the tables are created from the models, context by context. The scenario tests (`Scenarios/`) know the system only through HTTP
+addresses, users, the audit log, a clock that the test moves and saves that it fails or holds back, so the monolith
+(`Monolith/`) and the split services (`Services/`) run them unchanged. The services listen on real ports, call each other over REST and take their tokens from the identity host in the test process; a step that
 waits for an event polls for a short time. `ModuleReferenceTests` reads the project files and checks that no module project
 reaches a host or a transport package, and that a service hosts one module.
 
