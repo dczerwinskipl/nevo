@@ -3,7 +3,7 @@
 **Decision needed:** when a module needs another module, does it use a command, an event, or a message through the outbox (Q1 and Q2 of the
 [overview](overview.md))?
 
-**Recommendation:** Model E. The owner agreed on 2026-12-25; the architecture gate records it in `decisions.md`.
+**Recommendation:** Model E. The owner agreed on 2026-12-25. [Decisions](decisions.md) lists all answers; the architecture gate approves them.
 
 - **A question that needs an answer is a direct command.** "Hold this room" runs in the same transaction in the monolith, and over REST between services.
   No hold means no reservation.
@@ -78,15 +78,25 @@ sequenceDiagram
 maximum time. That one rule also cleans up holds whose reservation was never stored. Nothing has to run for it: Availability simply ignores expired
 holds when it looks for a free room.
 
-A changed period is held next to the old one, and the old one is given up only when the change is confirmed. So a failure cannot lose the old period.
+**Every hold has its own id.** Reservations creates it, and `ConfirmClaim` and `ReleaseHold` name it. A new hold never removes another one, so releasing a refused or failed
+change cannot touch the original hold.
+
+**A changed period is a proposal** (D9), for a `Pending` and for a `Confirmed` reservation. It gets its own hold, and the reservation keeps its status and period. Confirming takes
+the new period. The old one is given up by an event, `PeriodGivenUp`, which is stored together with the confirmed change. So a failure or a lost answer cannot give
+away the period that the reservation still shows. A second proposal gives up the first one in the same way.
+
+**A lost answer to `ConfirmClaim`** looks like a failure to Reservations, but Availability has already made the claim firm. The handler asks once more, which is safe. If that
+answer is lost too, the claim stays firm and does not end by itself. What limits the damage: the reservation's own period is never lost, reception gets a list of
+reservations and changes whose time to confirm is over, and confirming again completes the case even then. Cancelling frees all claims.
 
 Usage sketch, **not binding**. Only NEvo types that exist today, no new call in the module:
 
 ```csharp
-reservations.Add(reservation);
+var hold = Guid.NewGuid();
+reservations.Add(reservation);                                             // keeps the hold id
 await db.SaveChangesAsync(ct);                                             // own errors first, the other module last
-var held = await commands.DispatchAsync(new HoldRoom(id, room, period, until), ct);
-if (held.IsLeft) { await commands.DispatchAsync(new ReleaseHold(id), ct); }   // the "catch": best effort
+var held = await commands.DispatchAsync(new HoldRoom(hold, id, room, period, until), ct);
+if (held.IsLeft) { await commands.DispatchAsync(new ReleaseHold(hold), ct); }   // the "catch": best effort
 return held;
 
 // Host with Availability inside: nothing to register. Host without it:
@@ -105,9 +115,14 @@ The same module code ran in one host and in two, on both databases, with the sam
 | Cancelled | Room free at once, **no outbox used** | Room free when the event arrives; delivered twice it did no harm | Outbox and inbox |
 | Error after the hold | Everything rolled back | Hold released | **`try/catch`** |
 | Crash after the hold | Everything rolled back; the next guest gets the room | **The room stays blocked**, then free again after the maximum time | **Maximum time** |
-| Crash while the period is changed | Everything rolled back | Old period still firm; the new hold expires | **Maximum time** |
+| Change to a taken period | Refused, the original period can be confirmed | The same | Hold id |
+| Change not confirmed in time | Still `Confirmed` with the old period; the proposed days are free | The same | |
+| Crash while the period is changed | Everything rolled back | Original claim unchanged; the new hold expires | **Maximum time**, hold id |
 | Crash after confirming | Everything rolled back, still held | Claim firm, reservation still `Pending`; confirming again repaired it | Confirming can be repeated |
-| Answer from Availability is lost | Cannot happen | No reservation, hold released | `try/catch`, otherwise maximum time |
+| One answer to a confirmation is lost | Cannot happen | Confirmed | One more try |
+| Both answers are lost | Cannot happen | **Claim still firm one hour later**, reservation `Pending`; confirming again repaired it | Reception; later a saga |
+| Both answers are lost for a change | Cannot happen | **Both periods firm**, reservation `Confirmed` with the old one; confirming again repaired it | Event for the old period |
+| Answer to a new hold is lost | Cannot happen | No reservation, hold released | `try/catch`, otherwise maximum time |
 | Availability is stopped | Cannot happen | New reservation: error. Cancelling works, and the room is freed after the restart | Outbox |
 | Confirmed too late | Refused | The same | |
 
@@ -152,7 +167,9 @@ eight times and the event arrived after the restart; the limit for real errors w
 receiver, one module can block another (both run, with commands). Example: "room deactivated" must not arrive before "room registered".
 
 **3. An event can have several receivers, in the same host and in others (F6, F7).** Local ones handle it in the transaction, each remote one gets its own row. A host that
-forgets a receiver would drop the event silently (run), so it should fail for an event with neither a local handler nor a target.
+forgets a receiver would drop the event silently (run), so it should fail for an event with neither a local handler nor a target. **This rule applies only when the new delivery is
+registered.** An application with `AddOutbox()` and its own publisher keeps today's behaviour: one row per event, without a receiver, and nothing fails. With only the two extreme setups (D10) the
+example itself does not mix local and remote receivers, so a test of the framework covers F6 (D14).
 
 **4. Today's `OutboxMessages` table is repaired** (owner, 2026-12-25). There is one outbox table and none of F1 to F5 stays a known issue. The price is an exception to C2: **every
 application with an outbox needs a migration**. The alternative was a second table for delivery next to the old one, without a migration for others, but with two formats and two
@@ -166,7 +183,7 @@ known defects.
 | F4 One unreadable event fails the batch | Skip it, count attempts, keep the last error |
 | F7 Several receivers | One row per event and receiving module; the primary key is `MessageId` alone today |
 
-The migration has to keep events that are still waiting, with their order. The program used a separate table with the same columns except the lease, so **the repair itself, the lease and the
+The migration has to keep events that are still waiting, with their order, and gives them the same empty receiver as above. The program used a separate table with the same columns except the lease, so **the repair itself, the lease and the
 migration are not tested yet**.
 
 ### What comes later
@@ -178,17 +195,17 @@ migration are not tested yet**.
 
 ## Evidence & open risks
 
-**Evidence.** Model E: `.nevo/local/scratch/probe-direct`, 4 parts (normal, fails, outage, race) on both databases. It uses the real `ICommandDispatcher`, `IEventPublisher` and
+**Evidence.** Model E: `.nevo/local/scratch/probe-changes`, 6 parts (normal, fails, outage, race, pending, lostconfirm) on both databases, with hold ids and proposed changes. It replaces `probe-direct`, where the review found two defects. It uses the real `ICommandDispatcher`, `IEventPublisher` and
 transactions of NEvo. Its worker, its endpoint and a REST client that reads the kind of failure are its own, because NEvo lacks them. A crash was simulated by an error
 that skips the `catch`. The other models: `probe-hosts`, `probe-options` and `probe-models` in the same folder. None of them is committed.
 
-**Not tested:** the repaired outbox table and its migration, several workers at once, permissions and audit, separate migrations per module, a third host, growing pauses.
+**Not tested:** each module in its own host (the program had Reservations and Availability only), the list for reception, the repaired outbox table and its migration, several workers at once, permissions and audit, separate migrations per module, growing pauses.
 
 | # | Risk or concern | Answer |
 |---|---|---|
 | 1 | Reservations depends on Availability being up when split | Wanted: no hold, no reservation. A short time limit for the call, so that the user does not wait long |
 | 2 | After a crash the room is blocked for the maximum time | Accepted, and shown in the walkthrough. A shorter time blocks less, but gives reception less time to confirm |
-| 3 | After a crash while confirming, the claim is firm although the reservation is `Pending`, and does not expire | Reception sees the reservation and confirms again or cancels. A saga would finish it |
+| 3 | After a crash while confirming, or when both answers to a confirmation are lost, the claim is firm although Reservations does not know it, and it does not expire | One more try by the handler; then reception finds it in a list and confirms again or cancels. A saga would finish it |
 | 4 | The caller keeps its transaction open during the REST call | Ask the other module last, and keep the time limit short |
 | 5 | In the monolith the called module sees the user, when split the calling service (F13) | Check permissions on the command of the user, not on commands between modules. **Not tested**: check first in the API draft |
 | 6 | On SQL Server the loser of two simultaneous reservations gets a technical error instead of "room taken" (run) | Turn a version conflict into a refusal, or try once more |
@@ -211,8 +228,11 @@ All answered by the owner on 2026-12-25.
 | Question | Answer |
 |---|---|
 | Model E? | Yes |
-| How long may a reservation stay unconfirmed? | 15 minutes, configurable. After that it cannot be confirmed, and the room is free for others |
+| How long may a reservation stay unconfirmed? | 15 minutes, configurable. After that it cannot be confirmed, and the room is free for others. The only exception is a claim that is already firm after a lost answer |
 | How is the outbox repaired? | In today's table, with a migration for every application with an outbox |
+| What happens to a confirmed reservation when its changed period is not confirmed in time? | It stays confirmed with the old period (D9) |
+| Which setups are shown? | Only the full monolith and full microservices (D10) |
+| Is F6 still repaired, although the example no longer needs it? | Yes, with a test of the framework (D14) |
 
 ## Recommendation
 

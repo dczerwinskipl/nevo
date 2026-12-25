@@ -22,8 +22,8 @@ It is the source of the domain here. Its technical base (own `Result`, in-memory
 ## Goal
 
 A **hotel booking system** built with DDD on the finished parts of NEvo. The same modules run in one **modular monolith** host and
-in **microservice** hosts. A module can be taken out of the monolith and reached over the REST messaging endpoint **without changing
-any business logic**.
+in **microservice** hosts. The modules can be moved out of the monolith and reached over the REST messaging endpoint **without
+changing any business logic**.
 
 ### Owner decisions (2026-12-25)
 
@@ -35,8 +35,14 @@ any business logic**.
 | D4 | Three modules from the owner's earlier project: RoomManagement, Availability and Reservations. A concrete room is reserved. Room types, rates, payments and check-in come later |
 | D5 | The example is split: the new system in `examples/BookingSystem`, the event sourcing example (`Documents.Api`) moves to `examples/EventSourcing`, ServiceA and ServiceB are removed |
 | D6 | API only: HTTP API with Swagger, a walkthrough and automated tests; no front end |
-| D7 | Added in the solution step: the business logic is the same in both kinds of hosts, the behaviour in a failure is not. In the monolith a failure rolls everything back. Outbox and inbox are for events between services. Without a hold on the room there is no reservation. A saga, and a forced separate transaction in the monolith, may be shown later |
+| D7 | Added in the solution step: the business logic is the same in both kinds of hosts, the behaviour in a failure is not. In the monolith a failure rolls everything back, without outbox or inbox. Between services, "hold this room" is a synchronous command and outbox and inbox are for events (Model E in the [solution options](solution-options.md)). Without a hold on the room there is no reservation. `try/catch` and a maximum time are enough for now. The example should show the problems of microservices and why to start with a simple monolith. A saga, and a forced separate transaction in the monolith, may be shown later |
 | D8 | Added in the solution step: today's outbox table is repaired, although every application with an outbox then needs a migration. An unconfirmed reservation holds its room for 15 minutes, configurable |
+| D9 | A changed period of a confirmed reservation is only a proposal. The reservation stays `Confirmed` with the old period until the change is confirmed. After 15 minutes the proposal ends and nothing else changes |
+| D10 | Only the two extremes are shown: the full monolith and full microservices, one host per module. A monolith with one module outside is not shown |
+| D11 | Roles are scoped by hotel, and changes of rooms and of maintenance are audited (R16, R17) |
+| D12 | Whole days, end excluded: the day of departure and the last day of maintenance are free for the next guest |
+| D13 | The monolith uses embedded IAM. The microservices use the separate identity host, with roles from the token or from configuration. All three modes stay tested |
+| D14 | F6 is repaired although the example does not need it after D10 (an addition to D2). A test of the framework covers it, not the example |
 
 They replace the answers of the first attempt where these differ: the example no longer works around missing framework parts, and
 `src/` is no longer frozen.
@@ -45,12 +51,12 @@ They replace the answers of the first attempt where these differ: the example no
 
 ### Confirmed
 
-They follow from the goal and from D1 to D6.
+They follow from the goal and from D1 to D14.
 
 - **R1** Three modules, each with its own domain model and data: **RoomManagement** (what a room is and whether it is active),
   **Availability** (the only authority on whether a room is free in a period), **Reservations** (the reservation and its lifecycle).
 - **R2** The business rules are in the domain model, in projects that no host type influences.
-- **R3** One host runs all modules as a modular monolith. Other hosts run modules as microservices.
+- **R3** One host runs all modules as a modular monolith. In the second setup each module has its own host (D10).
 - **R4** Moving a module between the two changes only hosts and configuration. No file of a module changes, and no module asks
   where another one runs.
 - **R5** Modules communicate only through messages: over REST between hosts, in process within one host.
@@ -63,10 +69,18 @@ They follow from the goal and from D1 to D6.
 - **R10** `examples/BookingSystem` replaces ServiceA and ServiceB, which are removed once every scenario has an equivalent
   ([what must survive](#what-the-replacement-must-preserve)). `Documents.Api` moves to `examples/EventSourcing` with unchanged behaviour.
 - **R11** The system has an HTTP API with Swagger, a walkthrough and automated tests.
+- **R15** A business operation has the same result in both kinds of hosts, also when the other module refuses. When a module or the connection
+  *fails*, the monolith rolls everything back. Separate services may leave a hold behind, which ends after a maximum time (D7).
+  **One exception:** if the answer to a confirmation is lost, or Reservations stops at that moment, Availability may keep a firm claim that Reservations does not know as confirmed. It does not end by
+  itself. The confirmation is tried once more automatically, and reception can find such reservations and confirm again or cancel.
+- **R16** Roles, scoped by hotel: reception (reservations), maintenance planner (maintenance), hotel manager (rooms and both), and an
+  administrator who assigns roles and gets no business access from that. The earlier project had one kind of user and no roles.
+- **R17** Changes of rooms and of maintenance are audited.
 
 ### Draft
 
-Proposed by the spec writer, not confirmed one by one. The domain rules come from the owner's earlier project.
+Proposed by the spec writer, not confirmed one by one, except the rules marked with a decision. The domain rules come from the owner's earlier
+project. The architecture gate accepts or changes them.
 
 **Rules of the domain**
 
@@ -74,16 +88,11 @@ Proposed by the spec writer, not confirmed one by one. The domain rules come fro
 |---|---|
 | RoomManagement | A room has a name, a capacity and a status. An inactive room cannot be edited, and deactivation is final |
 | Availability | Two claims on a room never overlap, whether they are reservations or maintenance. It keeps its own list of rooms and asks no other module when it answers. Maintenance is `Planned`, then `Completed` (possibly earlier than planned) or `Cancelled`; only planned maintenance can be changed |
-| Reservations | `Pending` (waits for the confirmation by reception, for a limited time), `Confirmed`, `Cancelled`. Changing the period of a confirmed reservation makes it pending again. A cancelled one cannot change. The period starts in the future |
+| Reservations | `Pending` (waits for the confirmation by reception, for a limited time), `Confirmed`, `Cancelled`. A changed period is a proposal: the reservation keeps its status and period until the change is confirmed (D9). A cancelled one cannot change. The period starts in the future, in whole days with the end excluded (D12) |
 
 - **R12** When two people reserve the same room for overlapping periods at the same time, one of them is refused.
 - **R13** Planning maintenance over an existing reservation is refused, and so is reserving a room during maintenance.
 - **R14** Cancelling a reservation or changing its period frees the room for others.
-- **R15** A business operation has the same result in both kinds of hosts, also when the other module refuses. When a module or the connection
-  *fails*, the monolith rolls everything back. Separate services may leave a hold behind, which ends after a maximum time (D7).
-- **R16** Roles, scoped by hotel: reception (reservations), maintenance planner (maintenance), hotel manager (rooms and both), and an
-  administrator who assigns roles and gets no business access from that. The earlier project had one kind of user and no roles.
-- **R17** Changes of rooms and of maintenance are audited.
 
 ## Findings: inbox, outbox and REST
 
@@ -107,7 +116,7 @@ host and in two. *Run* means observed in such a program, *read* means seen in th
 | F3 | Two readers get the same messages, because reading takes no lock | run | Double sending with more than one instance. The inbox hides it only at receivers that have one |
 | F4 | One unreadable message fails the whole batch; there is no attempt count or error state | read | One bad message can stop all others |
 | F5 | The base mapping of the outbox does not work on SQLite: `NOT NULL constraint failed: OutboxMessages.Order`. The package's tests use their own value generator | run | An application that follows the guide on SQLite cannot use the outbox |
-| F6 | An event is handled in process **or** goes to the outbox, never both (`DefaultEventPublishStrategyFactory.cs:13`) | read, run | With two modules left in the monolith and one taken out, the module that stayed no longer gets the event |
+| F6 | An event is handled in process **or** goes to the outbox, never both (`DefaultEventPublishStrategyFactory.cs:13`) | read, run | With two modules left in the monolith and one taken out, the module that stayed no longer gets the event. Not needed by the example (D10), repaired anyway (D14) |
 | F7 | REST knows one target per message type (`RestMessageClientFactoryConfiguration.MessageMapping`) | read | An event cannot reach two services |
 | F8 | A worker that uses a new scope per message in one method fails from the second message with `ObjectDisposedException`: the message context of the first scope stays current | run | A delivery worker has to bind its own context per message |
 | F9 | Queries never leave the host: `QueryDispatcher` calls the processor directly, and `NoHandlerFoundException` follows | run | R7 needs an extension. The reference of `NEvo.Messaging.Cqrs` calls this intended, so it changes a design rule |
@@ -123,7 +132,8 @@ R4 and F12 meet when modules call each other directly. The earlier project does 
 one database transaction, and says that extracting a module would then need another pattern.
 
 The monolith keeps this one transaction. After a split the same call goes over REST, and a failure of the caller can leave a claim behind. The owner accepts
-that the hosts differ here (D7): it shows why a simple monolith is a good start. The logic must only make sure that such a claim does not block a room for ever.
+that the hosts differ here (D7): it shows why a simple monolith is a good start. A hold without a reservation ends after the
+maximum time. Only a claim that was confirmed without Reservations knowing it needs a person (R15).
 [Solution options](solution-options.md) compares the ways to do it.
 
 ## What the replacement must preserve
@@ -177,7 +187,7 @@ that the hosts differ here (D7): it shows why a simple monolith is a good start.
 | Docs | `guides.example-app-walkthrough` is rewritten. Changes in the messaging, inbox/outbox, cross-service and query guides, the package references above, `known-issues`, `README.md`, `local-setup`, `testing-strategy`, `package-boundaries`, `architecture-overview` and the generated index |
 | `NEvo.sln`, `.github/workflows/dotnet.yml` | Project entries; the workflow if test projects or their categories change |
 
-**Known issues to update** on this occasion: the outbox entry (F1 to F5), the discarded body of a failed response (F11), an outdated
+**Known issues to update** on this occasion: the outbox entry, removed when F1 to F5 are repaired (D8), the discarded body of a failed response (F11), an outdated
 entry about `AggregateEvolver`, and a missing one about `PersistentStepExecutor`. The last two are recorded as agent notes.
 
 ## Open questions
@@ -188,17 +198,17 @@ None. The three questions that decided the scope were answered by the owner (D2,
 
 ### Non-blocking
 
-For the solution and architecture steps. The proposal is what happens if nobody objects.
+For the solution and architecture steps. The proposal is what happens if nobody objects. Q1, Q2, Q3, Q5 and Q7 are answered.
 
 | # | Question | Proposal |
 |---|---|---|
-| Q1 | How do modules talk to each other (R15, F12)? | The main subject of the solution options, with the owner's decision |
-| Q2 | Does the monolith also use the outbox between its modules? | No (D7) |
-| Q3 | Which splits are shown? | All in one; Availability taken out while the others stay; all three separate. The middle one shows F6 |
+| Q1 | How do modules talk to each other (R15, F12)? | Answered: a direct command where an answer is needed, events for what has happened (D7) |
+| Q2 | Does the monolith also use the outbox between its modules? | Answered: no (D7) |
+| Q3 | Which splits are shown? | Answered: only all in one, and all three separate (D10) |
 | Q4 | Is a query between modules needed at all? | One is shown (R7), where a module needs data for display. Decisions do not depend on it |
-| Q5 | Which roles source fits which host? | Embedded IAM in the monolith, the identity host with roles from tokens or configuration in the services; all three modes stay tested |
+| Q5 | Which roles source fits which host? | Answered: embedded IAM in the monolith, the identity host for the services (D13) |
 | Q6 | Where does the identity host live, and under which name? | Moves with the new system; the four shared files and the test reference are updated in the same step |
-| Q7 | Are the last day of maintenance and the day of departure free? | Whole days, end excluded, for both. The earlier project counts the last day of maintenance as blocked |
+| Q7 | Are the last day of maintenance and the day of departure free? | Answered: yes, for both (D12). The earlier project counts the last day of maintenance as blocked |
 | Q8 | Does the outbox worker belong to the EF package or to `NEvo.Messaging`? | Decided with the API draft |
 
 ## Risks
@@ -215,8 +225,8 @@ For the solution and architecture steps. The proposal is what happens if nobody 
 
 ### Confirmed
 
-- **AC1** (R3, R4, R5) The same scenario tests pass against the monolith and against separate hosts connected over REST. Taking a module
-  out changes no file in the module projects, and those projects reference no host and no transport package.
+- **AC1** (R3, R4, R5) The same scenario tests pass against the monolith and against separate hosts connected over REST. Moving the modules
+  to their own hosts changes no file in the module projects, and those projects reference no host and no transport package.
 - **AC2** (R2) The business rules are covered by tests of the domain model that need no host and no database.
 - **AC3** (R6) On SQL Server: messages are delivered in the order in which one transaction published them; two workers at once do not
   both take a message; an unreadable message does not stop the others; after a restart, undelivered messages are delivered.
@@ -226,10 +236,20 @@ For the solution and architecture steps. The proposal is what happens if nobody 
   or of the other service.
 - **AC7** (R9, R10) Each scenario under [What the replacement must preserve](#what-the-replacement-must-preserve) is mapped to a passing test.
   `ServiceA`, `ServiceB` and `examples/ExampleApp` no longer exist; the Documents tests pass from `examples/EventSourcing`.
-- **AC8** (R11) The walkthrough leads through one scenario in the monolith and then with a module taken out, showing what changed in
-  the hosts. One command starts either form through the AppHost, and every resource becomes healthy.
+- **AC8** (R11, D10) The walkthrough leads through one scenario in the monolith and then with full microservices, showing what changed in
+  the hosts and which problems the split adds. One command starts either form through the AppHost, and every resource becomes healthy.
 - **AC9** `dotnet build` and `dotnet test` pass for `NEvo.sln`, including `Category=SqlServer` in CI; the image and the host of
   `examples/IamConsole` still build; `nevo-specflow docs check` reports no broken reference.
+- **AC12** (R15) With Availability stopped, a new reservation is refused with an error and nothing is stored. A cancellation made in the meantime frees the room after
+  Availability starts again. A hold whose reservation was never stored no longer blocks the room after the maximum time.
+- **AC14** (R16) Reception of hotel A does not see reservations of hotel B in a list, and gets the same answer for one of them as for one
+  that does not exist.
+- **AC15** (R17) A change of a room or of maintenance is in the audit log with who made it, in both kinds of hosts.
+- **AC16** (R15, D9) A change that is refused, fails or is not confirmed in time leaves the reservation with its status and its old period, and does not
+  touch the claim on that period. This holds for a `Pending` and for a `Confirmed` reservation, in both kinds of hosts.
+- **AC17** (R15) In the microservices, one lost answer to a confirmation still ends in `Confirmed`. When the second answer is lost too, reception finds the reservation
+  in a list, and confirming it again completes it.
+- **AC18** (D14) An event with a handler in the same host and a receiver in another host reaches both. A test of the framework shows it.
 
 ### Draft
 
@@ -237,9 +257,4 @@ For the solution and architecture steps. The proposal is what happens if nobody 
   in both kinds of hosts.
 - **AC11** (R13, R14) Maintenance over a reservation and a reservation over maintenance are refused. After a cancellation or a
   changed period, the freed days can be reserved.
-- **AC12** (R15) With Availability stopped, a new reservation is refused with an error and nothing is stored. A cancellation made in the meantime frees the room after
-  Availability starts again. A hold whose reservation was never stored no longer blocks the room after the maximum time.
 - **AC13** (R15) A message delivered twice changes the receiving module once.
-- **AC14** (R16) Reception of hotel A does not see reservations of hotel B in a list, and gets the same answer for one of them as for one
-  that does not exist.
-- **AC15** (R17) A change of a room or of maintenance is in the audit log with who made it, in both kinds of hosts.

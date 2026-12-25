@@ -77,7 +77,7 @@ Quotes of the owner are translated from Polish where needed.
 | Review F15: releasing by reservation id | "Every hold has its own id" in Model E, AC16 |
 | Review F16: a firm claim never ends | R15, AC17, risk 3 |
 | Review F17: outbox without delivery registration | "Choices for the outbox" 3 and 4 |
-| Decision request about the changed period | Answered as D9. The request itself is closed after the owner records the decision on it |
+| Decision request about the changed period | The owner decided option 1 on the request; carried out as D9, AC16 and "A changed period is a proposal" in Model E |
 | Note: `PersistentStepExecutor` does not record a failed orchestration | "Known issues to update" in the overview. The note stays open until a Task covers it |
 | Note: outdated known issue about `AggregateEvolver` | The same |
 
