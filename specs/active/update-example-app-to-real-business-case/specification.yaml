@@ -25,8 +25,8 @@ documents:
     type: overview
     baselineRevision: 349088bd087b2895e4f722f89c6c277f73df31ed7c39f028111372e79743c5e9
   - authoring:
-      state: draft
-      generation: 0cf84783b8ed2d69a6da314ae115f2dd84618b3011bf27b0c472b560c12e5ef5
+      state: ready
+      generation: 6c740c5dc8090a2069270f037d2849a2d0dee3f49e1fa05aef87be85ee51cded
     id: solution-options
     path: solution-options.md
     type: solution-options
