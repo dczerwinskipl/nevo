@@ -1,0 +1,38 @@
+schemaVersion: 2
+id: a91b90db-9580-4ca5-8b94-a638bc78d952
+noteId: 71c5b3cc-5871-89cf-bd44-8c0d0d43efa8
+previous: null
+at: 2026-12-25T13:41:28.047Z
+author:
+  kind: attempt
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 2
+  attemptId: e42574b2-2e6c-402b-8c71-ea70258c4695
+  sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
+change:
+  kind: escalate
+  reason: |-
+    **To decide:** do you approve the public API in `api-draft.md`? C1 asks for your approval before implementation, and `decisions.md` still lists it as open.
+
+    The review found no blocking problem. What you would approve:
+
+    - **New API** for refusals (409 with a code), queries over REST, and the delivery of the outbox with its worker in `NEvo.Messaging.EntityFramework` (Q8). No new package or project reference.
+    - **Changes that existing applications notice:** a migration for every application with an outbox, the corrected namespace of the partition key attributes (D15), and other exception types when
+      another host is not reachable or answers "not found". The full list is under "What changes for existing applications".
+    - **AC3 was made stricter** in the overview: a message that cannot be read, sent **or handled** does not stop messages with other keys.
+
+    Four minor findings of the review are still open. They make the rules more precise and can be corrected in the draft or in the Tasks.
+
+    **Options**
+
+    1. Approve as it is; the breakdown carries the minor findings into the Tasks.
+    2. Return to the API step for corrections first.
+
+    **Recommendation:** option 1.
+  recommendedReturn: api-and-design
+  stepTitle: Draft public API & design
