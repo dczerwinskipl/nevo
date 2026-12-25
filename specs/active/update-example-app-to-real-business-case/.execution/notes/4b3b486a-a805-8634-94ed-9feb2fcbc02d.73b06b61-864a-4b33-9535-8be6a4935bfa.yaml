@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 73b06b61-864a-4b33-9535-8be6a4935bfa
+noteId: 4b3b486a-a805-8634-94ed-9feb2fcbc02d
+previous: 3d4245e6-5817-4685-8f4f-a39cf68e848a
+at: 2026-12-25T13:02:09.940Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: decide
+  instruction: "Opcja 1: zostaje stary termin"
+  route:
+    kind: in-place
