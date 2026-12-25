@@ -3,7 +3,7 @@
 **Decision needed:** when a module needs another module, does it use a command, an event, or a message through the outbox (Q1 and Q2 of the
 [overview](overview.md))?
 
-**Recommendation:** Model E. The owner agreed on 2026-12-25. [Decisions](decisions.md) lists all answers; the architecture gate approves them.
+**Recommendation:** Model E. The owner agreed on 2026-12-25. [Decisions](decisions.md) lists all answers; the architecture gate approved the model.
 
 - **A question that needs an answer is a direct command.** "Hold this room" runs in the same transaction in the monolith, and over REST between services.
   No hold means no reservation.
@@ -26,7 +26,7 @@ documentation; *inferred* means a conclusion that nothing has tested yet. F, R, 
 | Handle an event in the same transaction | `IEventPublisher` without `AddOutbox()` | Nothing |
 | Save an event with the business change | `AddOutbox()`, `EntityFrameworkMessageOutbox` | A worker that delivers it (F1, F8); a decision per receiver (F6, F7) |
 | Ignore a repeated event | `AddInbox()` | Nothing |
-| Keep events about one thing in order | `PartitionKey` in the envelope and the outbox row; `PartitionKeyAttribute`, `PartitionKeyTypeAttribute`, `IPartitionProvider` | Nothing uses them. The API draft decides between using them and something new |
+| Keep events about one thing in order | `PartitionKey` in the envelope and the outbox row; `PartitionKeyAttribute`, `PartitionKeyTypeAttribute`, `IPartitionProvider` | Nothing uses them. The [API draft](api-draft.md) uses `PartitionKeyAttribute` |
 | Ask another host a query | The REST strategy implements `DispatchAsync<TResult>` | `QueryDispatcher` never uses it (F9); the endpoint cannot answer (F10) |
 
 **.NET** has what a worker needs (`BackgroundService`, `PeriodicTimer`, `TimeProvider`). **NuGet:** no referenced package delivers messages. MassTransit, Wolverine,
@@ -151,7 +151,7 @@ AC12 as drafted (finish a reservation later that was made while Availability was
 | Framework work beyond R6 to R8 | **None** | Commands through the outbox; endpoints that wait for the answer | As C, plus an identity for the worker | None |
 | Infrastructure in the monolith | **None** | None | Outbox, inbox, worker | Outbox for events |
 | Availability is down | **No new reservations** | Accepted and finished later | Accepted and finished later | No new reservations |
-| Leftovers after a failure | Only when split; end after the maximum time | Failed messages for an operator | Failed messages for an operator | In the monolith too |
+| Leftovers after a failure | Only when split; end after the maximum time, except a claim confirmed without Reservations knowing it | Failed messages for an operator | Failed messages for an operator | In the monolith too |
 | Message order problems | Only between events | Also between a claim and its release | Also inside the monolith | Only between events |
 | What a reader learns | When to use a command or an event, and what a split costs | How to work without immediate answers | How to hide the difference | How to separate transactions |
 
@@ -183,8 +183,8 @@ known defects.
 | F4 One unreadable event fails the batch | Skip it, count attempts, keep the last error |
 | F7 Several receivers | One row per event and receiving module; the primary key is `MessageId` alone today |
 
-The migration has to keep events that are still waiting, with their order, and gives them the same empty receiver as above. The program used a separate table with the same columns except the lease, so **the repair itself, the lease and the
-migration are not tested yet**.
+The migration has to keep events that are still waiting, with their order, and gives them the same empty receiver as above. The program used a separate table with the same columns except the lease, so it did not test
+the repair itself. The repair, the lease and the migration were run in the next step ([architecture](architecture.md#the-outbox-between-services)).
 
 ### What comes later
 
@@ -199,7 +199,7 @@ migration are not tested yet**.
 transactions of NEvo. Its worker, its endpoint and a REST client that reads the kind of failure are its own, because NEvo lacks them. A crash was simulated by an error
 that skips the `catch`. The other models: `probe-hosts`, `probe-options` and `probe-models` in the same folder. None of them is committed.
 
-**Not tested:** each module in its own host (the program had Reservations and Availability only), the list for reception, the repaired outbox table and its migration, several workers at once, permissions and audit, separate migrations per module, growing pauses.
+**Not tested for this comparison** (what was run afterwards is in the [architecture](architecture.md)): each module in its own host (the program had Reservations and Availability only), the list for reception, the repaired outbox table and its migration, several workers at once, permissions and audit, separate migrations per module, growing pauses.
 
 | # | Risk or concern | Answer |
 |---|---|---|
@@ -207,14 +207,15 @@ that skips the `catch`. The other models: `probe-hosts`, `probe-options` and `pr
 | 2 | After a crash the room is blocked for the maximum time | Accepted, and shown in the walkthrough. A shorter time blocks less, but gives reception less time to confirm |
 | 3 | After a crash while confirming, or when both answers to a confirmation are lost, the claim is firm although Reservations does not know it, and it does not expire | One more try by the handler; then reception finds it in a list and confirms again or cancels. A saga would finish it |
 | 4 | The caller keeps its transaction open during the REST call | Ask the other module last, and keep the time limit short |
-| 5 | In the monolith the called module sees the user, when split the calling service (F13) | Check permissions on the command of the user, not on commands between modules. **Not tested**: check first in the API draft |
+| 5 | In the monolith the called module sees the user, when split the calling service (F13) | Check permissions on the command of the user, not on commands between modules. Run later, see [architecture](architecture.md#permissions) |
 | 6 | On SQL Server the loser of two simultaneous reservations gets a technical error instead of "room taken" (run) | Turn a version conflict into a refusal, or try once more |
 | 7 | Reservations and Availability may disagree about the time | Only Availability decides whether a hold is still valid |
 
 **Databases.** In the monolith all modules share one database and one connection, because one transaction covers them; each has its own `DbContext` and tables. When split, each
 host has its own database, and the inbox and the outbox belong to the host. The programs created the tables directly, without migrations.
 
-**Coupling check.** No model needs a reference against the package direction. Reservations knows the commands of Availability; Availability knows the event `ReservationCancelled`.
+**Coupling check.** No model needs a reference against the package direction. Reservations knows the commands of Availability; Availability knows the events
+`ReservationCancelled` and `PeriodGivenUp`. So the two modules know each other, an accepted trade-off ([architecture](architecture.md#between-the-modules)).
 The worker belongs in `NEvo.Messaging` or `NEvo.Messaging.EntityFramework` (Q8). In `NEvo.Messaging` it would need the hosting abstractions, a change of package
 references that needs approval. Without the new registration nothing is delivered and queries stay local.
 

@@ -1,11 +1,239 @@
 # Architecture
 
+The design of Model E ([decisions](decisions.md)). New public types of the framework are in the [API draft](api-draft.md); this document only names them.
+
+*Run* means observed in a temporary program, *read* means seen in the source, *inferred* means not tested yet. F, R, AC, D and Q numbers are those of the
+[overview](overview.md).
+
 ## Chosen structure
+
+### Two setups, the same modules
+
+```mermaid
+flowchart LR
+    subgraph M[Monolith: one host, one database]
+        MR[RoomManagement]
+        MA[Availability]
+        MV[Reservations]
+        MV -- commands and events in one transaction --> MA
+        MR -- event in one transaction --> MA
+        MV -- query --> MR
+    end
+    subgraph S[Microservices: one host and one database per module]
+        SR[RoomManagement service]
+        SA[Availability service]
+        SV[Reservations service]
+        SV == commands over REST ==> SA
+        SV -. events through outbox and inbox .-> SA
+        SR -. event through outbox and inbox .-> SA
+        SV == query over REST ==> SR
+    end
+```
+
+### Projects
+
+Everything is in `examples/BookingSystem`.
+
+| Project | Content | May reference |
+|---|---|---|
+| `NEvo.Booking.<Module>.Domain` | Aggregates and business rules | LanguageExt only |
+| `NEvo.Booking.<Module>.Contracts` | Commands, events and queries that **other modules** use, and codes of refusals | `NEvo.Messaging`, `NEvo.Messaging.Cqrs` |
+| `NEvo.Booking.<Module>` | Handlers, `DbContext` with migrations, permissions, the user's own commands and queries | Its Domain and Contracts, **Contracts of other modules**, NEvo packages without HTTP |
+| `NEvo.Booking.<Module>.Api` | HTTP endpoints of the module | Its module, `NEvo.Messaging.Web` |
+| `NEvo.Booking.Monolith` | Host of all modules, embedded IAM | All modules and their Api |
+| `NEvo.Booking.<Module>.Service` | Host of one module | That module, its Api, `ServiceHosting`, Contracts of the modules it calls |
+| `NEvo.Booking.ServiceHosting` | **Everything that only a split needs:** inbox, outbox and their tables, `/dispatch`, calls with client credentials | NEvo packages |
+| `NEvo.Booking.Identity.Api` | The moved identity host (Q6) | As today |
+| `NEvo.Booking.AppHost`, `NEvo.Booking.ServiceDefaults` | One command starts either setup | As today |
+
+- `<Module>` is `RoomManagement`, `Availability` or `Reservations`.
+- The monolith does not reference `ServiceHosting`. A reader sees the cost of a split as one project.
+- The Api projects exist because the endpoint mapping is in a transport package, which the module projects must not reference (AC1). A test checks the references.
+- `Documents.Api` moves to `examples/EventSourcing` and references the same `ServiceDefaults`.
+
+### What each module owns
+
+| Module | Data | Commands and queries of users | Used by other modules |
+|---|---|---|---|
+| RoomManagement | Room: hotel, name, capacity, status | Register, change, deactivate and list rooms | Event `RoomRegistered`, event `RoomDeactivated`, query `GetRoomNames` |
+| Availability | Own list of rooms; claims (reservation or maintenance) | Plan, change, complete and cancel maintenance; show free rooms | Commands `HoldRoom`, `ConfirmClaim`, `ReleaseHold` |
+| Reservations | Reservation with its period and an optional proposed period | Reserve, change the period, confirm, cancel, list; list what is overdue | Event `ReservationCancelled`, event `PeriodGivenUp` |
 
 ## Package boundaries & dependencies
 
+### Between the modules
+
+| From | To | Through |
+|---|---|---|
+| Reservations | Availability | Commands of `Availability.Contracts` |
+| Reservations | RoomManagement | Query of `RoomManagement.Contracts`, for display only |
+| Availability | Reservations | Events of `Reservations.Contracts`: `ReservationCancelled` and `PeriodGivenUp` |
+| Availability | RoomManagement | Events of `RoomManagement.Contracts` |
+
+**Accepted trade-off: Reservations and Availability know each other.** Reservations sends commands of Availability, and Availability handles events of Reservations. In the owner's
+earlier context map only Reservations depended on Availability. Each new kind of claim would add events that Availability has to know. We accept this because the owner wants
+events for what has happened. The walkthrough names it.
+
+It never becomes a circular project reference: **a Contracts project references no other module**, and only the module projects reference Contracts. Identifiers in contracts are plain `Guid` values.
+
+### In the framework
+
+No new project, package or reference is needed. The outbox worker is in `NEvo.Messaging.EntityFramework` (Q8), which already gets the hosting abstractions through
+`NEvo.EntityFramework`. `NEvo.Messaging` stays free of hosting, HTTP and EF.
+
 ## Runtime flow & invariants
+
+### Rules that always hold
+
+1. **Two valid claims on a room never overlap.** A claim is valid when it is firm or its hold has not ended. Every change of claims raises the row version of the room, so of two
+   simultaneous writers one fails (run: 15 of 15 rounds).
+2. **Without a hold there is no reservation.**
+3. **Only Availability decides whether a hold is still valid**, with its own clock. Reservations sends a duration, not a point in time. The time that Reservations stores is for display.
+4. **Every hold has its own id**, created by Reservations. Confirming, releasing and giving up name that id.
+5. **The period that a reservation shows is never given up before a change is stored.**
+6. Periods are whole days, and the last day is free (D12).
+
+### Messages between modules
+
+| Message | Kind | Effect in Availability |
+|---|---|---|
+| `HoldRoom` (hold id, reservation, hotel, room, period, duration) | Command | Adds a hold, or refuses: `room.not-available`, `room.unknown` |
+| `ConfirmClaim` (hold id) | Command | Makes the hold firm, or refuses: `hold.expired`. Firm already: success |
+| `ReleaseHold` (hold id) | Command | Deletes a hold that is not firm. Nothing there: success |
+| `ReservationCancelled` (reservation) | Event | Deletes all claims of the reservation |
+| `PeriodGivenUp` (reservation, hold id) | Event | Deletes that one claim, also a firm one |
+| `RoomRegistered`, `RoomDeactivated` (room, hotel) | Event | Adds the room, or accepts no new claims for it. Existing claims stay |
+| `GetRoomNames` (room ids) | Query to RoomManagement | None. Without an answer the list shows the rooms without names |
+
+All commands and events can be repeated without harm. Events carry an order key: the reservation id or the room id.
+
+### Operations of Reservations
+
+| Operation | Steps in the handler |
+|---|---|
+| Reserve | Store as `Pending`; `HoldRoom`; on an error `ReleaseHold`, then return the error |
+| Change period | Store the proposed period and its hold id, status and period stay; publish `PeriodGivenUp` for an earlier proposal; `HoldRoom`; on an error `ReleaseHold`, then return the error |
+| Confirm | Take over the proposed period if there is one and publish `PeriodGivenUp` for the old one; `ConfirmClaim`; if there is **no answer**, once more with the same message; return the result |
+| Cancel | Store as `Cancelled`; publish `ReservationCancelled` |
+| List overdue | Reservations and proposals whose time to confirm is over. Confirming or cancelling again solves them |
+
+The other module is always asked **last**, after `SaveChangesAsync`, so an own error is found before a room is held.
+
+### Permissions
+
+- **Permissions are checked on the command of the user**, with the scope dimension `hotel` (R16). Each module declares its own permissions; the same dimension id in several modules is
+  allowed because the value type is the same (read).
+- **Commands between modules carry no permission.** In the monolith no endpoint accepts them. In a service, `/dispatch` as a whole requires a permission that only the other services
+  have, for example `availability.call`.
+
+| Run in a temporary program | Result |
+|---|---|
+| Monolith: reception reserves, the inner command needs nothing | Allowed |
+| Monolith: a user without a role | Refused |
+| Service: another service sends the inner command to `/dispatch` | Allowed |
+| Service: a **user** sends the inner command to `/dispatch` | 403 |
+| Service: another service sends a **user's** command to `/dispatch` | 403 |
+
+- The hotel in `HoldRoom` comes from the checked command. Availability refuses a room of another hotel as `room.unknown`, so nobody can reserve a room of another hotel through their own one.
+- Roles are composed in the hosts from the permissions of the modules: embedded IAM in the monolith, `claims-roles` or `local-roles` in the services (D13).
+
+### Audit
+
+Handlers that change rooms or maintenance are marked with `[Audited]`. A user calls the module's own endpoint in both setups, so the record names the user in both (AC15).
+
+**The audit log belongs to the host, not to a module.** NEvo allows one log per database, and in the monolith two audited modules share one: with a log per module the host does not
+start (run). Each host therefore has an `AuditDbContext` that tracks the contexts of its modules with `TrackChangesIn`. With it, success, failure and a denied attempt were recorded with the
+user for both modules (run).
+
+The shared connection needs a **named store** that is also the default store. Without a name every audited handler fails (run); the [audit guide](../../../docs/usage/audit.md) asks for a default store.
+
+### Data
+
+| | Monolith | Each service |
+|---|---|---|
+| Database | One for all modules | One |
+| Module tables | One schema, `DbContext` and migration history per module | The same `DbContext` and migrations |
+| Inbox and outbox tables | **None** | One context of the host |
+| Audit table | One context of the host | One context of the host, where the module is audited |
+| IAM | Its own database | None; the identity host has its own |
+
+All contexts of a host share one connection through `AddEntityFrameworkSharedConnection` and `AddTransactionalDbContext`. Migrations run one after another before the host starts, as
+`MigrateIamAsync` does today, because several contexts would otherwise create one database at the same time (inferred).
+
+### The outbox between services
+
+1. Publishing stores **one row per receiver** in the transaction of the business change. Handlers in the same host run in that transaction too (F6, F7).
+2. The worker takes only the **first undelivered event of each key and receiver**, for a limited time (lease). So several workers can run, and the order per key stays.
+3. It sends the event to `/dispatch` of the receiver. The inbox there ignores a repeated one.
+4. The answer decides what happens:
+
+| Answer | Then |
+|---|---|
+| Success | The row is marked as published |
+| No answer, or an answer that does not come from NEvo (proxy, login, wrong address) | The event waits. Pauses grow to a limit, without a limit of attempts |
+| The receiver says that it cannot work now | The same |
+| The receiver could not handle the event | Counts as an attempt. After the last one the row is set aside with its error, and later events with the same key wait for an operator |
+
+**Run on SQLite and SQL Server LocalDB:** four workers, one stopped with rows in its hands, two receivers, eight keys and random unreachable answers. 92 of 96 events arrived without a
+duplicate and in order. The other four were the event that cannot be handled and the three behind it.
+
+**What the order does not promise.** It follows the moment of publishing. For one key this is right as long as changes of the same object exclude each other, for example through a row
+version. Two instances of a service whose clocks differ by more than the time between two changes can swap them. Every handler of the example gives the same result then.
 
 ## Failure & transaction semantics
 
+| Situation | Monolith | Microservices |
+|---|---|---|
+| Availability refuses | Everything rolled back; 409 with the code | Reservation rolled back; the same 409 with the same code |
+| Error after the hold | Everything rolled back | The handler releases the hold; otherwise it ends after 15 minutes |
+| Crash after the hold | Everything rolled back | The hold ends after 15 minutes |
+| Availability is down | Cannot happen | Reserving, changing and confirming fail with 500 and store nothing. Cancelling works, the room is freed later |
+| One answer to a confirmation lost | Cannot happen | The second try succeeds |
+| Both lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list (R15) |
+
+- **A refusal is a value, a failure is anything else.** Modules return `MessageRefusedException` with a stable code. The handler of Reservations tries again only when the error is
+  something else.
+- **A refusal always rolls back the shared transaction** in the monolith ([failure semantics](../../../docs/development/failure-semantics.md)). So a handler never asks "is it
+  free?" with a command and continues after a no. It returns the refusal.
+- **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.not-available`. Without this the loser gets a technical
+  error on SQL Server; with it, every loser in 15 rounds got the refusal, in both setups and on both databases (run).
+- **Time limit.** The caller keeps its transaction open during the call, so the client for Availability gets a total limit of 5 seconds, including the repetitions that
+  `ServiceDefaults` adds. These repetitions send the same message id, which the inbox ignores.
+- **Cancellation.** A cancelled request returns `Left(OperationCanceledException)` and rolls back. The cleanup with `ReleaseHold` does not use the cancelled token, but a short one of its own.
+- **Isolation.** No transaction spans two hosts.
+
 ## Documentation & verification impact
+
+### Documentation
+
+| Document | Change |
+|---|---|
+| `guides.example-app-walkthrough` | Rewritten: one scenario in the monolith, the same one split, then the failure table above |
+| `guides.cross-service-messaging` | Command or event; refusals; queries; the outbox worker; cleaning up after a failed call |
+| `guides.inbox-outbox`, `development.inbox-outbox` | Delivery, lease, order and its limits, events that were set aside, the migration |
+| `development.failure-semantics` | Answers of the receiver, partition assignment |
+| `guides.commands`, `guides.queries`, `guides.troubleshooting` | 409 and refusals, queries over REST |
+| `guides.audit` | One log for several modules in one database |
+| References of `NEvo.Messaging`, `.Cqrs`, `.Web`, `.EntityFramework` and `NEvo.Web` | New types. The reference of `.Cqrs` no longer says that queries never leave the host |
+| `project.known-issues` | Outbox entry and discarded response body removed; `AggregateEvolver` entry removed; `PersistentStepExecutor` added |
+| `development.testing-strategy`, `local-setup`, `package-boundaries`, `architecture-overview`, `coding-conventions`, `event-sourcing`, `README.md`, usage guides that name the old example | New paths and names; generated index |
+
+### Verification
+
+| What | How | Criteria |
+|---|---|---|
+| Rules of the domain | Unit tests of the Domain projects | AC2 |
+| Same results in both setups | One set of scenario tests, run against the monolith and against three hosts on real ports. A step that waits for an event polls for a short time in both | AC1, AC11, AC16 |
+| Failures | Separate tests per setup: stopped service, lost answer, crash after the hold | AC12, AC13, AC17 |
+| Simultaneous reservations | SQL Server, both setups | AC10 |
+| Roles, scopes, audit | The scenarios of today's `NEvo.ExampleApp.Tests`, in the three modes | AC7, AC14, AC15 |
+| Outbox, migration, lease, F6, refusals, queries | Tests of the framework packages, on SQLite and SQL Server | AC3 to AC6, AC18 |
+| References of the module projects | A test that reads the project files | AC1 |
+
+The tests move to `tests/NEvo.Booking.Tests` and, for `Documents.Api`, `tests/NEvo.EventSourcingExample.Tests`. `NEvo.Booking.Tests` gets the tests with `Category=SqlServer`; the
+container in CI exists already.
+
+### Not tested yet
+
+Three separate hosts at once, the time limit together with the repetitions of `ServiceDefaults`, migrations of several contexts in one database, and a
+receiver whose database is down.

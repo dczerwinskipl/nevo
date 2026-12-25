@@ -1,6 +1,6 @@
 # Decisions
 
-**Status:** the owner gave these answers in the Session on 2026-12-25. The formal approval is the architecture gate. The full wording of D1 to D14 is in the
+**Status:** approved by the owner at the architecture gate. The answers were given in the Session on 2026-12-25. The full wording of D1 to D14 is in the
 [overview](overview.md#owner-decisions-2026-12-25); this document gives the basis, the price and the place of each input.
 
 ## Context
@@ -45,6 +45,7 @@ Quotes of the owner are translated from Polish where needed.
 - In microservices there are no new reservations while Availability is down.
 - After a crash a room can be blocked for up to 15 minutes. If both answers to a confirmation are lost, it is blocked until reception acts.
 - The two kinds of hosts do not behave the same in a failure.
+- Reservations and Availability know each other: one sends commands, the other handles events. Contracts projects reference no other module.
 
 **Later, not in this Specification**
 
@@ -52,10 +53,12 @@ Quotes of the owner are translated from Polish where needed.
 - A forced separate transaction in the monolith.
 - Event sourcing, room types, rates, payments and check-in.
 
-**Still open for the architecture gate**
+**Accepted with the approval, without a separate answer**
 
-- The draft requirements R12 to R14, the draft acceptance criteria AC10, AC11 and AC13, and the domain rules without a decision number were not confirmed one by one.
-- Proposals that apply if nobody objects: Q4 (one query between modules is shown), Q6 (the identity host moves with the new system), Q8 (package of the outbox worker).
+- The requirements R12 to R14, the acceptance criteria AC10, AC11 and AC13, and the domain rules without a decision number.
+- Q4 (one query between modules is shown) and Q6 (the identity host moves with the new system).
+
+**Still to approve:** the public API in `api-draft.md`, with the outbox worker in `NEvo.Messaging.EntityFramework` (Q8).
 
 ## Consequences
 
@@ -77,8 +80,10 @@ Quotes of the owner are translated from Polish where needed.
 | Review F15: releasing by reservation id | "Every hold has its own id" in Model E, AC16 |
 | Review F16: a firm claim never ends | R15, AC17, risk 3 |
 | Review F17: outbox without delivery registration | "Choices for the outbox" 3 and 4 |
+| Review F18: both modules know each other | "Between the modules" in the architecture |
+| Review F19: leftovers in the comparison | "Differentiating trade-offs" in the solution options |
 | Decision request about the changed period | The owner decided option 1 on the request; carried out as D9, AC16 and "A changed period is a proposal" in Model E |
 | Note: `PersistentStepExecutor` does not record a failed orchestration | "Known issues to update" in the overview. The note stays open until a Task covers it |
 | Note: outdated known issue about `AggregateEvolver` | The same |
 
-The review findings F1 to F17 are not the findings F1 to F14 of the overview; both lists use the letter F.
+The review findings F1 to F19 are not the findings F1 to F14 of the overview; both lists use the letter F.

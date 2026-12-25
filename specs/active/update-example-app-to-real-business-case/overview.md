@@ -77,10 +77,9 @@ They follow from the goal and from D1 to D14.
   administrator who assigns roles and gets no business access from that. The earlier project had one kind of user and no roles.
 - **R17** Changes of rooms and of maintenance are audited.
 
-### Draft
+### Accepted at the architecture gate
 
-Proposed by the spec writer, not confirmed one by one, except the rules marked with a decision. The domain rules come from the owner's earlier
-project. The architecture gate accepts or changes them.
+Proposed by the spec writer. The domain rules come from the owner's earlier project. The owner approved the model at the architecture gate without changing them.
 
 **Rules of the domain**
 
@@ -163,8 +162,8 @@ maximum time. Only a claim that was confirmed without Reservations knowing it ne
 
 - **C1** Changes in `src/` stay within D2. Their public API is drafted in `api-draft.md` and approved by the owner before
   implementation, as [the approval boundaries](../../../.nevo/agent-instructions.md) require for API, message processing and persistence.
-- **C2** The extensions are opt-in: an application that uses none of them behaves as before. The exceptions are R8, which changes the
-  status of refusals, and the migration of the outbox table (D8).
+- **C2** The extensions are opt-in: an application that uses none of them behaves as before. The exceptions are the migration of the outbox table (D8)
+  and the small changes listed in the [API draft](api-draft.md#what-changes-for-existing-applications).
 - **C3** No new external package without the owner's approval.
 - **C4** `NEvo.Messaging.Cqrs` stays free of HTTP and EF references ([package boundaries](../../../docs/development/package-boundaries.md)).
 - **C5** The name of a message on the wire contains its .NET type and assembly. Both hosts need the same contract assembly, and moving
@@ -179,7 +178,7 @@ maximum time. Only a claim that was confirmed without Reservations knowing it ne
 |---|---|
 | `NEvo.Messaging`, `NEvo.Messaging.EntityFramework` | Outbox contract, delivery, order, reading by several instances (F1 to F8). A new column or status means **a migration for every application with an outbox** |
 | `NEvo.Messaging.Cqrs`, `NEvo.Messaging.Web` | Queries over REST (F9, F10). `IQueryDispatcher` should keep its shape |
-| `NEvo.Messaging.Web`, `NEvo.Web` | Refusals (F11). **Breaking for clients that expect 500.** `NEvo.Iam.Web` uses the same mapping and the admin console calls it. `EndpointStatusMappingTests` and `IamEndpointTests` assert 500 today |
+| `NEvo.Messaging.Web`, `NEvo.Web` | Refusals (F11). Only a new exception type gives 409; existing errors keep 500, so `NEvo.Iam.Web`, the admin console and the tests that assert 500 are not affected |
 | `examples/ExampleApp` | Disappears. ServiceA and ServiceB are replaced; the AppHost and ServiceDefaults serve the new system; ServiceDefaults is also used by the identity host and Documents |
 | `NEvo.ExampleApp.Identity.Api` | Moving or renaming it breaks two others: `tests/NEvo.Iam.Identity.Tests` references the project and its namespace, and **`examples/IamConsole` compiles four of its source files and copies its folder in the Dockerfile**, which CI builds |
 | `Documents.Api` | Moves. The event sourcing guides and the `NEvo.Ddd.EventSourcing` reference name its path as the canonical example |
@@ -198,18 +197,18 @@ None. The three questions that decided the scope were answered by the owner (D2,
 
 ### Non-blocking
 
-For the solution and architecture steps. The proposal is what happens if nobody objects. Q1, Q2, Q3, Q5 and Q7 are answered.
+For the solution and architecture steps. All are answered now.
 
 | # | Question | Proposal |
 |---|---|---|
 | Q1 | How do modules talk to each other (R15, F12)? | Answered: a direct command where an answer is needed, events for what has happened (D7) |
 | Q2 | Does the monolith also use the outbox between its modules? | Answered: no (D7) |
 | Q3 | Which splits are shown? | Answered: only all in one, and all three separate (D10) |
-| Q4 | Is a query between modules needed at all? | One is shown (R7), where a module needs data for display. Decisions do not depend on it |
+| Q4 | Is a query between modules needed at all? | Answered: one is shown (R7), `GetRoomNames`, where a module needs data for display. Decisions do not depend on it |
 | Q5 | Which roles source fits which host? | Answered: embedded IAM in the monolith, the identity host for the services (D13) |
-| Q6 | Where does the identity host live, and under which name? | Moves with the new system; the four shared files and the test reference are updated in the same step |
+| Q6 | Where does the identity host live, and under which name? | Answered: it moves with the new system as `NEvo.Booking.Identity.Api`; the four shared files and the test reference are updated in the same step |
 | Q7 | Are the last day of maintenance and the day of departure free? | Answered: yes, for both (D12). The earlier project counts the last day of maintenance as blocked |
-| Q8 | Does the outbox worker belong to the EF package or to `NEvo.Messaging`? | Decided with the API draft |
+| Q8 | Does the outbox worker belong to the EF package or to `NEvo.Messaging`? | Answered: to the EF package. `NEvo.Messaging` would need a new package reference ([architecture](architecture.md#in-the-framework)) |
 
 ## Risks
 
@@ -251,7 +250,7 @@ For the solution and architecture steps. The proposal is what happens if nobody 
   in a list, and confirming it again completes it.
 - **AC18** (D14) An event with a handler in the same host and a receiver in another host reaches both. A test of the framework shows it.
 
-### Draft
+### Accepted at the architecture gate
 
 - **AC10** (R12) Of two simultaneous reservations of one room for overlapping periods, exactly one is confirmed, shown on SQL Server
   in both kinds of hosts.
