@@ -93,4 +93,4 @@ templates:
       ## Findings
 execution:
   workflow: specification-standard
-  taskTypes: [implementation, documentation]
+  taskTypes: [implementation, ui-implementation, documentation]

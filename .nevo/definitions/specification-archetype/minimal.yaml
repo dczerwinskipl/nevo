@@ -51,4 +51,4 @@ templates:
       # Note
 execution:
   workflow: specification-light
-  taskTypes: [implementation, documentation]
+  taskTypes: [implementation, ui-implementation, documentation]
