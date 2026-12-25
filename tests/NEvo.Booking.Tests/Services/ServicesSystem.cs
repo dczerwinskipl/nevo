@@ -75,9 +75,18 @@ internal sealed class ServicesSystem : IBookingSystem
     public static async Task<ServicesSystem> StartAsync(ServicesOptions options)
     {
         var system = new ServicesSystem(await ExampleIdentityHost.StartAsync(), options);
-        system.StartAvailability();
-        system._rooms = new(system.RoomsSettings);
-        system._reservations = new(system.ReservationsSettings);
+        try
+        {
+            system.StartAvailability();
+            system._rooms = new(system.RoomsSettings);
+            system._reservations = new(system.ReservationsSettings);
+        }
+        catch
+        {
+            await system.DisposeAsync(); // a test of a host that does not start leaves nothing running
+            throw;
+        }
+
         return system;
     }
 

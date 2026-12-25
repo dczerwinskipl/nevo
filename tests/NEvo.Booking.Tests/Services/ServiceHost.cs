@@ -78,7 +78,7 @@ internal sealed class ServiceSettings(ExampleIdentityHost identity)
     public Uri Address => new($"http://127.0.0.1:{Port}/");
 
     /// <summary>Null when the configuration names a SQL Server database.</summary>
-    public SqliteTestDatabase? Sqlite { get; init; }
+    public SqliteTestDatabase? Sqlite { get; set; }
 
     public Dictionary<string, string?> Values { get; } = [];
 

@@ -42,6 +42,23 @@ public sealed class ServicesSqlServerTests
         await ShouldBeMigratedAsync(system.AvailabilityHost.Services, typeof(AvailabilityDbContext));
     }
 
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task OfTwoSimultaneousReservations_ExactlyOneIsConfirmed()
+    {
+        await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            SqlServerForRooms = rooms.ConnectionString,
+            SqlServerForAvailability = availability.ConnectionString,
+            SqlServerForReservations = reservations.ConnectionString
+        });
+
+        await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system);
+    }
+
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
     [InlineData("withdraw")]

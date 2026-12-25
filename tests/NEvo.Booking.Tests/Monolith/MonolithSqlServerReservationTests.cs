@@ -27,6 +27,16 @@ public sealed class MonolithSqlServerReservationTests
         (await reception.ReservationsAsync()).Items.Should().ContainSingle().Which.Proposal.Should().BeNull();
     }
 
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task OfTwoSimultaneousReservations_ExactlyOneIsConfirmed()
+    {
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var system = new MonolithSystem(Users.All, database.ConnectionString);
+
+        await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system);
+    }
+
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
     [InlineData("withdraw")]

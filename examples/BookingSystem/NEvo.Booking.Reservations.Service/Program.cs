@@ -27,6 +27,8 @@ builder.Services.AddBookingServiceEventReceiver(
 // The transaction is open while Availability is asked, so a call may take this long at most, the repetitions of ServiceDefaults
 // included. A resilience handler added to this client would replace the limit with none.
 builder.Services.AddHttpClient("availability", client => client.Timeout = TimeSpan.FromSeconds(5));
+// The names of rooms are for display only: a list does not wait long for them.
+builder.Services.AddHttpClient("rooms", client => client.Timeout = TimeSpan.FromSeconds(2));
 
 // data: one connection for every context
 builder.Services.AddBookingDatabase();

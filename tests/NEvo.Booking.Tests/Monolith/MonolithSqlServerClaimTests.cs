@@ -10,7 +10,10 @@ using static NEvo.Booking.Tests.Monolith.ModuleMessages;
 
 namespace NEvo.Booking.Tests.Monolith;
 
-/// <summary>Claims of one room that are made at the same time. SQLite does not let two writers overlap.</summary>
+/// <summary>
+/// Claims of one room that are made at the same time. SQLite does not let two writers overlap. The databases read row versions, as
+/// one that EF creates does: without them a hold can end as a deadlock victim and not as a refusal.
+/// </summary>
 public sealed class MonolithSqlServerClaimTests
 {
     private const int Rounds = 10;
@@ -20,7 +23,7 @@ public sealed class MonolithSqlServerClaimTests
     [Trait("Category", "SqlServer")]
     public async Task OfSimultaneousHolds_ForOverlappingDays_ExactlyOneWins_InEveryRound()
     {
-        await using var database = await SqlServerDatabase.CreateAsync();
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
         var manager = system.ClientOf(Users.ManagerOfA);
 
@@ -41,7 +44,7 @@ public sealed class MonolithSqlServerClaimTests
     [Trait("Category", "SqlServer")]
     public async Task HoldsThatReadTheSameState_LoseAsChangedMeanwhile_AlsoForDaysThatAreStillFree()
     {
-        await using var database = await SqlServerDatabase.CreateAsync();
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var together = new AllSaveTogether();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: together);
         var manager = system.ClientOf(Users.ManagerOfA);
@@ -73,7 +76,7 @@ public sealed class MonolithSqlServerClaimTests
     [Trait("Category", "SqlServer")]
     public async Task AConfirmation_ThatOverlapsAnotherClaim_IsRefused_AndSucceedsWhenRepeated()
     {
-        await using var database = await SqlServerDatabase.CreateAsync();
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var overlap = new BeforeTheNextSave();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: overlap);
         var room = await system.ClientOf(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
@@ -91,7 +94,7 @@ public sealed class MonolithSqlServerClaimTests
     [Trait("Category", "SqlServer")]
     public async Task Maintenance_ThatLosesToAHold_IsRefused_AndNothingIsStored()
     {
-        await using var database = await SqlServerDatabase.CreateAsync();
+        await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var overlap = new BeforeTheNextSave();
         await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: overlap);
         var room = await system.ClientOf(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
