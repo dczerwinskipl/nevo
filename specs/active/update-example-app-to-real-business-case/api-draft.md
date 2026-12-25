@@ -279,6 +279,8 @@ After an operator discarded a deferred event and the one that was set aside, the
 ### Cancellation
 
 - Publishing, dispatching and queries pass the token on. A cancelled call returns `Left(OperationCanceledException)`. Today the REST client ignores the token (read).
+- **Getting a token cannot be cancelled.** `IAuthenticationStrategy` and `IHttpClientServiceFactory` take no `CancellationToken`, and this draft does not change them. The token client therefore needs a time limit of its
+  own (`HttpClient.Timeout`), because the limit of the client for the message does not cover it.
 - A time limit of the HTTP client is not a cancellation: it returns `Left(MessageReceiverUnavailableException)`. The `TaskCanceledException` is inside.
 - When the host stops, the worker cancels the running call and releases its rows without the cancelled token. If that fails, the lease ends by itself.
 - A call is cancelled when its lease ends. The receiver may still have handled the event, so **delivery is at least once** and the receiver needs the inbox.
@@ -393,4 +395,5 @@ modelBuilder.Entity<OutboxMessage>(builder =>
 - The order has limits, see [Architecture](architecture.md#the-outbox-between-services).
 - An event that was set aside holds back later events with the same key until `RetryAsync` or `DiscardAsync` is called.
 - A receiver with an older NEvo sends no `nevoOutcome`, so its failures are deferred and never counted. Update receivers first.
+- `OAuthAuthenticationStrategy` gets a new token for every message, as today. It does not keep one.
 - Any 2xx answer counts as delivered, also one that a proxy sends.

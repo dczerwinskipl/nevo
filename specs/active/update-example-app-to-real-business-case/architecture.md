@@ -98,13 +98,15 @@ No new project, package or reference is needed. The outbox worker is in `NEvo.Me
 4. **Every hold has its own id**, created by Reservations. Confirming, releasing and giving up name that id.
 5. **The period that a reservation shows is never given up before a change is stored.**
 6. Periods are whole days, and the last day is free (D12).
+7. **Two overlapping operations on one object never both succeed on the same old state.** Every aggregate has a version: the room in Availability, the reservation, and the room in RoomManagement. Every change raises
+   it. The handler saves **before** it sends or publishes anything, so the loser of a conflict has changed nothing, here or in another module. See "Overlapping operations".
 
 ### Messages between modules
 
 | Message | Kind | Effect in Availability |
 |---|---|---|
 | `HoldRoom` (hold id, reservation, hotel, room, period, duration) | Command | Adds a hold, or refuses: `room.not-available`, `room.unknown` |
-| `ConfirmClaim` (hold id) | Command | Makes the hold firm, or refuses: `hold.expired`. Firm already: success |
+| `ConfirmClaim` (hold id) | Command | Makes the hold firm, or refuses: `hold.expired`, `room.changed-meanwhile`. Firm already: success |
 | `ReleaseHold` (hold id) | Command | Deletes a hold that is not firm. Nothing there: success |
 | `ReservationCancelled` (reservation) | Event | Deletes all claims of the reservation |
 | `PeriodGivenUp` (reservation, hold id) | Event | Deletes that one claim, also a firm one |
@@ -124,7 +126,18 @@ All commands and events can be repeated without harm. Events carry an order key:
 | Cancel | Store as `Cancelled`; publish `ReservationCancelled` |
 | List overdue | Reservations and proposals whose time to confirm is over, see below |
 
-The other module is always asked after `SaveChangesAsync`, so an own error is found before a room is held.
+Every handler calls `SaveChangesAsync` first and only then sends or publishes, also for cancelling and withdrawing. So an own error or a version conflict is found before anything happens in another module.
+
+**Overlapping operations** (rule 7). A confirmation can take seconds, and its transaction stays open meanwhile. A second operation reads the old state, waits for the row and would then work with a state that is
+gone. Run on SQL Server LocalDB: a changed period for days 10-12 is being confirmed slowly, and a second operation comes in. **The result was the same in the monolith and with two hosts:**
+
+| Second operation | Without a version | With a version |
+|---|---|---|
+| Withdraw the change | Both succeed. The reservation shows 10-12 **without a claim**, and another guest gets the room | Refused; the claim stays firm |
+| Change the period again | The same | Refused; the claim stays firm |
+| Cancel | Both succeed, correct | Refused; reception repeats it |
+
+SQLite does not show the problem: there the second operation waits before it reads, so both succeed in turn and the result is correct (run). **The test therefore needs SQL Server.**
 
 **Why a new period is held before the earlier proposal is given up:** the event works at once in the monolith, but only after the commit between services. In the other order, a second proposal that shares a
 day with the first one was accepted in the monolith and refused by the services. In this order both refuse it (run, both orders in both setups, on SQLite and SQL Server LocalDB). Whoever wants such
@@ -216,6 +229,7 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 | Error after the hold | Everything rolled back | The handler releases the hold; otherwise it ends after 15 minutes |
 | Crash after the hold | Everything rolled back | The hold ends after 15 minutes |
 | Availability is down | Cannot happen | Reserving, changing and confirming fail with 500 and store nothing. Cancelling and withdrawing a change work, the room is freed later |
+| The identity host is slow or down | Users cannot sign in; nothing else changes | A service gets no token for others. Reserving, changing and confirming fail with 500, after at most 2 seconds per message, and store nothing. Cancelling and withdrawing work for users who are signed in. Lists show rooms without names. Events wait and are not counted |
 | One answer to a confirmation lost | Cannot happen | The second try succeeds |
 | Database or outbox table of a service missing or down | The host does not start, or requests fail | The worker logs the error, pauses and goes on. The host keeps running, and events arrive later |
 | Both lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list (R15) |
@@ -223,17 +237,35 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 - **A refusal is a value, a failure is anything else.** Modules return `MessageRefusedException` with a stable code. The handler of Reservations asks a second time only
   when there is no usable answer (`MessageReceiverUnavailableException`), which never happens in the monolith. Every other error is returned at once.
 - **One place translates refusals.** The Domain returns its own `Refusal` with a code, and the module turns it into `MessageRefusedException` with the same code and message. The Domain is the source of the
-  codes. The Contracts project repeats, as constants, only those that another module can receive (`room.not-available`, `room.unknown`, `hold.expired`), because it may not reference the Domain.
+  codes. The Contracts project repeats, as constants, only those that another module can receive (`room.not-available`, `room.unknown`, `hold.expired`, `room.changed-meanwhile`), because it may not reference the Domain.
   A test compares both, so a changed text cannot go unnoticed.
 - **A refusal always rolls back the shared transaction** in the monolith ([failure semantics](../../../docs/development/failure-semantics.md)). So a handler never asks "is it
   free?" with a command and continues after a no. It returns the refusal.
+- **A version conflict in a user's operation is a refusal, not a 500.** Nothing is stored, and the user looks again and repeats.
+
+  | Where | Code |
+  |---|---|
+  | Holding a room, planning maintenance | `room.not-available` |
+  | `ConfirmClaim`, changing or ending maintenance, changing a room in RoomManagement | `room.changed-meanwhile` |
+  | Every operation on a reservation | `reservation.changed-meanwhile` |
+
+  When an event meets a conflict, it stays an error: between services it counts as an attempt and is sent again, in the monolith the operation is rolled back.
 - **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.not-available`. Without this the loser gets a technical
   error on SQL Server; with it, every loser in 15 rounds got the refusal, in both setups and on both databases (run).
 - **Time limit.** The caller keeps its transaction open during the call, so the client for Availability gets a total limit of 5 seconds, including the repetitions that
   `ServiceDefaults` adds. These repetitions send the same message id, which the inbox ignores. The limit is `HttpClient.Timeout` of that named client, set in the host with
   `services.AddHttpClient("availability", c => c.Timeout = TimeSpan.FromSeconds(5))`. This works because `ServiceDefaults` adds the resilience handler with `ConfigureHttpClientDefaults`. A handler added
   to the client itself would silently replace the limit with none (run), so the test of the limit measures the real duration.
+- **The token has a limit of its own: 2 seconds.** `OAuthAuthenticationStrategy` asks for a new token before every message, with a client of its own, so the 5 seconds above do not cover it. The host sets
+  `HttpClient.Timeout` of the token client in the same way. One try then takes at most 7 seconds, and a confirmation with its second try at most 14, below the 30 seconds that a waiting SQL command has by
+  default.
+
+  | Run with the resilience handler as `ServiceDefaults` adds it | Without a limit | With 2 seconds |
+  |---|---|---|
+  | Identity host is slow | 30.0 s | 2.0 s |
+  | Identity host is down | 14.1 s | 2.0 s |
 - **Cancellation.** A cancelled request returns `Left(OperationCanceledException)` and rolls back. The cleanup with `ReleaseHold` does not use the cancelled token, but a short one of its own.
+  Getting a token cannot be cancelled, because `IAuthenticationStrategy` takes no `CancellationToken`. Its limit of 2 seconds ends it.
 - **Isolation.** No transaction spans two hosts.
 
 ## Documentation & verification impact
@@ -262,6 +294,8 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 | Same results in both setups | One set of scenario tests, run against the monolith and against three hosts on real ports. A step that waits for an event polls for a short time in both | AC1, AC11, AC16 |
 | Failures | Separate tests per setup: stopped service, lost answer, crash after the hold | AC12, AC13, AC17 |
 | Simultaneous reservations | SQL Server, both setups | AC10 |
+| Overlapping operations on one reservation | **SQL Server**, both setups: a slow confirmation, and meanwhile withdraw, change or cancel. The second gets 409 with `reservation.changed-meanwhile`, and the confirmed period keeps its claim | AC16 |
+| Identity host is slow or down | Operations that ask another module fail within the limits and store nothing; events wait without a counted attempt and arrive later | AC12 |
 | Roles, scopes, audit | The scenarios of today's `NEvo.ExampleApp.Tests`, in the three modes | AC7, AC14, AC15 |
 | Outbox, migration, lease, F6, refusals, queries | Tests of the framework packages, on SQLite and SQL Server | AC3 to AC6, AC18 |
 | Bad events | For each group of answers one bad event and healthy ones with other keys; several bad ones at once; a receiver that is really down | AC3 |
@@ -274,5 +308,5 @@ container in CI exists already.
 
 ### Not tested yet
 
-Three separate hosts at once, the time limit together with the repetitions of `ServiceDefaults`, migrations of several contexts in one database, a
+Three separate hosts at once, version conflicts of `ConfirmClaim`, of maintenance and in RoomManagement, the time limit together with the repetitions of `ServiceDefaults`, migrations of several contexts in one database, a
 receiver whose database is down, separate loops for several receivers, and clocks that differ. The worker went on after a missing table on SQL Server (run); a database that goes down later was not tried.

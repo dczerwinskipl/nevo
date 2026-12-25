@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: d31aa393-eb0a-845b-9bcb-7f3f0fe181d4
+kind: issue
+title: "Version conflicts of a room: which refusal, and a fourth code in Contracts"
+body: |-
+  From review finding F39. See the table of codes in `architecture.md`, "Failure & transaction semantics".
+
+  - A version conflict of the room is `room.not-available` when holding a room or planning maintenance, and `room.changed-meanwhile` for `ConfirmClaim` and for changing or ending maintenance.
+  - `room.changed-meanwhile` is the fourth code in `Availability.Contracts`. This replaces the list of three in the note about one source for the codes.
+  - In a handler of an event a conflict stays an error, so that the event is sent again.
+  - Test on SQL Server: confirming a claim while another claim of the same room changes gives the refusal, and a repeated confirmation succeeds.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f8959264-20c2-402e-9f44-f09943e9cb0e
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-availability
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:15:57.345Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

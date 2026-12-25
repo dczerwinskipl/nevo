@@ -98,6 +98,8 @@ stricter AC3. The answer to the decision request was "Its ok". The request said 
 | Decision request: may a changed period overlap the period the reservation already holds? | The owner decided option 2, keep the rule; D16, carried out in rule 1 of "Rules that always hold" in the architecture and in the Tasks `booking-reservations` and `booking-walkthrough` |
 | Note: an ended proposal stays in the overdue list | D17; "Operations of Reservations" in the architecture and a note on the Task `booking-reservations` |
 | Review F36 to F38: errors of the token endpoint, what every host needs, codes of refusals | "How the caller reads an answer" in the API draft; "Projects" and "One place translates refusals" in the architecture; notes on the Tasks concerned |
+| Review F39: overlapping operations on one reservation | Rule 7, "Overlapping operations" and the table of codes in the architecture; notes on the Tasks concerned |
+| Review F40: duration of getting a token | "Time limit" and the failure table in the architecture; "Cancellation" in the API draft |
 | Note: `PersistentStepExecutor` does not record a failed orchestration | "Known issues to update" in the overview, done by the Task `correct-known-issues` |
 | Note: outdated known issue about `AggregateEvolver` | The same |
 

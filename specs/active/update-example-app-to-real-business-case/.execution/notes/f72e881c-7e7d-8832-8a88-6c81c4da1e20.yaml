@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: f72e881c-7e7d-8832-8a88-6c81c4da1e20
+kind: issue
+title: Reservation and the room of RoomManagement need a version
+body: |-
+  From review finding F39 (blocking). The rule is number 7 in `architecture.md`, "Rules that always hold".
+
+  `Room` of Availability has a `Version`, `Reservation` and `Room` of RoomManagement have none. Two overlapping operations on one reservation can therefore sell a room twice (run on SQL Server LocalDB, in the monolith and with two hosts).
+
+  - Add `Version` to `Reservation` and to `Room` of RoomManagement. Every change raises it, as in Availability. An operation that changes nothing, such as confirming a confirmed reservation, does not.
+  - Add the refusals `reservation.changed-meanwhile` (Reservations) and `room.changed-meanwhile` (Availability and RoomManagement), because the Domain is the source of the codes.
+  - Unit tests: every change raises the version; a refused operation does not.
+
+  If this Task is closed before that, `booking-room-management`, `booking-availability` and `booking-reservations` have to add their part.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f8959264-20c2-402e-9f44-f09943e9cb0e
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-domain
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:15:55.626Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
