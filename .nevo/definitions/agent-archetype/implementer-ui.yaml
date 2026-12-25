@@ -1,0 +1,16 @@
+kind: agent-archetype
+schemaVersion: 1
+id: implementer-ui
+title: UI implementer
+description: Implements decided screens and visual changes with Nevo UI and checks the rendered result.
+profile: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+preferredProvider: claude
+providers:
+  - provider: claude
+    model: sonnet
+    effort: medium
+  - provider: codex
+    model: gpt-6.3-astra
+    effort: medium
+  - provider: antigravity
+    model: gemini-4-neon-medium

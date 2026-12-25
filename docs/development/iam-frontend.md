@@ -14,6 +14,8 @@ summary: >
   Conventions of the front end in web/iam: features split by operation, read models, the allowed directions
   between features and the test that checks them, ownership of state, requests, application start and tests.
 related:
+  - development.ui-design
+  - development.nevo-ui
   - development.testing
   - development.package-boundaries
 ---
@@ -132,8 +134,8 @@ throw when something asks for them earlier.
 
 ## Look and texts
 
-Use components of `@nevo/ui`. When one is missing, compose it in the feature, and put it into `admin/shared` with the second use. Changes to Nevo UI
-are made in nevo-specflow. Every text is in `messages.ts` in both languages; the type checker finds a missing one.
+[Designing a screen](ui-design.md) says what a screen shows and how it is checked, and [Using Nevo UI](nevo-ui.md) which component to use, how to style
+it and what to do when one is missing. Every text is in `messages.ts` in both languages; the type checker finds a missing one.
 
 `admin/made-up.ts` has everything the screens show and the API does not return. Nothing else may invent data.
 

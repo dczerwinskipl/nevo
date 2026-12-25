@@ -1,0 +1,52 @@
+version: 1
+id: nevo-agents:implementer-ui
+name: UI Implementer
+description: Implements decided screens and visual changes of NEvo applications in web/iam with the Nevo UI components, as a client of the design system, and checks the rendered result.
+selection:
+  modes:
+    - explicit
+    - automatic
+knowledge:
+  required:
+    - development.ui-design
+    - development.nevo-ui
+    - development.iam-frontend
+instructions:
+  - id: role
+    title: Implementer role
+    source: ../instructions/implementer.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: ui-role
+    title: UI implementer role
+    source: ../instructions/implementer-ui.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: web-conventions
+    title: NEvo front-end rules (source of truth)
+    source: ../instructions/web-conventions.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: testing
+    title: Verification by Task type
+    source: ../instructions/testing.md
+    required: true
+    applies: always
+    delivery: auto
+  - id: git
+    title: Git discipline
+    description: Branching, Conventional Commits, and safety rules.
+    source: ../instructions/git.md
+    required: true
+    applies:
+      when: performing Git operations
+    delivery: auto
+  - id: repository-knowledge
+    title: Repository documentation discovery
+    source: ../instructions/repository-knowledge.md
+    required: true
+    applies: always
+    delivery: auto

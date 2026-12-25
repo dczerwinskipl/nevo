@@ -60,7 +60,8 @@ code there, and do not restate or invent conventions.
   and an edit during the save.
 - **Verify**: in `web/iam` run `npm run typecheck`, `npm test` and `npm run build`. After a change of `login` or `shared` also run
   `npm run build:login` and commit its output. After a change of `src/NEvo.Iam.AdminUi` run `dotnet test tests/NEvo.Iam.AdminUi.Tests`.
-- **Look at the result**: open the changed screens on a wide and a narrow window, in English and Polish. Tests do not check the look.
+- **Screens**: before you change what the user sees, load `development.ui-design` and `development.nevo-ui`. Tests do not check the look, so check the
+  rendered screens as the first one says.
 - New npm packages, visual changes nobody asked for and new projects need the owner's approval.
 
 ## Verification by Task type
@@ -69,7 +70,7 @@ code there, and do not restate or invent conventions.
 
 Match verification to what the Task actually changes:
 - **`implementation` Tasks (production or test .NET code)**: run `dotnet build` and `dotnet test` synchronously and confirm a clean pass. If durable `docs/` were also updated, run `nevo-specflow docs check`.
-- **Tasks that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
+- **`ui-implementation` Tasks and others that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
 - **`documentation` Tasks (docs-only, no `.cs`/`.csproj` changes)**: run `nevo-specflow docs check` (and `--write` if indexes need updating). Full `dotnet build` / `dotnet test` is not required unless code examples or projects changed.
 
 ### Testing discipline

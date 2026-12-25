@@ -90,8 +90,35 @@ code there, and do not restate or invent conventions.
   and an edit during the save.
 - **Verify**: in `web/iam` run `npm run typecheck`, `npm test` and `npm run build`. After a change of `login` or `shared` also run
   `npm run build:login` and commit its output. After a change of `src/NEvo.Iam.AdminUi` run `dotnet test tests/NEvo.Iam.AdminUi.Tests`.
-- **Look at the result**: open the changed screens on a wide and a narrow window, in English and Polish. Tests do not check the look.
+- **Screens**: before you change what the user sees, load `development.ui-design` and `development.nevo-ui`. Tests do not check the look, so check the
+  rendered screens as the first one says.
 - New npm packages, visual changes nobody asked for and new projects need the owner's approval.
+
+## Review of screens
+
+**Applies when:** reviewing a mock, a screenshot, a screen or any change of what the user sees.
+**Requirement:** Required when applicable.
+
+### Review of screens
+
+Load `development.ui-design` and `development.nevo-ui`. Judge the rendered application, not only the code. A screen that matches its mock
+can still be a bad screen.
+
+1. **First look.** If you did not make the screen, open it knowing only who uses it and for what. Before you read the author's reasons,
+   write down what the screen seems to be for, what you would do next, and what confuses you or is too loud. Do not correct these notes
+   later. If you already know the reasons, say so.
+2. **The task.** Is the most important thing seen first, is the next action easy to find, does anything on the screen answer no question, is
+   something important missing? Look at the whole screen, not only at the changed part.
+3. **States and texts.** Empty, nothing found, no permission, failed, saving, refused, very long values. Refusals are explained before the
+   action, and no text says more than the application knows. Read both languages.
+4. **Siblings.** Put the screen next to one that shows the same kind of thing. The same data has the same component, names and lines.
+5. **Use of Nevo UI.** No copy or override of a component, no value in place of a token, no class of a token that does not exist, no unasked
+   change of the look. Workarounds are in one place and say what they wait for.
+6. **Layout.** Repeat the measurements of "Check the rendered screen" at the widths, in the languages and themes it names.
+
+For every finding give the place, what the user loses, and the expected result, with the severity from the reviewer role. Say whether the
+decision itself is wrong, its implementation is wrong, or a decision is missing; only the owner can give the last one. Do not propose
+another layout only because it is possible. If you could not open the screen, the review is not done: say what was missing.
 
 ## Verification by Task type
 
@@ -102,7 +129,7 @@ code there, and do not restate or invent conventions.
 
 Match verification to what the Task actually changes:
 - **`implementation` Tasks (production or test .NET code)**: run `dotnet build` and `dotnet test` synchronously and confirm a clean pass. If durable `docs/` were also updated, run `nevo-specflow docs check`.
-- **Tasks that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
+- **`ui-implementation` Tasks and others that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
 - **`documentation` Tasks (docs-only, no `.cs`/`.csproj` changes)**: run `nevo-specflow docs check` (and `--write` if indexes need updating). Full `dotnet build` / `dotnet test` is not required unless code examples or projects changed.
 
 ### Testing discipline

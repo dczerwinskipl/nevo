@@ -46,10 +46,12 @@ Regenerate with `nevo-specflow docs check --write`. Human-authored navigation li
 | `development.git-workflow` | [Git workflow](development/git-workflow.md) | current | Branch naming, PR strategy, merge model, and specs CLI integration for branch lifecycle. |
 | `development.iam-frontend` | [IAM front end](development/iam-frontend.md) | current | Conventions of the front end in web/iam: features split by operation, read models, the allowed directions between features and the test that checks them, ownership of state, requests, application start and tests. |
 | `development.local-setup` | [Local setup](development/local-setup.md) | current | Prerequisites, .NET build and test commands, running the example applications, and optional Nevo SpecFlow local runtime setup. |
+| `development.nevo-ui` | [Using Nevo UI](development/nevo-ui.md) | current | Rules for using the Nevo UI design system as its client: what belongs to it and what to us, which component fits which job, styling with its tokens, what to do when something is missing, and how to take a new version. |
 | `development.persistence-development` | [Adding a persistence mechanism](development/persistence-development.md) | current | How to add a new persistence mechanism to NEvo itself, as distinct from a consumer configuring an existing one. Worked example: NEvo.Messaging.EntityFramework. |
 | `development.pull-requests` | [Pull requests](development/pull-requests.md) | current | PR format, required fields by change class, and review expectations. |
 | `development.testing` | [Testing strategy](development/testing-strategy.md) | current | Test stack, project structure, coverage expectations, conventions, and which tests are required when changing each documented subsystem. Includes relational scenario tests and SQLite limits. |
 | `development.transport-development` | [Adding a transport](development/transport-development.md) | current | How to add a new transport mechanism to NEvo itself, as distinct from a consumer using an existing one. Worked example: NEvo.Messaging.Web. |
+| `development.ui-design` | [Designing a screen](development/ui-design.md) | current | How screens of NEvo applications are designed: the user's question first, information roles, rows, containment, actions, states, texts and terms in two languages, narrow windows, and how a rendered screen is checked. |
 
 ## Product
 

@@ -50,6 +50,8 @@ Core rule: dependencies flow downward only, no upward references — see
 | [Coding conventions](coding-conventions.md) | Standing rules: `Either<Exception, T>`, dependency direction, DI registration shape. |
 | [Testing strategy](testing-strategy.md) | Test stack, project structure, coverage expectations, per-subsystem required tests. |
 | [IAM front end](iam-frontend.md) | React code in `web/iam`: features, read models, allowed directions, state, tests. |
+| [Designing a screen](ui-design.md) | What a screen shows and how: information roles, rows, actions, states, texts in two languages, checking the result. |
+| [Using Nevo UI](nevo-ui.md) | The design system from the side of its client: which component, styling, gaps, new versions. |
 | [Commit conventions](commit-conventions.md) | Conventional Commits format (also the PR title format). |
 | [Git workflow](git-workflow.md) | Branch naming, PR strategy, specs CLI integration. |
 | [Pull requests](pull-requests.md) | PR format and review expectations by change class. |

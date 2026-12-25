@@ -119,4 +119,4 @@ templates:
       # Note
 execution:
   workflow: specification-architecture-deep
-  taskTypes: [implementation, documentation]
+  taskTypes: [implementation, ui-implementation, documentation]

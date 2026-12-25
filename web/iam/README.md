@@ -37,9 +37,9 @@ one writes `src/NEvo.Iam.Identity/Login/Template`, which is committed with the s
 For live reload run `npm run dev` and start the host with `Iam__Identity__Login__Template=<full path of login/dev>`. With
 `NEVO_UI_REPO=<nevo-specflow checkout>` in `.env.local` both applications use the sources of Nevo UI.
 
-`@nevo/ui` and `@nevo/http-client` are tarballs in `vendor`, so a build needs no nevo-specflow checkout. For a new version run
-`pnpm ui:pack --to <this folder>/vendor` in nevo-specflow, remove the old tarballs and update the two `file:` versions in
-`package.json`.
+`@nevo/ui` and `@nevo/http-client` are tarballs in `vendor`, so a build needs no nevo-specflow checkout.
+[Using Nevo UI](../../docs/development/nevo-ui.md) has the steps for a new version and the rules for components and styles, and
+[Designing a screen](../../docs/development/ui-design.md) the rules for the screens.
 
 ## Before the console is a package
 
