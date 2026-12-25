@@ -83,6 +83,25 @@ public sealed class OutboxTableTests
             identityOrder: true, DescribeSqlServer);
     }
 
+    /// <summary><c>dotnet ef migrations script</c> writes the statements into one text, where each has to end by itself.</summary>
+    [Fact]
+    public async Task Upgrade_AsAGeneratedScript_KeepsTheRows_OnSqlite()
+    {
+        using var database = new SqliteInMemoryDatabase();
+        var ids = await CreateFormerTableAsync(o => o.UseSqlite(database.Connection), "nEvo", clustered: false, identityOrder: false);
+        await using var context = new ScriptedContext(Options<ScriptedContext>(o => o.UseSqlite(database.Connection)));
+        var script = context.GetService<IMigrator>().GenerateScript();
+
+        await using var command = database.Connection.CreateCommand();
+        command.CommandText = script;
+        await command.ExecuteNonQueryAsync();
+
+        await using var upgraded = new CurrentContext(Options<CurrentContext>(o => o.UseSqlite(database.Connection)));
+        var rows = await upgraded.OutboxMessages.AsNoTracking().OrderBy(m => m.Order).ToListAsync();
+        rows.Select(r => r.MessageId).Should().Equal(ids);
+        rows.Should().OnlyContain(r => r.Receiver == "");
+    }
+
     [Fact]
     public void Upgrade_IsRefusedForAnotherProvider()
     {
@@ -119,23 +138,29 @@ public sealed class OutboxTableTests
         messages.ExpectRight().Select(m => m.Payload).Should().Equal(published);
     }
 
+    /// <summary>A table of the former mapping with six rows, the third of them published.</summary>
+    private static async Task<Guid[]> CreateFormerTableAsync(Action<DbContextOptionsBuilder> provider, string schema, bool clustered, bool identityOrder)
+    {
+        var ids = Enumerable.Range(0, 6).Select(_ => Guid.NewGuid()).ToArray();
+        await using var old = new FormerContext(Options<FormerContext>(provider), schema, clustered);
+        await old.Database.EnsureCreatedAsync();
+        for (var i = 0; i < ids.Length; i++)
+        {
+            var row = new FormerOutboxMessage { MessageId = ids[i], Payload = $"p{i}", Status = i == 2 ? 1 : 0 };
+            // SQL Server numbers the rows itself; SQLite cannot, so an application there had to.
+            if (!identityOrder)
+                row.Order = i + 1;
+            old.OutboxMessages.Add(row);
+            await old.SaveChangesAsync();
+        }
+
+        return ids;
+    }
+
     private static async Task UpgradeAsync(Action<DbContextOptionsBuilder> upgraded, Action<DbContextOptionsBuilder> fresh, string schema,
         bool clustered, bool identityOrder, Func<DbContext, string, Task<List<string>>> describe)
     {
-        var ids = Enumerable.Range(0, 6).Select(_ => Guid.NewGuid()).ToArray();
-        await using (var old = new FormerContext(Options<FormerContext>(upgraded), schema, clustered))
-        {
-            await old.Database.EnsureCreatedAsync();
-            for (var i = 0; i < ids.Length; i++)
-            {
-                var row = new FormerOutboxMessage { MessageId = ids[i], Payload = $"p{i}", Status = i == 2 ? 1 : 0 };
-                // SQL Server numbers the rows itself; SQLite cannot, so an application there had to.
-                if (!identityOrder)
-                    row.Order = i + 1;
-                old.OutboxMessages.Add(row);
-                await old.SaveChangesAsync();
-            }
-        }
+        var ids = await CreateFormerTableAsync(upgraded, schema, clustered, identityOrder);
 
         await using var context = new CurrentContext(Options<CurrentContext>(upgraded), schema, clustered);
         var migration = new MigrationBuilder(context.Database.ProviderName);
@@ -257,6 +282,29 @@ public sealed class OutboxTableTests
                 builder.HasIndex(x => new { x.Status, x.Partition, x.Order }).IsClustered();
             });
         }
+    }
+
+    /// <summary>A context of an application, with the migration of the guide in the assembly of the context.</summary>
+    private sealed class ScriptedContext(DbContextOptions<ScriptedContext> options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyOutboxConfiguration();
+    }
+
+    [DbContext(typeof(ScriptedContext))]
+    [Migration("20260101000000_UpgradeOutbox")]
+    private sealed class UpgradeOutbox : Migration
+    {
+        // A scaffolded migration describes its target model in a Designer file; here the context gives it.
+        public override IModel TargetModel
+        {
+            get
+            {
+                using var context = new ScriptedContext(Options<ScriptedContext>(o => o.UseSqlite("Data Source=:memory:")));
+                return context.GetService<IDesignTimeModel>().Model;
+            }
+        }
+
+        protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.UpgradeNevoOutbox();
     }
 
     private sealed class FormerOutboxMessage

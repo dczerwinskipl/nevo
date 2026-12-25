@@ -83,10 +83,11 @@ public static class MigrationBuilderExtensions
 
         return provider switch
         {
+            // A generated script joins the statements into one text, so each ends with a semicolon.
             // EXEC: an idempotent script must not fail to compile once the column Order is gone.
-            SqlServer => $"EXEC(N'{$"UPDATE [{schema.Replace("]", "]]")}].[{Table}] SET {values}".Replace("'", "''")}')",
+            SqlServer => $"EXEC(N'{$"UPDATE [{schema.Replace("]", "]]")}].[{Table}] SET {values}".Replace("'", "''")}');",
             // SQLite has no schemas; it reads the brackets as quotes.
-            Sqlite => $"UPDATE [{Table}] SET {values}",
+            Sqlite => $"UPDATE [{Table}] SET {values};",
             _ => throw new NotSupportedException($"UpgradeNevoOutbox supports SQL Server and SQLite, not '{provider}'.")
         };
     }

@@ -34,7 +34,8 @@ public class OrdersMessagingDbContext : DbContext, IInboxDbContext, IOutboxDbCon
     {
         modelBuilder.Entity<BusinessOrder>().ToTable("Orders");
         modelBuilder.ApplyInboxConfiguration();
-        modelBuilder.ApplyOutboxConfiguration();    }
+        modelBuilder.ApplyOutboxConfiguration();
+    }
 }
 
 /// <summary>A second DbContext type with its own DbConnection: it can never join the orders transaction.</summary>
