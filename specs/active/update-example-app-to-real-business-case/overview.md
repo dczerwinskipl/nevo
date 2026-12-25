@@ -11,230 +11,232 @@ change: update-example-app-to-real-business-case
 ## Context
 
 `examples/ExampleApp` shows NEvo features one at a time in projects without a common business: invoices in `ServiceA.Api`,
-a `ServiceBCommand` that writes a string to the console in `ServiceB.Api`, and an event-sourced `Document` in `Documents.Api`,
-which the AppHost does not even start. A reader can see how each feature is registered, but not how the features work together
-or when to choose which.
+a `ServiceBCommand` that writes a string to the console in `ServiceB.Api`, and an event-sourced `Document` in `Documents.Api`.
+A reader sees how each feature is registered, but not how the features work together, and nothing shows the main promise of
+NEvo: that a modular monolith can be split into services without rewriting it.
 
-What the examples do not show today:
-
-- `NEvo.Orchestrating` and `NEvo.Orchestrating.EntityFramework` are used by no example or sample.
-- Audit of business commands and direct transactional execution appear only in `samples/NEvo.Documentation.Samples`.
-- The inbox is active, but `AddOutbox()` is never called and no message leaves a service through the outbox.
+The owner's earlier project, [the booking system of `ai-sdlc-from-scratch`](https://github.com/dczerwinskipl/ai-sdlc-from-scratch/tree/main/01-ai-agent-instructions/advanced),
+already models a hotel with the modules RoomManagement and Reservations, and has an approved design for a third one, Availability.
+It is the source of the domain here. Its technical base (own `Result`, in-memory stores, one project) is not.
 
 ## Goal
 
-Replace the current ExampleApp with one realistic **hotel reservation system**, modelled with DDD, in which every NEvo
-capability is used because the business needs it. It is the showcase of the framework: something a reader can run, follow
-from a business scenario to the code, and copy from.
+A **hotel booking system** built with DDD on the finished parts of NEvo. The same modules run in one **modular monolith** host and
+in **microservice** hosts. A module can be taken out of the monolith and reached over the REST messaging endpoint **without changing
+any business logic**.
 
 ### Owner decisions (2026-12-25)
 
-| # | Question | Decision |
-|---|---|---|
-| D1 | Framework gaps behind "all NEvo features" | The example fills them through existing extension points. `src/` keeps its public API. Each gap is recorded as a follow-up |
-| D2 | The current ExampleApp | Replaced. Invoices, ServiceB and Documents are removed once their scenarios and tests have an equivalent. The identity host and the AppHost are kept and adapted |
-| D3 | Business domain | Hotel: room types, date ranges, availability, rates, check-in and check-out |
-| D4 | User interface | API only: HTTP API with Swagger, a walkthrough and automated tests |
+| # | Decision |
+|---|---|
+| D1 | Only finished features are shown: transactions, IAM and authorization, command, event and query handlers, messages over REST. Sagas and event sourcing are left out now and added later |
+| D2 | The framework is extended only where splitting into services needs it: inbox and outbox, queries over REST if needed, and business refusals over HTTP and REST |
+| D3 | The domain is in its own projects. Two kinds of hosts run the same logic: a modular monolith and microservices |
+| D4 | Three modules from the owner's earlier project: RoomManagement, Availability and Reservations. A concrete room is reserved. Room types, rates, payments and check-in come later |
+| D5 | The example is split: the new system in `examples/BookingSystem`, the event sourcing example (`Documents.Api`) moves to `examples/EventSourcing`, ServiceA and ServiceB are removed |
+| D6 | API only: HTTP API with Swagger, a walkthrough and automated tests; no front end |
+
+They replace the answers of the first attempt where these differ: the example no longer works around missing framework parts, and
+`src/` is no longer frozen.
 
 ## Requirements
 
 ### Confirmed
 
-They follow from the goal and from D1 to D4.
+They follow from the goal and from D1 to D6.
 
-- **R1** The example is a hotel reservation system covering room types, date ranges, availability, rates, check-in and check-out.
-- **R2** The domain is modelled with DDD: the business rules are in the domain model, not in handlers or endpoints.
-- **R3** The example shows all NEvo features, including the experimental event sourcing and orchestration.
-- **R4** What the framework does not ship is implemented in the example through existing extension points, is recognizable
-  there as example code, and is recorded as a framework follow-up. The gaps are listed under
-  [Framework gaps](#framework-gaps-the-example-has-to-fill).
-- **R5** The public API of the packages in `src/` does not change.
-- **R6** The booking system takes over `examples/ExampleApp`. A current project is removed only after each of its scenarios and
-  tests has an equivalent ([what must survive](#what-the-replacement-must-preserve)).
-- **R7** The identity host and the AppHost stay and are adapted to the new example.
-- **R8** The example has an HTTP API with Swagger, a walkthrough and automated tests.
+- **R1** Three modules, each with its own domain model and data: **RoomManagement** (what a room is and whether it is active),
+  **Availability** (the only authority on whether a room is free in a period), **Reservations** (the reservation and its lifecycle).
+- **R2** The business rules are in the domain model, in projects that no host type influences.
+- **R3** One host runs all modules as a modular monolith. Other hosts run modules as microservices.
+- **R4** Moving a module between the two changes only hosts and configuration. No file of a module changes, and no module asks
+  where another one runs.
+- **R5** Modules communicate only through messages: over REST between hosts, in process within one host.
+- **R6** The inbox and outbox are checked and completed in the framework so that services can rely on them: see
+  [Findings](#findings-inbox-outbox-and-rest).
+- **R7** A query can be answered by a module in another host. The caller's code stays the same.
+- **R8** A business refusal has its own 4xx status at the HTTP endpoints, and a caller on the other side of REST can recognize it
+  as the same refusal as in process.
+- **R9** Authorization and IAM are part of the example; the domain does not know the way roles are assigned.
+- **R10** `examples/BookingSystem` replaces ServiceA and ServiceB, which are removed once every scenario has an equivalent
+  ([what must survive](#what-the-replacement-must-preserve)). `Documents.Api` moves to `examples/EventSourcing` with unchanged behaviour.
+- **R11** The system has an HTTP API with Swagger, a walkthrough and automated tests.
 
 ### Draft
 
-Proposed by the spec writer to make the confirmed ones testable. The owner has not confirmed them one by one; they can be
-changed in the following steps.
+Proposed by the spec writer, not confirmed one by one. The domain rules come from the owner's earlier project.
 
-**Business behaviour**
+**Rules of the domain**
 
-- **R9** A guest searches the availability of a hotel's room types for a stay and sees the price of the stay.
-- **R10** A guest reserves a room type for a stay. A room type is never booked beyond its number of rooms on any night, also
-  when two guests reserve the last room at the same time.
-- **R11** A stay is a half-open range of dates (arrival, departure): one guest can leave and the next arrive on the same day.
-- **R12** A reservation is confirmed only after its payment is authorized. When a later step fails, the completed steps are
-  undone: the rooms are released and the payment is cancelled.
-- **R13** A guest cancels an own reservation. The hotel's cancellation rule decides whether a fee is due.
-- **R14** Reception checks a guest in, assigning a concrete room, and out. Only a confirmed reservation can be checked in, and
-  only a checked-in one can be checked out.
-- **R15** Hotel management maintains room types, the number of rooms and the rates.
-
-**Access** (roles are examples; the scope dimension is the hotel)
-
-| Role | May |
+| Module | Rules |
 |---|---|
-| Guest | search, reserve, and read and cancel own reservations |
-| Reception | read the reservations of the assigned hotels, check in and out |
-| Hotel manager | the same, plus room types, rates and fee waivers up to a limit, in the assigned hotels |
-| Chain administrator | assign these roles; does not get business access by that alone |
+| RoomManagement | A room has a name, a capacity and a status. An inactive room cannot be edited, and deactivation is final |
+| Availability | Two claims on a room never overlap, whether they are reservations or maintenance. It keeps its own list of rooms and asks no other module when it answers. Maintenance is `Planned`, then `Completed` (possibly earlier than planned) or `Cancelled`; only planned maintenance can be changed |
+| Reservations | `Pending`, `Confirmed`, `Cancelled`. Changing the period of a confirmed reservation makes it pending again. A cancelled one cannot change. The period starts in the future |
 
-**Use of the framework**
+- **R12** When two people reserve the same room for overlapping periods at the same time, one of them is refused.
+- **R13** Planning maintenance over an existing reservation is refused, and so is reserving a room during maintenance.
+- **R14** Cancelling a reservation or changing its period frees the room for others.
+- **R15** A business operation ends with the same result in both kinds of hosts, also when the other module refuses or is
+  temporarily unavailable. "Eventually the same" is enough: the result may arrive later in microservices.
+- **R16** Roles, scoped by hotel: reception (reservations), maintenance planner (maintenance), hotel manager (rooms and both), and an
+  administrator who assigns roles and gets no business access from that. The earlier project had one kind of user and no roles.
+- **R17** Changes of rooms and of maintenance are audited.
 
-- **R16** Each package in `src/` has a place in the example, or the walkthrough says why it has none. The
-  [coverage table](#feature-coverage) is the starting point.
-- **R17** The example also shows restraint: at least one part of the domain is plain CRUD on EF Core, without event sourcing,
-  messaging between services or a saga, and the walkthrough says why.
-- **R18** Payment is simulated inside the example. Its outcome (accepted, declined, unavailable) can be chosen by the caller of
-  the example, so that failures can be demonstrated on purpose.
+## Findings: inbox, outbox and REST
 
-## Feature coverage
+Checked at commit `7ddc0c17` by reading the source, by running the existing tests (`NEvo.Messaging.EntityFramework.Tests` 115,
+`NEvo.Messaging.Web.Tests` 29, `ServiceBDispatchTests` 2, all passed) and with two temporary programs that ran the same handlers in one
+host and in two. *Run* means observed in such a program, *read* means seen in the source or documentation only.
 
-A draft of which business need could carry which feature. It is not a design: contexts, services and aggregates are decided in
-the solution and architecture steps.
+**What works** (run)
 
-| Capability | Packages | Business need that could carry it |
-|---|---|---|
-| Commands and queries | `Core`, `Messaging`, `Messaging.Cqrs` | Reserve, cancel, check in; availability and reservation lists |
-| HTTP | `Messaging.Web`, `Web` | The public API; a call from one service to another |
-| Events in one service and between services | `Messaging`, `Messaging.EntityFramework` | "Reservation confirmed" seen by other parts of the system |
-| Transactions, inbox and outbox | `Transactions`, `EntityFramework`, `Messaging.EntityFramework` | No overbooking; no lost or doubled reservation messages |
-| Event-sourced aggregates | `Ddd.EventSourcing` | The history of one reservation |
-| Saga with compensation | `Orchestrating`, `Orchestrating.EntityFramework` | Hold rooms, authorize payment, confirm, or undo |
-| Permissions and authorized queries | `Authorization`, `Authorization.EntityFramework`, `Messaging.Authorization`, `Web.Authorization` | Staff see their hotels only; guests see their own reservations |
-| Audit | `Audit`, `Audit.EntityFramework`, `Messaging.Audit` | Rate changes and fee waivers |
-| IAM | `Iam`, `Iam.Web`, `Iam.Identity` | Staff and guest accounts, role assignment, tokens of services |
-| Embedded admin console | `Iam.AdminUi` | None proposed: the AppHost runs the console as a container and `examples/IamConsole` shows the embedded one |
+- A command goes to another host by registration only (`AddRestMessageDispatcher`); the calling handler does not change.
+- The outbox saves events in the transaction of the business change; a rollback leaves nothing behind.
+- The inbox handles a command or an event that arrives twice over `/dispatch` only once.
+- Outbox, REST delivery and inbox work together on SQL Server when an application adds the missing delivery loop.
 
-## Framework gaps the example has to fill
+**What is missing or wrong**
 
-Read in the source at commit `7ddc0c17`; none of it was executed in this step.
-
-| # | Gap | Evidence | Consequence for the example |
+| # | Finding | How | Effect |
 |---|---|---|---|
-| G1 | No durable event store | `FakeEventStore` is the only `IEventStreamStore` (`src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs:12`) | Its own durable store, registered before `AddEventSourcing`. It must keep the `NoStream`/`Exact(version)` checks and take part in the message transaction |
-| G2 | No persisted projections | [Event sourcing guide](../../../docs/usage/event-sourcing.md) § 8 | Lists and availability cannot come from replaying streams; the example keeps its own read models |
-| G3 | Nothing delivers the outbox | [Known issues](../../../docs/project/known-issues.md#outbox-publishing-and-relational-test-coverage). `IMessageOutbox` can read pending messages but has no operation to mark one as sent; reads take no lock; every write uses partition zero | Its own worker, with its own way to record delivery on the `OutboxMessage` table, run as a single instance |
-| G4 | No message bus | `IMessageBus` has no implementation in `src/` | Events between services need a transport chosen in the design |
-| G5 | An event is handled in process **or** sent out, never both | `DefaultEventPublishStrategyFactory.CreateFor` (`src/NEvo.Messaging/Events/DefaultEventPublishStrategyFactory.cs:13`). With `AddOutbox()`, an event without a visibility attribute goes only to the outbox | Domain events and integration events must be separate types with explicit visibility. This also applies to events of event-sourced aggregates |
-| G6 | Saga state is not saved | `IOrchestratorStateRepository` has no implementation; `OrchestrationManager` skips the first save and `CompleteAsync` runs on `null` (`src/NEvo.Orchestrating/OrchestrationManager.cs:35`, `:16`) | Its own repository, used with `OrchestrationRunner` and `PersistentStepExecutor` directly instead of the manager |
-| G7 | A failed saga step is not recorded | `PersistentStepExecutor.WithPersistence` saves only after a successful step, and the runner sets `Failed` and `Completed` after the last save | After a restart, a saga whose step failed looks like `Running` and repeats that step instead of compensating. Steps and compensations must be safe to repeat |
-| G8 | A resumed orchestrator gets no dependencies | `Activator.CreateInstance` (`src/NEvo.Orchestrating/OrchestrationReflectionHelper.cs:55`) | The example starts the resumed saga through the typed `RunAsync`, with an orchestrator from DI |
-| G9 | Business refusals are HTTP 500 | `ToHttpResult` knows only 403 and 404 and is internal (`src/NEvo.Messaging.Web/RoutesExtensions.cs:84`) | "No rooms left", a version conflict and invalid input need the example's own endpoint mapping |
-| G10 | No identity of the end user in the called service | [ADR-0002](../../../docs/decisions/ADR-0002-authorization-model.md), signed delegation is not built | A called service acts for the calling service. Checks on the end user belong in the service that receives the user's request |
+| F1 | Nothing delivers the outbox. `IMessageOutbox` cannot mark a message as sent | read | Messages stay in the table for ever |
+| F2 | **The outbox loses the order.** Six events published as 1 to 6 in one transaction were read back in a different order in each of three runs on SQL Server | run | "Reserved" can arrive after "cancelled". `Order` is assigned by the database at insert, not at publish |
+| F3 | Two readers get the same messages, because reading takes no lock | run | Double sending with more than one instance. The inbox hides it only at receivers that have one |
+| F4 | One unreadable message fails the whole batch; there is no attempt count or error state | read | One bad message can stop all others |
+| F5 | The base mapping of the outbox does not work on SQLite: `NOT NULL constraint failed: OutboxMessages.Order`. The package's tests use their own value generator | run | An application that follows the guide on SQLite cannot use the outbox |
+| F6 | An event is handled in process **or** goes to the outbox, never both (`DefaultEventPublishStrategyFactory.cs:13`) | read, run | With two modules left in the monolith and one taken out, the module that stayed no longer gets the event |
+| F7 | REST knows one target per message type (`RestMessageClientFactoryConfiguration.MessageMapping`) | read | An event cannot reach two services |
+| F8 | A worker that uses a new scope per message in one method fails from the second message with `ObjectDisposedException`: the message context of the first scope stays current | run | A delivery worker has to bind its own context per message |
+| F9 | Queries never leave the host: `QueryDispatcher` calls the processor directly, and `NoHandlerFoundException` follows | run | R7 needs an extension. The reference of `NEvo.Messaging.Cqrs` calls this intended, so it changes a design rule |
+| F10 | `/dispatch` cannot answer a query: 500 "Sequence contains no matching element" | run | Second half of R7 |
+| F11 | A refusal is 500 at every endpoint, and the caller in another host gets `HttpRequestException` without the reason | run | R8 |
+| F12 | **A direct command to another module means different things in the two hosts.** When the caller fails afterwards, the monolith rolls back both modules; over REST the called module keeps its change | run | See [the central problem](#the-central-problem-for-the-design) |
+| F13 | The called service sees the calling service, not the user ([ADR-0002](../../../docs/decisions/ADR-0002-authorization-model.md)) | read | In the monolith the same handler runs as the user. Permissions and audit entries differ between the hosts unless the design prevents it |
+| F14 | One inbox and one outbox context per host (`TryAddScoped`) | read | In the monolith all modules share one, so their contexts need one connection (`AddTransactionalDbContext`) |
+
+### The central problem for the design
+
+R4 and F12 conflict if modules call each other directly inside a transaction. The earlier project has exactly this: its decision puts
+the claim in Availability and the reservation in one database transaction, and says that extracting a module would then need another
+pattern. Here extraction is the point, so **that decision cannot be taken over**.
+
+The logic has to be written from the start as if the other module were remote. Without sagas (D1) this means that a reservation can be
+pending while Availability decides, and that the answer comes back as a message. How exactly is the main question of the next step.
 
 ## What the replacement must preserve
 
-`tests/NEvo.ExampleApp.Tests` is listed as coverage of IAM in the
-[testing strategy](../../../docs/development/testing-strategy.md#required-tests-per-subsystem), so removing scenarios with the
-old domain would lose protection of the framework itself. Each needs an equivalent:
+`tests/NEvo.ExampleApp.Tests` counts as coverage of IAM in the
+[testing strategy](../../../docs/development/testing-strategy.md#required-tests-per-subsystem). Each of these needs an equivalent:
 
-- the same handlers in the three modes `claims-roles`, `local-roles` and `embedded-iam`, started from the real launch profiles;
+- the same handlers in the modes `claims-roles`, `local-roles` and `embedded-iam`, started from the real launch profiles;
 - 401 for a missing, unsigned or foreign token; 403 for a missing grant; the same 404 for an absent and an invisible object;
 - lists, totals and paging over permitted rows only; moving an object out of the permitted scope refused; a limit in a permission
   condition; client headers and foreign role claims that grant nothing;
 - embedded IAM: refused over-delegation with its audit entry, MFA for management, IAM and business data in separate databases,
   and an inbox that leaves IAM commands alone but runs a repeated business command once;
 - a service calling another one with its own client credentials, refused for a user's token;
-- event sourcing: creation, state-specific decisions, the acting identity taken from the framework and not from the request;
-- the identity host's own tests: profile, password mail, and sign-in with a second factor on SQL Server.
+- the tests of the identity host and of the Documents example, unchanged apart from their location.
 
 ## Non-goals
 
-- New or changed public API in `src/`, and closing G1 to G10 in the framework. Each needs its own Specification.
-- A front end for the booking system (D4).
-- Real payment, channel managers, taxes, currencies, loyalty programmes, group bookings and overbooking as a strategy.
-- Production readiness: the example shows structure and correctness, not scaling, hardening or operations.
-- `samples/NEvo.Documentation.Samples` and `examples/IamConsole`. Both keep their invoice domain; the guides link to the samples.
+- Sagas (`NEvo.Orchestrating*`) and event sourcing in the booking system (D1). They come in a later Specification.
+- Room types, rates, payments, check-in and check-out, guest accounts and a guest-facing interface (D4).
+- A front end for the booking system (D6).
+- A message broker. REST is the transport.
+- Passing the user's identity to another service (signed delegation, ADR-0002).
+- New behaviour in `examples/IamConsole` and `samples/NEvo.Documentation.Samples`; IamConsole only follows moved files.
 
 ## Constraints
 
-- **C1** Owner approval is needed for a new external package, a change to CI or to the dependencies of `src/` packages
-  ([owner approval boundaries](../../../.nevo/agent-instructions.md)). A message broker or an event store product would be one.
-- **C2** `NEvo.Orchestrating` stays independent of messaging. The example connects them; the packages do not.
-- **C3** An event-sourced command writes one stream. A change of several aggregates is an ordinary command handler or a saga.
-- **C4** A version conflict of an event stream is returned and never retried by the framework
-  ([event sourcing](../../../docs/development/event-sourcing.md)). The example decides what the caller gets.
-- **C5** `PersistentStepExecutor` opens an ambient `TransactionScope`, while NEvo's own transactions and EF Core's retries work
-  differently. The design has to show that they can be combined, or keep them apart.
-- **C6** `dotnet test` works without Docker, as today. SQLite serializes writers, so R10 also needs a test on SQL Server with
-  `Category=SqlServer`.
+- **C1** Changes in `src/` stay within D2. Their public API is drafted in `api-draft.md` and approved by the owner before
+  implementation, as [the approval boundaries](../../../.nevo/agent-instructions.md) require for API, message processing and persistence.
+- **C2** The extensions are opt-in: an application that uses none of them behaves as before. The exception is R8, which changes the
+  status of refusals.
+- **C3** No new external package without the owner's approval.
+- **C4** `NEvo.Messaging.Cqrs` stays free of HTTP and EF references ([package boundaries](../../../docs/development/package-boundaries.md)).
+- **C5** The name of a message on the wire contains its .NET type and assembly. Both hosts need the same contract assembly, and moving
+  a message to another assembly breaks messages still in an outbox.
+- **C6** `dotnet test` works without Docker, as today. SQLite serializes writers, so R12, F2 and F3 also need tests on SQL Server
+  (`Category=SqlServer`).
 - **C7** Documentation is in English, and stable document ids stay valid.
 
 ## Affected Areas
 
 | Area | Impact |
 |---|---|
-| `examples/ExampleApp` | `ServiceA.Api`, `ServiceB.Api` and `Documents.Api` are replaced, with their two `WALKTHROUGH.md` files. The AppHost, its launch profiles and client registrations change |
-| `NEvo.ExampleApp.Identity.Api` | Adapted. **`tests/NEvo.Iam.Identity.Tests` references this project and its namespace**, so renaming or restructuring it breaks tests of a package |
-| `tests/NEvo.ExampleApp.Tests` | Rewritten for the new domain; uses project aliases and reads `launchSettings.json` by project name |
-| `NEvo.sln`, `.github/workflows/dotnet.yml` | Project entries; the workflow needs a change only if the test project or its SQL Server category changes |
-| Event sourcing docs | `development.event-sourcing`, `docs/usage/event-sourcing.md`, `docs/usage/queries.md` and the `NEvo.Ddd.EventSourcing` reference name `Documents.Api` as the canonical example |
-| Other docs | `guides.example-app-walkthrough` is rewritten. Links or names change in `README.md`, `local-setup`, `testing-strategy`, `package-boundaries`, `architecture-overview`, `known-issues` (it points at `ServiceBDispatch.cs`), `inbox-outbox`, `quick-start`, `docs/usage/README.md` and the `NEvo.Iam.Identity` and `NEvo.Messaging.EntityFramework` references. The generated index follows |
+| `NEvo.Messaging`, `NEvo.Messaging.EntityFramework` | Outbox contract, delivery, order, reading by several instances (F1 to F8). A new column or status means **a migration for every application with an outbox** |
+| `NEvo.Messaging.Cqrs`, `NEvo.Messaging.Web` | Queries over REST (F9, F10). `IQueryDispatcher` should keep its shape |
+| `NEvo.Messaging.Web`, `NEvo.Web` | Refusals (F11). **Breaking for clients that expect 500.** `NEvo.Iam.Web` uses the same mapping and the admin console calls it. `EndpointStatusMappingTests` and `IamEndpointTests` assert 500 today |
+| `examples/ExampleApp` | Disappears. ServiceA and ServiceB are replaced; the AppHost and ServiceDefaults serve the new system; ServiceDefaults is also used by the identity host and Documents |
+| `NEvo.ExampleApp.Identity.Api` | Moving or renaming it breaks two others: `tests/NEvo.Iam.Identity.Tests` references the project and its namespace, and **`examples/IamConsole` compiles four of its source files and copies its folder in the Dockerfile**, which CI builds |
+| `Documents.Api` | Moves. The event sourcing guides and the `NEvo.Ddd.EventSourcing` reference name its path as the canonical example |
+| `tests/NEvo.ExampleApp.Tests` | Split along the examples; reads launch profiles by project name |
+| Docs | `guides.example-app-walkthrough` is rewritten. Changes in the messaging, inbox/outbox, cross-service and query guides, the package references above, `known-issues`, `README.md`, `local-setup`, `testing-strategy`, `package-boundaries`, `architecture-overview` and the generated index |
+| `NEvo.sln`, `.github/workflows/dotnet.yml` | Project entries; the workflow if test projects or their categories change |
 
-**Compatibility.** No package in `src/` changes, so there is no breaking change for users of the packages. Readers who follow
-links to the old example files are affected. A developer who ran the old AppHost has a persistent SQL Server volume with the old
-databases and has to remove it or get new database names.
+**Known issues to update** on this occasion: the outbox entry (F1 to F5), the discarded body of a failed response (F11), an outdated
+entry about `AggregateEvolver`, and a missing one about `PersistentStepExecutor`. The last two are recorded as agent notes.
 
 ## Open questions
 
 ### Blocking
 
-None. The four questions that decided the scope were answered by the owner (D1 to D4).
+None. The three questions that decided the scope were answered by the owner (D2, D4, D5).
 
 ### Non-blocking
 
-To settle in the solution and architecture steps. The proposal is what happens if nobody objects.
+For the solution and architecture steps. The proposal is what happens if nobody objects.
 
 | # | Question | Proposal |
 |---|---|---|
-| Q1 | How many services, and where are the borders? | Decided with the solution options; at least two, because R3 includes messages between services |
-| Q2 | Which transport delivers messages from the outbox? | NEvo's HTTP dispatch, which needs no new package. A broker needs approval (C1) |
-| Q3 | Which aggregates are event-sourced? | The reservation only; availability needs a check across many reservations |
-| Q4 | Does every service support the three authorization modes? | One service does, as today; the others use the identity host |
-| Q5 | How are guests identified? | Accounts at the identity host. Booking without an account is left out |
-| Q6 | Do project names change (`ServiceA`, `ServiceB`)? | Yes, to business names. `NEvo.ExampleApp.Identity.Api` keeps its name because of the package tests |
-| Q7 | Where are the framework follow-ups recorded? | In `docs/project/known-issues.md`: G5, G7, G8 and G9 are missing there |
+| Q1 | How do modules talk so that both hosts give the same result (R15, F12)? | The main subject of the solution options, with the owner's decision |
+| Q2 | Does the monolith also use the outbox between its modules? | To be compared under Q1: it gives the same behaviour as microservices, for more moving parts |
+| Q3 | Which splits are shown? | All in one; Availability taken out while the others stay; all three separate. The middle one shows F6 |
+| Q4 | Is a query between modules needed at all? | One is shown (R7), where a module needs data for display. Decisions do not depend on it |
+| Q5 | Which roles source fits which host? | Embedded IAM in the monolith, the identity host with roles from tokens or configuration in the services; all three modes stay tested |
+| Q6 | Where does the identity host live, and under which name? | Moves with the new system; the four shared files and the test reference are updated in the same step |
+| Q7 | Are the last day of maintenance and the day of departure free? | Whole days, end excluded, for both. The earlier project counts the last day of maintenance as blocked |
+| Q8 | Does the outbox worker belong to the EF package or to `NEvo.Messaging`? | Decided with the API draft |
 
 ## Risks
 
-- **Size.** The domain, three replacements for missing infrastructure and the migration of all tests are one change. The plan
-  should deliver them in steps that each leave the solution building and the old scenarios covered until replaced.
-- **Example infrastructure mistaken for a recommendation.** The event store, outbox worker and saga repository will be copied.
-  They must be marked as example code, with their limits.
-- **A showcase that uses everything everywhere** contradicts NEvo's principle that capabilities are opt-in. R17 is the counterweight.
-- **Experimental orchestration** (G6 to G8, C5) is the least proven part and should be tried first.
+- **Size.** Framework work, three modules, several hosts and the move of the tests are one change. The plan should deliver the framework
+  parts first, each on its own, then the modules in the monolith, then the split.
+- **R15 is the hardest requirement.** If the logic is first written for the monolith, the split will show the differences too late.
+  The same scenario tests should run against both kinds of hosts from the first module on.
+- **Order.** Repairing F2 inside one transaction does not give order between services or after a retry. The modules should tolerate
+  messages out of order where possible, and the guarantee has to be written down.
+- **The outbox stays "at least once".** Every receiver needs the inbox or a handler that is safe to repeat.
 
 ## Acceptance Criteria & Verification
 
 ### Confirmed
 
-- **AC1** (R1, R8) The walkthrough takes a reader through the main scenario over HTTP: availability, reservation, payment,
-  confirmation, check-in and check-out. An automated test runs the same scenario.
+- **AC1** (R3, R4, R5) The same scenario tests pass against the monolith and against separate hosts connected over REST. Taking a module
+  out changes no file in the module projects, and those projects reference no host and no transport package.
 - **AC2** (R2) The business rules are covered by tests of the domain model that need no host and no database.
-- **AC3** (R3, R16) The coverage table in the walkthrough links each package in `src/` to the code that uses it, or says why
-  it is not used.
-- **AC4** (R4) Data survives a restart of every service: reservations with their history, undelivered messages and unfinished
-  sagas. Tests with a new host on the same database show it. Every gap the example fills is recorded in the documentation.
-- **AC5** (R5) `git diff` against `main` shows no change of a public type or member in `src/`.
-- **AC6** (R6) Each scenario under [What the replacement must preserve](#what-the-replacement-must-preserve) is mapped to a
-  passing test, and `ServiceA`, `ServiceB`, `Documents`, invoices and their walkthroughs no longer exist in `examples/ExampleApp`.
-- **AC7** (R7) One command starts the whole system through the AppHost, and every resource becomes healthy.
-- **AC8** `dotnet build` and `dotnet test` pass for `NEvo.sln`, including `Category=SqlServer` in CI, and `nevo-specflow docs check`
-  reports no broken reference.
+- **AC3** (R6) On SQL Server: messages are delivered in the order in which one transaction published them; two workers at once do not
+  both take a message; an unreadable message does not stop the others; after a restart, undelivered messages are delivered.
+- **AC4** (R6) The outbox works on SQLite with the mapping of the package.
+- **AC5** (R7) The same query returns the same result from a local and from a remote module. Without the new registration, queries stay local.
+- **AC6** (R8) A refusal returns 4xx with its reason, never 500. A caller in another host can tell it from a failure of the network
+  or of the other service.
+- **AC7** (R9, R10) Each scenario under [What the replacement must preserve](#what-the-replacement-must-preserve) is mapped to a passing test.
+  `ServiceA`, `ServiceB` and `examples/ExampleApp` no longer exist; the Documents tests pass from `examples/EventSourcing`.
+- **AC8** (R11) The walkthrough leads through one scenario in the monolith and then with a module taken out, showing what changed in
+  the hosts. One command starts either form through the AppHost, and every resource becomes healthy.
+- **AC9** `dotnet build` and `dotnet test` pass for `NEvo.sln`, including `Category=SqlServer` in CI; the image and the host of
+  `examples/IamConsole` still build; `nevo-specflow docs check` reports no broken reference.
 
 ### Draft
 
-- **AC9** (R10) Two simultaneous reservations of the last room give one confirmed reservation and one business refusal, shown on
-  SQL Server.
-- **AC10** (R11) A stay that starts on the departure day of another one is accepted for the same room.
-- **AC11** (R12, R18) With a declined payment the reservation ends as rejected and its rooms are available again. The same holds
-  when the service stops between two steps and is started again.
-- **AC12** (R13, R14) Forbidden transitions, such as checking in a cancelled reservation, are refused with a client error (4xx)
-  that names the reason, never with 500.
-- **AC13** A message delivered twice changes the receiving service once.
-- **AC14** Reception of hotel A gets neither the reservations of hotel B in a list nor a different answer for one of them than for
-  one that does not exist. A guest gets the same for reservations of other guests.
-- **AC15** (R15) A rate change is in the audit log with who made it and what changed; a refused one is recorded too.
+- **AC10** (R12) Of two simultaneous reservations of one room for overlapping periods, exactly one is confirmed, shown on SQL Server
+  in both kinds of hosts.
+- **AC11** (R13, R14) Maintenance over a reservation and a reservation over maintenance are refused. After a cancellation or a
+  changed period, the freed days can be reserved.
+- **AC12** (R15) With Availability stopped, a reservation made in the meantime reaches its final state after Availability starts again.
+- **AC13** (R15) A message delivered twice changes the receiving module once.
+- **AC14** (R16) Reception of hotel A does not see reservations of hotel B in a list, and gets the same answer for one of them as for one
+  that does not exist.
+- **AC15** (R17) A change of a room or of maintenance is in the audit log with who made it, in both kinds of hosts.
