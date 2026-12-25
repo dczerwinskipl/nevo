@@ -203,4 +203,11 @@ outcome:
 
           Expected fix: add it.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-25T13:42:38.201Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: e49ef48609c7ed1c080500c1f5e1f502f6a00aabd57f596a80865f3023bb5c7b
