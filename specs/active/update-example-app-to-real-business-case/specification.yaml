@@ -1,0 +1,54 @@
+id: update-example-app-to-real-business-case
+key: nevo-4
+title: Update example app to real business case
+priority: 10
+created: 2026-12-25
+spec_id: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+archetype:
+  id: architecture
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+    - documentType: solution-options
+      minCount: 1
+    - documentType: decisions
+      minCount: 1
+    - documentType: architecture
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: 2d3d8cf027efd6e5bc2ef940516ea94d7aadb738d21702d32741c91972c66c55
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: 349088bd087b2895e4f722f89c6c277f73df31ed7c39f028111372e79743c5e9
+  - authoring:
+      state: draft
+      generation: 0cf84783b8ed2d69a6da314ae115f2dd84618b3011bf27b0c472b560c12e5ef5
+    id: solution-options
+    path: solution-options.md
+    type: solution-options
+    baselineRevision: edd4c00a30572eaeb50580242d45322965b77442d92fdff6b69cb6e366dfd3d9
+  - authoring:
+      state: draft
+      generation: 7fd152ca448174b2a1d17256fb4227761efad356823d0c032275592cc243fe3c
+    id: decisions
+    path: decisions.md
+    type: decisions
+    baselineRevision: b96ac27b4954a6124e052731edc36875819c9526ea66594e05abe77491f94adf
+  - authoring:
+      state: draft
+      generation: 0264452c748cace54b1b2d630baded0baa67b64e258911ef6961f099e6857e2d
+    id: architecture
+    path: architecture.md
+    type: architecture
+    baselineRevision: 6d89fef4e73efa64723be168ff01ae5e6ffeded2e9f0a7c15f24760583ad70fd
+  - authoring:
+      state: draft
+      generation: edc443cde8de8c7ed9028b85c1438e90b6d604daed6c220956a605ed4f262686
+    id: api-draft
+    path: api-draft.md
+    type: api-draft
+    baselineRevision: 80be6eed1128881153421d90f2605b030cd23cef5fc27047c81bac617b46bd35
