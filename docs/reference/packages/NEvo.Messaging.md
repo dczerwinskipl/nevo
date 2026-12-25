@@ -190,6 +190,55 @@ A row is **undelivered** while it waits or is set aside.
   to zero. `GetUndeliveredAsync` lists set aside rows first, then rows with an error, then the others; `Behind` counts the later
   events of the same key and receiver.
 
+### Publishing to several receivers (`NEvo.Messaging.Outbox`)
+
+With the outbox delivery, registered by
+[`AddEntityFrameworkOutboxDelivery`](NEvo.Messaging.EntityFramework.md#outbox-delivery), an event can have handlers in this host
+and several receivers elsewhere. No worker sends the rows yet.
+
+```csharp
+public sealed class OutboxDeliveryOptions
+{
+    public OutboxDeliveryOptions Route(Type eventType, params string[] receivers);   // exact type; calls add receivers
+    public int BatchSize { get; set; } = 20;
+    public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(1);
+    public TimeSpan LeaseDuration { get; set; } = TimeSpan.FromSeconds(30);
+    public int MaxAttempts { get; set; } = 10;
+    public TimeSpan MaxPause { get; set; } = TimeSpan.FromMinutes(5);
+}
+
+public class EventWithoutReceiverException(Type eventType) : InvalidOperationException;
+```
+
+`BatchSize`, `PollInterval`, `LeaseDuration`, `MaxAttempts` and `MaxPause` are settings of the worker, so nothing is sent or
+repeated by them yet.
+
+| Published event | Result |
+|---|---|
+| Handlers here and receivers elsewhere | One row per receiver is stored first, then the handlers run. Rows and handlers that **join** the active transaction commit or roll back together |
+| Parallel or isolated (`RequiresNew`, `Suppress`) handlers here | They commit on their own. Their work stays when the rows are rolled back, and they can run again when the publisher repeats |
+| Neither a handler here nor a receiver | `Left(EventWithoutReceiverException)` |
+| Outside a transaction | The rows are saved at once. A handler that fails afterwards does not take them back |
+
+- A `[PrivateMessage]` event stays in process and is never stored.
+- When the event cannot be stored, no handler runs. That failure, `EventWithoutReceiverException` included, marks the active
+  transaction rollback-only, so a publisher that ignores it cannot commit.
+- A handler with its own transaction writes while the publisher's rows are already written. SQLite has one writer, so such a
+  handler of a sequential event is locked out there.
+- With only `AddOutbox()` nothing of this applies: one row without a receiver is stored, and no handler of this host runs.
+
+**Order key.** A property with `[PartitionKey]` (`NEvo.Messaging.Attributes`) gives the key of the order: the value as invariant
+text (dates and times in the round-trip format), or `Type:value` when `Type` is set. Events of one key are delivered to a
+receiver in the order of publishing. An event without the attribute, or with a `null` value, has no order. Two such properties
+make publishing return `Left(InvalidOperationException)`. The column holds at most 255 characters.
+
+```csharp
+public sealed record ReservationCancelled([property: PartitionKey(Type = "reservation")] Guid ReservationId) : Event;
+```
+
+**Breaking change.** `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` moved from the misspelled namespace
+`NEvo.Messaging.Attribues` to `NEvo.Messaging.Attributes`. The former namespace is gone; change the `using`.
+
 ### Local transactions and persistence
 
 `AddTransactionalMessaging()` installs the retry (500), message transaction (300) and
@@ -212,7 +261,7 @@ installs the child until the returned scope is disposed.
 `[EventExecution]` for parallel handlers. `MessageProcessingStage` and
 `MessageProcessingHandlerStage` order middleware independently of registration order.
 `AddInbox` configures `InboxOptions` and `AddOutbox` supplies an external publish
-strategy. See [async store contracts](../../development/inbox-outbox.md).
+strategy, which stores an event instead of running its handlers in this host. See [async store contracts](../../development/inbox-outbox.md).
 
 `NEvo.Messaging.Transactions.IsolatedHandlerException` (still in Messaging) identifies a failed
 sequential `RequiresNew` or `Suppress` handler. Inspect `HandlerType`,

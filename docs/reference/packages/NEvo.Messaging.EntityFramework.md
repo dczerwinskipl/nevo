@@ -36,7 +36,8 @@ Skip this package for messaging without EF persistence.
 - `EntityFrameworkMessageOutbox` — implements `IMessageOutbox` against
   `IOutboxDbContext` (`OutboxMessages` table), including the partition-filtered query
   path described in `docs/development/inbox-outbox.md` under “Saving and reading envelopes”.
-- The storage of the [outbox delivery](#outbox-delivery-storage), against the same `IOutboxDbContext`.
+- The storage of the [outbox delivery](#outbox-delivery-storage), against the same `IOutboxDbContext`, and its
+  [registration](#outbox-delivery).
 - EF model configuration helpers (`ApplyInboxConfiguration`, `ApplyOutboxConfiguration`)
   for a consumer's `DbContext.OnModelCreating`.
 
@@ -86,7 +87,7 @@ public static class MigrationBuilderExtensions // in the package namespace
 | `LeaseId`, `LeasedUntil` | Who has taken the row and until when, in UTC |
 
 The package does not deliver rows yet: the application's publisher changes `Status`, or calls the
-[delivery storage](#outbox-delivery-storage).
+[delivery storage](#outbox-delivery-storage). Also the rows of the [outbox delivery](#outbox-delivery) wait there.
 
 `UpgradeNevoOutbox` upgrades the table of the former mapping; see
 [Upgrading the outbox table](#upgrading-the-outbox-table).
@@ -135,11 +136,31 @@ public class MyDbContext(DbContextOptions options) : DbContext(options), IInboxD
 }
 ```
 
+## Outbox delivery
+
+```csharp
+services.AddEntityFrameworkOutboxDelivery<MyDbContext>(o => o
+    .Route(typeof(ReservationCancelled), "availability", "billing"));
+```
+
+It replaces `AddOutbox()` and `AddEntityFrameworkOutbox<TDbContext>()`: it registers the stores and a publish strategy that
+stores one row per receiver and then runs the handlers of this host, as described in
+[publishing to several receivers](NEvo.Messaging.md#publishing-to-several-receivers-nevomessagingoutbox). The transaction, event
+and context registrations stay as above.
+
+**There is no worker yet:** rows with a receiver stay `Created` until the application takes them with the
+[delivery storage](#outbox-delivery-storage). `GetMessagesToPublishAsync` does not return them.
+
+- An own `IExternalMessagePublishStrategy` or `IOutboxDeliveryStore` that is registered first is kept. The order of this call,
+  `AddOutbox()` and `AddEntityFrameworkOutbox<TDbContext>()` does not matter.
+- The host does not start when `LeaseDuration`, `BatchSize` or `MaxAttempts` is not positive, or when the primary key of
+  `OutboxMessage` in the model is not `MessageId` and `Receiver` (`OptionsValidationException`).
+
 ## Outbox delivery storage
 
 The EF implementation of [`IOutboxDeliveryStore`](NEvo.Messaging.md#outbox-delivery-storage-nevomessagingoutbox) supports SQL
-Server and SQLite. Its rules are described there. It is for a worker of the application: the package has none yet, and an
-application that does not call it behaves as before.
+Server and SQLite. Its rules are described there. The [outbox delivery](#outbox-delivery) saves through it. Taking and settling
+rows is for a worker of the application: the package has none yet.
 
 - Every call joins the active EF transaction, as the outbox does. Without one, each change is committed at once. A worker calls
   `LeaseAsync` and the settling methods outside a transaction, so that other workers see the lease.

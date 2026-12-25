@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using NEvo.Core;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.EntityFramework;
 using NEvo.Messaging.Outbox;
+using NEvo.Messaging.Publishing.External;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -48,6 +50,40 @@ public static class ServiceCollectionExtensions
             sp.GetService<IEfTransactionCoordinator>(),
             sp.GetService<TimeProvider>()));
         services.TryAddScoped<IOutboxDbContext>(sp => sp.GetRequiredService<TDbContext>());
+        return services;
+    }
+
+    /// <summary>
+    /// Storage and publishing for delivery to several receivers; replaces <c>AddOutbox()</c> and
+    /// <c>AddEntityFrameworkOutbox&lt;TDbContext&gt;()</c>. An own <see cref="IExternalMessagePublishStrategy"/> or
+    /// <see cref="IOutboxDeliveryStore"/> that is registered first is kept. The package has no worker yet.
+    /// </summary>
+    public static IServiceCollection AddEntityFrameworkOutboxDelivery<TDbContext>(
+        this IServiceCollection services,
+        Action<OutboxDeliveryOptions>? configure = null)
+        where TDbContext : DbContext, IOutboxDbContext
+    {
+        Check.Null(services);
+        services.AddEntityFrameworkOutbox<TDbContext>();
+
+        // The strategy of AddOutbox() is the package's default, not an own one: it gives way, whichever call came first.
+        foreach (var descriptor in services.Where(d => d.ServiceType == typeof(IExternalMessagePublishStrategy)
+                     && !d.IsKeyedService && d.ImplementationType == typeof(OutboxMessagePublishStrategy)).ToList())
+        {
+            services.Remove(descriptor);
+        }
+
+        services.TryAddScoped<IExternalMessagePublishStrategy, OutboxDeliveryPublishStrategy>();
+
+        var options = services.AddOptions<OutboxDeliveryOptions>().ValidateOnStart();
+        if (configure is not null)
+        {
+            options.Configure(configure);
+        }
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<OutboxDeliveryOptions>, OutboxDeliveryOptionsValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EfOutboxDeliveryStartup>, EfOutboxDeliveryStartupValidator>());
+        services.AddOptions<EfOutboxDeliveryStartup>().ValidateOnStart();
         return services;
     }
 }

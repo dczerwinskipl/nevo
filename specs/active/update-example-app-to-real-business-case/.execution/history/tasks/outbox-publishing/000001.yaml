@@ -1,0 +1,128 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-publishing
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T17:41:36.210Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 533f0b1f-2a3f-427a-87eb-b96ff3165ddd
+hostData:
+  kind: agent-attempt
+  attemptId: 0840c728-d4d9-4e9a-89d3-d00d2f451570
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 9933c4be640c5ebd95cb73fec5d2c9b5a7e3246f7e8784b99b44c67f418439c7
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T17:49:46.467Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 533f0b1f-2a3f-427a-87eb-b96ff3165ddd
+requestDigest: 1cb0c58a0bd724d47cdec93aab58bcd11c31fce716977ec152f60e296f08d6e8
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    `AddEntityFrameworkOutboxDelivery` now stores one row per receiver and then runs the local handlers. There is no worker yet.
+
+    **Changes**
+    - `NEvo.Messaging`: `OutboxDeliveryOptions` with `Route`, `EventWithoutReceiverException`, the internal publish strategy, order key and options validator (`Outbox/`). The two `PartitionKey*` attributes are in `NEvo.Messaging.Attributes`. `InternalsVisibleTo` for the EF package (approved with the API draft).
+    - `NEvo.Messaging.EntityFramework`: `AddEntityFrameworkOutboxDelivery` and the internal check of the outbox key at host start.
+    - Docs: `packages.nevo-messaging`, `packages.nevo-messaging-entityframework`.
+    - Tests: `Outbox/` in `NEvo.Messaging.Tests`; `TransactionScenarioTests.Delivery.cs` and `OutboxDeliveryRegistrationTests.cs` in the EF tests. No former test changed.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, as before.
+    - `dotnet test NEvo.sln --no-build`: exit 0, 25 test projects, 0 failed, 0 skipped. `NEvo.Messaging.Tests` 203, `NEvo.Messaging.EntityFramework.Tests` 184, its SQL Server tests on LocalDB.
+    - `nevo-specflow docs check`: OK.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on the changed `.cs` files: reports CHARSET for the two attribute files. They had a byte-order mark before this Task; I left it.
+
+    **Choices I made where the scope says nothing** (please check)
+    - Every failure to store, `EventWithoutReceiverException` and two keys included, marks the active transaction rollback-only, so a publisher that ignores the `Left` cannot commit. This follows "inbox or outbox failures also prevent commit" in `development.failure-semantics`.
+    - Two `[PartitionKey]` properties fail also for an event without a receiver. A `[PrivateMessage]` event is not checked.
+    - The key is set by the delivery strategy only, so `AddOutbox()` stores what it stored before.
+    - Key text: invariant culture, round-trip format for dates and times; a `null` value means no order; non-public properties count.
+    - `AddEntityFrameworkOutboxDelivery` removes the registration of `OutboxMessagePublishStrategy` (the one of `AddOutbox()`), and keeps any other strategy registered before it.
+    - `Route` adds receivers on repeated calls and throws `ArgumentException` for an empty receiver name.
+    - The key check at start applies also with an own `IOutboxDeliveryStore`.
+
+    **Limits**
+    - On SQLite a sequential `RequiresNew` handler cannot write while the publisher is in a transaction ("database table is locked"). That case is tested on SQL Server only; the docs say it, and a note is on `docs-outbox-delivery`.
+    - A key longer than 255 characters is not checked when publishing; the database decides.
+    - `NEvo.Iam.AdminUi.Tests` is not in the solution and was not run.
+
+    **For `outbox-worker`:** the routes are read with the internal `OutboxDeliveryOptions.ReceiversOf`; it has no member yet that lists all receivers. The check "a route has no transport" and `IOutboxTransport` are not part of this Task.
+  artifacts: []
