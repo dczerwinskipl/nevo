@@ -1,0 +1,140 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: rest-client-outcomes
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T19:25:22.112Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: fe13d273-a40f-42ba-8b8f-642fd2c614c4
+hostData:
+  kind: agent-attempt
+  attemptId: e4265ff1-b6d0-454d-bbac-ca812323a727
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 6d7590fdb698b8eac528a01bbe1aab76bca78a90a5ac6da5f36dabdb1bf949f9
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T19:30:21.286Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: fe13d273-a40f-42ba-8b8f-642fd2c614c4
+requestDigest: f251471ef74c03fa94da7e21b1ad1c8014ef2d200edfee62680f93bf39f3cbe7
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The client follows the approved table and the Task; two minor findings, both edge cases that do not block.
+
+    **Read:** the whole diff (source, tests, docs) against `task.md`, the draft sections of the context and the repository rules. The note about the token endpoint is really handled: an error before sending is a plain `HttpRequestException` without a status, and the receiver gets no call.
+
+    **The implementer's choices**
+    1. No redirects: accepted. The 3xx row and the tests the Task asks for need it. It also holds for a primary handler of the application (run). A note tells the owner that the draft's list of changes misses this and choice 2.
+    2. Cut `detail`: accepted, the arithmetic is right (at most six bytes per character).
+    3. to 6. Accepted. The approved constructors of `MessageRefusedException` and `ResourceNotFoundException` take no inner exception. The resilience package is test-only and was already in `Directory.Packages.props`.
+
+    **Checks I ran, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: no errors, the 5 known warnings (CS8767, EF1001), none in files of this Task.
+    - `dotnet test --no-build` for each of the 25 test projects of `NEvo.sln`, in parallel groups: all passed, 0 failed, 0 skipped. `NEvo.Messaging.Web.Tests` 158 of 158.
+    - `RestMessageClientServiceTests` four more times, two at a time: 42 of 42 each.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - A probe (`.nevo/local/scratch/rc-review/probe`, not part of the change) with a raw socket: bodies cut off, a connection closed after the request, a very large error body, cancellation at several moments, also with the resilience handler, and an own primary handler. Apart from the two findings the results follow the table.
+
+    My first list of projects also held `tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj`, which failed because it is never built: a project file without sources, not in `NEvo.sln`, not touched by this Task.
+
+    **Not covered:** `tests/NEvo.Iam.AdminUi.Tests` (not in `NEvo.sln`, not touched), service discovery together with the new client, a real proxy or sign-in page, mutation of the new tests.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Web/Client/HttpClientServiceBase.cs:75
+        severity: minor
+        text: |-
+          ReadErrorBodyAsync reads the body with the token of the caller. When the caller cancels after the answer has arrived and before its body is read, the read fails, the body becomes null and nevoOutcome is lost.
+          Run with a client that cancels at that moment: a 409 "refused" gives HttpResponseException 409 with Body = null, neither the refusal nor OperationCanceledException. By the same code a 500 "failed" would give MessageReceiverUnavailableException, so a failure that counts would be deferred.
+          The draft says that a cancelled call returns Left(OperationCanceledException). The window is very small, because HttpClient has already buffered the body, so this does not block.
+          Expected fix: read the buffered body without the token, so that the answer which arrived is read as it is; or let the cancellation through as OperationCanceledException.
+      - id: F2
+        change: raised
+        place: src/NEvo.Web/Client/HttpClientServiceBase.cs:53
+        severity: minor
+        text: |-
+          HttpClient.SendAsync buffers the whole response before the status is looked at. Two consequences, both run against a raw socket:
+          (1) A 400 whose connection breaks inside the body gives MessageReceiverUnavailableException with Reached = false ("Error while copying content to a stream"), although the status arrived. The comment at line 70, "a body that cannot be read does not replace it", is not true for this case.
+          (2) A 400 with a body of about 300 MB allocates about 350 MB to keep 32 KB of it. The limit covers what is kept, not what is read.
+          Buffering was there before this Task and the message may be sent again in (1), so this does not block.
+          Expected fix: correct the comment. Reading only the headers first (HttpCompletionOption.ResponseHeadersRead) would solve both, but HttpClient.Timeout then no longer covers the body, so it needs a time limit for reading it.
