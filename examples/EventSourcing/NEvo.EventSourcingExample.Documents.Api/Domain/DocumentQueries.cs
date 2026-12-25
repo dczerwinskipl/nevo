@@ -4,7 +4,7 @@ using NEvo.Ddd.EventSourcing;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
 
-namespace NEvo.ExampleApp.Documents.Api.Domain;
+namespace NEvo.EventSourcingExample.Documents.Api.Domain;
 
 /// <summary>Read-model representation of a document.</summary>
 public record DocumentDto(Guid DocumentId, string Data, bool Approved, string? ApprovedBy);

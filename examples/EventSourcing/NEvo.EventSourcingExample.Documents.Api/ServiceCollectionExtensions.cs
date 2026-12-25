@@ -3,11 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NEvo.Authorization;
-using NEvo.ExampleApp.Documents.Api.Authorization;
-using NEvo.ExampleApp.Documents.Api.Domain;
+using NEvo.EventSourcingExample.Documents.Api.Authorization;
+using NEvo.EventSourcingExample.Documents.Api.Domain;
 using NEvo.Messaging.Handling;
 
-namespace NEvo.ExampleApp.Documents.Api;
+namespace NEvo.EventSourcingExample.Documents.Api;
 
 public static class ServiceCollectionExtensions
 {

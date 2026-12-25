@@ -56,6 +56,7 @@ tests/
                                with the example identity host in process
   NEvo.Booking.Tests           The booking system: rules of the domain models; the example identity host:
                                own profile, password mail, sign-in on SQL Server
+  NEvo.EventSourcingExample.Tests  The event-sourcing example (Documents.Api): approval in both authorization modes
   NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
 ```
 

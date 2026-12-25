@@ -1,5 +1,3 @@
-extern alias Documents;
-
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -8,9 +6,10 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using NEvo.EventSourcingExample.Documents.Api.Domain;
 using Xunit;
 
-namespace NEvo.ExampleApp.Tests;
+namespace NEvo.EventSourcingExample.Tests;
 
 /// <summary>The Documents example: an unscoped permission (<c>documents.approve</c>) through the same two reference modes.</summary>
 public abstract class DocumentsApprovalTests(string mode) : IDisposable
@@ -21,7 +20,7 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
 
     public void Dispose() => _host.Dispose();
 
-    private string Token(string sub, params string[] roles) => ServiceAHost.Sign(_host.Key, ServiceAHost.UserJwtsIssuer, sub, roles, "http://localhost:5299");
+    private string Token(string sub, params string[] roles) => UserJwts.Sign(_host.Key, UserJwts.Issuer, sub, roles, "http://localhost:5299");
 
     private async Task<(HttpClient Client, Guid Id)> CreatedDocumentAsync(string? token)
     {
@@ -44,7 +43,7 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
     [Fact]
     public async Task Approve_with_a_foreign_signed_token_is_401()
     {
-        var token = ServiceAHost.Sign(_key, ServiceAHost.UserJwtsIssuer, ApproverSub, ["approver"], "http://localhost:5299");
+        var token = UserJwts.Sign(_key, UserJwts.Issuer, ApproverSub, ["approver"], "http://localhost:5299");
         var (client, id) = await CreatedDocumentAsync(token);
 
         (await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -80,7 +79,7 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
         document.GetProperty("approvedBy").GetString().Should().Be($"user:{ApproverSub}");
     }
 
-    private sealed class DocumentsHost(string mode, byte[] key) : WebApplicationFactory<Documents::NEvo.ExampleApp.Documents.Api.Domain.CreateDocument>
+    private sealed class DocumentsHost(string mode, byte[] key) : WebApplicationFactory<CreateDocument>
     {
         public byte[] Key { get; } = key;
 
@@ -88,7 +87,7 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("Authorization:Mode", mode);
-            builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Issuer", ServiceAHost.UserJwtsIssuer);
+            builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Issuer", UserJwts.Issuer);
             builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Value", Convert.ToBase64String(Key));
             builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Length", "32");
         }

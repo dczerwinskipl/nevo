@@ -19,7 +19,7 @@ running has not loaded (it would answer `401`). If you create the first token wh
 restart it. `--name` sets `sub` (do not use `--claim sub=...`: that adds a second `sub`).
 
 ```
-cd examples/ExampleApp/NEvo.ExampleApp.Documents.Api
+cd examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api
 # claims-roles: the `role` claim names the role
 APPROVER_TOKEN=$(dotnet user-jwts create --name 22222222-2222-2222-2222-222222222222 --role approver -o token)
 # local-roles: only `sub` matters; this subject is assigned `approver` in appsettings.Development.json

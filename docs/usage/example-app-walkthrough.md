@@ -27,15 +27,15 @@ container. Without it, supply your own connection strings.
 
 ## The projects
 
-The identity host, the AppHost and the service defaults are in `examples/BookingSystem`; the other projects are in
-`examples/ExampleApp`.
+The identity host, the AppHost and the service defaults are in `examples/BookingSystem`, the event-sourcing example is in
+`examples/EventSourcing`, and ServiceA and ServiceB are in `examples/ExampleApp`.
 
 | Project | Role |
 |---|---|
 | `NEvo.Booking.Identity.Api` | Accounts, login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md), and the management API for the admin console; creates the first administrator and the clients `web`, `iam-admin` and `servicea` |
 | `NEvo.ExampleApp.ServiceA.Api` | The Invoice reference module in three modes; calls ServiceB |
 | `NEvo.ExampleApp.ServiceB.Api` | Receives ServiceA's commands; only `service:servicea` may run them |
-| `NEvo.ExampleApp.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |
+| `NEvo.EventSourcingExample.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |
 | `NEvo.Booking.AppHost` | .NET Aspire host for Identity, the admin console, a test mailbox, ServiceA, ServiceB and SQL Server |
 | `NEvo.Booking.ServiceDefaults` | Shared telemetry, health checks and service discovery |
 
@@ -119,11 +119,11 @@ It has its own permission (`documents.approve`), its own two authorization modes
 dependency on the other projects:
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Documents.Api --launch-profile local-roles
+dotnet run --project examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api --launch-profile local-roles
 ```
 
 Create the tokens first, as its
-[WALKTHROUGH.md](../../examples/ExampleApp/NEvo.ExampleApp.Documents.Api/WALKTHROUGH.md)
+[WALKTHROUGH.md](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md)
 describes. See also [Event Sourcing](event-sourcing.md).
 
 ## Constraints and failure modes

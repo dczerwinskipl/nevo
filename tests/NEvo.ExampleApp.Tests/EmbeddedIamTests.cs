@@ -192,7 +192,7 @@ public sealed class IamIsolationTests
     public void Only_the_iam_folder_and_the_migrations_name_the_iam_context()
     {
         var serviceA = ExampleRepository.Example("NEvo.ExampleApp.ServiceA.Api");
-        var files = new[] { serviceA, ExampleRepository.Example("NEvo.ExampleApp.ServiceB.Api"), ExampleRepository.Example("NEvo.ExampleApp.Documents.Api") }
+        var files = new[] { serviceA, ExampleRepository.Example("NEvo.ExampleApp.ServiceB.Api"), Path.Combine(ExampleRepository.Root, "examples", "EventSourcing", "NEvo.EventSourcingExample.Documents.Api") }
             .SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories))
             .Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj)[\\/]")).ToList();
 

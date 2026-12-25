@@ -22,6 +22,7 @@
     <Compile Include="..\NEvo.Booking.Tests\ExampleIdentityHost.cs" Link="ExampleIdentityHost.cs" />
     <Compile Include="..\NEvo.Booking.Tests\ExampleRepository.cs" Link="ExampleRepository.cs" />
     <Compile Include="..\NEvo.Booking.Tests\SqliteTestDatabase.cs" Link="SqliteTestDatabase.cs" />
+    <Compile Include="..\NEvo.Booking.Tests\UserJwts.cs" Link="UserJwts.cs" />
     <Compile Include="..\NEvo.Iam.Identity.Tests\LoginPage.cs" Link="LoginPage.cs" />
     <Using Include="NEvo.Booking.Tests" />
     <Using Include="Xunit" />
@@ -29,7 +30,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.ServiceA.Api\NEvo.ExampleApp.ServiceA.Api.csproj" Aliases="ServiceA" />
-    <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.Documents.Api\NEvo.ExampleApp.Documents.Api.csproj" Aliases="Documents" />
     <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Identity.Api\NEvo.Booking.Identity.Api.csproj" Aliases="Identity" />
     <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.ServiceB.Api\NEvo.ExampleApp.ServiceB.Api.csproj" Aliases="ServiceB" />
   </ItemGroup>

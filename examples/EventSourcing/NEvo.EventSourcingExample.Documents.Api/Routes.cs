@@ -1,6 +1,6 @@
-using NEvo.ExampleApp.Documents.Api.Domain;
+using NEvo.EventSourcingExample.Documents.Api.Domain;
 
-namespace NEvo.ExampleApp.Documents.Api;
+namespace NEvo.EventSourcingExample.Documents.Api;
 
 public static class Routes
 {

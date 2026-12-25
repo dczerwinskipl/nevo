@@ -2,7 +2,7 @@ using LanguageExt;
 using NEvo.Ddd.EventSourcing;
 using NEvo.Authorization;
 
-namespace NEvo.ExampleApp.Documents.Api.Domain;
+namespace NEvo.EventSourcingExample.Documents.Api.Domain;
 
 /// <summary>
 /// A document aggregate root. Its concrete runtime type reflects the document's current

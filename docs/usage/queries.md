@@ -66,7 +66,7 @@ recommended HTTP Query pattern, binding the query from route/query-string values
 app.MapQueryEndpoint<GetOrderStatus, OrderStatusDto>("/api/orders/{orderId}/status");
 ```
 
-See `examples/ExampleApp/NEvo.ExampleApp.Documents.Api/Routes.cs`'s `GetDocumentQuery`
+See `examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Routes.cs`'s `GetDocumentQuery`
 mapping for a complete, runnable example, and
 [Event Sourcing](event-sourcing.md) § "Query and read side" for the full binding
 details (including why `Id`/`CreatedAt` are never required parameters).

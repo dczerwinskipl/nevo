@@ -1,9 +1,9 @@
 using NEvo.Ddd.EventSourcing;
 using NEvo.Authorization;
-using NEvo.ExampleApp.Documents.Api.Authorization;
+using NEvo.EventSourcingExample.Documents.Api.Authorization;
 using NEvo.Messaging.Cqrs.Commands;
 
-namespace NEvo.ExampleApp.Documents.Api.Domain;
+namespace NEvo.EventSourcingExample.Documents.Api.Domain;
 
 public record DocumentCommand(Guid DocumentId) : Command, IAggregateCommand<Document, Guid>
 {

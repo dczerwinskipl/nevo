@@ -106,4 +106,4 @@ a persistent volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`.
 Initial probes can fail while the databases are being created. Use the dashboard
 endpoints to check that `/health` returns HTTP 200 on Identity, ServiceB and ServiceA
 and that Identity serves `/.well-known/openid-configuration` over HTTPS. The solution
-builds Documents.Api, but AppHost does not launch it.
+builds Documents.Api (`examples/EventSourcing`), but AppHost does not launch it.

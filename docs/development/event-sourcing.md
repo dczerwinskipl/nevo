@@ -436,13 +436,13 @@ alternative modeling style finds them directly, without needing spec history:
 
 ## Reference implementation
 
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api` is the maintainer-facing reference
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api` is the maintainer-facing reference
 implementation for everything above: aggregate-method convention handling for
 `CreateDocument`/`ChangeDocument`, message-level `[RequirePermission<ApproveDocuments>]` on
 `ApproveDocument`, decision-method parameter injection for the approver's identity via
 `ICurrentIdentity`, and both `MapCommandEndpoint`/`MapQueryEndpoint` HTTP
 mappings. See `docs/usage/event-sourcing.md` § 9 for the consumer-facing walkthrough and
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/WALKTHROUGH.md` for the runnable
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md` for the runnable
 step-by-step.
 
 ## Known open questions

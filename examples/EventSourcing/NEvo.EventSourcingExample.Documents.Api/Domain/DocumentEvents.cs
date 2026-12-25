@@ -1,7 +1,7 @@
 using NEvo.Ddd.EventSourcing;
 using NEvo.Messaging.Events;
 
-namespace NEvo.ExampleApp.Documents.Api.Domain;
+namespace NEvo.EventSourcingExample.Documents.Api.Domain;
 
 public abstract record DocumentDomainEvent(Guid DocumentId) : Event, IAggregateEvent<Document, Guid>
 {

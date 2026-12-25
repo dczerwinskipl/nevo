@@ -9,8 +9,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
 using ServiceA::NEvo.ExampleApp.ServiceA.Api.Database;
 using ServiceA::NEvo.ExampleApp.ServiceA.Api.Invoicing;
 
@@ -56,7 +54,7 @@ public sealed class ServiceAHost(
     string mode, ExampleIdentityHost? identity = null, string? environment = null, ServiceBHost? serviceB = null, params (string Key, string Value)[] settings)
     : WebApplicationFactory<ServiceA::Program>
 {
-    public const string UserJwtsIssuer = "dotnet-user-jwts";
+    public const string UserJwtsIssuer = UserJwts.Issuer;
     public const string Audience = "http://localhost:7205";   // ValidAudiences of appsettings.Development.json
 
     private readonly SqliteTestDatabase _database = new("servicea");
@@ -136,22 +134,8 @@ public sealed class ServiceAHost(
     public static string AccountantRoleClaim { get; } =
         $"accountant;company={Companies.A},{Companies.B};invoices.create:company={Companies.A};invoices.update:company={Companies.A};invoices.approve:company={Companies.B}";
 
-    public static string Sign(byte[] key, string issuer, string sub, string[] roles, string audience = Audience, bool unsigned = false)
-    {
-        var claims = new Dictionary<string, object> { ["sub"] = sub };
-        if (roles.Length > 0)
-            claims["role"] = roles.Length == 1 ? roles[0] : roles;
-
-        var descriptor = new SecurityTokenDescriptor
-        {
-            Issuer = issuer,
-            Audience = audience,
-            Claims = claims,
-            Expires = DateTime.UtcNow.AddHours(1),
-            SigningCredentials = unsigned ? null : new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256)
-        };
-        return new JsonWebTokenHandler().CreateToken(descriptor);
-    }
+    public static string Sign(byte[] key, string issuer, string sub, string[] roles, string audience = Audience, bool unsigned = false) =>
+        UserJwts.Sign(key, issuer, sub, roles, audience, unsigned);
 
     public byte[] ForeignKey { get; } = RandomNumberGenerator.GetBytes(32);
 
