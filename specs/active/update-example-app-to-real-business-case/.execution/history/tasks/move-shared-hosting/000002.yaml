@@ -1,0 +1,113 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: move-shared-hosting
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T14:39:59.688Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 94abec3a-0a5a-4030-85ee-01b4a1592602
+hostData:
+  kind: agent-attempt
+  attemptId: 54b199e2-8447-483d-9b46-30c536e2e48b
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: f8ff538d1683a866b0866bb5e0e356ee8ca2746efbc85e810b7e77e0b9b721e2
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T14:42:57.413Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 94abec3a-0a5a-4030-85ee-01b4a1592602
+requestDigest: d86d16616aae5a28fc719605543e832f7d12fed8a787e31074126d3928d4680f
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Approved, no findings.** The change is a move: apart from paths, project names and namespaces, only the solution folders, one `InternalsVisibleTo`, the test projects and docs differ. Migration id, user secrets id, launch profiles, ports, settings and client ids are unchanged in the diff.
+
+    **`ExampleHostTests` without `Program.cs`: accepted.** The Task suggested ignoring the warning as `ExampleIdentityHost` does, and `IamStartupValidator` rule [7] does refuse options from outside `UseDbContext`. The test repeats the calls of `Program.cs` with the host's own `IdentityDatabase.Configure`, and its assertions are unchanged. The cost: no automated test runs `Program.cs` any more, so a later change there must be repeated in the test by hand. `development.testing` states that the test does not run it.
+
+    **Checks I ran**
+    - `dotnet build --no-incremental`: 0 errors, 5 warnings. `CS8767` and `EF1001` (two places) were recorded before this Task; `EF1001` now counts twice because the file is linked into two test projects.
+    - `dotnet test --no-build`, once per test project of the solution, four at a time, instead of one root command: 24 projects, all passed, 0 skipped. `NEvo.Booking.Tests` 6, `NEvo.ExampleApp.Tests` 90, `NEvo.Iam.Identity.Tests` 199, `NEvo.Iam.Tests` 224. `Category=SqlServer` ran on LocalDB.
+    - `nevo-specflow docs check`: OK, 66 documents, index current.
+    - `web/iam`: `npm ci` and `npm run build` pass; then `dotnet build examples/IamConsole/NEvo.IamConsole.Host`: 0 warnings, 0 errors.
+    - `docker build --file examples/IamConsole/Dockerfile --target iam .`: passes, including the `COPY` of the moved folder. I removed the image.
+    - AppHost with `--publisher manifest` (starts no containers): the manifest was written and points to the moved identity host, ServiceA, ServiceB and the console's Dockerfile with the repository root as context. The command itself ended with code 2, because the Aspire CLI refuses publish mode under `run`. I deleted the `aspire.config.json` it created.
+    - Search for the old project names and paths outside `specs/`: nothing left. `packages.classification` still names only `examples/ExampleApp/*`; the Task `remove-example-app` lists that document.
+
+    **Not checked:** the AppHost was not started, so the whole Aspire setup is not verified at runtime. I did not repeat the implementer's start of the identity host from its own `Program.cs`. The implementer's warning about an old `sql-*` container on port 65104 and a new data volume stays open for whoever starts the AppHost next.
+  artifacts: []
