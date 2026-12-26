@@ -1,0 +1,129 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: demo-data
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T16:51:53.393Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c64b4ad5-8ce9-4cc6-8544-5d325f2abebe
+hostData:
+  kind: agent-attempt
+  attemptId: 8ee3ebaa-230e-498d-a82b-856a2ce29730
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 6902af755820de771ce6a8b754b11665b0bd22e5c3e363275633f4e10dd79c48
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T16:53:03.904Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c64b4ad5-8ce9-4cc6-8544-5d325f2abebe
+requestDigest: 6c5cd31961eded2c85e9b6f27a8c74db41ae37c07ff163d119841b5b04112483
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+
+    Approved. The script, the settings and the two documents follow the Task and the design. No findings.
+
+    ## Compared by reading the code
+
+    - `anna`: the same two assignments in the three services and three (role, hotel) pairs in the script. The check "has it already" compares role and hotel, against the stored assignments that `/iam/access` returns.
+    - Hotels: A as `maria`, B as `ewa`; only `hotel.already-added` is accepted, any other refusal stops the script. C gets nothing.
+    - Reservations: R5 is asked first, with `hotelId`, `view`, `start`, `end` and `take` as in the contract. An overdue waiting reservation no longer counts, an overdue proposal does, so a later run adds only a waiting one.
+    - Free days: a deactivated room and the reservation's own days both answer `room.not-available`, so the script moves on. A room Availability does not know yet is retried for about 30 seconds.
+    - No past stays: the first day tried is 7 days ahead, in UTC like the domain.
+    - `ROOMS_TOKEN`: accounts and rooms as before, and the script says what it leaves out.
+    - Sign-in limit (20 account requests a minute): by my count a first run needs about 12 and a second about 4, so both fit in one minute.
+    - The walkthrough makes its own room and uses days in 2030, so the demo reservations do not get in its way.
+    - Nothing in `src/`, no package, no C# code changed.
+
+    The two assumptions of the implementer are sound and follow the Task.
+
+    ## Checks
+
+    - Accepted from the implementer, not repeated: `dotnet build` (0 errors), `dotnet test` (24 projects, 0 failed, 0 skipped), `nevo-specflow docs check`, and the live runs in both Aspire setups with the answers of R1 to R5.
+    - Run by me: `node --check` on the script (passes). I did not start Aspire, build or run tests.
+
+    ## Not covered by anybody
+
+    - Accounts created from nothing in `microservices`: they existed already from the monolith run. That code is the same for both setups.
+    - A run while a room of hotel A is deactivated: read in the code only. With both rooms deactivated and a reservation missing, the script stops with `room.not-available`.
+
+    `examples/BookingSystem/README.md` still says "demo users and rooms"; the Task `document-the-ui` rewrites that file.
+  artifacts: []
