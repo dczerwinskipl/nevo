@@ -29,14 +29,26 @@ This guide is organized by symptom, not as a sequential walkthrough.
 ### A request always fails with a generic error, even with a seemingly-valid token
 
 Over `NEvo.Messaging.Web` a permission denial or a missing identity is `403`, an absent or
-invisible resource is `404`, and everything else, including an unavailable access provider and a
-validation failure, is `500`. For a `500`, read the problem `detail` and the logs.
+invisible resource is `404`, a concurrency conflict is `409`, and everything else, including an
+unavailable access provider and a validation failure, is `500`. For a `500`, read the problem
+`detail` and the logs.
 
 For a `403` or a `404` you did not expect, check the grant and its scope (see
 [Authorization](authorization.md)): a role assigned without a scope grants nothing on a scoped
 permission, and a row outside the scope looks like a missing one. A `403` on `/iam` outside
 Development usually means the session has no MFA
 ([IAM security and deployment](iam-security-and-deployment.md)).
+
+### A request fails with 409, or a client stopped repeating a failed request
+
+`409` with `nevoCode: concurrency-conflict` means that somebody else changed the same data first.
+Read the current state and send the request again. It does not always mean that nothing was stored;
+see [Events](events.md#concurrency-conflicts). A conflict used to be `500`: a client or resilience
+handler that repeats every 5xx no longer repeats it.
+
+A conflict that still answers `500` is one of these: an event received at `/dispatch`; several
+failed handlers of one event; an EF Core exception that a handler wrapped in its own exception; or a
+host that uses EF Core without `AddEntityFrameworkMessageTransactions`.
 
 ### An operation reports success but the data is gone or was never persisted
 

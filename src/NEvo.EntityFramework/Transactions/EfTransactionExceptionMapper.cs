@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using NEvo.Transactions;
 using NEvo.Transactions.Extensibility;
 
@@ -10,10 +11,23 @@ internal static class EfTransactionExceptionMapper
     {
         EfTransactionGuaranteeException ex => new TransactionGuaranteeException(ex.Message, ex),
         EfTransactionConfigurationException ex => new TransactionConfigurationException(ex.Message, ex),
-        EfTransactionAbortedException ex => new TransactionAbortedException(ex.TransactionId, ex.Message, ex.InnerException),
+        EfTransactionAbortedException ex => new TransactionAbortedException(
+            ex.TransactionId, ex.Message, ex.InnerException is null ? null : TranslateConflict(ex.InnerException)),
         EfTransactionCommitOutcomeUncertainException ex => new TransactionCommitOutcomeUncertainException(
             ex.TransactionId, ex.Message, ex.InnerException ?? ex, ex.CleanupException is null ? null : Map(ex.CleanupException)),
-        AggregateException ex => MapAggregate(ex),
+        DbUpdateConcurrencyException ex => TranslateConflict(ex),
+        AggregateException ex => MapAggregate(ex, Map),
+        _ => exception
+    };
+
+    /// <summary>
+    /// The general conflict for a <see cref="DbUpdateConcurrencyException"/> that is the error itself or stands inside an
+    /// <see cref="AggregateException"/>; every other exception unchanged. It does not look below any other exception.
+    /// </summary>
+    public static Exception TranslateConflict(Exception exception) => exception switch
+    {
+        DbUpdateConcurrencyException ex => new ConcurrencyConflictException(innerException: ex),
+        AggregateException ex => MapAggregate(ex, TranslateConflict),
         _ => exception
     };
 
@@ -37,10 +51,10 @@ internal static class EfTransactionExceptionMapper
 
     // Keeps the aggregate (and its inner instances) untouched unless an inner exception needs mapping,
     // so callers that inspect aggregated handler failures still see the original instances.
-    private static Exception MapAggregate(AggregateException exception)
+    private static Exception MapAggregate(AggregateException exception, Func<Exception, Exception> map)
     {
         var inner = exception.InnerExceptions;
-        var mapped = inner.Select(Map).ToArray();
+        var mapped = inner.Select(map).ToArray();
         return mapped.Where((ex, i) => !ReferenceEquals(ex, inner[i])).Any()
             ? new AggregateException(exception.Message, mapped)
             : exception;

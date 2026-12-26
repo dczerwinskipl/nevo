@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Http;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Transporting;
+using NEvo.Transactions;
 
 namespace Microsoft.AspNetCore.Routing
 {
@@ -24,10 +26,13 @@ namespace Microsoft.AspNetCore.Routing
                 IInboundHeaderPolicy inboundHeaderPolicy,
                 CancellationToken cancellationToken) =>
             {
+                // The sender of an event has to see a failure it can repeat, so an event is never answered as a refusal.
+                var isEvent = false;
                 var result = await mapper
                     .ToMessageEnvelope(dto)
                     .BindAsync(async envelope =>
                     {
+                        isEvent = envelope.Message is Event;
                         // TODO - read headers from envelope
                         var context = messageContextAccessor.MessageContext ??= messageContextProvider.CreateContext();
                         var (headers, removed) = ReservedHeaders.Strip(envelope.Headers);
@@ -44,7 +49,7 @@ namespace Microsoft.AspNetCore.Routing
                         return await messageProcessor.ProcessMessageAsync(envelope.Message, messageContextAccessor.MessageContext, cancellationToken);
                     });
 
-                return result.ToHttpResult();
+                return result.ToHttpResult(findConflict: !isEvent);
             });
 
             return group;
@@ -77,19 +82,28 @@ namespace Microsoft.AspNetCore.Routing
         }
 
         // Shared Right→200/Left→Problem mapping for the command, query and /dispatch endpoints, and for NEvo.Iam.Web.
-        // Matches on the BCL UnauthorizedAccessException (403) and NEvo.Messaging's
-        // ResourceNotFoundException (404), not on NEvo.Messaging.Authorization's derived types —
-        // this file has, and gains, no project reference to that package. Everything else,
-        // including KeyNotFoundException, stays a 500.
-        internal static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result)
+        // A concurrency conflict, also inside a wrapper, is 409 (ConcurrencyConflictException.Find). Otherwise it matches
+        // on the BCL UnauthorizedAccessException (403) and NEvo.Messaging's ResourceNotFoundException (404), not on
+        // NEvo.Messaging.Authorization's derived types — this file has, and gains, no project reference to that package.
+        // Everything else, including KeyNotFoundException, stays a 500.
+        internal static IResult ToHttpResult<TResult>(this Either<Exception, TResult> result, bool findConflict = true)
             => result.Match(
                 Right: value => Results.Ok(value),
-                Left: ex => ex switch
-                {
-                    UnauthorizedAccessException => Results.Problem(detail: ex.Message, statusCode: 403),
-                    ResourceNotFoundException => Results.Problem(detail: ex.Message, statusCode: 404),
-                    _ => Results.Problem(detail: ex.Message, statusCode: 500)
-                }
+                Left: ex => findConflict && ConcurrencyConflictException.Find(ex) is { } conflict
+                    ? Results.Problem(
+                        detail: conflict.Message,
+                        statusCode: 409,
+                        extensions: new Dictionary<string, object?>
+                        {
+                            ["nevoOutcome"] = "refused",
+                            ["nevoCode"] = ConcurrencyConflictException.Code
+                        })
+                    : ex switch
+                    {
+                        UnauthorizedAccessException => Results.Problem(detail: ex.Message, statusCode: 403),
+                        ResourceNotFoundException => Results.Problem(detail: ex.Message, statusCode: 404),
+                        _ => Results.Problem(detail: ex.Message, statusCode: 500)
+                    }
             );
     }
 }

@@ -57,6 +57,15 @@ Both overloads register the coordinator, `EfTransactionProvider` and
 For multiple participants use `AddEntityFrameworkSharedConnection` and
 `AddTransactionalDbContext<TDbContext>` as in [persistence development](../../development/persistence-development.md).
 
+`EfTransactionProvider` translates `DbUpdateConcurrencyException`, also one inside an
+`AggregateException`, into [`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts)
+when an error leaves a handler or a transaction: from the save before the commit, a checkpoint,
+direct execution, the save of the EF inbox, and as the cause of `TransactionAbortedException`.
+It does not look below any other exception, so a wrapper of your own stays what it is.
+`SaveChangesAsync`, `IEfTransactionCoordinator` and `IEfTransaction` keep EF Core exceptions.
+With `RetryOnConcurrencyConflict` on, the general conflict is retried like the EF Core one.
+See [what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
+
 ```csharp
 public class MigrationBackgroundService<TDbContext>(
     ILogger<MigrationBackgroundService<TDbContext>> logger,

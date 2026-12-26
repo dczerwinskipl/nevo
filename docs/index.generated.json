@@ -838,7 +838,7 @@
       "file": "docs/reference/packages/NEvo.Iam.Web.md",
       "read_when": [
         "hosting the IAM management API (MapNevoIam)",
-        "calling an IAM management endpoint, or diagnosing its 401, 403 or 500 response"
+        "calling an IAM management endpoint, or diagnosing its 401, 403, 409 or 500 response"
       ],
       "summary": "HTTP management API of NEvo.Iam: MapNevoIam maps minimal-API endpoints over the IAM commands and queries, dispatched through NEvo messaging, with authentication required on every endpoint.",
       "related": []

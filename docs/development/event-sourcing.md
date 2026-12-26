@@ -287,7 +287,9 @@ concurrency-conflict contract described below.
 
 **Concurrency conflicts** surface as `AggregateConcurrencyException`
 (`src/NEvo.Ddd.EventSourcing/AggregateConcurrencyException.cs`) — **returned** via
-`Either<Exception, Unit>.Left`, **never thrown**. `FakeEventStore.AppendEventsAsync`
+`Either<Exception, Unit>.Left`, **never thrown**. It derives from
+[`ConcurrencyConflictException`](../reference/packages/NEvo.Transactions.md#concurrency-conflicts),
+so it is also an `InvalidOperationException` and is never retried by a transaction. `FakeEventStore.AppendEventsAsync`
 (`ServiceCollectionExtensions.cs:28-59`) is the concrete, current demonstration: the
 version check and mutation happen under one lock as a single atomic unit — a
 `TryGetValue -> compare -> mutate` sequence is not safe under concurrent access alone,
@@ -365,9 +367,11 @@ authorization layers above (it answers "who," not "are they allowed").
 (`src/NEvo.Authorization/Exceptions/Exceptions.cs`) derives from the BCL's
 `UnauthorizedAccessException` specifically so `NEvo.Messaging.Web` can recognize and map
 it without a new project reference in either direction.
-`RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs:80-86`)
+`RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs`)
 matches on the base `UnauthorizedAccessException` type — `Left` → 403 if the exception
-is (or derives from) `UnauthorizedAccessException`, 500 otherwise; `Right` → 200. An
+is (or derives from) `UnauthorizedAccessException`; a concurrency conflict, such as
+`AggregateConcurrencyException`, → [409](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts);
+`Right` → 200. An
 unauthenticated request never reaches this mapping at all — the existing ASP.NET
 authentication/authorization gate returns 401 first, before any NEvo check runs.
 

@@ -204,7 +204,11 @@ is retried only when the attempt rolled back and the failure is transient
 provider's `IsTransientFailure` or `TransactionRetryOptions.ShouldRetry`).
 Cancellation, configuration, guarantee, aborted, commit-uncertain, validation
 and `InvalidOperationException` failures are never
-retried. `TransactionRetryOptions` sets attempts, delays and jitter.
+retried. The one exception is an error of exactly the type
+`ConcurrencyConflictException`: it is retried when
+`TransactionRetryOptions.RetryOnConcurrencyConflict` is on. A type derived from it,
+such as an IAM or event sourcing conflict, is never retried.
+`TransactionRetryOptions` sets attempts, delays and jitter.
 
 ## Lifecycle observers
 
