@@ -12,6 +12,6 @@ run:
     version: 1
     revision: 72f65aae321b046b1228e6560c426be26a3199f2a72e855925181e54cf15e0b6
   position:
-    state: ready
-    step: acceptance
-  lastEntry: 6
+    state: terminal
+    outcome: completed
+  lastEntry: 7
