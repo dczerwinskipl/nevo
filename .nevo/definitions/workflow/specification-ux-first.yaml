@@ -106,6 +106,7 @@ steps:
     purpose: Start from screen-data.md and confirm it in the code. Give each missing value or action its cost and a recommendation, and let the owner decide - build it now, later, or leave it off the screen. New or changed public API is decided here. Record it in "Gaps and decisions" of backend.md. Do not design contracts yet.
     exitGates:
       - id: gaps-decided
+        when: [pass]
         type: document
         documentType: backend
         scope: subject

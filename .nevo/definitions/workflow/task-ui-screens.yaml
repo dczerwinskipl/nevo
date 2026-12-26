@@ -16,6 +16,7 @@ steps:
     purpose: The target screens run in the real application with Nevo UI components and made-up data, and their pictures (wide, phone, important states) are in the answer for the owner to accept. The UX document of the Task says what is accepted and how it differs from the mockup. No finished code behind them yet.
     exitGates:
       - id: screens-recorded
+        when: [done]
         type: document
         documentType: ux
         scope: subject
