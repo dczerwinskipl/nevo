@@ -113,3 +113,7 @@ jobs:
       run: |
         docker build --file examples/IamConsole/Dockerfile --target admin --tag iam-console .
         docker run --rm iam-console nginx -t
+    - name: Build the image of the booking UI and check its nginx configuration
+      run: |
+        docker build --file examples/BookingSystem/Dockerfile --target ui --tag booking-ui .
+        docker run --rm booking-ui nginx -t

@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 976fc236-5498-81dd-ba3d-f57dba645710
+noteId: 3c0619c4-80cb-8fe5-8cdd-8f99271fcae4
+previous: null
+at: 2026-12-26T19:44:36.939Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f5719aba-d12c-435f-be1e-e68236e11d73
+  sessionId: b8246f36-8cf5-4c11-8d78-6965d0034f47
+  taskId: compose-setup
+actor:
+  archetype: implementer
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The UI nginx image serves /config.json with authority and clientId booking from IDENTITY_URL and falls back to index.html for /callback, /signed-out, and all non-/api routes; verified with nginx -t, HTTP route checks, and headless Edge sign-in as rafal.
+  refs:
+    - path: examples/BookingSystem/Dockerfile
+    - path: examples/BookingSystem/docker/ui.conf
+    - path: examples/BookingSystem/docker/ui.inc

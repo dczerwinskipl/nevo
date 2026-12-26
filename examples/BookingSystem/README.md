@@ -5,8 +5,38 @@ A hotel booking system whose modules run in one monolith or as microservices, wi
 
 ## Start
 
-With Docker (Linux containers) and a trusted local HTTPS certificate, from the repository root
-([prerequisites](../../docs/development/local-setup.md#example-applications)):
+With Docker (Linux containers), a trusted local HTTPS certificate, and Node 24
+([prerequisites](../../docs/development/local-setup.md#example-applications)), you can start the booking system with
+either Docker Compose or .NET Aspire. Both use the same ports, so run one at a time.
+
+### Docker Compose (UI and microservices)
+
+From `examples/BookingSystem`:
+
+```bash
+node demo/prepare-compose.mjs          # once: exports the dev certificate and writes .env with random secrets
+docker compose up --build --wait       # starts ui, identity, rooms, availability, reservations, sql and mail
+node demo/demo-data.mjs microservices  # creates the demo users, hotels, rooms and coming reservations
+```
+
+Open the UI at `http://localhost:7209` and sign in with one of the demo users (`maria`, `ewa`, `rafal`, `anna`, `piotr`;
+password `Booking-demo-2026`). A new `.env` needs an empty SQL volume (`docker compose down -v`) so SQL Server
+initializes with the new password.
+
+| Container | Address | Role |
+|---|---|---|
+| `ui` | <http://localhost:7209> | Booking UI and reverse proxy for `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, `/api/reservations` |
+| `identity` | <https://localhost:7204> | Accounts, login pages and tokens |
+| `rooms` | <http://localhost:7211> | RoomManagement API and Swagger UI |
+| `availability` | <http://localhost:7212> | Availability API and Swagger UI |
+| `reservations` | <http://localhost:7213> | Reservations API and Swagger UI |
+| `mail` | <http://localhost:7208> | Test mailbox |
+| `sql` | (internal) | SQL Server 2022 with volume `booking-sql` |
+| `network` | (internal) | Shared localhost network and published ports for the four .NET hosts |
+
+### .NET Aspire (monolith or microservices)
+
+From the repository root:
 
 ```bash
 dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile monolith

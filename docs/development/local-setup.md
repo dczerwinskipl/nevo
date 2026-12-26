@@ -118,16 +118,47 @@ In `microservices` AppHost also generates the client secrets with which `RoomMan
 
 | Address | What answers |
 |---|---|
+| <http://localhost:7209> | Booking UI (Docker Compose, or `npm run dev` in `examples/BookingSystem/web`) |
 | <https://localhost:7204/health> | Identity; it also serves `/.well-known/openid-configuration` |
-| <http://localhost:7210/health> | Monolith |
+| <http://localhost:7210/health> | Monolith (Aspire `monolith` only) |
 | <http://localhost:7211/health> | RoomManagement |
 | <http://localhost:7212/health> | Availability |
 | <http://localhost:7213/health> | Reservations |
-| <http://localhost:7207> | Admin console of the identity host |
+| <http://localhost:7207> | Admin console of the identity host (Aspire only) |
 | <http://localhost:7208> | Test mailbox |
 
 Each booking host serves its Swagger UI at the root of its address. The solution builds
 Documents.Api (`examples/EventSourcing`), but AppHost does not launch it.
+
+### Docker Compose
+
+To run the booking UI together with the three services, identity host, SQL Server and test mailbox in containers without
+starting Aspire, run from `examples/BookingSystem` (with Docker, the trusted development certificate and Node 24):
+
+```bash
+node demo/prepare-compose.mjs          # once: exports ./cert/localhost.pem and writes ./.env
+docker compose up --build --wait       # waits until every container is healthy
+node demo/demo-data.mjs microservices  # creates the demo users, hotels, rooms and coming reservations
+```
+
+Aspire and Docker Compose use the same ports (7204, 7208, 7211–7213; and 7209 with `npm run dev`), so run one at a time.
+All Compose ports bind to `127.0.0.1` only.
+
+| Container | What it runs |
+|---|---|
+| `network` | Shared localhost network and published ports (`7204`, `7211`–`7213`) for the four .NET hosts |
+| `sql` | SQL Server 2022 with a persistent volume (`booking-sql`) |
+| `mail` | Test mailbox (`http://localhost:7208`) |
+| `identity` | `NEvo.Booking.Identity.Api` (`https://localhost:7204`) |
+| `rooms`, `availability`, `reservations` | The three booking services (`7211`–`7213`) with `local-roles` |
+| `ui` | Nginx serving the booking UI (`http://localhost:7209`), `/config.json` and reverse proxy for `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, `/api/reservations` |
+
+`prepare-compose.mjs` writes random passwords and client secrets to `.env` once and keeps existing files; both `cert/`
+and `.env` are ignored by Git. Because SQL Server keeps the password it first initialized with inside its volume,
+regenerating `.env` requires an empty volume (`docker compose down -v` before `up`).
+
+The services can be stopped and started individually (`docker compose stop rooms` / `docker compose start rooms`) without
+restarting `ui`. While a service is stopped, `ui` returns `502` immediately for its paths.
 
 ### Demo data
 
