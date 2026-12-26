@@ -1,0 +1,146 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+taskId: answer-conflicts-with-409
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T10:32:32.699Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8dab745f-2ef3-4ac4-804b-06a336802bc5
+hostData:
+  kind: agent-attempt
+  attemptId: ef4ed33e-bd6a-4279-97bc-b53ddaed983f
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  contextDigest: eead3453c1dc35cd3bc7da16da13a5a86f1c9d664c59d109976f6a9136b7c1ff
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T10:33:48.304Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8dab745f-2ef3-4ac4-804b-06a336802bc5
+requestDigest: f123f9de0a5dac82900dbf3bfb3bf50182c300d7dd994813e164e40ccdd3db2c
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+
+    Approved. The change matches `task.md`, the answer table and the approved design. Three minor findings (two sentences in the docs, one parameter name in a test), nothing blocking.
+
+    ## Reviewed by reading the code
+
+    - `RoutesExtensions.ToHttpResult` asks `ConcurrencyConflictException.Find` first and then applies the 403, 404 and 500 of before. An outermost 403 with a conflict as its cause stays 403, because `Find` stops there. `/dispatch` does not ask when the message is an `Event`.
+    - `IamIdentityManagementEndpoints.Result` gives the same answer with the same members. No public API change, no new reference in `src`, no package version change.
+    - Tests: every row of the answer table for command, query and dispatched command, and the same errors as a dispatched event. AC1 to AC5, AC8 to AC10 and AC13 to AC15 run through HTTP with a real version check on SQLite. AC2 repeats the command and checks what is stored.
+    - AC7: the IAM conflicts come from a real version check (the interceptor advances the revision before the save). The event sourcing conflict comes from the version check of the in-memory `FakeEventStore`. Messaging.Web, Iam.Web and Iam.Identity compare the exact member set.
+    - Docs: all documents that `task.md` names are updated and say that a conflict was 500 and is now 409.
+    - IAM admin console: it shows the `detail` and treats only 401 and 403 specially, so the new status needs no change there.
+
+    ## Accepted
+
+    - No separate characterization run: the existing status mapping tests covered the old mapping and pass unchanged.
+    - "Joining with PR #73" does not apply: I fetched `origin/main`, its latest commit is #72.
+
+    ## Evidence
+
+    - Accepted from the implementer, not run again: `dotnet build` (0 errors), `dotnet test` (23 projects, 1663 passed, 0 failed, 0 skipped). `src`, `tests` and `docs` are unchanged since commit 60cca854.
+    - Run by me: `nevo-specflow docs check`: OK, 69 documents, index current.
+    - I ran no build and no test myself.
+    - Not checked by anybody: the admin console in a browser with a 409; `tests/NEvo.Iam.AdminUi.Tests` (not in the solution, no front-end change).
+
+    ## Open
+
+    - The audit reason is still the old one until `audit-conflict-reason` is done.
+    - The open note e38e53ac (message context reused by a second dispatch in one async flow) is about the Specification and waits for the owner; I did not handle it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/development/event-sourcing.md:371
+        severity: minor
+        text: "The edited description of ToHttpResult lost its last case. Before, it said '500 otherwise'; now it names 403, 409 and 200 only, so a reader no longer learns what any other Left gives (404 was missing before too). Expected fix: add '404 for ResourceNotFoundException, 500 for anything else', or link to the status table of NEvo.Messaging.Web for the rest."
+      - id: F2
+        change: raised
+        place: docs/usage/troubleshooting.md:51
+        severity: minor
+        text: "The last cause of a conflict that still answers 500 is 'a host that uses EF Core without AddEntityFrameworkMessageTransactions'. That method only forwards to AddEntityFrameworkTransactions, which registers the translating provider itself. A host that calls AddEntityFrameworkTransactions directly is told that its registration is the problem. Expected fix: name AddEntityFrameworkTransactions, and the other one as its messaging form."
+      - id: F3
+        change: raised
+        place: tests/NEvo.Messaging.EntityFramework.Tests/ConcurrencyConflictTests.cs:51
+        severity: minor
+        text: "The parameter of Register is called _services and hides the field of the same name. The web host tests pass another collection, so a reader can easily take the wrong one. Expected fix: name the parameter services."
