@@ -241,8 +241,8 @@ For every value and action on the [accepted screens](ux.md#screens-and-states): 
 | Screen | Value | State | Source, or how it is made |
 | --- | --- | --- | --- |
 | All | User name | there | Claim `name` of the access token |
-| All | Hotels of the user, places and actions they may use | **missing** (M1) | |
-| All | Name of the hotel | **missing** (M2) | |
+| All | Hotels of the user, places and actions they may use | **missing** (M1) | Three answers, one of each service. An answer that did not come is "unknown", not "no right" |
+| All | Name of the hotel | **missing** (M2) | Without a name, or without an answer: the last 6 characters of the id |
 | All | Number of waiting reservations | **missing** (M3) | `total` of the overdue list has only those whose time is over |
 | New stay | Waiting rows: room, period, time to confirm, proposal | **missing** (M3) | The fields are in the reservation row; the selection is missing |
 | New stay | First possible day | there | A rule: after today in UTC. The screen takes the later one of UTC and the local calendar |
@@ -263,11 +263,14 @@ For every value and action on the [accepted screens](ux.md#screens-and-states): 
 | Change dates | Nights that cannot be chosen | another form | The present period and a proposal whose time is not over |
 | Rooms | Name, for how many people, in use or not | there | `/api/rooms`, all pages; search and order are made on the screen |
 | Rooms | Another room with the same name | another form | Compared with the list |
+| Hotels | Hotels the user may manage | another form | The hotels of `hotels.manage` from M1 with the names of M2. A hotel of the rights without a name is a row too. With the right for all hotels: the whole list of M2 |
+| Hotels | Number of rooms, those out of use included | there | `total` of `/api/rooms?hotelId`, one request for each row; needs `rooms.read` in that hotel, otherwise "Not known". It also decides whether "Delete hotel" can be used |
+| Hotels | Another hotel with the same name | another form | Compared with the hotels the user sees |
 | Take out of use | Current reservations of the room, and how many of them are unconfirmed | **missing** (M3, M5) | Needs `reservations.read` |
 
 ### Actions
 
-All actions exist with the input they need. None has to change (C1).
+The actions on reservations and rooms exist with the input they need, and none has to change (C1). The three actions on hotels are missing (M2).
 
 | On the screen | Request | Refusals and what the screen does |
 | --- | --- | --- |
@@ -282,6 +285,10 @@ All actions exist with the input they need. None has to change (C1).
 | Add room | `POST /api/rooms`, id made by the screen and kept for the repetition | `room.already-registered` → success. Name and capacity → at the field |
 | Change room | `/api/rooms/change`, always both values | The same, and `room.inactive` → the list is read again |
 | Take out of use | `/api/rooms/deactivate` | `room.inactive` → the list is read again |
+| Give a name | **missing** (M2): add a hotel with the id from the rights | It has a name already → the list is read again; the same name counts as success. Name → at the field |
+| Add hotel | **missing** (M2): the same action, with an id made by the screen and kept for the repetition | It exists already → success. Name → at the field |
+| Change name | **missing** (M2) | Name → at the field. 404 → "no longer in the list" |
+| Delete hotel | **missing** (M2) | It has rooms → in the dialog. 404 → counts as done |
 
 - After every action the state is read again (M4 for a reservation). A failure of this reading is not a failure of the action, and the screen says so.
 - "Read, then" is needed because the API has no version of a reservation: the screen compares the present state with the one it shows. A change in the moment between the two is still possible and is
@@ -294,8 +301,8 @@ What the screens need and the API does not have. How it is delivered is decided 
 
 | # | Needed | For | Without it |
 | --- | --- | --- | --- |
-| **M1** | The hotels in which the signed-in user has rights, and which of `rooms.read`, `rooms.manage`, `availability.read`, `reservations.read`, `reservations.manage` they have in each | Navigation, hotel menu, actions that are shown, "no access" (AC9, AC10) | The screen cannot tell "no right" from "nothing there". Guessing from 403 fails for lists, and a hotel without rooms stays invisible. **The application cannot be built without it** |
-| **M2** | A name for each hotel id | Top of the navigation, hotel menu | The user sees a shortened id. Decided: hotels become data with a screen of their own ([M2](backend.md#m2-hotels)) |
+| **M1** | The hotels in which the signed-in user has rights, and which of `rooms.read`, `rooms.manage`, `availability.read`, `reservations.read`, `reservations.manage`, `hotels.manage` they have in each, or that a right applies to all hotels | Navigation, hotel menu, actions that are shown, "no access" (AC9, AC10) | The screen cannot tell "no right" from "nothing there". Guessing from 403 fails for lists, and a hotel without rooms stays invisible. **The application cannot be built without it** |
+| **M2** | The hotels the user may see, with id and name; actions to add with a given id, rename and delete; different refusals for "has rooms", "exists already", empty and too long name | Top of the navigation, hotel menu, Hotels | The user sees a shortened id. Decided: hotels become data with a screen of their own ([M2](backend.md#m2-hotels)) |
 | **M3** | Reservations of one hotel, selected by: state (current, waiting, past and cancelled), one room, days in common with a period, the proposed one included. Order: "current" the nearest arrival first; "waiting" running times before those that ran out, the shortest running time first, then the last one to run out; "past and cancelled" the latest first. The time of a proposal counts in place of the time of its reservation. With a `total` | Waiting rows, the number in the navigation, Reservations, "Take out of use" | AC3 and AC4 cannot be met: the list begins with the oldest stays, and the screen would have to read all of them, thousands, 100 at a time |
 | **M4** | One reservation by its id, only for hotels with the right | The page of a reservation, reading before and after an action (the only source of `confirmBy` right after "Reserve"), "Try again" | The screen has to search all pages before every action |
 | **M5** | Number of current reservations of one room, and how many of them are unconfirmed | "Take out of use" (AC7) | Nothing new when M3 has the room, the state and a `total` |
@@ -310,5 +317,5 @@ What the screens need and the API does not have. How it is delivered is decided 
 
 - The three services have to be reached through one address (C3).
 - The demo data have no reservation and no user with two hotels. To see the screens as in the mock, they need reservations that are confirmed, waiting, with a proposed period, past and cancelled
-  (AC16), and one user with rights in both hotels (AC9).
+  (AC16), and one user with rights in both hotels (AC9). Past stays will not be there, because the domain refuses them ([Data and API](backend.md#beyond-the-api)).
 - A reservation that waits is only waiting for 15 minutes after the demo script. Afterwards it is shown as "Time ran out", which is a useful example too.
