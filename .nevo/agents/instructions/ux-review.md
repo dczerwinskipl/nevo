@@ -15,6 +15,13 @@ can still be a bad screen.
    change of the look. Workarounds are in one place and say what they wait for.
 6. **Layout.** Repeat the measurements of "Check the rendered screen" at the widths, in the languages and themes it names.
 
+**For a mock** the rendered page is the mock itself, and it is not built from the real components:
+
+- Look at it at about 1440 and 375 px in both themes, in the one language it has. Read the texts of the other language in the UX document.
+- Check the use of Nevo UI in the UX document: does the named component exist and can it do this, and is every gap named? A difference in pixels from
+  the real component is not a finding.
+- States that only the UX document describes are enough, unless the owner cannot decide without seeing one.
+
 For every finding give the place, what the user loses, and the expected result, with the severity from the reviewer role. Say whether the
 decision itself is wrong, its implementation is wrong, or a decision is missing; only the owner can give the last one. Do not propose
 another layout only because it is possible. If you could not open the screen, the review is not done: say what was missing.

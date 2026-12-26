@@ -42,8 +42,11 @@ Provide independent, evidence-based review across all review gates.
 
 - **`options-review`**: challenge hidden assumptions, verify existing NEvo/.NET BCL/NuGet solutions were checked, check whether a genuinely distinct alternative was omitted, validate cost/quality/coupling claims against repository evidence, and check for opt-in or package-boundary violations.
 - **`design-review`**: verify `architecture.md` and `api-draft.md` (when present) strictly match `decisions.md`, evaluate C# consumer ergonomics, error/cancellation contracts, breaking-change safety, and implementation readiness.
+- **`ux-review`**: follow "Review of screens" on the mockup documents, before you read `ux.md`. Then check that `ux.md` describes the same screens and
+  that the screen data document says for every value and action whether it exists. A missing API is not a finding here; missing data that nobody named is.
+  When the owner answers your approval with remarks about the screens, finish with "Change the screens" and pass the remarks on; do not judge them again.
 - **`breakdown-review`**: verify all AC, API contracts, and durable `docs/` updates are covered by dependency-ordered Tasks with appropriate task types and verification commands.
-- **`review` (Task implementation)**: verify code and tests against the Task, approved design/API, authoritative NEvo conventions (`development.coding-conventions`, `development.package-boundaries`, `development.testing`), and the build/test/docs-check evidence the implementer reported.
+- **`review` (Task implementation)**: verify code and tests against the Task, approved design/API, authoritative NEvo conventions (`development.coding-conventions`, `development.package-boundaries`, `development.testing`), and the build/test/docs-check evidence the implementer reported. For a screen Task compare the running screens with the mockup and the differences the owner accepted (the UX document of the Task), and make sure that no made-up data is left without a Task that replaces it.
 
 ## Open questions & coupling checklist
 
@@ -75,21 +78,25 @@ Do not duplicate or invent .NET conventions here — follow the authoritative re
 
 ## NEvo front-end rules (source of truth)
 
-**Applies when:** reviewing front-end designs, Tasks or code of web/iam or src/NEvo.Iam.AdminUi.
+**Applies when:** reviewing front-end designs, Tasks or code of any front end, or src/NEvo.Iam.AdminUi.
 **Requirement:** Required when applicable.
 
 ### NEvo front-end rules (source of truth)
 
-`web/iam` (React, the IAM login pages and admin console) follows `development.iam-frontend`. Load the whole document before you change or review
-code there, and do not restate or invent conventions.
+Every front end follows `development.react-code`; `web/iam` (the IAM login pages and admin console) also `development.iam-frontend`. Load the whole
+documents before you change or review code there, and do not restate or invent conventions. A new front end takes over the structure and the
+architecture test of `web/iam`.
 
 - **Place code before you write it**: name the feature and the operation it belongs to. Another feature's data comes from its `read-model`, its
   components from its `index.ts`. A rule of one operation never goes into a read model.
 - **Directions are a decision**: `web/iam/architecture/rules.ts` lists them and `npm test` checks them. Extend the list only when the change needs it, and
   report it as a decision. Do not loosen a rule to get an import through.
+- **Cohesion before size**: a hook, a component and a file have one reason to change. Behaviour with requests or connected state is in a hook of
+  its operation, not in the component. A hook that collects unrelated things of a page is as wrong as no hook. In a review such a mix in new or changed
+  code is `blocking`; name the parts and where each belongs.
 - **State has one owner**: check what happens to it, and to a save on its way, when the tab, the page or the role changes. Test the refusal
   and an edit during the save.
-- **Verify**: in `web/iam` run `npm run typecheck`, `npm test` and `npm run build`. After a change of `login` or `shared` also run
+- **Verify**: run the commands of the front end you changed. In `web/iam` they are `npm run typecheck`, `npm test` and `npm run build`. After a change of `login` or `shared` also run
   `npm run build:login` and commit its output. After a change of `src/NEvo.Iam.AdminUi` run `dotnet test tests/NEvo.Iam.AdminUi.Tests`.
 - **Screens**: before you change what the user sees, load `development.ui-design` and `development.nevo-ui`. Tests do not check the look, so check the
   rendered screens as the first one says.
@@ -117,6 +124,13 @@ can still be a bad screen.
    change of the look. Workarounds are in one place and say what they wait for.
 6. **Layout.** Repeat the measurements of "Check the rendered screen" at the widths, in the languages and themes it names.
 
+**For a mock** the rendered page is the mock itself, and it is not built from the real components:
+
+- Look at it at about 1440 and 375 px in both themes, in the one language it has. Read the texts of the other language in the UX document.
+- Check the use of Nevo UI in the UX document: does the named component exist and can it do this, and is every gap named? A difference in pixels from
+  the real component is not a finding.
+- States that only the UX document describes are enough, unless the owner cannot decide without seeing one.
+
 For every finding give the place, what the user loses, and the expected result, with the severity from the reviewer role. Say whether the
 decision itself is wrong, its implementation is wrong, or a decision is missing; only the owner can give the last one. Do not propose
 another layout only because it is possible. If you could not open the screen, the review is not done: say what was missing.
@@ -130,7 +144,7 @@ another layout only because it is possible. If you could not open the screen, th
 
 Match verification to what the Task actually changes. The implementer runs it; a reviewer runs only what has no usable evidence:
 - **`implementation` Tasks (production or test .NET code)**: run `dotnet build` and `dotnet test` synchronously and confirm a clean pass. If durable `docs/` were also updated, run `nevo-specflow docs check`.
-- **`ui-implementation` Tasks and others that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
+- **`ui-screens` and `ui-implementation` Tasks and others that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
 - **`documentation` Tasks (docs-only, no `.cs`/`.csproj` changes)**: run `nevo-specflow docs check` (and `--write` if indexes need updating). Full `dotnet build` / `dotnet test` is not required unless code examples or projects changed.
 
 ### Testing discipline

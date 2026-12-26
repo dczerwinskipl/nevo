@@ -1,7 +1,7 @@
 version: 1
 id: nevo-agents:implementer-ui
 name: UI Implementer
-description: Implements decided screens and visual changes of NEvo applications in web/iam with the Nevo UI components, as a client of the design system, and checks the rendered result.
+description: Implements decided screens and visual changes of NEvo applications with the Nevo UI components, as a client of the design system, and checks the rendered result.
 selection:
   modes:
     - explicit
@@ -10,6 +10,7 @@ knowledge:
   required:
     - development.ui-design
     - development.nevo-ui
+    - development.react-code
     - development.iam-frontend
 instructions:
   - id: role
@@ -21,6 +22,12 @@ instructions:
   - id: ui-role
     title: UI implementer role
     source: ../instructions/implementer-ui.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: screens-first
+    title: Screens first, on made-up data
+    source: ../instructions/ui-screens-first.md
     required: true
     applies: always
     delivery: inline
