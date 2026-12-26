@@ -96,7 +96,7 @@
       "read_when": [
         "modifying event dispatch",
         "adding or reordering middleware",
-        "working with outbox partitioning"
+        "working with outbox partitioning or delivery order"
       ],
       "summary": "Shared rollback, isolated handler failures, inbox redelivery, retry boundaries, cancellation and uncertain commits.",
       "related": [
@@ -129,7 +129,7 @@
         "implementing idempotency",
         "modifying message persistence"
       ],
-      "summary": "Inbox (idempotency) and outbox (transactional message publishing) abstractions. Both are opt-in — not required for basic messaging scenarios.",
+      "summary": "Inbox (idempotency) and outbox (transactional message publishing) abstractions, and the delivery of outbox events: contracts, lease and order. Both are opt-in — not required for basic messaging scenarios.",
       "related": [
         "development.transaction-model",
         "development.messaging-pipeline"
@@ -459,7 +459,8 @@
       "file": "docs/development/transport-development.md",
       "read_when": [
         "adding a new transport to NEvo itself",
-        "implementing IExternalMessageDispatchStrategy"
+        "implementing IExternalMessageDispatchStrategy",
+        "implementing IOutboxTransport"
       ],
       "summary": "How to add a new transport mechanism to NEvo itself, as distinct from a consumer using an existing one. Worked example: NEvo.Messaging.Web.",
       "related": [
@@ -549,7 +550,7 @@
       "read_when": [
         "sending messages across services over HTTP with NEvo.Messaging.Web"
       ],
-      "summary": "Dispatching a command from one service to another over REST, generalized from the example app's cross-service scenario.",
+      "summary": "Dispatching a command or a query from one service to another over REST, generalized from the example app's cross-service scenario, and choosing between a command and an event.",
       "related": []
     },
     {
@@ -579,13 +580,15 @@
     {
       "id": "guides.example-app-walkthrough",
       "type": "product",
-      "title": "ExampleApp walkthrough",
+      "title": "Booking system walkthrough",
       "status": "current",
       "file": "docs/usage/example-app-walkthrough.md",
       "read_when": [
-        "running or exploring the NEvo ExampleApp end-to-end scenarios"
+        "running or exploring the NEvo example application end to end",
+        "deciding between a modular monolith and microservices",
+        "deciding how modules of one application should talk to each other"
       ],
-      "summary": "End-to-end guide to examples/ExampleApp: the Invoice reference module in its three authorization modes, the identity host, cross-service dispatch with client credentials, and the Document event-sourcing example.",
+      "summary": "The example application in examples/BookingSystem, a hotel booking system: why to start with a monolith and what a split into services costs. The same scenario in one host and in three, what a failure does in each, and when to use a command and when an event.",
       "related": []
     },
     {
@@ -623,9 +626,10 @@
       "status": "current",
       "file": "docs/usage/inbox-outbox.md",
       "read_when": [
-        "enabling transactional outbox or idempotent inbox in a service"
+        "enabling transactional outbox or idempotent inbox in a service",
+        "delivering events to other hosts, or finding, repeating and discarding undelivered events"
       ],
-      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior and schema migration.",
+      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior, delivery of events to other hosts and schema migration.",
       "related": []
     },
     {
@@ -661,7 +665,7 @@
       "read_when": [
         "getting started with NEvo for the first time"
       ],
-      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape examples/ExampleApp runs for real.",
+      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape the example applications build on.",
       "related": []
     },
     {
@@ -901,7 +905,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation"
       ],
-      "summary": "EF transaction adapter, inbox and outbox stores, registration and schema migration.",
+      "summary": "EF transaction adapter, inbox, outbox and outbox delivery stores, registration and schema migration.",
       "related": []
     },
     {
@@ -913,7 +917,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.Web HTTP transport and REST dispatch contracts"
       ],
-      "summary": "HTTP transport for messaging: REST dispatch to external services and ASP.NET Core route mapping for commands and generic message envelopes.",
+      "summary": "HTTP transport for messaging: REST dispatch to external services, delivery of outbox events over REST, and ASP.NET Core route mapping for commands and generic message envelopes.",
       "related": []
     },
     {
@@ -993,7 +997,7 @@
       "read_when": [
         "checking known defects, gaps, and limitations across NEvo packages"
       ],
-      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages. Every entry was previously documented only inside an individual package doc's Limitations section; this document consolidates them into one place.",
+      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages.",
       "related": []
     }
   ]

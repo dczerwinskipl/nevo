@@ -88,7 +88,7 @@ builder.Services.AddEventSourcing(
 
 An aggregate root implements `IAggregateRoot<TId>` (a marker requiring an `Id`). Model
 each distinct lifecycle stage as its own concrete type, using the Documents example
-(`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/Domain/Document.cs`) as the
+(`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/Document.cs`) as the
 reference:
 
 ```csharp
@@ -408,7 +408,7 @@ chainable with `.RequireAuthorization()` exactly like `MapCommandEndpoint`.
 
 ## 9. Example: the Documents service
 
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api` is the canonical, runnable
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api` is the canonical, runnable
 walkthrough for everything above — every command handled through the aggregate-method
 convention, message-level permission on `ApproveDocument`, decision-method parameter
 injection for the approver's identity, both `MapCommandEndpoint`/`MapQueryEndpoint`
@@ -416,11 +416,11 @@ mappings, and reload-after-write reconstructing the correct concrete state. Run 
 directly (no other example project needed):
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Documents.Api
+dotnet run --project examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api
 ```
 
 See its own `WALKTHROUGH.md`
-(`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/WALKTHROUGH.md`) for the full
+(`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md`) for the full
 step-by-step: create → query → change → approve denied (401 unauthenticated, then 403
 authenticated-but-unpermitted) → approve succeeding → query again showing the
 `ApprovedDocument`-shaped result with the real approver's id.
@@ -459,5 +459,5 @@ failure modes, approve success, and the final query showing the reloaded
 - [Queries](queries.md) — Query fundamentals independent of Event Sourcing.
 - [Authorization](authorization.md) — the permission checks Event Sourcing's
   message-level checks build on.
-- [ExampleApp walkthrough](example-app-walkthrough.md) — the other example projects
+- [Booking system walkthrough](example-app-walkthrough.md) — the other example application
   (authorization, identity, cross-service dispatch) this guide doesn't cover.

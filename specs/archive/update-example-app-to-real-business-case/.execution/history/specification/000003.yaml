@@ -1,0 +1,13 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: return
+sequence: 3
+at: 2026-12-25T10:36:13.626Z
+from:
+  state: ready
+  step: requirements
+to: requirements
+feedback: |-
+  I would like to skip unfinished features. So far we were adding transaction, iam, command and event handler, queries are fully implemented. We are also able to send message via rest. We should check implementation for inbox and outbox (this is only extension that I want to allow as example should cover microservicea). Prefered struxture would be - separate project with domain and separate two kind of hosts - microservice and same login i modular monolith. I want to show, that we can take out part of the solution and communicste using rest messenging enspoint, without chaning any logic.
+
+  Please plan so far two or three different services/domain. You can also take a look into my old example in https://github.com/dczerwinskipl/ai-sdlc-from-scratch/tree/main/01-ai-agent-instructions/advanced - there was already example app and project how to extend it (part of specification). Lets skip all orchestrations(sagas), event sourcing for nów, we will add it later

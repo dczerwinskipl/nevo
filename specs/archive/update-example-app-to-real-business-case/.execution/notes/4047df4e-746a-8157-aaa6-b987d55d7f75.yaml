@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 4047df4e-746a-8157-aaa6-b987d55d7f75
+kind: issue
+title: A receiving host that renames JSON properties cannot receive messages
+body: |-
+  `/dispatch` binds `MessageEnvelopeDto` with the HTTP JSON options of the receiving host, and the caller always writes it with the default names. A host that sets `ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower)` cannot receive any message: command, event or query.
+
+  Run (temporary probe test, removed afterwards): a query to such a host answered 500, `nevoOutcome` = `failed`, detail "Value cannot be null. (Parameter 'typeName')".
+
+  The behaviour is older than this Task and also affects commands. queries-over-rest writes and reads **results** with web JSON whatever the host configures; its tests use a receiving host with other options (no naming policy, string enums, numbers as strings), not one that renames properties. A fix would read the envelope independently of the host options.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 09cd1f0b-69ba-40e5-817f-7f2fed29a06f
+  sessionId: d88ff147-db8e-433c-8b00-26e593c2999b
+  taskId: queries-over-rest
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Web/RoutesExtensions.cs
+createdAt: 2026-12-25T19:36:23.256Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

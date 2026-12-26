@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 5c9d855a-c999-8a66-8194-3d47c80e1304
+noteId: 7fc33d83-f70e-8640-89b8-7dc0e58c477e
+previous: null
+at: 2026-12-26T01:18:26.230Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 91247aab-cc4e-470e-bf0d-37800c0cf79e
+  sessionId: 680a799a-9511-484a-88ec-5e575c970593
+  taskId: booking-walkthrough
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The section 'Users, roles and modes' of the walkthrough says all four points, including the second administrator.
+  refs:
+    - path: docs/usage/example-app-walkthrough.md

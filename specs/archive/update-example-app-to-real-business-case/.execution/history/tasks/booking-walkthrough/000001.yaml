@@ -1,0 +1,123 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-walkthrough
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T00:43:32.871Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 680a799a-9511-484a-88ec-5e575c970593
+hostData:
+  kind: agent-attempt
+  attemptId: 91247aab-cc4e-470e-bf0d-37800c0cf79e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 09f550c938b245d341c61cc14b08f89c32522a80e3d2e2e4808603db8f62ba26
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T01:18:53.462Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 680a799a-9511-484a-88ec-5e575c970593
+requestDigest: bad83b710f452b62d187ddbee3848a6feeba575b6dd9fecad0f41b79b581c679
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The walkthrough of the booking system is written and its commands were run in both setups.
+
+    **Changed**
+    - `guides.example-app-walkthrough` rewritten (id and file name kept, title now "Booking system walkthrough"): modules, the scenario in the monolith and with three services, what changed and what it costs, the failure table with steps to repeat, the overdue list, command or event, trade-offs, what comes later, roles and modes. It keeps short sections on the mailbox, the admin console and cross-service dispatch (other documents link to the last two).
+    - `examples/BookingSystem/README.md` (new).
+    - `guides.cross-service-messaging`: "Clean up after a failed call".
+    - `guides.audit`: "One log for several modules" and "Without a default store". `project.known-issues`: client credentials point to `ServiceHosting`; the intended behaviour of the `[Audited]` entry now says it is not decided.
+    - **Beyond the listed scope:** `demo-data.mjs` has a new `token <user>` command that prints an access token, so the guide's requests run from a shell; one line each in `README.md` and `docs/usage/README.md`; generated index.
+
+    **Verification** (Docker on Windows, Git Bash)
+    - `nevo-specflow docs check --write`: OK, 66 documents. `git diff --check`: clean.
+    - The guide's bash blocks were extracted from the file and run. Microservices: all blocks, with `dnx` written `dnx.cmd` as the guide says for Git Bash. Monolith: demo data, setup, scenario and the refusal block. AppHost was started with the same `dotnet run` lines in the background and stopped with `aspire stop` instead of Ctrl+C. Resources were stopped with the CLI, not with the dashboard buttons (not tried).
+    - Both setups: the scenario gave the same statuses; the shifted period gave 409 `room.not-available`.
+    - Availability stopped: reserve 500 after about 11 s and nothing stored, confirm 500, withdraw and cancel 200, the days free after the restart.
+    - Identity stopped: confirm 500, room names null, cancel 200, the room freed only after the restart. In the monolith, reserve, confirm and cancel still answered 200.
+    - Overdue: not as one 15-minute wait inside the block. I ran its last three commands on reservations made more than 15 minutes earlier: listed, 409 `hold.expired`, cancel 200; for a changed period also 409 `hold.expired` and withdraw 200.
+    - Audit table: a temporary project gave the four results in the guide, and two logs on one store were refused at start.
+    - `dotnet build` of the AppHost: 0 errors. No `.cs` or project file changed, so `dotnet test` was not run. The new audit snippet is not compiled; it follows `NEvo.Booking.Hosting`.
+
+    **Not covered by steps:** a lost answer, a crash after the hold, a broken database, two people at once. The guide says the tests produce them.
+
+    **Left for `remove-example-app`** (note 2db12ab9): links in other guides to content of the old example, and the ServiceA bullet in the walkthrough.
+
+    I removed the SQL container, its volume and `booking-iam.db` that my runs created. The AppHost's generated client secrets remain in its user secrets.
+  artifacts: []

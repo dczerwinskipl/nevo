@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: booking-domain
+title: Write the domain models of the booking system
+type: implementation
+status: ready
+dependsOn:
+  - move-shared-hosting
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: overview
+    section: owner-decisions-2026-12-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: projects
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: what-each-module-owns
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: rules-that-always-hold
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: operations-of-reservations
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+    artifact: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true

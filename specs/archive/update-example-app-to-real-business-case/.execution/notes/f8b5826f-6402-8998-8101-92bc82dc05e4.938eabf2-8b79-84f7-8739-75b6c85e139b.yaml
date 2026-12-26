@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 938eabf2-8b79-84f7-8739-75b6c85e139b
+noteId: f8b5826f-6402-8998-8101-92bc82dc05e4
+previous: null
+at: 2026-12-25T23:15:23.498Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+  taskId: booking-failure-scenarios
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "All four tests of MonolithSqlServerClaimTests now use readCommittedSnapshot: true. The class passed in every run of this attempt; the rare deadlock itself was not reproduced."
+  refs:
+    - path: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerClaimTests.cs

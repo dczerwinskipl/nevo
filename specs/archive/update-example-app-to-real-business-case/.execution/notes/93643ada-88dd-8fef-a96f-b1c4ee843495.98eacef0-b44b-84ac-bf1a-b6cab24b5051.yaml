@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 98eacef0-b44b-84ac-bf1a-b6cab24b5051
+noteId: 93643ada-88dd-8fef-a96f-b1c4ee843495
+previous: null
+at: 2026-12-25T21:22:15.859Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0e1abc60-6a1e-43bf-a2ca-ce7f3cad52de
+  sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+  taskId: booking-reservations
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Client reservations in the identity host settings; grants rooms.call and availability.call for service:reservations in the two services; the Reservations service has ServiceCalls settings, the dispatcher, the event receiver and the 5 s limit on the availability client. The service tests use these committed settings files.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations.Service/Program.cs

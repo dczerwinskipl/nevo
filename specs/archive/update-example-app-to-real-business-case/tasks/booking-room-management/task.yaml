@@ -1,0 +1,77 @@
+schemaVersion: 1
+id: booking-room-management
+title: Build the first module and the monolith
+type: implementation
+status: ready
+dependsOn:
+  - booking-domain
+  - refusals-at-endpoints
+  - outbox-publishing
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: chosen-structure
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: package-boundaries-dependencies
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: permissions
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: audit
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: data
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: verification
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+    artifact: true
+  - kind: path
+    path: examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api
+    required: true
+  - kind: path
+    path: tests/NEvo.ExampleApp.Tests
+    required: true
+  - kind: project-document
+    id: guides.audit
+    required: true
+  - kind: project-document
+    id: guides.authorization
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+    section: relational-coverage-and-limits

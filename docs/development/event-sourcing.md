@@ -368,10 +368,10 @@ authorization layers above (it answers "who," not "are they allowed").
 `UnauthorizedAccessException` specifically so `NEvo.Messaging.Web` can recognize and map
 it without a new project reference in either direction.
 `RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs`)
-matches on the base `UnauthorizedAccessException` type — `Left` → 403 if the exception
-is (or derives from) `UnauthorizedAccessException`; a concurrency conflict, such as
-`AggregateConcurrencyException`, → [409](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts);
-`Right` → 200. An
+matches on the base `UnauthorizedAccessException` type, so a `Left` of it or of a derived type is 403; a concurrency
+conflict, such as `AggregateConcurrencyException`, is [409](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts);
+the other statuses are in the
+[mapping of `NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping). An
 unauthenticated request never reaches this mapping at all — the existing ASP.NET
 authentication/authorization gate returns 401 first, before any NEvo check runs.
 
@@ -440,13 +440,13 @@ alternative modeling style finds them directly, without needing spec history:
 
 ## Reference implementation
 
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api` is the maintainer-facing reference
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api` is the maintainer-facing reference
 implementation for everything above: aggregate-method convention handling for
 `CreateDocument`/`ChangeDocument`, message-level `[RequirePermission<ApproveDocuments>]` on
 `ApproveDocument`, decision-method parameter injection for the approver's identity via
 `ICurrentIdentity`, and both `MapCommandEndpoint`/`MapQueryEndpoint` HTTP
 mappings. See `docs/usage/event-sourcing.md` § 9 for the consumer-facing walkthrough and
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/WALKTHROUGH.md` for the runnable
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md` for the runnable
 step-by-step.
 
 ## Known open questions

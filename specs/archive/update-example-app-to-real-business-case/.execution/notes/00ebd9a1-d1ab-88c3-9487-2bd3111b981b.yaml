@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 00ebd9a1-d1ab-88c3-9487-2bd3111b981b
+kind: issue
+title: "Guides: use a new scope after a failed publish outside a transaction"
+body: |-
+  Seen while reviewing `outbox-publishing`, on SQL Server LocalDB.
+
+  Outside a transaction, a row that the database refuses (tried: an order key of 300 characters, the column holds 255) stays tracked in
+  the `DbContext` of the scope. Publishing returns `Left(DbUpdateException)`, and every later publish in the **same scope** fails with it
+  too, also for a correct event. From the code, `EntityFrameworkMessageOutbox` has the same pattern.
+
+  Inside a transaction such a key fails only when the changes are flushed: publishing returned `Right`, and the command returned
+  `Left(DbUpdateException)` with nothing stored. SQLite does not check the length.
+
+  For the guide: use a new scope after a failed publish, and keep order keys short.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: fda6b0a0-b878-4953-8aae-3a47de0ce6a6
+  sessionId: 62e07dda-afd2-4a07-8f47-f2d7707e4861
+  taskId: outbox-publishing
+target:
+  taskId: docs-outbox-delivery
+refs:
+  - path: src/NEvo.Messaging.EntityFramework/EntityFrameworkOutboxDeliveryStore.cs
+createdAt: 2026-12-25T17:55:00.365Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 26f2ed81-cee0-8860-b6ac-f2356716d664
+kind: issue
+title: "REST event receiver: reuse the answer rules and do not follow redirects"
+body: |-
+  From `rest-client-outcomes`. The rules of "How the caller reads an answer" are in `ReceiverAnswers` (`NEvo.Messaging.Web`, internal), used by `RestMessageClientService`.
+
+  For the REST outbox transport:
+
+  - Send with `RestMessageClientService.DispatchAsync` (without a result), so that the rules stay in one place. A call that the worker cancels returns `Left(OperationCanceledException)`.
+  - `AddRestMessageDispatcher` turns off redirects for its HTTP client (`DoNotFollowRedirects` in `ServiceCollectionExtensions`). `AddRestEventReceiver` needs the same: a followed redirect to a page that answers 200 would mark an event as delivered.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1a4b28e5-a478-4ab0-9c73-a625c418fa5c
+  sessionId: 297e811c-f59c-441e-82ac-7c2003f49633
+  taskId: rest-client-outcomes
+target:
+  taskId: outbox-rest-receivers
+refs:
+  - path: src/NEvo.Messaging.Web/ServiceCollectionExtensions.cs
+createdAt: 2026-12-25T19:25:04.126Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

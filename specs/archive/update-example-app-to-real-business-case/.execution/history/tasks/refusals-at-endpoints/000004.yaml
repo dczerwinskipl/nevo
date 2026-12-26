@@ -1,0 +1,126 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: refusals-at-endpoints
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-25T18:10:48.787Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 79df8bee-6891-4697-8c26-f3a71810d7de
+hostData:
+  kind: agent-attempt
+  attemptId: f090735e-5182-41d6-8dea-7a706a3912f0
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 4e997b104bac25593a7ed950071d3f51e0ce298f8c0567f6e28e4c4117e6196f
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T18:12:55.791Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 79df8bee-6891-4697-8c26-f3a71810d7de
+requestDigest: a2cf0d4d446553105348cb65ac538a7c21e7a66bbd53b9b0290271ba71bf6a4e
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. F1, F2 and F3 are verified; no new findings.
+
+    I read the whole diff of attempt 2 and the resulting TransientFailures.cs. The rest of the change was reviewed in attempt 1. An error around an AggregateException is decided by the errors inside it alone, so a TimeoutException around an aggregate with a refusal is `failed`: this follows the draft ("every single error").
+
+    Checks I ran from the root:
+    - dotnet build NEvo.sln --no-incremental: 0 errors, 5 warnings (CS8767, EF1001), none in files of this Task.
+    - dotnet test --no-build for each of the 25 test projects of NEvo.sln, six at a time: all passed, 0 failed, 0 skipped. Among them Messaging.Web 122, Messaging 203, Messaging.EntityFramework 184, Iam.Web 20 (its tests are unchanged against main).
+    - Messaging.Web.Tests three more times at the same time: 122 of 122 each.
+    - nevo-specflow docs check: OK, 66 documents.
+    - The probe of attempt 1 (.nevo/local/scratch/probe-review-refusals, not part of the change), without a provider, with the EF provider on SQLite and with a provider that cannot be built: all outcomes as the draft says.
+    - No project file or package reference changed.
+
+    Not covered: tests/NEvo.Iam.AdminUi.Tests (not in NEvo.sln, not touched), a real transient error of SQL Server, mutation of the new tests.
+
+    Accepted limit, from attempt 1: a raw EfTransactionCommitOutcomeUncertainException with a transient cause, from code that uses the EF coordinator directly, counts as transient. NEvo.Messaging.Web must not reference EF, and the provider path maps the exception.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: Read TransientFailures.cs and repeated the probe of attempt 1 through the real /dispatch. Time limit with refusal and time limit with cancellation, wrapped around the errors of a nested parallel event, are now `failed` in both orders, without a provider and with the EF provider. Single and isolated errors answer as before. The new WrappedEvent tests cover both orders with and without a provider, and the fake provider now follows InnerException.
+      - id: F2
+        change: verified
+        text: "Repeated the probe with a provider whose factory throws: every failure now has problem details with the first error and `nevoOutcome` (refusal `failed`, time limit `unavailable`). The error of the provider is logged (read). ProviderThatCannotBeBuilt_DoesNotHideTheError covers it."
+      - id: F3
+        change: verified
+        text: Read the five corrected documents against the code. The statements are right, the linked heading exists, no line reference to RoutesExtensions.cs is left in docs/, and docs check is OK.

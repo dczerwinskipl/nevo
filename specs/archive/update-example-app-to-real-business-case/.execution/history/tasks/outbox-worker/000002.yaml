@@ -1,0 +1,157 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-worker
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T19:09:56.483Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8e02e382-6fb3-49e0-83cb-3b9c9262dfc2
+hostData:
+  kind: agent-attempt
+  attemptId: afed1491-89b6-49af-bdee-07ffca5d419a
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 5d08e5c1ad16115b0e47668e0a41fc13907b5a0b97f3d1f782d896a440d695f9
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T19:19:28.335Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8e02e382-6fb3-49e0-83cb-3b9c9262dfc2
+requestDigest: a723c1498bb71a51670099e8fbf778a9ac5f6781dc2e3599f446044290c98679
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The worker follows the Task, the API draft and the architecture. Four minor findings, nothing blocking.
+
+    **Reviewed:** the whole commit ef1b5fb1 (source, tests, docs) against `task.md`, the API draft and the architecture, together with the store it uses. No project file, package reference or former test changed. The only new public type is `IOutboxTransport`, as in the draft.
+
+    **Checks I ran** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, as before.
+    - `dotnet test --no-build` for each of the 25 test projects of the solution, six at a time: all passed, 0 failed, 0 skipped. `NEvo.Messaging.Tests` 217, `NEvo.Messaging.EntityFramework.Tests` 199, its SQL Server tests on LocalDB.
+    - For flakiness: `OutboxDeliveryWorkerTests` three times at the same time (15 of 15 each), `OutboxReceiverLoopTests` three times (14 of 14 each).
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace --verify-no-changes` on the changed `.cs` files: nothing reported.
+    - My temporary program on LocalDB: 4 workers, one stopped while publishing went on, 2 receivers, 8 keys, 12 % random failures.
+      - READ_COMMITTED_SNAPSHOT on, one run: 4336 of 4336 rows arrived, no duplicate, in order per key.
+      - Off: in order in all six runs, no duplicate in the five runs where I could count them reliably. `LeaseAsync` was a deadlock victim 10 to 30 times per run; the workers logged it and went on. Five runs ended at my time limit with rows still waiting, so "everything arrives" is shown there only by the run without random failures (2608 of 2608).
+    - The same program for a store that fails in the middle of a batch, a failing `Dispose`, a transport that cannot be built and `PollInterval` zero: see the findings.
+
+    **The implementer's choices:** I agree with them, also with refusing two transports for one receiver and with sending a later row only with half of its lease left. Note 945998af is really done: a settling call is repeated.
+
+    **New note** for the Specification: `LeaseAsync` leaves rows taken when it fails half way. The cause is in the finished store, not in this change.
+
+    **Not covered:** `tests/NEvo.Iam.AdminUi.Tests` (not in the solution, not touched), a killed process (only a stopped host), a stop while the database is down, mutation of the new tests. `project.known-issues` and the guides still say that a publisher is missing; `docs-outbox-delivery` covers that.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging/Outbox/OutboxReceiverLoop.cs:79
+        severity: minor
+        text: |-
+          After an outcome could not be recorded at all, the loop still sends the rest of the batch. When the database goes away in the middle of a batch, every further send is a success that nobody records, so the event arrives again after the lease.
+          Run (a store that fails from the first send on, batch of 20): 20 of 20 events sent, none recorded, each after 5 vain tries.
+          Delivery stays "at least once" and in order, and the implementer names it as an open risk. But the duplicates are avoidable.
+          Expected fix: let `SettleAsync` say whether it gave up, and end the batch then. The next `LeaseAsync` decides, with its growing pause, whether the database is back.
+      - id: F2
+        change: raised
+        place: src/NEvo.Messaging/Outbox/OutboxReceiverLoop.cs:167
+        severity: minor
+        text: |-
+          The result of the transport is lost when disposing the scope of the message throws (`await using var scope`). The error leaves `SendAsync` after a successful send, the row is released, and the same event is sent again without an end: it is neither counted nor deferred, and the rows behind it in the batch are released each time.
+          Run (a scoped service whose `Dispose` throws, MaxAttempts 3, MaxPause 100 ms): 46 sends of one event in 5 seconds, row still `Created` with 0 attempts.
+          It needs a faulty service in the application, so it does not block.
+          Expected fix: once the transport has answered, keep that answer; catch and log an error from disposing.
+      - id: F3
+        change: raised
+        place: src/NEvo.Messaging/Outbox/OutboxReceiverLoop.cs:177
+        severity: minor
+        text: |-
+          `GetServices<IOutboxTransport>()` builds the transports of all receivers for every message. If the one of B cannot be built while the host runs, A gets nothing either, although each receiver has its own loop. The pause does not grow, because `_failuresInARow` is set to 0 after every successful lease (line 63).
+          Run: B cannot be built after the start; 0 calls to A in 8 seconds, and a logged pause of 1 second each time.
+          From reading only: `GetReceiversAsync` is outside every try in `OutboxDeliveryProcessor.RunAsync` and in `OutboxDeliveryHostedService`, so an error there ends the background service, against its comment "It never ends with an error".
+          Expected fix: reset the counter only after a batch went through, and guard the reading of the names. Say in the docs of `IOutboxTransport` that a constructor must not fail or do work, because every transport is built for every message.
+      - id: F4
+        change: raised
+        place: src/NEvo.Messaging/Outbox/OutboxReceiverLoop.cs:99
+        severity: minor
+        text: |-
+          A `PollInterval` of zero or less makes an idle loop query the database without a pause. Run on SQLite with zero: 6432 lease queries in 3 seconds, about one CPU core, for one receiver.
+          The API draft names only the other three settings for the check at start, so a refusal there would be the owner's choice. A lower limit in the loop needs no change of the contract.
+          Expected fix: use a shortest pause here, as `OutboxBackoff` does for `MaxPause`.

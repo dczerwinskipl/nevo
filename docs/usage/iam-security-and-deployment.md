@@ -139,4 +139,4 @@ refused; the health check is healthy; a denied command appears in `GET /iam/audi
 
 ## Next steps
 
-[Audit](audit.md) and the [example walkthrough](example-app-walkthrough.md).
+[Audit](audit.md) and the [booking system walkthrough](example-app-walkthrough.md).

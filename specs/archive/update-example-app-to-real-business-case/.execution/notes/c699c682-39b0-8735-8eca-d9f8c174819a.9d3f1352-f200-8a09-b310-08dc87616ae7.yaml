@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9d3f1352-f200-8a09-b310-08dc87616ae7
+noteId: c699c682-39b0-8735-8eca-d9f8c174819a
+previous: null
+at: 2026-12-25T22:26:33.639Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e6e71510-e624-4a8f-b020-9d7697dfa34f
+  sessionId: b929e051-ce32-4256-8eee-5b747c61cb07
+  taskId: booking-apphost
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The AppHost names the identity host by Authentication__Schemes__NevoIdentity__Authority, starts the monolith with embedded-iam and the services with the launch profile of the mode. The AppHost project has a new name, so its SQL volume and identity database are new and register the client web with the current redirect URIs.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.AppHost/Program.cs

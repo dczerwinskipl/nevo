@@ -108,8 +108,8 @@ EF Core sources need `AddEntityFrameworkQueries`; see
 With local roles, `Registration.LocalRoles` gives an accountant read and create on invoices of companies A and B and
 update in A only, with no delete.
 
-The [example application](example-app-walkthrough.md) is stricter: it also restricts create to A, adds approval in B
-with a limit, and runs the same handlers with roles from token claims, from configuration and from embedded IAM.
+The [booking system](example-app-walkthrough.md#users-roles-and-modes) is a larger application: its roles are scoped to
+hotels, and the same handlers run with roles from token claims, from configuration and from embedded IAM.
 
 ### 6. Local roles
 
@@ -233,7 +233,9 @@ Further levels (an extensible IAM model, remote and standalone IAM) are designed
 ## Verification
 
 Call the endpoint as a principal with and without the grant: success, then `403`. Read a row outside the scope by id:
-the same `404` as an unknown id. The [example walkthrough](example-app-walkthrough.md) does both.
+the same `404` as an unknown id (`GetInvoiceHandler` in the samples). The scenario tests of the
+[booking system](example-app-walkthrough.md) check success, `403`, and the same `404` for changing an object by id outside the
+scope and an unknown one (`tests/NEvo.Booking.Tests`).
 
 ## Next steps
 

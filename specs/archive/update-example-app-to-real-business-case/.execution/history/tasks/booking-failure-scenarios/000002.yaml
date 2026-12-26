@@ -1,0 +1,171 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-failure-scenarios
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T23:16:27.855Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a235dc17-05cf-44b2-835d-9358eada0500
+hostData:
+  kind: agent-attempt
+  attemptId: 7adef44d-4ac8-4fbd-bbab-ba4bf984be46
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 2f3a456f66d9c98350dbc83f3a15c83cd61339501f3f67fef3159392e4f9874c
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T23:32:15.675Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a235dc17-05cf-44b2-835d-9358eada0500
+requestDigest: 0d8a1e13a5b14733eeb87f264071e0a375372db2b5cf9e93297ee71a319bf8ea
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested: one blocking finding, the test of simultaneous reservations (AC10). Four minor ones can be corrected with it. The rest of the failure table is covered and correct.
+
+    **Read:** the whole commit 12377823 (source, tests, docs) against `task.md`, the failure table, the acceptance criteria and the eight resolved notes.
+    - Answers are lost only after Availability handled the message with success. The second `ConfirmClaim` is really reached, and the test asserts it.
+    - Crash, lost answers (reservation and changed period), stopped Availability, identity host down and slow, missing table and unreachable database are each tested where they can happen.
+    - AC16 for a `Pending` reservation is covered by the existing `AChange_ThatFails_LeavesTheReservationAndItsClaim`, in both setups.
+    - The 2 s limit for the HTTP client `rooms` is a fitting correction in the host only; no module changed. I accept the value. The note for the walkthrough covers it.
+    - I accept "three hosts at once" as three hosts on real ports in one test process. The migrations of several contexts are covered by the two existing tests, which ran.
+
+    **Checks, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, the 5 known warnings.
+    - `dotnet test --no-build` for the 24 other test projects of the solution: all passed, 0 skipped.
+    - `NEvo.Booking.Tests` three times: 326 of 326 each, 0 skipped; the SQL Server tests ran on LocalDB. To save time I split the suite into five filters that ran side by side, each three times in a row. It was not one process per run.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on `examples/BookingSystem` and `tests/NEvo.Booking.Tests`: clean.
+    - `nevo-specflow docs check`: OK, 66 documents.
+
+    **Probes** (scratch project, removed afterwards; no file of the repository changed): how often the two reservations overlap, the AC10 scenario without the version check and with a barrier, and the race in the test of the lost answer to an event. The numbers are in the findings.
+
+    **Not covered**
+    - I did not repeat the trial breaks of the implementer (inbox removed, second `ConfirmClaim` removed), nor the 30 s measured before the limit for `rooms`.
+    - No service was run as a separate OS process, and CI was not run.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Scenarios/SimultaneousReservationScenarios.cs:19
+        severity: blocking
+        text: |-
+          Between services, the test of AC10 does not show that simultaneous reservations are safe. Nothing makes the two requests overlap in Availability, so the second one nearly always reads the room after the first has finished and gets `room.not-available`.
+
+          Measured in a scratch copy on SQL Server LocalDB:
+          - 30 rounds per setup: the loser got `room.changed-meanwhile`, the sign of a real overlap, in 3 rounds in the monolith and in 1 between services. The test has 10 rounds.
+          - `Room.Version` no longer a concurrency token, the scenario unchanged: `ServicesSqlServerTests.OfTwoSimultaneousReservations_ExactlyOneIsConfirmed` still passed 4 of 4 times. The monolith test failed 4 of 4 times, but in rounds 0 to 6, so it depends on luck too.
+
+          Impact: a regression that lets two guests book one room between services would not be noticed. AC10 asks for this proof in both kinds of hosts, and the testing strategy orders races by signals.
+
+          Expected fix: hold both saves of `HoldRoom` in Availability until both have read the room, in both setups. `AllSaveTogether` in `MonolithSqlServerClaimTests` does this for holds; `ServiceSettings.Interceptors` of Availability takes an interceptor. At least some rounds must be forced this way, and there the loser gets `room.changed-meanwhile`. Rounds without the barrier may stay and accept both codes. I tried such a barrier between services: the scenario failed 4 of 4 times in round 0 without the version check, and passed 2 of 2 times with it. Check the corrected tests against the same trial break.
+      - id: F2
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServicesRepeatedMessageTests.cs:95
+        severity: minor
+        text: |-
+          `AnEventWhoseAnswerIsLost_IsDeliveredAgain_AndHandledOnce` sets `Network.Rule = null` as soon as the room is free. The room is free when Availability commits, which is before its answer reaches the handler that loses it. If the rule is gone by then, the answer arrives, the event is sent once only, and the test fails after 90 s.
+
+          It did not fail by itself: 0 of 200 rounds at a parallelism like that of the suite. But the time left was under 2 ms in 5 rounds and 0.8 ms at the least, and with the answer 150 ms slower it failed 2 of 2 times. A slow CI machine can hit it, and the Task calls a test that fails now and then not finished.
+
+          Expected fix: wait for a signal before the rule is removed, for example a count of lost answers in `Network` that has reached 1.
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServicesRepeatedMessageTests.cs:59
+        severity: minor
+        text: |-
+          `EveryMessageOfTheOtherServices_SentAgain_ChangesAvailabilityOnce` waits until `RoomDeactivated` is in `rooms.Sent`, but `Network` records a message before it is sent on. The inbox rows are then counted once, without waiting, so a delivery that is still under way or is being repeated gives one row too few. Read in the code, not seen in a run.
+
+          Expected fix: wait with `Eventually` until the inbox has a row for each message, before the messages are sent again.
+      - id: F4
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithFailureTests.cs:95
+        severity: minor
+        text: |-
+          `WithoutTheIdentityHost_UsersCannotSignIn_AndNothingElseChanges` does not check that users cannot sign in. The feedback says so, but the name states it, and the walkthrough will rely on these tests.
+
+          Expected fix: name only what is checked (work of a signed-in user goes on), or assert that a sign-in fails.
+      - id: F5
+        change: raised
+        place: docs/development/testing-strategy.md:116
+        severity: minor
+        text: |-
+          "The other tests of the monolith start the same host on SQLite" used to follow the SQL Server classes. It now follows the paragraph on failures, so it reads as if `MonolithFailureTests` did not run on SQLite, which it does.
+
+          Expected fix: move the sentence back behind the SQL Server classes, or start a new paragraph that names what "other" means.

@@ -61,7 +61,7 @@ app.MapNevoIamLogin();    // sign-in, MFA setup and password reset; leave it out
 
 The host does **not** call `AddEntityFrameworkStores`, `UseEntityFrameworkCore` or `UseDbContext` for OpenIddict.
 Generate migrations in the host and apply them before it starts, as described in [`NEvo.Iam`](NEvo.Iam.md). See
-`examples/ExampleApp/NEvo.ExampleApp.Identity.Api`.
+`examples/BookingSystem/NEvo.Booking.Identity.Api`.
 
 `AddNevoIamIdentity` is called once, after `AddNevoIam`. Without `AddPermissionsFrom`, the start fails. The reverse fails too:
 in a host with `AddNevoIam`, the permissions of this package need `AddNevoIamIdentity`. Registered alone they would not count
@@ -495,5 +495,5 @@ keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (si
 and self-service), `LoginAppearanceTests` (brand settings and templates), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `RedirectTrustTests` (trusted
 redirect destinations), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
 `PermissionRegistrationTests` (the permissions need `AddNevoIamIdentity`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
-configurations) and `RevocationTests` (both providers). `ExampleHostTests` in `tests/NEvo.ExampleApp.Tests/` signs in at the
+configurations) and `RevocationTests` (both providers). `ExampleHostTests` in `tests/NEvo.Booking.Tests/` signs in at the
 example host (`Category=SqlServer`).

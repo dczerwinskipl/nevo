@@ -71,6 +71,16 @@ Parallel handlers each get an isolated DI scope (distinct scoped services, e.g. 
 message context with cloned headers (`CorrelationId` preserved), and their own handler middleware chain.
 `EventProcessingOptions.StopOnFirstFailureWhenNonTransactional` stops sequential execution after the first failing handler only when there is no active transaction.
 
+### Handlers here and receivers elsewhere
+
+With the [outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts), one event can have handlers in this host and
+receivers in others. Publishing stores one row per receiver and then runs the handlers here, as described above. The handlers
+of a receiver run later, in its own transaction, so their failure does not reach the publisher. An event with neither a
+handler nor a receiver returns `Left(EventWithoutReceiverException)`.
+
+With only `AddOutbox()` an event is stored and **no handler of this host runs**. An event marked `[PrivateMessage]` always
+stays in this process.
+
 ## Constraints and failure modes
 
 With transactional messaging, sequential events default to `Required`. A shared
@@ -78,6 +88,11 @@ failure marks the transaction rollback-only and stops later handlers. An isolate
 `RequiresNew` or `Suppress` handler failure allows later handlers to run in an active shared transaction and still yields an event `Left`. If only
 isolated handlers fail, a publishing command can handle that result and commit.
 A root event returning `Left` rolls back its own transaction.
+
+The handlers of an event in the publisher's host run inside the publisher's operation, so their errors are its result,
+inside an `AggregateException`, also a single one. A publisher that answers one kind of error differently checks **every**
+inner exception. For a [concurrency conflict](#concurrency-conflicts) it needs no code. Receivers in other hosts cannot fail
+the publisher.
 
 Parallel handlers cannot share a transaction. They default to `Suppress`.
 Use `[Transactional(TransactionPropagation.RequiresNew)]` on a handler for an

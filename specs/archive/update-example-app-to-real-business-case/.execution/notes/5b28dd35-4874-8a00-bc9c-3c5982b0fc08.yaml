@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 5b28dd35-4874-8a00-bc9c-3c5982b0fc08
+kind: issue
+title: "Simultaneous reservations: the loser can get one of two codes"
+body: |-
+  From review finding F41 (`architecture.md`, "Losing a race is a refusal").
+
+  - The loser of two simultaneous reservations (AC10) gets 409 with `room.changed-meanwhile`, or with `room.not-available` when it read the room after the winner had finished. Accept both.
+  - The table in this Task lacks two situations that the failure table and "Overlapping operations" now have: a slow or stopped identity host (see the other note), and overlapping operations on one reservation. `booking-reservations` tests the second one; do not test it twice, but check that it is there.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: 951e9f10-b9a6-4154-bb85-79d69d829103
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+target:
+  taskId: booking-failure-scenarios
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:23:03.187Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

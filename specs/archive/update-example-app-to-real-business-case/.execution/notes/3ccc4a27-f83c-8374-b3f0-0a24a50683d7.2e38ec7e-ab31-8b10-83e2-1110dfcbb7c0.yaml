@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 2e38ec7e-ab31-8b10-83e2-1110dfcbb7c0
+noteId: 3ccc4a27-f83c-8374-b3f0-0a24a50683d7
+previous: null
+at: 2026-12-25T18:37:14.083Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: d55693d2-5f4c-4aa9-ba29-3f4d3ba6ae44
+  sessionId: de8eeb7c-22e7-454e-83b0-03d6a1d92f64
+  taskId: booking-availability
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Availability's rooms are in table KnownRooms. The context is registered with AddBookingDbContext with a migration and a design-time factory, tracked by AddBookingAudit and listed in MonolithSqlServerTests.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Availability/AvailabilityDbContext.cs
+    - path: examples/BookingSystem/NEvo.Booking.Monolith/Program.cs

@@ -1,0 +1,120 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-apphost
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T22:04:59.123Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b929e051-ce32-4256-8eee-5b747c61cb07
+hostData:
+  kind: agent-attempt
+  attemptId: e6e71510-e624-4a8f-b020-9d7697dfa34f
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 1d05f57b34915565fdb75c6503e91ea915787edb453b7be40b574e687c0f1602
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T22:26:41.076Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b929e051-ce32-4256-8eee-5b747c61cb07
+requestDigest: 4a3609e4854e74cd8673c4fff888fd10902b19f46368f30ee391e9fbba3a5502
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The AppHost starts either setup with one command. Both profiles were started with Docker, every resource was Running and Healthy, and the scenario passed in each.
+
+    **Changed**
+    - `NEvo.Booking.AppHost`: launch profiles `monolith` (also the default) and `microservices` (setting `Booking:Setup`). The mode of the services is `Authorization:Mode`, default `local-roles`. ServiceA and ServiceB are gone. One database per host; the monolith's IAM database stays the SQLite file of its `embedded-iam` profile. The client secrets of `roommanagement` and `reservations` are generated and persisted. Identity, the hosts and the console now have health checks.
+    - Demo data: `examples/BookingSystem/demo/demo-data.mjs monolith|microservices` (Node 24). It creates `maria`, `ewa`, `rafal` and `piotr` and three rooms in two hotels through the identity host's API and the normal commands.
+    - The three services' `appsettings.Development.json`: added local roles for `ewa` (hotel manager of B) and `piotr` (maintenance planner of A), because the existing assignments covered only hotel A.
+    - `development.local-setup` rewritten for the two setups: commands, resources, health addresses, demo data, modes.
+    - Outside the listed scope, so that nothing points at what was removed: `guides.example-app-walkthrough`, ServiceA's `WALKTHROUGH.md` (its Aspire section is gone) and one line of `README.md`. ServiceA and ServiceB now run by hand only.
+    - New file `NEvo.Booking.AppHost/aspire.config.json`: `dotnet run` of the AppHost creates it. I kept it so that a run does not leave the checkout dirty.
+
+    **Checks**
+    - `dotnet build`: 0 errors. `dotnet test`: every test project passed, 0 failed (`NEvo.Booking.Tests` 289).
+    - `nevo-specflow docs check --write`, then `docs check`: OK, 66 documents.
+    - `aspire describe` (Aspire CLI 17.0.2) after `--launch-profile monolith`, `microservices` and `microservices -- --Authorization:Mode=claims-roles`: the resources listed were Running and Healthy (for `claims-roles` I looked at the four projects only).
+    - Scenario by HTTP in the monolith and in the microservices (`local-roles`): maria registers a room 200; rafal sees it free; reserves 200, list shows `Pending` with the room name; room no longer free; same days again 409 `room.not-available`; confirms 200, `Confirmed`; cancels 200, `Cancelled`; room free again. The same calls passed with `claims-roles` and `dotnet user-jwts` tokens.
+    - The demo script ran on an empty identity database in `microservices` and again afterwards (existing rooms are left). In the monolith it first failed on the identity host's limit of 20 account requests per minute; I changed it to send fewer and it then passed.
+
+    **Open points**
+    - With `claims-roles` the identity host issues no roles, so users need `dotnet user-jwts` tokens per service, and the script needs `ROOMS_TOKEN`. That command also rewrites the service's `appsettings.Development.json`. The docs say both. `booking-walkthrough` should expect this.
+    - The script and `local-setup` hold a demo password (`Booking-demo-2026`) for local accounts.
+    - Docker was Linux containers on Windows. I removed the SQL container, its volume, `booking-iam.db` and the user-jwts keys that my runs created. Generated client secrets remain in the AppHost's user secrets.
+  artifacts: []

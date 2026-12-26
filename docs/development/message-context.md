@@ -104,7 +104,8 @@ them, so they are stripped at every boundary:
   receives the removed key names (default policy admits all; a `Left` ends the request),
   then the remaining headers are copied into the context. With
   `AddMessageAuthorization` installed the policy returns
-  `Left(DelegationRejectedException)` for any `nevo-auth-*` key, which maps to 403.
+  `Left(DelegationRejectedException)` for any `nevo-auth-*` key: 403 for a command or query, 500 for an event (see the
+  [status mapping](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping)).
 - `OutboxMessagePublishStrategy` persists stripped headers.
 - `EntityFrameworkMessageOutbox` strips on save and on restore.
 - `RestExternalMessageDispatchStrategy` sends the dispatching context's headers minus

@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 0605d466-ab17-8799-a541-e1f4e3fed682
+kind: idea
+title: An ended proposal stays in the overdue list and confirming cannot clear it
+body: |-
+  A confirmed reservation whose proposal was not confirmed in time stays in the overdue list: confirming it is refused as `hold.expired` and the handler rolls back, so only cancelling the whole reservation or proposing another period removes the entry. "Operations of Reservations" says that confirming or cancelling again solves overdue items.
+
+  The domain keeps the proposal on purpose: a claim that became firm after a lost answer must still be confirmable, and only Availability knows whether a hold has ended. When the list is built, decide how reception gets rid of an ended proposal, or describe the behaviour.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 6e7351be-c9b1-4f14-ba4b-792d0114e112
+  sessionId: 9448b5a3-47d2-4178-81ab-530f76eddb63
+  taskId: booking-domain
+target:
+  taskId: booking-reservations
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs
+createdAt: 2026-12-25T14:47:51.413Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

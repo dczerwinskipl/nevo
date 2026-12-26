@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: a8c9b31c-4a19-83e9-b4e2-b702ad7bbc83
+kind: issue
+title: Which code a lost race of HoldRoom returns
+body: |-
+  `tasks/booking-availability/task.md` says: "`HoldRoom` saves by itself and turns a version conflict into the refusal `room.not-available`."
+
+  `architecture.md`, "Failure & transaction semantics", says the opposite: the code is `room.changed-meanwhile`, and "`room.not-available` would be wrong for the loser, whose days are free". The `Contracts` codes there include `room.changed-meanwhile`.
+
+  To decide: correct the Task to `room.changed-meanwhile` (my recommendation, it matches the approved architecture), or keep the Task and change the architecture.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 27f854a7-5358-445f-b743-35baa15b6cb4
+  sessionId: 7ccf8d03-5474-41ab-85d8-c11475bfad35
+  taskId: booking-room-management
+target: {}
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/tasks/booking-availability/task.md
+createdAt: 2026-12-25T18:21:08.138Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

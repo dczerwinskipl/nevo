@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <SonarQubeExclude>true</SonarQubeExclude>
+    <UserSecretsId>nevo-exampleapp-documents-3f7d6416-3574-4552-ba07-1113a82024e3</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Core\NEvo.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Ddd.EventSourcing\NEvo.Ddd.EventSourcing.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging\NEvo.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Web\NEvo.Messaging.Web.csproj" />
+    <ProjectReference Include="..\..\BookingSystem\NEvo.Booking.ServiceDefaults\NEvo.Booking.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

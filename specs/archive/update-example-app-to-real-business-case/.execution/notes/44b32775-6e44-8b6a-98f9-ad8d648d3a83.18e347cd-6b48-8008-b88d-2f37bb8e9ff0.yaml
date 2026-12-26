@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 18e347cd-6b48-8008-b88d-2f37bb8e9ff0
+noteId: 44b32775-6e44-8b6a-98f9-ad8d648d3a83
+previous: 9df0b8ed-1bc4-814d-a9a4-4dd0b63127c9
+at: 2026-12-26T08:55:48.554Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 88a6f4e2-feff-45c3-a2d0-4fe02a62a8a8
+  sessionId: f2f04db7-1d0f-46f3-8958-3370471af2b6
+  taskId: monolith-event-conflicts
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: RoomManagement and Reservations translate an event error made only of version conflicts into their own changed-meanwhile refusal; the Availability handlers are unchanged apart from comments. SQL Server monolith tests for deactivate, cancel, withdraw and confirm answered 500 before and 409 after.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationPersistence.cs
+    - path: examples/BookingSystem/NEvo.Booking.RoomManagement/RoomCommands.cs

@@ -1,0 +1,166 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: remove-example-app
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T02:58:07.840Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8ba050d4-e421-4efc-82b7-ca32aa6a7f2c
+hostData:
+  kind: agent-attempt
+  attemptId: e3147e7b-2835-4de3-8980-e5625544cef0
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: c72d4f6caedaf5884c3bb228abce19c5bc94f6031f3827318acd0c121ae47ea8
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T03:24:00.571Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8ba050d4-e421-4efc-82b7-ca32aa6a7f2c
+requestDigest: 44be3192daecc7f94b4694bafe6340b7549433f024047d5276d2e6e6bace07f4
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Changes requested.** The removal itself is complete and clean. The blocking point is the final check of AC9: the plain `dotnet test` from the root does not pass. There are three minor findings as well.
+
+    **What is right**
+    - `examples/ExampleApp` and `tests/NEvo.ExampleApp.Tests` are gone, also from `NEvo.sln`. A search outside `specs/` finds nothing about the old example except the two user secrets ids that were kept on purpose.
+    - I compared the names of the deleted tests with the replacement table of `booking-authorization`, and read the replacements for tokens, client headers, role claims, hotel scope and the permission condition. No old coverage is lost.
+    - The settings of the identity host and the test helpers lost only what belonged to ServiceA.
+    - The quick start works: its final code, built and called in a scratch project, answered 200 and printed both lines.
+    - The four resolved notes are really done.
+
+    **Checks I ran** (Windows, 16 cores, SQL Server tests on LocalDB)
+
+    | Check | Result |
+    |---|---|
+    | `dotnet build NEvo.sln --no-incremental` | 0 errors, 3 known warnings (CS8767, EF1001) |
+    | `dotnet test --no-build` from the root, plain, once | **exit 1**: 2110 passed, 1 failed, 0 skipped |
+    | The same tests per project, three processes at a time, `NEvo.Booking.Tests` in three filters | all 2111 passed, 0 skipped |
+    | Scratch copy of the failing test with slowed updates | fails as it is, passes when it waits for the rows |
+    | `nevo-specflow docs check`; `git diff --check` | OK, 66 documents; clean |
+    | `dotnet list NEvo.sln package --vulnerable --include-transitive` | nothing reported |
+    | `web/iam`: `npm ci`, `npm run build` | passed, 0 vulnerabilities |
+    | `dotnet build examples/IamConsole/NEvo.IamConsole.Host` | 0 errors |
+    | `docker build --file examples/IamConsole/Dockerfile --target iam .` | passed; image removed |
+
+    **Not covered**
+    - CI and the AppHost were not run, and the walkthrough was not repeated.
+    - I ran the plain root command once and saw only the outbox test fail. For the other failures in note 7dec6410 I have no cause of my own.
+    - `NEvo.Iam.AdminUi.Tests`, `npm test` and the standalone event sourcing project were not run; this change does not touch them.
+    - I spot-checked the architecture's documentation table by searching `docs/` for its main terms; I did not compare every row in full.
+
+    **Notes:** 7dec6410 stays open and is about the Specification; the blocking finding builds on it. New: 896b0905, a defect outside this Task.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Messaging.EntityFramework.Tests/OutboxDeliveryWorkerTests.cs:115
+        severity: blocking
+        text: |-
+          AC9 is not met: the plain `dotnet test` from the root, which this Task has to verify and which CI runs, does not pass. It failed in 4 of 4 plain runs of the implementer (note 7dec6410) and in the one I ran (exit 1, 2110 of 2111 passed). It passes only with `-m:4` or in parts. If this is merged, CI can be red without a defect in the product.
+
+          One cause is known, and it is a race in the test, not in the outbox. `AStoppedWorkerReleasesItsRows_AndTheOtherOneDeliversThem_OnSqlServer` waits in line 115 until the last event has arrived at the test transport, and line 120 then expects all rows to be `Published` at once. The worker stores that status only after the transport has returned. In my run the one wrong row was the last event of its key: `Created`, still leased, no error. Proof in a scratch copy with every update slowed by 300 ms: the test as it is fails, and it passes when it first waits for the rows to be `Published`.
+
+          Expected fix:
+          1. Wait for the state of the rows before asserting it. `AReceiverThatIsDown_GetsFewCalls_AndEverythingOnceItIsBack` has the same pattern (lines 142 to 144); look for more.
+          2. Find the cause of the other failures in note 7dec6410 and repair them: the split-service tests of `NEvo.Booking.Tests` ("gave no usable answer", or an event not there in time) and `SystemRoleUpgradeSqlServerTests.U5_...`. I did not see these fail, so I have no cause for them. Places to start: the client limits of 5 s and 2 s in `NEvo.Booking.Reservations.Service/Program.cs:29-31`, the token limit of 2 s in `ServiceCalls.cs:24`, and the 10 s of `Eventually` in `Scenarios/BookingSystem.cs:80`. Do not change the limits of the product for the tests' sake.
+          3. Show several plain root runs in a row that pass, without `-m`. Limiting the parallel projects in CI instead is a change of the pipeline, which needs the owner's approval: raise a decision request if you conclude that it is the right way.
+      - id: F2
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/EmbeddedIamTests.cs:21
+        severity: minor
+        text: |-
+          `ARoleClaim_GrantsNothing` sends no role claim. It adds an HTTP header named `role`, which `AClientHeader_CannotAddARole` covers already. The review of `booking-authorization` reported this (its F1, still open) and said that the row "A_role_claim_grants_nothing_in_this_mode" of the replacement table is covered for `local-roles` only. This Task had to check that table before deleting, and its feedback says nothing was missing. The deleted test ran in `local-roles` only, so no old coverage is lost, but no test would notice if embedded IAM began to accept role claims, although the test's name says so.
+          Expected fix: call `/api/rooms` with a correctly signed token of `nobody` that has the claim `hotel-manager;hotel=<A>`, and expect 403.
+      - id: F3
+        change: raised
+        place: docs/reference/packages/classification.md:16
+        severity: minor
+        text: |-
+          The number of packages is now contradictory. The text was changed from 21 to 22, but the `summary` in the front matter (line 8, and so the generated index) still says 21, and `README.md:333` says 19. The tables list 21 different packages (`NEvo.Messaging.Audit` twice); `NEvo.Iam.AdminUi`, the 22nd folder in `src/`, is missing.
+          Expected fix: one number in all three places and a row for `NEvo.Iam.AdminUi`, or a sentence that says why it is not counted. Then `nevo-specflow docs check --write`.
+      - id: F4
+        change: raised
+        place: docs/usage/authorization.md:235
+        severity: minor
+        text: |-
+          The text says to read a row outside the scope by id and that the scenario tests of the booking system "check both". The booking system has no endpoint that reads one object by id; its tests show the same 404 for changes (`ReceptionOfOneHotel_SeesAndChangesNothingOfAnother`, `ARoomThatMayBeReadButNotChanged_IsNotFoundForAChange`). A reader looks for an example that is not there.
+          Expected fix: say that the tests show it for changing an object by id, and point to `GetInvoiceHandler` in the samples for reading.

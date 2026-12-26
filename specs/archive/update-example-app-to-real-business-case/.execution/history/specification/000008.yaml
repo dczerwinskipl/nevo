@@ -1,0 +1,235 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: options-review
+attempt: 2
+sequence: 8
+startedAt: 2026-12-25T11:38:31.676Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: d22f71c9-2c29-4125-8c96-c7b826a1874e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T11:40:46.504Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: b984ad47ca49c9f875d024913d743838f095924ed5408f34ee1d5b02c5f8f25b
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Verdict: revise. All nine earlier findings are verified, but the choice between Model A and Model C has to be opened again.
+
+    **Start with the owner's direction.** The owner wrote during this review that the monolith probably needs no outbox, because everything should close in
+    one transaction. The first new finding quotes it and says what to compare again. It comes before the other findings: if C is chosen, the one about the
+    key in the monolith no longer applies, while the one about long outages still applies to hosts that are split.
+
+    The other two blocking findings concern rules inside Model A: when a message is set aside (choice 2), and which messages wait after a failure
+    (choice 3). Two more findings are minor.
+
+    **Scope:** I read the whole document again, because the recommendation and most choices changed.
+
+    **Run for this review**
+
+    - `.nevo/local/scratch/probe-review2` (not committed), a copy of the author's probe-options with two extra parts. `dotnet build`: 0 errors.
+    - The author's six parts (flow, order, refusal, wait, direct, lost) on SQLite and SQL Server LocalDB: the outcomes agree with the document.
+    - The new parts `outage` (two hosts only) and `keyscope` on both databases: they show the two blocking findings.
+    - No test database was left behind. `nevo-specflow specs documents validate`: valid.
+
+    **Not covered:** several workers at once, two simultaneous claims (AC10), permissions and audit with a worker, separate migrations per module, and
+    Model D with Availability stopped. The document lists all but the last as not tested, and marks that one as inferred in its table. The repository's build
+    and tests were not run, because no file under `src`, `tests` or `examples` changed.
+
+    **Notes:** both open notes stay open; no Task exists yet that could cover them.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F10
+        change: raised
+        place: solution-options.md, Model C / Direction question 1 / Why not C
+        severity: blocking
+        text: |-
+          During this review the owner wrote in the Session (translated from Polish): "The monolith probably does not need an outbox at all, because everything
+          should close in one transaction, and outbox/inbox is mainly about microservices." That is Model C, or close to it. Question 1 does not offer it,
+          and the document rejects it with an argument that is weaker than it looks:
+
+          - The difference is one situation: Availability fails alone while Reservations works. In the monolith both share a process, a database and a
+            transaction, so this is much rarer than between services. The test forced it with a switch. The result there is clean: an error and nothing stored.
+          - R15 and AC12 are draft requirements, not confirmed ones. AC12 speaks of a stopped Availability, which exists only when split; C meets it there (run).
+            In the program a free and a taken room ended the same in both hosts with C.
+          - D2 extends the framework "only where splitting into services needs it", and names inbox and outbox. An outbox required inside the monolith goes further.
+          - The defect with the same key in the monolith, reported in this attempt, needs a mailbox in the monolith and does not arise in C.
+
+          What still speaks against C, and the owner should see it: the modules must be written for a late answer although the monolith never shows one; a
+          failure in one module rolls back the other; a host with some modules inside and one outside needs both ways at once (F6); the monolith's tests do
+          not exercise the outbox.
+
+          Expected fix: compare A and C again on this basis, without treating R15 as settled. Consider C with the recommended command, where the host decides
+          whether `ClaimRoom` runs in the transaction or goes through the outbox; only C with events was run. Offer C in question 1, and ask the owner how
+          R15 is meant: the same result in normal cases and refusals, or also when a module fails. The owner said "probably", so this is a direction to work out,
+          not yet a decision.
+      - id: F11
+        change: raised
+        place: solution-options.md, Choices inside Model A, 2 (any other Left is set aside after a number of attempts) / Recommendation, Basis
+        severity: blocking
+        text: |-
+          The recommended rule for failures defeats the main argument for Model A. Choice 2 sets aside "any other `Left` after a number of attempts". A stopped
+          host is such a `Left` too: the worker gets `HttpRequestException`. If Availability is down for longer than the attempts last, the claim is
+          set aside and nothing finishes the reservation. AC12, "Nothing is lost" in question 1 and "finished without help" in the basis then fail.
+
+          I ran it in two hosts, on SQLite and LocalDB, with the three attempts the program uses by default: Availability stopped, one reservation, five
+          passes of the worker, restart. The reservation stays `Pending` and the claim is "parked after 3 attempt(s): HttpRequestException". The author's
+          program does not show this, because its outage tests make only one pass (`Settle(1)`) or allow 100 attempts (`Relay(100)`).
+
+          Expected fix: separate "the target cannot be reached or cannot work now" from "this message cannot be handled". The first waits with growing pauses and
+          without a limit, for the whole target; only the second counts attempts. Say how the worker tells them apart over REST (no connection or 503 against an
+          error for one message, related to F11), and what happens in the monolith. Name the attempt limit used for each result.
+      - id: F12
+        change: raised
+        place: solution-options.md, Choices inside Model A, 3 (only messages with the same key wait)
+        severity: blocking
+        text: |-
+          The recommended key, "here the reservation", is too wide in the monolith. The claim, its release and the answer to Reservations share one delivery
+          table and one key there. A failed answer to Reservations therefore holds back a release that goes to Availability. In two hosts the answer is stored
+          in the other host, so the release goes out.
+
+          I ran it on SQLite and LocalDB: the handler of `RoomClaimed` fails until the message is set aside, then the user cancels.
+
+          - Monolith: `Cancelled`, but **the claim stays**, and the release is never delivered.
+          - Two hosts: `Cancelled`, no claim left.
+
+          Impact: the same failure ends differently in the two hosts (R15), and the room stays blocked (R14). Remembering releases does not help, because the
+          release never arrives. This is the defect the choice is meant to prevent.
+
+          Expected fix: hold back messages with the same key **and the same receiver**, where the receiver is the module and not the host. Say how this fits
+          "one row per message and target" (choice 4), where every module in the monolith would have the same local target, and run this case.
+      - id: F13
+        change: raised
+        place: solution-options.md, Direction question 4 / Choices inside Model A, 4
+        severity: minor
+        text: |-
+          Question 4 offers all or nothing: leave F2 to F5 in today's table, or repair it with a migration for everybody. Not all of them need a migration.
+          F4 is partly a matter of code: `GetMessagesToPublishAsync` returns `Left` at the first unreadable row, and could skip and report it without a
+          new column (read). Only the attempt count and error state need one.
+
+          Expected fix: say for each of F2 to F5 whether it needs a schema change, and offer to repair those that do not. R6 asks for the existing outbox to be
+          completed, so the owner should see exactly what stays open.
+      - id: F14
+        change: raised
+        place: solution-options.md, What NEvo already has (Keep messages about one thing together)
+        severity: minor
+        text: |-
+          The row names only `PartitionKey` in the envelope. NEvo already declares `PartitionKeyAttribute`, `PartitionKeyTypeAttribute` and
+          `IPartitionProvider` in `NEvo.Messaging`; nothing uses them for the outbox (read). The test program adds its own interface, `IKeyed`, instead.
+
+          Expected fix: list them, so that the API draft decides on purpose between using them and adding something new.
+      - id: F1
+        change: verified
+        text: |-
+          The program probe-options sends the commands ClaimRoom and ReleaseClaim through the mailbox. I ran it again on SQLite and LocalDB with the same
+          outcomes. The document names the variant behind each result and states that a refusal is an outcome. The attempt limit is a new finding.
+      - id: F2
+        change: verified
+        text: |-
+          The repair row and risk 3 include Model A, and choice 3 compares three options. My run of the "order" part agrees: the claim stays only when neither
+          protection is on. The width of the key is a new finding.
+      - id: F3
+        change: verified
+        text: Choice 4 compares three options and recommends a separate table that only applications with delivery turned on have to add, so C2 holds.
+      - id: F4
+        change: verified
+        text: |-
+          The waiting endpoint and Model D are described and were run; question 1 has three answers. In my run the endpoint answered in 60 to 89 ms and gave up
+          after about 1.5 seconds with Availability stopped.
+      - id: F5
+        change: verified
+        text: The section on databases covers F14 and ownership. The program uses three contexts on one shared connection; it ran again on both databases.
+      - id: F6
+        change: verified
+        text: Risks 7 and 8 cover both cases, and my run confirms that an event without a handler is marked as delivered.
+      - id: F7
+        change: verified
+        text: The AC15 row is gone, and the text above the table says why the criterion holds in every model.
+      - id: F8
+        change: verified
+        text: The basis rests on AC12 and on repair after a failure, says that B behaves the same in both hosts, and the cells for B are filled.
+      - id: F9
+        change: verified
+        text: "'Not part of the choice' names queries between hosts and the worker as users of the second half of R8."

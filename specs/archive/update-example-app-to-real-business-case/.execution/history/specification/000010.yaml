@@ -1,0 +1,25 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: options-review
+attempt: 3
+sequence: 10
+startedAt: 2026-12-25T11:58:15.927Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-25T12:01:18.242Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: a6d44f0d4fbb0c645b24435e787c4921c647ce8dc94989eb7735506f15b75690
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Re-analyze command vs event vs outbox. Cases that we've talk about. Its good example that could show problem with microservice and why we should start with simple monolith version. As it resolve a lot of issues at the beginning. Maybe we can later add saga in example - and that could be also good example where we are providing solution for problems, logic the same, but additional component required. But that we can introduce later, keep it simple for now. Maybe just try catch + max pending time would be sufficent
+  artifacts: []

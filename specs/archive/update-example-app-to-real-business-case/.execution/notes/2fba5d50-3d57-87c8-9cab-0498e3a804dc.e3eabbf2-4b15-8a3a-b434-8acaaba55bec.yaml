@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: e3eabbf2-4b15-8a3a-b434-8acaaba55bec
+noteId: 2fba5d50-3d57-87c8-9cab-0498e3a804dc
+previous: null
+at: 2026-12-25T19:25:05.588Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1a4b28e5-a478-4ab0-9c73-a625c418fa5c
+  sessionId: 297e811c-f59c-441e-82ac-7c2003f49633
+  taskId: rest-client-outcomes
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: HttpClientServiceBase wraps every error of creating or authenticating the client in a plain HttpRequestException without a status, a cancellation by the caller stays one; ReceiverAnswers checks HttpResponseException first. Tests NoToken_IsNotReached_AndTheReceiverGetsNoCall (down, invalid_client, no token, slow), CancellationWhileGettingAToken_StaysACancellation and OtherClientErrorWithoutOutcome_IsNotAccepted pass.
+  refs:
+    - path: src/NEvo.Web/Client/HttpClientServiceBase.cs
+    - path: tests/NEvo.Messaging.Web.Tests/RestMessageClientServiceTests.cs

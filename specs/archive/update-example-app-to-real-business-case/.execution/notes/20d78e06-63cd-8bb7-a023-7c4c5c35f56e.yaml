@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 20d78e06-63cd-8bb7-a023-7c4c5c35f56e
+kind: issue
+title: List of changes in the API draft misses redirects and the cut detail
+body: |-
+  The review of `rest-client-outcomes` accepted two changes of behavior that follow from the approved table "How the caller reads an answer", but are missing in "What changes for existing applications" of `api-draft.md`:
+
+  - **The HTTP client of `AddRestMessageDispatcher` no longer follows redirects.** Without this the 3xx row of the table never applies. A host that reached its receiver through a redirect, for example from `http` to `https`, now gets `MessageReceiverUnavailableException` with `Reached` = false.
+  - **The endpoints cut a `detail` that takes more than 24 KB of JSON to its first 4096 characters.** Otherwise `nevoOutcome`, which comes after it, would be outside the 32 KB that the caller keeps. This also applies to `MapCommandEndpoint`, `MapQueryEndpoint` and `NEvo.Iam.Web`, which share the mapping.
+
+  Both are documented in `docs/reference/packages/NEvo.Messaging.Web.md`. Nothing has to change in the code; the list in the draft should name them, so that the owner sees them.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: e4265ff1-b6d0-454d-bbac-ca812323a727
+  sessionId: fe13d273-a40f-42ba-8b8f-642fd2c614c4
+  taskId: rest-client-outcomes
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Web/ServiceCollectionExtensions.cs
+  - path: src/NEvo.Messaging.Web/RoutesExtensions.cs
+createdAt: 2026-12-25T19:30:12.684Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

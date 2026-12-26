@@ -1,0 +1,10 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: return
+sequence: 32
+at: 2026-12-26T08:18:51.152Z
+from:
+  state: ready
+  step: acceptance
+to: breakdown
+feedback: "Create Tasks for the 8 open notes, about 4 in total: (1) outbox: transient database errors as I decided, leases left after a failed LeaseAsync, receiver detail in LastError; (2) booking tokens: null issuer gives 401, keep a token until shortly before it expires; (3) monolith: a version conflict from an event is a refusal, not a 500; (4) flaky tests under load and the missing entries in the API draft. Do not reopen finished Tasks. Resolve each note with the Task that covers it."

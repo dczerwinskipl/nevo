@@ -30,7 +30,7 @@ When migrating existing code, check these two dependency changes.
   async LINQ for overlapping operators such as `ToListAsync`. Check for package-only
   operators before removing a direct reference. Keeping both implementations can
   cause ambiguous calls (CS0121).
-- If you copied ServiceA's Swagger OAuth setup, its Swashbuckle 10 and
+- If your application has its own Swagger OAuth setup, note that the Swashbuckle 10 and
   Microsoft.OpenApi 2.x combination uses `Microsoft.OpenApi` in place of
   `Microsoft.OpenApi.Models`. Pass a document callback to `AddSecurityRequirement`
   and use `new OpenApiSecuritySchemeReference("oauth", document)` for the existing

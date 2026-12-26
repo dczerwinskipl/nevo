@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 714b8324-bb51-8e94-9999-b5865663ac3e
+noteId: ed6bebb9-d27f-8b4a-bfd4-1fbe420afff0
+previous: null
+at: 2026-12-25T23:15:29.632Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+  taskId: booking-failure-scenarios
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Measured: with a silent RoomManagement a list took 30 s. The Reservations service now limits the client rooms to 2 s; ASilentRoomManagement_DoesNotHoldUpTheList checks it."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations.Service/Program.cs

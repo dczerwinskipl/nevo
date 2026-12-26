@@ -1,0 +1,131 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: tests-under-load
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T11:12:47.502Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b6f834c3-0544-403b-852b-22dbf8814a24
+hostData:
+  kind: agent-attempt
+  attemptId: dc75f00f-3e80-4eaf-b987-e8317f164830
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: e89c9972221c3d8fde2a3b2d03d2c54a40efca4c20b86ce954df65b43d7d6874
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T11:16:43.711Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b6f834c3-0544-403b-852b-22dbf8814a24
+requestDigest: 40635cfabf522a01a7881ca769fae29dccfe16ceb04bd3d4656adb879622932e
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. Both parts of `task.md` are done and the change stays in scope. One minor finding, not blocking.
+
+    ## Checked in the code
+    - **Test helper:** the lock belongs to the session, and the connection is not pooled, so it ends with the connection. It is taken in `master`, so all test processes share it. Only the helper's own server commands got the 300 s limit. No product limit, skip, automatic repeat or workflow file changed in this commit.
+    - **Time bounds:** I read the timed tests in `ServicesFailureTests` and `ServiceHostTests`. Leaving the bounds is right: each stays below the next larger limit (10 s for one attempt, 20 s for two).
+    - **Change list:** I compared the `src/` diff against `main` for the web, CQRS, transaction and EF Core packages with the list. All six proposed entries match the code, and I found no further one missing. The new files of the outbox delivery were not read again; they are opt-in and were reviewed in their own Tasks.
+    - **Event refused before its handlers (item 3):** confirmed by reading old and new code: 403 on `main`, 500 now. It follows the approved rule "Events have only two outcomes, both with 500". So the draft's sentence "Existing exceptions keep their status" needs the exception that note c3eb3fe5 proposes.
+
+    ## Evidence accepted, not run again
+    - `dotnet build`, and the three root runs on the final code: 2189 passed, 0 failed, 0 skipped each, SQL Server tests included, the first under load.
+    - The later runs used 8 of 16 processors and no load loops, by the user's request as the implementer reports it. The Task asks for one loaded run, and that one was made.
+
+    ## Run by me
+    - `nevo-specflow docs check`: OK, 69 documents, index current.
+    - A list of test databases on LocalDB: four are left. One is from this Task (`nevo_iam_test_29455893...`), three are from 2026-12-22. I deleted none.
+
+    ## Not checked by anybody
+    - CI for this change. The successful run was on the older commit 1402c6b2.
+    - An event with a reserved header at `/dispatch`: no test covers its 500. The existing test sends a message that is not an event.
+
+    ## For the owner
+    - Note c3eb3fe5: the rows to add to the API draft.
+    - Note 60771d1e: the outbox test against a restarted database did not fail in these runs, so its cause is still unknown. It stays open.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/reference/packages/NEvo.Messaging.Web.md:221
+        severity: minor
+        text: 'The new bullet says that an error status without a NEvo refusal, "not found" or failure in it arrives as `MessageReceiverUnavailableException`. That is too wide: another 4xx, for example 400, 413 or 415, stays an `HttpResponseException` (`ReceiverAnswers.ReadStatus`, and the table above the bullet). A reader of the change list alone would write the wrong check for these. Expected fix: name the statuses as the proposed row for the API draft does (3xx, 401, 403, 404, 405, 408, 429 and any 5xx), or add "except another 4xx, for example 400".'

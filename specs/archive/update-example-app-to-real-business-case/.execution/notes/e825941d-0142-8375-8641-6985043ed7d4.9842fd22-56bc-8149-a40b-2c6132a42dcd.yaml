@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9842fd22-56bc-8149-a40b-2c6132a42dcd
+noteId: e825941d-0142-8375-8641-6985043ed7d4
+previous: 44a17427-c2f2-8a51-b278-3a2a78650f43
+at: 2026-12-26T09:11:09.540Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 04f6d38c-15d3-4488-a26e-20bc8e1972f8
+  sessionId: 4aeb3a0d-cd71-4ff8-8571-34f3fdcaa0af
+  taskId: outbox-failure-handling
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: RestOutboxTransport adds the receiver's problem detail, cut to 1,000 characters, to the error message, so LastError contains it for counted and deferred events. A command caller's HttpResponseException is unchanged.
+  refs:
+    - path: src/NEvo.Messaging.Web/OutboxErrors.cs

@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: 8ced7e9b-a162-8462-a262-fa51cf7243fc
+kind: issue
+title: Race tests on SQL Server need READ_COMMITTED_SNAPSHOT ON
+body: |-
+  Run the SQL Server tests of simultaneous reservations on databases with `READ_COMMITTED_SNAPSHOT ON`, in both setups: `SqlServerDatabase.CreateAsync(readCommittedSnapshot: true)`. EF Core turns it on when a host creates its database; `CreateAsync()` leaves it off.
+
+  With it off, a hold in Availability can end as a deadlock victim (SQL error 1205) and not as a refusal. Measured in the monolith, four simultaneous holds on one room per round:
+
+  | `READ_COMMITTED_SNAPSHOT` | Rounds | Rounds with a technical error | Rounds without exactly one winner |
+  |---|---|---|---|
+  | Off | 6383 | 3 | 0 |
+  | On (database created by the host) | 8156 | 0 | 0 |
+
+  The reader of the claims holds a shared lock on the room and waits for the index of the claims; the writer has inserted its claim and waits to update the room.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 05ba153c-e556-4f14-8652-129ee6b3d7fe
+  sessionId: 5ac57461-372c-4eba-86a3-59509d7e973e
+  taskId: booking-availability
+target:
+  taskId: booking-failure-scenarios
+refs:
+  - path: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerClaimTests.cs
+    line: 23
+createdAt: 2026-12-25T18:48:14.961Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

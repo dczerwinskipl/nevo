@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "monolith": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "https://localhost:17007;http://localhost:15286",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development",
+        "DOTNET_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21131",
+        "DOTNET_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22221",
+        "Booking__Setup": "monolith"
+      }
+    },
+    "microservices": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "https://localhost:17007;http://localhost:15286",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_ENVIRONMENT": "Development",
+        "DOTNET_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21131",
+        "DOTNET_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22221",
+        "Booking__Setup": "microservices"
+      }
+    }
+  }
+}

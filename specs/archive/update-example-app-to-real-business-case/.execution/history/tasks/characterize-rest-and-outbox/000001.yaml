@@ -1,0 +1,119 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: characterize-rest-and-outbox
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T14:04:50.936Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 8d8f8876-10b9-433f-87d3-5af52a49a285
+hostData:
+  kind: agent-attempt
+  attemptId: 8bc08edf-b958-4946-b744-c4229392ce77
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: e2813e5cdcc7deb84f7ed79dae3562b5f6b435eeffbb92c133b2e0e9f66f8afc
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T14:09:57.036Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 8d8f8876-10b9-433f-87d3-5af52a49a285
+requestDigest: f09e333617250d21d0e721e27eea640c4ff5849f479b2adb083cff8a52d74344
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Added characterization tests only; nothing under src/ changed.
+
+    Added:
+    - Messaging.Web.Tests/DispatchEndpointTests: real pipeline; event returning Left, throwing event and command handlers, unknown message type, query.
+    - Messaging.Web.Tests/RestMessageClientServiceTests: 403, 404, 500 with problem details, closed port, time limit, ignored cancellation.
+    - Messaging.Web.Tests/AddRestMessageDispatcherTests: a listed query type stays in process.
+    - Messaging.Tests/Events/EventRoutingTests: local handler, AddOutbox(), both, [PrivateMessage], with real registrations.
+    - Messaging.EntityFramework.Tests/InboxOutboxContractTests: a malformed row among readable ones fails the batch.
+    Order, partition filter and Created-only were already covered there (Outbox_ReturnsOnlyCreated_InOrder_LimitedByCount_AndPartition), so nothing was added for them.
+
+    Checks (run from the root):
+    - dotnet build NEvo.sln: 0 errors, 0 warnings (incremental).
+    - dotnet test NEvo.sln --no-build: all test assemblies passed, 0 failed, 0 skipped.
+    - git diff --stat -- src: empty.
+
+    For the reviewer and the later Tasks:
+    1. Grouping differs from task.md in two places, following the approved API draft. F6 with only AddOutbox() (handler + outbox: stored, handler not run) stays; outbox-publishing keeps it. F4 in GetMessagesToPublishAsync (one bad row fails the batch) also stays; the repair is in the new LeaseAsync. Both are marked by a comment naming the finding, not as expected to change. task.md was not edited.
+    2. Expected to change: no nevoOutcome in /dispatch failures (F11), empty body for a query (F10), all RestMessageClientServiceTests (F11, ignored cancellation), and AddRestMessageDispatcherTests (F9). The status 500 of an unlisted query stays.
+    3. Observed, more precise than finding F10: in the Production environment /dispatch answers a query with 500 and an EMPTY body; "Sequence contains no matching element" is the escaping exception's message, not part of the response there. A handler that throws is different: the handler adapter turns it into Left, so the answer is 500 with problem details.
+    4. During the work I overwrote the existing Messaging.Tests/Events/EventPublisherTests.cs by mistake. I restored it from HEAD (git cat-file --filters); it has no diff, and the new tests are in EventRoutingTests.cs.
+  artifacts: []

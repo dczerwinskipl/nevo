@@ -1,149 +1,402 @@
 ---
 id: guides.example-app-walkthrough
 type: product
-title: ExampleApp walkthrough
+title: Booking system walkthrough
 status: current
 summary: >
-  End-to-end guide to examples/ExampleApp: the Invoice reference module in its three
-  authorization modes, the identity host, cross-service dispatch with client credentials,
-  and the Document event-sourcing example.
+  The example application in examples/BookingSystem, a hotel booking system: why to start with a monolith and what a split
+  into services costs. The same scenario in one host and in three, what a failure does in each, and when to use a command
+  and when an event.
 read_when:
-  - running or exploring the NEvo ExampleApp end-to-end scenarios
+  - running or exploring the NEvo example application end to end
+  - deciding between a modular monolith and microservices
+  - deciding how modules of one application should talk to each other
 ---
 
-# ExampleApp walkthrough
+# Booking system walkthrough
 
 ## Goal
 
-Run `examples/ExampleApp` and exercise the Invoice reference module under claim roles,
-local roles and embedded IAM, the call from one service to another, and the event-sourcing
-example.
+[`examples/BookingSystem`](../../examples/BookingSystem/README.md) books rooms of several hotels. Its modules run in one
+monolith or as three services, with the same business logic. This guide runs one scenario both ways, so that you see why to
+start with the monolith and what a split costs.
+
+## The three modules
+
+| Module | What it decides | Its users |
+|---|---|---|
+| **RoomManagement** | Which rooms a hotel has: name, capacity, active or not | Hotel manager |
+| **Availability** | Who has a room on which days, and whether a hold on it is still valid. It also plans maintenance | Maintenance planner, reception |
+| **Reservations** | What a guest has reserved: the period, a proposed new period, confirmed or cancelled | Reception, hotel manager |
+
+A reservation exists only with a **hold** on the room: Reservations asks Availability to hold it, and the hold ends after 15
+minutes unless reception confirms. Confirming makes the hold a firm claim. Periods are whole days, and the last day is free.
+
+The modules talk in three ways:
+
+- Reservations sends **commands** to Availability (`HoldRoom`, `ConfirmClaim`, `ReleaseHold`), because it needs the answer now.
+- Modules publish **events** about what has happened (`RoomRegistered`, `RoomDeactivated`, `ReservationCancelled`,
+  `PeriodGivenUp`).
+- Reservations asks RoomManagement with one **query** for the names of rooms, for display only.
 
 ## Prerequisites
 
-Follow [Local setup](../development/local-setup.md#example-applications): Docker with Linux
-containers and a trusted local HTTPS certificate. AppHost supplies SQL Server in a
-container. Without it, supply your own connection strings.
+Follow [Local setup](../development/local-setup.md#example-applications): the .NET SDK, Docker with Linux containers, a
+trusted local HTTPS certificate and Node 24. The commands below are for a bash shell (Git Bash on Windows) in the
+repository root.
 
-## The projects
+## The scenario in the monolith
 
-| Project | Role |
-|---|---|
-| `NEvo.ExampleApp.Identity.Api` | Accounts, login pages and tokens on [`NEvo.Iam.Identity`](../reference/packages/NEvo.Iam.Identity.md), and the management API for the admin console; creates the first administrator and the clients `web`, `iam-admin` and `servicea` |
-| `NEvo.ExampleApp.ServiceA.Api` | The Invoice reference module in three modes; calls ServiceB |
-| `NEvo.ExampleApp.ServiceB.Api` | Receives ServiceA's commands; only `service:servicea` may run them |
-| `NEvo.ExampleApp.Documents.Api` | Standalone event-sourcing example; not part of the AppHost |
-| `NEvo.ExampleApp.Orchestration.AppHost` | .NET Aspire host for Identity, the admin console, a test mailbox, ServiceA, ServiceB and SQL Server |
-| `NEvo.ExampleApp.Orchestration.ServiceDefaults` | Shared telemetry, health checks and service discovery |
-
-"Orchestration" here is Aspire's service topology, not
-[`NEvo.Orchestrating`](../reference/packages/NEvo.Orchestrating.md).
-
-## Running the full set
-
-The AppHost has one launch profile per mode (`local-roles`, the default, `claims-roles` and
-`embedded-iam`):
+Start the monolith and wait until every resource in the dashboard is **Running** and **Healthy**:
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost --launch-profile embedded-iam
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile monolith
 ```
 
-It generates the `servicea` client secret, keeps it in its user secrets and wires ServiceB
-and ServiceA to the identity host. The SQL Server password is hardcoded in its `Program.cs`;
-that is for local development only.
+In a second terminal, create the users and a few rooms:
+
+```bash
+node examples/BookingSystem/demo/demo-data.mjs monolith
+```
+
+Then set up your shell. The script's `token` command signs a user in and prints an access token, which is valid for 30
+minutes. The ids of the new room and reservation are random, so you can repeat the scenario.
+
+```bash
+ROOMS=http://localhost:7210
+AVAILABILITY=http://localhost:7210
+RESERVATIONS=http://localhost:7210
+
+HOTEL=00000000-0000-0000-0000-00000000000a
+MARIA=$(node examples/BookingSystem/demo/demo-data.mjs token maria)   # hotel manager
+RAFAL=$(node examples/BookingSystem/demo/demo-data.mjs token rafal)   # reception
+ROOM=$(node -p "crypto.randomUUID()")
+STAY=$(node -p "crypto.randomUUID()")
+
+post() { curl -s -w ' [%{http_code}]\n' "$1" -H "Authorization: Bearer $2" -H 'Content-Type: application/json' -d "$3"; }
+get()  { curl -s -w ' [%{http_code}]\n' "$1" -H "Authorization: Bearer $2"; }
+free() { get "$AVAILABILITY/api/availability/free-rooms?start=$1&end=$2&hotelId=$HOTEL" "$RAFAL"; }
+list() { get "$RESERVATIONS/api/reservations?hotelId=$HOTEL&take=100" "$RAFAL"; }
+reservation() { post "$RESERVATIONS/api/reservations$1" "$RAFAL" "{\"reservationId\":\"$STAY\"$2}"; }
+reserve() { reservation "" ",\"hotelId\":\"$HOTEL\",\"roomId\":\"$ROOM\",\"start\":\"$1\",\"end\":\"$2\""; }
+change() { reservation /change-period ",\"start\":\"$1\",\"end\":\"$2\""; }
+```
+
+Each answer ends with its status. A command that succeeds answers `{} [200]`.
+
+### Register, reserve, confirm
+
+```bash
+post "$ROOMS/api/rooms" "$MARIA" "{\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
+sleep 3
+free 2030-03-01 2030-03-05        # the new room is in the list
+reserve 2030-03-01 2030-03-05
+list                              # Pending, with confirmBy and the room name
+reservation /confirm
+list                              # Confirmed
+```
+
+Availability learns some things from events: a new room, and the days that a confirmed change, a withdrawal or a
+cancellation gives up. In the monolith that happens in the same transaction. Between services the outbox sends the event a
+moment later, so until then the new room is unknown and the given up days are still taken. The `sleep 3` lines wait for
+that. If an answer still shows the old state, wait a little and repeat the command.
+
+### Change the period
+
+The new period must have **no day in common** with the one the reservation holds. Two claims on a room never overlap, also
+two of one reservation, so a stay cannot be extended, shortened or shifted by a few days as a change:
+
+```bash
+change 2030-03-03 2030-03-07      # 409 room.not-available: the reservation itself has these days
+```
+
+To do that, reception cancels and reserves again, and can lose the room in between. A period with other days is first a
+**proposal**: the reservation keeps its period until reception confirms.
+
+```bash
+change 2030-03-10 2030-03-14
+list                              # still 03-01 to 03-05, with a proposal
+reservation /withdraw-change      # the proposal is gone, the period stays
+change 2030-03-17 2030-03-21
+reservation /confirm              # takes over the proposal and gives up the old days
+list                              # Confirmed, 03-17 to 03-21
+sleep 3
+free 2030-03-01 2030-03-05        # the room is in the list again
+```
+
+### Cancel
+
+```bash
+reservation /cancel
+sleep 3
+free 2030-03-17 2030-03-21        # the room is in the list
+list                              # Cancelled
+```
+
+## The same scenario with three services
+
+Stop AppHost with `Ctrl+C` and start the other setup:
+
+```bash
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile microservices
+```
+
+```bash
+node examples/BookingSystem/demo/demo-data.mjs microservices
+```
+
+In your shell only the addresses change; the tokens, the functions and every command above stay. Take new ids first:
+
+```bash
+ROOMS=http://localhost:7211
+AVAILABILITY=http://localhost:7212
+RESERVATIONS=http://localhost:7213
+ROOM=$(node -p "crypto.randomUUID()")
+STAY=$(node -p "crypto.randomUUID()")
+```
+
+Run [the scenario](#register-reserve-confirm) again. The statuses and the final states are the same. The difference is
+time: what an event brings to Availability is there a moment later, which is one cost of the split.
+
+### What changed
+
+Only hosts and configuration. The Domain, module and Contracts projects are the same, and so are the handlers and the
+endpoints. The monolith composes them with one database and one transaction. A service composes one module and adds:
+
+| The split needs | Where |
+|---|---|
+| A database per module, an outbox and an inbox with their tables | `NEvo.Booking.ServiceHosting` |
+| `/api/messages/dispatch`, open to other services only | `ServiceHosting`, the `.Service` hosts |
+| Calls with client credentials, and a secret for each calling service | `ServiceHosting`, AppHost, the identity host |
+| Addresses of the other services and time limits for calls | The `.Service` hosts |
+| Roles without embedded IAM: configured, or from the token | The `.Service` hosts |
+
+`NEvo.Booking.Hosting` is what every host needs, split or not. `NEvo.Booking.ServiceHosting` is what only a split needs, and
+the monolith does not reference it: that project is the cost. Beyond code, you now run four processes and more databases,
+events arrive later instead of in the same transaction, and every call between services can fail.
+
+### Cross-service dispatch
+
+A service calls another **as itself**, with a client-credentials token of the identity host, never with the token of the
+user. Permissions are checked on the command of the user, where it arrives. The commands between modules carry none:
+`/dispatch` as a whole requires a permission that only other services have (`availability.call`), so a user who sends
+`HoldRoom` there gets `403`. See [Cross-service messaging](cross-service-messaging.md).
+
+## What a failure does
+
+| Situation | Monolith | Microservices |
+|---|---|---|
+| Availability refuses | Everything rolled back; `409` with the code | Reservation rolled back; the same `409` with the same code |
+| Error after the hold | Everything rolled back | The handler releases the hold; otherwise it ends after 15 minutes |
+| Crash after the hold | Everything rolled back | The hold ends after 15 minutes |
+| Availability is down | Cannot happen | Reserving, changing and confirming fail with `500` and store nothing. Cancelling and withdrawing a change work, and the room is freed later |
+| The identity host is slow or down | Users cannot sign in; nothing else changes | Nothing changes for others while a service still has a token, up to 30 minutes. After that, or after a restart of the service, it gets none. Reserving, changing and confirming then fail with `500` and store nothing. Cancelling and withdrawing work for users who are signed in, but a service that restarted during the outage answers them with `401`. Lists show rooms without names. Events wait, and no attempt is counted |
+| One answer to a confirmation lost | Cannot happen | The second try succeeds |
+| Database or outbox table of a service missing or down | The host does not start, or requests fail | A service without its database does not start, and requests that need the missing database or table fail. A running service keeps running: its worker logs the error, pauses and goes on, and events arrive later |
+| Both answers to a confirmation lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list |
+
+The limits behind it: a call to Availability takes at most 5 seconds, getting a token at most 2, asking for room names at
+most 2. A confirmation without an answer is sent once more, with the same message, so the inbox recognizes it. The hold
+itself lasts 15 minutes (`Reservations:TimeToConfirm`).
+
+You can repeat the first, fourth and fifth row. The others need a lost answer, a crash or a broken database at the right
+moment; the tests in `tests/NEvo.Booking.Tests` (`MonolithFailureTests`, `ServicesFailureTests` and
+`ServicesRepeatedMessageTests`) produce them.
+
+### A refusal, in both setups
+
+```bash
+STAY=$(node -p "crypto.randomUUID()"); reserve 2030-05-01 2030-05-05    # 200
+STAY=$(node -p "crypto.randomUUID()"); reserve 2030-05-03 2030-05-07    # 409 room.not-available
+list                                                                     # the second one does not exist
+```
+
+### Availability is down
+
+With `microservices` running, reserve one stay and confirm another with a proposal:
+
+```bash
+PENDING=$(node -p "crypto.randomUUID()"); STAY=$PENDING; reserve 2030-06-01 2030-06-05
+CHANGED=$(node -p "crypto.randomUUID()"); STAY=$CHANGED; reserve 2030-06-10 2030-06-12
+reservation /confirm
+change 2030-06-20 2030-06-22
+```
+
+Stop the resource `Availability` in the dashboard, or with the Aspire CLI that the build downloads (in Git Bash type
+`dnx.cmd`):
+
+```bash
+dnx aspire.cli@17.0.2 --yes -- resource Availability stop
+```
+
+```bash
+STAY=$(node -p "crypto.randomUUID()"); reserve 2030-06-14 2030-06-16    # 500, after about 10 seconds; nothing is stored
+STAY=$PENDING; reservation /confirm                                      # 500; the reservation stays Pending
+STAY=$CHANGED; reservation /withdraw-change                              # 200
+STAY=$PENDING; reservation /cancel                                       # 200
+list
+```
+
+Start it again and wait until it is healthy:
+
+```bash
+dnx aspire.cli@17.0.2 --yes -- resource Availability start
+```
+
+```bash
+free 2030-06-01 2030-06-05        # the room of the cancelled reservation is in the list
+free 2030-06-20 2030-06-22        # and the days of the withdrawn proposal are free
+```
+
+The events waited in the outbox of Reservations. Its pauses grow with the length of the outage, up to 5 minutes, so after a
+long one give them time.
+
+### The identity host is down
+
+A service keeps its token until shortly before it expires, so for up to 30 minutes a stopped identity host changes
+nothing for the calls between services. To see what happens without a token, restart Reservations, which forgets it:
+
+```bash
+STAY=$(node -p "crypto.randomUUID()"); reserve 2030-07-01 2030-07-05
+dnx aspire.cli@17.0.2 --yes -- resource Reservations restart
+```
+
+Wait until Reservations is healthy again. The restarted service also has to read the keys of the identity host, which check
+your token. A request for a reservation that does not exist does that, and needs no token of the service. Then stop the
+identity host:
+
+```bash
+post "$RESERVATIONS/api/reservations/cancel" "$RAFAL" "{\"reservationId\":\"$(node -p 'crypto.randomUUID()')\"}"   # 404
+dnx aspire.cli@17.0.2 --yes -- resource Identity stop
+```
+
+```bash
+reservation /confirm              # 500, after a few seconds
+list                              # roomName is null
+reservation /cancel               # 200
+free 2030-07-01 2030-07-05        # the room is not in the list yet: the event waits
+dnx aspire.cli@17.0.2 --yes -- resource Identity start
+```
+
+Run `free` again after a while: the room is back. In the monolith the same stop changes nothing for your tokens; only a new
+sign-in waits for the identity host.
+
+### What reception does with the overdue list
+
+`GET /api/reservations/overdue` lists reservations and proposals that were not confirmed in time. To see one, reserve and
+wait 15 minutes:
+
+```bash
+STAY=$(node -p "crypto.randomUUID()"); reserve 2030-08-01 2030-08-05
+# 15 minutes later, with a new token (RAFAL=$(...) as above):
+get "$RESERVATIONS/api/reservations/overdue?hotelId=$HOTEL" "$RAFAL"
+reservation /confirm              # 409 hold.expired
+reservation /cancel               # 200, and it leaves the list
+```
+
+| Entry | Claim in Availability | What helps |
+|---|---|---|
+| `Pending` reservation | Ended | Cancel. Confirming is refused as `hold.expired` |
+| `Pending` reservation | Firm, because both answers were lost | Confirm again, or cancel |
+| Changed period | Ended | Withdraw the change. Confirming is refused as `hold.expired`; the reservation keeps its period |
+| Changed period | Firm, because both answers were lost | Confirm again, or withdraw the change: that deletes a firm claim too |
+
+Reservations cannot see which case it is, because only Availability knows it. Confirming first is always safe.
+
+### Two people at the same time
+
+When two people change one reservation at once, for example one confirms while another withdraws, only one succeeds. The
+other gets `409 concurrency-conflict`, looks again and repeats. Two guests who take the same room at once can get the same
+answer, also for different days. This is the same in both setups: it is not a cost of the split. The modules have no code
+for it: NEvo finds the conflict and [answers it](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts).
+It is hard to produce by hand; the tests do it.
+
+Cancelling a reservation, withdrawing or confirming a changed period and deactivating a room also free or close something
+in Availability, with an event. Another guest can take the same room at that moment:
+
+- **Monolith:** the event is handled inside your operation. You get `409 concurrency-conflict`; nothing is stored, and you
+  repeat.
+- **Services:** your operation succeeds. Availability handles the event later, and the event is sent again until it
+  succeeds or runs out of attempts ([outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts)).
+
+## Command or event
+
+| In this system | Kind | Why |
+|---|---|---|
+| Hold, confirm and release a claim | Command | Reserving must fail when the room is not free, and the caller needs the refusal now |
+| A reservation was cancelled, a period given up | Event | Reception must be able to cancel while Availability is down |
+| A room was registered or deactivated | Event | RoomManagement does not care who listens |
+| Room names in a list | Query | Display only; the list works without them |
+
+Use a command when you need the answer now and a failure must stop your operation. Use an event when something has happened
+and your operation must succeed also while others are down. See
+[Cross-service messaging](cross-service-messaging.md#command-or-event), and
+[cleaning up after a failed call](cross-service-messaging.md#clean-up-after-a-failed-call).
+
+## Accepted trade-offs
+
+- **Reservations and Availability know each other:** one sends commands, the other handles events of the first. No Contracts
+  project references another module, so there is no circular reference.
+- **No new reservations while Availability is down.**
+- **A firm claim that Reservations does not know** can remain after both answers to a confirmation are lost, until reception
+  acts.
+- **A stay cannot be extended, shortened or shifted** as a change.
+- **The setups do not behave the same in a failure.** Start with the monolith, where most of these cases cannot happen.
+
+## What comes later
+
+- A **saga**: the same business logic, plus a component that finishes or undoes a process.
+- A **separate transaction in the monolith**, for a single call that should behave as between services.
+
+## Users, roles and modes
+
+The roles are `hotel-manager`, `reception`, `maintenance-planner` and `iam-administrator`, each scoped to hotels
+([demo users](../development/local-setup.md#demo-data)).
+
+- **Monolith:** roles are assigned in embedded IAM over `/iam`. The first administrator (`user:admin`) has business access in
+  every hotel from the bootstrap grants of the `embedded-iam` launch profile, not from the role `iam-administrator`. A second
+  administrator with only that role sees no business data and cannot assign `reception`.
+- **Services, `local-roles` (default):** the settings of each service assign roles to accounts of the identity host
+  (`user:<account id>`). `iam-administrator` grants nothing there.
+- **Services, `claims-roles`:** roles come from the token as `role;hotel=<id>,<id>`. A claim without a hotel gives nothing.
+  Tokens of the identity host carry no roles, so a person who signs in there has no access
+  ([modes of the services](../development/local-setup.md#modes-of-the-services)).
+
+Handlers that change rooms or maintenance are audited in both setups, and the record names the user
+([Audit](audit.md#one-log-for-several-modules)).
 
 ## The mailbox
 
 AppHost starts [Mailpit](https://mailpit.axllent.org) (`Mail`), a test mail server that accepts every message and delivers
 none. Read the invitations and password links on <http://localhost:7208>. The identity host sends them by SMTP when
-`Example:Smtp:Host` is set; otherwise, in Development, it writes the link to its log. Its sender
-(`PasswordMail.cs`) keeps the queue in memory and uses `System.Net.Mail`. For production, keep the messages in an outbox.
+`Example:Smtp:Host` is set; otherwise, in Development, it writes the link to its log. Its sender (`PasswordMail.cs`) keeps
+the queue in memory and uses `System.Net.Mail`. For production, keep the messages in an outbox.
 
 ## The admin console
 
-AppHost builds the console from [`web/iam`](../../web/iam/README.md) as a container
-(`AdminConsole`) and serves it on <http://localhost:7207>. The first start takes longer, because
-it builds the image. The console is a separate application: it signs in at the identity host as
-the client `iam-admin` and calls its API. Set the password of `admin` first
-([The administrator signs in](../../examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md#2-the-administrator-signs-in)).
+AppHost builds the console from [`web/iam`](../../web/iam/README.md) as a container (`AdminConsole`) and serves it on
+<http://localhost:7207>. The first start takes longer, because it builds the image. It signs in at the identity host as the
+client `iam-admin` and manages that host only: accounts, applications, roles and events. The roles of the booking system are
+not there; the monolith keeps them in its own IAM database. A user who signs in at <https://localhost:7204> without coming
+from an application goes to the console (`Example:Console`). The password of `admin` is set by the demo data script.
 
-It manages the identity host only: accounts, applications, roles and events. The accountant's
-role is not there, because in `embedded-iam` ServiceA has its own IAM database; manage that one
-over ServiceA's `/iam`.
+## Other examples
 
-A user who signs in at <https://localhost:7204> without coming from an application goes to the
-console (`Example:Console`).
-
-## The Invoice reference module
-
-An accountant may read invoices of companies A and B, create and update in A, approve in B
-(up to a limit) and delete nothing. The handlers are the same in every mode; only the
-composition differs (`Invoicing/InvoicingServiceCollectionExtensions.cs`).
-
-| Mode (`Authorization:Mode`) | Where access comes from | Trusted issuer |
-|---|---|---|
-| `claims-roles` | `role` claims, each with its own scope | `dotnet user-jwts` |
-| `local-roles` | Configuration, by the token's `sub` | `dotnet user-jwts`, optionally also the identity host |
-| `embedded-iam` | ServiceA's IAM database (a SQLite file), managed over `/iam` | The identity host |
-
-The commands, in order, are in
-[ServiceA's WALKTHROUGH.md](../../examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md):
-creating tokens for the first two modes; for `embedded-iam` the first sign-in of `admin`, the
-accountant's account, the assignment, a refused over-delegation and the calls. In that file,
-read the audit log with `GET /iam/audit?take=100` (`take` is required).
-
-What to expect in every mode:
-
-- an invoice that is absent or not visible gives the same `404`;
-- a missing grant gives `403`;
-- no token or an invalid one gives `401`.
-
-`tests/NEvo.ExampleApp.Tests` runs this scenario in all three modes from the real launch
-profiles, with real JWT validation and, for embedded IAM, the identity host in process.
-
-## Cross-service dispatch
-
-`POST /api/world` on ServiceA sends a `ServiceBCommand` to ServiceB's
-`/api/messages/dispatch`. ServiceA authenticates as itself with a client-credentials token
-of the identity host, never with the caller's token. ServiceB requires a token (`401`) and
-the permission `serviceb.commands.run`, which its configuration gives only to
-`service:servicea` (a user's token gets `403`).
-
-This needs the identity host and a shared secret in every mode of ServiceA. AppHost supplies
-both; otherwise see
-[Calling ServiceB](../../examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md#calling-serviceb).
-
-## The Document event-sourcing example
-
-It has its own permission (`documents.approve`), its own two authorization modes and no
-dependency on the other projects:
-
-```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Documents.Api --launch-profile local-roles
-```
-
-Create the tokens first, as its
-[WALKTHROUGH.md](../../examples/ExampleApp/NEvo.ExampleApp.Documents.Api/WALKTHROUGH.md)
-describes. See also [Event Sourcing](event-sourcing.md).
+- The Document event-sourcing example has a
+  [walkthrough](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md) of its own. See also
+  [Event Sourcing](event-sourcing.md).
 
 ## Constraints and failure modes
 
-- **Startup fails with "'Authorization:Mode' must be ...":** use a launch profile or set
-  `Authorization__Mode`.
-- **`401` in `claims-roles` or `local-roles`:** the token is not signed by that host's
-  `user-jwts` key; create it from the host's project folder before starting the host.
-- **`403` on everything in `claims-roles`:** the `role` claim must carry the scope, for
-  example `accountant;company=<id>`. A bare role grants nothing on a scoped permission.
-- **`403` on `/iam` outside Development:** the session has no MFA
-  ([IAM security and deployment](iam-security-and-deployment.md)).
-- **Inbox with embedded IAM:** ServiceA's inbox is in the business database and takes no part in
-  IAM transactions, so IAM commands are not deduplicated
-  ([Several databases in one host](inbox-outbox.md#several-databases-in-one-host)).
+- **`401`:** the token is older than 30 minutes, or was not made for this setup. Take a new one.
+- **The `token` command waits or fails:** the identity host is not running, or it limited sign-ins; wait a minute.
+- **A port is taken:** run one setup at a time.
 
 ## Verification
 
-`dotnet test tests/NEvo.ExampleApp.Tests` runs the scenarios without Docker.
+`dotnet test tests/NEvo.Booking.Tests` runs the scenarios of both setups without Docker.
 
 ## Next steps
 
-[Authorization](authorization.md) and [Choosing packages](choosing-packages.md).
+[Cross-service messaging](cross-service-messaging.md), [Inbox/outbox](inbox-outbox.md) and
+[Choosing packages](choosing-packages.md).

@@ -1,0 +1,21 @@
+schemaVersion: 2
+id: 564f7c28-3ff2-889d-bd38-be1341261ea4
+noteId: 64ad1c36-0f01-86aa-8bea-05b062a895aa
+previous: 44fb226a-533c-861e-af37-75350d0ee25c
+at: 2026-12-25T15:50:01.304Z
+author:
+  kind: session
+  sessionId: c8684d8d-979a-4848-9ee5-4575dadde21c
+actor:
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Option 2 carried out: the rule stays as it is, no code changed. Rule 1 in the architecture now says that it also covers claims of the same reservation. Task booking-reservations has scenarios for a changed period that shares a day (refused, room.not-available) and one that only touches the old period (accepted). Task booking-walkthrough uses a period without a common day and explains the limit. Recorded in decisions.md. Room.Hold and the test NewHoldOfTheSameReservation_DoesNotReplaceItsClaim already follow the rule; NEvo.Booking.Tests: 65 passed."
+  refs:
+    - path: specs/active/update-example-app-to-real-business-case/architecture.md
+    - path: specs/active/update-example-app-to-real-business-case/decisions.md
+    - path: specs/active/update-example-app-to-real-business-case/tasks/booking-reservations/task.md
+    - path: specs/active/update-example-app-to-real-business-case/tasks/booking-walkthrough/task.md
+  decision: 44fb226a-533c-861e-af37-75350d0ee25c

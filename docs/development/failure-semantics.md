@@ -6,7 +6,7 @@ status: current
 read_when:
   - modifying event dispatch
   - adding or reordering middleware
-  - working with outbox partitioning
+  - working with outbox partitioning or delivery order
 summary: >
   Shared rollback, isolated handler failures, inbox redelivery, retry boundaries,
   cancellation and uncertain commits.
@@ -88,7 +88,8 @@ operations have no local retry loop. Enabling retry on an event handler
 returns `TransactionConfigurationException`. Handler Polly retries are
 disabled inside an active transaction.
 
-Timeouts, transient database errors, provider classification or `ShouldRetry`
+Timeouts, transient database errors, provider classification, with the
+[rules of the application](../reference/packages/NEvo.EntityFramework.md#transient-database-errors), or `ShouldRetry`
 can qualify. Cancellation, configuration and guarantee failures, validation
 errors, duplicates, aborted transactions and uncertain commits are excluded.
 The default retry budget is three retries with exponential backoff and jitter.
@@ -113,7 +114,39 @@ and discards the suspect connection. **Never automatically replay this outcome.*
 Check the durable business and inbox records in a fresh scope first. After
 confirmed commit, cleanup trouble does not turn success into a retryable failure.
 
+## Answers of the receiver
+
+`/dispatch` of `NEvo.Messaging.Web` tells the sender whether the same message may be sent again. It says `unavailable` for a
+transient failure; the [status mapping](../reference/packages/NEvo.Messaging.Web.md) lists the other answers.
+
+An error is transient when it or one of its causes is a `TimeoutException` or a `DbException` with `IsTransient`, or when the
+`ITransactionProvider` of the request says so. The provider may be missing. It is asked with the state `RolledBack`, because
+processing has ended. An error with a cancellation or an uncertain commit among its causes is not transient.
+`MessageReceiverUnavailableException` is always transient. It is checked before its causes, so an event waits when a handler
+calls a third host that is down.
+
+**Database errors of the provider.** `SqlException` and `SqliteException` never set `IsTransient`, and NEvo references no
+database provider. The application names the errors with `TreatAsTransient` of
+[`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md#transient-database-errors); rules for
+[SQL Server and SQLite](../usage/inbox-outbox.md#database-errors-that-are-temporary) can be copied. Without a rule, an offline
+or locked database and a deadlock are answered `failed`.
+
+**Several handlers.** `/dispatch` takes the single errors out of every `AggregateException`, and the cause out of every
+`IsolatedHandlerException`. The answer is `unavailable` only when **every** single error is transient: a time limit and a
+refusal are `failed`, in either order. In a transaction, sequential handlers stop at the first error, so only that one is seen.
+If it is transient, the event comes again and the next error shows then.
+
 ## Outbox partition-assignment semantics
 
-The outbox supports filtering by partition. Automatic partition assignment and
-concurrent relay coordination remain outside the [transaction model](transaction-model.md).
+Partitions are not assigned: every row is written with partition zero, and only `GetMessagesToPublishAsync` can filter by
+it. A publisher of your own that reads with that method coordinates its readers itself.
+
+The [outbox delivery](inbox-outbox.md#outbox-delivery) does not use partitions. It coordinates its workers with a lease per
+row and keeps the order per `[PartitionKey]` value and receiver, with [limits](inbox-outbox.md#order-and-its-limits). It runs
+outside the [transaction model](transaction-model.md): only storing the rows joins the publisher's transaction, and delivery
+is at least once.
+
+Which answers the sender counts against `MaxAttempts` (`failed`, and also a 4xx without `nevoOutcome` such as 413) and which
+it defers without counting (`unavailable` among them) follows from
+[how the caller reads an answer](../reference/packages/NEvo.Messaging.Web.md#how-the-caller-reads-an-answer): a
+`MessageReceiverUnavailableException` defers, every other `Left` counts.

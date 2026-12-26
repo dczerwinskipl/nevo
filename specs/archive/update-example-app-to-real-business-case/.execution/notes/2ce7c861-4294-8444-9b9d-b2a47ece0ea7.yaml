@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 2ce7c861-4294-8444-9b9d-b2a47ece0ea7
+kind: issue
+title: Known issue about the static AggregateEvolver map is out of date
+body: |-
+  `docs/project/known-issues.md` ("`AggregateEvolver`'s evolver map does not rebuild across instances") says the map is a `static` field
+  built by the first instance. In the source it is a `readonly` instance field built in the constructor from
+  `AggregateExtractorConfiguration` (`src/NEvo.Ddd.EventSourcing/Evolving/AggregateEvolver.cs:14`), so several instances with different
+  aggregate types do not affect each other.
+
+  The entry is out of date: its advice to construct only one `AggregateEvolver` per process no longer applies. Remove it, for example with
+  the documentation changes of this Specification, which edit that file anyway.
+source:
+  step: requirements
+  stepTitle: Gather requirements & impact
+  attempt: 1
+  attemptId: 5819f66a-e9a2-4d76-8c41-5d5e101cb74e
+  sessionId: 623aa18a-5a80-487e-87f0-b8114ee2ba64
+target: {}
+refs:
+  - path: src/NEvo.Ddd.EventSourcing/Evolving/AggregateEvolver.cs
+    line: 14
+  - path: docs/project/known-issues.md
+createdAt: 2026-12-25T10:14:06.363Z
+actor:
+  archetype: spec-writer
+  provider: claude
+  model: opus

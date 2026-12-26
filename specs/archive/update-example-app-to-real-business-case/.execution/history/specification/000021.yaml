@@ -1,0 +1,141 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: breakdown
+attempt: 1
+sequence: 21
+startedAt: 2026-12-25T13:42:49.667Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+hostData:
+  kind: agent-attempt
+  attemptId: dff3919c-3dc0-4996-9367-ab94cdcda588
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: f657b830c5a07f5ad80620e0c1c79a95150b51059e7f1f00d5f877e0aed8a392
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T13:51:39.624Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+requestDigest: 523f931ddc65782b27c34a0699a2bb847290a272f49d7af594bada234fca7a47
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    23 draft Tasks: 3 for documentation, 20 for implementation. Nothing is built or tested yet; this step wrote only documents and Tasks.
+
+    **Approval of the API (C1):** still open. Eight Tasks say in their text that they must not start before it: `refusals-at-endpoints`, `rest-client-outcomes`, `queries-over-rest`, `outbox-table-upgrade`, `outbox-delivery-store`, `outbox-publishing`, `outbox-worker`, `outbox-rest-receivers`. SpecFlow does not enforce this sentence. Five Tasks need no approval of the API and can go first: `correct-known-issues`, `characterize-rest-and-outbox`, `move-shared-hosting`, then `move-documents-example` and `booking-domain`.
+
+    **Order**
+
+    1. Framework: characterization tests; refusals, REST client, queries; outbox table, store, publishing, worker, REST receivers; its guides.
+    2. Shared hosts and the Documents example move.
+    3. Booking system: domain, RoomManagement and Availability in the monolith, the first split, Reservations in both setups at once, failures, authorization, AppHost, walkthrough.
+    4. The old example is removed last, with a table of old and new tests.
+
+    **Changed in approved documents, please review**
+
+    - `api-draft.md` (the text the owner is asked to approve): F32, F34 and F35. F32 and F34 make rules more precise. My choice in F32: an exception of an unknown type counts as `Reached` = true.
+    - `architecture.md`: the setting for the time limit (F33).
+    - `decisions.md`: where these findings and two notes are handled.
+
+    **Points that the design did not name; the Tasks cover them**
+
+    - ServiceA and ServiceB have an outbox with the clustered layout. `outbox-table-upgrade` therefore migrates them with `UpgradeNevoOutbox`, although they disappear later.
+    - CI builds only the target `admin` of the IamConsole image, so it does not notice a broken `COPY` of the identity host. Two Tasks build the target `iam`.
+    - `ExampleHostTests` must not share a process with many hosts, but the architecture puts it into `NEvo.Booking.Tests`. `move-shared-hosting` solves this.
+    - **R16 and embedded IAM:** nobody can give what they do not hold. The administrator role has no business access, but the first administrator needs business permissions as bootstrap grants, as in ServiceA today. I read R16 as a statement about the role. If the owner means the person, `booking-authorization` has to change.
+    - The name `NEvo.EventSourcingExample.Documents.Api` is my proposal; the design fixes only the folder and the test project.
+
+    **Notes:** the three defects outside this work went to `correct-known-issues`. It documents two of them and does not repair the code (D1, D2).
+
+    **What I checked:** the documents against each other, the three notes against the source, and the paths and sections in the context of the Tasks. `specs documents validate` is valid.
+
+    **Open risks:** `booking-apphost` and `booking-walkthrough` need Docker. `booking-reservations` and `booking-authorization` are the largest Tasks.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F32
+        change: addressed
+        text: "api-draft.md, How the caller reads an answer: the groups follow what happened, not the exception type. Every error while sending without a response becomes MessageReceiverUnavailableException, except a cancellation by the caller. Unknown types get Reached = true, because a wrong guess then never pauses a receiver. The Task rest-client-outcomes carries the rule and the tests with the resilience handler of ServiceDefaults."
+      - id: F33
+        change: addressed
+        text: "architecture.md, Time limit: names HttpClient.Timeout of the named client, set in the host, and why it works only with the handler from ConfigureHttpClientDefaults. The Task booking-reservations sets it, and booking-failure-scenarios measures the real duration."
+      - id: F34
+        change: addressed
+        text: "api-draft.md, What an endpoint answers: MessageReceiverUnavailableException is always transient and is checked before its causes. The Task refusals-at-endpoints carries the rule and a test."
+      - id: F35
+        change: addressed
+        text: "api-draft.md, Package placement: OutboxDeliveryStatus is in the list of new public types of NEvo.Messaging. The Task outbox-delivery-store creates it."

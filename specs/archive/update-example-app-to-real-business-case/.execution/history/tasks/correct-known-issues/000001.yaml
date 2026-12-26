@@ -1,0 +1,115 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: correct-known-issues
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T14:29:56.544Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6f82e69c-5ecf-4412-84c6-6058594006f1
+hostData:
+  kind: agent-attempt
+  attemptId: 52d4b095-a9be-4ec0-ba95-9145d8be57b6
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: b02d524e9a9b8f62b11fc0773a0a2fc876720ed7932d5b653cf6120fb7fa9914
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T14:31:13.873Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6f82e69c-5ecf-4412-84c6-6058594006f1
+requestDigest: 39a7294fae0c8293933b29137f7ac741cb163b7a6cf060ab796faaccf9dfd8ad
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Changed only docs/project/known-issues.md:
+    - Removed the `AggregateEvolver` static-map entry.
+    - Added "`PersistentStepExecutor` does not record a failed or finished orchestration" (after the `OrchestratorStateTypeConfiguration` entry).
+    - Added "An `[Audited]` handler without a default store key fails with an unclear error" (at the end).
+
+    The advice to construct only one `AggregateEvolver` is not repeated in `packages.nevo-ddd-eventsourcing` or `development.event-sourcing` (searched docs/ for AggregateEvolver/evolver and read the related passages), so neither changed.
+
+    Check: `nevo-specflow docs check` -> "OK — 66 documents, corpus valid, index current." No code changed, so no build or test run.
+
+    Statements were checked by reading the source; nothing was executed. `ResultIsNullException` rests on the source (MessageAudit.cs:78) and on what note d4cdf491 observed in a temporary program.
+
+    Two statements are more precise than the wording in task.md, after reading the source:
+    - A resumed orchestration repeats the failed step only if it stopped before a compensation step was saved (a saved compensation stores `Failed`). "Stays `Running`" is said of a successfully finished orchestration.
+    - The audit defect applies when the policy has neither a default nor an explicit store key, and it also reaches command handlers selected by `AuditAllCommands`.
+
+    The three notes are resolved. New note c9bde813: the front-matter summary of known-issues.md says every entry came from a package doc, which is not true (not changed, outside this Task).
+  artifacts: []

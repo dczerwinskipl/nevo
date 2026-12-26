@@ -1,0 +1,137 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-delivery-store
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-25T17:38:39.026Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 448a45b8-01be-49f6-8df0-2be9d98a5306
+hostData:
+  kind: agent-attempt
+  attemptId: 20617484-c686-4cc0-b57c-42e7a3f9d024
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 95c3b3ea618f602b6cd23fedeb8a07aed9dae78ba73fdd5f301eab5bb11e38dc
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T17:41:28.529Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 448a45b8-01be-49f6-8df0-2be9d98a5306
+requestDigest: ed9880f3cb5eb9e9c24af3b13c7b0bb14fa1b44121a9038fd0f6b2213b6cca8a
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. Both findings are verified and I found no new one.
+
+    **Reviewed:** the whole correction commit 426c7a59 (one condition in `Takeable`, one docs bullet). The rest did not change since attempt 1,
+    whose review still holds; I did not review it again.
+
+    **Checks I ran** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, as before.
+    - `dotnet test --no-build` for each of the 25 test projects of the solution, six at a time: all passed, 0 failed, 0 skipped.
+      `NEvo.Messaging.EntityFramework.Tests` 152 of 152, its SQL Server tests on LocalDB.
+    - My temporary program on LocalDB, READ_COMMITTED_SNAPSHOT off and on: publishers, 8 workers, set aside events and an operator who retries
+      them. Every event was delivered, no row taken twice, no two events of one key at once, order per key kept.
+    - One set aside event with 2,000 waiting behind it and 20,000 delivered rows of its key: the five healthy events were still taken.
+    - `nevo-specflow docs check`: OK. `dotnet format whitespace --verify-no-changes` on the changed `.cs` file: no report.
+
+    **Not covered:** I did not repeat the SQLite measurement, and used LocalDB instead of a full SQL Server. `tests/NEvo.Iam.AdminUi.Tests` is not
+    in the solution and was not run.
+
+    **Open, not blocking**
+    - On SQLite the time still grows with the delivered rows of a key (67 ms at 10,000 per key by the implementer's measurement). That is
+      small, and the remedy changes the table: idea note aa4cd600 waits for the owner.
+    - The key rule is checked when candidates are read. Two publishers of one key that do not exclude each other can still get two events
+      out at once; the architecture names this limit.
+
+    **For `outbox-worker`:** `LeaseAsync` can return fewer rows than asked for, and rows it had taken before a failure stay leased until the lease
+    ends. Settling calls can return a temporary `Left`: note 945998af.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: |-
+          The status filter now covers the whole condition. LocalDB, 20 keys with one waiting row each, whole LeaseAsync in a new process:
+          54 ms with 2,000 delivered rows per key and 57 ms with 10,000 (before: 244 and 1,260 ms). The rules still hold in my concurrency run.
+      - id: F2
+        change: verified
+        text: |-
+          The bullet recommends READ_COMMITTED_SNAPSHOT ON and says that a `Left` with error 1205 is temporary and can be repeated. My run on the
+          corrected store shows the same: with the option off 5 deadlocks in LeaseAsync and everything delivered, with it on none.

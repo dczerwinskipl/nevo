@@ -1,0 +1,147 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: service-tokens
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T09:51:25.446Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f800943d-103e-43c3-8af5-0f69e5b5b811
+hostData:
+  kind: agent-attempt
+  attemptId: bb9091ea-8cc1-446c-b138-bfe8f06ddd3e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 7583d8e6ff5935712d95f24d8cd5abcbfd615bedcf544ff40274e898a991902c
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T09:53:56.567Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f800943d-103e-43c3-8af5-0f69e5b5b811
+requestDigest: d0ec446689b9d364787bf508c60248f1e968019bebbfdc085063bfdd54e4d21a
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. The change does what `task.md` asks, stays in its scope and changes no public API. Four minor findings, none blocking.
+
+    ## Read and compared with the Task, the architecture and the API draft
+    - `OAuthAuthenticationStrategy`: time to keep (one minute before the end, at least half), no usable `expires_in`, one shared request, shared error, new try after an error. The kept token and the running request change together under one lock, and exceptions also end the shared request, so callers cannot hang on it. Nothing is logged. The clock is internal.
+    - `ServiceCalls.cs`: one strategy for each called service, shared by commands, queries and events, created with the first message.
+    - `IssuerOf` and the token with `"iss": null`, which the shared scenario runs in every mode.
+    - `WithoutTheIdentityHost_...`: the assertions and time bounds are unchanged; only the restart and one warm-up request were added.
+    - Documents: package reference, limits, walkthrough and known issue agree with the code.
+
+    ## Evidence accepted from the implementer, not repeated
+    - `dotnet build`, the root `dotnet test` (2189 passed, 0 skipped, SQL Server tests included), the failures seen before the code change, and the walkthrough steps with the AppHost.
+
+    ## Checks of my own
+    - `ServicesTokenTests`, `WithATokenKept_...` and `WithoutTheIdentityHost_...` (with `--no-build`): 6 passed in 52 s. Reason: to see how long the token-limit test takes compared with the window of the limiter. It took 8 s.
+    - `nevo-specflow docs check`: OK, 69 documents.
+
+    ## Not checked by anyone
+    - The token-limit test on a loaded machine (first finding, from reading the code; I did not reproduce the failure). The Task `tests-under-load` runs the suite under load.
+    - The sentence of the walkthrough about a kept token, by hand with the AppHost. `WithATokenKept_...` covers it.
+
+    ## Assumptions accepted
+    - `expires_in` as a string of digits is accepted.
+    - Changed `ServiceCalls` credentials need a restart of the service.
+    - The note b6c2c587-39f2-89bc-bef6-870fb1b0a820 about the failure table of the architecture stays open for the owner: the architecture is outside this Task.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServicesTokenTests.cs:25
+        severity: minor
+        text: "The check that the limit is in effect depends on the speed of the machine. The limiter has a fixed window of one minute that starts with the first token request. When the 35 rooms take longer than the rest of that window, the 60 requests at the end get a new window with 60 permits, none is refused, and the test fails although the product is right. The test took 8 seconds alone; a loaded full run is slower. Expected: send more than two windows allow, for example 121 requests, or stop at the first 429 within that number, so that a change of the window in between does not matter."
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs:63
+        severity: minor
+        text: 'The comment gives a wrong reason: "the options of a client are built again and again". Every reader of these options in the REST path uses IOptionsMonitor, which caches them per name. The former code asked for a token every time because it created a new OAuthAuthenticationStrategy inside each call. A reader who copies this example learns something wrong about options. Expected: say that the strategy keeps the token, so there is one for each called service, also when it receives both commands and events.'
+      - id: F3
+        change: raised
+        place: docs/reference/packages/NEvo.Web.md:111
+        severity: minor
+        text: "The new text (line 139) says to build the strategy when the first call is made and not while options are configured, but the sample in the same document still sets \"new OAuthAuthenticationStrategy(...)\" inside the options callback. A reader follows the sample first. Expected: take the strategy out of the sample, or add a comment there that points to \"Kept tokens\" and to the example's ServiceCalls.cs."
+      - id: F4
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs:298
+        severity: minor
+        text: 'The comment "Each call also gets a token, which takes seconds on a loaded machine" explains the wide upper bounds with the old behaviour. Reservations has its token from the setup now. Expected: correct the comment. Whether the bounds can be tighter belongs to the Task tests-under-load, which already names it.'

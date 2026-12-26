@@ -1,0 +1,135 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: remove-example-app
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-26T03:24:45.580Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+hostData:
+  kind: agent-attempt
+  attemptId: 6598645c-2ebc-44ac-88c6-4236f385f71b
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: c72d4f6caedaf5884c3bb228abce19c5bc94f6031f3827318acd0c121ae47ea8
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T04:38:55.074Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+requestDigest: 0f9b40c6e2ea078b479f81fd05ea7b570ebfd7e9d4aa96ca33fe95d561b5401a
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    All four findings are addressed (answers in the findings). No file under `src/` or `examples/` changed, and no pipeline.
+
+    **F1: causes and fixes**
+    1. `OutboxDeliveryWorkerTests` asserted row states as soon as the transport had the events; the worker stores them afterwards. The two tests that expect `Published` now wait for it (`AllStored`), and `BadEventsDoNotStopHealthyOnes` waits for the deferrals too. I found no such race in `OutboxOverRestTests`.
+    2. IAM (`U5`, and `AProposalHeldWhileAnAssignmentCommits_...` in one of my runs): the audit record of a lost attempt is written best-effort within `AuditOptions.FailureWriteTimeout`, 5 s. With the limit at 1 tick, `U5` fails with the same message as under load ("Expected lost to contain 3 item(s), but found 0"). `IamTestHost` now sets 60 s.
+    3. Booking split services: a temporary probe in a plain root run showed thread-pool delays up to 13.6 s while the test process used under one core. SQLite calls block threads and many hosts start side by side. `NEvo.Booking.Tests` now sets `ThreadPoolMinThreads` 128 and runs at most 4 collections at once (`xunit.runner.json`), and the default deadline of `Eventually` is 60 s instead of 10 s. With both pool settings the suite passed 326 of 326 alone with the CPU at 100 % and about 340 MB of RAM free; the probe saw at most 7 ms of delay. The probe is removed.
+
+    `guides`: `development.testing` says why the booking tests have these settings.
+
+    **Checks** (Windows, 16 cores, LocalDB)
+    - `dotnet build`: 0 errors.
+    - `dotnet test --no-build` from the root, no `-m`, three runs in a row: each exit 0, 24 projects, 2111 tests, 0 failed, 0 skipped. `NEvo.Booking.Tests` took 4 to 6 minutes.
+    - `nevo-specflow docs check`: OK, 66 documents. `git diff --check`: clean. `dotnet format whitespace --verify-no-changes` on the three changed test projects: nothing reported.
+    - Not repeated, because nothing they cover changed since attempt 1 and the review ran them: the vulnerable package list, `web/iam`, the IamConsole build and image.
+
+    **Open risk**
+    - The machine was loaded by other sessions' builds and tests during this attempt. That helped to show the failures, but CI (Linux, fewer cores, SQL Server in a container) was not run.
+    - The product limits between services (5 s a call, 2 s a token) are unchanged, and some tests assert upper time bounds. A machine that stalls for seconds can still fail such a test.
+    - Before the last fix, one of my runs failed on the IAM test of point 2; the three passing runs came after it.
+
+    **Notes:** 7dec6410 (the root run fails under load) is fixed as described under F1, but it is about the whole Specification, so this Task may not close it (`WORKFLOW_NOTE_OUT_OF_SCOPE`). da626444 (your decision on transient database errors) and 896b0905 also stay open there.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: "The plain `dotnet test --no-build` from the root passed three times in a row: exit 0, 24 projects, 2111 tests, 0 skipped. Only tests and test settings changed, no product limit and no pipeline. Three causes: outbox tests asserted row states before the worker had stored them; IAM tests read audit records that are written best-effort within 5 s; booking tests ran out of thread-pool threads under load. Details in the feedback."
+      - id: F2
+        change: addressed
+        text: "`ARoleClaim_GrantsNothing` now calls `/api/rooms` with a correctly signed token of `nobody` that claims `hotel-manager;hotel=<A>` and expects 403 (`MonolithSystem.TokenWithClaimedRoles`). No header is sent any more."
+      - id: F3
+        change: addressed
+        text: 21 in all three places. `classification` says why `NEvo.Iam.AdminUi` is not counted. The README tables had only 19 rows, so I added `NEvo.Iam.Web` and `NEvo.Iam.Identity`. Index rebuilt, docs check OK.
+      - id: F4
+        change: addressed
+        text: "`guides.authorization` points to `GetInvoiceHandler` for reading by id, and says that the booking tests show the same 404 for changing an object by id."

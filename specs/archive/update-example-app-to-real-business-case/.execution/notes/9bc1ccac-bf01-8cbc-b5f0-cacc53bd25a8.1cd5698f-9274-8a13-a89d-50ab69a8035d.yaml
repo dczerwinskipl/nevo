@@ -1,0 +1,21 @@
+schemaVersion: 3
+id: 1cd5698f-9274-8a13-a89d-50ab69a8035d
+noteId: 9bc1ccac-bf01-8cbc-b5f0-cacc53bd25a8
+previous: 3bd0c9cb-a967-8de1-83fe-6a3cf5dfea3e
+at: 2026-12-26T08:37:53.314Z
+author:
+  kind: session
+  sessionId: 6641b815-ef2e-4dd0-8917-46cffc086bc5
+actor:
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Recorded the approval of TreatAsTransient and of looking through the wrapper of EF Core in api-draft.md (introduction) and decisions.md (table of 2026-12-26). No new Task: outbox-failure-handling already existed and has both parts in its scope. Its text is unchanged; its condition to wait for this answer is now met."
+  taskId: outbox-failure-handling
+  refs:
+    - path: specs/active/update-example-app-to-real-business-case/api-draft.md
+    - path: specs/active/update-example-app-to-real-business-case/decisions.md
+  decision: 3bd0c9cb-a967-8de1-83fe-6a3cf5dfea3e
+  taskTitle: Tell temporary database errors apart and keep no lost leases

@@ -1,0 +1,131 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-rest-receivers
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T20:22:55.713Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 5cf8b670-b962-4b6a-86a1-f379af870d04
+hostData:
+  kind: agent-attempt
+  attemptId: 663b7a56-08fd-4319-ada2-10bf3aa48fd0
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 2396278536fdd3a4a135a9ce427d7d6ea3ec3677f170674f8e21556d6c29c3ae
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T20:27:53.053Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 5cf8b670-b962-4b6a-86a1-f379af870d04
+requestDigest: ecd0d250a6ca5c1d90ad5d9d6ebae10c17274a85c39073a41278ef4a52cea06c
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. Outbox events reach other hosts over REST as the Task and the approved draft describe. Two minor findings, both about the package document; neither blocks.
+
+    **Read:** the whole commit 1fbdff1f (source, tests, docs) against `task.md`, the API draft and the conventions, with the worker, the HTTP client and the answer rules it uses. The signatures match the draft, the answer rules are reused and not copied, and redirects are off. No project file, package reference or former test changed. Reserved headers are stripped before the row is stored, so the transport does not send them.
+
+    **Scope and tests:** AC18, AC13, the answer groups (413, wrong address, missing token, failing database) and both settings of `RejectEventsWithoutHandler` are tested with real hosts on ports, with outbox and inbox.
+
+    **The implementer's choices:** all accepted (a second call with the same name adds events; an empty name is refused; the event check also works without the worker; one shared HTTP client per name, documented).
+
+    **Receiver whose database is down:** the owner decided note da626444 (593eee35): this Task stays as it is, and a new Task teaches the classification. The code and the document agree with that. The note stays open, because creating that Task belongs to a session of the Specification.
+
+    **Checks I ran, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, the 5 known warnings, none in files of this Task.
+    - `dotnet test --no-build` for each of the 25 test projects of `NEvo.sln`, six at a time: all passed, 0 failed, 0 skipped. `NEvo.Messaging.Web.Tests` 194, `NEvo.Messaging.EntityFramework.Tests` 210, its SQL Server tests on LocalDB.
+    - For flakiness: `OutboxOverRestTests` three times at the same time, 11 of 11 each.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace --verify-no-changes` on `src/NEvo.Messaging.Web` and the three new test files: exit code 2, unlike the clean result in the handoff. It reports only CHARSET (a byte order mark) in six source files and one FINALNEWLINE, in `IRestMessageClientFactory.cs`. This Task changed two of the six, and both had the mark before it. The new files are clean.
+    - Two temporary programs with a real receiver host: what it logs for a failed event, and the receiver example of the document with and without a transaction provider (see the findings).
+
+    **Not covered:** `tests/NEvo.Iam.AdminUi.Tests` (not in the solution, not touched); a real token endpoint together with `AddRestEventReceiver` (the tests use a strategy that fails).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/reference/packages/NEvo.Messaging.Web.md:141
+        severity: minor
+        text: 'The document sends the operator to "the log of the receiver" for the reason of a counted answer, but the receiver does not log it by default. Run against a real host with all log levels on: an event refused by RejectEventsWithoutHandler and an event whose handler returns a Left both answer 500 `failed`, and no log line of the receiver holds the reason. `/dispatch` (RoutesExtensions.cs:84) logs only thrown exceptions, and LoggingMessageProcessingMiddleware is opt-in and never sees the refused event, which returns before processing (RoutesExtensions.cs:69). So neither host says why the event was set aside. Expected: log the Left of an event in `/dispatch` (message id, type, error), at least for the refused event, or correct the sentence: only thrown exceptions are logged, a Left only with the logging middleware, and the refused event not at all.'
+      - id: F2
+        change: raised
+        place: docs/reference/packages/NEvo.Messaging.Web.md:127
+        severity: minor
+        text: 'The receiver example says "transactions and the inbox" but registers no transaction provider. Run with exactly these three registrations: every event is answered 500 `failed` ("Transaction propagation Required requires a transaction, but no ITransactionProvider is registered"), the handler never runs, and the sender sets the event aside. With AddEntityFrameworkMessageTransactions<TDbContext>() the same event sent twice runs the handler once. The tests register it, so they do not show the gap. Expected: add `builder.Services.AddEntityFrameworkMessageTransactions<MessagingDbContext>();` to the example, as packages.nevo-messaging-entityframework and guides.inbox-outbox do.'

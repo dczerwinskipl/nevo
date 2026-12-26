@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: a83899bd-da96-8a90-8397-04775f8f32b1
+noteId: d33d713d-6d60-8ea2-8101-8ed9db7ef882
+previous: null
+at: 2026-12-26T01:18:22.073Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 91247aab-cc4e-470e-bf0d-37800c0cf79e
+  sessionId: 680a799a-9511-484a-88ec-5e575c970593
+  taskId: booking-walkthrough
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The walkthrough shows withdrawing a change and the overdue table, two people changing one reservation (409 reservation.changed-meanwhile, in both setups), the identity host as one more point of failure with steps to stop it, and Hosting against ServiceHosting as the cost of the split.
+  refs:
+    - path: docs/usage/example-app-walkthrough.md

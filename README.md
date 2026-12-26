@@ -288,7 +288,7 @@ When an application outgrows static role configuration, `NEvo.Iam` plugs into `N
 - **Bootstrap & recovery:** seeds initial administrator access via configuration and supports controlled recovery when admin access is lost.
 - **Audited by default:** every IAM write runs through `NEvo.Audit` and rejects un-audited or raw-SQL mutations.
 
-> **Scope note:** `NEvo.Iam` currently covers permission catalogs, role management, access assignments, and bootstrap/recovery. User directory, password/passkey credentials, and OAuth/OIDC token issuance remain outside `NEvo.Iam` (see `examples/ExampleApp/NEvo.ExampleApp.Identity.Api` for a separate OpenIddict host).
+> **Scope note:** `NEvo.Iam` currently covers permission catalogs, role management, access assignments, and bootstrap/recovery. User directory, password/passkey credentials, and OAuth/OIDC token issuance remain outside `NEvo.Iam` (see `examples/BookingSystem/NEvo.Booking.Identity.Api` for a separate OpenIddict host).
 
 See [`NEvo.Iam`](docs/reference/packages/NEvo.Iam.md).
 
@@ -330,7 +330,7 @@ See [Audit](docs/usage/audit.md) and [`NEvo.Audit`](docs/reference/packages/NEvo
 
 ## Packages
 
-All 19 packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
+All 21 packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
 
 <details>
   <summary><strong>Core &amp; Transactions</strong> (2 packages)</summary>
@@ -357,7 +357,7 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 </details>
 
 <details>
-  <summary><strong>Authorization &amp; IAM</strong> (4 packages)</summary>
+  <summary><strong>Authorization &amp; IAM</strong> (6 packages)</summary>
 
 | Package | Responsibility | Reference |
 | --- | --- | --- |
@@ -365,6 +365,8 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 | [`NEvo.Authorization.EntityFramework`](src/NEvo.Authorization.EntityFramework) | Server-side EF Core query executor and static disjointness proofs for `ExecuteUpdateAsync`. | [Docs](docs/reference/packages/NEvo.Authorization.EntityFramework.md) |
 | [`NEvo.Web.Authorization`](src/NEvo.Web.Authorization) | Claims adapter bridging ASP.NET Core `ClaimsPrincipal` identities into `NEvo.Authorization`. | [Docs](docs/reference/packages/NEvo.Web.Authorization.md) |
 | [`NEvo.Iam`](src/NEvo.Iam) | Composable IAM module: `IamDbContext` persistence boundary, permission catalog, role templates, management commands/queries, and bootstrap/recovery. | [Docs](docs/reference/packages/NEvo.Iam.md) |
+| [`NEvo.Iam.Web`](src/NEvo.Iam.Web) | HTTP endpoints of IAM management. | [Docs](docs/reference/packages/NEvo.Iam.Web.md) |
+| [`NEvo.Iam.Identity`](src/NEvo.Iam.Identity) | Sign-in with ASP.NET Core Identity and OpenIddict, MFA and the login pages. | [Docs](docs/reference/packages/NEvo.Iam.Identity.md) |
 
 </details>
 
@@ -396,7 +398,7 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 ## Roadmap
 
 - **Available today:** `NEvo.Core`, `NEvo.Messaging` (+ CQRS, Web, Entity Framework), `NEvo.Transactions`, `NEvo.Authorization` (+ Entity Framework, Web), `NEvo.Iam` (permission catalog, roles, assignments, anti-escalation, bootstrap/recovery), and `NEvo.Audit` (+ Entity Framework, Messaging).
-- **Planned:** Architectural archetype presets and fluent capability builders (such as `AddNevoModularMonolith` or `AddNevoMicroservice`) to reduce DI boilerplate, simplified handler registration, Identity module extensions (users, OAuth/OIDC integration), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), and NuGet distribution.
+- **Planned:** Architectural archetype presets and fluent capability builders (such as `AddNevoModularMonolith` or `AddNevoMicroservice`) to reduce DI boilerplate, simplified handler registration, Identity module extensions (users, OAuth/OIDC integration), and NuGet distribution. Confirmed gaps are in [Known issues](docs/project/known-issues.md).
 - **Experimental:** `NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`, `NEvo.Orchestrating.EntityFramework`.
 
 ---
@@ -404,7 +406,8 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 ## Examples & documentation
 
 - [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Runnable examples covering invoicing, transactions, scoped authorization, and auditing.
-- [`examples/ExampleApp`](examples/ExampleApp): A 5-project .NET Aspire topology (`Identity.Api`, `ServiceA.Api`, `ServiceB.Api`, `Orchestration.AppHost`, `Orchestration.ServiceDefaults`) demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch (also exercises experimental `NEvo.Ddd.EventSourcing`). See the [ExampleApp walkthrough](docs/usage/example-app-walkthrough.md).
+- [`examples/BookingSystem`](examples/BookingSystem/README.md): a hotel booking system whose modules run as a monolith or as microservices. See the [walkthrough](docs/usage/example-app-walkthrough.md).
+- [`examples/EventSourcing`](examples/EventSourcing): a standalone Documents service on the experimental `NEvo.Ddd.EventSourcing`. See its [walkthrough](examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md).
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 
 Build and run the test suite locally:

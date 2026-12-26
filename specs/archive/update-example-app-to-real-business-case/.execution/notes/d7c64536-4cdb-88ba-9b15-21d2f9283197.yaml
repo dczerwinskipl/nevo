@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: d7c64536-4cdb-88ba-9b15-21d2f9283197
+kind: issue
+title: Test a slow and a stopped identity host
+body: |-
+  From review finding F40. See the row "The identity host is slow or down" in the failure table of `architecture.md`.
+
+  Test it in the microservices: reserving, changing and confirming fail within the limits and store nothing; cancelling and withdrawing work for a user who already has a token; events wait without a counted attempt and arrive when the identity host is back.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f8959264-20c2-402e-9f44-f09943e9cb0e
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-failure-scenarios
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:15:59.951Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

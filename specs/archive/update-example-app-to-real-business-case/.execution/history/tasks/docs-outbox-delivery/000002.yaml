@@ -1,0 +1,144 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: docs-outbox-delivery
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T00:34:44.996Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d3be889a-314a-4511-8bb5-d60cb03133bc
+hostData:
+  kind: agent-attempt
+  attemptId: d0612ef4-204d-4286-b9e8-9d880e4be86e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 1054f93806390a7d2cc2cac314efef2858cdf69739e2f4db43998ab5b09bda36
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T00:39:59.885Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d3be889a-314a-4511-8bb5-d60cb03133bc
+requestDigest: c10da3aa21318cb6090ddaa98d022ff48c86818ff99f9f0ec86d6fa7a3a84fc7
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested: one blocking finding, four minor ones. The fixes are small; the rest of the documentation is correct and complete.
+
+    **Blocking:** in `guides.cross-service-messaging` the new event registration and the existing command registration use the same client name with two addresses. Copied together, neither commands nor events arrive.
+
+    **Read:** the whole commit 850fd8f9 against `task.md`, the API draft and the architecture, and each new statement against the code: publish strategy, worker loop, EF store, hosted service, startup validation, REST client and `/dispatch`.
+
+    **Scope:** every row of the Task's table is covered, and all six "Limits to document" are in `guides.inbox-outbox`. `guides.choosing-packages` is rightly unchanged. "Cleaning up after a failed call" belongs to `booking-walkthrough`. The new known issue agrees with the owner's decision on da626444. Both resolved notes are answered in the guides (two findings correct details of that text). The two differences from the API draft that the handoff reports are real, and the guides follow the code.
+
+    **Checks I ran**
+    - `nevo-specflow docs check`: OK, 66 documents, index current.
+    - `git diff --check` on `docs`: clean.
+    - A temporary project (`.nevo/local/scratch/probe-docs-delivery`): the registration, route, operator and transport snippets compile. Run with real hosts: the two `service-b` registrations as in the guide and with one address; a key of 300 characters on SQL Server LocalDB with and without a local handler; a `RequiresNew` handler on a SQLite file with and without a transaction.
+
+    **Not run:** `dotnet build NEvo.sln` and `dotnet test`, because no code, project or sample changed. The transport and operator snippets are compiled, not run. The deadlock without `READ_COMMITTED_SNAPSHOT`, the clock limits and the time until an event is set aside are checked by reading (the pauses add up to 511 seconds).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/usage/cross-service-messaging.md:63
+        severity: blocking
+        text: |-
+          The guide now registers the client `service-b` twice with different addresses: the new `AddRestEventReceiver` (line 39) with `https://service-b.internal/api/messages/`, step 1 (`AddRestMessageDispatcher`) with `https://service-b.internal`. The second is wrong by itself: the client posts to `dispatch` relative to `BaseAddress`, so the command goes to `/dispatch`, not to `/api/messages/dispatch` as step 2 says. It was wrong before this Task, but the new section makes it worse: both calls share one HTTP client per name and the later one wins, so the events go to the wrong address too.
+          Run with real hosts, both registrations in the order of the guide: the command returns `Left(MessageReceiverUnavailableException)` (404), and the event is still undelivered after 8 seconds with 3 deferrals and 0 attempts. Such an event is never set aside, so no error is logged. With `/api/messages/` in both, both arrive.
+          Expected: use `https://service-b.internal/api/messages/` in step 1 too, and say there that `BaseAddress` is the address of the message endpoints with a trailing slash, and that both registrations of one name need the same settings.
+      - id: F2
+        change: raised
+        place: docs/usage/inbox-outbox.md:232 (Order key, "Keep keys short")
+        severity: minor
+        text: '"in a transaction only when the changes are flushed, so publishing returns `Right`" is true only without a handler here. With a handler in this host the rows are flushed before it runs, so publishing itself returns `Left(DbUpdateException)`. Run on LocalDB with a key of 300 characters in a transaction: without a local handler `Right`, with a joined one `Left`; the command is a `Left` in both. Expected: say that publishing can return `Right` when no handler of this host runs, and that the command fails in either case.'
+      - id: F3
+        change: raised
+        place: docs/usage/inbox-outbox.md:219 (Routes, "SQLite has one writer")
+        severity: minor
+        text: 'The quoted message "database table is locked" is SQLite error 6. With a database file the same case gives error 5, "database is locked" (run, publisher with and without a transaction), and that is what most readers will see and search for. Expected: quote "database is locked", or name both.'
+      - id: F4
+        change: raised
+        place: docs/development/failure-semantics.md (last paragraph of "Outbox partition-assignment semantics")
+        severity: minor
+        text: '"The sender counts a `failed`, `refused`, `not-found` or `forbidden` answer" leaves out the other counted group: a 4xx without `nevoOutcome` such as 400, 413 or 415, which the usage guide does name. A reader takes a 413 for "no usable answer" and expects a deferral. Three of the four named answers never come for an event, because `/dispatch` answers events only `unavailable` or `failed`. Expected: name `failed` and a 4xx without `nevoOutcome` that says the event is not accepted, or link to "How the caller reads an answer" instead of a second list.'
+      - id: F5
+        change: raised
+        place: docs/usage/inbox-outbox.md:174 (Register the delivery, authentication)
+        severity: minor
+        text: '"Authentication is set on the same options, as for commands" links to a guide that does not show how, and `project.known-issues` says that client credentials set through options that resolve `IHttpClientServiceFactory` hang the client. Expected: link to that known issue here, so that a reader resolves the factory only when a message is sent.'

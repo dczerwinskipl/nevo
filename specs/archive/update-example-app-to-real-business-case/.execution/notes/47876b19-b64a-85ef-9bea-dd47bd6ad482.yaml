@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: 47876b19-b64a-85ef-9bea-dd47bd6ad482
+kind: issue
+title: Audit guide names the wrong result for a missing default store key
+body: |-
+  Seen in a temporary program while reviewing the Task `correct-known-issues`.
+
+  `docs/usage/audit.md` (Prerequisites) says that an audited operation without a default store key or an explicit `StoreKey` returns
+  `Left(AuditConfigurationException)`. That did not happen in any setup I ran:
+
+  | Setup without a default store key | Result |
+  |---|---|
+  | Store registered without a name, `IAuditedExecutor` | Succeeds and writes its audit record |
+  | Store registered without a name, `[Audited]` handler or `AuditAllCommands` | `Left(ResultIsNullException)` |
+  | All stores named, command handler | `Left(TransactionConfigurationException)`: no context for store '' |
+
+  The direct executor treats a missing key as the unnamed store (`AuditRuntime.EffectiveStoreKey`). So the repair suggested in note
+  d4cdf491 (`MatchUnsafe` in `MessageAudit.cs:78`) would probably make the unnamed store work for handlers too, instead of returning the
+  documented error. I read this in the source; I did not run the repair.
+
+  To decide when the defect is repaired: support the unnamed store and correct the guide, or reject it everywhere. The "Intended behavior"
+  of the new known issue follows the guide and would change with it.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 0558fb29-9033-4cf1-ac1f-799abf43273c
+  sessionId: 5c29e66f-b392-4c6b-8d71-4184f42d8cdc
+  taskId: correct-known-issues
+target: {}
+refs:
+  - path: docs/usage/audit.md
+    line: 31
+  - path: src/NEvo.Messaging.Audit/MessageAudit.cs
+    line: 78
+  - path: src/NEvo.Audit/Internal/AuditRuntime.cs
+    line: 77
+createdAt: 2026-12-25T14:33:20.814Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,116 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: requirements
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T10:06:58.828Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 623aa18a-5a80-487e-87f0-b8114ee2ba64
+hostData:
+  kind: agent-attempt
+  attemptId: 5819f66a-e9a2-4d76-8c41-5d5e101cb74e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: spec-writer
+      title: Spec writer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-spec-writer/SKILL.md
+      sha256: 27624a46328f0cbf54fec306d4976013165cf55ed832eb0fd5ca60af9df76140
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T10:14:41.498Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 623aa18a-5a80-487e-87f0-b8114ee2ba64
+requestDigest: 6bad9c58151024366685517a9a2760142360a321f02e217cf3087067596375e7
+outcome:
+  kind: transition
+  transition: agreed
+  feedback: |-
+    Requirements are in `overview.md`. No blocking question is open.
+
+    Owner decisions taken in this step: the example fills the framework gaps and `src/` keeps its public API (D1); ExampleApp is replaced (D2);
+    the domain is a hotel (D3); API only (D4). R1-R8 and AC1-AC8 follow from them. R9-R18 and AC9-AC15 are drafts of the spec writer that the
+    owner has not confirmed one by one.
+
+    For the solution step:
+    - Settle Q1 (service borders), Q2 (outbox transport) and Q3 (event-sourced aggregates). The proposals in the table are defaults, not decisions.
+    - Start from gaps G1-G10. The hardest are the saga state (G6-G8) together with the ambient `TransactionScope` (C5), and G5: with
+      `AddOutbox()` an event is either handled in process or sent out, never both.
+    - `tests/NEvo.Iam.Identity.Tests` references `NEvo.ExampleApp.Identity.Api`, so that project cannot be renamed freely.
+    - A broker or an event store product would be a new external package and needs owner approval.
+
+    Notes: the first records a defect in `PersistentStepExecutor` (outside this scope, worked around as G7), the second a known issue about
+    `AggregateEvolver` that the source no longer matches.
+
+    Checks: the gaps were read in the source at 7ddc0c17, not executed. No build or test was run, because only a document changed. The relative
+    links of the overview were checked and resolve.
+
+    Open risk: size. The domain, example infrastructure (event store, outbox worker, saga repository) and the move of all example tests are one change.
+  artifacts: []

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 36b47fca-e71f-87b0-b122-72c419516141
+noteId: 20d78e06-63cd-8bb7-a023-7c4c5c35f56e
+previous: e0a6c4d2-e712-8c06-a67e-0ad9a9d55720
+at: 2026-12-26T11:12:35.339Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 66fffc17-9256-4350-bd72-867011b2364c
+  sessionId: ae6b1b2d-cf7b-4f2d-8791-18fe4b9952e6
+  taskId: tests-under-load
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: The draft names redirects and the cut detail, and both match the code and NEvo.Messaging.Web.md. The other gaps found by comparing the whole list are in the finish feedback and in a new note.
+  refs:
+    - path: docs/reference/packages/NEvo.Messaging.Web.md

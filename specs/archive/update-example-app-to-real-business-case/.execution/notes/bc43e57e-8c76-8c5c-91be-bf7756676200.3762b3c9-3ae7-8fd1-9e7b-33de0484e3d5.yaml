@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 3762b3c9-3ae7-8fd1-9e7b-33de0484e3d5
+noteId: bc43e57e-8c76-8c5c-91be-bf7756676200
+previous: null
+at: 2026-12-26T01:18:31.923Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 91247aab-cc4e-470e-bf0d-37800c0cf79e
+  sessionId: 680a799a-9511-484a-88ec-5e575c970593
+  taskId: booking-walkthrough
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The walkthrough lists the limits with the 2 s for room names.
+  refs:
+    - path: docs/usage/example-app-walkthrough.md

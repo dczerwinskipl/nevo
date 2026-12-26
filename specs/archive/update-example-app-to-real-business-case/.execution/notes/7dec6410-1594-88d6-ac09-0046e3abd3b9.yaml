@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: 7dec6410-1594-88d6-ac09-0046e3abd3b9
+kind: issue
+title: The root test run fails now and then under load
+body: |-
+  Seen in the last Task (`remove-example-app`), on Windows with 16 cores, SQL Server tests on LocalDB, little free memory.
+  Five runs of `dotnet test --no-build` from the root, same build:
+
+  | Run | Failed |
+  |---|---|
+  | 1 | 5 tests of the split services in `NEvo.Booking.Tests` ("Receiver 'availability' gave no usable answer", or an event not there in time) |
+  | 2 | 7 others of the same kind |
+  | 3 | `OutboxDeliveryWorkerTests.AStoppedWorkerReleasesItsRows_AndTheOtherOneDeliversThem_OnSqlServer` |
+  | 4 | `SystemRoleUpgradeSqlServerTests.U5_HostsStartingTogetherWithTheApproval_ApplyItOnce(hosts: 4, readCommittedSnapshot: True)` |
+  | 5, with `-m:4` | none |
+
+  `NEvo.Booking.Tests` alone passed 326 of 326, `NEvo.Messaging.EntityFramework.Tests` alone 210 of 210.
+
+  CI runs the same root command (`.github/workflows/dotnet.yml`), so it can fail there too; it was not run. The cause was not
+  analysed. It looks like time limits (5 s per call, short polling) that are too tight when many test processes run side by side.
+  Options: limit the parallel test projects in CI (`-m:`), or give the tests of the split services longer limits.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 277804c5-9be9-4ec9-985e-0b3875979749
+  sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+  taskId: remove-example-app
+target: {}
+refs:
+  - path: .github/workflows/dotnet.yml
+createdAt: 2026-12-26T02:56:00.890Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

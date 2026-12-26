@@ -1,0 +1,261 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: options-review
+attempt: 1
+sequence: 6
+startedAt: 2026-12-25T11:19:50.135Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: 5d166b56-746c-4707-89b1-8563b857cd64
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T11:23:40.015Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: 6c8f60fac0eed9bf268746ee8a0107d76616e9705805fcc1cd476bc90005262a
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Verdict: revise. The direction is plausible and Model A may well stay the recommendation, but the owner should not decide on this text yet. Four
+    findings are blocking: the evidence is for another variant of A, claims left behind in A are not mentioned, the migration for everyone is presented
+    as unavoidable, and question 1 leaves out models in between. Five are minor. All can be corrected in the document; most evidence for the
+    first two is already in the program named below.
+
+    **Confirmed**
+
+    - The author's results: I ran the whole program again on SQLite, and compared the document with the author's saved LocalDB output. They agree,
+      including `database is locked` for B inside a transaction.
+    - Read in the source: the table of existing parts, nothing implements `IMessageBus`, the reference to the hosting abstractions, `MessageId` as
+      primary key, and permission checks that refuse a handler without an identity.
+    - Dependencies pointing one way match the context map of the owner's earlier project.
+    - No model needs a reference against the package direction, and rejecting the messaging packages from NuGet is reasonable under C3.
+
+    **Run for this review**
+
+    - `.nevo/local/scratch/probe-review` (not committed), a copy of the author's program with extra scenarios. `dotnet build`: 0 warnings, 0 errors.
+    - `dotnet run --no-build`, all parts on SQLite: exit 0.
+    - `dotnet run --no-build -- review other` on SQL Server LocalDB: exit 0, no test database left behind.
+    - Its part `review` covers the command through the outbox, a refusal as `Right` and as `Left`, a release delivered before its claim, and Model B with
+      Availability failing and stopped.
+
+    **Not covered**
+
+    - Several workers at once, two simultaneous claims (AC10), permissions and audit with a worker, one `DbContext` per module, and the two models
+      in between from the fourth finding.
+    - The repository's build and tests were not run, because no file under `src`, `tests` or `examples` changed.
+
+    **Notes:** both open notes stay open. They concern `docs/project/known-issues.md` and the framework, and no Task exists yet that could cover them.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: solution-options.md, What the test program showed / Choices inside Model A (What Reservations sends) / Evidence / Recommendation
+        severity: blocking
+        text: |-
+          The tested Model A is not the recommended Model A, and the document does not say so. In the author's program Model A publishes the event
+          `ReservationRequested`, which Availability handles. That is the row "Only events", the alternative the document rejects. The recommended
+          command `ClaimRoom` through the outbox never ran, yet "Basis" rests on "every situation tested".
+
+          I ran the command variant on SQLite and LocalDB, in one host and in two. It works, but only under a rule the document lacks:
+
+          - Refusal returned as `Right` plus the event `ClaimRefused`: the reservation ends as `Refused`.
+          - Refusal returned as `Left`, the normal way to refuse in NEvo, with the event published first: the event rolls back with the
+            transaction, the reservation stays `Pending` and the command stays undelivered. It would be retried without end.
+
+          Impact: the owner would approve a variant on evidence for another one, and the most natural handler code leaves reservations pending.
+
+          Expected fix: say which variant each "run" result belongs to, and give the evidence for the command variant. State the rule for a handler
+          reached through the outbox (a business refusal is an outcome, not a `Left`), and how the worker treats a `Left` that no retry can fix.
+      - id: F2
+        change: raised
+        place: solution-options.md, Differentiating trade-offs (Who cleans up after a failure) / Risks 2, 5 and 6
+        severity: blocking
+        text: |-
+          The document says that nobody has to clean up in Model A, and gives "claims without a reservation block rooms" to Model B only. Model A
+          can leave such a claim too. I ran this in one host and in two, on SQLite and LocalDB: `ClaimRoom` fails once, the user cancels the
+          reservation, `ReleaseClaim` is delivered before the claim is tried again. The reservation is `Cancelled` and the claim stays, so the
+          room is blocked. (My program delivered the release first on purpose, as a worker does that lets a failed message wait.)
+
+          Risk 2 does not cover it: the version protects Reservations from an outdated answer, not Availability from an outdated claim.
+
+          Behind it is a choice the document does not name: what happens to later messages for a target after one fails.
+
+          - The worker goes on: messages overtake each other, and the receiver has to cope.
+          - The worker stops: order is kept, but one bad message holds up the whole target, against AC3.
+          - It stops only messages with the same key, for example one reservation.
+
+          Impact: a main argument against B is stated as absent from A, and R14 can be broken in the recommended model.
+
+          Expected fix: correct the row and risk 6, add this choice with a recommendation, and say how Availability refuses a claim that
+          was already released (for example by remembering the release or comparing versions).
+      - id: F3
+        change: raised
+        place: solution-options.md, Direction question 4 / Choices inside Model A (Rows in the outbox)
+        severity: blocking
+        text: |-
+          Question 4 tells the owner that F3 and F4 "cannot be solved" without a migration for every application with an outbox. That is not shown,
+          and an opt-in alternative is missing: keep delivery data (target, attempts, error, lease, sequence) in a **separate table** with its own
+          mapping, written and read only when `AddOutboxDelivery` is registered. Then only applications that turn delivery on need a migration.
+
+          With the recommended option the shared `OutboxMessage` mapping and its primary key change. An application that has its own publisher
+          and uses none of the new features then fails on its next insert or read until it migrates. That conflicts with C2 ("an application that uses none
+          of them behaves as before"), whose only exception is R8, and with NEvo's rule that capabilities are opt-in.
+
+          Expected fix: add the separate table as an option and compare it (extra write, join, cleanup). Say which findings really need a change of the
+          base mapping: F2 and F5 may, because `Order` is part of it. If the shared table is still recommended, ask the owner openly for an exception to C2.
+      - id: F4
+        change: raised
+        place: solution-options.md, Direction question 1 / Candidate models
+        severity: blocking
+        text: |-
+          The main question to the owner is a false choice: a later answer (A), or an answer in the same response (B) at the price of AC12. At least two
+          models in between are not mentioned:
+
+          - **A, and the HTTP endpoint waits briefly.** The reservation is stored as `Pending` and the claim goes through the outbox as in A. The endpoint
+            waits up to a set time for the outcome and returns it, or "accepted" when the time is up. The modules do not change, and AC12 still holds.
+          - **`Pending` first, then a direct command, then confirm.** The user normally gets the answer at once. After a failure a stored `Pending`
+            reservation remains that can be tried again or cancelled, so a claim is not left without a trace. The B in the document claims first
+            and stores afterwards, which is what causes its leftovers and its failure of AC12.
+
+          I have run neither; both follow from the behaviour the document already shows.
+
+          Impact: an owner who wants "room taken" in the same response is sent to B and gives up AC12 without need.
+
+          Expected fix: compare both, or reject them with a reason, and word question 1 so that an immediate answer in the normal case does not force B.
+      - id: F5
+        change: raised
+        place: solution-options.md, Candidate models, Model A / Evidence (two modules in one DbContext)
+        severity: minor
+        text: |-
+          F14 is missing from the document, although Model A depends on it most. There is one inbox and one outbox context per host (`TryAddScoped`), and
+          an outbox context that cannot join the transaction is always rejected (`development.inbox-outbox`). So in the monolith all modules share one
+          connection and one outbox table; a module with its own database is not possible there. R1 gives each module its own data, but the test
+          program had both modules in one `DbContext`.
+
+          Expected fix: add it as a consequence of Model A, name `AddTransactionalDbContext` as the way to do it, say who owns the tables and their
+          migrations, and list "one context per module" as not tested.
+      - id: F6
+        change: raised
+        place: "solution-options.md, Usage sketch (left out: delivered locally) / Rows in the outbox"
+        severity: minor
+        text: |-
+          Local delivery as the silent default can lose events. An event without a handler succeeds: `EventProcessingStrategyBase.ProcessMessageAsync`
+          returns `Unit` for an empty handler list. If a host forgets `ToHost` for an event, the worker delivers it to nobody and marks it as sent (read, not run).
+
+          With one row per target the same happens to rows written before a module is taken out: their target is still "local". For a command the result is
+          `NoHandlerFoundException` on every attempt.
+
+          Expected fix: add this to the risks, and leave to the API draft whether a message with neither a target nor a local handler is an error, and
+          whether the target is fixed at publish or at delivery.
+      - id: F7
+        change: raised
+        place: solution-options.md, Acceptance criteria coverage (AC15) / Risk 7
+        severity: minor
+        text: |-
+          The AC15 row marks B and C as different, but risk 7 says for all models that AC15 holds, because changes of rooms and maintenance come directly
+          from the user. AC15 covers only those changes, so the row should be "Yes" for all three. The difference in identity is real, but it belongs in the
+          trade-off table, where it already is.
+
+          Expected fix: correct the row.
+      - id: F8
+        change: raised
+        place: solution-options.md, Recommendation, Basis
+        severity: minor
+        text: |-
+          "The only model that gave the same result in both hosts in every situation tested" overstates the case against B. The only difference seen for B's
+          two-step form is the lost reason (F11), which R8 repairs in every model, and the document's own row for R15 says "Yes" for B. The cells "not run"
+          can be filled: with Availability failing, B returned an error, stored no reservation and left no claim in both hosts; with it stopped, the same
+          when split.
+
+          Expected fix: base the case on AC12 and on cleanup, which do separate the models, and fill in the cells.
+      - id: F9
+        change: raised
+        place: solution-options.md, Not part of the choice
+        severity: minor
+        text: |-
+          Refusals are called necessary "for the HTTP endpoints". R8 and AC6 also ask that a caller in another host can recognize a refusal. In Model A no
+          module sends another one a command and waits, so nothing in the described flow shows this half. The delivery worker may still need it, to tell a
+          refusal from a failure worth retrying.
+
+          Expected fix: say what uses this part of R8 in Model A, or raise it as a scope question for the owner, since D2 extends the framework only where
+          the split needs it.

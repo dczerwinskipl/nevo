@@ -1,0 +1,150 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: api-and-design
+attempt: 3
+sequence: 25
+startedAt: 2026-12-25T15:52:06.708Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+hostData:
+  kind: agent-attempt
+  attemptId: 070a1c6a-3431-41f0-8af2-bcc17ca2e8a6
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: e2e70edb9a2aec305b0f07514c7841fde20cda09bd7d862e11434ba866a61575
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T15:58:02.040Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+requestDigest: 93ca0849fdbfb522480142e45ccbb77c5b21104beed11557d4a1102b0d0fd458
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    The documents follow the owner's decision "Option 2" and a new one from this attempt. F36 to F38 are answered in the design.
+
+    **Decisions now in all documents**
+    - **D16** (option 2): a changed period must share no day with a period the reservation still holds.
+    - **D17** (asked in this attempt): reception can **withdraw a changed period**. This is a new operation of the example, not of the framework.
+
+    **Defect found in the design and corrected**
+    - "Change the period" gave up an earlier proposal before holding the new period. For a second proposal that shares a day with the first, the monolith said yes and the services said no (against R15).
+    - `HoldRoom` now comes first, and both refuse.
+    - The earlier program had missed this, because it let claims of one reservation overlap.
+
+    **Please look at**
+    - `NEvo.Booking.Hosting` is a new project of the example (F37).
+    - Errors of the token endpoint change their type in `HttpClientServiceBase` (F36). This is an addition to the API the owner approved, without a new public type.
+    - The sentence "confirming or cancelling again solves them" about the overdue list was wrong and is replaced by a table.
+
+    **Task texts are not changed.** SpecFlow refuses that in this step. Six new notes carry the content to `rest-client-outcomes`, `booking-room-management`, `booking-service-hosting`, `booking-availability`, `booking-reservations` and `booking-failure-scenarios`. The two open notes about documentation now belong to `remove-example-app` and `booking-walkthrough`. "Before you start" in the framework Tasks still asks for the approval of the API, which was given.
+
+    **Run** (`.nevo/local/scratch/probe-changes3`), SQLite and SQL Server LocalDB, monolith and two hosts, all parts exit code 0
+    - Changed periods with D16, both orders of the steps.
+    - Withdrawing: before the end, after the end, and after two lost answers.
+    - The earlier parts normal, fails, pending, lostconfirm and outage. The race was not repeated.
+
+    **Not tested:** the rule for the token endpoint (F36) and `NEvo.Booking.Hosting` are design only. Build and tests of the repository were not run, because nothing under `src`, `tests` or `examples` was changed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F18
+        change: addressed
+        text: "Checked again in this attempt: architecture.md, Between the modules, names the dependency in both directions as an accepted trade-off, lists PeriodGivenUp, and Contracts reference no other module."
+      - id: F19
+        change: addressed
+        text: "Checked again: the cell for Model E in the solution options names the exception."
+      - id: F32
+        change: addressed
+        text: "Checked again: api-draft.md, How the caller reads an answer, groups by what happened; unknown types get Reached = true."
+      - id: F33
+        change: addressed
+        text: "Checked again: architecture.md, Time limit, names HttpClient.Timeout of the named client and why it works."
+      - id: F34
+        change: addressed
+        text: "Checked again: api-draft.md, What an endpoint answers: MessageReceiverUnavailableException is always transient and checked before its causes."
+      - id: F35
+        change: addressed
+        text: "Checked again: OutboxDeliveryStatus is in the list of new public types."
+      - id: F36
+        change: addressed
+        text: "api-draft.md, How the caller reads an answer: every error before the message is sent, also a 400 of the token endpoint, becomes a plain HttpRequestException without a status, so Reached = false and not counted. No new public type; the change is in the table for existing applications. This step may not change Task texts, so the rule and the tests are in a note on rest-client-outcomes."
+      - id: F37
+        change: addressed
+        text: "architecture.md, Projects: a new example project NEvo.Booking.Hosting holds what every host needs (audit context, default store, ordered migrations, Swagger); ServiceHosting stays limited to the split; health stays in ServiceDefaults. Notes on booking-room-management and booking-service-hosting list the scope and tests, because this step may not change Task texts."
+      - id: F38
+        change: addressed
+        text: "architecture.md, One place translates refusals: the Domain is the source, Contracts repeats only the three codes another module can receive, and a test compares both. A note on booking-availability carries it, because this step may not change Task texts."

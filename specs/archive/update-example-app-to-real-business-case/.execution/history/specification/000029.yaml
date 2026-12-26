@@ -1,0 +1,132 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: breakdown
+attempt: 2
+sequence: 29
+startedAt: 2026-12-25T16:21:03.288Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+hostData:
+  kind: agent-attempt
+  attemptId: 951e9f10-b9a6-4154-bb85-79d69d829103
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: f657b830c5a07f5ad80620e0c1c79a95150b51059e7f1f00d5f877e0aed8a392
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T16:23:43.188Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+requestDigest: d56767341a3c61aa83263fa3304d2135dc29c43321efab0c0e9fe7934ff6d9a0
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    No new Task and no draft, so the Task list of this finish is empty. The 23 Tasks from attempt 1 stay as they are, with their order. Together with their notes they cover the changed design, D16 and D17 included.
+
+    **The texts of the Tasks are not changed.** The design review asked to move the notes into the Tasks. All 23 are approved, and by the rules of this step an approved Task is not mine to change. The notes stay open on their Tasks and reach the agents there. Assumption: this is enough. If the owner wants the content in the texts, the Tasks have to be changed by the owner or released for it.
+
+    **Changed**
+
+    - `architecture.md` (F41): a version conflict when holding a room, or in any operation on maintenance, is now `room.changed-meanwhile`. I chose this over reading the room again, because it needs no second try inside the open transaction. `room.not-available` now means only that the days are taken. `decisions.md` has the reference.
+    - `booking-availability`: one note (14fa2a4b) replaces two that were partly out of date. **It overrides one sentence in the text of the Task**, which still names `room.not-available` for a version conflict.
+    - `booking-failure-scenarios`: the loser of a race can get one of two codes (5b28dd35).
+    - `booking-walkthrough`: withdrawing a change, overlapping operations, the identity host, and the two hosting projects (d33d713d).
+
+    **For the owner: order of the next steps**
+
+    - `booking-domain` waits for its review, and its code has no version for `Reservation` and for the room of RoomManagement yet. Note f72e881c asks for it. The reviewer should send the Task back for this; otherwise three later Tasks have to add it.
+    - `refusals-at-endpoints`, `outbox-table-upgrade` and `move-documents-example` can start now. The API is approved, so the sentence "Before you start" in eight Tasks is fulfilled.
+
+    **What I checked:** every change of the design documents since attempt 1 against the texts and open notes of the Tasks; the code of `booking-domain` for the versions, by reading; `specs documents validate`. I built and tested nothing, because this step changed only documents and notes.
+
+    **Not run:** the new code for the version conflict. The earlier runs used `room.not-available`. Two guests with different days at the same moment were never run; the note asks for this test.
+
+    F18 and F19 belong to the review of the solution models; nothing changed for them.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F36
+        change: addressed
+        text: The rule is in api-draft.md, How the caller reads an answer. Note 2fba5d50 on rest-client-outcomes carries it with the four tests. The Task is approved, so this step does not change its text.
+      - id: F37
+        change: addressed
+        text: architecture.md, Projects, has NEvo.Booking.Hosting for what every host needs. Note 4ca0c207 (booking-room-management) creates it, note 5839786a (booking-service-hosting) lists audit, migrations, Swagger and health with tests. The Tasks are approved, so this step does not change their text.
+      - id: F38
+        change: addressed
+        text: "architecture.md, One place translates refusals: the Domain is the source, and a test compares it with the constants of Contracts. Note 14fa2a4b on booking-availability carries it with all four codes and replaces the two earlier notes."
+      - id: F41
+        change: addressed
+        text: "architecture.md: a version conflict of HoldRoom and of every operation on maintenance is now room.changed-meanwhile, in the table of codes, the message table and Losing a race is a refusal, with the reason. room.not-available means only that the days are taken. Notes 14fa2a4b (booking-availability) and 5b28dd35 (booking-failure-scenarios) carry it, with a test for different days."

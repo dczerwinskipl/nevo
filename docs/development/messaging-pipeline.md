@@ -141,12 +141,9 @@ author must implement is documented in `docs/development/extension-points.md`.
 
 `NEvo.Messaging.Web` strips reserved headers from `/dispatch` envelopes and consults
 `IInboundHeaderPolicy` before processing (see [Message context](message-context.md)); with
-message authorization installed any `nevo-auth-*` key rejects the request. On
-every endpoint a `Left` of `UnauthorizedAccessException` maps to 403, of
-`ResourceNotFoundException` to 404, a concurrency conflict (found by
-`ConcurrencyConflictException.Find`) to 409 and anything else (including `KeyNotFoundException`) to 500.
-An event received at `/dispatch` is never 409: its conflict stays 500, so it can be sent again. Details
-are in [`NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts).
+message authorization installed any `nevo-auth-*` key rejects the request. What
+each endpoint answers for a `Left` is the
+[status mapping of `NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping).
 
 ## Stable guarantees
 

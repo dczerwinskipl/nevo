@@ -67,7 +67,8 @@ public sealed class InboxOutboxModelTests : IDisposable
 
         var outbox = entityTypes.Single(e => e.ClrType == typeof(OutboxMessage));
         outbox.FindProperty(nameof(OutboxMessage.Headers))!.GetMaxLength().Should().BeNull();
-        outbox.FindProperty(nameof(OutboxMessage.Order))!.ValueGenerated.Should().Be(ValueGenerated.OnAdd);
+        outbox.FindProperty(nameof(OutboxMessage.Order))!.ValueGenerated.Should().Be(ValueGenerated.Never);
+        outbox.FindPrimaryKey()!.Properties.Select(p => p.Name).Should().Equal(nameof(OutboxMessage.MessageId), nameof(OutboxMessage.Receiver));
     }
 
     [Fact]

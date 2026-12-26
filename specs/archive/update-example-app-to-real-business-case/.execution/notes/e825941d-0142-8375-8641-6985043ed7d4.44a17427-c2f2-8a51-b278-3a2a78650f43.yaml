@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 44a17427-c2f2-8a51-b278-3a2a78650f43
+noteId: e825941d-0142-8375-8641-6985043ed7d4
+previous: null
+at: 2026-12-26T08:25:56.771Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Part 3 of the Task: LastError contains the detail of the receiver, cut to 1,000 characters."
+  taskId: outbox-failure-handling
+  taskTitle: Tell temporary database errors apart and keep no lost leases

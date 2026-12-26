@@ -1,0 +1,23 @@
+schemaVersion: 3
+id: c0f4bd5d-3651-8677-86f4-ee42266b9e4c
+noteId: da626444-3880-86be-abcf-7e591837ba17
+previous: 593eee35-0df3-83c2-a4f7-ce258b6c2032
+at: 2026-12-26T08:25:55.428Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Carries out option 2 in a Task of its own: the application names the transient errors, no provider reference in the framework. The form of the API is asked for in decision request 9bc1ccac."
+  taskId: outbox-failure-handling
+  decision: 593eee35-0df3-83c2-a4f7-ce258b6c2032
+  taskTitle: Tell temporary database errors apart and keep no lost leases

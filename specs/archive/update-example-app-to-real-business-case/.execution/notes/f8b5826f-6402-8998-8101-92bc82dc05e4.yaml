@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: f8b5826f-6402-8998-8101-92bc82dc05e4
+kind: issue
+title: An existing race test of holds fails now and then on SQL Server
+body: |-
+  `OfSimultaneousHolds_ForOverlappingDays_ExactlyOneWins_InEveryRound` failed once while I ran all test projects, four at a time. One of the four holds in round 9 ended with `InvalidOperationException: ... likely due to a transient failure` and not with a refusal.
+
+  It then passed 6 of 6 times on commit d13f81df and 6 of 6 times on its parent. The Task under review (queries-over-rest) does not change anything that a hold uses.
+
+  The likely cause is the deadlock described in note 8ced7e9b: this test creates its database with `CreateAsync()`, so `READ_COMMITTED_SNAPSHOT` is off. I did not read the SQL error number. That note is about the new tests; this existing test needs the same setting, otherwise CI can fail now and then for no real reason.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: f0e1a6f8-ea7b-4d3d-87b7-d3b492840ce2
+  sessionId: 3fd072de-c262-4c90-89da-9d07027b8072
+  taskId: queries-over-rest
+target:
+  taskId: booking-failure-scenarios
+refs:
+  - path: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerClaimTests.cs
+    line: 23
+createdAt: 2026-12-25T19:41:43.379Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,117 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: docs-outbox-delivery
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-26T00:40:29.871Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5872d69e-1ae7-43d1-8b28-2cf9c75d5190
+hostData:
+  kind: agent-attempt
+  attemptId: 48888b10-0411-4e15-ba34-d3a6baa97def
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 1054f93806390a7d2cc2cac314efef2858cdf69739e2f4db43998ab5b09bda36
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T00:41:34.081Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5872d69e-1ae7-43d1-8b28-2cf9c75d5190
+requestDigest: 16f70d71a272c712194c0649e88d8190acd98e630a1eac05d38f8965beff0add
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed all five review findings (F1-F5, each answered addressed) in guides.cross-service-messaging, guides.inbox-outbox and development.failure-semantics. 'nevo-specflow docs check --write': OK, 66 documents. 'git diff --check': clean. No C# statement changed except the address string of the command registration, so the snippets were not rebuilt, and no dotnet build or test was run. F1 and F3 rest on the reviewer's runs; I did not run them again."
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Step 1 of guides.cross-service-messaging now uses https://service-b.internal/api/messages/, and says below it that BaseAddress is the address of the message endpoints with a trailing slash and that both registrations of one name need the same settings.
+      - id: F2
+        change: addressed
+        text: '"Keep keys short" now says that publishing can return Right only in a transaction without a handler of this host, and that the command returns Left either way.'
+      - id: F3
+        change: addressed
+        text: The guide quotes both messages, "database is locked" (database file) and "database table is locked" (shared cache).
+      - id: F4
+        change: addressed
+        text: The second list in development.failure-semantics is replaced by the rule (MessageReceiverUnavailableException defers, every other Left counts), with failed and a 4xx without nevoOutcome as examples of counted answers and a link to "How the caller reads an answer".
+      - id: F5
+        change: addressed
+        text: The guide no longer points to the commands guide for authentication; it names AuthenticationStrategy, links the known issue about client credentials and says to resolve IHttpClientServiceFactory only when a message is sent.

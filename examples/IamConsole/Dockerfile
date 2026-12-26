@@ -14,7 +14,7 @@ WORKDIR /repo
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src ./src
 COPY examples/IamConsole/NEvo.IamConsole.Host ./examples/IamConsole/NEvo.IamConsole.Host
-COPY examples/ExampleApp/NEvo.ExampleApp.Identity.Api ./examples/ExampleApp/NEvo.ExampleApp.Identity.Api
+COPY examples/BookingSystem/NEvo.Booking.Identity.Api ./examples/BookingSystem/NEvo.Booking.Identity.Api
 COPY --from=web /web/dist ./web/iam/dist
 RUN --mount=type=cache,target=/root/.nuget/packages dotnet publish examples/IamConsole/NEvo.IamConsole.Host -c Release -o /app --nologo -v q
 

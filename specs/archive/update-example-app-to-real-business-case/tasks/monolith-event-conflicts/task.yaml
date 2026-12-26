@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: monolith-event-conflicts
+title: Answer a refusal when an event loses a race in the monolith
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: operations-of-reservations
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: messages-between-modules
+    required: true
+  - kind: project-document
+    id: development.failure-semantics
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: relational-coverage-and-limits
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Availability
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Reservations
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.RoomManagement
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true

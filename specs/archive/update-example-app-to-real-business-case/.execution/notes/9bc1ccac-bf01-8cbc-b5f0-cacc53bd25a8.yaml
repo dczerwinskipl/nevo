@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: 9bc1ccac-bf01-8cbc-b5f0-cacc53bd25a8
+kind: issue
+title: Approve the API that names transient database errors
+body: |-
+  **To decide:** may the framework get this one new public method, and may the transaction code look through one wrapper of EF Core? Both carry out your decision about transient database errors (Task `outbox-failure-handling`, number 5 in `api-draft.md`).
+
+  **1. The method** in `NEvo.EntityFramework`, no reference to a provider:
+
+  ```csharp
+  services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(
+      e => e is SqlException { Number: 1205 or 4060 or -2 } or SqlException { Class: >= 20 }));
+  ```
+
+  **2. The wrapper.** I ran it on LocalDB: for a deadlock (1205) or a missing database (4060) EF Core throws a plain `InvalidOperationException` with the `SqlException` inside. NEvo never treats an `InvalidOperationException` as transient, so the method alone would change nothing on SQL Server. The transaction provider and the engine must look inside, but only when the type is exactly `InvalidOperationException` and a database error is the cause.
+
+  **What it changes:** nothing without a rule. With a rule, such an event waits instead of counting an attempt, and a transaction is retried after such an error where the application has turned retries on.
+
+  **Alternative:** ask the existing `TransactionRetryOptions.ShouldRetry` at `/dispatch` too. No new method, but it holds only one function and is meant for retries, so an application that uses it today would also get other answers at `/dispatch`. The wrapper needs the same change.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+target: {}
+refs:
+  - path: src/NEvo.EntityFramework/Transactions/EfTransactionProvider.cs
+    line: 62
+  - path: src/NEvo.Transactions/Engine/TransactionEngine.cs
+    line: 307
+createdAt: 2026-12-26T08:25:44.515Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus

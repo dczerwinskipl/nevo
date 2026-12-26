@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: ca515073-2dde-8729-886b-701e58d8e626
+noteId: 14fa2a4b-ab35-8a1b-9dc6-af3c7f4b6668
+previous: null
+at: 2026-12-25T18:37:13.095Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: d55693d2-5f4c-4aa9-ba29-3f4d3ba6ae44
+  sessionId: de8eeb7c-22e7-454e-83b0-03d6a1d92f64
+  taskId: booking-availability
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: A lost race of HoldRoom, ConfirmClaim, ReleaseHold and maintenance is room.changed-meanwhile; room.not-available only means the days are taken; event handlers leave the conflict an error. One place translates Domain refusals; Contracts repeats the four codes and RefusalCodeTests compares both. The SQL Server tests the note asks for are in MonolithSqlServerClaimTests and pass.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Availability/RoomPersistence.cs
+    - path: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerClaimTests.cs
+    - path: tests/NEvo.Booking.Tests/RefusalCodeTests.cs
