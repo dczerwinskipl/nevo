@@ -1,0 +1,102 @@
+kind: specification-archetype
+schemaVersion: 1
+id: ux-feature
+version: 1
+title: UX feature
+description: "A feature designed from the user's side: the task of the user, accepted mocks, then the data and API they need, and only then the solution and Tasks."
+useWhen: The change is mainly about what a person sees and does, and the screens should decide which data and API are needed.
+instructions: Start with overview.md. Agree the screens as mocks before you look for missing data; ux.md holds the decisions and the mockup the look. backend.md starts from the screens, so it lists only what they need.
+requirements:
+  - documentType: overview
+    minCount: 1
+  - documentType: ux
+    minCount: 1
+  - documentType: backend
+    minCount: 1
+templates:
+  - id: overview
+    documentType: overview
+    filename: overview.md
+    include: always
+    instructions: Fill Context and Goal first; leave a section empty rather than inventing content.
+    contentFile: templates/overview.md
+  - id: ux
+    documentType: ux
+    filename: ux.md
+    include: always
+    instructions: Fill the user and the task before the screens. Write a decision once and do not leave rejected variants as options.
+    content: |
+      # UX
+
+      ## User and task
+
+      ## Present state
+
+      ## Screens and states
+
+      ## Texts
+
+      ## Components and gaps in Nevo UI
+
+      ## Left out on purpose
+  - id: backend
+    documentType: backend
+    filename: backend.md
+    include: always
+    instructions: Start from the accepted screens. For every value and action name its source; for every gap record the owner's decision. Contracts come after that.
+    content: |
+      # Data and API
+
+      ## Data on the screens
+
+      ## Gaps and decisions
+
+      ## Contracts
+
+      ## Errors and permissions
+
+      ## Verification
+  - id: api-draft
+    documentType: api-draft
+    filename: api-draft.md
+    include: optional
+    instructions: Include when the decided gaps change public .NET APIs.
+    content: |
+      # Public API draft
+
+      ## Public types and interfaces
+
+      ## DI registration
+
+      ## Consumer usage examples
+  - id: decisions
+    documentType: decisions
+    filename: decisions.md
+    include: optional
+    instructions: Add one section block per decision; do not rewrite earlier decisions, supersede them.
+    content: |
+      # Decisions
+
+      ## Context
+
+      ## Options
+
+      ## Decision
+
+      ## Consequences
+  - id: research
+    documentType: research
+    filename: research.md
+    include: optional
+    instructions: List the questions first; every finding cites a source.
+    content: |
+      # Research
+
+      ## Questions
+
+      ## Sources
+
+      ## Findings
+execution:
+  workflow: specification-ux-first
+  taskTypes: [ui-implementation, implementation, documentation]

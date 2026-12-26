@@ -1,0 +1,9 @@
+kind: document-type
+schemaVersion: 1
+id: mockup
+title: Mockup
+icon: image
+description: "An accepted mock of the screens, as an HTML page or an image."
+useWhen: The owner accepted a proposal of a screen and a later step has to build exactly that one.
+instructions: "Hand over the accepted version of the artifact when you finish the step, one file for each screen or flow. A mock shows the look and the behaviour; the decisions and texts behind it are in the UX document. Do not keep rejected variants."
+defaultFilename: mockup.html
