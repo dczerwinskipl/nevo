@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 5839786a-40d7-8df3-91ed-45ce82cda55a
+kind: issue
+title: Service hosts also need audit, migrations, Swagger and health
+body: |-
+  From review finding F37. The design is in `architecture.md`, "Projects"; the text of this Task does not have it yet.
+
+  Each service host also gets what the monolith has, through `NEvo.Booking.Hosting` and not through `ServiceHosting`:
+
+  - its audit log with the named default store, where the module is audited
+  - all migrations one after another before the start: module, audit, inbox and outbox
+  - Swagger
+
+  `ServiceDefaults` brings the health addresses. Tests: each service answers its health address and shows its Swagger document, and an audited change is in the log of its own service.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 3
+  attemptId: 070a1c6a-3431-41f0-8af2-bcc17ca2e8a6
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-service-hosting
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T15:57:19.519Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

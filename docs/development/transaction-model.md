@@ -204,7 +204,19 @@ is retried only when the attempt rolled back and the failure is transient
 provider's `IsTransientFailure` or `TransactionRetryOptions.ShouldRetry`).
 Cancellation, configuration, guarantee, aborted, commit-uncertain, validation
 and `InvalidOperationException` failures are never
-retried. `TransactionRetryOptions` sets attempts, delays and jitter.
+retried, with two exceptions:
+
+- An error of exactly the type `ConcurrencyConflictException` is retried when
+  `TransactionRetryOptions.RetryOnConcurrencyConflict` is on. A type derived from it,
+  such as an IAM or event sourcing conflict, is never retried.
+- A type that is exactly `InvalidOperationException` with a `DbException` among its
+  causes, which the execution strategy of EF Core throws for database errors, is looked
+  through. For it only the provider is asked, not `ShouldRetry`, and
+  `EfTransactionProvider` says yes only when a rule of
+  [`TreatAsTransient`](../reference/packages/NEvo.EntityFramework.md#transient-database-errors)
+  does.
+
+`TransactionRetryOptions` sets attempts, delays and jitter.
 
 ## Lifecycle observers
 

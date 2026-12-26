@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: f297eb7b-400a-8726-bdfd-84cc26bfcae3
+noteId: f72e881c-7e7d-8832-8a88-6c81c4da1e20
+previous: null
+at: 2026-12-25T16:36:50.152Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 38839713-0412-44e7-8cf3-b4313c6b230e
+  sessionId: 9448b5a3-47d2-4178-81ab-530f76eddb63
+  taskId: booking-domain
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Version added to Reservation and to RoomManagement's Room, raised by every change and not by refused or empty operations; the changed-meanwhile refusals added to all three domains; unit tests cover both. dotnet build and dotnet test pass.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs
+    - path: examples/BookingSystem/NEvo.Booking.RoomManagement.Domain/Room.cs

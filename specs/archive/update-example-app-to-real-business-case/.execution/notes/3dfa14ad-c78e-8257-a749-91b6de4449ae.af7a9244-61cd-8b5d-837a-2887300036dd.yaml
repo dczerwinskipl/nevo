@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: af7a9244-61cd-8b5d-837a-2887300036dd
+noteId: 3dfa14ad-c78e-8257-a749-91b6de4449ae
+previous: null
+at: 2026-12-26T00:34:05.669Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f15d2d1a-11fd-47ed-bc43-2e1de5b71195
+  sessionId: 5872d69e-1ae7-43d1-8b28-2cf9c75d5190
+  taskId: docs-outbox-delivery
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: guides.inbox-outbox says under 'Routes', where it describes handlers beside receivers, that on SQLite a sequential handler with its own transaction cannot write after the publisher's rows, and what to do.
+  refs:
+    - path: docs/usage/inbox-outbox.md

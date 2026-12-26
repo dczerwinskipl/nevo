@@ -1,0 +1,31 @@
+schemaVersion: 2
+id: 03b3784e-4a94-4ed1-8fbf-3bf3d9118408
+noteId: da626444-3880-86be-abcf-7e591837ba17
+previous: null
+at: 2026-12-25T19:54:24.111Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: b1323929-7666-4f69-91f1-86bbe430bb84
+  sessionId: dd69fa93-8e2c-409a-8a2f-1f9bbcac6d01
+  taskId: outbox-rest-receivers
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: escalate
+  reason: |-
+    **What happens.** An event whose receiver cannot use its SQL Server or SQLite database is answered `failed`, so it counts as an attempt. With the defaults it is set aside after about eight and a half minutes and needs `RetryAsync`. A SQL Server deadlock in an event handler counts in the same way.
+
+    **Why.** The approved rule calls a database error transient only for a `TimeoutException`, a `DbException` with `IsTransient`, or what `ITransactionProvider` says (and the EF provider asks the same two). `SqlException` (Microsoft.Data.SqlClient 6) and `SqliteException` (10.0) do not override `IsTransient`, so it is always false (checked by reflection). Seen over real HTTP: `Cannot open database` (offline) and `SQLite Error 5: 'database is locked'` both answered `failed`.
+
+    The code follows the API draft ("recognized only if the error is transient by the rule above. Otherwise the attempts count"). The draft does not say that the rule misses nearly every error of the two providers used here.
+
+    **To decide.**
+    1. Accept it, and keep it documented (done in `packages.nevo-messaging-web`); long outages need a higher `MaxAttempts` or an operator.
+    2. Teach the classification the SQL Server and SQLite error numbers, for example through the EF provider or an option of the application. This changes the transient rule, also for transaction retries, and may need a provider package (owner approval).
+
+    Recommendation: 2, as a separate Task, without a provider reference in the framework (let the application or the provider-specific registration say which errors are transient).

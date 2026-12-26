@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 301a9c47-7fc2-8153-a792-523381b6778b
+noteId: 47876b19-b64a-85ef-9bea-dd47bd6ad482
+previous: 4435be4b-cd5c-8d22-901e-35191d59a41c
+at: 2026-12-26T01:18:17.302Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 91247aab-cc4e-470e-bf0d-37800c0cf79e
+  sessionId: 680a799a-9511-484a-88ec-5e575c970593
+  taskId: booking-walkthrough
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The audit guide no longer promises AuditConfigurationException without a default store; it has a table of what really happens (checked again with a temporary program) and says to name the store and make it the default. The known issue's intended behavior now says it is not decided whether to support the unnamed store or reject it everywhere.
+  refs:
+    - path: docs/usage/audit.md
+    - path: docs/project/known-issues.md

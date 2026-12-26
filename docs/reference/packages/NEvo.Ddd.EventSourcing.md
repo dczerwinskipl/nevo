@@ -175,7 +175,7 @@ public interface IAggregateAuthorization<TCommand, TAggregate, TId>
 aggregate types via reflection (`AggregateDeciderExtractor`/`AggregateEvolverExtractor`)
 — you write plain methods on your aggregate, not implementations of `IDecider`/
 `IEvolver` yourself. By convention (seen in
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/Domain/Document.cs`): a decide method
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/Document.cs`): a decide method
 takes the command, optionally followed by additional framework-resolved parameters
 (e.g. `ICurrentIdentity`), and returns `Either<Exception, IEnumerable<TEvent>>`
 (e.g. `Create(CreateDocument)`, `Approve(ApproveDocument, ICurrentIdentity)`); an evolve method takes an event and returns the new aggregate state (e.g.
@@ -190,6 +190,12 @@ the convention, or an explicit `IEventSourcedCommandHandler.HandleAsync`) →
 loaded state) → synchronous `IEventPublisher.PublishAsync` per event, append always
 before publish. See `docs/development/event-sourcing.md` for the full lifecycle and
 authorization-ownership details.
+
+`AggregateConcurrencyException`, the conflict of a stream append, derives from
+[`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts). It keeps its name,
+message and data. It is now also an `InvalidOperationException`, and a transaction never retries
+it, also not through `TransactionRetryOptions.ShouldRetry`. See
+[what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
 
 ## Configuration
 
@@ -236,7 +242,7 @@ overload with defaults.
 
 ## Examples and tests
 
-- `examples/ExampleApp/NEvo.ExampleApp.Documents.Api` — the canonical, runnable
+- `examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api` — the canonical, runnable
   reference implementation: aggregate-method convention handling, message-level permission,
   decision-method parameter injection, both `MapCommandEndpoint`/`MapQueryEndpoint`
   mappings. See its own `WALKTHROUGH.md`.

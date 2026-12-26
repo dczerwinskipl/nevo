@@ -8,12 +8,13 @@ dependencies:
   - NEvo.Web.Authorization
 summary: >
   The identity provider of NEvo.Iam: ASP.NET Core Identity and OpenIddict on IamDbContext, authorization code with PKCE,
-  client credentials and refresh token, token contents, sign-in, MFA and account self-service, the login UI contract,
+  client credentials and refresh token, token contents, sign-in, MFA and account self-service, the login pages,
   account and client management, protocol scope, revocation and pruning, and the production obligations of the host.
 read_when:
   - hosting the identity provider (AddNevoIamIdentity, MapNevoIamIdentity)
   - managing accounts or OAuth clients, or adding this package to an existing IAM database
-  - writing a login UI (IIamSignInService, IIamAccountSelfService) or working on MFA enrollment
+  - mapping the login pages (MapNevoIamLogin), writing a login UI (IIamSignInService, IIamAccountSelfService) or working on
+    MFA enrollment
   - working on OpenIddict or Identity persistence, token revocation or pruning
   - deploying an identity host
 ---
@@ -26,8 +27,9 @@ read_when:
 single IAM persistence boundary of [`NEvo.Iam`](NEvo.Iam.md). Access tokens identify a principal; they carry no roles or
 permissions, which resource servers resolve themselves.
 
-The login pages belong to the host; a reference UI is in the example identity host. Accounts and clients are managed with
-[commands and queries](#management), dispatched in process or over HTTP.
+The package has login pages, which take the name, logo and color of the host or a template of its own:
+[IAM login pages](../../usage/iam-login-pages.md). Accounts and clients are managed with [commands and queries](#management),
+dispatched in process or over HTTP.
 
 ## Hosting
 
@@ -53,12 +55,13 @@ services.AddAuthorization(o => o.DefaultPolicy =
 // ...
 app.UseAuthentication();
 app.UseAuthorization(); // explicitly, after UseAuthentication
-app.MapNevoIamIdentity(); // protocol endpoints and the management API under "/iam"
+app.MapNevoIamIdentity(); // protocol endpoints with the sign-out page, and the management API under "/iam"
+app.MapNevoIamLogin();    // sign-in, MFA setup and password reset; leave it out for a login UI of your own
 ```
 
 The host does **not** call `AddEntityFrameworkStores`, `UseEntityFrameworkCore` or `UseDbContext` for OpenIddict.
 Generate migrations in the host and apply them before it starts, as described in [`NEvo.Iam`](NEvo.Iam.md). See
-`examples/ExampleApp/NEvo.ExampleApp.Identity.Api`.
+`examples/BookingSystem/NEvo.Booking.Identity.Api`.
 
 `AddNevoIamIdentity` is called once, after `AddNevoIam`. Without `AddPermissionsFrom`, the start fails. The reverse fails too:
 in a host with `AddNevoIam`, the permissions of this package need `AddNevoIamIdentity`. Registered alone they would not count
@@ -82,6 +85,7 @@ from `Iam:Identity`:
 | `PasswordResetTokenLifetime` | 1 h | |
 | `AccountRequestLimit` / `AccountRequestWindow` | 20 / 1 min | Per remote address, over sign-in, password and MFA calls |
 | `TrustedRedirectUris` | empty | Where clients may send users, see [Trusted redirect destinations](#trusted-redirect-destinations) |
+| `Login:Name`, `:Logo`, `:LogoDark`, `:Color`, `:Template` | the default pages | The look of the login pages, see [Settings](../../usage/iam-login-pages.md#settings) |
 | `SigningCertificate:Path`, `:Password` (and `EncryptionCertificate`) | none | PKCS#12 files |
 | `RetiringSigningCertificates:0:Path`, `:Password` (and `RetiringEncryptionCertificates`) | none | Replaced certificates, see [Certificate rotation](#certificate-rotation) |
 
@@ -94,7 +98,7 @@ refresh token. Password and implicit flows are rejected, and adding a flow, `pla
 |---|---|
 | `/connect/authorize` | Refuses a client with an [untrusted redirect URI](#trusted-redirect-destinations). Accepts the application cookie only; the two-factor cookie authenticates nothing. Without it, it challenges (`/Account/Login`), or returns `login_required` for `prompt=none`. There is no consent page: only clients registered with implicit consent are served. `max_age` is not honoured |
 | `/connect/token` | Rate limited |
-| `/connect/logout` | Signs out only on a POST with a valid antiforgery token; otherwise it shows a confirmation form |
+| `/connect/logout` | Signs out at once with an `id_token_hint` of the signed-in user, without a session, or on a POST with a valid antiforgery token; otherwise it shows the confirmation page |
 | `/connect/introspect`, `/connect/revoke` | Served by OpenIddict; rate limited |
 
 A deactivated account (`IamUser.IsDeactivated`) or a changed security stamp cannot authorize, exchange a code or refresh.
@@ -161,7 +165,7 @@ Not supported: a consent page, third-party applications and variable loopback po
 
 ## Sign-in and self-service
 
-A host login UI **must** use `IIamSignInService` and `IIamAccountSelfService`. Raw `SignInManager`/`UserManager` writes are
+`MapNevoIamLogin` maps pages over the two services below. A login UI of the host **must** use `IIamSignInService` and `IIamAccountSelfService`. Raw `SignInManager`/`UserManager` writes are
 rejected outside an audited operation, and `SignInManager` sign-in calls skip the audit, the lockout commit and the MFA
 rule. Both services need an HTTP request.
 
@@ -199,7 +203,7 @@ response time tells which accounts exist.
 
 On the second-factor page, a failure stays on that page while the challenge is valid and otherwise returns to the password
 page. Protect every POST with antiforgery; the services do not do it for the host.
-`examples/ExampleApp/NEvo.ExampleApp.Identity.Api/LoginUi.cs` implements this table.
+`src/NEvo.Iam.Identity/Login/LoginEndpoints.cs` implements this table for the pages of the package.
 
 ### MFA
 
@@ -281,13 +285,22 @@ of management access.
   is shorter than a minute.
 - The account rate limit is per instance and per remote address (see forwarded headers below). A limited request is not
   evaluated and not audited.
+- The login pages send `Content-Security-Policy: frame-ancestors 'self'`, so no other site can frame them, and
+  `Referrer-Policy: strict-origin`, so the token of a reset link stays out of the `Referer` header.
 - Cookies are `HttpOnly` and `Secure`; the application cookie is `SameSite=Lax`, the challenge and enrollment cookies `Strict`.
 - **Lockout.** The failure count is reset only when the whole sign-in succeeds: the password alone resets nothing when a
   second factor or an enrollment follows, so entering it again does not give new guesses of a second-factor or enrollment
   code. A completed enrollment, `ResetAccountPassword` and a successful `RemoveMfaAsync` also clear the count. A successful
   `ChangePasswordAsync` clears it only for an account **without** MFA, where the password is the whole proof; with MFA it does
   not, so password changes give no new guesses of a code for `RemoveMfaAsync`.
-- Limits: a TOTP code can be used again within its time window.
+- **A code is accepted once** (RFC 6238 §5.2). After a TOTP code is accepted, by a sign-in, an enrollment or
+  `RemoveMfaAsync`, only a code of a later 30-second step is accepted, at every instance that uses the database. So the code
+  that completed the enrollment does not sign in: the user enters the next one. A repeated code gets the answer of a wrong one
+  but does not count towards the lockout (audit reason `code-already-used` instead of `invalid-code`). Of two requests at once
+  one succeeds, and a code of an operation that did not commit can be entered again. The last accepted step is in Identity's
+  user token table (`AspNetUserTokens`), so there is no migration; a new authenticator key starts without one. The enrollment
+  issues keys for six-digit HMAC-SHA-1 codes, and only those are accepted: a host's own `AuthenticatorTokenProvider` with other
+  codes does not work.
 
 Audit actions, with the account as target and no passwords, tokens, keys or codes: `authentication.succeeded`, `.failed`,
 `.rejected`, `.mfa-required`, `.mfa-enrollment-required`, `.recovery-code-used`, `.signed-out`, `account.locked-out`,
@@ -332,8 +345,10 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
   `javascript:`, `data:` and `vbscript:` are not. Each must also be [trusted by the host](#trusted-redirect-destinations).
 - **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
   as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
-  account or client, and 500 for every other failure, including validation, the last-administrator rule and
-  `IamConcurrencyConflictException`.
+  account or client, 409 for a concurrency conflict (including `IamConcurrencyConflictException`), and 500 for every
+  other failure, including validation and the last-administrator rule. The 409 has the members of
+  [every NEvo conflict](NEvo.Messaging.Web.md#concurrency-conflicts). A conflict was 500 before: a client or resilience
+  handler that repeats every 5xx no longer repeats it.
 - **Client secrets.** The HTTP API generates the secret and returns it once, as `{ clientId, clientSecret }` with
   `Cache-Control: no-store`. An in-process caller generates its own (at least 32 characters). It is stored hashed, and is in no
   audit record, log or message text (`ToString`). If the command fails, no secret is returned; if a commit is uncertain,
@@ -476,9 +491,9 @@ GHSA-jhxf-6qff-p2jg).
 ## Tests
 
 `tests/NEvo.Iam.Identity.Tests/` runs a test server with the real OpenIddict server: `ProtocolTests` (flows, claims,
-keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, reference UI, MFA
-and self-service), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `RedirectTrustTests` (trusted
+keys, rate limit, deactivation), `SignInTests` and `AccountSelfServiceTests` (sign-in commit contract, login pages, MFA
+and self-service), `LoginAppearanceTests` (brand settings and templates), `MfaRecoveryTests` (lockout across sign-in steps, enrollment codes and recovery), `MfaEnforcementTests` (password-only sessions and tokens get no management access), `RedirectTrustTests` (trusted
 redirect destinations), `ManagementTests` and `ManagementUpgradeTests` (account and client management, the system role upgrade),
 `PermissionRegistrationTests` (the permissions need `AddNevoIamIdentity`), `PersistenceTests` (audited operations, rollback, the protocol scope, rejected
-configurations) and `RevocationTests` (both providers). `ExampleHostTests` in `tests/NEvo.ExampleApp.Tests/` signs in at the
+configurations) and `RevocationTests` (both providers). `ExampleHostTests` in `tests/NEvo.Booking.Tests/` signs in at the
 example host (`Category=SqlServer`).

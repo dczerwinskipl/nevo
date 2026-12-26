@@ -14,8 +14,8 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    # The Category=SqlServer tests (NEvo.Iam.Tests, NEvo.Iam.Identity.Tests, NEvo.ExampleApp.Tests) run against this container.
-    # Its password is a throwaway value of the container, which only this job reaches, not a secret.
+    # The Category=SqlServer tests (NEvo.Iam.Tests, NEvo.Iam.Identity.Tests, NEvo.Booking.Tests and
+    # NEvo.Messaging.EntityFramework.Tests) run against this container. Its password is a throwaway value of the container, which only this job reaches, not a secret.
     services:
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
@@ -48,3 +48,47 @@ jobs:
       run: dotnet restore tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
     - name: Build standalone event sourcing project
       run: dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --no-restore
+
+  # What NEvo.sln does not build: the React code of web/iam and the .NET projects that embed the compiled console.
+  web:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: web/iam/package-lock.json
+    - name: Install packages
+      run: npm ci
+      working-directory: web/iam
+    - name: Check types
+      run: npm run typecheck
+      working-directory: web/iam
+    - name: Test
+      run: npm test
+      working-directory: web/iam
+    - name: Build the console
+      run: npm run build
+      working-directory: web/iam
+    - name: Build the login pages and compare them with the committed ones
+      run: |
+        npm run build:login
+        git add --all ../../src/NEvo.Iam.Identity/Login/Template
+        git diff --cached --stat --exit-code || { echo "::error::Run 'npm run build:login' in web/iam and commit the result."; exit 1; }
+      working-directory: web/iam
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        global-json-file: global.json
+    - name: Test the embedded console
+      run: dotnet test tests/NEvo.Iam.AdminUi.Tests
+    - name: Build the example
+      run: dotnet build examples/IamConsole/NEvo.IamConsole.Host
+    - name: Build the image of the console and check its nginx configuration
+      run: |
+        docker build --file examples/IamConsole/Dockerfile --target admin --tag iam-console .
+        docker run --rm iam-console nginx -t

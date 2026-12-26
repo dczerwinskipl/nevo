@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 3ccc4a27-f83c-8374-b3f0-0a24a50683d7
+kind: issue
+title: Availability needs its own table name for rooms on SQLite
+body: |-
+  The monolith tests run on one SQLite file, and SQLite has no schemas. RoomManagement's table is `rooms.Rooms`, so on SQLite it is `Rooms`. Availability's own list of rooms must use another table name (for example `KnownRooms`), or `CreateTablesAsync` of its context fails on SQLite.
+
+  Also for the module: register its context with `AddBookingDbContext<T>(schema)` (with migrations and a design-time factory), name it in `AddBookingAudit`, and add it to the context list of `MonolithSqlServerTests`.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 27f854a7-5358-445f-b743-35baa15b6cb4
+  sessionId: 7ccf8d03-5474-41ab-85d8-c11475bfad35
+  taskId: booking-room-management
+target:
+  taskId: booking-availability
+refs: []
+createdAt: 2026-12-25T18:21:09.050Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

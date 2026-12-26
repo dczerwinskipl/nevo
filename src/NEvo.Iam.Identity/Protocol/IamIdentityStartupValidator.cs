@@ -1,8 +1,10 @@
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using NEvo.Iam.Identity.Login;
 using OpenIddict.Abstractions;
 using OpenIddict.EntityFrameworkCore;
 using OpenIddict.Server;
@@ -37,6 +39,7 @@ internal sealed class IamIdentityStartupValidator(IamIdentityRegistration regist
             settings.Add("Iam:Identity:PruningInterval must be between 1 millisecond and 49 days.");
         ValidateAccountProtections(options, settings);
         ValidateTrustedRedirectUris(options, settings);
+        settings.AddRange(LoginScreens.Validate(options.Login, services.GetRequiredService<IHostEnvironment>()));
         if (settings.Count > 0)
             return ValidateOptionsResult.Fail(settings);
 

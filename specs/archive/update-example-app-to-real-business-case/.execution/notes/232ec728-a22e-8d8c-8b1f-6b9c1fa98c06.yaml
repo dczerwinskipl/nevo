@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 232ec728-a22e-8d8c-8b1f-6b9c1fa98c06
+kind: issue
+title: "Overlapping operations on one reservation: version, order and refusal"
+body: |-
+  From review finding F39 (blocking). See rule 7, "Overlapping operations" and the table of codes in `architecture.md`.
+
+  - `Reservation` needs a version as concurrency token. If the Domain does not have it yet, add it here.
+  - **Every handler calls `SaveChangesAsync` before it sends or publishes**, also cancel and withdraw. It turns a version conflict into the refusal `reservation.changed-meanwhile` (409).
+  - **Test on SQL Server, in both setups:** a slow confirmation of a changed period, and meanwhile withdraw, change or cancel. The second gets the refusal, and the confirmed period keeps its claim. SQLite does not show the problem.
+
+  From F40: the token client gets `HttpClient.Timeout` of 2 seconds, set in the host like the 5 seconds for Availability.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f8959264-20c2-402e-9f44-f09943e9cb0e
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-reservations
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:15:56.487Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

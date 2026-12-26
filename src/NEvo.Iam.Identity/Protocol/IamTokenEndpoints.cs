@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Encodings.Web;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -12,6 +11,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using Microsoft.IdentityModel.Tokens;
 using NEvo.Iam.Identity.Accounts;
+using NEvo.Iam.Identity.Login;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -117,31 +117,35 @@ internal static class IamTokenEndpoints
     }
 
     /// <summary>
-    /// Ends the session. A GET, or a POST without a valid antiforgery token, only asks for confirmation, so another site cannot
-    /// sign the user out.
+    /// Ends the session when its user asked for it: with the confirmation form, or through an application that sends the user's ID
+    /// token. Any other request only shows the form, so another site cannot sign the user out.
     /// </summary>
-    public static async Task<IResult> LogoutAsync(HttpContext context)
+    public static async Task<IResult> LogoutAsync(HttpContext context, IAntiforgery antiforgery, LoginScreens screens)
     {
-        var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
-        if (HttpMethods.IsPost(context.Request.Method) && await antiforgery.IsRequestValidAsync(context))
+        if (await IsAskedByTheUserAsync(context)
+            || (HttpMethods.IsPost(context.Request.Method) && await antiforgery.IsRequestValidAsync(context)))
         {
             await context.SignOutAsync(IdentityConstants.ApplicationScheme);
-            return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, [Scheme]);
+            return Results.SignOut(new AuthenticationProperties { RedirectUri = context.Request.PathBase + "/" }, [Scheme]);
         }
 
-        var tokens = antiforgery.GetAndStoreTokens(context);
-        var encoder = HtmlEncoder.Default;
-        var fields = string.Concat(RequestParameters(context)
-            .Where(p => p.Key != tokens.FormFieldName)
-            .Select(p => $"""<input type="hidden" name="{encoder.Encode(p.Key)}" value="{encoder.Encode(p.Value.ToString())}" />"""));
-        return Results.Content(
-            $"""
-             <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sign out</title></head><body>
-             <form method="post" action="{encoder.Encode(context.Request.PathBase + context.Request.Path)}">
-             <input type="hidden" name="{encoder.Encode(tokens.FormFieldName)}" value="{encoder.Encode(tokens.RequestToken!)}" />{fields}
-             <p>Do you want to sign out?</p><button type="submit">Sign out</button></form></body></html>
-             """,
-            "text/html; charset=utf-8");
+        // The request goes along, so the user returns to the application.
+        var tokenField = antiforgery.GetAndStoreTokens(context).FormFieldName;
+        var request = RequestParameters(context).Where(p => p.Key != tokenField).Select(p => (p.Key, p.Value.ToString()));
+        return await screens.RenderAsync(context, screens.Create(context, LoginScreenKind.Logout, IamIdentityEndpoints.Logout, fields: [.. request]));
+    }
+
+    // OpenIddict has validated id_token_hint by now, and another site has no ID token of this user, so a hint of the signed-in user
+    // needs no confirmation (OpenID Connect RP-Initiated Logout 1.0, section 2). Without a session there is nobody to sign out.
+    private static async Task<bool> IsAskedByTheUserAsync(HttpContext context)
+    {
+        var session = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        if (!session.Succeeded)
+            return true;
+
+        var user = context.RequestServices.GetRequiredService<UserManager<IamUser>>().GetUserId(session.Principal);
+        var hint = await context.AuthenticateAsync(Scheme);
+        return user is not null && hint.Principal?.GetClaim(Claims.Subject) == user;
     }
 
     private static async Task<bool> TrustsClientAsync(HttpContext context, string? clientId)

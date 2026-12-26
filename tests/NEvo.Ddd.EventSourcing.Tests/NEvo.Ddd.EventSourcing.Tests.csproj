@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="FluentAssertions.LanguageExt" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
@@ -19,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.csproj" />
+    <ProjectReference Include="../../src/NEvo.Messaging.Web/NEvo.Messaging.Web.csproj" />
     <!-- Consumer-side only (D26): proves message-level + explicit-handler-method
          permission composition through the real discovery path. NEvo.Ddd.EventSourcing
          itself has no reference to NEvo.Messaging.Authorization; this is the test

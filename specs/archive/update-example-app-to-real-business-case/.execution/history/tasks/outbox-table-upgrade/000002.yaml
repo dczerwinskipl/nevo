@@ -1,0 +1,134 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-table-upgrade
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T16:54:18.345Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a700dd0c-7df8-448e-81a3-3ca863190c92
+hostData:
+  kind: agent-attempt
+  attemptId: 9e9ba6aa-b036-4d16-9672-621019e3a116
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: f6171a7394cf733f3ccda9a02905b5c6eeb684975dddf3239f23e966f601c48c
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T17:01:42.855Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a700dd0c-7df8-448e-81a3-3ca863190c92
+requestDigest: 652b9da0b619681ef673c4ae0996d65b04bce0dde0498f236be7c9e10e46b9e2
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested: one blocking finding (the SQLite upgrade as a generated script) and one minor. The rest is right and need not change.
+
+    **Reviewed:** the whole commit a71e870b (source, tests, both example migrations with Designer files and snapshots, docs) against task.md, the API draft and the findings F2 and F5. C1 is approved (note 71c5b3cc). No new package or reference in `src`.
+
+    **Confirmed**
+    - Properties, status values, key, column `Sequence` and the signature of `UpgradeNevoOutbox` match the API draft. The numbers of the old status values are unchanged.
+    - The five choices listed by the implementer are acceptable. The dependency on the former index names is documented.
+    - The corrected block, the migration steps and the end of "follow ExampleApp" are in both documents. The stale testing documents are covered by note 5c44d762.
+
+    **Checks I ran** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (CS8767, EF1001), none in files of this Task.
+    - `dotnet test --no-build` for each of the 25 test projects of the solution, six at a time: all passed, 0 failed, 0 skipped. `NEvo.Messaging.EntityFramework.Tests` 125 of 125, its SQL Server tests on LocalDB.
+    - `nevo-specflow docs check`: OK.
+    - `dotnet format whitespace --verify-no-changes` on the changed files: the minor finding; also a charset report (BOM) on two source files, not raised.
+    - A temporary program with EF's real migrator:
+      - ServiceA and ServiceB on LocalDB: no pending model changes; five waiting rows and a published one kept state and order, a new row came last; the table equals the model; the idempotent script ran twice without an error.
+      - SQLite, `MigrateAsync`: the same result. SQLite, generated script: the blocking finding.
+      - 400,000 messages created on 8 threads: `Order` unique, and rising within each thread.
+
+    **Not covered:** `dotnet ef` is not installed here, so I used EF's services instead of the tool. No sqlite3 shell: its behaviour of continuing after an error was simulated. `tests/NEvo.Iam.AdminUi.Tests` is not in the solution and was not run. Order between instances with different clocks was only read (documented limit).
+
+    **A mistake of mine, outside Git:** I overwrote `.nevo/local/scratch/probe/Probe.csproj`, the project file of the earlier analysis program. I rebuilt it from its `Probe.deps.json`, and it compiles with the unchanged `Program.cs`; the exact original text is lost. My temporary files and databases are removed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging.EntityFramework/MigrationBuilderExtensions.cs:89
+        severity: blocking
+        text: "The UPDATE for SQLite has no closing semicolon, and EF adds none for Sql(). EF's migrator sends each command on its own, so MigrateAsync works, but in a script from `dotnet ef migrations script` (IMigrator.GenerateScript) the UPDATE runs into the next statement: \"UPDATE ... [Deferrals] = 0 DROP INDEX ...\". Run on SQLite with six rows: `near \"DROP\": syntax error`, so the upgrade cannot be applied by script. A runner that continues after an error, the default of the sqlite3 shell, loses data: the rows are not filled, their copy to ef_temp_OutboxMessages fails (NOT NULL on Receiver), the old table is then dropped and the empty one takes its place: 0 of 6 rows left, waiting events included (simulated statement by statement, no sqlite3 shell here). With the semicolon the same script runs without an error and keeps all six rows. Expected fix: end the SQLite statement with \";\" (and the EXEC of SQL Server, for consistency), and add a SQLite test that runs the generated script as one text on a table of the former mapping with rows. The present test runs the commands one by one and cannot see this."
+      - id: F2
+        change: raised
+        place: tests/NEvo.Messaging.EntityFramework.Tests/TransactionalInboxOutboxTests.cs:37
+        severity: minor
+        text: Removing the value generator left the closing brace of OnModelCreating on the line of ApplyOutboxConfiguration(); `dotnet format whitespace` reports it. Put the brace on its own line.

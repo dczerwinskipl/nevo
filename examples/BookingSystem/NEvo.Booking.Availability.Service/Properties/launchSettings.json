@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "local-roles": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Authorization__Mode": "local-roles"
+      },
+      "applicationUrl": "http://localhost:7212"
+    },
+    "claims-roles": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Authorization__Mode": "claims-roles"
+      },
+      "applicationUrl": "http://localhost:7212"
+    }
+  }
+}

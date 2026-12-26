@@ -33,6 +33,20 @@ dotnet build
 dotnet test
 ```
 
+## Build and test verification (front end)
+
+`NEvo.sln` does not build `web/iam`, `src/NEvo.Iam.AdminUi` or `examples/IamConsole`. After a change there, run in `web/iam`:
+
+```bash
+npm run typecheck
+npm test                # also the allowed dependencies between features
+npm run build
+npm run build:login     # after a change of login or shared; commit the output
+```
+
+Then `dotnet test tests/NEvo.Iam.AdminUi.Tests` from the root. The conventions of this code are in `development.iam-frontend`: read it before you add or
+move anything there.
+
 ## Owner approval boundaries
 
 Agents may recommend architectural changes, but may **never** approve them. Owner approval is required before implementing changes affecting:

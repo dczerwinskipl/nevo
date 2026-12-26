@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 60771d1e-dd6f-89ad-88d9-77a3bcc9e04e
+kind: issue
+title: Outbox test against a restarted SQL Server database can exceed its time limit in a full run
+body: "`OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` failed once in a full `dotnet test` run from the root (LocalDB, all test projects in parallel): an `Eventually` step took 1m 0.008s against its limit of 1 minute. The test project run alone right after passed 210 of 210. Task monolith-event-conflicts changes nothing under `src/` or in this test project."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 88a6f4e2-feff-45c3-a2d0-4fe02a62a8a8
+  sessionId: f2f04db7-1d0f-46f3-8958-3370471af2b6
+  taskId: monolith-event-conflicts
+target: {}
+refs:
+  - path: tests/NEvo.Messaging.EntityFramework.Tests/OutboxDeliveryWorkerTests.cs
+    line: 300
+createdAt: 2026-12-26T08:55:47.828Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

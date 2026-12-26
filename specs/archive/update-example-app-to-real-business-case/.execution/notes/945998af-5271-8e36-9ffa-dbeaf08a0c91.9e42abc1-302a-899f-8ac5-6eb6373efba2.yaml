@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 9e42abc1-302a-899f-8ac5-6eb6373efba2
+noteId: 945998af-5271-8e36-9ffa-dbeaf08a0c91
+previous: null
+at: 2026-12-25T19:09:41.477Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 955bd186-b7a2-49c7-a589-bbb945a30954
+  sessionId: b804039c-b718-4997-8e46-66af9b41e7cb
+  taskId: outbox-worker
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The worker repeats every settling call (complete, release, defer, fail) up to 5 times while the lease lasts. Tested with a store that fails twice (sent once, then recorded) and one that fails five times (given up, the next row goes on).
+  refs:
+    - path: src/NEvo.Messaging/Outbox/OutboxReceiverLoop.cs
+    - path: tests/NEvo.Messaging.Tests/Outbox/OutboxReceiverLoopTests.cs

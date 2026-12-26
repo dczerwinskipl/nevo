@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 659f5572-9788-81a4-9ad0-5e43839adbfc
+kind: issue
+title: The token client needs a time limit of its own
+body: |-
+  From review finding F40. See "Time limit" in `architecture.md`.
+
+  `ServiceHosting` gives the token client `HttpClient.Timeout` of 2 seconds. It asks for a token before every message with a client of its own, so the limit of the client for the message does not cover it. With the resilience handler of `ServiceDefaults` a slow identity host otherwise takes 30 seconds and a stopped one 14 (run).
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f8959264-20c2-402e-9f44-f09943e9cb0e
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-service-hosting
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:15:59.092Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

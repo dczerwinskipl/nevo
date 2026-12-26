@@ -1,0 +1,9 @@
+kind: document-type
+schemaVersion: 1
+id: screen-data
+title: Screen data
+icon: list-checks
+description: "What data and actions exist for the screens, and what is missing."
+useWhen: Screens are designed and somebody has to know which of their data exists.
+instructions: "First list what is available today with its source in the code, then for every value and action of the accepted screens say whether it exists, exists in another form, or is missing, and what the user loses without it. Do not design the API here."
+defaultFilename: screen-data.md

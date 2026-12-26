@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 23ac8a38-e4b5-80b2-9ae7-a21aff9eaa65
+noteId: 83eb35e8-f818-88ad-a563-3d25b31997ff
+previous: 29b1135a-91fb-862d-a69d-f01166a556c6
+at: 2026-12-26T09:51:15.852Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: be009740-f786-4380-a761-3ebf32ec3b8e
+  sessionId: a05215ef-aefe-4101-821f-b99293028ca1
+  taskId: service-tokens
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: OAuthAuthenticationStrategy keeps its token until shortly before it expires and shares one request among callers; ServiceCalls creates one strategy for each called service. ServicesTokenTests sends more than 60 messages a minute with the default TokenRequestLimit (failed before the change, passes now).
+  refs:
+    - path: src/NEvo.Web/Client/OAuthAuthenticationStrategy.cs
+    - path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs
+    - path: tests/NEvo.Booking.Tests/Services/ServicesTokenTests.cs

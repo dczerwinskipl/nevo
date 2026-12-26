@@ -11,6 +11,8 @@ public sealed class SqliteInMemoryDatabase : IDisposable
 
     public SqliteInMemoryDatabase() => _connection.Open();
 
+    public SqliteConnection Connection => _connection;
+
     public DbContextOptions<TContext> CreateOptions<TContext>() where TContext : DbContext =>
         new DbContextOptionsBuilder<TContext>().UseSqlite(_connection).Options;
 

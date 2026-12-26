@@ -1,0 +1,129 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: docs-outbox-delivery
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-26T00:41:51.790Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d3be889a-314a-4511-8bb5-d60cb03133bc
+hostData:
+  kind: agent-attempt
+  attemptId: 91044c10-7133-4773-b7b8-7ca56d879b9f
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: b486fe465f827ebb185f5d436afff19baacbd2be4f4587268d545246f6b7bc6e
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T00:43:13.368Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d3be889a-314a-4511-8bb5-d60cb03133bc
+requestDigest: ebeb9cdf0e59f27327d2ee418a95ba612ed5eaf3331fbc5128889193827a2837
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. All five findings are verified and there are no new ones.
+
+    **Read:** the whole correction ba9f301b (three guides, text only besides one address string) against the REST client, the answer rules and the worker loop. The rest of the documentation was reviewed in full in attempt 1 and is unchanged.
+
+    **Checks I ran**
+    - `nevo-specflow docs check`: OK, 66 documents, index current.
+    - `git diff --check` on the corrected documents: clean.
+    - The temporary project of attempt 1 again: both `service-b` registrations with one address, the long order key on SQL Server LocalDB with and without a local handler, and the `RequiresNew` handler on a SQLite file. The results agree with the corrected text.
+
+    **Not run:** `dotnet build NEvo.sln` and `dotnet test`, because no code, project or sample changed. The shared-cache message of SQLite is taken from note 3dfa14ad. The limits of attempt 1 still apply: the transport and operator snippets are compiled, not run.
+
+    **Still open outside this Task:** decision da626444 needs its own Task, which should also remove the new known issue about database errors; note c6e14b6b covers the package documents.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: Both `service-b` registrations now use `https://service-b.internal/api/messages/`, and the text names the trailing slash, the shared client and that the later call wins. Run again with real hosts, one address in both registrations - the command returns `Right` and the event is published with 0 deferrals.
+      - id: F2
+        change: verified
+        text: The text matches the run on LocalDB with a key of 300 characters in a transaction - `Right` without a handler of this host, `Left(DbUpdateException)` with a joined one, and the command `Left(DbUpdateException)` in both.
+      - id: F3
+        change: verified
+        text: Both messages are quoted. A database file gives "database is locked" (run again); "database table is locked" is the message recorded in note 3dfa14ad.
+      - id: F4
+        change: verified
+        text: The paragraph now gives the rule, names `failed` and a 4xx without `nevoOutcome` such as 413 as counted, and links the full table. It agrees with `ReceiverAnswers` and `OutboxReceiverLoop`.
+      - id: F5
+        change: verified
+        text: The text names `AuthenticationStrategy`, links the known issue (the anchor matches its heading) and says to resolve the factory only when a message is sent, as `ServiceCalls.cs` of the booking example does.

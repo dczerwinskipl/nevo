@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 487cb426-fa6b-8810-a033-900b92865ba2
+noteId: e2d53eb7-ad9f-8f03-9a5d-48c43c94d57c
+previous: null
+at: 2026-12-25T21:54:42.470Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 9e2ccbd6-79a6-44bd-9987-1f1af79124dd
+  sessionId: 501e9fe2-c4cb-4b44-8121-814d19a7a369
+  taskId: booking-authorization
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The identity host now trusts and registers the monolith's redirect URI and origin (port 7210), and those of the services. EmbeddedIamTests.TheSwaggerUi_SignsInAtTheIdentityHost_WithATrustedRedirectUri signs in with that URI and calls the monolith with the token. Not tried in a real browser.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Identity.Api/appsettings.Development.json
+    - path: tests/NEvo.Booking.Tests/Monolith/EmbeddedIamTests.cs

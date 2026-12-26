@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 2b5f29cc-fa62-86d7-805f-22bcc65e70d3
+kind: issue
+title: Changing a period cannot lose the race with its own event
+body: |-
+  "Change" does not belong in the table of this Task. In the monolith, changing a period cannot lose this race: `HoldRoom` saves the same room first, in the same transaction, so SQL Server keeps the row locked until the commit.
+
+  Run with the real monolith on LocalDB. I held back the save for `PeriodGivenUp` while another guest reserved the same room:
+
+  | Operation | Did the other guest finish meanwhile? | Answer today |
+  |---|---|---|
+  | Deactivate, cancel, withdraw, confirm | Yes | 500, and 200 when repeated |
+  | Change again (`READ_COMMITTED_SNAPSHOT` on and off) | No, they wait for the lock | 200 |
+
+  For the Task: write no test that expects 409 for "change", and nothing special for releasing the hold. `HoldAsync` already releases it after any error of the event, and when the translation sits in the shared `GiveUpAsync`, "change" is covered anyway. For "confirm" the conflict is real, because the event comes before `ConfirmClaim`.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 3
+  attemptId: 39011352-380b-41d0-849d-d478616df3fd
+  sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+target:
+  taskId: monolith-event-conflicts
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs
+    line: 83
+createdAt: 2026-12-26T08:31:46.953Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

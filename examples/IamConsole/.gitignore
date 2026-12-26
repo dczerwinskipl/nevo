@@ -1,0 +1,6 @@
+bin/
+obj/
+*.db*
+*.pfx
+cert/
+.env

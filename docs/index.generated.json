@@ -96,13 +96,27 @@
       "read_when": [
         "modifying event dispatch",
         "adding or reordering middleware",
-        "working with outbox partitioning"
+        "working with outbox partitioning or delivery order"
       ],
       "summary": "Shared rollback, isolated handler failures, inbox redelivery, retry boundaries, cancellation and uncertain commits.",
       "related": [
         "development.transaction-model",
         "development.messaging-pipeline"
       ]
+    },
+    {
+      "id": "development.iam-extensibility",
+      "type": "architecture",
+      "title": "IAM extensibility and remote access (design only, not built)",
+      "status": "draft",
+      "file": "docs/development/iam-extensibility.md",
+      "read_when": [
+        "adding tenancy, organization, hierarchy or another access model",
+        "changing how NEvo.Iam computes effective access",
+        "designing a remote access provider, delegation or a standalone IAM service"
+      ],
+      "summary": "Not built. The direction for extending NEvo authorization and IAM: five separate concepts and the trusted execution context, the requirements an extension of NEvo.Iam has to meet, the remote access contract draft and standalone composition, and the effective-access rule contributors must keep today.",
+      "related": []
     },
     {
       "id": "development.inbox-outbox",
@@ -115,7 +129,7 @@
         "implementing idempotency",
         "modifying message persistence"
       ],
-      "summary": "Inbox (idempotency) and outbox (transactional message publishing) abstractions. Both are opt-in — not required for basic messaging scenarios.",
+      "summary": "Inbox (idempotency) and outbox (transactional message publishing) abstractions, and the delivery of outbox events: contracts, lease and order. Both are opt-in — not required for basic messaging scenarios.",
       "related": [
         "development.transaction-model",
         "development.messaging-pipeline"
@@ -233,6 +247,16 @@
       "related": []
     },
     {
+      "id": "adr.0002-authorization-model",
+      "type": "adr",
+      "title": "Grant-centric authorization model",
+      "status": "current",
+      "file": "docs/decisions/ADR-0002-authorization-model.md",
+      "read_when": [],
+      "summary": "",
+      "related": []
+    },
+    {
       "id": "development.coding-conventions",
       "type": "engineering",
       "title": "Coding conventions",
@@ -300,6 +324,28 @@
       ]
     },
     {
+      "id": "development.iam-frontend",
+      "type": "engineering",
+      "title": "IAM front end",
+      "status": "current",
+      "file": "docs/development/iam-frontend.md",
+      "read_when": [
+        "changing the admin console or the login pages in web/iam",
+        "adding a feature, a screen or an operation to the console",
+        "using data of one feature of the console in another",
+        "reviewing React code of this repository"
+      ],
+      "summary": "Conventions of the front end in web/iam: features split by operation, read models, the allowed directions between features and the test that checks them, requests, application start and tests.",
+      "related": [
+        "development.react-code",
+        "development.ui-design",
+        "development.nevo-ui",
+        "development.testing",
+        "development.package-boundaries"
+      ],
+      "scope": "web"
+    },
+    {
       "id": "development.local-setup",
       "type": "engineering",
       "title": "Local setup",
@@ -314,6 +360,25 @@
       "related": [
         "development.testing"
       ]
+    },
+    {
+      "id": "development.nevo-ui",
+      "type": "engineering",
+      "title": "Using Nevo UI",
+      "status": "current",
+      "file": "docs/development/nevo-ui.md",
+      "read_when": [
+        "choosing a component for a screen in web/iam",
+        "styling something with Tailwind or a token of Nevo UI",
+        "a component of Nevo UI does not do what a screen needs",
+        "updating the tarball of @nevo/ui"
+      ],
+      "summary": "Rules for using the Nevo UI design system as its client: what belongs to it and what to us, which component fits which job, styling with its tokens, what to do when something is missing, and how to take a new version.",
+      "related": [
+        "development.ui-design",
+        "development.iam-frontend"
+      ],
+      "scope": "web"
     },
     {
       "id": "development.persistence-development",
@@ -348,6 +413,26 @@
       ]
     },
     {
+      "id": "development.react-code",
+      "type": "engineering",
+      "title": "React code",
+      "status": "current",
+      "file": "docs/development/react-code.md",
+      "read_when": [
+        "writing or moving React code in any front end of this repository",
+        "deciding whether something is a hook, a component, a function or plain state",
+        "starting a new front end or a new feature of one",
+        "reviewing the structure of React code"
+      ],
+      "summary": "How React code is divided in every front end of this repository: feature slices by operation, what a hook is for and when not to write one, cohesion, ownership of state, rules as functions, made-up data, and the questions of a review.",
+      "related": [
+        "development.iam-frontend",
+        "development.ui-design",
+        "development.nevo-ui"
+      ],
+      "scope": "web"
+    },
+    {
       "id": "development.testing",
       "type": "engineering",
       "title": "Testing strategy",
@@ -361,6 +446,7 @@
       ],
       "summary": "Test stack, project structure, coverage expectations, conventions, and which tests are required when changing each documented subsystem. Includes relational scenario tests and SQLite limits.",
       "related": [
+        "development.iam-frontend",
         "development.local-setup",
         "development.contributing"
       ]
@@ -373,13 +459,33 @@
       "file": "docs/development/transport-development.md",
       "read_when": [
         "adding a new transport to NEvo itself",
-        "implementing IExternalMessageDispatchStrategy"
+        "implementing IExternalMessageDispatchStrategy",
+        "implementing IOutboxTransport"
       ],
       "summary": "How to add a new transport mechanism to NEvo itself, as distinct from a consumer using an existing one. Worked example: NEvo.Messaging.Web.",
       "related": [
         "development.messaging-pipeline",
         "development.extension-points"
       ]
+    },
+    {
+      "id": "development.ui-design",
+      "type": "engineering",
+      "title": "Designing a screen",
+      "status": "current",
+      "file": "docs/development/ui-design.md",
+      "read_when": [
+        "designing a new screen, dialog or form, or changing an existing one",
+        "deciding what a list, a page or a row shows and which text role it gets",
+        "writing texts, statuses, empty states or refusals of the user interface",
+        "reviewing a mock, a screenshot or a finished screen"
+      ],
+      "summary": "How screens of NEvo applications are designed: the user's question first, information roles, rows, containment, actions, states, texts and terms in two languages, narrow windows, and how a rendered screen is checked.",
+      "related": [
+        "development.nevo-ui",
+        "development.iam-frontend"
+      ],
+      "scope": "web"
     },
     {
       "id": "guides.audit",
@@ -404,9 +510,11 @@
       "file": "docs/usage/authorization.md",
       "read_when": [
         "configuring authorization and permissions in NEvo",
-        "using [AllowPermission] on commands, queries, or HTTP endpoints"
+        "using [RequirePermission<T>], IAuthorizer or authorized queries",
+        "assigning roles locally or through embedded IAM",
+        "deciding where the IAM database lives and how it is migrated and monitored"
       ],
-      "summary": "Configuring [AllowPermission] end-to-end given there is no DI registration helper spanning the whole chain, and what to expect when a check fails.",
+      "summary": "Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled documentation samples.",
       "related": []
     },
     {
@@ -442,7 +550,7 @@
       "read_when": [
         "sending messages across services over HTTP with NEvo.Messaging.Web"
       ],
-      "summary": "Dispatching a command from one service to another over REST, generalized from the example app's cross-service scenario.",
+      "summary": "Dispatching a command or a query from one service to another over REST, generalized from the example app's cross-service scenario, and choosing between a command and an event.",
       "related": []
     },
     {
@@ -472,13 +580,43 @@
     {
       "id": "guides.example-app-walkthrough",
       "type": "product",
-      "title": "ExampleApp walkthrough",
+      "title": "Booking system walkthrough",
       "status": "current",
       "file": "docs/usage/example-app-walkthrough.md",
       "read_when": [
-        "running or exploring the NEvo ExampleApp end-to-end scenarios"
+        "running or exploring the NEvo example application end to end",
+        "deciding between a modular monolith and microservices",
+        "deciding how modules of one application should talk to each other"
       ],
-      "summary": "End-to-end guide to examples/ExampleApp's 5 projects: auth, a permission-checked command that also publishes an event to two independent handlers, the Document event-sourcing flow (and why it doesn't actually persist anything by default), and cross-service dispatch.",
+      "summary": "The example application in examples/BookingSystem, a hotel booking system: why to start with a monolith and what a split into services costs. The same scenario in one host and in three, what a failure does in each, and when to use a command and when an event.",
+      "related": []
+    },
+    {
+      "id": "guides.iam-login-pages",
+      "type": "product",
+      "title": "IAM login pages",
+      "status": "current",
+      "file": "docs/usage/iam-login-pages.md",
+      "read_when": [
+        "showing the login pages of an identity host",
+        "putting another name, logo or color on the login pages",
+        "writing a template for the login pages, or changing the screen model"
+      ],
+      "summary": "The sign-in, MFA, password reset and sign-out pages of NEvo.Iam.Identity: the default pages, the same pages with another name, logo and color, a custom template, and the contract between IAM and a template.",
+      "related": []
+    },
+    {
+      "id": "guides.iam-security-and-deployment",
+      "type": "product",
+      "title": "IAM security and deployment",
+      "status": "current",
+      "file": "docs/usage/iam-security-and-deployment.md",
+      "read_when": [
+        "deploying a host with NEvo.Iam or NEvo.Iam.Identity to production",
+        "reviewing the security of embedded IAM",
+        "bootstrapping or recovering administrators"
+      ],
+      "summary": "The security model of embedded IAM: account protections and the MFA rule, what is and is not audited, who owns which protection, the production checklist of the host, bootstrap and recovery, starting several hosts and upgrading the administrator role.",
       "related": []
     },
     {
@@ -488,9 +626,10 @@
       "status": "current",
       "file": "docs/usage/inbox-outbox.md",
       "read_when": [
-        "enabling transactional outbox or idempotent inbox in a service"
+        "enabling transactional outbox or idempotent inbox in a service",
+        "delivering events to other hosts, or finding, repeating and discarding undelivered events"
       ],
-      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior and schema migration.",
+      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior, delivery of events to other hosts and schema migration.",
       "related": []
     },
     {
@@ -526,7 +665,21 @@
       "read_when": [
         "getting started with NEvo for the first time"
       ],
-      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape examples/ExampleApp runs for real.",
+      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape the example applications build on.",
+      "related": []
+    },
+    {
+      "id": "guides.transactional-execution",
+      "type": "product",
+      "title": "Transactional execution",
+      "status": "current",
+      "file": "docs/usage/transactional-execution.md",
+      "read_when": [
+        "running transactional work outside a message handler",
+        "combining direct transactional work with commands and events",
+        "choosing between a closure and a service-resolved unit"
+      ],
+      "summary": "Running application code in a transaction with ITransactionalExecutor, without or together with Messaging: closure and service-resolved work, RequiresNew, retry and nesting.",
       "related": []
     },
     {
@@ -550,7 +703,7 @@
       "read_when": [
         "checking package groups, maturity, and responsibilities across NEvo"
       ],
-      "summary": "Groups all 13 real src/ packages into functional categories, as the entry point for the per-package documentation under docs/reference/packages/.",
+      "summary": "Groups the 21 packages under src/ into functional categories, as the entry point for the per-package documentation under docs/reference/packages/.",
       "related": []
     },
     {
@@ -591,7 +744,7 @@
       "read_when": [
         "inspecting NEvo.Authorization public contracts and DI registration"
       ],
-      "summary": "Core authorization abstractions: user/role/permission provider contracts and a data-scope-aware role/permission model. Transport-agnostic — consumed by both NEvo.Messaging.Authorization and NEvo.Web.Authorization.",
+      "summary": "Permissions, scoped grants, checks, local roles and authorized queries, independent of transport and storage; the access provider extension point used by NEvo.Iam.",
       "related": []
     },
     {
@@ -653,12 +806,45 @@
       "status": "draft",
       "file": "docs/reference/packages/NEvo.Iam.md",
       "read_when": [
+        "managing roles, assignments and grants through the IAM commands and queries",
+        "approving an upgrade of the system role iam-administrator (Iam:SystemRoleUpgrade)",
+        "diagnosing a refused IAM command (anti-escalation, validation) or a failed bootstrap",
+        "configuring Iam:Bootstrap (administrator subject, nonce, bootstrap grants) or recovering lost administrators",
         "inspecting the IAM persistence and transaction boundary (IamDbContext, store \"nevo-iam\")",
         "inspecting the IAM rules on top of NEvo.Audit (RequireAuditedOperation, RejectRawSql, the protocol exemption)",
         "diagnosing an AuditOperationRequiredException or AuditConfigurationException on IamDbContext",
         "monitoring failure-audit writes (nevo-audit, store nevo-iam)"
       ],
-      "summary": "Composable Identity and Access Management: the single IamDbContext persistence and transaction boundary, audited through NEvo.Audit (log of store \"nevo-iam\", schema iam) with the IAM protocol rules as one write exemption.",
+      "summary": "Composable Identity and Access Management: the single IamDbContext persistence and transaction boundary, audited through NEvo.Audit (log of store \"nevo-iam\", schema iam) with the IAM protocol rules as one write exemption; the permission catalog, roles and templates, the authorized and audited management commands and queries with anti-escalation, and the bootstrap and recovery runs.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-iam-identity",
+      "type": "reference",
+      "title": "NEvo.Iam.Identity",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Iam.Identity.md",
+      "read_when": [
+        "hosting the identity provider (AddNevoIamIdentity, MapNevoIamIdentity)",
+        "managing accounts or OAuth clients, or adding this package to an existing IAM database",
+        "mapping the login pages (MapNevoIamLogin), writing a login UI (IIamSignInService, IIamAccountSelfService) or working on MFA enrollment",
+        "working on OpenIddict or Identity persistence, token revocation or pruning",
+        "deploying an identity host"
+      ],
+      "summary": "The identity provider of NEvo.Iam: ASP.NET Core Identity and OpenIddict on IamDbContext, authorization code with PKCE, client credentials and refresh token, token contents, sign-in, MFA and account self-service, the login pages, account and client management, protocol scope, revocation and pruning, and the production obligations of the host.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-iam-web",
+      "type": "reference",
+      "title": "NEvo.Iam.Web",
+      "status": "draft",
+      "file": "docs/reference/packages/NEvo.Iam.Web.md",
+      "read_when": [
+        "hosting the IAM management API (MapNevoIam)",
+        "calling an IAM management endpoint, or diagnosing its 401, 403, 409 or 500 response"
+      ],
+      "summary": "HTTP management API of NEvo.Iam: MapNevoIam maps minimal-API endpoints over the IAM commands and queries, dispatched through NEvo messaging, with authentication required on every endpoint.",
       "related": []
     },
     {
@@ -695,7 +881,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.Authorization middleware and contracts"
       ],
-      "summary": "Message authorization pipeline: AuthorizationContextMiddleware (message stage 300), PermissionEnforcementMiddleware for [RequirePermission<T>] (handler stage 200), the opt-in ScopedAccessGuardMiddleware, the inbound nevo-auth-* header policy and AddMessageAuthorization. The legacy UserContext/AllowPermission types coexist until their removal.",
+      "summary": "Message authorization pipeline: AuthorizationContextMiddleware (message stage 300), PermissionEnforcementMiddleware for [RequirePermission<T>] (handler stage 200), the opt-in ScopedAccessGuardMiddleware, the inbound nevo-auth-* header policy and AddMessageAuthorization.",
       "related": []
     },
     {
@@ -719,7 +905,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.EntityFramework inbox/outbox EF implementation"
       ],
-      "summary": "EF transaction adapter, inbox and outbox stores, registration and schema migration.",
+      "summary": "EF transaction adapter, inbox, outbox and outbox delivery stores, registration and schema migration.",
       "related": []
     },
     {
@@ -731,7 +917,7 @@
       "read_when": [
         "inspecting NEvo.Messaging.Web HTTP transport and REST dispatch contracts"
       ],
-      "summary": "HTTP transport for messaging: REST dispatch to external services and ASP.NET Core route mapping for commands and generic message envelopes.",
+      "summary": "HTTP transport for messaging: REST dispatch to external services, delivery of outbox events over REST, and ASP.NET Core route mapping for commands and generic message envelopes.",
       "related": []
     },
     {
@@ -797,9 +983,9 @@
       "status": "current",
       "file": "docs/reference/packages/NEvo.Web.Authorization.md",
       "read_when": [
-        "inspecting NEvo.Web.Authorization claims middleware and policies"
+        "inspecting NEvo.Web.Authorization HTTP identity and endpoint policies"
       ],
-      "summary": "HTTP adapter for NEvo.Authorization: an execution identity source from HttpContext.User, nevo:perm:<id> endpoint policies (RequirePermission<T>), and the legacy claims providers (IUserProvider/IRoleProvider). Despite the name, does not depend on NEvo.Web.",
+      "summary": "HTTP adapter for NEvo.Authorization: an execution identity source from HttpContext.User and nevo:perm:<id> endpoint policies (RequirePermission<T>). Despite the name, does not depend on NEvo.Web.",
       "related": []
     },
     {
@@ -811,7 +997,7 @@
       "read_when": [
         "checking known defects, gaps, and limitations across NEvo packages"
       ],
-      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages. Every entry was previously documented only inside an individual package doc's Limitations section; this document consolidates them into one place.",
+      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages.",
       "related": []
     }
   ]

@@ -1,0 +1,115 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NEvo.Booking.Availability;
+using NEvo.Booking.Hosting;
+using NEvo.Booking.Reservations;
+using NEvo.Booking.RoomManagement;
+using NEvo.Booking.ServiceHosting;
+using NEvo.Booking.Tests.Scenarios;
+using NEvo.Iam.Tests;
+
+namespace NEvo.Booking.Tests.Services;
+
+/// <summary>SQLite does not run the migrations.</summary>
+public sealed class ServicesSqlServerTests
+{
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task EachService_MigratesItsDatabase_AndAnEventGetsFromOneToTheOther()
+    {
+        await using var rooms = await SqlServerDatabase.CreateAsync();
+        await using var availability = await SqlServerDatabase.CreateAsync();
+        await using var reservations = await SqlServerDatabase.CreateAsync();
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            SqlServerForReservations = reservations.ConnectionString,
+            SqlServerForRooms = rooms.ConnectionString,
+            SqlServerForAvailability = availability.ConnectionString
+        });
+        var manager = system.RoomManagement(Users.ManagerOfA);
+        var days = new Days(10, 15);
+
+        var roomId = await manager.RegisteredAsync(Hotels.A, "101");
+        await Eventually.HoldsAsync(async () =>
+            (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(days)).Should().Equal(roomId));
+        await (await manager.DeactivateAsync(roomId)).ShouldBeOkAsync();
+        await Eventually.HoldsAsync(async () =>
+            (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(days)).Should().BeEmpty());
+
+        await ShouldBeMigratedAsync(system.ReservationsHost.Services, typeof(ReservationsDbContext), audited: false);
+        await ShouldBeMigratedAsync(system.Rooms.Services, typeof(RoomManagementDbContext));
+        await ShouldBeMigratedAsync(system.AvailabilityHost.Services, typeof(AvailabilityDbContext));
+    }
+
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task OfTwoSimultaneousReservations_ExactlyOneIsConfirmed()
+    {
+        await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var together = new AllSaveTogether();
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            SqlServerForRooms = rooms.ConnectionString,
+            SqlServerForAvailability = availability.ConnectionString,
+            SqlServerForReservations = reservations.ConnectionString,
+            Configure = (_, settings) => settings.Interceptors = [.. settings.Interceptors, together]
+        });
+
+        await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData("withdraw")]
+    [InlineData("change")]
+    [InlineData("cancel")]
+    public async Task DuringASlowConfirmation_AnotherOperation_IsRefused_AndTheClaimStays(string secondOperation)
+    {
+        // Row versions are what a database that EF creates has, so a reader does not wait for a writer.
+        await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var system = await ServicesSystem.StartAsync(new(Users.All)
+        {
+            SqlServerForRooms = rooms.ConnectionString,
+            SqlServerForAvailability = availability.ConnectionString,
+            SqlServerForReservations = reservations.ConnectionString
+        });
+
+        await OverlappingReservationScenarios.DuringASlowConfirmationAsync(system, secondOperation);
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData("deactivate")]
+    [InlineData("cancel")]
+    [InlineData("withdraw")]
+    [InlineData("confirm")]
+    public async Task AnOperation_WhoseEventLosesARace_Succeeds_AndTheEventArrives(string operation)
+    {
+        // Only Availability has two writers here.
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var system = await ServicesSystem.StartAsync(new(Users.All) { SqlServerForAvailability = availability.ConnectionString });
+        var race = await EventRaceScenario.PrepareAsync(system, operation);
+
+        await (await race.RunAsync()).ShouldBeOkAsync();
+
+        await Eventually.HoldsAsync(race.ShouldBeDoneAsync);
+    }
+
+    private static async Task ShouldBeMigratedAsync(IServiceProvider services, Type module, bool audited = true)
+    {
+        await using var scope = services.CreateAsyncScope();
+        Type[] ofEveryService = [module, typeof(MessagingDbContext)];
+        foreach (var type in audited ? [.. ofEveryService, typeof(AuditDbContext)] : ofEveryService)
+        {
+            var context = (DbContext)scope.ServiceProvider.GetRequiredService(type);
+            context.Database.HasPendingModelChanges().Should().BeFalse($"{type.Name} has a migration for its model");
+            (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
+            (await context.Database.GetAppliedMigrationsAsync()).Should().ContainSingle("each context has a history of its own");
+        }
+    }
+}

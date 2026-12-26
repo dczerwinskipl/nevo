@@ -1,0 +1,115 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: options-analysis
+attempt: 1
+sequence: 5
+startedAt: 2026-12-25T11:01:33.618Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+hostData:
+  kind: agent-attempt
+  attemptId: db529530-8f2a-42db-9e87-0a2bbaba92a8
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: e2e70edb9a2aec305b0f07514c7841fde20cda09bd7d862e11434ba866a61575
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T11:07:00.575Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+requestDigest: 60b008119928a1de33d1b32ecd6614a1f5c5673a040f345653c3482b2535d325
+outcome:
+  kind: transition
+  transition: analyzed
+  feedback: |-
+    solution-options.md compares three ways for modules to communicate (Q1, Q2) and recommends one. The owner decides at the architecture gate.
+
+    - A, durable mailbox: messages between modules go through the outbox in both kinds of hosts. Recommended.
+    - B, direct command that commits on its own: immediate answer, but no reservation while Availability is down, and claims can be left behind.
+    - C, the transport decides: in process in the monolith, outbox when split. The same failure ends differently in the two hosts.
+
+    To decide: may a reservation be Pending first and get its answer a moment later, also in the monolith (yes = A, no = B)? Three more questions with
+    defaults are in the document: automatic confirmation, changing a confirmed period, and a migration for every application with an outbox.
+    The second and third refine draft rules of the overview (a new state Refused; a confirmed reservation keeps its old period while a new one is checked).
+    overview.md is unchanged; reconcile it after the decision.
+
+    Checks: a temporary program (.nevo/local/scratch/probe-models, not committed) ran the same handlers in one host and in two, on SQLite and on
+    SQL Server LocalDB. All scenarios completed; its LocalDB databases were removed. No file under src, tests or examples changed, so the
+    repository's build and tests were not run.
+
+    Not tested: permissions and audit with a delivery worker (it has no user; check this first in the API draft), several workers at once,
+    two simultaneous claims of one room (AC10), and Model B with Availability failing or stopped.
+
+    Notes: both open notes stay open. No Task exists yet; the Task that updates docs/project/known-issues.md should cover them.
+  artifacts: []

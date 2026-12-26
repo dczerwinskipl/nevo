@@ -125,7 +125,7 @@ public sealed class MfaEnforcementTests
         Value(await browser.PasswordAsync("alice")).Should().Be(IamSignInResult.MfaEnrollmentRequired);
         var (key, _) = await browser.EnrollAsync(code);
         Value(await browser.PasswordAsync("alice")).Should().Be(IamSignInResult.RequiresTwoFactor);
-        Value(await browser.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Succeeded);
+        Value(await browser.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Succeeded);
 
         (await ListAccountsAsync(host, browser)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await DeactivateAsync(host, browser, "carol")).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -198,7 +198,7 @@ public sealed class MfaEnforcementTests
         var (key, _) = await setup.EnrollAsync();
         var browser = new Browser(host);
         Value(await browser.PasswordAsync(user.UserName!));
-        Value(await browser.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Succeeded);
+        Value(await browser.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Succeeded);
         return browser;
     }
 

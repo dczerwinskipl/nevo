@@ -1,0 +1,185 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: options-review
+attempt: 4
+sequence: 12
+startedAt: 2026-12-25T12:09:22.192Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: 8ac6a8e3-32d0-447a-8cd4-84c9061e5886
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T12:11:47.901Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: 0038f02320d606252ee0c3d0f6b1d6d79dd014faf8903aca21fbb0b77d3cc0d9
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: pass. Model E follows the owner's direction, uses calls that exist today, and is compared fairly with C, A and B. The five open findings are verified.
+
+    **For the architecture gate**
+
+    - One question is recorded as a decision request: what a confirmed reservation is when its changed period is not confirmed in time.
+    - Three minor findings are open. None changes the choice of Model E, but `architecture.md` and the API draft have to settle them. The first matters most: when
+      a pending reservation asks for a taken period, two hosts lose its original hold and the monolith does not.
+    - The documents say that the owner answered all three direction questions and chose a migration for every application with an outbox (D8). Please
+      check D7 and D8 at the gate.
+
+    **Scope:** I read both documents in full again, because the recommended model is new and the overview changed.
+
+    **Run for this review**
+
+    - `.nevo/local/scratch/probe-review4` (not committed), a copy of the author's probe-direct with two extra parts. `dotnet build`: 0 warnings, 0 errors.
+    - The author's four parts (normal, fails, outage, race) on SQLite and SQL Server LocalDB: the outcomes agree with the test table. With two
+      simultaneous reservations there was exactly one in each of 15 rounds.
+    - The new parts `pending` and `lostconfirm` on both databases: they show the first two findings and the case in the decision request.
+    - No test database was left behind. `nevo-specflow specs documents validate`: valid.
+
+    **Not covered:** the repaired outbox table and its migration, several workers at once, permissions and audit, separate migrations per module, a third host.
+    The document lists them as not tested. The results for the older models were read from saved output, not run again. The repository's build and tests were not run,
+    because no file under `src`, `tests` or `examples` changed.
+
+    **Notes:** the two older notes stay open; no Task exists yet that could cover them.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F15
+        change: raised
+        place: "solution-options.md, Model E in detail (A changed period / Usage sketch: ReleaseHold(id))"
+        severity: minor
+        text: |-
+          Releasing by reservation id is not precise enough when a reservation that is still `Pending` changes its period. I ran two cases on SQLite and
+          LocalDB:
+
+          - **The new period is taken, an ordinary refusal.** Monolith: the original hold stays and can be confirmed. Two hosts: the `catch` releases every
+            hold of the reservation, so the original one is gone too. The reservation is still `Pending`, but confirming it is refused.
+          - **Crash after the new hold.** Two hosts: the new hold has replaced the old one, and the original period can no longer be confirmed. The
+            sentence "a failure cannot lose the old period" is true only for a confirmed reservation, the case the author ran.
+
+          Impact: the first case is a refusal, not a failure, and the hosts end differently, against R15 and AC1. The choice of Model E is not affected.
+
+          Expected fix, in `architecture.md`: every hold has its own id; `ReleaseHold` names that id; a new hold never removes another one, which goes only
+          when the change is confirmed. Both cases belong in the scenario tests for both hosts.
+      - id: F16
+        change: raised
+        place: solution-options.md, Risk 3 and test table (Crash after confirming) / overview.md, R15 and The central problem
+        severity: minor
+        text: |-
+          A firm claim whose reservation stayed `Pending` never ends by itself. The overview says a leftover hold ends after a maximum time and must not
+          block a room for ever; here the room stays blocked until somebody in reception acts. It does not take a crash: a lost or late answer to
+          `ConfirmClaim` is enough. I ran that in two hosts on both databases: one hour later the claim was still firm and the next guest was refused.
+
+          Expected fix, in `architecture.md`: name the lost answer next to the crash, and say what limits the damage. Confirming can be repeated safely, so the
+          handler could try once more by itself, and reception needs a way to find such reservations. Correct R15 so that it names this exception.
+      - id: F17
+        change: raised
+        place: solution-options.md, Choices for the outbox, 3 and 4
+        severity: minor
+        text: |-
+          Two choices meet in one table now. Choice 3 wants publishing to fail for an event with neither a local handler nor a target. Choice 4 puts the new rules
+          into today's `OutboxMessages`. An existing application with `AddOutbox()` and its own publisher has no targets, so after its migration every
+          publish could fail. One row per receiving module would also change what its publisher reads. D8 and C2 allow a migration, not a change of behaviour (inferred).
+
+          Expected fix, in the API draft: without the delivery registration, an event is stored as one row without a receiver, as today, and nothing fails.
+          The migration gives waiting rows the same empty receiver.
+      - id: F10
+        change: verified
+        text: |-
+          Model E follows the owner's direction: one transaction and no outbox in the monolith. The models C, A and B are compared with it, and D7 records the
+          direction. The document and D8 say that the owner answered all three questions on 2026-12-25; the architecture gate confirms it.
+      - id: F11
+        change: verified
+        text: |-
+          Choice 1 separates an unreachable or temporarily failing receiver, which waits without a limit, from an event that cannot be handled. In my run of
+          the "outage" part a cancellation made while Availability was stopped freed the room after the restart.
+      - id: F12
+        change: verified
+        text: |-
+          Choice 2 uses the key and the receiving module. The author's saved results for the case (probe-hosts, keyscope) show no claim left in either kind of
+          host. In Model E the monolith stores no messages at all.
+      - id: F13
+        change: verified
+        text: The owner chose to repair today's table (D8), so none of F1 to F5 stays open, and C2 names the migration as an exception.
+      - id: F14
+        change: verified
+        text: The table of existing parts lists the two attributes and IPartitionProvider and leaves the choice to the API draft.

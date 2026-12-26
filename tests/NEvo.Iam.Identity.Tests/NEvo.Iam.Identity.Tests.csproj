@@ -29,12 +29,13 @@
     <!-- The SQL Server of the Category=SqlServer tests, shared with NEvo.Iam.Tests. -->
     <Compile Include="..\NEvo.Iam.Tests\SqlServerDatabase.cs" Link="SqlServerDatabase.cs" />
     <Compile Include="..\NEvo.Iam.Tests\MfaIdentity.cs" Link="MfaIdentity.cs" />
+    <Compile Include="..\NEvo.Iam.Tests\StaleRoleInterceptor.cs" Link="StaleRoleInterceptor.cs" />
     <Using Include="Xunit" />
     <Using Include="FluentAssertions" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\examples\ExampleApp\NEvo.ExampleApp.Identity.Api\NEvo.ExampleApp.Identity.Api.csproj" />
+    <ProjectReference Include="..\..\examples\BookingSystem\NEvo.Booking.Identity.Api\NEvo.Booking.Identity.Api.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Iam.Identity\NEvo.Iam.Identity.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Messaging.EntityFramework\NEvo.Messaging.EntityFramework.csproj" />

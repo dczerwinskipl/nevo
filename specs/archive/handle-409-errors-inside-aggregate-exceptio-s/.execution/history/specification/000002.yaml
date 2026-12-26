@@ -1,0 +1,120 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+kind: attempt
+step: specification
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T09:22:24.730Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0b164a90-4fbc-451c-89cf-8bf511ae8688
+hostData:
+  kind: agent-attempt
+  attemptId: c27d4538-9635-4956-8983-c505849d4edf
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: spec-writer
+      title: Spec writer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-spec-writer/SKILL.md
+      sha256: 27624a46328f0cbf54fec306d4976013165cf55ed832eb0fd5ca60af9df76140
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T09:24:05.181Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0b164a90-4fbc-451c-89cf-8bf511ae8688
+requestDigest: 6136acb0a2a811c7b954dc365d1d5c9db3c4c2f99f4615985a47fc8250e6da8e
+outcome:
+  kind: transition
+  transition: written
+  feedback: |-
+    **Written**
+    - `behaviour.md`: scenarios, the ordered table of which error gets which answer, what a 409 says and promises, what a publisher sees, retry, edge cases.
+    - `overview.md`: AC13-AC15, open question 5, sharper constraints, and one more changed behaviour for existing code.
+    - `backend.md` is still a template on purpose. It belongs to the design.
+
+    **Settle in the design** (open questions 1-5 in the overview)
+    1. Place of the translation. Three facts limit it:
+       - `catch (DbUpdateConcurrencyException)` around `SaveChangesAsync` must keep working (AC14), so `SaveChangesAsync` cannot throw the new type.
+       - NEvo also saves outside the handler: `EfTransaction.CheckpointAsync` before the commit (AC13), and `EntityFrameworkMessageInbox.RegisterAsync`. Translating only around the handler misses both.
+       - The error inside the `AggregateException` must already be the general type (AC11), so translating only around the whole command is too late.
+    2. Package and base type. `EfTransactionProvider.IsTransientFailure` and `TransactionEngine.IsTransient` never retry an `InvalidOperationException`. IAM conflicts rely on that; `RetryOnConcurrencyConflict` must keep working for EF conflicts (A4, AC10).
+    3. Name of the code and its member in the problem details, fitting `nevoCode` of PR #73.
+    4. Audit reason for the general conflict.
+    5. How `NEvo.Iam.Identity` and own endpoints of an application find the conflict; the mapping of `NEvo.Messaging.Web` is internal.
+
+    The public type, and any other new public API, needs the owner's approval.
+
+    **Not confirmed by the owner:** assumptions A1-A6 in the overview. They were shown in the summary of the previous step; there was no answer to them. Two consequences to show with the design:
+    - 409 does not promise that nothing was stored for parallel events, handlers with their own transaction, and work without a transaction. Repeating the command can then run a successful handler twice.
+    - A3: an HTTP resilience handler of a calling host repeats a 500 but not a 409.
+
+    **Risk:** PR #73 changes `RoutesExtensions` too; see Follow-up in the overview.
+
+    **Checks:** `nevo-specflow specs documents validate`: valid. The rules were checked by reading the code (event strategies, transaction coordinator and engine, inbox, HTTP mapping). No build and no tests were run, because no code changed.
+  artifacts: []

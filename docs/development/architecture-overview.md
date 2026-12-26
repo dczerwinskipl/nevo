@@ -75,8 +75,9 @@ standalone composition, is in [IAM extensibility](iam-extensibility.md).
 ## Current maturity
 
 The messaging pipeline (`NEvo.Core` → `NEvo.Messaging` → CQRS extensions) is the most
-exercised subsystem. Coverage comes primarily from example applications (`examples/ExampleApp/`)
-rather than automated integration tests. Unit tests exist for core pipeline mechanics.
+exercised subsystem. It has automated tests of its mechanics and of inbox, outbox and delivery,
+on SQLite and SQL Server, and the booking system (`examples/BookingSystem`) runs the same
+scenarios over HTTP as a monolith and as separate services.
 
 Event sourcing and orchestration are explicitly experimental and should not drive refactoring
 priorities until the messaging and persistence layers are stabilized.

@@ -41,7 +41,8 @@ public static partial class ServiceCollectionExtensions
             new EfTransactionCoordinator(sp, sp.GetRequiredService<EfStoreRegistry>(), sp.GetRequiredService<IEfConnectionScope>()));
         services.TryAddScoped<ITransactionProvider>(sp => new EfTransactionProvider(
             sp.GetRequiredService<IEfTransactionCoordinator>(),
-            sp.GetService<TransactionalOptions>()?.Retry));
+            sp.GetService<TransactionalOptions>()?.Retry,
+            sp.GetRequiredService<EfStoreRegistry>().IsTransientByRule));
         services.AddTransactionalExecution();
         return services;
     }

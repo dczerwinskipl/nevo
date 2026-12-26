@@ -34,6 +34,21 @@ public sealed class EfTransactionBuilder
         _registry.AddSharedConnection(Check.Null(connectionFactory), storeKey);
         return this;
     }
+
+    /// <summary>
+    /// Also calls a database error transient when <paramref name="rule"/> says so. Several rules can be added, also by several
+    /// calls of <c>AddEntityFrameworkTransactions</c>; one yes is enough. The rules hold for every store of the application.
+    /// </summary>
+    /// <remarks>
+    /// The <c>ITransactionProvider</c> asks the rules about every <see cref="DbException"/> of a failure that was rolled back, also
+    /// one inside the <see cref="InvalidOperationException"/> that the execution strategy of EF Core throws. So <c>/dispatch</c>
+    /// answers <c>unavailable</c>, and a transaction with retries enabled is tried again.
+    /// </remarks>
+    public EfTransactionBuilder TreatAsTransient(Func<DbException, bool> rule)
+    {
+        _registry.AddTransientRule(Check.Null(rule));
+        return this;
+    }
 }
 
 internal sealed class EfStoreDescriptor(string key)
@@ -62,6 +77,21 @@ internal sealed class EfStoreRegistry
 {
     private readonly ConcurrentDictionary<string, EfStoreDescriptor> _stores = new();
     private readonly ConcurrentDictionary<Type, string> _contextStores = new();
+
+    private readonly List<Func<DbException, bool>> _transientRules = [];
+
+    public void AddTransientRule(Func<DbException, bool> rule)
+    {
+        lock (_transientRules) { _transientRules.Add(rule); }
+    }
+
+    public bool IsTransientByRule(DbException exception)
+    {
+        Func<DbException, bool>[] rules;
+        lock (_transientRules) { rules = [.. _transientRules]; }
+
+        return rules.Any(rule => rule(exception));
+    }
 
     public static string Normalize(string? storeKey) => storeKey ?? string.Empty;
 

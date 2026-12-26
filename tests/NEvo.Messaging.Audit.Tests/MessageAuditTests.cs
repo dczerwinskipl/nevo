@@ -116,6 +116,32 @@ public sealed class MessageAuditTests
         host.Audits().Should().NotContain(a => a.Source == AuditRecordSource.Operation);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ALostConflictInAnAuditedHandler_HasTheConflictReason(bool savedByTheHandler, bool withAuditRows)
+    {
+        await using var host = Host(auditAll: false).Build();
+
+        var result = await host.Dispatch(new AuditedProbe(async (sp, token) =>
+        {
+            var db = sp.GetRequiredService<ConfigDbContext>();
+            db.ChangeStaleRow();
+            if (withAuditRows)
+                sp.GetRequiredService<IAuditLog>().Record(new AuditEvent("row.changed"));
+            if (savedByTheHandler)
+                await db.SaveChangesAsync(token);
+            return Unit.Default;
+        }));
+
+        result.LeftOrNull().Should().BeOfType<ConcurrencyConflictException>();
+        var failure = host.Audits().Should().ContainSingle().Subject;
+        failure.ReasonCode.Should().Be("concurrency-conflict");
+        failure.Details.Should().Contain("\"error\":\"DbUpdateConcurrencyException\"");
+    }
+
     [Fact]
     public async Task InboxDuplicate_NeverOpensAnExecutionScopeAndWritesNoRecord()
     {

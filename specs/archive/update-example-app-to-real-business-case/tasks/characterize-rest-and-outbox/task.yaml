@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: characterize-rest-and-outbox
+title: Record today's behaviour of REST dispatch and the outbox in tests
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: findings-inbox-outbox-and-rest
+    required: true
+  - kind: specification-document
+    id: overview
+    section: constraints
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web
+    required: true
+  - kind: path
+    path: src/NEvo.Web
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Web.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+    section: characterization-tests
+  - kind: project-document
+    id: development.testing
+    required: true
+    section: conventions

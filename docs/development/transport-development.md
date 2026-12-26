@@ -6,6 +6,7 @@ status: current
 read_when:
   - adding a new transport to NEvo itself
   - implementing IExternalMessageDispatchStrategy
+  - implementing IOutboxTransport
 summary: >
   How to add a new transport mechanism to NEvo itself, as distinct from a consumer
   using an existing one. Worked example: NEvo.Messaging.Web.
@@ -41,6 +42,46 @@ Outbound dispatch and inbound receipt are separate concerns:
 3. Register your strategy following the DI shape in
    `docs/development/coding-conventions.md` § "DI registration shape" —
    `NEvo.Messaging.Web`'s `AddRestMessageDispatcher` is the reference.
+
+## A transport for outbox events
+
+To deliver stored events another way (a broker, for example), implement `IOutboxTransport` of `NEvo.Messaging.Outbox`. No
+dispatch strategy is needed: the [outbox delivery](inbox-outbox.md#outbox-delivery) does storing, leases, order and retries.
+
+```csharp
+public sealed class BrokerOutboxTransport(IBrokerClient broker) : IOutboxTransport
+{
+    public string Receiver => "billing";
+
+    public async Task<Either<Exception, Unit>> SendAsync(MessageEnvelopeDto message, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await broker.SendAsync(message, cancellationToken);
+            return Unit.Default;
+        }
+        catch (TimeoutException exception)
+        {
+            return new MessageReceiverUnavailableException(Receiver, reached: true, exception);
+        }
+    }
+}
+
+services.AddScoped<IOutboxTransport, BrokerOutboxTransport>();
+services.AddEntityFrameworkOutboxDelivery<MessagingDbContext>(o => o.Route(typeof(ReservationCancelled), "billing"));
+```
+
+`IBrokerClient` stands for the client of your broker. The rules of a transport:
+
+- One transport per receiver name. It is resolved from a new scope for every message, with that message's context.
+- Send the envelope with its headers and `MessageId`, which the inbox of the receiver needs.
+- `Right` means that the event has arrived; the row is marked as published.
+- `Left(MessageReceiverUnavailableException)` defers the event without counting. `reached: false` says that the way to the
+  receiver seems broken, which can pause the receiver.
+- Any other `Left`, or a thrown exception, counts as an attempt.
+- Honour the token: it is cancelled when the lease ends and when the host stops.
+
+The receiving side is the inbound entry point above, with the inbox.
 
 ## Required tests
 

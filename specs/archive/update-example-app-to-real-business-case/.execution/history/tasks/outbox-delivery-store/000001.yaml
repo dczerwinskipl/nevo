@@ -1,0 +1,129 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-delivery-store
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T17:06:18.273Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 44d570fe-d6fd-49e5-8b69-7c0b310e5e69
+hostData:
+  kind: agent-attempt
+  attemptId: 8686c2c1-ba65-4192-bc16-df167a4dcb48
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 95c3b3ea618f602b6cd23fedeb8a07aed9dae78ba73fdd5f301eab5bb11e38dc
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T17:13:48.595Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 44d570fe-d6fd-49e5-8b69-7c0b310e5e69
+requestDigest: a2820be3a55f0166a5eb3c316cf4ef6025a9af60da0772334c1f27ac0561bae7
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    `IOutboxDeliveryStore` and its EF implementation are in, with tests on SQLite and SQL Server LocalDB. There is no worker.
+
+    **What changed**
+    - `src/NEvo.Messaging/Outbox/`: `IOutboxDeliveryStore`, `OutboxDelivery`, `UndeliveredEvent`, `OutboxDeliveryStatus`, as in the approved API draft.
+    - `EntityFrameworkOutboxDeliveryStore` (internal, because the draft lists no public store class). `AddEntityFrameworkOutbox` registers it with `TryAddScoped`.
+    - `OutboxHeaders` (internal): the header serialization moved out of `EntityFrameworkMessageOutbox`, so both stores use it. Behaviour of the former is unchanged.
+    - `OutboxDeliveryStoreTests`; `packages.nevo-messaging`, `packages.nevo-messaging-entityframework` and the generated docs index.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, the same count as in the former Task.
+    - `dotnet test NEvo.sln --no-build`: exit 0, 0 failed, 0 skipped, 25 test projects; `NEvo.Messaging.EntityFramework.Tests` 152 of 152, SQL Server tests included.
+    - The concurrency test (8 workers, two receivers, READ_COMMITTED_SNAPSHOT off and on) passed in repeated runs, at least 6 in its final form, with no deadlock seen.
+    - I broke two guards on purpose, then restored them: without "the lease is free" in the claim it reports rows taken twice; without the key rule it reports two events of one key. The second was only caught after each worker got a short random send time.
+    - `nevo-specflow docs check`: OK. `dotnet format whitespace --verify-no-changes` on the three code folders: no report.
+
+    **Choices the draft does not spell out** (please check them)
+    - `RetryAsync` sets `Attempts` and `Deferrals` back to 0 and keeps `LastError`. Without the reset, a row set aside after `MaxAttempts` would be set aside again at its next failure.
+    - A lease that ended but that nobody took over can still be settled. `Right(false)` once another worker took the row, an operator retried or discarded it, or it was already settled.
+    - A key is not taken while any of its rows is leased, also a later one. This covers an earlier row that was committed late.
+    - "A row that cannot be read" means headers that are not a JSON object. `LeaseAsync` sets it aside with the error and does not count an attempt.
+    - `GetUndeliveredAsync` lists set aside rows first, then rows with an error, then the rest in order, so a large backlog does not hide the problems behind `count`.
+    - `SaveAsync` stores a repeated receiver once, and nothing for an empty list.
+
+    **For `outbox-worker`**
+    - `LeaseAsync` can return fewer rows than asked for while other workers take rows.
+    - If it fails part way (for example a database error on the third row), it returns `Left` and the rows it had taken stay leased until the lease ends.
+
+    **Open risks**
+    - The key rule is checked when candidates are read, not inside the claiming update. An earlier row committed between the two could let two events of a key be out at once. That needs two publishers of one key that do not exclude each other, which the architecture already names as a limit of the order. I kept the update free of the subquery to avoid lock contention between workers (not measured).
+    - Query speed with many published rows was not measured.
+  artifacts: []

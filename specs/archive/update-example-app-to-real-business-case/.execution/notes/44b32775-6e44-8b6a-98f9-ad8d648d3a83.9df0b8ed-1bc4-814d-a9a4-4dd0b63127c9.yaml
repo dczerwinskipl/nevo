@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 9df0b8ed-1bc4-814d-a9a4-4dd0b63127c9
+noteId: 44b32775-6e44-8b6a-98f9-ad8d648d3a83
+previous: null
+at: 2026-12-26T08:25:58.802Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The publishing module turns the conflict of its event into its own refusal; the handlers in Availability stay.
+  taskId: monolith-event-conflicts
+  taskTitle: Answer a refusal when an event loses a race in the monolith

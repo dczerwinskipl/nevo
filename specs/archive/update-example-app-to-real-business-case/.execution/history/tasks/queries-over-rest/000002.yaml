@@ -1,0 +1,133 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: queries-over-rest
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T19:36:38.041Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3fd072de-c262-4c90-89da-9d07027b8072
+hostData:
+  kind: agent-attempt
+  attemptId: f0e1a6f8-ea7b-4d3d-87b7-d3b492840ce2
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 7009c08bba454dabcbeb6a1a66cdb0bc753642f5d92ed8cd4e576ed816a4ec0a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T19:41:56.286Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3fd072de-c262-4c90-89da-9d07027b8072
+requestDigest: f280943b568e26488eba7fb7f87c313072d717a3ea2967745aacc9ec4dab40ea
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. Another host can answer a query as the Task and the approved draft describe. Two minor findings, neither blocks.
+
+    **Read:** the whole diff (source, tests, docs) against `task.md`, the draft, the coding conventions and the package boundaries. `IQueryDispatcher` is unchanged, no project file changed, and `NEvo.Messaging.Cqrs` has no HTTP reference. `RejectEventsWithoutHandler` is correctly left to `outbox-rest-receivers`.
+
+    **The implementer's choices**
+    1. A listed query without a strategy stays local: accepted, documented.
+    2. The result is serialized before the answer: accepted. Run: a result that cannot be written (NaN, a cycle) gives the caller `HttpResponseException`.
+    3. `null` or an unreadable body gives `Left`: accepted, as the draft says.
+    4. Depth of the `Option`/`Either` check: accepted, it covers the three places of the Task. Deeper ones fail with a `Left` (see the finding).
+
+    The open limit "not run" about the parameterless registration is now run and confirmed (see the finding).
+
+    **Checks I ran, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, the 5 known warnings, none in files of this Task.
+    - `dotnet test --no-build` for each test project of `NEvo.sln`, four at a time: 24 of 25 passed, none skipped. `NEvo.Messaging.Web.Tests` 185, `NEvo.Messaging.Cqrs.Tests` 109.
+    - **One failure:** `NEvo.Booking.Tests` 123 of 124, `MonolithSqlServerClaimTests.OfSimultaneousHolds_...`. I do not count it against this Task: it is a race between holds on SQL Server, which this change does not touch, and note 8ced7e9b measured such rare errors before. The class then passed 6 of 6 times here and 6 of 6 on the parent commit. I did not repeat the whole Booking project. Recorded as a note.
+    - `QueriesOverRestTests` and `AddRestMessageDispatcherTests` six more times, two at a time: 28 of 28 each.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - A probe (`.nevo/local/scratch/qr-review`, not part of the change), caller and receiver over HTTP: 13 result shapes, among them a list of 2 million numbers; cancelling while waiting, which also cancels the handler; cancelling and a broken connection while the body arrives. No defect besides the findings.
+
+    **Not covered:** `NEvo.Iam.AdminUi.Tests` (not in `NEvo.sln`, not touched); a query between two hosts with real authentication; the renamed JSON properties of note 4047df4e, which I only read.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging.Cqrs/Queries/QueryDispatcher.cs:17
+        severity: minor
+        text: 'A host with only the parameterless AddRestMessageDispatcher() and no NEvo HTTP client can no longer ask local queries. Resolving IQueryDispatcher throws "Unable to resolve service for type IHttpClientServiceFactory", because the new constructor builds every external strategy even when no query type is listed. Run with the same program: the parent commit returns the local result, this commit throws. Commands already threw in such a host before this Task, and nothing in this repository is set up that way, so it does not block. Expected: build the strategies only for a listed query, or say in packages.nevo-messaging-web that the parameterless overload also needs AddHttpClientServices.'
+      - id: F2
+        change: raised
+        place: docs/usage/queries.md:113
+        severity: minor
+        text: 'The guide says that a nested Option or Either "would arrive with other values", and the summary of QueryResults (src/NEvo.Messaging.Web/QueryResults.cs:6) says "without an error". Run: both are written, but reading them always fails, so the caller gets Left(NotSupportedException). This is safer than described, but a reader looks for the wrong symptom. Expected: say that the caller gets a Left. What does arrive empty without an error is a value tuple: (1, "a") arrives as (0, null). That is the better example for "a value that JSON cannot carry".'

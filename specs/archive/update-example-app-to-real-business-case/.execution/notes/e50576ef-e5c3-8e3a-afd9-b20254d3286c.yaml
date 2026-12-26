@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: e50576ef-e5c3-8e3a-afd9-b20254d3286c
+kind: issue
+title: Looking through the wrapper changes answers without a rule
+body: |-
+  The Task asks for two things that do not fit together by themselves: both places look through the plain `InvalidOperationException`, and "without a rule every answer is the same as today". Looking through it changes answers without a rule in two cases (read in the code, not run):
+
+  - `TransactionEngine.IsTransient` asks `TransactionRetryOptions.ShouldRetry` last. Today a wrapped error never gets there. Afterwards an application with such a function gets retries that it does not get now.
+  - `EfTransactionCoordinator.IsTransientFailure` says yes to a `DbException` with `IsTransient`. For a database provider that sets it, a wrapped error becomes retryable without any rule.
+
+  The owner is asked to approve "nothing changes without a rule", so that sentence counts. For a wrapped error only the rules of the application may say yes: the engine asks the transaction provider and not `ShouldRetry`, and the provider asks the rules and not the coordinator. Test both cases without a rule.
+
+  `/dispatch` already accepts a wrapped `DbException` with `IsTransient` today (`TransientFailures`). That stays.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 3
+  attemptId: 39011352-380b-41d0-849d-d478616df3fd
+  sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+target:
+  taskId: outbox-failure-handling
+refs:
+  - path: src/NEvo.Transactions/Engine/TransactionEngine.cs
+    line: 307
+  - path: src/NEvo.EntityFramework/Transactions/EfTransactionCoordinator.cs
+    line: 135
+createdAt: 2026-12-26T08:31:47.676Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -108,8 +108,8 @@ EF Core sources need `AddEntityFrameworkQueries`; see
 With local roles, `Registration.LocalRoles` gives an accountant read and create on invoices of companies A and B and
 update in A only, with no delete.
 
-The [example application](example-app-walkthrough.md) is stricter: it also restricts create to A, adds approval in B
-with a limit, and runs the same handlers with roles from token claims, from configuration and from embedded IAM.
+The [booking system](example-app-walkthrough.md#users-roles-and-modes) is a larger application: its roles are scoped to
+hotels, and the same handlers run with roles from token claims, from configuration and from embedded IAM.
 
 ### 6. Local roles
 
@@ -198,7 +198,8 @@ Details: [Bootstrap and recovery](../reference/packages/NEvo.Iam.md#bootstrap-an
 `AssignRole`, `UpdateRolePermissions` and `ApplyRoleTemplateProposal` can return
 `Left(IamConcurrencyConflictException)`: another operation changed the same role. Nothing was saved and NEvo does not
 retry. Send the command again in a new DI scope under the actor's identity (over HTTP, send the request again). It is
-authorized against the current state and can now be denied. A bounded loop is in
+authorized against the current state and can now be denied. The HTTP endpoints answer this conflict with `409` and the
+code `concurrency-conflict` (it was `500`, so a client that repeats every 5xx no longer repeats it). A bounded loop is in
 [Management commands and queries](../reference/packages/NEvo.Iam.md#management-commands-and-queries). The guarantee
 needs `READ COMMITTED` or stronger, and the conflict result is verified under `READ COMMITTED` only.
 
@@ -232,7 +233,9 @@ Further levels (an extensible IAM model, remote and standalone IAM) are designed
 ## Verification
 
 Call the endpoint as a principal with and without the grant: success, then `403`. Read a row outside the scope by id:
-the same `404` as an unknown id. The [example walkthrough](example-app-walkthrough.md) does both.
+the same `404` as an unknown id (`GetInvoiceHandler` in the samples). The scenario tests of the
+[booking system](example-app-walkthrough.md) check success, `403`, and the same `404` for changing an object by id outside the
+scope and an unknown one (`tests/NEvo.Booking.Tests`).
 
 ## Next steps
 

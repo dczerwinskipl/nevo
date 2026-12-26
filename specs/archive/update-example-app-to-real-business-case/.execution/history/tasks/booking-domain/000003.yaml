@@ -1,0 +1,119 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-domain
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-25T16:34:46.353Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 9448b5a3-47d2-4178-81ab-530f76eddb63
+hostData:
+  kind: agent-attempt
+  attemptId: 38839713-0412-44e7-8cf3-b4313c6b230e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 64b11f8918f6de7496647d78efb8a9241eddbab9c15f5fa2efc43688a00df088
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T16:36:55.483Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 9448b5a3-47d2-4178-81ab-530f76eddb63
+requestDigest: c2c561252c480bbe32c984472f90b9294ab0c6c01483a9f4dd7d1dd70cf470c3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    **Done.** F1, F2 and F3 are addressed (details in the findings answers), and note f72e881c is resolved.
+
+    **Checks**
+    - `dotnet build` from the root: 0 errors, 5 warnings (`CS8767`, `EF1001`), in files this Task did not change.
+    - `dotnet test --no-build` from the root: every test project passed, 0 skipped. `NEvo.Booking.Tests` has 73.
+    - `nevo-specflow docs check`: OK, 66 documents, index current.
+
+    **Not covered:** the EF mapping of `Version` as concurrency token belongs to the module Tasks; nothing here maps it. Withdrawing a change (D17) stays with `booking-reservations` (note 5c5af330) and has to raise the version too.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Reservation and RoomManagement's Room have Version. ProposePeriod, Cancel and a Confirm that changes something raise it; confirming a confirmed reservation without a proposal does not. Change and Deactivate raise it; a Change to the same values does not. Tests cover changes, refusals and empty operations, also the refused ones of Availability's Room.
+      - id: F2
+        change: addressed
+        text: Added reservation.changed-meanwhile to Reservations and room.changed-meanwhile to Availability and RoomManagement, each with a message to look again and repeat, and a test per module for the code.
+      - id: F3
+        change: addressed
+        text: The list in docs/development/testing-strategy.md now names the rules of the domain models; nevo-specflow docs check is OK.

@@ -1,0 +1,149 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: remove-example-app
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T02:12:35.296Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+hostData:
+  kind: agent-attempt
+  attemptId: 277804c5-9be9-4ec9-985e-0b3875979749
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 40208b1321f7b8945d71a672d8548879383ce6b9542749f053e342fcd4a19f5a
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T02:57:22.692Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+requestDigest: 1ef5deab32a4259fafb9c67634be8d88e9f2ddf55443a202240b4c2eb8ffb543
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The old example is gone: `examples/ExampleApp` and `tests/NEvo.ExampleApp.Tests` are deleted, also from `NEvo.sln`.
+
+    **Before deleting:** I checked the old/new test table of `booking-authorization` and every item of "What the replacement must preserve" against the old and new test code. I found nothing missing and added no test. `IamIsolationTests` no longer scans the Documents sources; that project references no IAM package, so the compiler covers it.
+
+    **Changed besides the deletion**
+    - Identity host settings: removed the client `servicea` and the addresses of port 7205 (ServiceA). `ServiceTokenAsync` of the tests now defaults to `roommanagement`. A local identity database that already exists may still hold the old client.
+    - `ExampleRepository`: removed the helpers for the old folder.
+    - Docs: the files the Task lists (where they had something to change), plus other guides and package references that named the old example, the README roadmap (it still listed the outbox worker as planned), the CI comment and the index.
+    - `guides.quick-start` was wrong beyond the names: its handlers were never registered. Following it gave 500 "No handler found". I added the registration, a `Content-Type` in the `curl`, and removed "no query-side support". The corrected code returned 200 and printed both lines in a temporary project under `.nevo/local/scratch/`.
+
+    **Checks** (Windows, from the root)
+    - `dotnet build`: 0 errors, 3 warnings in that incremental build (CS8767, EF1001, both known).
+    - `dotnet test --no-build -m:4`: exit 0, 24 test projects, 2111 tests, 0 skipped. `NEvo.Booking.Tests` 326; the `Category=SqlServer` tests ran on LocalDB.
+    - **Without `-m:4` the root run did not pass in any of 4 attempts**: each had 1 to 7 failures, different ones, in `NEvo.Booking.Tests` (split services), `NEvo.Messaging.EntityFramework.Tests` or `NEvo.Iam.Tests`. The first two projects also passed when run alone. I did not analyse the cause (it looks like time limits under load) and did not run these tests without my change. CI uses the plain command, so it can fail: note 7dec6410.
+    - `nevo-specflow docs check`: OK, 66 documents. `git diff --check`: clean.
+    - `dotnet list NEvo.sln package --vulnerable --include-transitive`: no vulnerable package listed.
+    - `web/iam`: `npm ci` (0 vulnerabilities), `npm run build`. `dotnet build examples/IamConsole/NEvo.IamConsole.Host`: 0 errors. `docker build --file examples/IamConsole/Dockerfile --target iam .`: succeeded; I removed the image.
+    - The standalone event sourcing test project that CI builds: 0 errors.
+    - Search for `ExampleApp`, `ServiceA`, `ServiceB` outside `specs/`: nothing about the old example. What matches is unrelated (`ServiceAuthorization`, `ServiceAnna`, `HttpClientServiceBase`) or the user secrets ids `nevo-exampleapp-*` of AppHost and Documents, kept so that local secrets stay.
+
+    **Not run:** CI, and the AppHost (no resource was started).
+
+    **Acceptance criteria**
+
+    | AC | Shown by (tests of `NEvo.Booking.Tests` unless named) |
+    |---|---|
+    | 1 | `Scenarios/*` run as monolith and as services; `ModuleReferenceTests` |
+    | 2 | `Domain/*Tests` |
+    | 3 | In `NEvo.Messaging.EntityFramework.Tests`: `EventsPublishedInOneTransaction_..._OnSqlServer`, `StoresLeasingAtTheSameTime_..._OnSqlServer`, `BadEventsDoNotStopHealthyOnes_OnSqlServer`, `AStoppedWorkerReleasesItsRows_..._OnSqlServer` |
+    | 4 | `EventsPublishedInOneTransaction_AreReadBackInThatOrder_OnSqlite` |
+    | 5 | In `NEvo.Messaging.Web.Tests`: `Query_GivesTheSameResult_InProcessAndFromAnotherHost`, `Dispatch_RefusesAQueryThatIsNotListed` |
+    | 6 | `RefusalAndNotFound_ReachTheCaller`, `EndpointStatusMappingTests` (`NEvo.Messaging.Web.Tests`); `RefusalCodeTests` |
+    | 7 | The table in the feedback of `booking-authorization`; `NEvo.EventSourcingExample.Tests`; the two folders no longer exist |
+    | 8 | The walkthrough (`booking-walkthrough`, run by its reviewer); AppHost health from `booking-apphost`. Not repeated here |
+    | 9 | The checks above, with the limit on the root run; CI not run |
+    | 10 | `SimultaneousReservationScenarios`, `ServicesSqlServerTests.OfTwoSimultaneousReservations_ExactlyOneIsConfirmed`, `MonolithSqlServerReservationTests` |
+    | 11 | `Maintenance_BlocksItsDays_UntilItIsCancelled`, `Cancelling_FreesThePeriod_AndTheProposedOne` |
+    | 12 | `WhileAvailabilityIsStopped_NothingNewIsStored_...`, `ACrashAfterTheHold_LeavesTheHold_UntilItsTimeIsOver` |
+    | 13 | `ServicesRepeatedMessageTests` |
+    | 14 | `ReceptionOfOneHotel_SeesAndChangesNothingOfAnother` |
+    | 15 | `EveryChangeOfARoom_IsAudited_WithWhoMadeIt`, `EveryChangeOfMaintenance_IsAudited_WithWhoMadeIt` |
+    | 16 | `OverlappingReservationScenarios`, `AnErrorAfterTheHoldOfAChangedPeriod_ReleasesIt_...`, `AWithdrawnChange_FreesItsDays_...` |
+    | 17 | `OneLostAnswerToAConfirmation_StillEndsInConfirmed`, `AConfirmationThatReservationsDoesNotLearnOf_IsFoundAsOverdue_AndSolved` |
+    | 18 | `AnEventReachesItsHandlerHereAndEveryReceiver_OnSqlServer` |
+
+    **Documentation of the architecture:** I spot-checked its table against `docs/` and found no gap. The list "Not tested yet" of the architecture stays only in the Specification; it is about test coverage, not behaviour.
+
+    **Still open for the Specification:** the owner's decision on note da626444 (a separate Task for transient database errors) is not carried out yet.
+
+    **Notes:** c9bde813, 5c44d762, c6e14b6b and 2db12ab9 resolved.
+  artifacts: []

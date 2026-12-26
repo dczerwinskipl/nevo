@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 1c75eb58-749b-8d04-8d6d-a96f0cbf21ad
+noteId: bf97a322-7abc-8d46-805d-d56eccd55ab3
+previous: null
+at: 2026-12-25T16:23:22.115Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: 951e9f10-b9a6-4154-bb85-79d69d829103
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: Replaced by note 14fa2a4b on the same Task, which has all of its content. This one names three codes for Contracts; the design has four now.

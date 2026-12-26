@@ -1,0 +1,213 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: design-review
+attempt: 2
+sequence: 20
+startedAt: 2026-12-25T13:38:51.222Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: e42574b2-2e6c-402b-8c71-ea70258c4695
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T13:41:37.672Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: fd21510c7b6cc25c82939c3362bd26e6a6e3cf17ea928cbbdb1a80d1b407d5cc
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    All twelve findings of attempt 1 are solved, and the corrections agree with the approved model, D1 to D15 and each other. The four new findings are minor: they make rules more precise and change
+    no design. The breakdown should carry them into the Tasks for the REST client, the outbox and the booking services.
+
+    **Approval of the API (C1):** still open. I raised it as a decision request for the owner. No Task that changes the public API should start before it is answered.
+
+    **Scope:** I read the whole API draft again, because it is a public contract and its rules for errors were rewritten. For the other documents I read the changes since attempt 1.
+
+    **What I ran, all with exit code 0**
+
+    - Copies of the three programs of the author: errors of events, the worker with bad events, and the migration with the clustered layout. SQL Server LocalDB, and SQLite for the worker. The results
+      match the documents. The file `a.txt` in the author's folder is from an earlier version that ended with a time-out; the current program finishes.
+    - An own program for `HttpClient` with the standard resilience handler: slow server, closed port, blocked calls, and the time limit.
+    - `specs documents validate`: valid. No test database was left behind.
+
+    **What I did not cover**
+
+    - The mapping of real HTTP status codes, because the client does not exist yet, and the items that architecture.md lists as not tested yet.
+    - The build and the tests of the repository, because nothing under `src`, `tests` or `examples` has changed.
+
+    F18 and F19 were raised by the review of the solution models and can only be closed there or by the owner. Their corrections are in the text.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F20
+        change: verified
+        text: |-
+          The draft now has an own rule for events: only `unavailable` and `failed`, single errors taken out of both wrappers, every error has to be transient, and the missing provider and its state
+          are covered. I read the author's program and ran a copy with SQL Server transactions and without a provider. All rows of the table came out as described.
+      - id: F21
+        change: verified
+        text: |-
+          A failure now delays only its own key, 400, 413 and 415 count, a receiver is paused only after three different events, and an operator can act on waiting rows. I ran a copy of the
+          worker program on SQLite and LocalDB: 40 of 40 healthy events delivered behind six bad ones, 0 of 40 with the former rule, and all arrived after an outage. The architecture and AC3 agree.
+      - id: F22
+        change: verified
+        text: |-
+          The block of the guide is named with its replacement, the upgrade has `clusteredByOrder`, and a host with delivery does not start with the old key. I ran a copy on LocalDB: the
+          table equals the model and one event for two receivers is saved; without the parameter the table differs, as described.
+      - id: F23
+        change: verified
+        text: "`AddEntityFrameworkOutbox<T>()` is listed as registering the store, without the worker and without the rule for events without a receiver."
+      - id: F24
+        change: verified
+        text: The migration notes give both ways for waiting rows, and the worker warns about rows without a transport.
+      - id: F25
+        change: verified
+        text: Package placement names the limit to EF and the new `InternalsVisibleTo`.
+      - id: F26
+        change: verified
+        text: "`GetUndeliveredAsync` returns the id, the receiver, the state, the last error and the number of events behind. Retry and discard also work for waiting rows."
+      - id: F27
+        change: verified
+        text: The sentence is limited to handlers that join the transaction, and parallel and isolated handlers have their own row.
+      - id: F28
+        change: verified
+        text: "`AcceptQuery` refuses `Option` and `Either` at start. My run confirms that `Right(null)` throws `ValueIsNullException`."
+      - id: F29
+        change: verified
+        text: The example repeats only after `MessageReceiverUnavailableException`. The owner decided the namespace (D15), and it is in the change table. Nothing in the repository uses the old one.
+      - id: F30
+        change: verified
+        text: The missing or stopped database is in the failure table and the clocks are in the limits of the order. In my run the worker went on after a missing table on SQL Server.
+      - id: F31
+        change: verified
+        text: The sentence now names the `.Service` hosts and agrees with the table of projects.
+      - id: F32
+        change: raised
+        place: api-draft.md, How the caller reads an answer
+        severity: minor
+        text: |-
+          The table does not say what happens to the exceptions of the resilience handler that `ServiceDefaults` adds. Besides `HttpRequestException` and `TaskCanceledException`, which the draft
+          names, I got these from an `HttpClient` with the standard handler (run):
+          - `TimeoutRejectedException` when the limit per try or the total limit of the handler ends the call. It is neither a `TaskCanceledException` nor a `TimeoutException`.
+          - `BrokenCircuitException` when the handler blocks calls after many errors.
+
+          Impact: if an implementer maps only the two named types, a receiver that is down uses up the attempts of its events, and a lost answer to `ConfirmClaim` gets no second call (AC17).
+          `NEvo.Web` cannot name the types without a new package (C3).
+
+          Expected fix: define the groups by what happened, not by type: every exception from sending without a response, except a cancellation by the caller, becomes
+          `MessageReceiverUnavailableException`. Say which `Reached` an unknown type gets, and add a test with the handler of `ServiceDefaults`.
+      - id: F33
+        change: raised
+        place: architecture.md, Failure & transaction semantics (Time limit)
+        severity: minor
+        text: |-
+          It is not said how the total limit of 5 seconds is set, and the obvious way works only in one setup. `HttpClientServiceConfiguration` has no time limit. `HttpClient.Timeout` applies when
+          the resilience handler comes from `ConfigureHttpClientDefaults`, as in `ServiceDefaults`; when the handler is added to the client itself, it silently replaces the limit with "none" (run).
+
+          Expected fix: name the setting in the architecture, and let the test of the time limit check the real duration.
+      - id: F34
+        change: raised
+        place: api-draft.md, What an endpoint answers (transient errors)
+        severity: minor
+        text: |-
+          `MessageReceiverUnavailableException` is not transient by the rule. A handler behind `/dispatch` that itself calls a third host gets it when that host is down, and the answer is then
+          `failed`: a connection error is no `TimeoutException`, and a time limit has a cancellation among its causes. So an event is set aside after about eight minutes although only a host further
+          behind is down. The example has no such handler today, but the framework allows it.
+
+          Expected fix: treat this type as transient before looking at its causes, or name the present behaviour as a limit.
+      - id: F35
+        change: raised
+        place: api-draft.md, Package placement & dependencies
+        severity: minor
+        text: |-
+          The public enum `OutboxDeliveryStatus` is missing from the list of new public types of `NEvo.Messaging`. The owner approves this list.
+
+          Expected fix: add it.
+confirmation:
+  state: confirmed
+  at: 2026-12-25T13:42:38.201Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: e49ef48609c7ed1c080500c1f5e1f502f6a00aabd57f596a80865f3023bb5c7b

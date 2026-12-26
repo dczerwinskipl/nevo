@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 574a44c3-f1b4-82fa-ba0c-80137feb70eb
+noteId: faf84319-45a8-8cec-a356-8d0555ddb14b
+previous: null
+at: 2026-12-25T23:15:26.402Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+  taskId: booking-failure-scenarios
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: ServicesRepeatedMessageTests sends every captured message three more times to /dispatch and counts the inbox rows. With AddInbox and AddEntityFrameworkInbox removed for a trial, both of its tests failed.
+  refs:
+    - path: tests/NEvo.Booking.Tests/Services/ServicesRepeatedMessageTests.cs

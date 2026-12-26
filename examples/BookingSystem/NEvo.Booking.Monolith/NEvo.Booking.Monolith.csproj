@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>nevo-booking-monolith-8f0e6b1d-3c2a-4f57-9a14-5d7c0b2e91a3</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Authorization.EntityFramework\NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Iam\NEvo.Iam.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Iam.Web\NEvo.Iam.Web.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Hosting\NEvo.Booking.Hosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability\NEvo.Booking.Availability.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability.Api\NEvo.Booking.Availability.Api.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.RoomManagement\NEvo.Booking.RoomManagement.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.RoomManagement.Api\NEvo.Booking.RoomManagement.Api.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Reservations\NEvo.Booking.Reservations.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Reservations.Api\NEvo.Booking.Reservations.Api.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,52 @@
+schemaVersion: 1
+id: booking-failure-scenarios
+title: Show in tests what a failure does in each setup
+type: implementation
+status: ready
+dependsOn:
+  - booking-reservations
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: solution-options
+    section: what-happened-in-the-test
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: verification
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: not-tested-yet
+    required: true
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+    artifact: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+    artifact: true
+  - kind: project-document
+    id: development.testing
+    required: true
+    section: relational-coverage-and-limits

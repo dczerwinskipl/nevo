@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 44fb226a-533c-861e-af37-75350d0ee25c
+noteId: 64ad1c36-0f01-86aa-8bea-05b062a895aa
+previous: d1e42da0-aaa8-40a7-84a5-bc8f6517dcbe
+at: 2026-12-25T15:48:12.772Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Option 2
+  route:
+    kind: return
+    step: architecture-gate
+  stepTitle: Architecture approval gate

@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: 945998af-5271-8e36-9ffa-dbeaf08a0c91
+kind: issue
+title: Repeat a settling call that ended as a deadlock victim
+body: |-
+  Found while reviewing `outbox-delivery-store`.
+
+  On SQL Server with READ_COMMITTED_SNAPSHOT off, every call of `IOutboxDeliveryStore` can return `Left` because it was chosen as a
+  deadlock victim (error 1205). I saw it for `LeaseAsync`, `CompleteAsync`/`FailAsync` and `RetryAsync` with publishers, 8 workers and an
+  operator at the same time. The row is unchanged and a repeated call works.
+
+  For the worker this matters most after a successful send: if `CompleteAsync` returns `Left` and the worker gives up, the event is sent
+  again when the lease ends, and later events with its key wait until then. The Task text covers only a missing table and a database that
+  is down.
+
+  Suggestion: repeat a settling call a few times while the lease lasts, and test it with a store that fails once.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 6bf0c6b0-bf2e-4940-92f4-9251ca7634ef
+  sessionId: 448a45b8-01be-49f6-8df0-2be9d98a5306
+  taskId: outbox-delivery-store
+target:
+  taskId: outbox-worker
+refs:
+  - path: src/NEvo.Messaging.EntityFramework/EntityFrameworkOutboxDeliveryStore.cs
+createdAt: 2026-12-25T17:35:21.367Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

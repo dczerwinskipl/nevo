@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 02d87892-02fa-86c8-9dd1-487911580666
+noteId: c8c70711-8d06-8d70-a42e-1f967c11ab4e
+previous: null
+at: 2026-12-26T08:25:56.089Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Part 2 of the Task: a failure after the first taken row returns the rows taken so far, outside a transaction."
+  taskId: outbox-failure-handling
+  taskTitle: Tell temporary database errors apart and keep no lost leases

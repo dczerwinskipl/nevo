@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: c8c70711-8d06-8d70-a42e-1f967c11ab4e
+kind: issue
+title: LeaseAsync leaves rows taken when it fails half way
+body: |-
+  Found while reviewing `outbox-worker`; the cause is in the store of `outbox-delivery-store`, which is finished.
+
+  `LeaseAsync` takes the rows one by one, each committed at once. When a later one fails, for example as a deadlock victim (1205), it
+  returns `Left`, and the rows it already took keep a lease that no worker knows. Nobody can release them, so their keys wait until the
+  lease ends (30 seconds by default). Nothing is lost and the order stays.
+
+  Run on LocalDB with READ_COMMITTED_SNAPSHOT off, 4 workers, 2 receivers, 8 keys, publishers at the same time: 13 to 30 failed
+  `LeaseAsync` calls per run, and at one moment 3 to 11 of the 16 pairs of key and receiver were held by such leases. With it on there
+  was no deadlock. A store that returned the rows it already had left none behind; the throughput under this load did not change.
+
+  Suggestion: when a row after the first one fails, return the rows already taken instead of `Left` (only outside a transaction).
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: afed1491-89b6-49af-bdee-07ffca5d419a
+  sessionId: 8e02e382-6fb3-49e0-83cb-3b9c9262dfc2
+  taskId: outbox-worker
+target: {}
+refs:
+  - path: src/NEvo.Messaging.EntityFramework/EntityFrameworkOutboxDeliveryStore.cs
+createdAt: 2026-12-25T19:19:10.590Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: e2d53eb7-ad9f-8f03-9a5d-48c43c94d57c
+kind: issue
+title: Register the monolith's Swagger redirect at the identity host
+body: "`AddBookingSwagger` (`NEvo.Booking.Hosting`) offers sign-in at the identity host when `Authentication:Schemes:NevoIdentity:Authority` is set. The monolith runs on `http://localhost:7210`, and the `web` client of the identity host has redirect URIs for port 7205 only (`NEvo.Booking.Identity.Api/appsettings.Development.json`, with `AllowedOrigins` too). Add the monolith's address there when it gets embedded IAM. A real sign-in from its Swagger UI has not been tried."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 27f854a7-5358-445f-b743-35baa15b6cb4
+  sessionId: 7ccf8d03-5474-41ab-85d8-c11475bfad35
+  taskId: booking-room-management
+target:
+  taskId: booking-authorization
+refs: []
+createdAt: 2026-12-25T18:21:09.955Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

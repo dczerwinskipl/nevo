@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>nevo-booking-availability-1b4586ec-729a-45c1-9da1-a5c1a268a4b7</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Authorization.EntityFramework\NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Hosting\NEvo.Booking.Hosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.ServiceHosting\NEvo.Booking.ServiceHosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability\NEvo.Booking.Availability.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability.Api\NEvo.Booking.Availability.Api.csproj" />
+  </ItemGroup>
+
+</Project>

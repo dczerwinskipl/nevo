@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: 8da6bf83-87cb-8750-8ff3-71a075f0e534
+kind: issue
+title: PersistentStepExecutor does not record a failed or finished orchestration
+body: |-
+  Read in the source, not executed.
+
+  `PersistentStepExecutor.WithPersistence` chains lock, step and save with `BindAsync`, so a step that returns `Left` skips `SaveAsync`,
+  although the comment below it says that partial state is committed. `OrchestrationRunner` sets `Failed` and `Completed` only after the
+  executor returned, and nothing saves the state after that.
+
+  Consequences once an `IOrchestratorStateRepository` exists:
+
+  - a process that stops after a failed step and before the first compensation leaves a state of `Running`; resuming repeats the failed
+    step instead of compensating;
+  - a finished orchestration stays `Running` in the store.
+
+  This is not in `docs/project/known-issues.md`, which covers only the missing repository. This Specification does not change `src/`
+  (owner decision D1), so the example has to work around it (G7 in the overview). The fix belongs in a Specification for the framework.
+source:
+  step: requirements
+  stepTitle: Gather requirements & impact
+  attempt: 1
+  attemptId: 5819f66a-e9a2-4d76-8c41-5d5e101cb74e
+  sessionId: 623aa18a-5a80-487e-87f0-b8114ee2ba64
+target: {}
+refs:
+  - path: src/NEvo.Orchestrating/PersistentStepExecutor.cs
+    line: 45
+  - path: src/NEvo.Orchestrating/OrchestrationRunner.cs
+createdAt: 2026-12-25T10:13:50.750Z
+actor:
+  archetype: spec-writer
+  provider: claude
+  model: opus

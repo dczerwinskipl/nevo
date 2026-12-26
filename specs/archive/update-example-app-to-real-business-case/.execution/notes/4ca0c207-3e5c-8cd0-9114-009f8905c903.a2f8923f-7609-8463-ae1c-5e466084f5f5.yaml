@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: a2f8923f-7609-8463-ae1c-5e466084f5f5
+noteId: 4ca0c207-3e5c-8cd0-9114-009f8905c903
+previous: null
+at: 2026-12-25T18:21:02.879Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 27f854a7-5358-445f-b743-35baa15b6cb4
+  sessionId: 7ccf8d03-5474-41ab-85d8-c11475bfad35
+  taskId: booking-room-management
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Created NEvo.Booking.Hosting: AuditDbContext with migration and the named default store, migrations one after another before the start, Swagger with sign-in. It knows no module; the monolith references it; ModuleReferenceTests checks that module projects do not reach it."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Hosting/DatabaseHosting.cs
+    - path: tests/NEvo.Booking.Tests/ModuleReferenceTests.cs

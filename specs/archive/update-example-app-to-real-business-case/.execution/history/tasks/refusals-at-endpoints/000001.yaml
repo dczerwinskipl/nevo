@@ -1,0 +1,120 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: refusals-at-endpoints
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T17:55:19.706Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 7d0f34b5-551f-41f7-8088-46b73c416268
+hostData:
+  kind: agent-attempt
+  attemptId: f9f11c57-961f-4657-b762-5cd99ab64fa8
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 584c0b6d8f3ac72bb5e57f4e312e5394ef68d16d125a91e2ccb3b0076732cc52
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T18:01:01.794Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 7d0f34b5-551f-41f7-8088-46b73c416268
+requestDigest: cdf78bc078a804e40370fa37f0865668e65e7ce72bc8cc51068e2b8a255f38dc
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    /dispatch and the command and query endpoints now answer refusals with 409 and say what kind of failure it was.
+
+    Changed:
+    - NEvo.Messaging: MessageRefusedException (Context) and MessageReceiverUnavailableException (Outbox, with Receiver and Reached). Nothing throws the second one yet.
+    - NEvo.Messaging.Web: RoutesExtensions (409, nevoOutcome, nevoCode, event outcomes, thrown exceptions answered and logged) and the new internal TransientFailures (the transient rule). NEvo.Iam.Web shares the mapping, so its error answers now carry nevoOutcome.
+    - Tests: EndpointStatusMappingTests (every row at the three endpoints, thrown exceptions, aborted request), new DispatchEventOutcomeTests (real pipeline, with and without a fake ITransactionProvider). DispatchEndpointTests: the two "changes on purpose" groups now expect the new answers.
+    - Docs: packages.nevo-messaging, packages.nevo-messaging-web, guides.commands, development.failure-semantics.
+
+    Checks, from the root:
+    - dotnet build NEvo.sln --no-incremental: 0 errors, 5 warnings (CS8767, EF1001), none in files of this Task.
+    - dotnet test: exit 0, all test projects passed, NEvo.Iam.Web.Tests unchanged (20 passed). Messaging.Web.Tests run 3 more times: 110 of 110 each.
+    - nevo-specflow docs check: OK.
+    - Not run: tests/NEvo.Iam.AdminUi.Tests (not in NEvo.sln, not touched).
+
+    Choices and assumptions, for the reviewer:
+    1. Every Left of an event is 500 with unavailable or failed, as the API draft says, also an error that is not in an AggregateException. So a rejection by IInboundHeaderPolicy (UnauthorizedAccessException) of an event was 403 and is now 500. For commands it stays 403. This is the one case where "existing exceptions keep their status" and "events have only two outcomes, both with 500" disagree.
+    2. A thrown UnauthorizedAccessException or ResourceNotFoundException at /dispatch stays 500 (failed), as before; only a Left maps them to 403 and 404. A thrown MessageRefusedException of a non-event is 409.
+    3. MessageReceiverUnavailableException met in the cause chain ends the check: a cancellation below it does not matter, one above it does.
+    4. /dispatch catches what is thrown inside its handler. A failure to construct the endpoint's injected services is still answered by ASP.NET.
+
+    Open risk: the rule knows only TransactionCommitOutcomeUncertainException of NEvo.Transactions. A raw EfTransactionCommitOutcomeUncertainException with a transient cause, from code that uses the EF coordinator directly, would count as transient (NEvo.Messaging.Web has no EF reference). Not tested.
+  artifacts: []

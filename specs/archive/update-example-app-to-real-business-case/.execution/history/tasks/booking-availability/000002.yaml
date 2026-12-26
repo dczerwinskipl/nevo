@@ -1,0 +1,157 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-availability
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T18:37:26.398Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 5ac57461-372c-4eba-86a3-59509d7e973e
+hostData:
+  kind: agent-attempt
+  attemptId: 05ba153c-e556-4f14-8652-129ee6b3d7fe
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 5026a26795a3992dd2aab070cf2035a55e89243d7bef849792a9618260c18281
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T18:48:24.145Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 5ac57461-372c-4eba-86a3-59509d7e973e
+requestDigest: 91710aad4d3985a18882a09f0f62d52cb09369d01419d3e9f1392e4f2a49f295
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. Availability follows the Task, the architecture and note 14fa2a4b. Four minor findings, nothing blocking.
+
+    **Reviewed:** the whole commit 412cebbe (code, project files, `Init` migration, tests, docs) against `task.md`, the architecture and the requirements. Notes 3ccc4a27 and 14fa2a4b are rightly resolved.
+
+    **Checks I ran** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (CS8767, EF1001), none in files of this Task.
+    - `dotnet test --no-build` for each of the 25 test projects, several at a time: all passed, 0 skipped. `NEvo.Booking.Tests` has 124, its SQL Server tests on LocalDB included.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace --verify-no-changes` on the Availability projects, the monolith and the tests: of this Task's files only the generated `Init.cs` is named. No change needed.
+
+    **Probes in a scratch copy, on SQL Server**
+    - Rule 1: eight workers for 15 seconds with random holds, confirmations, releases and maintenance on two rooms, with READ_COMMITTED_SNAPSHOT off and on: no overlapping claims.
+    - The Task's race of four holds: always exactly one winner in 14,539 rounds. A technical error in 3 rounds, only with the snapshot setting off (first finding).
+    - An ended hold is replaced under the same id, also on SQL Server.
+    - Mutations: without the translation of the lost race, all four tests of `MonolithSqlServerClaimTests` fail; with a wrong hotel scope 15 tests fail; without `[Audited]` on one handler 3 scenarios fail.
+    - The built monolith as a real process on a new database: it migrates and becomes healthy. Without a token 401; `/dispatch` is 404, and Swagger lists no endpoint for the three commands.
+
+    **The implementer's assumptions:** I agree with all of them. `ArgumentException` for an invalid period or duration keeps Contracts at the four codes. `ReleaseHold` may also be refused as `room.changed-meanwhile`; the architecture does not list that, but it follows its rule for lost races.
+
+    **Notes added:** one for `booking-failure-scenarios` (snapshot setting of the race tests) and one for the Specification (500 in the monolith when an event loses a race; it follows the architecture).
+
+    **Not covered:** calls with a signed token against the real process (the tests do that in the test process), Availability as a separate service, and the events of Reservations, which come later.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerClaimTests.cs:23
+        severity: minor
+        text: |-
+          The race tests run on a database with READ_COMMITTED_SNAPSHOT off, but the host has it on when it creates its own database (EF Core turns it on). With it off, a hold can end as a deadlock victim (SQL error 1205), which is a technical error and not the refusal the Task asks for.
+          Measured with the shape of `OfSimultaneousHolds_ForOverlappingDays_ExactlyOneWins_InEveryRound`: off, 3 of 6383 rounds had such an error; on (database created by the host), 0 of 8156. With four guests who keep working on one room, 53 of 5260 holds failed this way with it off. There was always exactly one winner.
+          Cause, from the deadlock graph: the reader of the claims holds a shared lock on the room and waits for IX_Claims_RoomId; the writer has inserted its claim and waits to update the room.
+          Impact: the test can fail now and then in CI, and a host on a database that somebody else created can answer 500.
+          Expected: create the database of the four tests with `SqlServerDatabase.CreateAsync(readCommittedSnapshot: true)`, and say in `testing-strategy.md` that the booking database needs READ_COMMITTED_SNAPSHOT ON (the reference of NEvo.Messaging.EntityFramework says it for the outbox already).
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Availability/RoomPersistence.cs:21
+        severity: minor
+        text: |-
+          The same `HoldRoom` handled several times at the same moment ends in a `DbUpdateException`, not in a refusal. EF inserts the claim before it updates the room, so the unique index on HoldId fails before the version is compared. Measured on SQL Server, four times the same message in 20 rounds: 25 ok, 55 DbUpdateException, 20 claims stored. The same for a hold id that is already used in another room.
+          Impact: nothing is stored twice, and a later repetition succeeds. But the sender gets a technical error for what is a lost race. The implementer named this as an open risk.
+          Expected: in `SaveRoomAsync`, turn a violation of the unique hold id into `room.changed-meanwhile` as well, with a SQL Server test that sends one `HoldRoom` several times at once.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Availability/FreeRoomQueries.cs:26
+        severity: minor
+        text: |-
+          `GetFreeRooms` loads every claim and every maintenance the visible rooms ever had, also past and ended ones, and nothing deletes ended holds. Measured with 20 rooms on LocalDB: about 2 ms without claims, 345 ms with 1000 ended holds per room, 1.7 s with 5000.
+          Impact: the query gets slower for as long as the system runs.
+          Expected: load only claims and maintenance that overlap the asked days (a filtered Include on the period) and keep asking the domain whether the room is free. The rule then still exists once.
+      - id: F4
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerClaimTests.cs:104
+        severity: minor
+        text: |-
+          `Maintenance_ThatLosesToAHold_IsRefused_AndNothingIsStored` does not check that nothing is stored. The days are taken by the hold, so the list of free rooms is empty with and without the maintenance.
+          Expected: release the hold afterwards and check that the room is free on these days.

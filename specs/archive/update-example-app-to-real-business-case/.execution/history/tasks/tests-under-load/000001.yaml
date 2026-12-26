@@ -1,0 +1,140 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: tests-under-load
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T09:54:00.227Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ae6b1b2d-cf7b-4f2d-8791-18fe4b9952e6
+hostData:
+  kind: agent-attempt
+  attemptId: 66fffc17-9256-4350-bd72-867011b2364c
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: e89c9972221c3d8fde2a3b2d03d2c54a40efca4c20b86ce954df65b43d7d6874
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T11:12:42.414Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ae6b1b2d-cf7b-4f2d-8791-18fe4b9952e6
+requestDigest: e5943b1f9c6f0840bedfdb24b81d0eb95ac2a0d5710a15334a2cd73dd2292cbe
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - Tests under load: two causes found and corrected, both in the test helper `tests/NEvo.Iam.Tests/SqlServerDatabase.cs` (shared by four test projects). No product limit raised, nothing skipped or retried, no workflow change.
+      1. 11 tests failed on `CREATE DATABASE` after SqlClient's default 30 s; SQL Server showed `ASYNC_IO_COMPLETION` waits of 24 s and more. The helper now waits up to 300 s.
+      2. Then `U5_...(hosts: 4, True)` failed with error 1807 (no lock on `model`). The test processes now create databases one at a time (`sp_getapplock`).
+    - Time bounds of `ServicesFailureTests` and `ServiceHostTests`: left as they are. They already separate the product limits (2 s, 5 s) from the next larger one (10 s); tighter ones would only add flakiness. One outdated comment about tokens corrected.
+    - Change list: the missing behaviour is now in `NEvo.Messaging.Web.md`, `NEvo.Web.md`, `NEvo.Transactions.md`, `NEvo.Messaging.EntityFramework.md` and `inbox-outbox.md`.
+
+    ## Request of the user during this step
+    The user asked to limit CPU use to 50% or to drop the heavy load, and to tell the review that this is on their request: this is an example, not a production-ready app. From then on no load loops ran, and the last two runs were limited to 8 of 16 logical processors (affinity of the test processes, not of SQL Server). The loaded run of the final code had finished before the request.
+
+    ## Runs (`dotnet test --no-build` from the root, 24 test projects, LocalDB, SQL Server tests really ran, 0 skipped)
+    Final code, three in a row, all exit 0 with 2189 passed, 0 failed:
+
+    | Run | Conditions | Duration |
+    |---|---|---|
+    | 1 | 12 busy PowerShell loops on 16 logical processors, normal priority; they got 6 to 12 cores (measured CPU time); more than 30 GB memory free | 389 s |
+    | 2 | no extra load, 8 processors | 343 s |
+    | 3 | no extra load, 8 processors | 409 s |
+
+    Earlier: before any change, unloaded passed (364 s); with the 12 loops 11 failed, twice, the same 11 (373 s, 456 s). With only the timeout raised: passed loaded (503 s; CPU readings low in places, so the load is not proven) and twice unloaded (479 s, 346 s); a further loaded run had the one failure of cause 2 (454 s).
+
+    ## Other checks
+    - `dotnet build`: 0 errors (incremental, so the warning count of 2 is not the total).
+    - `nevo-specflow docs check`: OK, 69 documents, index current.
+    - CI: run 51924364856 of this branch succeeded (build with tests, and web), but on the older commit 1402c6b2, without the later Tasks. Not run for this change.
+
+    ## Missing in "What changes for existing applications" of the API draft (not edited here)
+    Proposed rows:
+    1. An error status of another host without a NEvo refusal, "not found" or failure (3xx, 401, 403, 404, 405, 408, 429, any 5xx), and `unavailable`, arrive as `MessageReceiverUnavailableException`. Who: code that checks for `HttpRequestException` after sending a command.
+    2. Any 2xx answer to a command or event is success, the body is not read. Who: a non-NEvo receiver answering an empty or non-JSON body, an error before.
+    3. `/dispatch` answers an event refused before its handlers (for example a reserved header) with 500 instead of 403. This also contradicts "Existing exceptions keep their status".
+    4. A response without a success status is `HttpResponseException` with `StatusCode`. Who: checks for the exact type or a missing status.
+    5. An own `ITransactionProvider` is now asked about an `InvalidOperationException` wrapping a `DbException`, so it can be retried.
+    6. Row "The migration": the outbox key is `MessageId` and `Receiver`, the column `Order` is `Sequence`.
+
+    Item 3 is found by reading the code and comparing with `main`, not by a test.
+
+    ## Open
+    - Note 60771d1e (outbox test against a restarted database) did not happen in these runs; left open.
+    - Disk C:, where LocalDB keeps its files, has 9.9 GB free (99% used). This may slow database creation on this machine; not verified.
+    - One empty database `nevo_iam_test_29455893...` from a failed run of this step is still on LocalDB (the timed-out create left it).
+  artifacts: []

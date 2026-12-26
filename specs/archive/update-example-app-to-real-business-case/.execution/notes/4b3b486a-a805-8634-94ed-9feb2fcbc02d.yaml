@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: 4b3b486a-a805-8634-94ed-9feb2fcbc02d
+kind: issue
+title: What is a confirmed reservation when its changed period is not confirmed in time?
+body: |-
+  **To decide:** a confirmed reservation gets a new period, and nobody confirms the change within the 15 minutes. What is the reservation then?
+
+  The documents do not say. The overview makes such a reservation `Pending` again (draft rule), and D8 lets an unconfirmed reservation hold its room for 15
+  minutes. An earlier version of the solution options asked about a similar case; the question is no longer there.
+
+  What happens in the test program today, the same in the monolith and in two hosts, on SQLite and LocalDB:
+
+  - the reservation is `Pending` with the new period, and confirming it is refused;
+  - the old period stays firmly claimed, so other guests cannot have it, although the reservation no longer shows it.
+
+  A guest who had a confirmed room would then appear to have none.
+
+  **Options**
+
+  1. **Recommended:** the reservation stays `Confirmed` with the old period, and the new period is only a proposed change. If nobody confirms it in time, the
+     proposal ends and nothing else changes. This replaces the draft rule "makes it pending again".
+  2. It becomes `Pending` with the new period, as drafted. When the time is over, the old period is given up too and the guest has no room.
+  3. A change takes effect at once, without a second confirmation, if the new period is free.
+source:
+  step: options-review
+  stepTitle: Review solution models
+  attempt: 4
+  attemptId: 8ac6a8e3-32d0-447a-8cd4-84c9061e5886
+  sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+target: {}
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/overview.md
+  - path: specs/active/update-example-app-to-real-business-case/solution-options.md
+createdAt: 2026-12-25T12:11:38.844Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

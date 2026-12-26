@@ -1,0 +1,52 @@
+schemaVersion: 1
+id: service-tokens
+title: Keep the token between services, and answer 401 to a token without an issuer
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: limits-to-document
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: cancellation
+    required: true
+  - kind: project-document
+    id: packages.nevo-web
+    required: true
+  - kind: project-document
+    id: project.known-issues
+    required: true
+  - kind: project-document
+    id: guides.example-app-walkthrough
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: relational-coverage-and-limits
+    required: true
+  - kind: path
+    path: src/NEvo.Web/Client
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Hosting/BearerAuthentication.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true

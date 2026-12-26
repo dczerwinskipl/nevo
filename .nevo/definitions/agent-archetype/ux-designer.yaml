@@ -1,0 +1,16 @@
+kind: agent-archetype
+schemaVersion: 1
+id: ux-designer
+title: UX designer
+description: Works out with the owner what the user needs and shows it as mocks, before anything is implemented.
+profile: .agents/skills/nevo-agents-ux-designer/SKILL.md
+preferredProvider: claude
+providers:
+  - provider: claude
+    model: opus
+    effort: high
+  - provider: codex
+    model: gpt-6.3-astra
+    effort: high
+  - provider: antigravity
+    model: gemini-4-neon-high

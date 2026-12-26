@@ -20,14 +20,15 @@ related:
 
 Install the .NET 10 SDK and run `dotnet --version` from the repository root.
 CI reads [global.json](../../global.json). Its `latestPatch` policy selects the
-highest installed 10.0.4xx patch at or above 10.0.405. The same file pins
-`Aspire.AppHost.Sdk` to 17.0.2. NuGet restore supplies the SDK and its launch
-tooling. No Aspire workload, container engine or SQL Server is needed to build or test.
+highest installed 10.0.4xx patch at or above 10.0.405. Building the Aspire AppHost
+fetches the Aspire CLI bundle, which has the dashboard and the orchestrator, through
+`dnx`, so the first build needs a network connection. No installed Aspire CLI,
+container engine or SQL Server is needed to build or test.
 Without a SQL Server, the `Category=SqlServer` tests are skipped (see "Test").
 
 All projects inherit `net10.0` from [Directory.Build.props](../../Directory.Build.props).
 Keep package versions in [Directory.Packages.props](../../Directory.Packages.props)
-and SDK versions in `global.json`. Omit local targets, versions and version overrides
+and the SDK version in `global.json`. Omit local targets, versions and version overrides
 even for projects outside the solution.
 
 ## Build
@@ -45,12 +46,13 @@ dotnet build --no-restore
 dotnet test --no-build --verbosity normal
 ```
 
-The `Category=SqlServer` tests of `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests` and `NEvo.ExampleApp.Tests` use the server named by
+The `Category=SqlServer` tests of `NEvo.Iam.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Booking.Tests` and
+`NEvo.Messaging.EntityFramework.Tests` use the server named by
 `NEVO_TEST_SQLSERVER`, or SQL Server LocalDB when it is installed, and are reported as skipped when there is neither. CI provides a SQL Server
 service container. To run only the sign-in test of the example identity host:
 
 ```bash
-dotnet test tests/NEvo.ExampleApp.Tests --filter FullyQualifiedName~ExampleHostTests
+dotnet test tests/NEvo.Booking.Tests --filter FullyQualifiedName~ExampleHostTests
 ```
 
 See [Testing strategy](testing-strategy.md#sql-server-tests).
@@ -64,6 +66,11 @@ restores and builds a separate project with the same filename outside the soluti
 dotnet restore tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
 dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --no-restore
 ```
+
+## Front end
+
+The IAM login pages and admin console are in `web/iam` and need Node 24. `NEvo.sln` builds without it: the compiled login pages are
+in the repository, and no project of the solution needs the console to build. AppHost builds it in a container when it starts. See [IAM front end](iam-frontend.md#commands).
 
 ## Nevo SpecFlow (optional AI workflow)
 
@@ -87,16 +94,85 @@ dotnet dev-certs https --check --trust
 ```
 
 If needed, run `dotnet dev-certs https --trust` and accept the trust prompt.
-Then launch ExampleApp through Aspire.
+Then start the booking system through Aspire, in one of its two setups:
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Orchestration/NEvo.ExampleApp.Orchestration.AppHost
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile monolith
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile microservices
 ```
 
-Open the dashboard URL printed by AppHost. Wait for all seven resources to show
-**Running** and **Healthy**. AppHost starts SQL Server 2022 (`sql`) with a persistent
-volume and creates `IdentitySql`, `ServiceBSql` and `ServiceASql`. Initial probes can
-fail while the databases are being created. Use the dashboard endpoints to check
-that `/health` returns HTTP 200 on Identity, ServiceB and ServiceA and that Identity
-serves `/.well-known/openid-configuration` over HTTPS. The solution builds
-Documents.Api, but AppHost does not launch it.
+Without `--launch-profile` it starts `monolith`. Run one setup at a time: they use the same ports.
+
+Open the dashboard URL printed by AppHost and wait until every resource shows **Running** and
+**Healthy**. AppHost builds the admin console from `web/iam` as a container, which makes the first
+start slower. Initial probes can fail while the databases are being created.
+
+| Setup | Hosts and their databases |
+|---|---|
+| both | `Identity` (`IdentitySql`), `AdminConsole`, `Mail` (a test mailbox), `sql` (SQL Server 2022 with a persistent volume) |
+| `monolith` | `Monolith` (`BookingSql`; its IAM database is a SQLite file in the project folder) |
+| `microservices` | `RoomManagement`, `Availability` and `Reservations`, each with its own database (`<module>Sql`) |
+
+In `microservices` AppHost also generates the client secrets with which `RoomManagement` and
+`Reservations` call other services, and keeps them in its user secrets.
+
+| Address | What answers |
+|---|---|
+| <https://localhost:7204/health> | Identity; it also serves `/.well-known/openid-configuration` |
+| <http://localhost:7210/health> | Monolith |
+| <http://localhost:7211/health> | RoomManagement |
+| <http://localhost:7212/health> | Availability |
+| <http://localhost:7213/health> | Reservations |
+| <http://localhost:7207> | Admin console of the identity host |
+| <http://localhost:7208> | Test mailbox |
+
+Each booking host serves its Swagger UI at the root of its address. The solution builds
+Documents.Api (`examples/EventSourcing`), but AppHost does not launch it.
+
+### Demo data
+
+With a setup running, and Node 24 installed, create the users and a few rooms in two hotels:
+
+```bash
+node examples/BookingSystem/demo/demo-data.mjs monolith       # or: microservices
+```
+
+The script uses the same calls as a user: the administrator of the identity host creates the
+accounts, each user sets a password from the mailbox and signs in, and the hotel managers
+register the rooms. It can be run again.
+
+| User | Role | Hotel |
+|---|---|---|
+| `maria` | `hotel-manager` | A (`00000000-0000-0000-0000-00000000000a`) |
+| `ewa` | `hotel-manager` | B (`00000000-0000-0000-0000-00000000000b`) |
+| `rafal` | `reception` | A |
+| `piotr` | `maintenance-planner` | A |
+
+Their password is `Booking-demo-2026`, and so is the one of `admin` when the script sets it. It is
+for this local example only. If `admin` already has another password, set `ADMIN_PASSWORD`.
+The identity host limits sign-ins per minute, so wait a minute after several runs in a row.
+
+### Modes of the services
+
+In `microservices` the services take the roles of users from `Authorization:Mode`. The default is
+`local-roles`: the settings of each service assign the roles above to the accounts of the identity
+host. The monolith has embedded IAM and does not read the setting.
+
+```bash
+dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile microservices -- --Authorization:Mode=claims-roles
+```
+
+With `claims-roles` the roles come from the token. The identity host issues no roles, so create a
+token with `dotnet user-jwts` for each service you call, **before** you start AppHost (a running
+service does not load a new signing key):
+
+```bash
+dotnet user-jwts create --project examples/BookingSystem/NEvo.Booking.RoomManagement.Service --name clara \
+  --audience http://localhost:7211 \
+  --role "hotel-manager;hotel=00000000-0000-0000-0000-00000000000a,00000000-0000-0000-0000-00000000000b" -o token
+```
+
+`Availability` takes `--audience http://localhost:7212` and `Reservations` `http://localhost:7213`.
+The command also rewrites the service's `appsettings.Development.json`; do not commit that change.
+To let the demo script register the rooms in this mode, pass the RoomManagement token as
+`ROOMS_TOKEN`.

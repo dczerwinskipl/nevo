@@ -1,0 +1,50 @@
+schemaVersion: 1
+id: refusals-at-endpoints
+title: Answer refusals with 409 and say what kind of failure it was
+type: implementation
+status: ready
+dependsOn:
+  - characterize-rest-and-outbox
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: 1-refusals
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: what-an-endpoint-answers
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: what-changes-for-existing-applications
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Context
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Web.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Web.Tests
+    required: true
+  - kind: project-document
+    id: development.failure-semantics
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-web
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+    section: characterization-tests

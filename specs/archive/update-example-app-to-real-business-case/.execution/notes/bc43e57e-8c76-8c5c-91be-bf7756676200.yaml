@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: bc43e57e-8c76-8c5c-91be-bf7756676200
+kind: idea
+title: The question for room names has a 2 s limit
+body: "booking-failure-scenarios gave the HTTP client `rooms` of the Reservations service a limit of 2 seconds (measured before: 30 s with a silent RoomManagement). `architecture.md` names limits only for the client `availability` (5 s) and the token client (2 s). If the walkthrough lists the limits, include this one."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+  taskId: booking-failure-scenarios
+target:
+  taskId: booking-walkthrough
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Reservations.Service/Program.cs
+createdAt: 2026-12-25T23:15:53.277Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

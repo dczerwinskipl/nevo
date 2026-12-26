@@ -1,0 +1,132 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-failure-scenarios
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-26T00:20:04.896Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a235dc17-05cf-44b2-835d-9358eada0500
+hostData:
+  kind: agent-attempt
+  attemptId: ac35f96f-45ea-49ab-8247-22821ca4ec0d
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: d12a779dbb8e263a668e546a168921595b79a0119ad2b2fc62395588126764b4
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T00:29:37.223Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a235dc17-05cf-44b2-835d-9358eada0500
+requestDigest: 0b9851f3272a7af295955215e5635993d51e8d76186737c89df68dc3c95833d4
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. All five findings are solved, and I found no new one.
+
+    **Read:** the whole commit ae231c5e. It changes tests and one document, no production code. My review of attempt 1 covers the rest of the failure table; I did not repeat it.
+
+    **The change outside the findings** (`ServiceSettings.FreePort`) is right: ports now come from below the range for outgoing connections (from 49152 on this machine), and each is given out once per test process. I did not reproduce the failure it fixes. Two test processes at once can still pick the same port, but only if their random starts are close together.
+
+    **Checks, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, the 5 known warnings.
+    - `NEvo.Booking.Tests` three times: 326 of 326 each, 0 skipped; the SQL Server tests ran on LocalDB. I split the suite into seven filters that ran side by side, each three times in a row, so it was not one process per run.
+    - `dotnet test --no-build` for the 24 other test projects of the solution: all passed, 0 skipped.
+    - Trial break for F1 in a scratch copy, removed afterwards: result in the finding.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on `examples/BookingSystem` and `tests/NEvo.Booking.Tests`: clean.
+    - `nevo-specflow docs check`: OK, 66 documents.
+
+    **Not covered:** CI was not run, and no service ran as a separate OS process.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "I repeated the trial break in a scratch copy of the tests: with Room.Version not a concurrency token, both AC10 tests failed in round 0 in 3 of 3 runs, and the four claim tests failed too. With the token all six passed. In the forced rounds the loser must get room.changed-meanwhile, so the overlap itself is asserted."
+      - id: F2
+        change: verified
+        text: The rule is removed only after the outbox row has a deferral, so the whole delivery was given up. The next one starts after a pause of 500 ms, and the test polls every 100 ms. Passed 9 of 9 times, six of them beside the running suite.
+      - id: F3
+        change: verified
+        text: The test waits with Eventually for one message row and one handler row per message before it sends them again. Passed 9 of 9 times.
+      - id: F4
+        change: verified
+        text: The name now says only what is checked, and the comment says that the failing sign-in is not tested.
+      - id: F5
+        change: verified
+        text: The sentence is back behind the SQL Server classes, and the paragraph on failures stands on its own.

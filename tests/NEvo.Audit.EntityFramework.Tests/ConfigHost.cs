@@ -247,6 +247,15 @@ public sealed class ConfigHost : IAsyncDisposable
 
 public static class ConfigHostSeed
 {
+    /// <summary>Saves a change made against version 1 of a row that does not exist in that version: a real lost conflict.</summary>
+    public static void ChangeStaleRow(this ConfigDbContext db)
+    {
+        var stale = new Versioned { Id = 1, Version = 1 };
+        db.Attach(stale);
+        stale.Text = "mine";
+        stale.Version = 2;
+    }
+
     /// <summary>Inserts settings with trusted SQL, so no audit event captures their values (the "stored before" state of A19).</summary>
     public static void SeedSettings(this ConfigHost host, params Setting[] settings)
     {

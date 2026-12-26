@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 043129e5-249d-8819-852b-189ac425c70e
+noteId: c9bde813-b816-829c-86fa-7ad5b3943125
+previous: null
+at: 2026-12-25T15:57:25.380Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 3
+  attemptId: 070a1c6a-3431-41f0-8af2-bcc17ca2e8a6
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: remove-example-app
+  reason: This Task finishes the documentation and rebuilds the index

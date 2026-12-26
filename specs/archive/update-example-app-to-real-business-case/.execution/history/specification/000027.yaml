@@ -1,0 +1,143 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: api-and-design
+attempt: 4
+sequence: 27
+startedAt: 2026-12-25T16:12:40.047Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+hostData:
+  kind: agent-attempt
+  attemptId: f8959264-20c2-402e-9f44-f09943e9cb0e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: e2e70edb9a2aec305b0f07514c7841fde20cda09bd7d862e11434ba866a61575
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T16:16:32.036Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+requestDigest: 1f5d5444737a261ff8f70d7e995ff310bbae407fefbb260ff523a5f49a34129c
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    F39 and F40 are corrected in the architecture; F40 also in the API draft. No decision of the owner and no public API of the framework changed.
+
+    **F39: overlapping operations**
+    - The defect also exists **in the monolith**, not only between services. On SQL Server the result was the same in both setups.
+    - **SQLite hides it:** the second operation waits before it reads. The test must run on SQL Server, and the documents say so.
+    - The loser gets the refusal `reservation.changed-meanwhile` (409).
+
+    **Beyond the finding, please look at it**
+    - The room in RoomManagement gets a version too. Otherwise a change that overlaps a deactivation can edit an inactive room.
+    - `ConfirmClaim` and changes of maintenance can lose a race for the room as well. They answer `room.changed-meanwhile`, a fourth code in `Availability.Contracts`.
+
+    **F40: the token**
+    - The token client gets a limit of 2 seconds. I kept 5 seconds for the message, so one try can take 7 and a confirmation 14 seconds, not about 5 as the finding suggested. A shorter limit for the message could fail on the first call after a start.
+    - Keeping a token was not chosen, because it would be new behaviour of the framework.
+
+    **Run, exit code 0**
+    - `.nevo/local/scratch/probe-changes4 overlap`: withdraw, cancel and change during a slow confirmation; with and without a version; monolith and two hosts; SQLite and SQL Server LocalDB. The first SQLite run stopped while deleting its file, because a delayed answer still used it. After a pause was added before the clean-up, it passed.
+    - `.nevo/local/scratch/probe-token`: slow and stopped identity host, with and without the limit, with the standard resilience handler.
+    - `specs documents validate` and `nevo-specflow docs check`.
+
+    **Not tested:** version conflicts of `ConfirmClaim`, of maintenance and in RoomManagement; both limits together in a real confirmation. The build and the tests of the repository were not run, because nothing under `src`, `tests` or `examples` was changed.
+
+    **Task texts are not changed**, because SpecFlow refuses that in this step. Six new notes carry the content. `booking-domain` waits for its review, and its note asks for the version there.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F39
+        change: addressed
+        text: "architecture.md: rule 7 (every aggregate has a version, the handler saves before it sends or publishes), the section Overlapping operations, the table of refusal codes for a version conflict, and a row in the verification table that asks for SQL Server. Run in both setups: with a version the second operation is refused as reservation.changed-meanwhile and the claim stays firm. Notes on booking-domain, booking-reservations, booking-availability and booking-room-management, because this step may not change Task texts."
+      - id: F40
+        change: addressed
+        text: "architecture.md, Time limit: the token client gets 2 seconds of its own (run: 30.0 s and 14.1 s without, 2.0 s with it), so 7 seconds per try and 14 for a confirmation at most. The missing cancellation is named in the API draft; no interface changes. The identity host is in the failure table and in the verification table. Notes on booking-service-hosting and booking-failure-scenarios."
+      - id: F18
+        change: addressed
+        text: No change since attempt 3; the correction is in architecture.md, Between the modules.
+      - id: F19
+        change: addressed
+        text: No change since attempt 3; the correction is in the cell for Model E in the solution options.
+      - id: F36
+        change: addressed
+        text: No change since attempt 3; the rule is in api-draft.md, How the caller reads an answer, and in the note on rest-client-outcomes. F40 adds the time limit.
+      - id: F37
+        change: addressed
+        text: No change since attempt 3; architecture.md, Projects, and the notes on booking-room-management and booking-service-hosting.
+      - id: F38
+        change: addressed
+        text: "architecture.md, One place translates refusals. Contracts now repeats four codes: room.changed-meanwhile was added with F39. The note on booking-availability says so."

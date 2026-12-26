@@ -1,10 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using LanguageExt;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Audit;
 using NEvo.Audit.EntityFramework;
-using NEvo.ExampleApp.Identity.Api;
+using NEvo.Booking.Identity.Api;
 using NEvo.Transactions;
 using static NEvo.Iam.Identity.Tests.AccountHost;
 
@@ -184,11 +187,11 @@ public sealed class SignInTests
         host.User(alice.Id)!.AccessFailedCount.Should().Be(1);
 
         host.Spy.FailCommit(committed: false);
-        (await browser.SecondFactorAsync(Totp.Code(key))).IsLeft.Should().BeTrue();
+        (await browser.SecondFactorAsync(Totp.Code(key, 1))).IsLeft.Should().BeTrue();
         browser.Written.Should().BeEmpty();
 
         var challenge = browser.Header;
-        Value(await browser.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Succeeded);
+        Value(await browser.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Succeeded);
         browser.Cookies.Keys.Should().BeEquivalentTo(Browser.Application);
         await AuthorizeStatusAsync(host, browser.Header, expectCode: true);
         host.Audits().Should().Contain(a => a.Action == "authentication.succeeded" && a.ReasonCode == "mfa");
@@ -197,13 +200,13 @@ public sealed class SignInTests
         var late = new Browser(host);
         foreach (var pair in challenge.Split("; ").Select(c => c.Split('=', 2)))
             late.Cookies[pair[0]] = pair[1];
-        Value(await late.SecondFactorAsync(Totp.Code(key))).Should().Be(IamSignInResult.Failed);
+        Value(await late.SecondFactorAsync(Totp.Code(key, 1))).Should().Be(IamSignInResult.Failed);
         late.Written.Should().BeEmpty();
         host.Audits().Should().ContainSingle(a => a.ReasonCode == "no-two-factor-challenge");
     }
 
     [Fact]
-    public async Task T26_TheReferenceUiRunsTheTwoSteps()
+    public async Task T26_TheLoginPagesRunTheTwoSteps()
     {
         await using var host = await StartAsync();
         await host.CreateUserAsync("alice");
@@ -212,53 +215,110 @@ public sealed class SignInTests
         var (key, _) = await setup.EnrollAsync();
         var client = new FormClient(host.Client);
         var authorize = IdentityHost.AuthorizePath(IdentityHost.Pkce().Challenge);
-        var (_, login) = await client.GetAsync(LoginUi.Login + "?ReturnUrl=" + Uri.EscapeDataString(authorize));
+        var (_, login) = await client.GetAsync(IamLoginPaths.Login + "?ReturnUrl=" + Uri.EscapeDataString(authorize));
 
         var (_, wrong) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", "wrong-password-1"));
         var (_, unknown) = await client.SubmitAsync(login, ("UserName", "nobody"), ("Password", "wrong-password-1"));
-        WithoutToken(wrong).Should().Be(WithoutToken(unknown)).And.Contain(LoginUi.SignInFailed);
+        WithoutToken(wrong).Should().Be(WithoutToken(unknown));
+        LoginPage.Read(wrong).Error.Should().Be("sign-in-failed");
 
         var (_, second) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", IdentityHost.Password));
-        second.Should().Contain("Second factor").And.NotContain(LoginUi.SignInFailed);
+        LoginPage.Read(second).Kind.Should().Be("two-factor");
+        LoginPage.Read(second).Error.Should().BeNull();
 
-        var (redirect, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key)));
+        var (redirect, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key, 1)));
         redirect.StatusCode.Should().Be(HttpStatusCode.Found);
         redirect.Headers.Location!.OriginalString.Should().Be(authorize);
         var (next, _) = await client.GetAsync(redirect.Headers.Location.OriginalString);
         next.Headers.Location!.ToString().Should().StartWith(IdentityHost.RedirectUri).And.Contain("code=");
 
         static string WithoutToken(string page)
-            => System.Text.RegularExpressions.Regex.Replace(page, "type=\"hidden\" name=\"__[^>]*>", "");
+            => System.Text.RegularExpressions.Regex.Replace(page, "\"__RequestVerificationToken\":\"[^\"]*\"", "");
     }
 
     [Fact]
-    public async Task TheReferenceUiEnrollsAPrivilegedAccountAndSignsItIn()
+    public async Task ASignInReturnsToAnApplicationNextToTheHost()
+    {
+        await using var host = await IdentityHost.StartAsync(pipeline: app => app.UsePathBase("/iam").UseRouting());
+        await host.CreateUserAsync("alice");
+        var client = new FormClient(host.Client);
+        var (_, login) = await client.GetAsync("/iam" + IamLoginPaths.Login + "?ReturnUrl=%2Fshop%2Forders");
+
+        var (redirect, _) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", IdentityHost.Password));
+
+        redirect.Headers.Location!.OriginalString.Should().Be("/shop/orders");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?ReturnUrl=https%3A%2F%2Fevil.test")]
+    [InlineData("?ReturnUrl=%2F%2Fevil.test")]
+    [InlineData("?ReturnUrl=%2F%09%2Fevil.test")]
+    public async Task ASignInWithoutAnApplicationEndsAtTheRootOfTheHostBelowItsPathBase(string query)
+    {
+        await using var host = await IdentityHost.StartAsync(pipeline: app => app.UsePathBase("/iam").UseRouting());
+        await host.CreateUserAsync("alice");
+        var client = new FormClient(host.Client);
+        var (_, login) = await client.GetAsync("/iam" + IamLoginPaths.Login + query);
+        login.Should().NotContain("evil");
+
+        var (redirect, _) = await client.SubmitAsync(login, ("UserName", "alice"), ("Password", IdentityHost.Password));
+
+        redirect.StatusCode.Should().Be(HttpStatusCode.Found);
+        redirect.Headers.Location!.OriginalString.Should().Be("/iam/");
+    }
+
+    [Fact]
+    public async Task TheLoginPagesEnrollAPrivilegedAccountAndSignItIn()
     {
         await using var host = await IdentityHost.StartAsync(environment: "Production");
         var boss = await host.CreateUserAsync("boss");
         await host.GrantAsync(boss.Id, Manage);
         var code = await host.AuthorizeEnrollmentAsync(boss.Id);
         var client = new FormClient(host.Client);
-        var (_, login) = await client.GetAsync(LoginUi.Login);
+        var authorize = IdentityHost.AuthorizePath(IdentityHost.Pkce().Challenge);
+        var (_, login) = await client.GetAsync(IamLoginPaths.Login + "?ReturnUrl=" + Uri.EscapeDataString(authorize));
 
         var (redirect, _) = await client.SubmitAsync(login, ("UserName", "boss"), ("Password", IdentityHost.Password));
-        redirect.Headers.Location!.OriginalString.Should().Be(LoginUi.Mfa);
-        var (_, start) = await client.GetAsync(LoginUi.Mfa);
+        redirect.Headers.Location!.OriginalString.Should().StartWith(IamLoginPaths.Mfa);
+        var (_, start) = await client.GetAsync(redirect.Headers.Location.OriginalString);
         var (_, confirm) = await client.SubmitAsync(start, ("AuthorizationCode", code));
-        var key = System.Text.RegularExpressions.Regex.Match(confirm, "id=\"shared-key\">([A-Z2-7]+)<").Groups[1].Value;
+        var key = LoginPage.Read(confirm).Text("sharedKey")!;
+        LoginPage.Read(confirm).Text("authenticatorUri").Should().StartWith("otpauth://totp/").And.Contain(key);
         var (_, recovery) = await client.SubmitAsync(confirm, ("Code", Totp.Code(key)));
 
-        recovery.Should().Contain("Recovery codes");
+        LoginPage.Read(recovery).Model.GetProperty("recoveryCodes").GetArrayLength().Should().BePositive();
         client.Cookies.Should().NotContainKey(Browser.Application).And.NotContainKey(Browser.Enrollment);
-        (_, login) = await client.GetAsync(LoginUi.Login);
+        // The user goes on to the application, which now asks for the password and the code.
+        LoginPage.Read(recovery).Model.GetProperty("links").GetProperty("continue").GetString().Should().Be(authorize);
+        var (challenge, _) = await client.GetAsync(authorize);
+        (_, login) = await client.GetAsync(challenge.Headers.Location!.PathAndQuery);
         var (_, second) = await client.SubmitAsync(login, ("UserName", "boss"), ("Password", IdentityHost.Password));
-        var (signedIn, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key)));
+        var (signedIn, _) = await client.SubmitAsync(second, ("Code", Totp.Code(key, 1)));
         signedIn.StatusCode.Should().Be(HttpStatusCode.Found);
+        signedIn.Headers.Location!.OriginalString.Should().Be(authorize);
         client.Cookies.Should().ContainKey(Browser.Application);
     }
 
     [Fact]
-    public async Task TheReferenceUiResetsAPassword()
+    public async Task TheWayToAForgottenPasswordAndBackKeepsTheReturnAddress()
+    {
+        await using var host = await IdentityHost.StartAsync(seed: false);
+        const string target = "/connect/authorize?client_id=a&state=b";
+        var client = new FormClient(host.Client);
+
+        var (_, page) = await client.GetAsync(IamLoginPaths.Login + "?ReturnUrl=" + Uri.EscapeDataString(target));
+        (_, page) = await client.GetAsync(Link(page, "forgotPassword"));
+        (_, page) = await client.SubmitAsync(page, ("UserName", "nobody"));
+        (_, page) = await client.GetAsync(Link(page, "login"));
+
+        LoginPage.Read(page).Model.GetProperty("hidden").GetProperty("ReturnUrl").GetString().Should().Be(target);
+
+        static string Link(string page, string name) => LoginPage.Read(page).Model.GetProperty("links").GetProperty(name).GetString()!;
+    }
+
+    [Fact]
+    public async Task TheLoginPagesResetAPassword()
     {
         const string newPassword = "An0ther!-Password";
         var sent = new SentResets();
@@ -266,17 +326,75 @@ public sealed class SignInTests
             services: s => s.AddSingleton<Microsoft.AspNetCore.Identity.IEmailSender<IamUser>>(sent));
         await host.CreateUserAsync("alice");
         var client = new FormClient(host.Client);
-        var (_, forgot) = await client.GetAsync(LoginUi.ForgotPassword);
+        var (_, forgot) = await client.GetAsync(IamLoginPaths.ForgotPassword);
 
         var (_, answer) = await client.SubmitAsync(forgot, ("UserName", "alice"));
-        answer.Should().Contain("If the account exists");
+        LoginPage.Read(answer).Notice.Should().Be("reset-sent");
         var (userId, token) = sent.Sent.Single();
+        var link = $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}";
+        var (_, reset) = await client.GetAsync(link);
+        var (_, unknown) = await client.GetAsync($"{IamLoginPaths.ResetPassword}?userId=nobody&token={Uri.EscapeDataString(token)}");
+        var (_, weak) = await client.SubmitAsync(reset, ("Password", "short"));
+        var (_, done) = await client.SubmitAsync(reset, ("Password", newPassword));
+        var (_, used) = await client.SubmitAsync(reset, ("Password", newPassword));
+        var (_, opened) = await client.GetAsync(link);
+
+        LoginPage.Read(reset).Model.GetProperty("passwordRules").GetProperty("length").GetInt32().Should().Be(12);
+        LoginPage.Read(reset).Error.Should().BeNull();
+        LoginPage.Read(unknown).Error.Should().Be("reset-link-invalid");
+        LoginPage.Read(weak).Error.Should().Be("password-not-changed");
+        LoginPage.Read(done).Kind.Should().Be("password-changed");
+        LoginPage.Read(used).Error.Should().Be("reset-link-invalid");
+        LoginPage.Read(opened).Error.Should().Be("reset-link-invalid");
+        Value(await new Browser(host).PasswordAsync("alice", newPassword)).Should().Be(IamSignInResult.Succeeded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APasswordSetFromALinkEndsTheSessionOfTheAccountSignedInBefore(bool auditFails)
+    {
+        const string newPassword = "An0ther!-Password";
+        var sent = new SentResets();
+        await using var host = await IdentityHost.StartAsync(
+            services: s => s.AddSingleton<Microsoft.AspNetCore.Identity.IEmailSender<IamUser>>(sent),
+            interceptor: auditFails ? new SignOutAuditFault() : null);
+        var admin = await host.CreateUserAsync("admin");
+        await host.CreateUserAsync("alice");
+        var client = new FormClient(host.Client);
+        var (_, login) = await client.GetAsync(IamLoginPaths.Login);
+        await client.SubmitAsync(login, ("UserName", "admin"), ("Password", IdentityHost.Password));
+        var (_, forgot) = await client.GetAsync(IamLoginPaths.ForgotPassword);
+        await client.SubmitAsync(forgot, ("UserName", "alice"));
+        var (userId, token) = sent.Sent.Single();
+
         var (_, reset) = await client.GetAsync(
-            $"{LoginUi.ResetPassword}?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}");
+            $"{IamLoginPaths.ResetPassword}?userId={Uri.EscapeDataString(userId)}&token={Uri.EscapeDataString(token)}");
+        var (_, weak) = await client.SubmitAsync(reset, ("Password", "short"));
+        LoginPage.Read(weak).Error.Should().Be("password-not-changed");
+        client.Cookies.Should().ContainKey(Browser.Application);
         var (_, done) = await client.SubmitAsync(reset, ("Password", newPassword));
 
-        done.Should().Contain("Your password was changed.");
-        Value(await new Browser(host).PasswordAsync("alice", newPassword)).Should().Be(IamSignInResult.Succeeded);
+        LoginPage.Read(done).Kind.Should().Be("password-changed");
+        client.Cookies.Should().NotContainKey(Browser.Application);
+        host.Audits().Count(a => a.Action == "authentication.signed-out" && a.Target == "user:" + admin.Id).Should().Be(auditFails ? 0 : 1);
+        (_, login) = await client.GetAsync(IamLoginPaths.Login);
+        await client.SubmitAsync(login, ("UserName", "alice"), ("Password", newPassword));
+        client.Cookies.Should().ContainKey(Browser.Application);
+    }
+
+    private sealed class SignOutAuditFault : DbCommandInterceptor
+    {
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+            => IsSignOut(command) ? throw new InvalidOperationException("Injected audit fault.") : new(result);
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+            => IsSignOut(command) ? throw new InvalidOperationException("Injected audit fault.") : new(result);
+
+        private static bool IsSignOut(DbCommand command)
+            => command.Parameters.Cast<DbParameter>().Any(p => p.Value is "authentication.signed-out");
     }
 
     [Fact]
@@ -285,7 +403,7 @@ public sealed class SignInTests
         await using var host = await StartAsync();
         await host.CreateUserAsync("alice");
 
-        foreach (var path in new[] { LoginUi.Login, LoginUi.TwoFactor, LoginUi.ForgotPassword, LoginUi.ResetPassword, LoginUi.Mfa, LoginUi.MfaConfirm })
+        foreach (var path in new[] { IamLoginPaths.Login, IamLoginPaths.TwoFactor, IamLoginPaths.ForgotPassword, IamLoginPaths.ResetPassword, IamLoginPaths.Mfa, IamLoginPaths.MfaConfirm })
         {
             var response = await host.Client.PostAsync(path,
                 IdentityHost.Form(("UserName", "alice"), ("Password", IdentityHost.Password)));

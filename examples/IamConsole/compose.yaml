@@ -1,0 +1,36 @@
+# docker compose up --build
+#   admin console  http://localhost:5190   an application of its own; it signs in at IAM and comes back
+#   IAM            https://localhost:7443  login, MFA, sign-out, tokens and the API
+#   mailbox        http://localhost:8025   every message IAM sends; none leaves this computer
+# node demo/demo-data.mjs                 example users with roles, MFA and history, once
+# compose.network.yaml                    the same on one more address, for example for a phone
+# The certificate, once: dotnet dev-certs https -ep ./cert/localhost.pfx -p localhost
+name: iam-console
+services:
+  iam:
+    image: nevo-iam-example
+    build: { context: ../.., dockerfile: examples/IamConsole/Dockerfile, target: iam }
+    ports: ["127.0.0.1:7443:7443"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /cert/localhost.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: localhost
+      # Set at every start; the ports are open to this computer alone. ADMIN_PASSWORD= leaves the account alone.
+      Example__AdminPassword: ${ADMIN_PASSWORD-Admin123}
+      Example__Smtp__Host: mail
+      Example__Smtp__Port: 1025
+      Example__Smtp__PublicUrl: https://${PUBLIC_HOST:-localhost}:7443
+    volumes:
+      - ./cert:/cert:ro
+      - iam-example:/data
+    depends_on: [mail]
+  admin:
+    image: nevo-iam-console
+    build: { context: ../.., dockerfile: examples/IamConsole/Dockerfile, target: admin }
+    ports: ["127.0.0.1:5190:80"]
+    depends_on: [iam]
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8025:8025"]
+volumes:
+  iam-example:

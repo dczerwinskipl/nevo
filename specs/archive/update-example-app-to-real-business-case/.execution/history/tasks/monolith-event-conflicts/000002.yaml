@@ -1,0 +1,127 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: monolith-event-conflicts
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T08:55:59.327Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f0a36494-b2a7-4248-8abe-a426bdd5330b
+hostData:
+  kind: agent-attempt
+  attemptId: 2a1cf887-db43-418a-bc33-baf6bcda6cd2
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: ef8cb2df351ab6cc5405ae6dbf64bc0a8680613d2dab642359a32a52181b519e
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T08:57:52.497Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f0a36494-b2a7-4248-8abe-a426bdd5330b
+requestDigest: 65d195d8dce9b78920d95187a63ca7f7b0151d56803c9834827e3ab812e55285
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. The change does what the Task and the approved design say. One minor finding (testing docs), not blocking.
+
+    ## Checked in the code
+    - Each publishing module translates for itself, only when every inner exception is a `DbUpdateConcurrencyException`. `EventProcessingStrategyBase` always wraps handler errors in a non-empty `AggregateException`, and the transaction mapper keeps such an aggregate as it is.
+    - All three events of the Task's table go through the translation: `RoomDeactivated`, `ReservationCancelled`, and `PeriodGivenUp` for withdraw, change and confirm. Leaving `RoomRegistered` as it was is right: it is not in the table, and its handler only inserts.
+    - In Availability only comments changed. No new reference to a host or a transport package.
+    - The tests order the race by a signal, not by a delay. They check the code, that nothing is stored, and that the repeated operation succeeds; between services, that the event arrives.
+    - Both guides say what the code does.
+
+    ## Evidence accepted, not run again
+    Build; `NEvo.Booking.Tests` 338/338 with the SQL Server tests really run; red-first run; root test run with one failure in `OutboxDeliveryWorkerTests`, a project this Task does not change, 210/210 alone afterwards (note 60771d1e, open).
+
+    ## Run myself
+    - A temporary test for the path no test covers, a conflict while **changing** a period: the monolith on SQLite, with a `DbUpdateConcurrencyException` thrown at the save of `PeriodGivenUp`. Result: 409 `reservation.changed-meanwhile`, the earlier proposal and its claim stay, the new days are free, the release of the new hold was called, and the repeated change succeeds. Passed; the test is deleted. (A first run failed only on my own guess of how many saves follow.)
+    - `nevo-specflow docs check`: OK, 69 documents, index current.
+
+    ## Not covered
+    - That changing a period cannot lose this race on SQL Server: taken from note 2b5f29cc, not run again. The probe shows the answer would be right anyway.
+    - An event with mixed errors: read in the code only; each of these events has one handler.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/development/testing-strategy.md:111
+        severity: minor
+        text: 'The section "SQL Server tests" lists what MonolithSqlServerReservationTests and ServicesSqlServerTests run (an operation during a slow confirmation, one room reserved twice at once). It does not name the new race of an event with another guest (EventRaceScenario), whose expected result differs per setup. A reader who changes event handlers does not learn that these tests cover it. Expected: one sentence - both classes also run an operation whose event loses a race in Availability; the monolith refuses it with 409, between services it succeeds and the event arrives.'

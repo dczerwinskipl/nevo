@@ -206,10 +206,11 @@ internal sealed class IamAccountSelfService(
                 return Refused<IReadOnlyList<string>>(scope, user!, failed, "enrollment-expired", "EnrollmentExpired");
             }
 
-            if (!await IamSecondFactor.VerifyTotpAsync(scope, user!, code ?? ""))
+            var verified = await IamSecondFactor.VerifyTotpAsync(scope, user!, code ?? "");
+            if (verified != IamCodeResult.Accepted)
             {
-                await scope.CountFailureAsync(user!);
-                return Refused<IReadOnlyList<string>>(scope, user!, failed, "invalid-code", "InvalidCode");
+                var (reason, _) = await IamSecondFactor.RefuseAsync(scope, user!, verified);
+                return Refused<IReadOnlyList<string>>(scope, user!, failed, reason, "InvalidCode");
             }
 
             IamAccountScope.Ensure(await scope.Users.SetTwoFactorEnabledAsync(user!, true));
@@ -246,10 +247,11 @@ internal sealed class IamAccountSelfService(
             if (!await scope.Users.GetTwoFactorEnabledAsync(user!))
                 return Refused<Unit>(scope, user!, failed, "not-enrolled", "MfaNotEnrolled");
 
-            if (!await IamSecondFactor.VerifyAsync(scope, user!, code ?? ""))
+            var verified = await IamSecondFactor.VerifyAsync(scope, user!, code ?? "");
+            if (verified != IamCodeResult.Accepted)
             {
-                await scope.CountFailureAsync(user!);
-                return Refused<Unit>(scope, user!, failed, "invalid-code", "InvalidCode");
+                var (reason, _) = await IamSecondFactor.RefuseAsync(scope, user!, verified);
+                return Refused<Unit>(scope, user!, failed, reason, "InvalidCode");
             }
 
             IamAccountScope.Ensure(await scope.Users.SetTwoFactorEnabledAsync(user!, false));

@@ -57,6 +57,15 @@ Both overloads register the coordinator, `EfTransactionProvider` and
 For multiple participants use `AddEntityFrameworkSharedConnection` and
 `AddTransactionalDbContext<TDbContext>` as in [persistence development](../../development/persistence-development.md).
 
+`EfTransactionProvider` translates `DbUpdateConcurrencyException`, also one inside an
+`AggregateException`, into [`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts)
+when an error leaves a handler or a transaction: from the save before the commit, a checkpoint,
+direct execution, the save of the EF inbox, and as the cause of `TransactionAbortedException`.
+It does not look below any other exception, so a wrapper of your own stays what it is.
+`SaveChangesAsync`, `IEfTransactionCoordinator` and `IEfTransaction` keep EF Core exceptions.
+With `RetryOnConcurrencyConflict` on, the general conflict is retried like the EF Core one.
+See [what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
+
 ```csharp
 public class MigrationBackgroundService<TDbContext>(
     ILogger<MigrationBackgroundService<TDbContext>> logger,
@@ -78,6 +87,30 @@ public static class Telemetry
 
 Used as the `ActivitySource` name for both the outer "Migrating database" and
 per-attempt "Migrating database attempt" spans.
+
+## Transient database errors
+
+A failure is transient when the same work may succeed later. `EfTransactionProvider.IsTransientFailure` says so, after a
+confirmed rollback, for a `TimeoutException`, a `DbException` with `IsTransient` and, with retries on concurrency conflicts,
+a `DbUpdateConcurrencyException`. `SqlException` and `SqliteException` never set `IsTransient`, and this package references no
+database provider, so the application adds rules:
+
+```csharp
+services.AddEntityFrameworkTransactions(builder => builder.TreatAsTransient(
+    e => e is SqlException { Number: 1205 or 4060 or -2 } or SqlException { Class: >= 20 }));
+```
+
+- Rules of several calls add up and one yes is enough. They hold for every store of the application, and a rule is asked
+  about every `DbException` among the causes of a failure, so keep it free of side effects.
+- One rule serves the answer of `/dispatch` of [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md) and the retry of transactions,
+  which stays off by default.
+- The execution strategy of EF Core for SQL Server wraps the errors it calls transient in a plain
+  `InvalidOperationException`. The provider looks through an exception of exactly that type when a `DbException` is among its
+  causes, and then only a rule can say yes.
+- A rule is not asked about cancellation, configuration, guarantee, duplicate, aborted-transaction, uncertain-commit or
+  concurrency failures, nor about any type derived from `InvalidOperationException`.
+- Without a rule every answer is as before.
+- Only `EfTransactionProvider` asks the rules. An `ITransactionProvider` of your own that was registered first decides alone.
 
 ## Configuration
 

@@ -72,9 +72,51 @@ public class MessageHandlerAdapterTests
         result.ExpectLeft().Should().BeOfType<TransactionConfigurationException>();
     }
 
-    private static (MessageContext Context, Mock<ITransactionBoundary> Boundary) ContextWithTransaction()
+    [Fact]
+    public async Task HandleAsync_TranslatesTheError_BeforeItMarksTheTransactionRollbackOnly()
     {
-        var context = new MessageContext(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
+        var translated = new ConcurrencyConflictException();
+        var provider = new Mock<ITransactionProvider>();
+        provider.Setup(p => p.TranslateConflict(It.IsAny<Exception>())).Returns(translated);
+        var (context, boundary) = ContextWithTransaction(Services(provider.Object));
+
+        var result = await CreateAdapter<LeftHandler>().HandleAsync(new Event(), context, CancellationToken.None);
+
+        result.ExpectLeft().Should().BeSameAs(translated);
+        boundary.Verify(b => b.MarkRollbackOnly(translated), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("cannot be built")]
+    [InlineData("cannot be asked")]
+    public async Task HandleAsync_KeepsTheOriginalError_WithoutAUsableTransactionProvider(string provider)
+    {
+        var services = new Mock<IServiceProvider>();
+        if (provider == "cannot be built")
+        {
+            services.Setup(s => s.GetService(typeof(ITransactionProvider))).Throws(new InvalidOperationException("cannot build"));
+        }
+        else if (provider == "cannot be asked")
+        {
+            var failing = new Mock<ITransactionProvider>();
+            failing.Setup(p => p.TranslateConflict(It.IsAny<Exception>())).Throws(new InvalidOperationException("cannot ask"));
+            services.Setup(s => s.GetService(typeof(ITransactionProvider))).Returns(failing.Object);
+        }
+
+        var (context, _) = ContextWithTransaction(services.Object);
+
+        var result = await CreateAdapter<LeftHandler>().HandleAsync(new Event(), context, CancellationToken.None);
+
+        result.ExpectLeft().Message.Should().Be("left");
+    }
+
+    private static IServiceProvider Services(ITransactionProvider provider)
+        => Mock.Of<IServiceProvider>(s => s.GetService(typeof(ITransactionProvider)) == provider);
+
+    private static (MessageContext Context, Mock<ITransactionBoundary> Boundary) ContextWithTransaction(IServiceProvider? services = null)
+    {
+        var context = new MessageContext(new Dictionary<string, string>(), services ?? Mock.Of<IServiceProvider>());
         var boundary = new Mock<ITransactionBoundary>();
         AmbientTransactionTestSupport.Attach(context, boundary.Object);
         return (context, boundary);

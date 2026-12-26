@@ -88,7 +88,7 @@ builder.Services.AddEventSourcing(
 
 An aggregate root implements `IAggregateRoot<TId>` (a marker requiring an `Id`). Model
 each distinct lifecycle stage as its own concrete type, using the Documents example
-(`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/Domain/Document.cs`) as the
+(`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/Document.cs`) as the
 reference:
 
 ```csharp
@@ -301,6 +301,7 @@ logical operation — declare the requirement once, at the message level.
 |---|---|
 | Unauthenticated request to an endpoint requiring authorization | `401` — the existing ASP.NET authentication/authorization gate rejects it before any NEvo check runs |
 | Authenticated, but a message-level/handler-level permission check fails | `403` — a `PermissionDeniedException` (`UnauthorizedAccessException`-derived) is returned via `Either.Left`, and `NEvo.Messaging.Web`'s HTTP mapping recognizes the BCL base type |
+| Somebody else appended to the stream first (`AggregateConcurrencyException`) | `409` — see § 7 |
 | Any other failure (e.g. the target document doesn't exist) | `500` — unchanged, unrelated to authorization |
 
 **`ICurrentIdentity`** (`NEvo.Authorization`) is an identity-only,
@@ -338,7 +339,9 @@ hand.
 
 **Concurrency conflicts** surface as `AggregateConcurrencyException`, always
 **returned** via `Either<Exception, Unit>.Left` — never thrown. Handle it the same way
-you handle any other `Left`, not with a `try`/`catch` around dispatch.
+you handle any other `Left`, not with a `try`/`catch` around dispatch. Over HTTP you do nothing:
+`NEvo.Messaging.Web` answers it with `409` and the code `concurrency-conflict`, and the user looks
+again and repeats. It was `500` before, so a client that repeats every 5xx no longer repeats it.
 
 **Create-vs-update mental model:** creating a new aggregate expects no existing stream
 and fails if one is already there; updating an existing aggregate expects it to be at
@@ -405,7 +408,7 @@ chainable with `.RequireAuthorization()` exactly like `MapCommandEndpoint`.
 
 ## 9. Example: the Documents service
 
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api` is the canonical, runnable
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api` is the canonical, runnable
 walkthrough for everything above — every command handled through the aggregate-method
 convention, message-level permission on `ApproveDocument`, decision-method parameter
 injection for the approver's identity, both `MapCommandEndpoint`/`MapQueryEndpoint`
@@ -413,11 +416,11 @@ mappings, and reload-after-write reconstructing the correct concrete state. Run 
 directly (no other example project needed):
 
 ```bash
-dotnet run --project examples/ExampleApp/NEvo.ExampleApp.Documents.Api
+dotnet run --project examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api
 ```
 
 See its own `WALKTHROUGH.md`
-(`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/WALKTHROUGH.md`) for the full
+(`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md`) for the full
 step-by-step: create → query → change → approve denied (401 unauthenticated, then 403
 authenticated-but-unpermitted) → approve succeeding → query again showing the
 `ApprovedDocument`-shaped result with the real approver's id.
@@ -456,5 +459,5 @@ failure modes, approve success, and the final query showing the reloaded
 - [Queries](queries.md) — Query fundamentals independent of Event Sourcing.
 - [Authorization](authorization.md) — the permission checks Event Sourcing's
   message-level checks build on.
-- [ExampleApp walkthrough](example-app-walkthrough.md) — the other example projects
+- [Booking system walkthrough](example-app-walkthrough.md) — the other example application
   (authorization, identity, cross-service dispatch) this guide doesn't cover.

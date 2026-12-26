@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Audit\NEvo.Audit.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Authorization\NEvo.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging\NEvo.Messaging.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.RoomManagement.Contracts\NEvo.Booking.RoomManagement.Contracts.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability.Contracts\NEvo.Booking.Availability.Contracts.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability.Domain\NEvo.Booking.Availability.Domain.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Reservations.Contracts\NEvo.Booking.Reservations.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

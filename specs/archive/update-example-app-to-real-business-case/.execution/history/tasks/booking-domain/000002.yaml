@@ -1,0 +1,151 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-domain
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T16:31:08.052Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8add6807-6011-4f34-88f0-69b1e0449d1d
+hostData:
+  kind: agent-attempt
+  attemptId: 6494ab41-76b6-42b5-8cd4-964302bed5bf
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 64b11f8918f6de7496647d78efb8a9241eddbab9c15f5fa2efc43688a00df088
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T16:34:38.561Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8add6807-6011-4f34-88f0-69b1e0449d1d
+requestDigest: 5c15602f4e1a0d8939644fc3011245b07e91f0f89dead27c8e4d0c4adc583653
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Changes requested: two blocking findings, one minor.** Both blocking ones come from architecture rule 7 and note f72e881c, which are newer than the implementation. The rules listed in `task.md` are implemented correctly, and I found no defect in the existing code.
+
+    **Note f72e881c stays open.** Resolve it with the fix.
+
+    **Checks I ran**
+    - `dotnet build` from the root: 0 errors, 5 warnings (`CS8767` once, `EF1001` four times), all in files this Task did not change.
+    - `dotnet test --no-build`, once per test project of the solution, four at a time, instead of one root command: 24 projects, all passed, 0 skipped. `NEvo.Booking.Tests` has 65.
+    - Read all code and tests of the commit against the Task, D9, D12, D16, D17 and the architecture. The three projects reference only `LanguageExt.Core`, and time is always a parameter.
+    - **EF mapping, which the implementer had not tried:** a temporary program (deleted) stored and reloaded `Availability.Domain.Room` and `Reservation` on SQLite, with periods as owned and as complex types. Hold, confirm, change of maintenance, proposal and taking it over were stored correctly. With `Version` as concurrency token, the second of two simultaneous holds failed. No change of the model is needed for this.
+
+    **The implementer's assumptions**
+    - 1 is settled by D16: the code and the test already follow it.
+    - 2 to 7 fit the approved rules. "Today" in UTC (2) is a simplification that the walkthrough could name.
+
+    **Not required here:** withdrawing a change (D17) has no method in `Reservation` yet. Note 5c5af330 gives it to `booking-reservations`, together with its handler. When it is added, it has to raise the version too.
+
+    **Not covered:** SQL Server for the mapping, the mapping of the RoomManagement room, and `nevo-specflow docs check` (no document changed).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs:28 and examples/BookingSystem/NEvo.Booking.RoomManagement.Domain/Room.cs:12
+        severity: blocking
+        text: |-
+          `Reservation` and the `Room` of RoomManagement have no `Version`. Rule 7 of the architecture ("Rules that always hold") requires one on every aggregate, and note f72e881c gives this to this Task. The rule was added after the implementation.
+
+          Impact: the modules have no concurrency token to map. Two overlapping operations on one reservation can both succeed and leave it without a claim, so the room is sold twice; a change that overlaps a deactivation can edit an inactive room.
+
+          Expected fix:
+          - Add `public int Version { get; private set; }` to both, as in `Availability.Domain.Room`.
+          - `Reservation`: raised by `ProposePeriod`, `Cancel`, and `Confirm` when it changes the status or takes over a proposal. Confirming a confirmed reservation without a proposal does not raise it.
+          - `Room`: raised by `Change` and `Deactivate`. A `Change` to the values the room already has changes nothing, so it does not raise it.
+          - Unit tests for both: every change raises the version; a refused operation and one that changes nothing do not. Add the missing "refused does not raise it" test for `Availability.Domain.Room` too: its tests cover only changes and repeated operations.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.{Reservations,Availability,RoomManagement}.Domain/Refusals.cs
+        severity: blocking
+        text: |-
+          The refusals for a version conflict are missing. The architecture ("One place translates refusals" and the table of codes) makes the Domain the source of the codes, and note f72e881c gives them to this Task.
+
+          Impact: the handlers of the three modules have no domain value for a lost race, and the planned test that compares the codes in `Availability.Contracts` with the Domain cannot pass for `room.changed-meanwhile`.
+
+          Expected fix: add `reservation.changed-meanwhile` to Reservations, and `room.changed-meanwhile` to Availability and to RoomManagement, with a message that says to look again and repeat. Fix the three codes in a test, as the other codes are.
+      - id: F3
+        change: raised
+        place: docs/development/testing-strategy.md:57
+        severity: minor
+        text: |-
+          The list of test projects describes `NEvo.Booking.Tests` only as tests of the example identity host. It now also has the tests of the three domain models (59 of its 65 tests), so a reader looking for them is misled.
+
+          Expected fix: add the domain rules to that line, then run `nevo-specflow docs check`.

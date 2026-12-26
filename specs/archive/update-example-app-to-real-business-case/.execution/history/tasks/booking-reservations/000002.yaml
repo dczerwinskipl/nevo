@@ -1,0 +1,133 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-reservations
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T21:23:15.585Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9bf8177a-e32b-483f-8d8c-dc12f6f8acdb
+hostData:
+  kind: agent-attempt
+  attemptId: 5ae5687c-fb95-44cd-b70d-b987b9189bf3
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 1a61eb00b72dc7b8f4dd82dfd92b6303798aaf55bfe3b5335290bfdce2b8e8f4
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T21:32:12.983Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9bf8177a-e32b-483f-8d8c-dc12f6f8acdb
+requestDigest: f25cf775c6b8828cdf8ecfd319ecd244532d399e3aefe6fae6a8dab28ea02821
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. Reservations works in the monolith and as its own service, as the Task and the architecture describe. One minor finding (missing id), nothing blocking.
+
+    **Read:** the whole commit f2d2d225 (source, settings, migration, tests, docs) against `task.md`, the architecture, the API draft and the notes.
+    - Order in every handler: save, then ask or publish. The new period is held before an earlier proposal is given up. The release has its own token of 5 s, and the first error is returned.
+    - No module knows the setup: only the hosts name addresses, clients and the 5 s limit. References match the architecture; no package version changed.
+    - The four notes are rightly resolved. I accept the choices the implementer lists.
+
+    **Checks I ran, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, the 5 known warnings (CS8767, EF1001), none in files of this Task.
+    - `dotnet test --no-build` for each of the 25 test projects, in four parallel groups: all passed, 0 skipped. `NEvo.Booking.Tests` has 216; its SQL Server tests ran.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on `examples/BookingSystem` and `tests/NEvo.Booking.Tests`: clean.
+
+    **Probes** (scratch project on the test hosts, removed afterwards), for what the tests of this Task do not cover directly
+    - Services, every answer to `HoldRoom` lost: 500, nothing stored, `ReleaseHold` sent, the days free at once.
+    - Services, the user's request aborted after the hold: `ReleaseHold` still sent, the days free, nothing stored.
+    - Services, one answer to `ConfirmClaim` lost: 200. All lost: 500, the reservation keeps its period and proposal, and all sends carry one message id. After the time to confirm it is in the overdue list, and confirming again completes it.
+    - Services, `hold.expired`: asked once only.
+    - Monolith: a reservation without an id is accepted (the finding).
+
+    **Not covered**
+    - I did not start the built hosts as processes; the tests run them with their committed settings files, with addresses and keys replaced.
+    - I did not repeat the implementer's run without the version token. I read the overlap tests and ran them as they are.
+    - Two simultaneous requests with the same new reservation id: from the code, the loser on SQL Server can get a 500 from the primary key, as when registering a room. Not run there.
+
+    **Note added** for `booking-failure-scenarios`: a test that loses one HTTP answer does not reach the second `ConfirmClaim` of the handler, because `ServiceDefaults` repeats the request first.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs:80
+        severity: minor
+        text: "A reservation without an id is accepted. `Reservation.Reserve` does not check for `Guid.Empty`, while the other two modules refuse it (`room.missing-id`, `maintenance.missing-id`). Run in the monolith: POST /api/reservations without `reservationId` answers 200 and stores the reservation 00000000-0000-0000-0000-000000000000; the next caller who forgets the id gets 409 `reservation.already-made`, also for another room, which does not say what is wrong. Expected fix: a refusal `reservation.missing-id` in `Refusals`, returned by `Reserve` for an empty id, with a domain test."

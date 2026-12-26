@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 3ed03ca3-f05e-8191-8863-bb41326fca52
+noteId: 232ec728-a22e-8d8c-8b1f-6b9c1fa98c06
+previous: null
+at: 2026-12-25T21:22:11.675Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0e1abc60-6a1e-43bf-a2ca-ce7f3cad52de
+  sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+  taskId: booking-reservations
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The version is a concurrency token; every handler saves before it sends or publishes and turns a conflict into reservation.changed-meanwhile. SQL Server tests in both setups withdraw, change or cancel during a slow confirmation; all six fail without the token and pass with it. The 2 s limit of the token client was already set in ServiceHosting by booking-service-hosting.
+  refs:
+    - path: tests/NEvo.Booking.Tests/Scenarios/OverlappingReservationScenarios.cs
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationPersistence.cs

@@ -1,0 +1,115 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: move-shared-hosting
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T14:33:35.294Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 7c4e030b-9f23-48f5-8118-44ef6aa48e73
+hostData:
+  kind: agent-attempt
+  attemptId: 3b3c5a75-777e-4c34-8596-60ee1e3900ba
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: aafa8eba6b8e09e14905e785e9d59fc04bff8403d3c377ee0c0985c5e5733f1c
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T14:39:44.264Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 7c4e030b-9f23-48f5-8118-44ef6aa48e73
+requestDigest: ae12fda47c2b8c34a690dcf51a12c5df9dee28275aa6b7e54cd833a065a8bcb9
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    **Done.** The identity host, AppHost and ServiceDefaults are now `examples/BookingSystem/NEvo.Booking.{Identity.Api,AppHost,ServiceDefaults}` (flat, no `Orchestration` subfolder). `tests/NEvo.Booking.Tests` holds `OwnProfileTests`, `PasswordMailTests`, `ExampleHostTests`, `ExampleIdentityHost`, `ExampleRepository` and `SqliteTestDatabase`; `NEvo.ExampleApp.Tests` links the last three. Migration ids, user secrets id, configuration keys, ports and client ids are unchanged. `NEvo.sln` has a `BookingSystem` solution folder in place of the empty `Orchestration` one.
+
+    **Please review: `ExampleHostTests` no longer runs the host's `Program.cs`.** Ignoring the warning through `WebApplicationFactory<Program>` is rejected by IAM's startup check ([7] "Additional IamDbContext options configuration"; tried, the test failed with it). The test now does what `ExampleIdentityHost` does: it composes the host with `AddServiceDefaults`, `AddExampleIdentity`, `MapDefaultEndpoints`, `UseExampleIdentity` and the migration, using the host's own `IdentityDatabase.Configure`. For that I added `InternalsVisibleTo NEvo.Booking.Tests` to the identity host project. No automated test now covers `Program.cs` itself. `development.testing` says so.
+
+    **Small additions beyond the listed files**, needed so that no path or list is left wrong: `README.md` (two places), `development.package-boundaries` (SQLite test projects), `ServiceA.Api/WALKTHROUGH.md`, `docs/usage/example-app-walkthrough.md` (where the projects are).
+
+    **Checks**
+    - `dotnet build`: 0 errors, 0 warnings on the last incremental build. A full build reports `EF1001` on `SqliteTestDatabase.cs`, a moved file.
+    - `dotnet test` from the root: exit 0, no test failed or skipped. `NEvo.Booking.Tests` 6/6, `NEvo.ExampleApp.Tests` 90/90. `Category=SqlServer` tests ran on LocalDB (`NEVO_TEST_SQLSERVER` not set).
+    - `nevo-specflow docs check --write`: OK, 66 documents.
+    - `web/iam`: `npm ci` and `npm run build` pass; `dotnet build examples/IamConsole/NEvo.IamConsole.Host` passes.
+    - `docker build --file examples/IamConsole/Dockerfile --target iam .`: passes (I removed the image afterwards).
+    - Moved identity host started from its own `Program.cs` on a throwaway LocalDB database (dropped afterwards): `/health` 200, discovery 200, `/iam/accounts` 401.
+    - AppHost: it builds and its relative paths resolve to existing files. **It was not started**, so the full Aspire setup is not verified.
+
+    **Open risk for a developer who ran the old AppHost** (from how Aspire names resources, not verified here): the renamed AppHost gets a new SQL data volume and persistent container, so data in the old volume is not carried over. An old `sql-*` container that is still running would also hold port 65104; stop it first.
+  artifacts: []

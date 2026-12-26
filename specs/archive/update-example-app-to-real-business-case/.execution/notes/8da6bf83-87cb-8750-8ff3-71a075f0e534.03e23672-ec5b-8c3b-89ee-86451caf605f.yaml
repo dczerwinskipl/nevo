@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 03e23672-ec5b-8c3b-89ee-86451caf605f
+noteId: 8da6bf83-87cb-8750-8ff3-71a075f0e534
+previous: null
+at: 2026-12-25T13:51:06.578Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: dff3919c-3dc0-4996-9367-ab94cdcda588
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: 'The Task correct-known-issues adds this defect to docs/project/known-issues.md, as "Known issues to update" in the overview asks. The Task does not repair the code: src/ changes here only where the split into services needs it (D2), and orchestration is not part of this Specification (D1). I read PersistentStepExecutor.cs and OrchestrationRunner.cs again; the statement is still right. The booking example no longer uses orchestration, so it needs no workaround. The repair belongs in a Specification for the framework.'
+  taskId: correct-known-issues
+  taskTitle: Correct three entries of the known issues

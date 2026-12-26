@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: queries-over-rest
+title: Let another host answer a query
+type: implementation
+status: ready
+dependsOn:
+  - rest-client-outcomes
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: 2-queries-over-rest
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: results-of-queries
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Cqrs
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Cqrs.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Web.Tests
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: guides.queries
+    required: true
+  - kind: project-document
+    id: packages.nevo-messaging-cqrs
+    required: true

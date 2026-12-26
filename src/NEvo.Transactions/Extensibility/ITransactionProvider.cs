@@ -32,6 +32,12 @@ public interface ITransactionProvider
         CancellationToken cancellationToken = default);
 
     bool IsTransientFailure(Exception exception, TransactionCompletionState completionState);
+
+    /// <summary>
+    /// Returns a <see cref="ConcurrencyConflictException"/> for the conflict exception of the store, with the original as its inner
+    /// exception, and any other exception unchanged. Called when an error leaves a message handler.
+    /// </summary>
+    Exception TranslateConflict(Exception exception) => exception;
 }
 
 /// <summary>

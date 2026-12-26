@@ -1,0 +1,13 @@
+schemaVersion: 3
+id: 9258ca3c-327f-8718-9c25-9be0b119fdae
+noteId: 60771d1e-dd6f-89ad-88d9-77a3bcc9e04e
+previous: null
+at: 2026-12-26T11:19:53.889Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: postpone
+  until: outside
+  reason: Out of spec

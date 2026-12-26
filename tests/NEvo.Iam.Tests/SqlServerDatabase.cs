@@ -43,7 +43,11 @@ internal sealed class SqlServerDatabase : IAsyncDisposable
     public static async Task<SqlServerDatabase> CreateAsync(bool readCommittedSnapshot = false)
     {
         var database = new SqlServerDatabase();
-        await ExecuteOnServerAsync($"CREATE DATABASE [{database._name}]");
+        // Every CREATE DATABASE locks the database "model", and the server gives up when many wait for it (error 1807). So the
+        // test processes create one database at a time. The lock ends with the connection.
+        await ExecuteOnServerAsync(
+            "EXEC sp_getapplock @Resource = 'nevo-tests-create-database', @LockMode = 'Exclusive', @LockOwner = 'Session', " +
+            $"@LockTimeout = -1; CREATE DATABASE [{database._name}]");
         await ExecuteOnServerAsync(
             $"ALTER DATABASE [{database._name}] SET READ_COMMITTED_SNAPSHOT {(readCommittedSnapshot ? "ON" : "OFF")} WITH ROLLBACK IMMEDIATE");
         return database;
@@ -61,6 +65,9 @@ internal sealed class SqlServerDatabase : IAsyncDisposable
         await using var connection = new SqlConnection(builder.ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
+        // On a busy machine the server's file I/O, and the wait for the databases of other tests, take longer than the default
+        // of 30 seconds.
+        command.CommandTimeout = 300;
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync();
     }

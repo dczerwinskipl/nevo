@@ -1,0 +1,47 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using FluentAssertions;
+
+namespace NEvo.Booking.Tests.Scenarios;
+
+public sealed record RoomView(Guid RoomId, Guid HotelId, string Name, int Capacity, string Status);
+
+public sealed record RoomList(IReadOnlyList<RoomView> Items, int Total);
+
+/// <summary>The HTTP API of RoomManagement.</summary>
+public static class RoomApi
+{
+    public static Task<HttpResponseMessage> RegisterAsync(this HttpClient client, Guid roomId, Guid hotelId, string name, int capacity = 2) =>
+        client.PostAsJsonAsync("/api/rooms", new { roomId, hotelId, name, capacity });
+
+    public static async Task<Guid> RegisteredAsync(this HttpClient client, Guid hotelId, string name)
+    {
+        var roomId = Guid.NewGuid();
+        await (await client.RegisterAsync(roomId, hotelId, name)).ShouldBeOkAsync();
+        return roomId;
+    }
+
+    public static Task<HttpResponseMessage> ChangeAsync(this HttpClient client, Guid roomId, string name, int capacity = 2) =>
+        client.PostAsJsonAsync("/api/rooms/change", new { roomId, name, capacity });
+
+    public static Task<HttpResponseMessage> DeactivateAsync(this HttpClient client, Guid roomId) =>
+        client.PostAsJsonAsync("/api/rooms/deactivate", new { roomId });
+
+    public static async Task<RoomList> RoomsAsync(this HttpClient client, string query = "")
+    {
+        var response = await client.GetAsync("/api/rooms" + query);
+        await response.ShouldBeOkAsync();
+        return (await response.Content.ReadFromJsonAsync<RoomList>())!;
+    }
+
+    public static async Task ShouldBeOkAsync(this HttpResponseMessage response) =>
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+
+    public static async Task ShouldBeRefusedAsync(this HttpResponseMessage response, string code)
+    {
+        var body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict, body);
+        JsonDocument.Parse(body).RootElement.GetProperty("nevoCode").GetString().Should().Be(code);
+    }
+}

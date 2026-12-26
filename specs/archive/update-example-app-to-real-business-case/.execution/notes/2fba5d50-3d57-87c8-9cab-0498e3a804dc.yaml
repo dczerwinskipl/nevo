@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 2fba5d50-3d57-87c8-9cab-0498e3a804dc
+kind: issue
+title: Keep errors of the token endpoint apart from answers of the receiver
+body: |-
+  From review finding F36. The rule is in `api-draft.md`, "How the caller reads an answer"; the text of this Task does not have it yet.
+
+  `OAuthAuthenticationStrategy` gets its token through the same `HttpClientServiceBase.SendAsync` as the message. A 400 of the token endpoint would look like a 400 of the receiver and be counted.
+
+  - `HttpClientServiceBase` puts every error from creating or authenticating the client into a plain `HttpRequestException` without a status, with the former error inside. A cancellation by the caller stays as it is.
+  - Check for `HttpResponseException` first: it derives from `HttpRequestException`.
+  - Tests: the token endpoint is down, answers 400 (`invalid_client`), answers without a token, or is too slow. Each gives `MessageReceiverUnavailableException` with `Reached` = false, and the receiver gets no call. A 400 of the receiver itself stays `HttpResponseException`.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 3
+  attemptId: 070a1c6a-3431-41f0-8af2-bcc17ca2e8a6
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: rest-client-outcomes
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/api-draft.md
+createdAt: 2026-12-25T15:57:16.587Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

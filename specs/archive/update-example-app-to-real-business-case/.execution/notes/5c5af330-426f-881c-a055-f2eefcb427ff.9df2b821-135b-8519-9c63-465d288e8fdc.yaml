@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 9df2b821-135b-8519-9c63-465d288e8fdc
+noteId: 5c5af330-426f-881c-a055-f2eefcb427ff
+previous: null
+at: 2026-12-25T21:22:08.473Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0e1abc60-6a1e-43bf-a2ca-ce7f3cad52de
+  sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+  taskId: booking-reservations
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Change period sends HoldRoom before PeriodGivenUp for an earlier proposal. Reservation.WithdrawProposal and the command and endpoint WithdrawPeriodChange (permission reservations.manage) were added. The three listed tests run in both setups.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs
+    - path: tests/NEvo.Booking.Tests/Scenarios/ReservationScenarios.cs

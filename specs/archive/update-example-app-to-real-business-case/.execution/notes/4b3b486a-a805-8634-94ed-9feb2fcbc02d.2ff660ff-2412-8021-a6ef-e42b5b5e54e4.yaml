@@ -1,0 +1,24 @@
+schemaVersion: 2
+id: 2ff660ff-2412-8021-a6ef-e42b5b5e54e4
+noteId: 4b3b486a-a805-8634-94ed-9feb2fcbc02d
+previous: 73b06b61-864a-4b33-9535-8be6a4935bfa
+at: 2026-12-25T13:02:57.513Z
+author:
+  kind: attempt
+  step: options-analysis
+  stepTitle: Analyze solution models
+  attempt: 5
+  attemptId: 815f3450-377d-4f23-8370-db42b1457ee9
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Option 1 is in the documents: D9, the Reservations rule and AC16 in the overview, and 'A changed period is a proposal' in the solution options. The draft rule 'makes it pending again' is gone. Run in a temporary program on SQLite and LocalDB, in the monolith and in two hosts: after the time is over the reservation is still Confirmed with the old period, which stays claimed, and the proposed days are free."
+  refs:
+    - path: specs/active/update-example-app-to-real-business-case/overview.md
+    - path: specs/active/update-example-app-to-real-business-case/solution-options.md
+  decision: 73b06b61-864a-4b33-9535-8be6a4935bfa

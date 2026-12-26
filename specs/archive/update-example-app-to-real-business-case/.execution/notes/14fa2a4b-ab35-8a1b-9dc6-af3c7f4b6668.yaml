@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: 14fa2a4b-ab35-8a1b-9dc6-af3c7f4b6668
+kind: issue
+title: "Codes of refusals and version conflicts: what differs from the Task text"
+body: |-
+  This note replaces two earlier ones (one source for the codes; version conflicts of a room). The design is in `architecture.md`: "One place translates refusals", the table of codes, and "Losing a race is a refusal". **Where the text of this Task differs, this note counts.**
+
+  **Different from the text of the Task**
+
+  - `HoldRoom` turns a version conflict of the room into `room.changed-meanwhile`, not into `room.not-available`. The version belongs to the whole room, so two guests who want different days can conflict too, and the days of the loser are free.
+  - The same code for `ConfirmClaim` and for every operation on maintenance.
+  - `room.not-available` means only that the days are taken.
+  - In a handler of an event a conflict stays an error, so that the event is sent again.
+
+  **One source for the codes**
+
+  - The Domain is the source. One place in the module turns `Refusal` into `MessageRefusedException` with the same code and message.
+  - `Availability.Contracts` repeats four codes as constants, because it may not reference the Domain: `room.not-available`, `room.unknown`, `hold.expired`, `room.changed-meanwhile`.
+  - If the Domain does not have `room.changed-meanwhile` yet, add it here.
+
+  **Tests**
+
+  - Every constant in Contracts equals a code of the Domain, and every code that the three commands can refuse with is in Contracts.
+  - SQL Server, simultaneous holds for overlapping days: exactly one wins. The loser gets `room.changed-meanwhile`, or `room.not-available` when it read the room after the winner had finished. Accept both.
+  - SQL Server, simultaneous holds for **different** days: no technical error. A refused one succeeds when it is repeated.
+  - SQL Server: confirming a claim while another claim of the same room changes gives the refusal, and a repeated confirmation succeeds.
+source:
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 2
+  attemptId: 951e9f10-b9a6-4154-bb85-79d69d829103
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+target:
+  taskId: booking-availability
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:23:01.953Z
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
