@@ -88,6 +88,7 @@ Each answer ends with its status. A command that succeeds answers `{} [200]`.
 
 ```bash
 post "$ROOMS/api/rooms" "$MARIA" "{\"roomId\":\"$ROOM\",\"hotelId\":\"$HOTEL\",\"name\":\"A 103\",\"capacity\":2}"
+sleep 3
 free 2030-03-01 2030-03-05        # the new room is in the list
 reserve 2030-03-01 2030-03-05
 list                              # Pending, with confirmBy and the room name
@@ -95,8 +96,10 @@ reservation /confirm
 list                              # Confirmed
 ```
 
-Between services, the new room reaches Availability a moment after its registration. If `free` does not list it yet, run it
-again.
+Availability learns some things from events: a new room, and the days that a confirmed change, a withdrawal or a
+cancellation gives up. In the monolith that happens in the same transaction. Between services the outbox sends the event a
+moment later, so until then the new room is unknown and the given up days are still taken. The `sleep 3` lines wait for
+that. If an answer still shows the old state, wait a little and repeat the command.
 
 ### Change the period
 
@@ -114,9 +117,10 @@ To do that, reception cancels and reserves again, and can lose the room in betwe
 change 2030-03-10 2030-03-14
 list                              # still 03-01 to 03-05, with a proposal
 reservation /withdraw-change      # the proposal is gone, the period stays
-change 2030-03-10 2030-03-14
+change 2030-03-17 2030-03-21
 reservation /confirm              # takes over the proposal and gives up the old days
-list                              # Confirmed, 03-10 to 03-14
+list                              # Confirmed, 03-17 to 03-21
+sleep 3
 free 2030-03-01 2030-03-05        # the room is in the list again
 ```
 
@@ -124,7 +128,8 @@ free 2030-03-01 2030-03-05        # the room is in the list again
 
 ```bash
 reservation /cancel
-free 2030-03-10 2030-03-14        # the room is in the list
+sleep 3
+free 2030-03-17 2030-03-21        # the room is in the list
 list                              # Cancelled
 ```
 
@@ -150,7 +155,8 @@ ROOM=$(node -p "crypto.randomUUID()")
 STAY=$(node -p "crypto.randomUUID()")
 ```
 
-Run [the scenario](#register-reserve-confirm) again. The answers are the same.
+Run [the scenario](#register-reserve-confirm) again. The statuses and the final states are the same. The difference is
+time: what an event brings to Availability is there a moment later, which is one cost of the split.
 
 ### What changed
 
@@ -186,7 +192,7 @@ user. Permissions are checked on the command of the user, where it arrives. The 
 | Availability is down | Cannot happen | Reserving, changing and confirming fail with `500` and store nothing. Cancelling and withdrawing a change work, and the room is freed later |
 | The identity host is slow or down | Users cannot sign in; nothing else changes | A service gets no token for others. Reserving, changing and confirming fail with `500` and store nothing. Cancelling and withdrawing work for users who are signed in. Lists show rooms without names. Events wait, and no attempt is counted |
 | One answer to a confirmation lost | Cannot happen | The second try succeeds |
-| Database or outbox table of a service missing or down | The host does not start, or requests fail | The worker logs the error, pauses and goes on. The host keeps running, and events arrive later |
+| Database or outbox table of a service missing or down | The host does not start, or requests fail | A service without its database does not start, and requests that need the missing database or table fail. A running service keeps running: its worker logs the error, pauses and goes on, and events arrive later |
 | Both answers to a confirmation lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list |
 
 The limits behind it: a call to Availability takes at most 5 seconds, getting a token at most 2, asking for room names at

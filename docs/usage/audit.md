@@ -83,6 +83,7 @@ What an audited operation does without `DefaultStoreKey` and without an explicit
 |---|---|
 | Store registered without a name, `IAuditedExecutor` | Succeeds and writes its record |
 | Store registered without a name, `[Audited]` handler or `AuditAllCommands` | `Left(ResultIsNullException)`, the handler does not run ([known issue](../project/known-issues.md)) |
+| Named store, `IAuditedExecutor` | `Left(AuditConfigurationException)`: the default store has no audit log, the operation does not run |
 | Named store, command handler | `Left(TransactionConfigurationException)`: no context for store `''` |
 
 ## Outcomes

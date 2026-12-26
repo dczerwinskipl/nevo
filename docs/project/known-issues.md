@@ -170,8 +170,8 @@ code-fix backlog.
 - **Affected feature:** `NEvo.Messaging.Audit`'s audited message handlers.
 - **Current behavior:** When the handler's transaction policy has no store key (no default
   store key and no explicit `StoreKey`), `AuditedHandlerSelector.Select` returns `null`
-  from `Match`. LanguageExt rejects that with `ResultIsNullException` instead of the
-  documented `AuditConfigurationException`. The same applies to the command handlers that
+  from `Match`. LanguageExt rejects that with `ResultIsNullException` instead of
+  `AuditConfigurationException`. The same applies to the command handlers that
   `AuditAllCommands` selects.
 - **Practical consequence:** The handler is not run, and the error does not say that a
   store key is missing.
