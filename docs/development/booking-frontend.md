@@ -81,7 +81,7 @@ another user, and all windows of the browser see it.
 
 ### States to look at
 
-Open any address with `?state=…`. The choice is kept until another one.
+Open any address with `?state=…`. The choice is kept until another one, and `state` leaves the address once it is applied.
 
 | `state` | What is seen |
 | --- | --- |

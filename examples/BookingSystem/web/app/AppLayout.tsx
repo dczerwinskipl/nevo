@@ -9,11 +9,12 @@ import { FullPage, LoadingPage } from './FullPage';
 import { Navigation } from './Navigation';
 import { redirectFor } from './paths';
 import { useApplication } from './useApplication';
-import { useNavigationFocus } from './useNavigationFocus';
+import { useNavigationFocus, useViewFocus, type View } from './useNavigationFocus';
 
 /** Inside the shell, and there at every width. */
-function NavigationFocus() {
+function NavigationFocus({ view }: { view?: View }) {
   useNavigationFocus();
+  useViewFocus(view);
 
   return null;
 }
@@ -45,7 +46,13 @@ export function AppLayout() {
           />
         }
       >
-        <NavigationFocus />
+        <NavigationFocus
+          view={
+            state.kind === 'loading'
+              ? undefined
+              : { hotelId: open?.hotel?.hotelId, screen: `${state.kind} ${rights.rooms ? '' : 'partly'}` }
+          }
+        />
         {state.kind === 'loading' ? (
           <LoadingPage />
         ) : state.kind !== 'open' ? (

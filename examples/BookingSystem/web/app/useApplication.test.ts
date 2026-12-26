@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -117,4 +117,44 @@ it('does not move the user to another hotel when the names come later', async ()
   result.current.retry();
 
   await waitFor(() => expect(result.current.state).toMatchObject({ hotel: { hotelId: HOTEL, name: 'Z' } }));
+});
+
+it.each(['gone', HOTEL.replace(/.$/, 'f')])(
+  'does not move the user when the order of names changes and the remembered hotel (%s) cannot be chosen',
+  async (remembered) => {
+    localStorage.setItem('nevo-booking.hotel', remembered);
+    const both = (module: Module): ModuleRights => ({
+      rights: [{ permission: `${module}.read`, allHotels: false, hotels: [HOTEL, OTHER] }],
+    });
+    vi.mocked(readRights).mockImplementation((module) => Promise.resolve(both(module)));
+    vi.mocked(readHotels).mockResolvedValue([
+      { hotelId: HOTEL, name: 'K' },
+      { hotelId: OTHER, name: 'Z' },
+    ]);
+    const { result } = application();
+    await waitFor(() => expect(result.current.state).toMatchObject({ hotel: { hotelId: HOTEL, name: 'K' } }));
+
+    vi.mocked(readHotels).mockResolvedValue([
+      { hotelId: HOTEL, name: 'K' },
+      { hotelId: OTHER, name: 'C' },
+    ]);
+    result.current.retry();
+
+    await waitFor(() => expect(result.current.state).toMatchObject({ hotels: [{ name: 'C' }, { name: 'K' }] }));
+    expect(result.current.state).toMatchObject({ hotel: { hotelId: HOTEL } });
+  },
+);
+
+it('takes the choice of the user, and remembers it', async () => {
+  const both = (module: Module): ModuleRights => ({
+    rights: [{ permission: `${module}.read`, allHotels: false, hotels: [HOTEL, OTHER] }],
+  });
+  vi.mocked(readRights).mockImplementation((module) => Promise.resolve(both(module)));
+  const { result } = application();
+  await waitFor(() => expect(result.current.state).toMatchObject({ hotel: { hotelId: HOTEL } }));
+
+  act(() => result.current.choose(OTHER));
+
+  expect(result.current.state).toMatchObject({ hotel: { hotelId: OTHER } });
+  expect(localStorage.getItem('nevo-booking.hotel')).toBe(OTHER);
 });

@@ -13,10 +13,11 @@ export function applicationState(
   rights: Rights,
   /** `undefined`: the list could not be read, or nobody may read it. */
   listed: readonly Hotel[] | undefined,
-  remembered: string | null,
+  /** The hotels the user had or wants, the closest first. */
+  ...preferred: (string | null | undefined)[]
 ): ApplicationState {
   const hotels = hotelsToChoose(rights, listed ?? []);
-  const hotel = chosenHotel(hotels, remembered);
+  const hotel = chosenHotel(hotels, ...preferred);
   const unknown = !rights.rooms || !rights.availability || !rights.reservations;
 
   // With a right for all hotels and none named in any right, the hotels come only from the list.

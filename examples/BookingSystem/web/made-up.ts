@@ -27,17 +27,25 @@ export const madeUpStates = [
 
 export type MadeUpState = (typeof madeUpStates)[number];
 
-/** `?state=normal` goes back to the usual answers, `?state=reset` also to the first data. */
-export function chooseMadeUpState(search: string): void {
+/**
+ * `?state=normal` goes back to the usual answers, `?state=reset` also to the first data. Says whether the address named a
+ * state: the `state` of a sign-in answer is another thing.
+ */
+export function chooseMadeUpState(search: string): boolean {
   const chosen = new URLSearchParams(search).get('state');
   if (chosen === 'reset') {
     localStorage.removeItem(DATA);
   }
   if (chosen === 'normal' || chosen === 'reset') {
     localStorage.removeItem(STATE);
-  } else if (madeUpStates.some((state) => state === chosen)) {
-    localStorage.setItem(STATE, chosen!);
+    return true;
   }
+  if (madeUpStates.some((state) => state === chosen)) {
+    localStorage.setItem(STATE, chosen!);
+    return true;
+  }
+
+  return false;
 }
 
 const state = () => localStorage.getItem(STATE) as MadeUpState | null;

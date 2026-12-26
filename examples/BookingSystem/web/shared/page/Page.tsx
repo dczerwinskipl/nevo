@@ -7,6 +7,7 @@ import {
   BreadcrumbItem,
   Breadcrumbs,
   Button,
+  Typography,
   useWorkspaceCapabilities,
   WorkspaceHeader,
   type WorkspaceHeaderProps,
@@ -36,6 +37,8 @@ export function Page({ actions, allHotels = false, children, parent, title }: Pa
   // Stacked layouts have the workspace's back button, split ones have only the trail.
   const { supportsSplit } = useWorkspaceCapabilities();
 
+  const hotelLine = !allHotels && several && inDrawer && hotelId ? label(hotelId, name) : undefined;
+
   return (
     <AppWorkspace fit="bounded" labels={{ openNavigation: t('openNavigation') }}>
       <AppWorkspace.Primary
@@ -45,17 +48,23 @@ export function Page({ actions, allHotels = false, children, parent, title }: Pa
             actions={actions}
             identityContent={
               parent && supportsSplit ? (
-                <>
+                <div className="min-w-0">
                   <Breadcrumbs label={t('location')}>
                     <BreadcrumbItem onPress={parent.onOpen}>{parent.name}</BreadcrumbItem>
                     <BreadcrumbItem current>{title}</BreadcrumbItem>
                   </Breadcrumbs>
                   {/* The trail takes the place of the heading, which focus and screen readers still need. */}
                   <h1 className="sr-only">{title}</h1>
-                </>
+                  {/* The trail replaces the subtitle too, and the navigation closes while there is still room for a trail. */}
+                  {hotelLine ? (
+                    <Typography as="p" className="truncate text-content-secondary" variant="body-sm">
+                      {hotelLine}
+                    </Typography>
+                  ) : null}
+                </div>
               ) : undefined
             }
-            subtitle={!allHotels && several && inDrawer && hotelId ? label(hotelId, name) : undefined}
+            subtitle={hotelLine}
             title={title}
           />
         }

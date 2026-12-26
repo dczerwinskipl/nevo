@@ -1,6 +1,6 @@
 import { useAppNavigationFocus } from '@nevo/ui';
 import { useRouter } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** The heading of the page in front. The shell looks for it the same way. */
 const HEADING = '[data-workspace-active="true"] h1';
@@ -32,4 +32,45 @@ export function useNavigationFocus() {
       }),
     [router, focusPage],
   );
+}
+
+/** What is in front besides the address. */
+export interface View {
+  hotelId?: string;
+  /** Which page or places are shown, and whether a part of them is missing. */
+  screen: string;
+}
+
+/**
+ * The same for a change of view that leaves the address as it was. Another hotel takes the focus to the heading; a picker
+ * that stays on the screen, as in a wide window, takes it back to where the user was. Other changes move it only when
+ * the focused element went with the old view, as a "Try again" does that worked.
+ */
+export function useViewFocus(view: View | undefined) {
+  const focusPage = useAppNavigationFocus();
+  const last = useRef<View>(undefined);
+  const hotelId = view?.hotelId;
+  const screen = view?.screen;
+  useEffect(() => {
+    // Without a screen nothing is decided yet.
+    if (screen === undefined) {
+      return;
+    }
+    const was = last.current;
+    last.current = { hotelId, screen };
+    if (!was) {
+      return;
+    }
+    if (was.hotelId !== hotelId) {
+      // Also closes the drawer, which the hotel was chosen in.
+      focusPage({ pathChanged: true });
+      requestAnimationFrame(focusHeading);
+    } else if (was.screen !== screen) {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          focusHeading();
+        }
+      });
+    }
+  }, [hotelId, screen, focusPage]);
 }

@@ -39,6 +39,9 @@ export function hotelsToChoose(rights: Rights, listed: readonly Hotel[]): Choice
     );
 }
 
-/** The one the browser remembers while the user may still choose it, otherwise the first. */
-export const chosenHotel = (hotels: readonly Choice[], remembered: string | null): Choice | undefined =>
-  hotels.find((hotel) => hotel.hotelId === remembered) ?? hotels[0];
+/** The first of the preferred ones that the user may still choose, otherwise the first of all. */
+export const chosenHotel = (
+  hotels: readonly Choice[],
+  ...preferred: (string | null | undefined)[]
+): Choice | undefined =>
+  preferred.map((hotelId) => hotels.find((hotel) => hotel.hotelId === hotelId)).find(Boolean) ?? hotels[0];
