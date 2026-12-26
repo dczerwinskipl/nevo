@@ -1,0 +1,111 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: compose-setup
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T20:16:24.559Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: facc075e-3d9c-4463-826d-9cb1cca6f8b7
+hostData:
+  kind: agent-attempt
+  attemptId: 8a559913-cfb0-4b10-a9c7-03a1070db7bf
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: a5d554e18287c67b41022e7b12b0ec958f3a5ec1d10166d0ba2a9eb9678f4730
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6c706ed8564aa9e0c5a4b82d27c64bd20371e5a9b5e82db53f830a2b1658f7e9
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-26T20:20:33.347Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: facc075e-3d9c-4463-826d-9cb1cca6f8b7
+requestDigest: 96c2fd7f73a66ac074baf7fa04c671a18470e6fccd065be64763023bc25ecff6
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** All deliverables match `task.md`, `backend.md` ("Docker Compose"), `overview.md` (C3, C7, C8, AC15), and repository conventions. No findings.
+
+    **Reviewed:** all 10 changed files of commit `be495aa76dba9d2649303efb57448691bf9028d2` (`compose.yaml`, `Dockerfile`, `Dockerfile.dockerignore`, `docker/ui.conf`, `docker/ui.inc`, `demo/prepare-compose.mjs`, `examples/BookingSystem/.gitignore`, `.github/workflows/dotnet.yml`, `examples/BookingSystem/README.md`, `docs/development/local-setup.md`) against `NEvo.Booking.AppHost/Program.cs`, the four .NET host projects and their `appsettings*.json` / route definitions, `examples/IamConsole/Dockerfile` and nginx config, `examples/BookingSystem/web` (`index.html`, `vite.config.ts`, `shared/config.ts`, `package.json`), and resolved agent note `3c0619c4-80cb-8fe5-8cdd-8f99271fcae4`.
+
+    **Checks I ran**
+    - `git show --stat` / `git diff` and `git ls-files` / `git check-ignore -v` on `examples/BookingSystem/cert/*` and `examples/BookingSystem/.env`: confirmed no secrets or certificates are tracked, both are ignored by `examples/BookingSystem/.gitignore` and `Dockerfile.dockerignore`, and no shared `.NET` settings, Aspire, or `examples/IamConsole` files were modified (C7, C8).
+    - Static route audit (`Select-String` across `examples/BookingSystem/**/*.cs`): confirmed all HTTP endpoints of RoomManagement, Availability, and Reservations map under `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, and `/api/reservations`, while `/api/messages` and all other `/api/...` paths are blocked with `404` in `docker/ui.inc`.
+    - Verified `<base href="/" />` in `examples/BookingSystem/web/index.html` so `loadConfig()` resolves `/config.json` from nested SPA routes too, and confirmed the resolution of note `3c0619c4-80cb-8fe5-8cdd-8f99271fcae4`.
+
+    **Evidence of the implementer I accepted and did not repeat:** `node demo/prepare-compose.mjs` (twice), `docker compose config --quiet`, `docker build --target ui` + `docker run --rm booking-ui nginx -t`, `docker compose down -v && docker compose up --build --wait` (all 8 containers healthy from empty volume), `node demo/demo-data.mjs microservices` (twice), HTTP routing and 404 checks on `http://localhost:7209`, headless Edge sign-in as `rafal` via `/callback`, individual stop/start resilience of `rooms`/`availability`/`reservations` without restarting `ui` (immediate 502 while stopped), data persistence across `docker compose down` / `up`, Aspire `microservices` startup and health checks, and `nevo-specflow docs check` (70 documents).
+
+    **Not checked by anybody:** `dotnet build` / `dotnet test` on `NEvo.sln` (no `.cs`, `.csproj`, or `appsettings*.json` changed), non-Windows Docker hosts (e.g. Linux `chmod 0o644` path), and a live GitHub Actions CI run.
+  artifacts: []
