@@ -104,20 +104,6 @@ code-fix backlog.
 - **Source:** `NEvo.Messaging`, `NEvo.Messaging.EntityFramework`.
 - **Related spec/task:** `update-example-app-to-real-business-case`.
 
-## Database errors of SQL Server and SQLite are not seen as transient
-
-- **Affected feature:** `/dispatch` of `NEvo.Messaging.Web`, and transaction retries.
-- **Current behavior:** A database error is transient only for a `TimeoutException` or a `DbException` with `IsTransient`.
-  `SqlException` and `SqliteException` do not set it.
-- **Practical consequence:** While the receiver's database is offline or locked, its events are answered `failed`, count as
-  attempts and are set aside after about eight and a half minutes with the default options.
-- **Intended behavior:** The application or the provider-specific registration says which errors are transient (decided,
-  not implemented).
-- **Severity / usage recommendation:** Send set aside events again with `IOutboxDeliveryStore.RetryAsync`; for longer
-  outages raise `MaxAttempts`.
-- **Source:** `NEvo.Messaging.Web` (`TransientFailures.cs`).
-- **Related spec/task:** `update-example-app-to-real-business-case`.
-
 ## `RestClientServiceBase.GetAsync` puts query parameters in the request body
 
 - **Affected feature:** `NEvo.Web`'s `RestClientServiceBase.GetAsync<TResponse>`.

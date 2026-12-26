@@ -35,6 +35,9 @@ internal static class ReceiverAnswers
         return new MessageReceiverUnavailableException(receiver, reached: error is not HttpRequestException, error);
     }
 
+    /// <summary>The problem <c>detail</c> of an answer, when its body has one.</summary>
+    public static string? ReadDetail(HttpResponseException response) => ReadProblem(response.Body).Detail;
+
     private static Exception ReadResponse(string receiver, HttpResponseException response)
     {
         var (outcome, code, detail) = ReadProblem(response.Body);

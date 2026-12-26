@@ -1,0 +1,124 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-failure-handling
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T08:57:56.966Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 4aeb3a0d-cd71-4ff8-8571-34f3fdcaa0af
+hostData:
+  kind: agent-attempt
+  attemptId: 04f6d38c-15d3-4488-a26e-20bc8e1972f8
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 914ca4834a38d43cfd60e2d21cb611f943ce0d5d0743dd4fbf44fff6af26e79f
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T09:11:14.875Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 4aeb3a0d-cd71-4ff8-8571-34f3fdcaa0af
+requestDigest: 24cd232da8701ae20be8f5366f0fba70b8b69c20d18ba019e002de0bc5af03f2
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    1. `EfTransactionBuilder.TreatAsTransient` (API draft 5). Rules add up; `EfTransactionProvider` asks them. The provider and `TransactionEngine` look through an exception that is exactly `InvalidOperationException` with a `DbException` among its causes; for it only the rules can say yes (not the coordinator, not `ShouldRetry`). The booking hosts register the SQL Server rule in `AddBookingDatabase`. No provider reference in `src/`.
+    2. `LeaseAsync`: outside a transaction, a failure after the first taken row logs a warning and returns the rows taken. The XML doc of `IOutboxDeliveryStore.LeaseAsync` says so.
+    3. `LastError`: `RestOutboxTransport` adds the problem `detail`, cut to 1,000 characters (`OutboxErrors.cs`). Counted, deferred and pause decisions are unchanged; a command caller's error is unchanged.
+
+    Docs: failure-semantics, transaction-model, usage/inbox-outbox (rules to copy for SQL Server and SQLite), the four package references; the known issue is removed. All 5 notes are resolved.
+
+    ## Checks (after the last change)
+    - `dotnet build`: 0 errors, 2 warnings (CS8767 and EF1001 in test projects this Task did not change).
+    - `dotnet test` from the root: exit 0, 24 test projects, 0 failed, 0 skipped. The `Category=SqlServer` tests ran on LocalDB.
+    - `nevo-specflow docs check --write`: OK, 69 documents, index current.
+    - The "without a rule" provider and engine tests were run on the unchanged code first: 15 passed.
+    - Temporary check, reverted: an OFFLINE database on LocalDB raises 4060, so the booking rule covers offline and missing databases.
+
+    ## Assumptions
+    - "Decide as before" for an aborted transaction: the provider still reads its reason through the coordinator, but never asks the rules about it.
+    - Rules are not asked for `EfTransactionCommitOutcomeUncertainException` either (without a rule it was already not transient).
+    - "After the first taken row" means a row that would be returned. If the only row taken is an unreadable one and setting it aside fails, the call is a `Left` and that row stays leased until its lease ends.
+    - The SQLite rule is only in tests and docs, as `task.md` says. The monolith's IAM database is SQLite and gets no rule.
+
+    ## Limits and risks
+    - An application with its own `ITransactionProvider` is now asked by the engine about wrapped errors, which it was not before; rules only reach `EfTransactionProvider`.
+    - A `detail` in an answer over 32 KB is not recorded, because the body is cut and no longer parses.
+    - `LastError`, and the worker's log, now hold text written by the receiver.
+    - The rule in `AddBookingDatabase` has no test of its own; the same expression is tested over HTTP in `OutboxOverRestTests`.
+  artifacts: []

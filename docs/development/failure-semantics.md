@@ -88,7 +88,8 @@ operations have no local retry loop. Enabling retry on an event handler
 returns `TransactionConfigurationException`. Handler Polly retries are
 disabled inside an active transaction.
 
-Timeouts, transient database errors, provider classification or `ShouldRetry`
+Timeouts, transient database errors, provider classification, with the
+[rules of the application](../reference/packages/NEvo.EntityFramework.md#transient-database-errors), or `ShouldRetry`
 can qualify. Cancellation, configuration and guarantee failures, validation
 errors, duplicates, aborted transactions and uncertain commits are excluded.
 The default retry budget is three retries with exponential backoff and jitter.
@@ -116,6 +117,12 @@ An error is transient when it or one of its causes is a `TimeoutException` or a 
 processing has ended. An error with a cancellation or an uncertain commit among its causes is not transient.
 `MessageReceiverUnavailableException` is always transient. It is checked before its causes, so an event waits when a handler
 calls a third host that is down.
+
+**Database errors of the provider.** `SqlException` and `SqliteException` never set `IsTransient`, and NEvo references no
+database provider. The application names the errors with `TreatAsTransient` of
+[`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md#transient-database-errors); rules for
+[SQL Server and SQLite](../usage/inbox-outbox.md#database-errors-that-are-temporary) can be copied. Without a rule, an offline
+or locked database and a deadlock are answered `failed`.
 
 **Several handlers.** `/dispatch` takes the single errors out of every `AggregateException`, and the cause out of every
 `IsolatedHandlerException`. The answer is `unavailable` only when **every** single error is transient: a time limit and a

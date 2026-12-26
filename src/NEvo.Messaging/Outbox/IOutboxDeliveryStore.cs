@@ -11,7 +11,8 @@ public interface IOutboxDeliveryStore
 
     /// <summary>
     /// Takes the first undelivered event of each key and receiver, those with the fewest deferrals first, then in order. A row that
-    /// cannot be read is set aside and does not stop the others.
+    /// cannot be read is set aside and does not stop the others. Outside a transaction, a failure after the first taken row returns
+    /// the rows taken so far, so that no lease is lost.
     /// </summary>
     Task<Either<Exception, IReadOnlyList<OutboxDelivery>>> LeaseAsync(IReadOnlyCollection<string> receivers, int count, TimeSpan duration, CancellationToken cancellationToken = default);
 

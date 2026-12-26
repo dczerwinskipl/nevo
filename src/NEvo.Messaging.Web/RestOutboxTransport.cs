@@ -17,7 +17,11 @@ internal sealed class RestOutboxTransport(
 {
     public string Receiver => receiver;
 
-    public Task<Either<Exception, Unit>> SendAsync(MessageEnvelopeDto message, CancellationToken cancellationToken)
-        => new RestMessageClientService(httpClientFactory, Options.Create(clientOptions.Get(receiver)))
+    public async Task<Either<Exception, Unit>> SendAsync(MessageEnvelopeDto message, CancellationToken cancellationToken)
+    {
+        var sent = await new RestMessageClientService(httpClientFactory, Options.Create(clientOptions.Get(receiver)))
             .DispatchAsync(message, cancellationToken);
+
+        return sent.MapLeft(OutboxErrors.WithDetail);
+    }
 }

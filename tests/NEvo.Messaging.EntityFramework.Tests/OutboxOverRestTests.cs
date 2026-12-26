@@ -42,7 +42,43 @@ public sealed class OutboxOverRestTests
     /// <summary>No host that only listens has a handler for it.</summary>
     public record Unheard : Event;
 
+    /// <summary>Its handler changes two rows, while the test changes them in the other order.</summary>
+    public record RoomsSwapped(bool SaveChanges) : Event;
+
     public record HoldRoom(int Number) : Command;
+
+    /// <summary>The two rows of a deadlock, and when the handler has the first of them.</summary>
+    public sealed class Deadlock
+    {
+        public Guid First { get; } = Guid.NewGuid();
+        public Guid Second { get; } = Guid.NewGuid();
+        public TaskCompletionSource HandlerHasFirst { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    public sealed class SwappedHandler(MessagingTestDbContext context, Deadlock deadlock, Handled handled) : IEventHandler<RoomsSwapped>
+    {
+        public async Task<Either<Exception, Unit>> HandleAsync(RoomsSwapped message, IMessageContext messageContext, CancellationToken cancellationToken)
+        {
+            await ChangeAsync(deadlock.First, message.SaveChanges, cancellationToken);
+            deadlock.HandlerHasFirst.TrySetResult();
+            await ChangeAsync(deadlock.Second, message.SaveChanges, cancellationToken);
+            return await handled.Add(message);
+        }
+
+        private async Task ChangeAsync(Guid id, bool saveChanges, CancellationToken cancellationToken)
+        {
+            var rows = context.OutboxMessages.Where(m => m.MessageId == id);
+            if (saveChanges)
+            {
+                (await rows.SingleAsync(cancellationToken)).LastError = "changed";
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            else
+            {
+                await rows.ExecuteUpdateAsync(update => update.SetProperty(m => m.LastError, "changed"), cancellationToken);
+            }
+        }
+    }
 
     /// <summary>What the handlers of one host did.</summary>
     public sealed class Handled
@@ -240,7 +276,137 @@ public sealed class OutboxOverRestTests
         availability.Handled.Count<RoomReserved>().Should().Be(1);
     }
 
-    // SqlClient does not call this error transient, so the attempts count, as the API draft says for such a database.
+    // The rules an application adds, as the usage guide shows them.
+    private static bool SqlServerRule(DbException error)
+        => error is SqlException { Number: 1205 or 4060 or -2 } or SqlException { Class: >= 20 };
+
+    private static bool SqliteRule(DbException error) => error is SqliteException { SqliteErrorCode: 5 or 6 };
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReceiverWithALockedSqliteDatabase_GetsTheEventDeferredOnlyWithARule(bool rule)
+    {
+        await using var availability = await Host.ReceiverAsync(() => Database.Sqlite(";Default Timeout=1"), [typeof(ReservedHandler)],
+            transient: rule ? SqliteRule : null);
+        await using var reservations = await Host.SenderAsync(Database.Sqlite,
+            services => services.AddRestEventReceiver(Client("availability", availability.Address), typeof(RoomReserved)));
+
+        await using (await availability.Database.LockAsync())
+        {
+            await reservations.PublishAsync(new RoomReserved(1));
+
+            // More often than the one attempt that is allowed.
+            await Eventually(async () => (await reservations.RowsAsync()).Single() is { Deferrals: >= 2 } or { Status: Status.Failed });
+            var row = (await reservations.RowsAsync()).Single();
+            (row.Status, row.Attempts).Should().Be(rule ? (Status.Created, 0) : (Status.Failed, 1), row.LastError);
+            row.LastError.Should().Contain("database is locked");
+        }
+
+        if (rule)
+        {
+            await Eventually(async () => (await reservations.RowsAsync()).Single().Status == Status.Published);
+            availability.Handled.Count<RoomReserved>().Should().Be(1);
+        }
+    }
+
+    [SqlServerFact]
+    [Trait("Category", "SqlServer")]
+    public async Task AReceiverWhoseDatabaseIsMissing_GetsTheEventDeferredWithARule_OnSqlServer()
+    {
+        await using var availability = await Host.ReceiverAsync(Database.SqlServer, [typeof(ReservedHandler)], transient: SqlServerRule);
+        await using var reservations = await Host.SenderAsync(Database.Sqlite,
+            services => services.AddRestEventReceiver(Client("availability", availability.Address), typeof(RoomReserved)));
+
+        await availability.Database.SetPresentAsync(false);
+        try
+        {
+            await reservations.PublishAsync(new RoomReserved(1));
+
+            await Eventually(async () => (await reservations.RowsAsync()).Single() is { Deferrals: >= 2 } or { Status: Status.Failed });
+            var row = (await reservations.RowsAsync()).Single();
+            (row.Status, row.Attempts).Should().Be((Status.Created, 0), row.LastError);
+        }
+        finally
+        {
+            await availability.Database.SetPresentAsync(true);
+        }
+
+        await Eventually(async () => (await reservations.RowsAsync()).Single().Status == Status.Published);
+        availability.Handled.Count<RoomReserved>().Should().Be(1);
+    }
+
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ADeadlockInAnEventHandler_DefersTheEventOnlyWithARule_OnSqlServer(bool rule, bool saveChanges)
+    {
+        var deadlock = new Deadlock();
+        await using var availability = await Host.ReceiverAsync(Database.SqlServer, [typeof(SwappedHandler)],
+            transient: rule ? SqlServerRule : null, configure: services => services.AddSingleton(deadlock));
+        await using var reservations = await Host.SenderAsync(Database.Sqlite,
+            services => services.AddRestEventReceiver(Client("availability", availability.Address), typeof(RoomsSwapped)));
+        await availability.AddRowsAsync(deadlock.First, deadlock.Second);
+
+        await using (var other = await availability.Database.OpenAsync())
+        {
+            // The handler has to be the victim.
+            await ExecuteAsync(other, "SET DEADLOCK_PRIORITY HIGH; BEGIN TRANSACTION");
+            await ChangeAsync(other, deadlock.Second);
+            await reservations.PublishAsync(new RoomsSwapped(saveChanges));
+            await deadlock.HandlerHasFirst.Task.WaitAsync(TimeSpan.FromSeconds(60));
+            await ChangeAsync(other, deadlock.First);
+            await ExecuteAsync(other, "COMMIT");
+        }
+
+        await Eventually(async () => (await reservations.RowsAsync()).Single().Status != Status.Created);
+        var row = (await reservations.RowsAsync()).Single();
+        (row.Status, row.Attempts, row.Deferrals).Should().Be(rule ? (Status.Published, 0, 1) : (Status.Failed, 1, 0), row.LastError);
+
+        static Task ChangeAsync(DbConnection connection, Guid id)
+            => ExecuteAsync(connection, $"UPDATE [nEvo].[OutboxMessages] SET [LastError] = N'other' WHERE [MessageId] = '{id}'");
+
+        static async Task ExecuteAsync(DbConnection connection, string sql)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
+    [Fact]
+    public async Task LastErrorSaysWhyTheReceiverFailed_ButTheCallerOfACommandSeesTheErrorAsBefore()
+    {
+        await using var gateway = await Gateway.StartAsync();
+        string[] receivers = ["counted", "deferred", "long", "not-json"];
+        await using var reservations = await Host.SenderAsync(Database.Sqlite, services =>
+        {
+            foreach (var name in receivers)
+                services.AddRestEventReceiver(Client(name, new Uri(gateway.Address, $"{name}/")), typeof(Ping));
+            services.AddCommands();
+            services.AddRestMessageDispatcher(Client("counted", new Uri(gateway.Address, "counted/")), typeof(HoldRoom));
+        });
+
+        await reservations.PublishAsync(new Ping());
+
+        await Eventually(async () => (await reservations.RowsAsync()).All(r => r.Status != Status.Created || r.Deferrals > 0));
+        var rows = (await reservations.RowsAsync()).ToDictionary(r => r.Receiver);
+        rows["counted"].Status.Should().Be(Status.Failed);
+        rows["counted"].LastError.Should().Contain(nameof(HttpResponseException)).And.Contain("No handler for this message.");
+        rows["deferred"].Attempts.Should().Be(0);
+        rows["deferred"].LastError.Should().Contain(nameof(Outbox.MessageReceiverUnavailableException)).And.Contain("The database is away.");
+        rows["long"].LastError.Should().Contain(new string('x', 1000)).And.NotContain(new string('x', 1001));
+        rows["not-json"].LastError.Should().Contain("InternalServerError").And.NotContain("html");
+
+        using var scope = reservations.Services.CreateScope();
+        var sent = await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>().DispatchAsync(new HoldRoom(1), CancellationToken.None);
+        sent.ExpectLeft().Message.Should().Be("Server returned error code: InternalServerError");
+    }
+
+    // SqlClient does not call this error transient, so without a rule the attempts count.
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
     public async Task AReceiverWhoseDatabaseIsOffline_GetsTheEventCounted_UntilAnOperatorRetries_OnSqlServer()
@@ -404,6 +570,12 @@ public sealed class OutboxOverRestTests
             app.MapPost("/ok/dispatch", () => Results.Ok());
             foreach (var status in new[] { 401, 403, 500, 503 })
                 app.MapPost($"/{status}/dispatch", () => Results.StatusCode(status));
+            app.MapPost("/counted/dispatch", () => Results.Json(
+                new { nevoOutcome = "failed", detail = "No handler for this message." }, statusCode: 500));
+            app.MapPost("/deferred/dispatch", () => Results.Json(
+                new { nevoOutcome = "unavailable", detail = "The database is away." }, statusCode: 500));
+            app.MapPost("/long/dispatch", () => Results.Problem(new string('x', 5000), statusCode: 400));
+            app.MapPost("/not-json/dispatch", () => Results.Text("<html>", "text/html", statusCode: 500));
             app.MapPost("/302/dispatch", () => Results.Redirect("/ok/dispatch", preserveMethod: true));
             app.MapPost("/slow/dispatch", (CancellationToken aborted) => Task.Delay(TimeSpan.FromSeconds(30), aborted));
             await app.StartAsync();
@@ -424,10 +596,12 @@ public sealed class OutboxOverRestTests
             options.AddInterceptors(interceptor);
         }, drop, connectionString);
 
-        public static Task<Database> Sqlite()
+        public static Task<Database> Sqlite() => Sqlite(string.Empty);
+
+        public static Task<Database> Sqlite(string options)
         {
             var path = Path.Combine(Path.GetTempPath(), $"nevo_outbox_rest_{Guid.NewGuid():N}.db");
-            var connectionString = $"Data Source={path}";
+            var connectionString = $"Data Source={path}{options}";
             return Task.FromResult(new Database(o => o.UseSqlite(connectionString), () =>
             {
                 using (var connection = new SqliteConnection(connectionString))
@@ -460,6 +634,44 @@ public sealed class OutboxOverRestTests
             SqlConnection.ClearPool(pooled);
         }
 
+        /// <summary>SQL Server only: the database is not there under its name.</summary>
+        public async Task SetPresentAsync(bool present)
+        {
+            var builder = new SqlConnectionStringBuilder(connectionString);
+            var name = builder.InitialCatalog;
+            var (from, to) = present ? ($"{name}_gone", name) : (name, $"{name}_gone");
+            builder.InitialCatalog = "master";
+            builder.Pooling = false;
+            await using var master = new SqlConnection(builder.ConnectionString);
+            await master.OpenAsync();
+            await using var command = master.CreateCommand();
+            command.CommandText = $"ALTER DATABASE [{from}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " +
+                                  $"ALTER DATABASE [{from}] MODIFY NAME = [{to}]; ALTER DATABASE [{to}] SET MULTI_USER";
+            await command.ExecuteNonQueryAsync();
+
+            using var pooled = new SqlConnection(connectionString);
+            SqlConnection.ClearPool(pooled);
+        }
+
+        /// <summary>SQLite only: nobody else can read or write until the returned connection is closed.</summary>
+        public async Task<DbConnection> LockAsync()
+        {
+            var connection = new SqliteConnection($"{connectionString};Pooling=False");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "BEGIN EXCLUSIVE";
+            await command.ExecuteNonQueryAsync();
+            return connection;
+        }
+
+        /// <summary>SQL Server only.</summary>
+        public async Task<DbConnection> OpenAsync()
+        {
+            var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync();
+            return connection;
+        }
+
         public ValueTask DisposeAsync() => drop();
     }
 
@@ -478,13 +690,17 @@ public sealed class OutboxOverRestTests
             => ReceiverAsync(database, handlers, kestrel: null);
 
         public static Task<Host> ReceiverAsync(Func<Task<Database>> database, Type[] handlers,
-            Action<KestrelServerOptions>? kestrel = null, bool rejectEventsWithoutHandler = false)
+            Action<KestrelServerOptions>? kestrel = null, bool rejectEventsWithoutHandler = false,
+            Func<DbException, bool>? transient = null, Action<IServiceCollection>? configure = null)
             => StartAsync(database, handlers,
                 services =>
                 {
                     services.AddTransactionalMessaging();
                     services.AddEntityFrameworkInbox<MessagingTestDbContext>();
                     services.AddInbox();
+                    if (transient is not null)
+                        services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(transient));
+                    configure?.Invoke(services);
                 },
                 kestrel,
                 app => app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = rejectEventsWithoutHandler, ""));
@@ -536,6 +752,15 @@ public sealed class OutboxOverRestTests
             map?.Invoke(app);
             await app.StartAsync();
             return new Host(app, database);
+        }
+
+        /// <summary>Rows a handler can change. Nothing delivers from the table of a receiver.</summary>
+        public async Task AddRowsAsync(params Guid[] ids)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<MessagingTestDbContext>();
+            context.OutboxMessages.AddRange(ids.Select(id => new OutboxMessage(id, "row", "type", "{}", null, 0)));
+            await context.SaveChangesAsync();
         }
 
         public async Task PublishAsync(Event @event)

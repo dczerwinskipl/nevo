@@ -181,8 +181,10 @@ the rows; an application that delivers by itself can call the same methods.
 - A lease that ended can be taken again. Until then its holder can still settle the row.
 - On SQL Server, set `READ_COMMITTED_SNAPSHOT ON`. EF Core turns it on for a database that it creates; otherwise it is off.
   With it off, publishers, workers and an operator at the same time can deadlock, and a call of the store returns `Left` with
-  error 1205. Such a `Left` is temporary and the call can be repeated. Rows that a failed `LeaseAsync` had already taken come
-  back when their lease ends.
+  error 1205. Such a `Left` is temporary and the call can be repeated.
+- `LeaseAsync` takes the rows one by one. Outside a transaction, a failure after the first taken row is logged as a warning
+  and the call returns the rows taken so far, so that no lease is left that nobody knows. A failure before that, and every
+  failure inside a transaction, is a `Left`.
 
 ## Breaking changes and migration
 

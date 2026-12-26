@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Data.Common;
 using LanguageExt;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.Iam.Tests;
 using NEvo.Messaging.Context;
@@ -32,7 +34,11 @@ public sealed class OutboxDeliveryStoreTests
         [nameof(AnEndedLeaseNobodyTookOverStillSettles)] = AnEndedLeaseNobodyTookOverStillSettles,
         [nameof(RetryAndDiscardWorkForEveryUndeliveredRowNobodyHolds)] = RetryAndDiscardWorkForEveryUndeliveredRowNobodyHolds,
         [nameof(GetUndeliveredShowsWaitingAndSetAsideRows)] = GetUndeliveredShowsWaitingAndSetAsideRows,
-        [nameof(ACancelledCallIsALeft)] = ACancelledCallIsALeft
+        [nameof(ACancelledCallIsALeft)] = ACancelledCallIsALeft,
+        [nameof(AFailureAfterTheFirstTakenRowReturnsTheRowsTaken)] = AFailureAfterTheFirstTakenRowReturnsTheRowsTaken,
+        [nameof(AFailureBeforeAnyRowIsTakenIsALeft)] = AFailureBeforeAnyRowIsTakenIsALeft,
+        [nameof(AFailureWhileAnUnreadableRowIsSetAsideReturnsTheRowsTaken)] = AFailureWhileAnUnreadableRowIsSetAsideReturnsTheRowsTaken,
+        [nameof(AFailureInsideATransactionIsALeftAndTakesNothing)] = AFailureInsideATransactionIsALeftAndTakesNothing
     };
 
     public static TheoryData<string> RuleNames => new(Rules.Keys);
@@ -359,8 +365,82 @@ public sealed class OutboxDeliveryStoreTests
     }
 
     /// <summary>The store as an application gets it, every call in a scope of its own.</summary>
-    private sealed class Rig(ServiceProvider services, TimeProvider time) : IAsyncDisposable
+    private static async Task AFailureAfterTheFirstTakenRowReturnsTheRowsTaken(Rig rig)
     {
+        await rig.SaveAsync("first", "a", A);
+        await rig.SaveAsync("second", "b", A);
+        await rig.SaveAsync("third", "c", A);
+
+        rig.Updates.FailAt(2);
+        var taken = await rig.LeaseAsync([A]);
+
+        taken.Select(d => d.Message.Payload).Should().Equal("first");
+        (await rig.RunAsync(s => s.CompleteAsync(taken[0]))).Should().BeTrue("its lease is known");
+        (await rig.LeaseAsync([A])).Select(d => d.Message.Payload).Should().Equal("second", "third");
+    }
+
+    private static async Task AFailureBeforeAnyRowIsTakenIsALeft(Rig rig)
+    {
+        await rig.SaveAsync("first", "a", A);
+
+        rig.Updates.FailAt(1);
+
+        (await rig.TryLeaseAsync([A])).IsLeft.Should().BeTrue();
+        (await rig.LeaseAsync([A])).Should().ContainSingle();
+    }
+
+    private static async Task AFailureWhileAnUnreadableRowIsSetAsideReturnsTheRowsTaken(Rig rig)
+    {
+        await rig.SaveAsync("healthy", "a", A);
+        await rig.AddAsync(new OutboxMessage(Guid.NewGuid(), "bad", "type", "{ broken", "b", 0) { Receiver = A });
+
+        // Takes the healthy row, takes the bad one, then fails to set it aside.
+        rig.Updates.FailAt(3);
+
+        (await rig.LeaseAsync([A])).Select(d => d.Message.Payload).Should().Equal("healthy");
+    }
+
+    private static async Task AFailureInsideATransactionIsALeftAndTakesNothing(Rig rig)
+    {
+        await rig.SaveAsync("first", "a", A);
+        await rig.SaveAsync("second", "b", A);
+
+        await rig.InTransactionAsync(async (store, _) =>
+        {
+            rig.Updates.FailAt(2);
+            (await store.LeaseAsync([A], 20, Lease)).IsLeft.Should().BeTrue();
+        }, commit: false);
+
+        (await rig.RowsAsync()).Should().OnlyContain(r => r.LeaseId == null);
+    }
+
+    /// <summary>Fails one update, counted from the call of <see cref="FailAt"/>.</summary>
+    private sealed class FailingUpdate : DbCommandInterceptor
+    {
+        private int _left;
+
+        public void FailAt(int update) => _left = update;
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("UPDATE", StringComparison.Ordinal) && _left > 0 && --_left == 0)
+                throw new TimeoutException("The database does not answer.");
+
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    private sealed class Rig(ServiceProvider services, TimeProvider time, FailingUpdate updates) : IAsyncDisposable
+    {
+        public FailingUpdate Updates => updates;
+
+        public async Task<Either<Exception, IReadOnlyList<OutboxDelivery>>> TryLeaseAsync(string[] receivers)
+        {
+            await using var scope = services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IOutboxDeliveryStore>().LeaseAsync(receivers, 20, Lease);
+        }
+
         public ServiceProvider Services => services;
 
         public DateTime Now => time.GetUtcNow().UtcDateTime;
@@ -372,14 +452,19 @@ public sealed class OutboxDeliveryStoreTests
             time ??= new ManualTime();
             var services = new ServiceCollection();
             services.AddSingleton(time);
-            services.AddDbContext<MessagingTestDbContext>(provider);
+            var updates = new FailingUpdate();
+            services.AddDbContext<MessagingTestDbContext>(o =>
+            {
+                provider(o);
+                o.AddInterceptors(updates);
+            });
             services.AddEntityFrameworkMessageTransactions<MessagingTestDbContext>();
             services.AddEntityFrameworkOutbox<MessagingTestDbContext>();
             var root = services.BuildServiceProvider();
             await using (var scope = root.CreateAsyncScope())
                 await scope.ServiceProvider.GetRequiredService<MessagingTestDbContext>().Database.EnsureCreatedAsync();
 
-            return new Rig(root, time);
+            return new Rig(root, time, updates);
         }
 
         public async Task<T> RunAsync<T>(Func<IOutboxDeliveryStore, Task<Either<Exception, T>>> call)

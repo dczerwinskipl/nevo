@@ -1,3 +1,5 @@
+using System.Data.Common;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -16,8 +18,17 @@ public static class BookingDatabaseHosting
         services.AddEntityFrameworkSharedConnection(
             sp => sp.GetRequiredService<BookingDatabase>().CreateConnection(), BookingDatabase.StoreKey);
         services.AddTransactionalExecution(o => o.DefaultStoreKey = BookingDatabase.StoreKey);
+        services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(IsTransient));
         return services;
     }
+
+    /// <summary>
+    /// The errors of SQL Server after which the same message may be sent again: a deadlock (1205), a database that is not
+    /// available (4060), a time limit (-2) and a lost connection (class 20 and above). SqlClient itself calls none of them
+    /// transient, so without this an event is counted as failed and set aside after some attempts.
+    /// </summary>
+    private static bool IsTransient(DbException error)
+        => error is SqlException { Number: 1205 or 4060 or -2 } or SqlException { Class: >= 20 };
 
     /// <summary>A context on the shared connection; its migrations run before the host starts, in the order of these calls.</summary>
     public static IServiceCollection AddBookingDbContext<TContext>(this IServiceCollection services, string schema)

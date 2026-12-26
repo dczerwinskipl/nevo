@@ -1,4 +1,5 @@
 using LanguageExt;
+using Microsoft.Extensions.Logging;
 using NEvo.Core;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.EntityFramework.Models;
@@ -17,7 +18,8 @@ namespace NEvo.Messaging.EntityFramework;
 internal sealed class EntityFrameworkOutboxDeliveryStore(
     IOutboxDbContext dbContext,
     IEfTransactionCoordinator? transactionCoordinator = null,
-    TimeProvider? timeProvider = null) : IOutboxDeliveryStore
+    TimeProvider? timeProvider = null,
+    ILogger<EntityFrameworkOutboxDeliveryStore>? logger = null) : IOutboxDeliveryStore
 {
     private readonly IOutboxDbContext _dbContext = Check.Null(dbContext);
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
@@ -55,7 +57,7 @@ internal sealed class EntityFrameworkOutboxDeliveryStore(
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(duration, TimeSpan.Zero);
         var names = receivers.ToList();
 
-        return ParticipateAsync<IReadOnlyList<OutboxDelivery>>(async _ =>
+        return ParticipateAsync<IReadOnlyList<OutboxDelivery>>(async transaction =>
         {
             var candidates = await Takeable(names, UtcNow)
                 .AsNoTracking()
@@ -66,46 +68,65 @@ internal sealed class EntityFrameworkOutboxDeliveryStore(
                 .ToListAsync(cancellationToken);
 
             var deliveries = new List<OutboxDelivery>(candidates.Count);
-            foreach (var row in candidates)
+            try
             {
-                var leaseId = Guid.NewGuid();
-                var now = UtcNow;
-                var until = now + duration;
-
-                // Another worker may have had the row since it was read: it has to be free still, and as it was read.
-                var taken = await Row(row.MessageId, row.Receiver)
-                    .Where(m => m.Status == Status.Created
-                                && m.Attempts == row.Attempts && m.Deferrals == row.Deferrals
-                                && (m.NextAttemptAt == null || m.NextAttemptAt <= now)
-                                && (m.LeasedUntil == null || m.LeasedUntil <= now))
-                    .ExecuteUpdateAsync(update => update
-                        .SetProperty(m => m.LeaseId, leaseId)
-                        .SetProperty(m => m.LeasedUntil, until), cancellationToken);
-                if (taken == 0)
+                foreach (var row in candidates)
                 {
-                    continue;
+                    if (await TakeAsync(row, duration, cancellationToken) is { } delivery)
+                    {
+                        deliveries.Add(delivery);
+                    }
                 }
-
-                var headers = OutboxHeaders.Deserialize(row.Headers);
-                if (headers.IsLeft)
-                {
-                    var error = headers.Match(Right: _ => string.Empty, Left: ex => $"{ex.Message} {ex.InnerException?.Message}".TrimEnd());
-                    await Held(row.MessageId, row.Receiver, leaseId).ExecuteUpdateAsync(update => update
-                        .SetProperty(m => m.Status, Status.Failed)
-                        .SetProperty(m => m.NextAttemptAt, (DateTime?)null)
-                        .SetProperty(m => m.LastError, error)
-                        .SetProperty(m => m.LeaseId, (Guid?)null)
-                        .SetProperty(m => m.LeasedUntil, (DateTime?)null), cancellationToken);
-                    continue;
-                }
-
-                headers.IfRight(h => deliveries.Add(new OutboxDelivery(
-                    new MessageEnvelopeDto(row.MessageId, row.MessageType, row.Payload, h, row.PartitionKey),
-                    row.Receiver, row.Attempts, row.Deferrals, leaseId, until)));
+            }
+            // Outside a transaction every taken row is already committed: a Left would leave leases that nobody knows.
+            catch (Exception exception) when (transaction is null && _dbContext.Database.CurrentTransaction is null && deliveries.Count > 0)
+            {
+                logger?.LogWarning(exception, "Taking outbox rows failed after {Count} of them, which are returned.", deliveries.Count);
             }
 
             return deliveries;
         });
+    }
+
+    /// <returns>The delivery, or null when another worker has the row or it cannot be read.</returns>
+    private async Task<OutboxDelivery?> TakeAsync(OutboxMessage row, TimeSpan duration, CancellationToken cancellationToken)
+    {
+        var leaseId = Guid.NewGuid();
+        var now = UtcNow;
+        var until = now + duration;
+
+        // Another worker may have had the row since it was read: it has to be free still, and as it was read.
+        var taken = await Row(row.MessageId, row.Receiver)
+            .Where(m => m.Status == Status.Created
+                        && m.Attempts == row.Attempts && m.Deferrals == row.Deferrals
+                        && (m.NextAttemptAt == null || m.NextAttemptAt <= now)
+                        && (m.LeasedUntil == null || m.LeasedUntil <= now))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(m => m.LeaseId, leaseId)
+                .SetProperty(m => m.LeasedUntil, until), cancellationToken);
+        if (taken == 0)
+        {
+            return null;
+        }
+
+        var headers = OutboxHeaders.Deserialize(row.Headers);
+        if (headers.IsLeft)
+        {
+            var error = headers.Match(Right: _ => string.Empty, Left: ex => $"{ex.Message} {ex.InnerException?.Message}".TrimEnd());
+            await Held(row.MessageId, row.Receiver, leaseId).ExecuteUpdateAsync(update => update
+                .SetProperty(m => m.Status, Status.Failed)
+                .SetProperty(m => m.NextAttemptAt, (DateTime?)null)
+                .SetProperty(m => m.LastError, error)
+                .SetProperty(m => m.LeaseId, (Guid?)null)
+                .SetProperty(m => m.LeasedUntil, (DateTime?)null), cancellationToken);
+            return null;
+        }
+
+        return headers.Match<OutboxDelivery?>(
+            Right: h => new OutboxDelivery(
+                new MessageEnvelopeDto(row.MessageId, row.MessageType, row.Payload, h, row.PartitionKey),
+                row.Receiver, row.Attempts, row.Deferrals, leaseId, until),
+            Left: _ => null);
     }
 
     public Task<Either<Exception, bool>> CompleteAsync(OutboxDelivery delivery, CancellationToken cancellationToken = default)

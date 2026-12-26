@@ -259,11 +259,30 @@ The exact table of answers is in [how the caller reads an answer](../reference/p
 - **A whole receiver is paused** only after three different events in a row were not reached, without a success between them.
 - **One bad event does not stop the others.** It delays only the later events of its key, and the rows deferred least often
   are taken first.
-- **A receiver with SQL Server or SQLite** answers most errors of its database, an outage and a deadlock included, as a
-  failure, which counts. See [answers of the receiver](../development/failure-semantics.md#answers-of-the-receiver).
+- **A receiver with SQL Server or SQLite** needs rules for the errors of its database, see below. Without them an outage and
+  a deadlock are answered as a failure, which counts.
 
 `BatchSize` (20), `PollInterval` (1 s) and `LeaseDuration` (30 s) are set on the same options. A call that lasts longer than
 its lease is cancelled.
+
+### Database errors that are temporary
+
+`SqlException` and `SqliteException` do not say themselves that they are temporary, and NEvo references no database
+provider. Add the rule of your database in the **receiver**, next to its other registrations:
+
+```csharp
+// SQL Server: deadlock, database not available, time limit, lost connection
+services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(
+    e => e is SqlException { Number: 1205 or 4060 or -2 } or SqlException { Class: >= 20 }));
+
+// SQLite: database or table locked
+services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(
+    e => e is SqliteException { SqliteErrorCode: 5 or 6 }));
+```
+
+With a rule, such an event is deferred and no attempt is counted. The same rule makes a transaction with retries enabled try
+again. These are starting points: add the numbers of other errors that pass by themselves in your setup. See
+[transient database errors](../reference/packages/NEvo.EntityFramework.md#transient-database-errors).
 
 ### Find, repeat and discard events
 
@@ -290,8 +309,8 @@ The list has set aside rows first, then rows with an error, then the others. `St
 `NextAttemptAt`, `LastError` and `Behind` (later events of the same key and receiver that wait) say what is going on.
 `RetryAsync` and `DiscardAsync` return `Right(false)` when there is no such undelivered row or a worker holds it.
 
-`LastError` of a counted answer names the exception and the status, not the reason of the receiver. `/dispatch` logs thrown
-exceptions, but not a `Left` of an event: to see the reason, log it in the handler or add a logging middleware in the receiver.
+`LastError` contains the reason of the receiver, the `detail` of its answer, cut to 1,000 characters. `/dispatch` logs thrown
+exceptions, but not a `Left` of an event: to log that in the receiver, do it in the handler or in a logging middleware.
 
 ### Moving from your own publisher
 

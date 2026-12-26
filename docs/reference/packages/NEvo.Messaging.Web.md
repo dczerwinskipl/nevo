@@ -139,20 +139,21 @@ app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = true);
 - The host does not start when a given type is not an event.
 - An answer is read by the [rules below](#how-the-caller-reads-an-answer). `MessageReceiverUnavailableException` defers the
   event without counting an attempt; every other `Left` counts, and after `MaxAttempts` the event is set aside.
-- The `LastError` of a counted answer names the exception and the status, not the receiver's `detail`. `/dispatch` logs
-  thrown exceptions, but not a `Left` of an event: to see that reason, log it in the handler or add a logging middleware in
-  the receiver.
+- When an answer has a problem `detail`, the `LastError` of the row contains it, cut to 1,000 characters, for counted and
+  deferred events. The receiver writes that text, so treat the outbox table accordingly. The `detail` is not read from a body
+  over 32 KB, which is cut. Only the outbox adds it: the message of the `HttpResponseException` that a caller of a command or
+  query gets does not change.
 
 **An event without a handler** is a success at `/dispatch` by default, so the sender marks it as delivered.
 `MessagesEndpointOptions.RejectEventsWithoutHandler = true` (default `false`) answers `failed` instead, so the sender
 counts it and sets it aside.
 
 **A receiver whose database fails** defers its events only when the error is
-[transient](../../development/failure-semantics.md#answers-of-the-receiver): a `TimeoutException`, or a `DbException` with
-`IsTransient`. `SqlException` and `SqliteException` do not set `IsTransient`, so with SQL Server or SQLite most database
-errors, an offline database and a deadlock included, are answered `failed` and count as attempts. With the default options
-an event is then set aside after about eight and a half minutes. An operator sends it again with
-`IOutboxDeliveryStore.RetryAsync`; for longer outages raise `MaxAttempts`.
+[transient](../../development/failure-semantics.md#answers-of-the-receiver). `SqlException` and `SqliteException` do not set
+`IsTransient`, so the receiver names the errors of its database with
+[`TreatAsTransient`](NEvo.EntityFramework.md#transient-database-errors). Without a rule most database errors, an offline
+database and a deadlock included, are answered `failed` and count as attempts. With the default options an event is then set
+aside after about eight and a half minutes, and an operator sends it again with `IOutboxDeliveryStore.RetryAsync`.
 
 ### Inbound headers and status mapping
 

@@ -100,6 +100,16 @@ idempotent; `AddEntityFrameworkTransactions<T>()` and `AddTransactionalMessaging
 it. Without a provider, opening a boundary yields
 `Left(TransactionConfigurationException)`.
 
+## Which failures are retried
+
+A unit with retries enabled is tried again only after a confirmed rollback of a transient failure: a `TimeoutException`, a
+`DbException` with `IsTransient`, or what `ITransactionProvider.IsTransientFailure` or `TransactionRetryOptions.ShouldRetry`
+says. Cancellation, configuration, guarantee, aborted-transaction, uncertain-commit, validation and
+`InvalidOperationException` failures are never retried. A type that is exactly `InvalidOperationException` with a
+`DbException` among its causes is looked through, because the execution strategy of EF Core throws it; then only the
+provider is asked. With EF Core, rules for the errors of a database are added with
+[`TreatAsTransient`](NEvo.EntityFramework.md#transient-database-errors).
+
 ## Limitations
 
 - Local transactions only; no distributed commit or exactly-once delivery.

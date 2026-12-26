@@ -306,8 +306,16 @@ internal sealed class TransactionEngine
 
     private bool IsTransient(Exception error, IServiceProvider services)
     {
+        var wrapped = false;
         for (var cause = error; cause is not null; cause = cause.InnerException)
         {
+            // The execution strategy of EF Core hides database errors in this type, so it is looked through.
+            if (cause.GetType() == typeof(InvalidOperationException) && HasDatabaseCause(cause))
+            {
+                wrapped = true;
+                continue;
+            }
+
             if (cause is OperationCanceledException or TransactionGuaranteeException or TransactionConfigurationException
                 or TransactionCommitOutcomeUncertainException or TransactionAbortedException
                 or InvalidOperationException or System.ComponentModel.DataAnnotations.ValidationException)
@@ -317,9 +325,30 @@ internal sealed class TransactionEngine
         }
 
         const TransactionCompletionState state = TransactionCompletionState.RolledBack;
+        var provider = services.GetService(typeof(ITransactionProvider)) as ITransactionProvider;
+
+        // Only the provider knows the rules for a wrapped error. ShouldRetry has never been asked about such an error.
+        if (wrapped)
+        {
+            return provider?.IsTransientFailure(error, state) == true;
+        }
+
         return error is TimeoutException or DbException { IsTransient: true }
-            || (services.GetService(typeof(ITransactionProvider)) as ITransactionProvider)?.IsTransientFailure(error, state) == true
+            || provider?.IsTransientFailure(error, state) == true
             || Options.Retry.ShouldRetry?.Invoke(error, state) == true;
+    }
+
+    private static bool HasDatabaseCause(Exception exception)
+    {
+        for (var cause = exception.InnerException; cause is not null; cause = cause.InnerException)
+        {
+            if (cause is DbException)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
