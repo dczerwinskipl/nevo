@@ -127,7 +127,7 @@ outcome:
         severity: minor
         text: 'AC5 needs two handlers that really fail. In a shared transaction the first conflict makes a sequential event skip the other handlers (SequentialEventProcessingStrategy), so there is one error and Find returns the conflict. The specification says so under "Edge cases" of behaviour.md, but this Task gets only the section "Rules". An implementer can take the obvious test with two sequential handlers for a defect of Find. Expected: add behaviour "Edge cases" to the context, or say in AC5 that the event is parallel or the handlers have their own transactions.'
 confirmation:
-  state: pending
+  state: confirmed
   hostData:
     kind: owner-decisions
     taskDecisions:
@@ -140,3 +140,10 @@ confirmation:
       - taskId: audit-conflict-reason
         status: ready
         reason: Covers D4; no blocking finding. Starts after translate-conflicts.
+  at: 2026-12-26T10:10:38.306Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 2e2ff22c4d12af735d3f0247467be4b410000788f21c2e73dabe038a613a88b6

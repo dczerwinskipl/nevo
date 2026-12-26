@@ -2,7 +2,11 @@ schemaVersion: 1
 id: answer-conflicts-with-409
 title: Answer a concurrency conflict with 409
 type: implementation
-status: draft
+status: ready
+statusChange:
+  source: decision
+  at: 2026-12-26T10:10:38.306Z
+  reason: Covers its part of the design; no blocking finding. Starts after translate-conflicts.
 dependsOn:
   - translate-conflicts
 origin:

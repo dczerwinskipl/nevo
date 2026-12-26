@@ -2,7 +2,11 @@ schemaVersion: 1
 id: audit-conflict-reason
 title: Record the audit reason concurrency-conflict for every conflict
 type: implementation
-status: draft
+status: ready
+statusChange:
+  source: decision
+  at: 2026-12-26T10:10:38.306Z
+  reason: Covers D4; no blocking finding. Starts after translate-conflicts.
 dependsOn:
   - translate-conflicts
 origin:
