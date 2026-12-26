@@ -1,0 +1,137 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown-review
+attempt: 2
+sequence: 15
+startedAt: 2026-12-26T15:07:14.713Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+hostData:
+  kind: agent-attempt
+  attemptId: 3887b776-33b7-4c79-856e-292b0702bdd1
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T15:08:06.058Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+requestDigest: b2dafad0421c187b6d67ac31842db005e901c9c7a333e3549cb35f5d4526ef36
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Result:** the breakdown can be approved. F14 to F17 are solved, and there is no new finding.
+
+    **What the owner approves**
+
+    - 16 Tasks in the present order. The three API Tasks and the screens can go on side by side; the two connecting Tasks join them.
+    - Each of the eight screen Tasks stops for the owner's acceptance on made-up data before it is finished.
+    - `connect-reservations` is the last place where the whole application is checked with real data, so it is long on purpose.
+    - `demo-data` and `compose-setup` need Docker and cannot be finished without it.
+
+    **What was checked in this attempt**
+
+    - The whole difference between `c782ce1b` and `60e40a63`: the text of six Tasks, their context lists, and nothing else apart from the attempt number.
+    - The corrected Tasks against `ux.md`, `backend.md` and the dependencies. "Swagger" in connect-rights-and-hotels fits: `backend.md` publishes the ports of the services for it.
+    - `nevo-specflow specs documents validate`: valid. `tasks inspect` for four of the changed Tasks: draft, with resolved references except the files that earlier Tasks make.
+
+    The other ten Tasks were read whole in attempt 1 and did not change, so they were not reviewed again.
+
+    F9 to F13 belong to the review of the screens. Their corrections in `ux.md` were read in attempt 1 and are right, and the Tasks carry them. Only that step or the owner can close them.
+
+    **For a later Task:** a note for `reservation-list` says that its many made-up rows must leave free rooms on New stay.
+
+    **Not checked:** no build and no test was run, because no code has changed. Signing in with the client `booking` and the health checks in Compose are untried until `ui-frame` and `compose-setup`. No Task starts `examples/IamConsole`; by its compose file it does not use the changed settings, and CI builds it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F14
+        change: verified
+        text: Read both Tasks in 60e40a63. connect-reservations checks example 10 as `anna` at 375 px on New stay, Reservations, one reservation and, in hotel B, Rooms, and it depends on all these screens. connect-rights-and-hotels no longer lists example 10 and keeps the name on top. The rest of its list (8, 12 to 15) needs only what it depends on.
+      - id: F15
+        change: verified
+        text: The three states are in the scope of hold-and-confirm with their codes, and so in its browser check and tests; the texts match "New stay" and "Rights that cannot be read" in ux.md, and that section is in its context. connect-reservations stops and starts the real service Reservations as `piotr`.
+      - id: F16
+        change: verified
+        text: ui-frame says that made-up changes survive a reload and a new sign-in, are shared by the windows, and can be reset, and that the read model of free rooms takes away the held rooms. Both have a test. connect-reservations takes free rooms from the API alone again and deletes made-up.ts.
+      - id: F17
+        change: verified
+        text: connect-reservations, which has both screens, checks the way from the list to a reservation and back, by the heading and by the browser, with view and filters. one-reservation tests the address alone; reservation-list names where the whole way is checked.
+confirmation:
+  state: pending
