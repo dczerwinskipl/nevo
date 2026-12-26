@@ -1,0 +1,58 @@
+schemaVersion: 1
+id: hotels-api
+title: Keep hotels with a name in RoomManagement
+type: implementation
+status: draft
+dependsOn:
+  - own-rights-api
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: owner-decisions-2026-12-26
+    required: true
+  - kind: specification-document
+    id: backend
+    section: m2-hotels
+    required: true
+  - kind: specification-document
+    id: backend
+    section: contracts
+    required: true
+  - kind: specification-document
+    id: backend
+    section: errors-and-permissions
+    required: true
+  - kind: specification-document
+    id: backend
+    section: persistence
+    required: true
+  - kind: specification-document
+    id: backend
+    section: verification
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+  - kind: project-document
+    id: guides.authorization
+    required: true
+  - kind: project-document
+    id: guides.audit
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true

@@ -1,0 +1,18 @@
+schemaVersion: 1
+tasks:
+  - id: own-rights-api
+  - id: hotels-api
+  - id: reservation-reads-api
+  - id: demo-data
+  - id: ui-frame
+  - id: find-free-room
+  - id: hold-and-confirm
+  - id: one-reservation
+  - id: change-dates
+  - id: reservation-list
+  - id: rooms-screen
+  - id: hotels-screen
+  - id: compose-setup
+  - id: connect-rights-and-hotels
+  - id: connect-reservations
+  - id: document-the-ui

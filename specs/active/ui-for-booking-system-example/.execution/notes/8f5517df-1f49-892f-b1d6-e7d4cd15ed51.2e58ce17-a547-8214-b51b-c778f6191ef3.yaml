@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 2e58ce17-a547-8214-b51b-c778f6191ef3
+noteId: 8f5517df-1f49-892f-b1d6-e7d4cd15ed51
+previous: null
+at: 2026-12-26T14:46:08.230Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: 233f1af4-e7a3-48b1-a20d-251edd6884b5
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "own-rights-api adds the limit of MapQueryEndpoint and its workaround to docs/project/known-issues.md, so it is not lost with this Specification. The package itself is not changed: this work changes nothing in src/ (U2), and a change of its public API needs a decision and a Specification of its own."
+  taskId: own-rights-api
+  taskTitle: Tell the caller their own rights in each module

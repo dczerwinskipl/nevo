@@ -1,0 +1,56 @@
+schemaVersion: 1
+id: compose-setup
+title: Start everything with Docker Compose
+type: implementation
+status: draft
+dependsOn:
+  - ui-frame
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: constraints
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: backend
+    section: beyond-the-api
+    required: true
+  - kind: specification-document
+    id: backend
+    section: starting-it
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: specification-document
+    id: backend
+    section: verification
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+    artifact: true
+  - kind: path
+    path: examples/IamConsole
+    required: true
+  - kind: path
+    path: .github/workflows/dotnet.yml
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true

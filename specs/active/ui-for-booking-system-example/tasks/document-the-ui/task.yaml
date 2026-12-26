@@ -1,0 +1,53 @@
+schemaVersion: 1
+id: document-the-ui
+title: Describe the UI and how to try it
+type: documentation
+status: draft
+dependsOn:
+  - connect-reservations
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: backend
+    section: docker-compose
+    required: true
+  - kind: specification-document
+    id: backend
+    section: documentation
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+  - kind: path
+    path: docs/development/booking-frontend.md
+    required: true
+    artifact: true
+  - kind: project-document
+    id: guides.example-app-walkthrough
+    required: true
+  - kind: project-document
+    id: development.local-setup
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

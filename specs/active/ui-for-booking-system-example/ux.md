@@ -152,6 +152,9 @@ The owner also decided on the mocks:
 - **Top of the navigation:** name of the hotel, "Room reservations" under it. With rights in several hotels it is a button with a menu of their names. A change opens the start page of the
   other hotel. The browser remembers the last one; the first time it is the first by name. The menu has only hotels in which the user may see at least one place;
   for a user with a right for all hotels these are the hotels of the list.
+- **No hotel to choose.** This happens only with a right for all hotels and no hotel named in any right, because the hotels then come only from the list. The list is empty: "Hotels" is the only place and the
+  start page, with "No hotels yet"; without `hotels.manage` the same words fill the page, without "Add the first one." and with "Sign out". The list cannot be read: a page "Could not load the hotels", with
+  "Try again" and "Sign out", and no places.
 - **A hotel without a name**, or when names cannot be read: "Hotel …00000a", everywhere a name would be. It is the **end** of the id: the ids of the demo hotels differ only there. `ShortId` of the
   console shows the beginning, so it does not fit. This is the only id on the screens.
 - **With several hotels a narrow window shows the name of the hotel under the title of every page**, also of one reservation, because the navigation is closed there (AC9). It is text; the hotel is
@@ -182,7 +185,8 @@ Each service answers for its own rights (M1), so one answer can be missing when 
 | All of them, or the known ones give no place | A page "Your rights could not be checked", with "Try again" and "Sign out". Never "You have no access" |
 
 - The rule behind it: New stay and Reservations are shown when **no known answer rules them out**; Rooms and Hotels only when the right is known.
-- So somebody without access, like `piotr`, can see Reservations for a short time while that service is down. They see no data, only the failure.
+- So somebody without access, like `piotr`, can see New stay and Reservations for a short time while the service Reservations is down. Reservations shows only the failure. New stay shows the free rooms, which
+  `piotr` may read, and "Reserve" ends with its own failure message. When the service is back, "Reserve" is refused (403): the rights are read again, and "You have no access" appears.
 - The rights are read again with "Try again" and when the user comes back to the window. Then the places appear, or "You have no access" when that is the answer.
 
 ### New stay
@@ -325,17 +329,17 @@ not answer. Done: a short message says that the room will be free in a moment.
 | Give a name | Names the hotel by its shortened id, and says that everybody who works there will see the name. Rules of the name as for a room: 1 to 100 characters, spaces at the ends cut off, the same name as another hotel is a hint and not a refusal, an error stands at the field and everything typed stays. Afterwards the name is shown everywhere at once, also on top of the navigation |
 | Change name | The same, with the present name filled in |
 | Add hotel | The same, and a note: adding a hotel gives nobody rights, an administrator does that. Repeating after a failure uses the same id |
-| Delete hotel | Only for a hotel without rooms. For a manager it says what really happens: the hotel **loses its name and stays in this list**, because the rights to it stay, and a name can be given again. For a user with the right for all hotels: it disappears from the list |
+| Delete hotel | Only for a hotel without rooms. For a manager it says what really happens: the hotel **loses its name and stays in this list**, because the rights to it stay, and a name can be given again; afterwards the message is "Name of the hotel removed". For a user with the right for all hotels: it disappears from the list, and the message is "Hotel deleted" |
 
 | State | What the user sees |
 | --- | --- |
 | The hotel has rooms | "Delete hotel" in the menu cannot be used, with the reason under it. A room is never removed, so this is for good |
 | Number of rooms cannot be read, or no `rooms.read` in this hotel | "Not known" in place of the number. "Delete hotel" can be used, and the server decides |
-| A room was added meanwhile | The refusal is in the dialog, the button cannot be used again, the list is read again |
+| The server refuses because of rooms: one was added meanwhile, or the number was not known | The refusal is in the dialog, the button cannot be used again, the list is read again |
 | Somebody else has just given it a name | "This hotel already has a name", the list is read again and shows it. When it is the same name, it counts as done |
 | Deleted meanwhile (404) | "This hotel is no longer in the list", the list is read again |
 | The deleted hotel was the chosen one | A manager stays in it, with the shortened id on top. A user with the right for all hotels goes on with the first other hotel |
-| No hotel at all | Possible only with the right for all hotels: "No hotels yet", "Add the first one." |
+| No hotel at all | Possible only with the right for all hotels: "No hotels yet", "Add the first one." It is then the start page ([The whole application](#the-whole-application)) |
 | Failed to load, saving failed | As everywhere: a message with "Try again", the dialog keeps what was typed |
 
 ### Narrow window
@@ -353,6 +357,8 @@ Small decisions of the designer, made when the screens were described. None chan
 - "Try to confirm" when the time of a proposal ran out and its days are not free. The mock shows this only for an unconfirmed reservation.
 - "Time ran out, too late", "Time ran out" when the room cannot be checked, a failed cancelling or holding, 404 and 403 have no picture.
 - Hotels: the number of rooms not known, a hotel named or deleted by somebody else, and an empty list have no picture. The two unknown rights that change only one page are described, not drawn.
+- Hotels: after a manager deleted a hotel the mock says "Usunięto hotel", and its refusal says that somebody has just added a room. The [texts](#texts) here are right.
+- "No hotel to choose" has no picture. The line about unknown rights is an `Alert` with a button.
 - The room filter is found by typing. The mock has a plain list.
 - The text of the note about a slow answer stands in the mock on New stay only; it is the same everywhere.
 
@@ -578,7 +584,7 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | A hotel with rooms cannot be deleted, also when they are out of use. | Hotelu z pokojami nie można usunąć, także gdy są wyłączone z użytku. |
 | The hotel will lose its name. It stays in this list, because you still have rights to it, and it can be given a name again. | Hotel straci nazwę. Zostanie na tej liście, bo nadal masz do niego uprawnienia, i będzie można nadać mu nazwę ponownie. |
 | The hotel will disappear from the list. | Hotel zniknie z listy. |
-| This hotel cannot be deleted · Somebody has just added a room to it. | Nie można usunąć tego hotelu · Ktoś dodał w nim przed chwilą pokój. |
+| This hotel cannot be deleted · It has rooms. Those out of use count too. | Nie można usunąć tego hotelu · Są w nim pokoje. Liczą się także wyłączone z użytku. |
 | This hotel already has a name | Ten hotel ma już nazwę |
 | This hotel is no longer in the list | Tego hotelu nie ma już na liście |
 | No hotels yet · Add the first one. | Nie ma jeszcze hoteli · Dodaj pierwszy hotel. |
@@ -596,7 +602,8 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | Room taken out of use: {room} | Wyłączono pokój: {room} |
 | Name saved: {hotel} | Zapisano nazwę: {hotel} |
 | Hotel added: {hotel} | Dodano hotel: {hotel} |
-| Hotel deleted: {hotel} | Usunięto hotel: {hotel} |
+| Name of the hotel removed: {former name} (for a manager) | Usunięto nazwę hotelu: {dawna nazwa} (dla kierownika) |
+| Hotel deleted: {hotel} (with the right for all hotels) | Usunięto hotel: {hotel} (z prawem do wszystkich hoteli) |
 
 ## Components and gaps in Nevo UI
 
@@ -613,7 +620,7 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | Number of people | `NumberInput` with `showSteppers` in a `Field` |
 | Free rooms, reservations, rooms | `InformationList`, as `List` and `Row`. A row of a free room does not open, its `Button` acts. A row of a reservation opens. Rooms have an `OverflowMenu`, destructive item last |
 | Hotels | As Rooms. "Give a name" is a `secondary` button at the end of the row. "Delete hotel" that cannot be used is a disabled `MenuItem` with its `description` |
-| Rights not known | `InlineNote` (`attention`) with a `Link`-like action for a part, `EmptyState` (`pane`) for all |
+| Rights not known | `Alert` (`attention`) with a small `secondary` `Button` in `actions` for a part, as for the other failures; `EmptyState` (`pane`) for all |
 | Waiting rows | `InformationList` rows with an icon and a `ghost` button; no box |
 | Room filter · its states | `Combobox` · `SegmentedControl` |
 | State | `Badge` with a text: `attention`, `success`, `neutral` |

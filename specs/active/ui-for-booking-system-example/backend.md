@@ -224,7 +224,7 @@ The rest of the screens uses endpoints that exist ([Data on the screens](screen-
 - Every list and every single row is limited to the hotels of the caller by the authorized query (C2), as today.
 - A1 is checked against the hotel in the command, before the handler, as `RegisterRoom` is.
 - **For findings F11 and F12 of the review:** while the rights to reservations are unknown, `piotr` sees free rooms, and "Reserve" answers 502 when the service is down and 403 when it is back. A user with
-  `allHotels` and an empty or missing answer of R4 has no chosen hotel, so R5 cannot be asked. What the screens say then has to be added to ux.md.
+  `allHotels` and an empty or missing answer of R4 has no chosen hotel, so R5 cannot be asked. [UX](ux.md#the-whole-application) says what the screens show then.
 
 ## Persistence
 

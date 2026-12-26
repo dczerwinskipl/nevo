@@ -1,0 +1,80 @@
+schemaVersion: 1
+id: find-free-room
+title: Find a free room for a guest
+type: ui-screens
+status: draft
+dependsOn:
+  - ui-frame
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: mockup
+    required: true
+  - kind: specification-document
+    id: ux
+    section: way-through
+    required: true
+  - kind: specification-document
+    id: ux
+    section: usability
+    required: true
+  - kind: specification-document
+    id: ux
+    section: limits
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: new-stay
+    required: true
+  - kind: specification-document
+    id: ux
+    section: narrow-window
+    required: true
+  - kind: specification-document
+    id: ux
+    section: not-in-the-mock
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: free-rooms-in-a-period
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: rooms
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+    artifact: true
+  - kind: path
+    path: docs/development/booking-frontend.md
+    required: true
+    artifact: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true
