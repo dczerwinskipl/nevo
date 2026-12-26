@@ -10,7 +10,7 @@ not change it.
   mock, start with "Screens first" and tell the owner that it is the first time they see it. A repair of a visible mistake needs neither.
 - **Look before you build.** Find the closest screen that shows the same kind of thing and the shared parts it uses. Then read the types of
   the Nevo UI component in the installed version. Do not write a property, a token or a component from memory.
-- **An application with a visual identity of its own** (a `visual-identity` document in its Specification) is built from that document and its
+- **An application with a visual identity of its own** (a `visual-identity` document in the context of the Task, or in the Specification its README names) is built from that document and its
   mockups. Put its type, colours, spacing and controls in one place of that application first, and build the screens from them. Do not mix them
   with Nevo UI, and do not carry them to another application.
 - **Data comes from the API** in finished work. When the screen needs something the API does not return, say so. Do not design an endpoint on the

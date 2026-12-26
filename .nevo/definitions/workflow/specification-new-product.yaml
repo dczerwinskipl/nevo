@@ -270,7 +270,7 @@ steps:
     purpose: Draft Tasks that together cover the screens, the behaviour and the solution, each one verifiable.
     instructions: |
       Every way of "Flows" in ux.md and every rule and acceptance scenario of behaviour.md belongs to a Task.
-      A Task that adds screens has the type `ui-screens`: the owner accepts them in the running application on made-up data first. Another change of screens, components or styles, and connecting screens to an API, has the type `ui-implementation`. Both go to the role `implementer-ui`; other code has the type `implementation`. Make the common base of the user interface an early Task, and let the Tasks of screens depend on it.
+      A Task that adds screens has the type `ui-screens`: the owner accepts them in the running application on made-up data first. Another change of screens, components or styles, and connecting screens to a new API, has the type `ui-implementation`. Both go to the role `implementer-ui`; other code has the type `implementation`. Make the common base of the user interface an early Task, and let the Tasks of screens depend on it.
       Give a Task of a screen these required context entries: the mockups that "Flows" names for its way, ux.md, behaviour.md, visual-identity.md, architecture.md and overview.md, and backend.md when the screen uses its contracts. Create the Task with `tasks create` and a `--context spec-doc:<document-id>` for each, because the list you finish with has no context; then put the Task on that list too, where it keeps its context. `specs documents list <spec-id>` shows the id of each path. A mockup that neither "Flows" nor "Reference screens" names is not a contract: leave it out.
     produces: tasks
     exitGates:
