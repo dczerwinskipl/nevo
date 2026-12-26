@@ -1,6 +1,6 @@
 # Public API draft
 
-Additions to the framework for Model E. **Approved by the owner on 2026-12-25** (C1, [decisions](decisions.md)), except number 5, which was added on 2026-12-26 and **waits for the owner's approval**. Nothing existing is removed; two attributes move to a correctly spelled namespace (D15). Changes for existing applications are under
+Additions to the framework for Model E. **Approved by the owner on 2026-12-25** (C1, [decisions](decisions.md)), and number 5, added later, on 2026-12-26. Nothing existing is removed; two attributes move to a correctly spelled namespace (D15). Changes for existing applications are under
 [Compatibility](#compatibility--migration-notes).
 
 | # | Capability | Solves |

@@ -70,7 +70,7 @@ stricter AC3. The answer to the decision request was "Its ok". The request said 
 
 | Topic | Decision | Task |
 |---|---|---|
-| Transient database errors | The application or the registration for its database says which errors of SQL Server and SQLite are transient. No reference to a provider in the framework. The form of the API is number 5 of the API draft and waits for approval | `outbox-failure-handling` |
+| Transient database errors | The application or the registration for its database says which errors of SQL Server and SQLite are transient. No reference to a provider in the framework. The form of the API is number 5 of the API draft. The owner approved both parts on 2026-12-26: the method `TreatAsTransient`, and looking through the plain `InvalidOperationException` that EF Core wraps around such an error | `outbox-failure-handling` |
 | Lost leases, reason in `LastError` | Corrected with it | `outbox-failure-handling` |
 | Tokens between services | A token is kept until shortly before it expires. A token without an issuer gives 401 | `service-tokens` |
 | A version conflict of an event in the monolith | A refusal, not a 500 | `monolith-event-conflicts` |
