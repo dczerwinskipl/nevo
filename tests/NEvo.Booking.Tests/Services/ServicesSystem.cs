@@ -74,7 +74,7 @@ internal sealed class ServicesSystem : IBookingSystem
 
     public static async Task<ServicesSystem> StartAsync(ServicesOptions options)
     {
-        var system = new ServicesSystem(await ExampleIdentityHost.StartAsync(), options);
+        var system = new ServicesSystem(await ExampleIdentityHost.StartAsync(defaultTokenLimit: options.DefaultTokenRequestLimit), options);
         try
         {
             system.StartAvailability();
@@ -96,6 +96,14 @@ internal sealed class ServicesSystem : IBookingSystem
     {
         await _availability!.DisposeAsync();
         _availability = null;
+    }
+
+    /// <summary>Reservations starts again with the same database and address, and with nothing in memory.</summary>
+    public async Task RestartReservationsAsync()
+    {
+        await _reservations!.DisposeAsync();
+        _reservations = null;
+        _reservations = new(ReservationsSettings);
     }
 
     public List<string> RoomsTables() => _roomsDatabase.Tables();
@@ -210,6 +218,9 @@ internal sealed record ServicesOptions(IReadOnlyList<User> Users)
     public string? SqlServerForReservations { get; init; }
 
     public Action<ServiceSettings>? ConfigureReservations { get; init; }
+
+    /// <summary>True when the identity host limits token requests as a deployment does.</summary>
+    public bool DefaultTokenRequestLimit { get; init; }
 
     /// <summary>Changes the settings of RoomManagement and of Availability before they start.</summary>
     public Action<ServiceSettings, ServiceSettings>? Configure { get; init; }

@@ -48,7 +48,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
     private readonly SentResets _resets = new();
     private readonly WebApplication _app;
 
-    private ExampleIdentityHost(bool development)
+    private ExampleIdentityHost(bool development, bool defaultTokenLimit)
     {
         Development = development;
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -64,10 +64,11 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
             ["Iam:Identity:SigningCertificate:Path"] = Certificate("signing", X509KeyUsageFlags.DigitalSignature),
             ["Iam:Identity:EncryptionCertificate:Path"] = Certificate("encryption", X509KeyUsageFlags.KeyEncipherment),
             ["Iam:Identity:AccountRequestLimit"] = "1000",   // every test request has the same (absent) remote address
-            ["Iam:Identity:TokenRequestLimit"] = "1000",
             ["Example:Setup:Clients:roommanagement:Secret"] = RoomManagementSecret,
             ["Example:Setup:Clients:reservations:Secret"] = ReservationsSecret
         };
+        if (!defaultTokenLimit)
+            settings["Iam:Identity:TokenRequestLimit"] = "1000";
         if (!development)
         {
             // What appsettings.Development.json holds for Development, with an https client.
@@ -96,9 +97,11 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
 
     public IServiceProvider Services => _app.Services;
 
-    public static async Task<ExampleIdentityHost> StartAsync(bool development = true)
+    /// <param name="development">False for the host as it runs outside Development.</param>
+    /// <param name="defaultTokenLimit">True for the limit of token requests of a deployment; the tests ask far more often.</param>
+    public static async Task<ExampleIdentityHost> StartAsync(bool development = true, bool defaultTokenLimit = false)
     {
-        var host = new ExampleIdentityHost(development);
+        var host = new ExampleIdentityHost(development, defaultTokenLimit);
         await using (var db = await host.Services.GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContextAsync())
             await db.Database.EnsureCreatedAsync();
         await host._app.StartAsync();

@@ -332,7 +332,10 @@ The worker warns once, at start, about waiting rows whose receiver has no transp
 - **A set aside event holds back later events with the same key** until `RetryAsync` or `DiscardAsync`.
 - **A receiver with an older NEvo** sends no `nevoOutcome`, so its failures answered with 500 are deferred and never counted.
   Update receivers first.
-- **`OAuthAuthenticationStrategy` gets a new token for every message.** It does not keep one.
+- **`OAuthAuthenticationStrategy` keeps its token** in its instance until shortly before it expires. A token that the
+  receiver rejects earlier, for example after the signing key was replaced, is still used until then. An answer without
+  `expires_in` is not kept, and an instance that is created for every call asks for a token every time
+  ([`NEvo.Web`](../reference/packages/NEvo.Web.md)).
 - **Any 2xx answer counts as delivered**, also one that a proxy sends.
 - On SQL Server set `READ_COMMITTED_SNAPSHOT ON` (EF Core does so for a database that it creates), otherwise publishers,
   workers and operators can deadlock.

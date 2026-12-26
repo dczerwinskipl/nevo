@@ -1,5 +1,6 @@
 using LanguageExt;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using NEvo.Web.Client;
 
@@ -20,7 +21,7 @@ public static class BookingServiceCalls
     /// <summary>The name of the HTTP client that gets the tokens.</summary>
     public const string TokenClient = "ServiceCalls/TokenClient";
 
-    // A token is asked for before every message, outside the time limit of the client that sends the message.
+    // A token is asked for before a message when the kept one has to be renewed, outside the time limit of the client that sends the message.
     private static readonly TimeSpan TokenTimeout = TimeSpan.FromSeconds(2);
 
     /// <summary>
@@ -59,20 +60,30 @@ public static class BookingServiceCalls
     {
         services.AddHttpClient(TokenClient, client => client.Timeout = TokenTimeout);
 
+        // One for each called service, so that its token is kept: the options of a client are built again and again.
+        services.TryAddKeyedSingleton(service, (provider, _) => new ClientCredentials(provider, configuration.GetSection(SectionName)));
+
         // After every registration of the client, which sets no authentication.
         services.AddOptions<HttpClientServiceConfiguration>(service).PostConfigure<IServiceProvider>((options, provider) =>
-            options.AuthenticationStrategy = new ClientCredentials(provider, configuration.GetSection(SectionName)));
+            options.AuthenticationStrategy = provider.GetRequiredKeyedService<ClientCredentials>(service));
         return services;
     }
 
-    // The client factory reads these options itself, so it is resolved when a message is sent and not while the options are built.
+    // The client factory reads these options itself, so it is resolved when the first message is sent and not while the options
+    // are built.
     private sealed class ClientCredentials(IServiceProvider provider, IConfiguration settings) : IAuthenticationStrategy
     {
-        public Task<Either<Exception, HttpClient>> AuthenticateHttpClientAsync(HttpClient client) => new OAuthAuthenticationStrategy(
+        private OAuthAuthenticationStrategy? _strategy;
+        private object? _gate;
+
+        public Task<Either<Exception, HttpClient>> AuthenticateHttpClientAsync(HttpClient client)
+            => LazyInitializer.EnsureInitialized(ref _strategy, ref _gate, Create).AuthenticateHttpClientAsync(client);
+
+        private OAuthAuthenticationStrategy Create() => new(
             provider.GetRequiredService<IHttpClientServiceFactory>(),
             Options.Options.Create(new HttpClientServiceConfiguration { Name = TokenClient }),
             settings["TokenEndpoint"] ?? "",
             settings["ClientId"] ?? "",
-            settings["ClientSecret"] ?? "").AuthenticateHttpClientAsync(client);
+            settings["ClientSecret"] ?? "");
     }
 }

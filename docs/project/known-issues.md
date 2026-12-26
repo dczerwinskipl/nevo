@@ -141,10 +141,9 @@ code-fix backlog.
 - **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with
   `OAuthAuthenticationStrategy`.
 - **Current behavior:** Setting the strategy in an options configuration that resolves `IHttpClientServiceFactory` makes
-  the factory wait for itself, so the first command of the host hangs without an error. The strategy also requests a new
-  token for every message and sends no scope.
-- **Practical consequence:** Resolve the factory when a message is sent, as
-  `examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs` does.
+  the factory wait for itself, so the first command of the host hangs without an error. The strategy also sends no scope.
+- **Practical consequence:** Create the strategy when the first message is sent and reuse it, so that it keeps its token,
+  as `examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs` does.
 - **Intended behavior:** A registration method for client credentials.
 - **Severity / usage recommendation:** Follow the example's shape.
 - **Source:** `NEvo.Web`.

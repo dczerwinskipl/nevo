@@ -24,4 +24,13 @@ internal static class UserJwts
         };
         return new JsonWebTokenHandler().CreateToken(descriptor);
     }
+
+    /// <summary>An unsigned token with <c>"iss": null</c>, which the token library does not write.</summary>
+    public static string UnsignedWithANullIssuer(string sub, string audience)
+    {
+        var expires = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds();
+        return $"{Encode("""{"alg":"none","typ":"JWT"}""")}.{Encode($$"""{"iss":null,"sub":"{{sub}}","aud":"{{audience}}","exp":{{expires}}}""")}.";
+
+        static string Encode(string json) => Base64UrlEncoder.Encode(json);
+    }
 }

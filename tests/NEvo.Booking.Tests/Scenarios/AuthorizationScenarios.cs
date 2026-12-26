@@ -56,7 +56,8 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
                 UserJwts.Sign(foreignKey, issuer, Users.ManagerOfA.Name, roles, audience),
                 UserJwts.Sign([], issuer, Users.ManagerOfA.Name, roles, audience, unsigned: true),
                 // The issuer only selects how the token is validated.
-                UserJwts.Sign(foreignKey, ExampleIdentityHost.Issuer, Users.ManagerOfA.Name, roles, ExampleIdentityHost.Audience)
+                UserJwts.Sign(foreignKey, ExampleIdentityHost.Issuer, Users.ManagerOfA.Name, roles, ExampleIdentityHost.Audience),
+                UserJwts.UnsignedWithANullIssuer(Users.ManagerOfA.Name, audience)
             ];
 
             foreach (var token in tokens)

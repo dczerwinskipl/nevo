@@ -76,7 +76,7 @@ public static class BookingBearerAuthentication
 
         try
         {
-            return new JsonWebTokenHandler().ReadJsonWebToken(authorization[prefix.Length..].Trim()).Issuer.TrimEnd('/');
+            return new JsonWebTokenHandler().ReadJsonWebToken(authorization[prefix.Length..].Trim()).Issuer?.TrimEnd('/'); // null for "iss": null
         }
         catch (ArgumentException)
         {

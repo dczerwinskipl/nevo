@@ -306,6 +306,30 @@ public sealed class ServicesFailureTests
     [Theory]
     [InlineData("Down")]
     [InlineData("Slow")]
+    public async Task WithATokenKept_AStoppedIdentityHost_ChangesNothingBetweenServices(string identity)
+    {
+        await using var broken = await ServicesFailureSystem.StartAsync();
+        var system = broken.System;
+        var reception = broken.Reception;
+        var roomId = await system.ARoomAsync();
+        // The setup gets the tokens of Reservations for Availability and RoomManagement.
+        var confirmed = await system.AConfirmedReservationAsync(roomId, Stay);
+        (await reception.ReservationsAsync()).Items.Should().OnlyContain(r => r.RoomName != null);
+        system.ReservationsSettings.ProductTokenLimit = true;
+        broken.Identity.Now = Enum.Parse<IdentityConnection.State>(identity);
+
+        var pending = await reception.ReservedAsync(Hotels.A, roomId, Later);
+        await (await reception.ConfirmAsync(pending)).ShouldBeOkAsync();
+        await (await reception.ChangePeriodAsync(confirmed, new(26, 30))).ShouldBeOkAsync();
+        await (await reception.ConfirmAsync(confirmed)).ShouldBeOkAsync();
+
+        (await reception.ReservationsAsync()).Items.Should().OnlyContain(r => r.RoomName != null);
+        await system.ShouldBecomeFreeAsync(roomId, Stay, ARestart); // the event of the given up days arrives
+    }
+
+    [Theory]
+    [InlineData("Down")]
+    [InlineData("Slow")]
     public async Task WithoutTheIdentityHost_NothingThatAsksIsStored_AndTheRestWorks_AndEventsWait(string identity)
     {
         await using var broken = await ServicesFailureSystem.StartAsync();
@@ -317,8 +341,13 @@ public sealed class ServicesFailureTests
         var withdrawn = await system.AConfirmedReservationAsync(withdrawnRoom, Stay);
         await (await reception.ChangePeriodAsync(withdrawn, Later)).ShouldBeOkAsync();
         var pending = await reception.ReservedAsync(Hotels.A, cancelledRoom, Later);
+        // A restart, so that Reservations has no token.
+        await system.RestartReservationsAsync();
+        reception = broken.Reception;
         system.ReservationsSettings.ProductTokenLimit = true;
         broken.Identity.Now = Enum.Parse<IdentityConnection.State>(identity);
+        // The first request of a host is slow by itself, and the calls below are timed.
+        await reception.ReservationsAsync();
 
         foreach (var send in new Func<Task<HttpResponseMessage>>[]
                  {

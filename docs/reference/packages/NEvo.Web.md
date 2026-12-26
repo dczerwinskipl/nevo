@@ -124,14 +124,29 @@ additional DI-resolved constructor parameters beyond the required
 grant (`grant_type=client_credentials`) against a configured token endpoint, then sets
 it as the outbound `Authorization` header. It is itself an `HttpClientServiceBase`
 subclass — token-fetching goes through the same `SendAsync`/error-wrapping as any other
-request. It only supports the client-credentials grant — no authorization-code,
-refresh-token, or token-caching support; a token is fetched fresh on every
-`AuthenticateHttpClientAsync` call.
+request. It only supports the client-credentials grant — no authorization-code or
+refresh-token support.
+
+**Kept tokens.** An instance keeps its token and uses it for later calls:
+
+- It asks for a new one from one minute before the token expires (`expires_in`), but never earlier than after half of its
+  lifetime.
+- An answer without a positive `expires_in` is not kept.
+- Callers that need a token at the same moment share one request and its result, also an error. A failed request is not
+  kept, so the next call asks again.
+
+The token belongs to the instance. **Create one strategy for each client and reuse it:** an instance that is created for
+every call asks for a token every time. Build it when the first call is made, not while options are configured
+(`docs/project/known-issues.md` § "Client-credentials authentication configured through options hangs the client").
+
+**Changes for existing applications.** One instance that serves several calls no longer asks before each of them.
+Permissions or a client that were withdrawn have an effect only with the next token.
 
 ## Limitations
 
-- `OAuthAuthenticationStrategy` only supports the client-credentials grant, with no
-  token caching between requests.
+- `OAuthAuthenticationStrategy` only supports the client-credentials grant and sends no scope.
+- A kept token that the receiver rejects before it expires, for example after the signing key was replaced, is still used
+  until it is renewed.
 - `RestClientServiceBase.GetAsync` puts `queryParams` in the request body rather than
   the URL query string — see `docs/project/known-issues.md` § "`RestClientServiceBase.GetAsync`
   puts query parameters in the request body" before relying on it.
@@ -147,4 +162,4 @@ refresh-token, or token-caching support; a token is fetched fresh on every
 ## Examples and tests
 
 No dedicated `tests/NEvo.Web.Tests/` project exists in this repository today. `tests/NEvo.Messaging.Web.Tests/` covers the errors and
-cancellation of this package through the REST client of messages.
+cancellation of this package through the REST client of messages, and the kept tokens in `OAuthAuthenticationStrategyTests`.

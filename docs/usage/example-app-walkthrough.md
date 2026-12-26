@@ -190,7 +190,7 @@ user. Permissions are checked on the command of the user, where it arrives. The 
 | Error after the hold | Everything rolled back | The handler releases the hold; otherwise it ends after 15 minutes |
 | Crash after the hold | Everything rolled back | The hold ends after 15 minutes |
 | Availability is down | Cannot happen | Reserving, changing and confirming fail with `500` and store nothing. Cancelling and withdrawing a change work, and the room is freed later |
-| The identity host is slow or down | Users cannot sign in; nothing else changes | A service gets no token for others. Reserving, changing and confirming fail with `500` and store nothing. Cancelling and withdrawing work for users who are signed in. Lists show rooms without names. Events wait, and no attempt is counted |
+| The identity host is slow or down | Users cannot sign in; nothing else changes | Nothing changes for others while a service still has a token, up to 30 minutes. After that, or after a restart of the service, it gets none. Reserving, changing and confirming then fail with `500` and store nothing. Cancelling and withdrawing work for users who are signed in, but a service that restarted during the outage answers them with `401`. Lists show rooms without names. Events wait, and no attempt is counted |
 | One answer to a confirmation lost | Cannot happen | The second try succeeds |
 | Database or outbox table of a service missing or down | The host does not start, or requests fail | A service without its database does not start, and requests that need the missing database or table fail. A running service keeps running: its worker logs the error, pauses and goes on, and events arrive later |
 | Both answers to a confirmation lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list |
@@ -253,8 +253,20 @@ long one give them time.
 
 ### The identity host is down
 
+A service keeps its token until shortly before it expires, so for up to 30 minutes a stopped identity host changes
+nothing for the calls between services. To see what happens without a token, restart Reservations, which forgets it:
+
 ```bash
 STAY=$(node -p "crypto.randomUUID()"); reserve 2030-07-01 2030-07-05
+dnx aspire.cli@17.0.2 --yes -- resource Reservations restart
+```
+
+Wait until Reservations is healthy again. The restarted service also has to read the keys of the identity host, which check
+your token. A request for a reservation that does not exist does that, and needs no token of the service. Then stop the
+identity host:
+
+```bash
+post "$RESERVATIONS/api/reservations/cancel" "$RAFAL" "{\"reservationId\":\"$(node -p 'crypto.randomUUID()')\"}"   # 404
 dnx aspire.cli@17.0.2 --yes -- resource Identity stop
 ```
 

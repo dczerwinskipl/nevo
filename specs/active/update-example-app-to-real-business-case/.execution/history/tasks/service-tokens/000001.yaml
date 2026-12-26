@@ -1,0 +1,117 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: service-tokens
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T09:23:04.852Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a05215ef-aefe-4101-821f-b99293028ca1
+hostData:
+  kind: agent-attempt
+  attemptId: be009740-f786-4380-a761-3ebf32ec3b8e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 37c4d24e93ba2109aa93ead2a9e65044548b33ab3f055c4d4a46bfd5aab2498f
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T09:51:21.647Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a05215ef-aefe-4101-821f-b99293028ca1
+requestDigest: 7432f3d12623079f05a6e7576b9050a958c3953fe84beee85ecc0e25ae86a358
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `OAuthAuthenticationStrategy` keeps its token per instance: until one minute before `expires_in`, at least half of the lifetime; no usable `expires_in`, not kept; callers at the same moment share one request and its result, also an error; a failure is not kept. No public API change: the time source is an internal `TimeProvider` property, with `InternalsVisibleTo NEvo.Messaging.Web.Tests` in `NEvo.Web.csproj`.
+    - `ServiceCalls.cs`: one strategy for each called service (keyed singleton), created when the first message is sent.
+    - `IssuerOf` returns null for `"iss": null`.
+    - Tests: new `OAuthAuthenticationStrategyTests` (Messaging.Web.Tests) and `ServicesTokenTests`; new `WithATokenKept_AStoppedIdentityHost_ChangesNothingBetweenServices`; `WithoutTheIdentityHost_...` restarts Reservations first, its assertions unchanged; the null-issuer token in `AMissingUnsignedOrForeignToken_Is401`. `ExampleIdentityHost.StartAsync` can keep the default token limit.
+    - Docs: `NEvo.Web` reference, limits in `inbox-outbox.md`, walkthrough table and "The identity host is down", the known issue.
+
+    ## Checks
+    - Before the code change: the two null-issuer cases (500), the two kept-token cases and the token-limit test failed.
+    - `dotnet build` (root): 0 errors, 1 warning (the last run was incremental, so it does not count all warnings).
+    - `dotnet test --no-build` (root): 24 test projects, 2189 passed, 0 failed, 0 skipped. `Category=SqlServer` tests ran (LocalDB).
+    - `nevo-specflow docs check --write`: OK, 69 documents.
+    - AppHost `microservices`: ran the bash blocks of "The identity host is down" as written (with `dnx` calling `dnx.cmd`, and waits between blocks): reserve 200, restart, unknown cancel 404, confirm 500, `roomName` null, cancel 200, room not free, free again after Identity started. The kept-token sentence was not tried by hand; the tests cover it. The AppHost and its SQL container (`sql-c6a64413`, stopped, not removed) were stopped afterwards.
+
+    ## Assumptions and risks
+    - `expires_in` sent as a string of digits is accepted; fractions and other values count as unusable.
+    - The client secret and the other `ServiceCalls` credentials are now read once, at the first message: changing them needs a restart.
+    - A restarted service cannot check user tokens of the identity host while that host is down (401). The walkthrough says so and its steps send one request before the stop; the architecture table does not say it yet (agent note added).
+  artifacts: []

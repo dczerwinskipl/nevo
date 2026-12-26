@@ -64,7 +64,7 @@ internal sealed class Network
     }
 }
 
-/// <summary>The connection of a service to the identity host, where it gets a token before every message.</summary>
+/// <summary>The connection of a service to the identity host, where it gets its tokens.</summary>
 internal sealed class IdentityConnection
 {
     public enum State { Up, Down, Slow }
