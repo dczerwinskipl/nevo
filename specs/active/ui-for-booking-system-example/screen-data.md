@@ -230,3 +230,81 @@ The UI is started and checked with the services only (U3, U6 in the [overview](o
 - `tests/NEvo.Booking.Tests` against the real hosts over HTTP, on SQLite: monolith 84, services 142, domain and identity host 87, all passed.
   The tests that need SQL Server (trait `Category=SqlServer`: migrations and two users at the same moment) were not run.
 - The application was **not** started with its containers, and nothing was looked at in a browser: there is no screen yet.
+
+## Data on the screens
+
+For every value and action on the [accepted screens](ux.md#screens-and-states): **there** (the API gives it), **another form** (it can be put together from what is there), **missing** (see
+[Missing data](#missing-data)). Codes and rules of the sources are in [Available data](#available-data).
+
+### Values
+
+| Screen | Value | State | Source, or how it is made |
+| --- | --- | --- | --- |
+| All | User name | there | Claim `name` of the access token |
+| All | Hotels of the user, places and actions they may use | **missing** (M1) | |
+| All | Name of the hotel | **missing** (M2) | |
+| All | Number of waiting reservations | **missing** (M3) | `total` of the overdue list has only those whose time is over |
+| New stay | Waiting rows: room, period, time to confirm, proposal | **missing** (M3) | The fields are in the reservation row; the selection is missing |
+| New stay | First possible day | there | A rule: after today in UTC. The screen takes the later one of UTC and the local calendar |
+| New stay | Number of people | on the screen only | Not sent and not stored |
+| New stay | Free rooms with name and for how many people | another form | `free-rooms` gives ids; name, capacity and status from all pages of `/api/rooms` of the hotel. Both must answer |
+| New stay | "Too small" | another form | Capacity compared with the number of people |
+| New stay, one reservation | Nights | another form | Days between `start` and `end` |
+| New stay, one reservation | Time left, "held until", bar | there, **an estimate** | `confirmBy` against the clock of the computer; the bar needs the whole time, 15 minutes, which the API does not give (M6). A wrong clock shows a wrong time; the answer to "Confirm" decides |
+| Reservations | Rows of "Current", "Waiting", "Past and cancelled", by room and days, in the right order, with a total | **missing** (M3) | |
+| Reservations | Room name | there | `roomName`; null when RoomManagement does not answer → "No name" |
+| Reservations | State, overdue | another form | `status`, `confirmBy`, the proposal and the clock |
+| Reservations | Rooms in the filter | there | All pages of `/api/rooms`, also inactive ones |
+| One reservation | Everything about one reservation by its address | **missing** (M4) | The same fields as in the list |
+| One reservation | For how many people the room is | another form | From `/api/rooms`. Left out when it does not answer |
+| One reservation | Whether the room is still free after the time ran out | another form | The room is, or is not, in `free-rooms` for these days. "Not there" can also mean its own firm claim, therefore the screen offers "Try to confirm" |
+| Change dates | Whether this room is free in the new days | another form | The same way |
+| Change dates | Nights that cannot be chosen | another form | The present period and a proposal whose time is not over |
+| Rooms | Name, for how many people, in use or not | there | `/api/rooms`, all pages; search and order are made on the screen |
+| Rooms | Another room with the same name | another form | Compared with the list |
+| Take out of use | Current reservations of the room | **missing** (M3, M5) | |
+
+### Actions
+
+All actions exist with the input they need. None has to change (C1).
+
+| On the screen | Request | Refusals and what the screen does |
+| --- | --- | --- |
+| Reserve, Try again | `POST /api/reservations`, id made by the screen and kept for the repetition | `room.not-available`, `room.unknown` → somebody was faster. `reservation.already-made` → success. `reservation.period-not-in-future` → error at the days. `concurrency-conflict`, 500 → "Try again" |
+| Confirm reservation, Confirm new dates, Try to confirm | read, then `/confirm` | `hold.expired` → "Time ran out". `reservation.cancelled`, `concurrency-conflict` → changed by somebody. 500 → "Try again" |
+| Cancel and choose another room, Cancel reservation | read, then `/cancel` | `reservation.cancelled` → shows "Cancelled" |
+| Reserve again | `POST /api/reservations` with a new id, then `/cancel` of the old one | As "Reserve". The second part can fail alone, and the screen says so |
+| Hold new dates | read, then `/change-period` | `room.not-available`, `reservation.period-not-in-future` → in the dialog |
+| Keep present dates | read, then `/withdraw-change` | `reservation.cancelled` → changed by somebody |
+| Add room | `POST /api/rooms`, id made by the screen and kept for the repetition | `room.already-registered` → success. Name and capacity → at the field |
+| Change room | `/api/rooms/change`, always both values | The same, and `room.inactive` → the list is read again |
+| Take out of use | `/api/rooms/deactivate` | `room.inactive` → the list is read again |
+
+- "Read, then" is needed because the API has no version of a reservation: the screen compares the present state with the one it shows. A change in the moment between the two is still possible and is
+  accepted; no version is added (C1).
+- `room.inactive` cannot come from "Reserve" today: Availability knows such a room as not available. The screen treats it like "somebody was faster" all the same.
+
+## Missing data
+
+What the screens need and the API does not have. How it is delivered is decided in [Data and API](backend.md); here is only what is needed and what the user loses without it.
+
+| # | Needed | For | Without it |
+| --- | --- | --- | --- |
+| **M1** | The hotels in which the signed-in user has rights, and which of `rooms.read`, `rooms.manage`, `availability.read`, `reservations.read`, `reservations.manage` they have in each | Navigation, hotel menu, actions that are shown, "no access" (AC9, AC10) | The screen cannot tell "no right" from "nothing there". Guessing from 403 fails for lists, and a hotel without rooms stays invisible. **The application cannot be built without it** |
+| **M2** | A name for each hotel id | Top of the navigation, hotel menu | The user sees a shortened id. The domain gets no hotel, so names come from settings. *Assumption* |
+| **M3** | Reservations of one hotel, selected by: state (current, waiting, past and cancelled), one room, days in common with a period, the proposed one included. Order: nearest arrival first, shortest time first, latest first. With a `total` | Waiting rows, the number in the navigation, Reservations, "Take out of use" | AC3 and AC4 cannot be met: the list begins with the oldest stays, and the screen would have to read all of them, thousands, 100 at a time |
+| **M4** | One reservation by its id, only for hotels with the right | The page of a reservation, reading before an action, "Try again" | The screen has to search all pages before every action |
+| **M5** | Number of current reservations of one room | "Take out of use" (AC7) | Nothing new when M3 has the room and a `total` |
+| **M6** | How long a hold lasts | The bar under the time left | The bar assumes 15 minutes and is wrong with another setting. The time itself is right. **Can stay missing** |
+
+- "Current" means not cancelled and departure after today; "waiting" means `Pending`, or with a proposal, whatever the days are. Which "today" is used at midnight is decided with the API; the screens
+  accept UTC.
+- M1, M3 and M4 exist in no form today. M2 is a setting.
+- **The amounts:** the lists of rooms are read whole. This is meant for up to a few hundred rooms in a hotel.
+
+### Beyond the API
+
+- The three services have to be reached through one address (C3).
+- The demo data have no reservation and no user with two hotels. To see the screens as in the mock, they need reservations that are confirmed, waiting, with a proposed period, past and cancelled
+  (AC16), and one user with rights in both hotels (AC9).
+- A reservation that waits is only waiting for 15 minutes after the demo script. Afterwards it is shown as "Time ran out", which is a useful example too.

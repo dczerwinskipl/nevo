@@ -45,3 +45,13 @@ documents:
     path: backend.md
     type: backend
     baselineRevision: 0daabe68c733b94aeecdfcb5b62fcbb23db15b65d2879088340a8a16ee7e47e4
+  - authoring:
+      state: draft
+      generation: 38bcf7c82e286f98b912be98d3915ae9b7dfbba95e2b224849ebb82c5b13bbb0
+    id: mockup
+    path: mockups/booking-app.html
+    type: mockup
+    origin:
+      ref: artifact:e972ac36-8c51-4666-a4b1-e44b69230905@1
+      sessionId: a7c1acef-1116-460e-8a64-8f5feefd96a7
+      revision: 61a515c8fd7a9d565872a485473179cf3f4d3abc5178aedac99d42736a79f2ce

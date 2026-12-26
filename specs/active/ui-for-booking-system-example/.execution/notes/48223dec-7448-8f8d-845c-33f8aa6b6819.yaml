@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 48223dec-7448-8f8d-845c-33f8aa6b6819
+kind: idea
+title: Propose the calendar for a stay to Nevo UI
+body: |-
+  The owner accepted a calendar for a stay that Nevo UI does not have (S4 in ux.md) and agreed that it is built in the booking example first and proposed to Nevo UI later.
+
+  **Missing today:** `DateRangePicker` shows one month, always in a panel under a field, and needs "Done". Its range calendar (`DateRangeCalendarPanel`) is not exported, so it cannot stand open in a dialog.
+
+  **Proposal for Nevo UI (a pull request in nevo-specflow), after the calendar works in the example:** export a range calendar that can stand alone, with one or two months by the width of its container, blocked days with a visible reason, and an option to close the picker with the second day.
+source:
+  step: screens
+  stepTitle: Design the screens
+  attempt: 1
+  attemptId: 5dee8728-4f94-4dc3-bc1b-f8124feb4851
+  sessionId: a7c1acef-1116-460e-8a64-8f5feefd96a7
+target: {}
+refs:
+  - path: specs/active/ui-for-booking-system-example/ux.md
+createdAt: 2026-12-26T13:11:35.188Z
+actor:
+  archetype: ux-designer
+  provider: claude
+  model: opus
