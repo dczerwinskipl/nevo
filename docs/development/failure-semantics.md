@@ -6,7 +6,7 @@ status: current
 read_when:
   - modifying event dispatch
   - adding or reordering middleware
-  - working with outbox partitioning
+  - working with outbox partitioning or delivery order
 summary: >
   Shared rollback, isolated handler failures, inbox redelivery, retry boundaries,
   cancellation and uncertain commits.
@@ -124,5 +124,13 @@ If it is transient, the event comes again and the next error shows then.
 
 ## Outbox partition-assignment semantics
 
-The outbox supports filtering by partition. Automatic partition assignment and
-concurrent relay coordination remain outside the [transaction model](transaction-model.md).
+Partitions are not assigned: every row is written with partition zero, and only `GetMessagesToPublishAsync` can filter by
+it. A publisher of your own that reads with that method coordinates its readers itself.
+
+The [outbox delivery](inbox-outbox.md#outbox-delivery) does not use partitions. It coordinates its workers with a lease per
+row and keeps the order per `[PartitionKey]` value and receiver, with [limits](inbox-outbox.md#order-and-its-limits). It runs
+outside the [transaction model](transaction-model.md): only storing the rows joins the publisher's transaction, and delivery
+is at least once.
+
+The sender counts a `failed`, `refused`, `not-found` or `forbidden` answer against `MaxAttempts`. It defers the event without
+counting when it gets no usable answer, `unavailable` included.

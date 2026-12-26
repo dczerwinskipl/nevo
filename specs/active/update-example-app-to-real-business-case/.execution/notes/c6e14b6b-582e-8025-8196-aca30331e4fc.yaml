@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: c6e14b6b-582e-8025-8196-aca30331e4fc
+kind: issue
+title: "Package documents of the outbox: a stale sentence and the two open review findings"
+body: |-
+  Seen while writing the guides of `docs-outbox-delivery`. These are package documents, outside the scope of that Task, so they are unchanged.
+
+  1. `packages.nevo-messaging` says about `MessageReceiverUnavailableException`: "Nothing in NEvo throws it yet." The REST client of `NEvo.Messaging.Web` returns it.
+  2. `packages.nevo-messaging-web`, the receiver example of "Events to other hosts", registers no transaction provider (open finding F2 of the finished Task `outbox-rest-receivers`): add `AddEntityFrameworkMessageTransactions<TDbContext>()`. The example in `guides.inbox-outbox` has it.
+  3. The same document sends the operator to the log of the receiver for the reason of a counted answer (finding F1 there): a `Left` of an event is not logged by `/dispatch`. `guides.inbox-outbox` says what is logged.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f15d2d1a-11fd-47ed-bc43-2e1de5b71195
+  sessionId: 5872d69e-1ae7-43d1-8b28-2cf9c75d5190
+  taskId: docs-outbox-delivery
+target:
+  taskId: remove-example-app
+refs:
+  - path: docs/reference/packages/NEvo.Messaging.md
+  - path: docs/reference/packages/NEvo.Messaging.Web.md
+createdAt: 2026-12-26T00:33:51.796Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

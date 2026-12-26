@@ -93,18 +93,32 @@ code-fix backlog.
 - **Related spec/task:** Found during the `update-example-app-to-real-business-case`
   specification, which does not repair it.
 
-## Outbox publishing and relational test coverage
+## Limits of the outbox
 
-`AddEntityFrameworkOutbox<TDbContext>()` now registers the EF store and message
-headers survive a JSON round-trip. Three delivery features remain deferred.
+- **Affected feature:** `NEvo.Messaging.EntityFramework`'s outbox and outbox delivery.
+- **Current behavior:** Partitions are not assigned: rows are written with partition zero also when they have a partition
+  key. Published and discarded rows are never deleted. With `AddOutbox()` alone nothing sends the rows and concurrent readers
+  can select the same one. The delivery keeps the order of publishing, which depends on the clocks of the instances.
+- **Practical consequence:** The table grows. A publisher of your own has to be coordinated.
+- **Intended behavior:** Not specified.
+- **Severity / usage recommendation:** Remove old rows yourself, use the delivery or coordinate your readers, and review
+  migrations and clustered indexes against your database. See the [limits of the delivery](../usage/inbox-outbox.md#limits).
+- **Source:** `NEvo.Messaging`, `NEvo.Messaging.EntityFramework`.
+- **Related spec/task:** `update-example-app-to-real-business-case`.
 
-- **Locking.** Concurrent readers can select the same row. Coordinate consumers externally.
-- **Partition assignment.** Writes use partition zero even when a partition key is present.
-- **Background publisher.** Supply a worker to poll and deliver stored envelopes.
-  `AddOutbox()` selects the publishing strategy that stores them.
+## Database errors of SQL Server and SQLite are not seen as transient
 
-Relational transaction tests run on SQLite. SQL Server container tests remain deferred.
-Review provider-specific migrations and clustered indexes against your target database.
+- **Affected feature:** `/dispatch` of `NEvo.Messaging.Web`, and transaction retries.
+- **Current behavior:** A database error is transient only for a `TimeoutException` or a `DbException` with `IsTransient`.
+  `SqlException` and `SqliteException` do not set it.
+- **Practical consequence:** While the receiver's database is offline or locked, its events are answered `failed`, count as
+  attempts and are set aside after about eight and a half minutes with the default options.
+- **Intended behavior:** The application or the provider-specific registration says which errors are transient (decided,
+  not implemented).
+- **Severity / usage recommendation:** Send set aside events again with `IOutboxDeliveryStore.RetryAsync`; for longer
+  outages raise `MaxAttempts`.
+- **Source:** `NEvo.Messaging.Web` (`TransientFailures.cs`).
+- **Related spec/task:** `update-example-app-to-real-business-case`.
 
 ## `RestClientServiceBase.GetAsync` puts query parameters in the request body
 

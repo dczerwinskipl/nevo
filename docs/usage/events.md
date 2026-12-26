@@ -71,6 +71,16 @@ Parallel handlers each get an isolated DI scope (distinct scoped services, e.g. 
 message context with cloned headers (`CorrelationId` preserved), and their own handler middleware chain.
 `EventProcessingOptions.StopOnFirstFailureWhenNonTransactional` stops sequential execution after the first failing handler only when there is no active transaction.
 
+### Handlers here and receivers elsewhere
+
+With the [outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts), one event can have handlers in this host and
+receivers in others. Publishing stores one row per receiver and then runs the handlers here, as described above. The handlers
+of a receiver run later, in its own transaction, so their failure does not reach the publisher. An event with neither a
+handler nor a receiver returns `Left(EventWithoutReceiverException)`.
+
+With only `AddOutbox()` an event is stored and **no handler of this host runs**. An event marked `[PrivateMessage]` always
+stays in this process.
+
 ## Constraints and failure modes
 
 With transactional messaging, sequential events default to `Required`. A shared

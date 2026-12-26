@@ -5,7 +5,7 @@ title: Cross-service messaging
 status: current
 summary: >
   Dispatching a command or a query from one service to another over REST, generalized from
-  the example app's cross-service scenario.
+  the example app's cross-service scenario, and choosing between a command and an event.
 read_when:
   - sending messages across services over HTTP with NEvo.Messaging.Web
 ---
@@ -16,6 +16,32 @@ read_when:
 
 Dispatch a command from one service (the caller) to another (the receiver) over HTTP,
 instead of handling it locally. A [query](#asking-another-service) works the same way.
+
+## Command or event
+
+| Use a command when | Use an event when |
+|---|---|
+| You ask one service to do something and need its answer now | You tell others what has happened and do not need an answer |
+| A refusal or a failure must stop your operation | Your operation must succeed also while the others are down |
+| There is exactly one handler | There can be any number of handlers and receivers |
+
+A command is sent while you wait, and no transaction spans both services: the receiver can have done the work although your
+operation fails afterwards. An event is stored in the outbox with your change and sent later, at least once, so the receiver
+needs the [inbox](inbox-outbox.md) and reacts with a delay.
+
+## Send events through the outbox worker
+
+`AddEntityFrameworkOutboxDelivery<TDbContext>()` runs a worker that sends stored events, and `AddRestEventReceiver` names a
+service that gets them:
+
+```csharp
+builder.Services.AddEntityFrameworkOutboxDelivery<MessagingDbContext>();
+builder.Services.AddRestEventReceiver(o => { o.Name = "service-b"; o.BaseAddress = new Uri("https://service-b.internal/api/messages/"); },
+    typeof(OrderPlaced));
+```
+
+Publish with `IEventPublisher` as usual. The [inbox/outbox guide](inbox-outbox.md#deliver-events-to-other-hosts) has the
+receiver's registration, the order, retries and what an operator does.
 
 ## Prerequisites
 
@@ -103,4 +129,5 @@ boundary rather than being handled locally.
 ## Next steps
 
 [Inbox/outbox](inbox-outbox.md) — for making cross-service message delivery
-idempotent and transactional, rather than best-effort.
+idempotent and transactional, rather than best-effort. A command or a query is not stored: it is sent once, when you
+dispatch it.

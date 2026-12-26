@@ -96,7 +96,7 @@
       "read_when": [
         "modifying event dispatch",
         "adding or reordering middleware",
-        "working with outbox partitioning"
+        "working with outbox partitioning or delivery order"
       ],
       "summary": "Shared rollback, isolated handler failures, inbox redelivery, retry boundaries, cancellation and uncertain commits.",
       "related": [
@@ -129,7 +129,7 @@
         "implementing idempotency",
         "modifying message persistence"
       ],
-      "summary": "Inbox (idempotency) and outbox (transactional message publishing) abstractions. Both are opt-in — not required for basic messaging scenarios.",
+      "summary": "Inbox (idempotency) and outbox (transactional message publishing) abstractions, and the delivery of outbox events: contracts, lease and order. Both are opt-in — not required for basic messaging scenarios.",
       "related": [
         "development.transaction-model",
         "development.messaging-pipeline"
@@ -417,7 +417,8 @@
       "file": "docs/development/transport-development.md",
       "read_when": [
         "adding a new transport to NEvo itself",
-        "implementing IExternalMessageDispatchStrategy"
+        "implementing IExternalMessageDispatchStrategy",
+        "implementing IOutboxTransport"
       ],
       "summary": "How to add a new transport mechanism to NEvo itself, as distinct from a consumer using an existing one. Worked example: NEvo.Messaging.Web.",
       "related": [
@@ -488,7 +489,7 @@
       "read_when": [
         "sending messages across services over HTTP with NEvo.Messaging.Web"
       ],
-      "summary": "Dispatching a command or a query from one service to another over REST, generalized from the example app's cross-service scenario.",
+      "summary": "Dispatching a command or a query from one service to another over REST, generalized from the example app's cross-service scenario, and choosing between a command and an event.",
       "related": []
     },
     {
@@ -562,9 +563,10 @@
       "status": "current",
       "file": "docs/usage/inbox-outbox.md",
       "read_when": [
-        "enabling transactional outbox or idempotent inbox in a service"
+        "enabling transactional outbox or idempotent inbox in a service",
+        "delivering events to other hosts, or finding, repeating and discarding undelivered events"
       ],
-      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior and schema migration.",
+      "summary": "Enabling idempotent message processing and transactional publish in your own handler, with EF registration, redelivery behavior, delivery of events to other hosts and schema migration.",
       "related": []
     },
     {

@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: b59a9acb-af86-899a-bffd-80bff47b4fa5
+noteId: 00ebd9a1-d1ab-88c3-9487-2bd3111b981b
+previous: null
+at: 2026-12-26T00:34:08.964Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f15d2d1a-11fd-47ed-bc43-2e1de5b71195
+  sessionId: 5872d69e-1ae7-43d1-8b28-2cf9c75d5190
+  taskId: docs-outbox-delivery
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: guides.inbox-outbox says to use a new scope after a failed publish outside a transaction ('After a failed publish') and to keep order keys short ('Order key'); development.inbox-outbox names the tracked row for both stores.
+  refs:
+    - path: docs/usage/inbox-outbox.md
+    - path: docs/development/inbox-outbox.md
