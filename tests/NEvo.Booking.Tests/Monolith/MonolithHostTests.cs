@@ -83,7 +83,7 @@ public sealed class MonolithHostTests
         JsonDocument.Parse(swagger).RootElement.GetProperty("paths").EnumerateObject().Select(p => p.Name)
             .Should().NotContain(p => p.Contains("hold", StringComparison.OrdinalIgnoreCase) || p.Contains("claim", StringComparison.OrdinalIgnoreCase)
                                       || p.Contains("dispatch", StringComparison.OrdinalIgnoreCase));
-        system.SqliteTables().Should().BeEquivalentTo("Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations", "audit_records");
+        system.SqliteTables().Should().BeEquivalentTo("Rooms", "KnownRooms", "Claims", "Maintenances", "Reservations", "Hotels", "audit_records");
     }
 
     private static MonolithSystem Start(Subscriber subscriber) => new(Users.All, services: services =>

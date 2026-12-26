@@ -36,7 +36,7 @@ public sealed class ServiceHostTests
         rooms.Should().Contain("/api/rooms/deactivate").And.Contain("/api/messages/dispatch").And.NotContain("/api/maintenance");
         availability.Should().Contain("/api/maintenance/cancel").And.Contain("/api/messages/dispatch").And.NotContain("/api/rooms");
         string[] ofEveryService = ["audit_records", "InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages"];
-        system.RoomsTables().Should().BeEquivalentTo([.. ofEveryService, "Rooms"]);
+        system.RoomsTables().Should().BeEquivalentTo([.. ofEveryService, "Rooms", "Hotels"]);
         system.AvailabilityTables().Should().BeEquivalentTo([.. ofEveryService, "KnownRooms", "Claims", "Maintenances"]);
         system.ReservationsTables().Should().BeEquivalentTo("InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages", "Reservations");
     }

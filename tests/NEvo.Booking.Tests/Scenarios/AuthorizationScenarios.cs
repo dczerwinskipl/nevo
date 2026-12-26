@@ -84,7 +84,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     public async Task MyRights_OfOneRole_AreThoseOfTheModuleInItsHotel()
     {
         await ShouldHaveRightsAsync(Users.ManagerOfA, Module.RoomManagement,
-            In("rooms.read", Hotels.A), In("rooms.manage", Hotels.A));
+            In("rooms.read", Hotels.A), In("rooms.manage", Hotels.A), In("hotels.manage", Hotels.A));
         await ShouldHaveRightsAsync(Users.ManagerOfA, Module.Availability,
             In("availability.read", Hotels.A), In("maintenance.manage", Hotels.A));
         await ShouldHaveRightsAsync(Users.ManagerOfA, Module.Reservations,
@@ -95,7 +95,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     public async Task MyRights_OfTwoRolesInTwoHotels_ArePutTogether()
     {
         await ShouldHaveRightsAsync(ReceptionInA, Module.RoomManagement,
-            In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B));
+            In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B), In("hotels.manage", Hotels.B));
         await ShouldHaveRightsAsync(ReceptionInA, Module.Availability,
             In("availability.read", Hotels.A, Hotels.B), In("maintenance.manage", Hotels.B));
         await ShouldHaveRightsAsync(ReceptionInA, Module.Reservations,
@@ -106,7 +106,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     public async Task MyRights_NameAHotelOnce_WhenTwoRolesGiveItsRight()
     {
         await ShouldHaveRightsAsync(ReceptionInAAndB, Module.RoomManagement,
-            In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B));
+            In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B), In("hotels.manage", Hotels.B));
         await ShouldHaveRightsAsync(ReceptionInAAndB, Module.Reservations,
             In("reservations.read", Hotels.A, Hotels.B), In("reservations.manage", Hotels.A, Hotels.B));
     }

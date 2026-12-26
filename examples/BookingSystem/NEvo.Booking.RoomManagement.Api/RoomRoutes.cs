@@ -21,6 +21,10 @@ public static class RoomRoutes
         app.MapCommandEndpoint<RegisterRoom>("/api/rooms").RequireAuthorization();
         app.MapCommandEndpoint<ChangeRoom>("/api/rooms/change").RequireAuthorization();
         app.MapCommandEndpoint<DeactivateRoom>("/api/rooms/deactivate").RequireAuthorization();
+        app.MapQueryEndpoint<GetHotels, HotelPage>("/api/hotels").RequireAuthorization();
+        app.MapCommandEndpoint<AddHotel>("/api/hotels").RequireAuthorization();
+        app.MapCommandEndpoint<RenameHotel>("/api/hotels/rename").RequireAuthorization();
+        app.MapCommandEndpoint<DeleteHotel>("/api/hotels/delete").RequireAuthorization();
         return app;
     }
 }

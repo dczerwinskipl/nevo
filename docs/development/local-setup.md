@@ -152,6 +152,10 @@ Their password is `Booking-demo-2026`, and so is the one of `admin` when the scr
 for this local example only. If `admin` already has another password, set `ADMIN_PASSWORD`.
 The identity host limits sign-ins per minute, so wait a minute after several runs in a row.
 
+The IAM database of the monolith (`booking-iam.db` in its project folder) keeps the roles and the rights it was created
+with. One created before `hotels.manage` existed does not get the new right: stop the setup, delete the file and run the
+demo script again.
+
 ### Modes of the services
 
 In `microservices` the services take the roles of users from `Authorization:Mode`. The default is

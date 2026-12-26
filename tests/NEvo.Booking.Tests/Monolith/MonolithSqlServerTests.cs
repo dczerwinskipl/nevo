@@ -41,7 +41,8 @@ public sealed class MonolithSqlServerTests
         {
             context.Database.HasPendingModelChanges().Should().BeFalse($"{context.GetType().Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
-            (await context.Database.GetAppliedMigrationsAsync()).Should().ContainSingle("each context has a history of its own");
+            (await context.Database.GetAppliedMigrationsAsync()).Should()
+                .HaveCount(context is RoomManagementDbContext ? 2 : 1, "each context has a history of its own");
         }
     }
 

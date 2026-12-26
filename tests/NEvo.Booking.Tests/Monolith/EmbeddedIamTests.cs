@@ -23,7 +23,7 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
         var admin = new User("admin", null);
         string[][] permissions =
         [
-            ["rooms.read", "rooms.manage"],
+            ["rooms.read", "rooms.manage", "hotels.manage"],
             ["availability.read", "maintenance.manage"],
             ["reservations.read", "reservations.manage"]
         ];

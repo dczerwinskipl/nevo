@@ -23,6 +23,25 @@ namespace NEvo.Booking.RoomManagement.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("NEvo.Booking.RoomManagement.Domain.Hotel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Hotels", "rooms");
+                });
+
             modelBuilder.Entity("NEvo.Booking.RoomManagement.Domain.Room", b =>
                 {
                     b.Property<Guid>("Id")

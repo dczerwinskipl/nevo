@@ -1,0 +1,127 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: hotels-api
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T15:25:55.897Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 56cdca38-0afd-49df-8f4c-2fd4a10ecc5a
+hostData:
+  kind: agent-attempt
+  attemptId: f5c519b5-754d-4193-82f0-e78b8bf32e85
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 0b4140ce9f12e1a7c05e210bf1b05c10c5c5bfef502a720519d4db429f5b9f99
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T15:42:49.620Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 56cdca38-0afd-49df-8f4c-2fd4a10ecc5a
+requestDigest: 16ad072b526cc105bef0c45e4abb2a40577d9e0c9d56a2cc7bba7389b51d3762
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## What was done
+
+    - `Hotel` (id, name, version) in `RoomManagement.Domain`, table `rooms.Hotels`, migration `20261226152818_Hotels` that only adds the table (`dotnet ef migrations add`, EF tool 10.0.16 installed in the ignored scratch folder). No reference between `Rooms` and `Hotels`.
+    - R4 `GET /api/hotels`, A1 to A3 (`HotelCommands.cs`, `HotelQueries.cs`, `RoomRoutes.cs`), refusal codes `hotel.already-added`, `hotel.missing-id`, `hotel.invalid-name`, `hotel.name-too-long`, `hotel.has-rooms`. `hotel.already-added` is checked before the name; rooms out of use count; registering a room is unchanged.
+    - `hotels.manage` scoped by hotel, for `hotel-manager` in the service and in the role template of the monolith; in the answer of R1; `Iam__Bootstrap__Grants__6` in the launch profile.
+    - Audit `hotel.added`, `hotel.renamed`, `hotel.deleted` (operations `hotels.add`, `hotels.rename`, `hotels.delete`).
+    - `development.local-setup`: an old `booking-iam.db` has to be deleted.
+    - Tests: `RoomManagementHotelTests`, `HotelScenarios` run in the monolith, `local-roles` and `claims-roles`.
+
+    ## Checks (all after the last change)
+
+    - `dotnet build`: 0 errors.
+    - `dotnet test` from the root: exit 0, 24 test projects, 2342 tests, 0 failed, 0 skipped (`NEvo.Booking.Tests`: 387). No skips, so the `Category=SqlServer` tests really ran.
+    - `nevo-specflow docs check`: OK, 69 documents, index current.
+    - Not run: the hosts by hand, in Aspire or in Docker.
+    - No test of its own for `concurrency-conflict` on a simultaneous rename or delete (it rests on the version token), nor for two simultaneous adds.
+
+    ## Assumptions
+
+    - **Existing tests beyond the four named in `task.md` changed.** Adding `hotels.manage` to the answer of R1, which the Task requires, breaks the exact lists of `AuthorizationScenarios` (three `MyRights` tests) and `EmbeddedIamAuthorizationTests.MyRights_OfTheAdministrator_AreForAllHotels`. Only the expected right was added. The sentence "No other existing test changes" did not foresee this.
+    - In the two SQL Server tests, RoomManagement now has two applied migrations, every other context still one.
+    - The test of `hotel.missing-id` uses a manager whose rights name the empty id: the services have no right for all hotels, so anyone else gets 403 for it, as with a room.
+    - `hotels.manage` is in the permission group `hotels`.
+
+    ## For later Tasks
+
+    - The demo script, `README.md`, the walkthrough and `anna` are untouched; they are not in this Task.
+  artifacts: []

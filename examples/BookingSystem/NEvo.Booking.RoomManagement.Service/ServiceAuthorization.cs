@@ -27,7 +27,7 @@ internal static class ServiceAuthorization
             .AddHttpIdentity()
             .UseLocalRoles(roles =>
             {
-                roles.Role("hotel-manager").Grants<ReadRooms>().Grants<ManageRooms>();
+                roles.Role("hotel-manager").Grants<ReadRooms>().Grants<ManageRooms>().Grants<ManageHotels>();
                 roles.Role("reception").Grants<ReadRooms>();
                 roles.Role("maintenance-planner").Grants<ReadRooms>();
                 // It assigns roles in the other setup and gets no business access; known, so that its assignment is valid.

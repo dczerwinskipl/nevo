@@ -20,7 +20,9 @@ public sealed class GetMyRoomRightsHandler(IAuthorizer authorizer) : IQueryHandl
     public Task<Either<Exception, MyRoomRights>> HandleAsync(GetMyRoomRights query, IMessageContext context, CancellationToken cancellationToken) =>
         GrantsAsync<ReadRooms>(cancellationToken)
             .BindAsync(read => GrantsAsync<ManageRooms>(cancellationToken)
-                .MapAsync(manage => new MyRoomRights([.. read.Concat(manage).GroupBy(grant => grant.Permission).Select(ToRight)])));
+                .BindAsync(manage => GrantsAsync<ManageHotels>(cancellationToken)
+                    .MapAsync(hotels => new MyRoomRights(
+                        [.. read.Concat(manage).Concat(hotels).GroupBy(grant => grant.Permission).Select(ToRight)]))));
 
     private Task<Either<Exception, IReadOnlyList<Grant>>> GrantsAsync<TPermission>(CancellationToken cancellationToken)
         where TPermission : IPermissionDefinition =>

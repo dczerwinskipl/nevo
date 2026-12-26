@@ -14,7 +14,8 @@
         "Iam__Bootstrap__Grants__2": "availability.read",
         "Iam__Bootstrap__Grants__3": "maintenance.manage",
         "Iam__Bootstrap__Grants__4": "reservations.read",
-        "Iam__Bootstrap__Grants__5": "reservations.manage"
+        "Iam__Bootstrap__Grants__5": "reservations.manage",
+        "Iam__Bootstrap__Grants__6": "hotels.manage"
       },
       "applicationUrl": "http://localhost:7210"
     }
