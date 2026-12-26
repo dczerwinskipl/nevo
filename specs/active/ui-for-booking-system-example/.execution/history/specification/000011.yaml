@@ -1,0 +1,130 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: solution
+attempt: 1
+sequence: 11
+startedAt: 2026-12-26T14:19:42.127Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 55e9bce8-e3ac-4a7c-83fb-f772e94af6d3
+hostData:
+  kind: agent-attempt
+  attemptId: b929550a-7277-46dd-8c59-059beed4088d
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: e2e70edb9a2aec305b0f07514c7841fde20cda09bd7d862e11434ba866a61575
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T14:39:37.821Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 55e9bce8-e3ac-4a7c-83fb-f772e94af6d3
+requestDigest: 9acb2fc504eb1a5ff050b1c6977cb1367c6ceb899054759607cc71de3862cbb8
+outcome:
+  kind: transition
+  transition: designed
+  result: pass
+  feedback: |-
+    Result: solution designed. backend.md has the contracts, errors, rights, persistence, start with Docker Compose and verification. No screen has to be changed because of the API.
+
+    **What the owner approves with this result**
+    - Nine new endpoints of the example: three reads of the caller's own rights, hotels (list, add, rename, delete), reservations for a place on the screen, one reservation. Existing endpoints do not change. No public
+      NEvo API, therefore no api-draft.md. No new NuGet package.
+    - The right `hotels.manage` for the role `hotel-manager`, and in the start settings of the monolith also for `admin`: without it `admin` could no longer assign that role. An existing `booking-iam.db` has to be deleted.
+    - One new table `rooms.Hotels` with a migration.
+    - Docker Compose as described: one network for the four .NET hosts, the ports of Aspire plus 7209 for the UI, a script that makes the certificate file and random secrets.
+
+    **Decided by the owner in this step:** the UI is an own project in `examples/BookingSystem/web`, checked by CI; `@internationalized/date` may be a direct dependency.
+
+    **Worth checking:** the table "What a screen gets". A stopped service answers 502 without JSON. With RoomManagement down an action on a reservation is about 4.5 seconds slower.
+
+    **Tried** (throwaway copy, not part of the change; details under "What was tried")
+    - `dotnet test tests/NEvo.Booking.Tests` with the new reads and hotel actions: 341 passed, 4 failed. The four compare exact lists of tables or migrations and have to be adapted; they are named in backend.md.
+    - Docker Compose with the four hosts, without a UI: demo script, reserving, stopped services, restart.
+    - `npm ci` of the UI packages from the new place.
+    - `specs documents validate`: valid. No project file was changed.
+
+    **Assumptions:** user `anna` and hotel C in the demo data; a hotel has few open reservations and thousands in total, so no new index; 7209 as the port of the UI; `Current`, `Waiting`, `Past` and the paths as named.
+
+    **For the next step**
+    - The open findings F9 to F13 are about ux.md and the mock and are not answered here. backend.md says what the API answers in the cases of F11 and F12. They need a place in the Tasks before the screens are built,
+      or a return to the screens.
+    - API and screens can be built at the same time: the contracts give the shape for made-up data. The new screens need the project of the UI first.
+    - The note about `MapQueryEndpoint` is an idea for NEvo itself; nothing here waits for it. The note 48223dec is for after the calendar works.
+
+    **Documents changed:** backend.md; overview.md, two rows of "Affected Areas" (place of the UI, CI).
+
+    **Not tried:** a UI in a browser, sign-in with the new client, health checks of the containers, other operating systems.
+  artifacts: []
+confirmation:
+  state: pending

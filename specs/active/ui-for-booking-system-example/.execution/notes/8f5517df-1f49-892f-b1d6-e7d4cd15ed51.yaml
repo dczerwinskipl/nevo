@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 8f5517df-1f49-892f-b1d6-e7d4cd15ed51
+kind: issue
+title: MapQueryEndpoint cannot map a query without parameters
+body: |-
+  `MapQueryEndpoint<TQuery, TResult>` (`NEvo.Messaging.Web`) binds the query with `[AsParameters]`. For a query record without constructor parameters, ASP.NET binds the properties of the base `Message` instead, and
+  answers 400 because the id and the creation time of the message are not in the address. Seen when `GET /api/reservations/my-rights` was tried for this Specification; `NEvo.Iam.Web` works around it with its own
+  `MapGet`, as a comment there says.
+
+  The example maps these routes with `MapGet` too, so nothing here waits for it. But a user of the package cannot do the same well, because `ToHttpResult`, which turns errors into 403, 404 and 409, is internal.
+
+  Idea: let `MapQueryEndpoint` create a query without parameters itself, or make the translation of results public. Both change the public API of the package and need the owner's approval.
+source:
+  step: solution
+  stepTitle: Design the solution
+  attempt: 1
+  attemptId: b929550a-7277-46dd-8c59-059beed4088d
+  sessionId: 55e9bce8-e3ac-4a7c-83fb-f772e94af6d3
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Web/RoutesExtensions.cs
+  - path: src/NEvo.Iam.Web/IamEndpointRouteBuilderExtensions.cs
+    line: 65
+createdAt: 2026-12-26T14:39:24.481Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

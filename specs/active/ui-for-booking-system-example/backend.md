@@ -64,7 +64,7 @@ administrator. The data is there: `IAuthorizer.For(...).GetAccessAsync()` and `G
 - **The number of rooms** on the screen needs no new API: it is `total` of `GET /api/rooms` for one hotel, one request for each row. That is enough for the few hotels of a manager.
 - *Assumption:* whoever has `hotels.manage` in a hotel also has `rooms.read` there, as every role of the example does. With a role in IAM that breaks this, a hotel would look unnamed, and "Give a name"
   would answer that it exists already.
-- The right for all hotels exists only in the monolith, for `admin`, and its start settings name every right one by one. `hotels.manage` is not among them until it is added.
+- The right for all hotels exists only in the monolith, for `admin`, whose start settings name every right one by one ([Demo data and settings](#demo-data-and-settings)).
 - A deleted hotel that is still in somebody's rights has no name again. Without a name, or when RoomManagement does not answer, the screens show a shortened id.
 
 ### M3, M4 and M5: reservations
@@ -80,10 +80,6 @@ administrator. The data is there: `IAuthorizer.For(...).GetAccessAsync()` and `G
 - **M5:** the dialog reads the current reservations of the room with the first read. `total` is their number. The unconfirmed ones are counted from the rows, because "waiting" also has past
   reservations and confirmed ones with a proposal.
 - "Today" is the day in UTC, as in the domain (`Reservations.Domain/Period.cs`).
-- *For the design:* the order of "waiting" compares times to confirm. As far as known, EF Core cannot sort a `DateTimeOffset` on SQLite, on which most tests run; this was not tried here. The overdue list
-  already reads the open reservations and applies the rule in memory, which also suits "waiting". "Past and cancelled" grows for good and has to be paged in the database.
-- *For the design:* every read of reservations asks RoomManagement for names and waits up to 2 seconds for them (`Reservations.Service/Program.cs`). The screens read before and after an action, so with
-  a RoomManagement that hangs an action can take up to about 4 seconds longer.
 
 ### M6: length of a hold
 
@@ -94,7 +90,8 @@ shown. The length is not stored with a reservation: the API could give the prese
 
 | Subject | Decision | By |
 | --- | --- | --- |
-| Calendar for a stay (S4) | The example may depend on `react-aria-components` directly, in the version Nevo UI uses (1.23.0 today, already in `web/iam/package-lock.json`). The two versions move together | Owner (C5) |
+| Calendar for a stay (S4) | The example may depend on `react-aria-components` directly, in the version Nevo UI uses (1.23.0 today, already in `web/iam/package-lock.json`), and on `@internationalized/date` (3.12.4), whose days it works with. The versions move together with Nevo UI | Owner (C5) |
+| Place of the UI code | An own project in `examples/BookingSystem/web`, checked by CI | Owner |
 | One address for the browser (C3) | The container of the UI passes requests on by their path. The paths of the modules do not overlap, so the hosts need no CORS and do not change. `/api/messages` is not passed on. A path belongs to one module only, also a new one for hotels | *Assumption* |
 | User with two hotels (AC9) | One more demo user with **different** roles in A and B, so that the change of the hotel also changes the places. Added to the settings of the three services and to the demo script | *Assumption* |
 | Trying out "Hotels" (U7) | The same user is also manager of a **third hotel without a name and without rooms**. After the script A and B have names and rooms, so without it nobody could give a name or delete a hotel | *Assumption* |
@@ -103,6 +100,216 @@ shown. The length is not stored with a reservation: the API could give the prese
 
 ## Contracts
 
+Nine new endpoints. Their code belongs to the example; `src/` stays as it is, so there is no public NEvo API and no `api-draft.md`. The reads and the hotel actions were tried in a throwaway copy of the
+repository ([What was tried](#what-was-tried)).
+
+| # | Request | Message | Right | Screens |
+| --- | --- | --- | --- | --- |
+| R1 | `GET /api/rooms/my-rights` | `GetMyRoomRights` | signed in | All: navigation, hotel menu, actions, "no access"; rows of Hotels |
+| R2 | `GET /api/availability/my-rights` | `GetMyAvailabilityRights` | signed in | All |
+| R3 | `GET /api/reservations/my-rights` | `GetMyReservationRights` | signed in | All |
+| R4 | `GET /api/hotels` | `GetHotels` | `rooms.read` | All: name of the hotel; Hotels |
+| R5 | `GET /api/reservations/find` | `FindReservations` | `reservations.read` | New stay: waiting rows; the number in the navigation; Reservations; Rooms: "Take out of use" |
+| R6 | `GET /api/reservations/{reservationId}` | `GetReservation` | `reservations.read` | One reservation; New stay: "held"; before and after every action on a reservation |
+| A1 | `POST /api/hotels` | `AddHotel` | `hotels.manage` | Hotels: "Give a name", "Add hotel" |
+| A2 | `POST /api/hotels/rename` | `RenameHotel` | `hotels.manage` | Hotels: "Change name" |
+| A3 | `POST /api/hotels/delete` | `DeleteHotel` | `hotels.manage` | Hotels: "Delete hotel" |
+
+The rest of the screens uses endpoints that exist ([Data on the screens](screen-data.md#data-on-the-screens)). The addresses and answers are the same in the monolith and in the services (C4). Days are
+`yyyy-MM-dd`, the end not included. Ids are GUIDs. An action answers `{}`.
+
+### R1 to R3: rights of the caller
+
+```json
+{ "rights": [
+  { "permission": "rooms.read",    "allHotels": false, "hotels": ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"] },
+  { "permission": "hotels.manage", "allHotels": false, "hotels": ["00000000-0000-0000-0000-00000000000b"] }
+] }
+```
+
+- One entry for each permission of the module that the caller has somewhere; several roles are put together. No permission: `{ "rights": [] }`, never 403.
+- `allHotels: true` has an empty `hotels`; the hotels then come from R4.
+- The screens ignore permissions they do not know, such as `maintenance.manage`.
+- Each module has its own message and types, as each has its own `HotelScope` and refusals. A common project for about 20 lines would tie the modules together.
+- These messages have no parameter and therefore cannot use `MapQueryEndpoint`: it would ask for the id and time of the message in the address and answer 400. The route is a `MapGet` that dispatches the
+  message. The translation of errors in `NEvo.Messaging.Web` is internal, so a failure is thrown and becomes 500, as in `OwnProfile.cs`.
+
+### R4: hotels
+
+`GET /api/hotels?skip=0&take=20` → `{ "items": [{ "hotelId": "…", "name": "Hotel A" }], "total": 1 }`
+
+- The hotels of the list in which the caller has `rooms.read`, by name, then id. At most 100 at once, `total` counts the same hotels, as for rooms. The screens read all pages.
+- A hotel from R1 to R3 that is not in the answer has no name. The answer does not say that; the screen compares.
+
+### R5: reservations for a place on the screen
+
+`GET /api/reservations/find?hotelId=…&view=Waiting&roomId=…&start=…&end=…&skip=0&take=20`
+
+| Parameter | |
+| --- | --- |
+| `hotelId` | Required |
+| `view` | Required: `Current`, `Waiting` or `Past`, **with the capital letter**, as `status` has it |
+| `roomId` | Optional |
+| `start`, `end` | Optional, only together. Reservations with at least one night in the period, of their own or the proposed period |
+| `skip`, `take` | 20 by default, at most 100 |
+
+| `view` | Which | Order |
+| --- | --- | --- |
+| `Current` | Not cancelled, and `end` after today | `start`, the nearest first |
+| `Waiting` | `Pending`, or with a proposal, whatever the days are | Running times first, the shortest first; then those that ran out, the last one first |
+| `Past` | Cancelled, or `end` today or earlier | `start`, the latest first |
+
+- The answer is the page that `GET /api/reservations` gives: the same row, the same `total`. Equal places are ordered by id.
+- The time that counts in `Waiting` is `proposal.confirmBy` when there is a proposal, otherwise `confirmBy`.
+- "Today" is the day in UTC, and `today` and `now` are read once for a request.
+- A past reservation nobody confirmed is in `Past` and in `Waiting`; ux.md wants it so.
+- **Uses:** waiting rows and number: `view=Waiting&take=100`. "Take out of use": `view=Current&roomId=…&take=100`, `total` and the rows with `status` `Pending`. Reservations: `take=50`, "Show more" with
+  `skip`; the screen drops a row it already has, because the list can move between two pages.
+- The two present lists stay. The documentation says what each is for: this one for screens, the plain list and the overdue one for the walkthrough.
+
+### R6: one reservation
+
+`GET /api/reservations/{reservationId}` → one row, without a page around it. 404 when there is none, or it is in a hotel without the right. An address whose last part is not a GUID is also 404.
+
+### A1 to A3: hotels
+
+| Action | Body | Refusals (409) |
+| --- | --- | --- |
+| Add | `{ "hotelId": "…", "name": "Hotel A" }` | `hotel.already-added`, `hotel.missing-id`, `hotel.invalid-name`, `hotel.name-too-long` |
+| Rename | `{ "hotelId": "…", "name": "Hotel Baltic" }` | `hotel.invalid-name`, `hotel.name-too-long` |
+| Delete | `{ "hotelId": "…" }` | `hotel.has-rooms` |
+
+- A name has 1 to 100 characters and is not only spaces, as for a room. It is not unique. The server keeps the spaces at the ends; the screen cuts them off.
+- "Has rooms" counts those out of use too.
+- `hotel.already-added` is checked first. The screen then reads R4: the same name counts as success.
+- **Registering a room does not look at the list of hotels** (C1). When somebody registers a room at the moment another person deletes the hotel, the room stays in a hotel without a name. This is allowed.
+
+### Demo data and settings
+
+| What | Change |
+| --- | --- |
+| Role `hotel-manager` | Gets `hotels.manage` in the service RoomManagement and in the role template of the monolith |
+| Start settings of the monolith | `hotels.manage` is **needed** among the rights of `admin` (`Iam__Bootstrap__Grants__6`). Without it `admin` may no longer give anybody the role `hotel-manager`, because nobody can hand on a right they do not have. An existing `booking-iam.db` does not take over the change: delete the file and run the demo script again |
+| New user `anna` | `reception` in A, `hotel-manager` in B and in a third hotel `00000000-0000-0000-0000-00000000000c`, which gets no name and no rooms |
+| Demo script | Names A (`maria`) and B (`ewa`); `hotel.already-added` is fine. Reservations in the coming weeks as `rafal`: one waiting, one confirmed, one confirmed with a proposal, one cancelled. It asks R5 first and makes only what is missing, so a second run gives a new waiting one when the time of the first ran out |
+
 ## Errors and permissions
 
+### What a screen gets
+
+| Answer | When | Screen |
+| --- | --- | --- |
+| 200 | | |
+| 400, without `nevoCode` | A missing or malformed parameter, also an unknown `view` | An error of the screen; as "failed" |
+| 401 | Not signed in, or the token ended | Signs in again and comes back to the address |
+| 403 | R4 to R6: the right is missing in every hotel. A1: missing in this hotel. A2, A3: missing everywhere | "You no longer have access to this" |
+| 404 | R6, A2, A3: not there, or in a hotel without the right | R6: "This reservation is not here". A2: "no longer in the list". A3: counts as done |
+| 409 with a code | The refusals above; `period.invalid` for R5 with one day only or with an end that is not after the start | By the code |
+| 409 `concurrency-conflict` | A hotel was renamed or deleted at the same moment | As in Rooms: the list is read again |
+| 500 | Something failed, also when Availability does not answer an action (about 10 seconds) | "Failed", "Try again" |
+| 502, 504, **not JSON** | The service itself is down. This answer comes from the web server of the UI, at once | The same as 500. The screens must not expect a problem document |
+
+- Two people adding the same hotel at the same moment: one of them can get 500, as with rooms. "Try again" then answers `hotel.already-added`.
+- With RoomManagement down, each read of reservations takes about 2.2 seconds, because it waits for the names of rooms. An action with a read before and after it is about 4.5 seconds slower. The line
+  "This is taking longer than usual" covers it; nothing is changed for it.
+
+### Rights
+
+| Right | Role | New |
+| --- | --- | --- |
+| `hotels.manage`, limited to hotels | `hotel-manager` | yes |
+| `rooms.read`, `reservations.read` | as today | no |
+
+- R1 to R3 need a sign-in and no permission. They tell only about the caller; nobody can ask about somebody else.
+- Every list and every single row is limited to the hotels of the caller by the authorized query (C2), as today.
+- A1 is checked against the hotel in the command, before the handler, as `RegisterRoom` is.
+- **For findings F11 and F12 of the review:** while the rights to reservations are unknown, `piotr` sees free rooms, and "Reserve" answers 502 when the service is down and 403 when it is back. A user with
+  `allHotels` and an empty or missing answer of R4 has no chosen hotel, so R5 cannot be asked. What the screens say then has to be added to ux.md.
+
+## Persistence
+
+| Module | Change |
+| --- | --- |
+| RoomManagement | Table `rooms.Hotels`: `Id` (key, given by the caller), `Name` (100), `Version` (concurrency). One new migration `Hotels` that only adds the table. No reference between `Rooms` and `Hotels` |
+| Reservations, Availability | None |
+
+- Nothing is filled in for existing databases: their hotels have no name until somebody gives one.
+- The three actions are in the audit log like those of rooms: `hotel.added`, `hotel.renamed`, `hotel.deleted`.
+- `Current` and `Past` are filtered, sorted and paged in the database. `Waiting` reads the open reservations of the hotel and sorts them in memory, as the overdue list does. *Assumption:* a hotel has few open
+  ones, because reception cancels what ran out.
+- There is no new index. `HotelId` has one, which is enough for thousands of reservations in a hotel (*assumption,* not measured).
+
+## Starting it
+
+### The UI
+
+- An own project in `examples/BookingSystem/web` (owner's decision): React, the same package versions as `web/iam`, Nevo UI and the HTTP client from `web/iam/vendor`, and in addition `react-aria-components`
+  1.23.0 and `@internationalized/date` 3.12.4, both in the version Nevo UI has.
+- Structure of `development.react-code`: features `new-stay`, `reservations`, `rooms`, `hotels`, with an own copy of the test for the directions between them. Sign-in, configuration, languages, theme and page
+  frame are copied from `web/iam` and adapted; `web/iam` itself does not change.
+- `config.json` next to the page gives the address of the identity host and the client id, as in the console. All requests to the booking system go to the own address, `/api/…`.
+- Until an endpoint exists, the data of a screen come from `made-up.ts` in the shape of the contracts above, so that screens and API can be built at the same time.
+- A new client `booking` in the settings of the identity host, with `/callback` and `/signed-out` under `http://localhost:7209`, and this address in `TrustedRedirectUris` and `AllowedOrigins`.
+- CI (approved with the project): types, tests and build of the UI, and its image with `nginx -t`, in the job `web`.
+
+### Docker Compose
+
+```mermaid
+flowchart LR
+  B[Browser] -->|"localhost:7209"| UI["ui (nginx)"]
+  B -->|"https localhost:7204"| ID
+  UI -->|"/api/rooms, /api/hotels"| R
+  UI -->|"/api/availability, /api/maintenance"| A
+  UI -->|"/api/reservations"| V
+  subgraph N["one network: localhost is the same for all four"]
+    ID[identity]
+    R[rooms]
+    A[availability]
+    V[reservations]
+  end
+  N --> SQL[(sql)]
+  ID --> M[mail]
+```
+
+- **One network for the four .NET hosts** (`network_mode: service:network`, with a small container that only holds the network and the ports). The identity host has to have the same address,
+  `https://localhost:7204`, for the browser and for the services. So the settings files, the tokens and the demo script work without a change.
+- **Certificate:** the development certificate as PEM, for the identity host as its certificate and for all four in `SSL_CERT_FILE`, so that they trust it.
+- **Ports,** on `127.0.0.1` only: 7209 UI, 7204 identity, 7208 mailbox, 7211 to 7213 services for the script and Swagger. They are those of Aspire, so only one of the two can run.
+- **The UI passes on** only the paths in the picture; every other `/api/…` is 404, also `/api/messages`. It looks up the address again for each request, so a service can be stopped and started, and waits
+  up to 20 seconds, longer than the 10 of an action.
+- **Databases:** one SQL Server with a volume. The connection strings of the three services need `Persist Security Info=True`: without it they cannot create their database in an empty server and stop at the
+  start. With Aspire this does not show, because Aspire creates the databases.
+- **Secrets:** a script (`demo/prepare-compose.mjs`) exports the certificate and writes `.env` with random passwords and client secrets, once. Both are ignored by Git. A new `.env` needs an empty volume.
+- **Health:** every container has a check. The .NET image has neither `curl` nor `wget`; `bash` and `openssl` are there.
+- The hosts run as `Development`, because the settings with the roles and the creation of the identity tables depend on it. This is not a setup for production.
+
+### Documentation
+
+`README.md` of the example, `development.local-setup` (Compose, `anna`, hotels, deleting `booking-iam.db`), `guides.example-app-walkthrough` (screens, hotels, what each list is for), `development.testing`, and a
+short document for the new front end in the manner of `development.iam-frontend`.
+
 ## Verification
+
+| What | How |
+| --- | --- |
+| R1 to R3 | One scenario in every mode for `my-rights` of each module: one role, two roles in two hotels put together, no role gives an empty list, no token gives 401; all hotels with `admin` of the monolith |
+| R4, A1 to A3 | Scenarios in every mode: name, rename, delete, name again; every refusal; another hotel is 403 for adding and 404 for the others; a hotel with a room out of use cannot be deleted; reception sees the name; the audit log |
+| R5 | Scenarios in every mode with a moved clock: which rows each view has and their order, a proposal in place of its reservation, room and days, the proposed period included, pages and `total`, another hotel, `period.invalid`, 400 |
+| R6 | In every mode: own, foreign and unknown reservation; no name when RoomManagement is down |
+| Domain | Unit tests of `Hotel` |
+| SQL Server | R5 and the migration (`Category=SqlServer`) |
+| Existing tests | Four compare the exact list of tables or migrations and get the new one: `MonolithHostTests`, `ServiceHostTests`, `MonolithSqlServerTests`, `ServicesSqlServerTests`. All others stay as they are (AC17) |
+| UI | Unit tests of the rules (states of a reservation, places by rights, days that cannot be chosen) and of the hooks with refusals and lost answers; the examples of [UX](ux.md#examples-to-check-the-result) in the running Compose setup; the check of `development.ui-design` for AC14 |
+| Compose | From an empty volume: all containers healthy, the demo script twice, one service stopped and started again (AC11, AC15, AC16) |
+
+### What was tried
+
+On 2026-12-26 in a throwaway copy of commit `0b0d3e70`, which is not part of the change:
+
+- R3 to R6 and A1 to A3 in simple form, over HTTP in the monolith and in the services with both role modes, on SQLite; R5 and R6 also on SQL Server. All passed. R1 and R2 were not written; they are the same
+  code as R3.
+- All tests of `NEvo.Booking.Tests` there: 341 passed, and the four named above failed for the reason given there.
+- Docker Compose with the four hosts, SQL Server, the mailbox and nginx, without a UI: the present demo script ran unchanged; reserving, stopping and starting a service, and a restart with the data kept worked. The
+  times in this document were measured there.
+- The packages of the UI install from `examples/BookingSystem/web`, with one version of `react-aria-components`.
+- **Not tried:** a UI in a browser, signing in with the client `booking`, the health checks, another operating system than Windows with Docker Desktop.

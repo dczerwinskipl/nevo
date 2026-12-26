@@ -84,7 +84,8 @@ U1 to U6 replace D6 of the earlier Specification. Its other decisions stay, abov
 | `examples/BookingSystem/demo` | Names of the hotels, a user with rights in both; reservations in different states; addresses of the Compose setup |
 | `tests/NEvo.Booking.Tests` | Scenarios of the new reads and of the actions on hotels, in every mode |
 | `docs/` | `development.local-setup`, `guides.example-app-walkthrough`, `README.md` of the example |
-| `web/iam` | Not decided: the UI may reuse its patterns or parts. Where the code of the UI is, is decided before the implementation |
+| `web/iam` | No change. The UI is an own project in `examples/BookingSystem/web`; it takes the packed Nevo UI from here and copies small parts |
+| `.github/workflows/dotnet.yml` | The job `web` also checks the new UI |
 
 ## Acceptance Criteria & Verification
 
