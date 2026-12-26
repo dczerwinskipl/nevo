@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: web-authorization-http-identity
+title: HTTP identity source and endpoint permission policies
+type: implementation
+status: ready
+dependsOn:
+  - authorization-frames-and-point-checks
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 1a-principal-kinds-and-subject-keys
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 6-http-edge
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-web-authorization
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: path
+    path: src/NEvo.Web.Authorization
+    required: true
+  - kind: path
+    path: tests/NEvo.Web.Authorization.Tests
+    required: true
+  - kind: project-document
+    id: packages.nevo-web-authorization
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

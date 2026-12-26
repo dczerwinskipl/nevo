@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 9
+sequence: 26
+startedAt: 2026-12-21T13:19:42.229Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 42d6f9b1-42da-4001-85ff-f08f544eeeae
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T13:27:46.220Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: a1f20c802d3e270ccba6ac6b23623159d3591998179134b6e8f674471acae93f
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Attempt 9. (1) Whole-path proof (architecture 3b rules 1-2): the core now emits complete multi-segment ProtectedPaths, e.g. [i => i.Lines, l => l.Product.CategoryId]. Whole-entity use, additional roots or unbound nested lambdas are Unanalyzable. The EF executor resolves EVERY step on the actual relational model to IColumns (schema-qualified table + column) via GetTableColumnMappings: scalars, FK (incl. shadow) and principal-key columns of each navigation, owned/complex members. Proven only if read-columns ∩ write-columns is empty, regardless of which entity or step reached a column, so table splitting and self-references are caught. Unprovable for views/SQL-query/function mappings, computed or on-update protected columns, declared triggers, unresolvable members, unmapped targets, non-relational providers and metadata exceptions. New step 20: a table-split protected scalar reached through a navigation while the setter targets the same column through the root is rejected (Overlap) before SQL in both setter forms; also self-reference, collection segment Proven, and the Unprovable cases. (2) Relational dependency: the owner chose 'Allow Relational' in this session for decision request 9ebf31ff. The package graph, API package table, DEC-10 and the approvals now list Microsoft.EntityFrameworkCore.Relational for NEvo.Authorization.EntityFramework. Note 9ebf31ff remains open in SpecFlow because no SpecFlow decision id exists yet; the owner should record the decision so it can be resolved."
+  artifacts: []

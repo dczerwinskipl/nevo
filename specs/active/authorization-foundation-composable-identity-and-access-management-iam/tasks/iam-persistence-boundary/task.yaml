@@ -1,0 +1,70 @@
+schemaVersion: 1
+id: iam-persistence-boundary
+title: "NEvo.Iam: persistence and transaction boundary, guards, audit writers and outcome tree"
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T03:03:33.260Z
+  reason: Superseded by the DEC-19/20/21 replacement Task iam-boundary-on-transactions; retain the existing implementation for adaptation.
+dependsOn:
+  - authorization-frames-and-point-checks
+  - message-authorization-pipeline
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: package-boundaries-dependencies
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2-message-processing
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.EntityFramework/Transactions
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Handling/Middleware
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    required: true
+  - kind: project-document
+    id: development.persistence-development
+    required: true
+  - kind: project-document
+    id: development.messaging-pipeline
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

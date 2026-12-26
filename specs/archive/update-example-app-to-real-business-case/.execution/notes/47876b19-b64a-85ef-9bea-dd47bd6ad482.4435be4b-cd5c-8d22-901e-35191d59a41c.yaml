@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 4435be4b-cd5c-8d22-901e-35191d59a41c
+noteId: 47876b19-b64a-85ef-9bea-dd47bd6ad482
+previous: null
+at: 2026-12-25T15:57:26.950Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 3
+  attemptId: 070a1c6a-3431-41f0-8af2-bcc17ca2e8a6
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: booking-walkthrough
+  reason: This Task changes guides.audit; the architecture now asks it to describe what really happens without a default store

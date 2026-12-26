@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 01c4aec2-8976-8ef8-99ee-110d8105d39e
+noteId: f20331d6-76d0-8287-b273-4997e18a1991
+previous: null
+at: 2026-12-22T06:29:40.415Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 4
+  attemptId: cc5216cb-2721-416a-895b-3cdcf0e8b0bb
+  sessionId: e8a1ad28-cc49-4398-891a-2fadbaa72abc
+  taskId: web-authorization-http-identity
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Instance registrations are kept as a keyed singleton instance descriptor (host keeps ownership); regression test added.

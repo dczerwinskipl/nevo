@@ -17,8 +17,27 @@ internal sealed class EfTransactionCoordinator(
     private readonly IEfConnectionScope _connectionScope = Check.Null(connectionScope);
     private readonly List<(DbContext Db, string Key)> _known = [];
     private EfTransaction? _current;
+    private int _completing;
 
     public IEfTransaction? CurrentTransaction => _current;
+
+    /// <summary>True while the coordinator itself begins, commits or rolls back (the per-scope "completing" flag).</summary>
+    internal bool IsCompleting => Volatile.Read(ref _completing) > 0;
+
+    private CompletingScope Completing() => new(this);
+
+    private readonly struct CompletingScope : IDisposable
+    {
+        private readonly EfTransactionCoordinator _owner;
+
+        public CompletingScope(EfTransactionCoordinator owner)
+        {
+            _owner = owner;
+            Interlocked.Increment(ref owner._completing);
+        }
+
+        public void Dispose() => Interlocked.Decrement(ref _owner._completing);
+    }
 
     public Task<Either<Exception, Unit>> ExecuteInTransactionAsync(
         EfTransactionOptions options,
@@ -82,6 +101,7 @@ internal sealed class EfTransactionCoordinator(
     {
         Check.Null(dbContext);
         var key = EfStoreRegistry.Normalize(storeKey);
+        EfCommitOwnershipInterceptor.Register(dbContext, this);
         lock (_known)
         {
             if (!_known.Any(k => ReferenceEquals(k.Db, dbContext))) _known.Add((dbContext, key));
@@ -93,8 +113,23 @@ internal sealed class EfTransactionCoordinator(
     public void EnsureEnlisted(DbContext dbContext, string? storeKey = null)
     {
         Check.Null(dbContext);
+        EfCommitOwnershipInterceptor.Register(dbContext, this);
         if (_current is not { } tx) return;
         JoinActive(tx, dbContext, EfStoreRegistry.Normalize(storeKey));
+    }
+
+    /// <summary>
+    /// True when a transaction is active on another connection than <paramref name="dbContext"/> uses, and the context is registered
+    /// for another store than the transaction: by configuration the two never commit together (DEC-35). Contexts on the connection of
+    /// the transaction, and unregistered ones, are left to <see cref="EnsureEnlisted"/>.
+    /// </summary>
+    internal bool IsOutsideActiveTransaction(DbContext dbContext)
+    {
+        Check.Null(dbContext);
+        return _current is { } tx
+               && !ReferenceEquals(dbContext.Database.GetDbConnection(), tx.Connection)
+               && _registry.FindStoreKey(dbContext.GetType()) is { } key
+               && key != EfStoreRegistry.Normalize(tx.StoreKey);
     }
 
     public bool IsTransientFailure(Exception exception, EfTransactionCompletionState completionState)
@@ -146,7 +181,9 @@ internal sealed class EfTransactionCoordinator(
             return null;
         }
 
-        return (DbContext)_serviceProvider.GetRequiredService(type);
+        var resolved = (DbContext)_serviceProvider.GetRequiredService(type);
+        EfCommitOwnershipInterceptor.Register(resolved, this);
+        return resolved;
     }
 
     private async Task<Either<Exception, TResult>> RunAttemptAsync<TResult>(
@@ -220,9 +257,14 @@ internal sealed class EfTransactionCoordinator(
         }
 
         var db = primary ?? throw new EfTransactionConfigurationException($"Store '{store.Key}' has no DbContext to open a transaction on.");
-        var efTx = iso is { } level
-            ? await db.Database.BeginTransactionAsync(level, ct)
-            : await db.Database.BeginTransactionAsync(ct);
+        IDbContextTransaction efTx;
+        using (Completing())
+        {
+            efTx = iso is { } level
+                ? await db.Database.BeginTransactionAsync(level, ct)
+                : await db.Database.BeginTransactionAsync(ct);
+        }
+
         var tx = new EfTransaction(options.StoreKey, iso, db.Database.GetDbConnection(), efTx.GetDbTransaction());
         tx.Enlist(db);
         return new Resources(tx, efTx, null, store);
@@ -248,8 +290,11 @@ internal sealed class EfTransactionCoordinator(
     {
         try
         {
-            if (r.EfTx is not null) await r.EfTx.CommitAsync(ct);
-            else await r.DbTx!.CommitAsync(ct);
+            using (Completing())
+            {
+                if (r.EfTx is not null) await r.EfTx.CommitAsync(ct);
+                else await r.DbTx!.CommitAsync(ct);
+            }
         }
         catch (Exception ex)
         {
@@ -272,8 +317,11 @@ internal sealed class EfTransactionCoordinator(
         try
         {
             // Never cancellable: rollback must complete even when the caller was cancelled.
-            if (r.EfTx is not null) await r.EfTx.RollbackAsync(CancellationToken.None);
-            else await r.DbTx!.RollbackAsync(CancellationToken.None);
+            using (Completing())
+            {
+                if (r.EfTx is not null) await r.EfTx.RollbackAsync(CancellationToken.None);
+                else await r.DbTx!.RollbackAsync(CancellationToken.None);
+            }
         }
         catch (Exception ex)
         {

@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 01ff0fcb-2354-84d7-a8f7-9d7b500ccb10
+noteId: 0d1c43ac-1f3b-81e5-920b-636986780316
+previous: null
+at: 2026-12-23T20:51:37.078Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 13
+  attemptId: b624cc91-8f7b-4c70-8ea6-ba84759fb245
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Scope 5 (PackageBoundaryTests) and Docs (walkthrough audit call with take).
+  taskId: iam-review-followups
+  taskTitle: "Follow-ups from the Task reviews: inbox next to embedded IAM, failure counter and small corrections"

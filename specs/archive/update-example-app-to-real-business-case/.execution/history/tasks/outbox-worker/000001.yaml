@@ -1,0 +1,133 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-worker
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T18:48:33.489Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b804039c-b718-4997-8e46-66af9b41e7cb
+hostData:
+  kind: agent-attempt
+  attemptId: 955bd186-b7a2-49c7-a589-bbb945a30954
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 5d08e5c1ad16115b0e47668e0a41fc13907b5a0b97f3d1f782d896a440d695f9
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T19:09:47.388Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b804039c-b718-4997-8e46-66af9b41e7cb
+requestDigest: 7417e69d6bbb24c8a6502d028ba9167e76ad8106755efdf79a96beb8f19a677f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The outbox is now delivered in the background: `AddEntityFrameworkOutboxDelivery` registers a hosted service that sends stored rows through the registered `IOutboxTransport`s.
+
+    **Changes**
+    - `NEvo.Messaging/Outbox`: public `IOutboxTransport`; internal `OutboxReceiverLoop`, `OutboxDeliveryProcessor` (one loop per receiver) and `OutboxBackoff`; `OutboxDeliveryOptions` got an internal `Routes`. No new reference.
+    - `NEvo.Messaging.EntityFramework`: internal `OutboxDeliveryHostedService`; the start check now also covers transports.
+    - Docs: `packages.nevo-messaging`, `packages.nevo-messaging-entityframework`.
+    - Tests: `OutboxDeliveryWorkerTests` (real host; SQLite, and SQL Server where the Task marks it) and `OutboxReceiverLoopTests` (scripted store). No former test changed.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, as before.
+    - `dotnet test NEvo.sln --no-build`: exit 0, 25 test projects, 0 failed, 0 skipped. `NEvo.Messaging.Tests` 217, `NEvo.Messaging.EntityFramework.Tests` 199, its SQL Server tests on LocalDB. The EF project also passed four times in a row on its own.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on the changed `.cs` files: nothing reported.
+    - Not run: `tests/NEvo.Iam.AdminUi.Tests` (not in the solution, not touched).
+
+    **Note 945998af** (deadlock on a settling call): a settling call is tried up to 5 times while the lease lasts.
+
+    **Choices I made where the scope says nothing** (please check)
+    - The host also does not start when one receiver has two transports.
+    - A later row of a batch is sent only while at least half of its lease is left, otherwise it is released. Without this, a row would be deferred for the time that earlier calls took.
+    - A call that ends without success after its lease ended is deferred as "no result", whatever the transport returns. A thrown exception counts like a `Left`.
+    - A call that succeeds although the host is stopping is recorded as delivered.
+    - `LeaseAsync` and the settling calls get no cancellation token, so a stop does not leave taken rows behind.
+    - The warning about rows without a transport reads the EF table, once, as soon as it can be read; an own `IOutboxDeliveryStore` is not asked.
+    - The message context of a send holds the headers of the stored message.
+    - The worker needs `AddMessages()` and logging.
+
+    **Open risks**
+    - `PollInterval` is not checked at start (the API draft names only the other three settings); zero or less makes an idle loop spin.
+    - When an outcome cannot be recorded at all, the rest of the batch is still sent; those events can arrive again.
+    - A transport that ignores the token is not abandoned: it delays the stop, and one that never returns blocks its receiver.
+    - "A database that goes away and comes back" is tested on SQL Server (set offline and online), not on SQLite.
+
+    **For `outbox-rest-receivers`:** register one `IOutboxTransport` per receiver with any lifetime. It is resolved from a new scope for every message, and all transports are also built once at start to read their names, so the constructor must not send anything.
+  artifacts: []

@@ -1,0 +1,121 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: move-documents-example
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T16:42:24.392Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 133b8450-9fdf-4a30-8b40-088141ee37e3
+hostData:
+  kind: agent-attempt
+  attemptId: 23f6c2ee-ae45-4447-97ea-e71e95193d5b
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 0aada2c97ee3e88e8cb459d08115161ee655c7ba2d18c52354d630c53e20d52a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T16:46:26.867Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 133b8450-9fdf-4a30-8b40-088141ee37e3
+requestDigest: 22a3e8d4cd964226926122258a21d25f243eb6e52ad8fbc434c886f81a6c1af3
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Approved, no findings.** The change is a move. Apart from names, namespaces and paths, only the solution entries, the shared `UserJwts` test helper, the new test project and the docs differ. The project file, launch profiles, settings and user secrets id are byte-identical (100% renames).
+
+    **Points I looked at**
+    - `Program.cs` shows as fully rewritten in the diff. Only the two `using` lines changed; the rest is CRLF stored as LF now, as `.gitattributes` asks.
+    - `DocumentsApprovalTests`: scenarios and assertions are unchanged. Only the token helper, the namespace and the removed `extern alias` differ.
+    - `UserJwts` is linked, not copied. Its token code is the former body of `ServiceAHost.Sign`, which now forwards to it.
+    - The README no longer says ExampleApp exercises `NEvo.Ddd.EventSourcing`. That is right: no ServiceA or ServiceB source uses it, only an unused project reference in ServiceA remains, and `remove-example-app` deletes that project.
+    - All seven documents the Task names have the new path.
+
+    **Checks I ran**
+    - `dotnet build --no-incremental`: 0 errors, 5 warnings (`CS8767`, and `EF1001` in the linked `SqliteTestDatabase.cs`), the same as in the review of `move-shared-hosting`.
+    - `dotnet test --no-build`, once per test project of the solution, four at a time, instead of one root command: 25 projects, all passed, 0 skipped. `NEvo.EventSourcingExample.Tests` 10, `NEvo.ExampleApp.Tests` 80, `NEvo.Booking.Tests` 73.
+    - `nevo-specflow docs check`: OK, 66 documents, index current.
+    - `git grep --untracked` for the old project name and path outside `specs/`: nothing.
+    - Started the host with `--launch-profile local-roles` and ran walkthrough steps 1-7: 200, 200, 200, 401 without a token, 403 for the other user, 200 for the approver, `approved: true` with `approvedBy` set, 500 "was not found". I stopped the host afterwards.
+
+    **Not covered**
+    - I signed the walkthrough tokens with a throwaway key passed through environment variables, so I did not repeat the `dotnet user-jwts create` commands of the walkthrough.
+    - The `claims-roles` profile was not started by hand; the automated tests cover that mode.
+    - `NEvo.Iam.AdminUi.Tests`, `web/iam` and `examples/IamConsole` are outside the solution and untouched by this change; not run.
+
+    **For later:** `IamIsolationTests` in `NEvo.ExampleApp.Tests` also checks the Documents sources. `remove-example-app` deletes that test project, so this check ends there unless it is moved.
+  artifacts: []

@@ -1,0 +1,265 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: design-review
+attempt: 1
+sequence: 18
+startedAt: 2026-12-25T13:20:14.576Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: e7f6b42d-c551-41a2-9441-b2469ffebc00
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T13:27:02.628Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: 6c7cdabb52433fe3f6dd113be3a75d722593831c99763678a5fab32d8d4b80c5
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    The design follows the approved Model E and the decisions D1 to D14. It adds no external package, and the new API is opt-in apart from the listed exceptions.
+    Three points have to be settled before the work is split into Tasks, because all three concern the behaviour of the outbox that every application gets:
+
+    1. How errors of event handlers become an answer of `/dispatch`.
+    2. How one event that never gets through is kept from stopping its receiver.
+    3. How the migration treats applications with the SQL Server layout from the guide.
+
+    None of them changes the model or a decision of the owner. The other findings are additions to the text.
+
+    **What I ran, on SQLite and SQL Server LocalDB**
+
+    - Copies of the author's probes for the outbox, the permissions, the audit log and the race for a room. The results match the documents.
+    - An own probe for the three points above. Points 1 and 3 are confirmed by it. For point 2 the answer 413 is confirmed; the pause and the starving of other events
+      are concluded from the text, because the worker does not exist yet.
+    - `specs documents validate`: valid.
+
+    **What I did not cover**
+
+    - The build and the tests of the repository, because nothing under `src`, `tests` or `examples` has changed.
+    - The items that architecture.md lists as not tested yet, a real broker as a transport, and the load of the outbox with many rows.
+
+    **For the owner:** `decisions.md` still lists the public API as waiting for approval (C1). This review does not replace that approval. It is best given after the
+    corrections and before the breakdown.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F20
+        change: raised
+        place: api-draft.md, What an endpoint answers
+        severity: blocking
+        text: |-
+          The rows for exception types never match for an event, and the outbox sends only events. `EventProcessingStrategyBase.ProcessMessageAsync` always returns the errors of the
+          handlers as `new AggregateException(failures)`, and the endpoint looks at the type of the outer exception. I ran one event handler per case behind today's
+          `/dispatch`: `ResourceNotFoundException`, a refusal and `TimeoutException` all arrive as `AggregateException`. By the wording of the table they are
+          "anything else", so `failed`. Only the check by the transaction provider looks inside (it recognized the wrapped timeout in my run), and it follows just the
+          first of several errors.
+
+          Impact: `refused` and `not-found` do not exist for events. With several handlers, the order of their errors decides whether an event waits or uses up its
+          attempts. Without a provider a time limit is counted, although the architecture promises that the event waits. The draft says nothing about this, so an implementer finds out late or invents a rule.
+
+          Expected fix: state how `/dispatch` reads the errors of an event, including several handlers with different errors (for example: `unavailable` only if every
+          error is transient) and `IsolatedHandlerException`. State also who asks the provider: `ITransactionProvider.IsTransientFailure` needs a completion state, which
+          the endpoint does not have, and the provider may be missing.
+      - id: F21
+        change: raised
+        place: api-draft.md, How the outbox reads an answer; architecture.md, The outbox between services
+        severity: blocking
+        text: |-
+          One event can stop all events to a receiver for ever. An answer without `nevoOutcome` and the outcome `unavailable` are not counted, have no limit, and make the
+          worker leave the whole receiver alone. Both can belong to a single event:
+          - An event that is too large gets 413 with an empty body (run with 31 MB; a proxy may have a much lower limit).
+          - An exception thrown in the receiving pipeline outside the handler leaves `/dispatch` without problem details of NEvo, because the endpoint has no `catch` (read).
+          - A handler that times out for this one event always answers `unavailable`, once events are read correctly.
+
+          Rows are taken in order, so after each pause the same event comes first again and the pause grows to five minutes. Events of other keys starve. An operator
+          cannot help either: `RetryFailedAsync` and `DiscardFailedAsync` work only for rows that were set aside. This is F4 in a new form and is against AC3 ("does not
+          stop the others"). The probe of the design did not cover it: its unreachable answers were random per event and there was no pause of the receiver.
+
+          Expected fix: separate "the receiver cannot be reached" from "this event does not get through". For example: `/dispatch` turns every exception into an answer
+          with `nevoOutcome`; 400, 413 and 415 count as attempts; after `unavailable` only the key of this event waits, or another event is tried before the whole
+          receiver is paused. Add a test with one such event and a healthy one of another key.
+      - id: F22
+        change: raised
+        place: api-draft.md, The table; Compatibility & migration notes
+        severity: blocking
+        text: |-
+          The new primary key is lost in applications that follow the current guide. `docs/usage/inbox-outbox.md` ("To retain the previous SQL Server layout") tells them
+          to add `HasKey(x => x.MessageId).IsClustered(false)` and a clustered index after `ApplyOutboxConfiguration()`; ServiceB of ExampleApp does so. I ran the
+          planned upgrade with this block on LocalDB, using a stand-in for the new entity:
+          - The key of the EF model stays `MessageId` alone. Saving one event for two receivers fails with `InvalidOperationException` (same key already tracked).
+          - The upgrade itself succeeds, but the primary key becomes clustered and the clustered index is gone. The model snapshot then describes another table than the
+            one that exists.
+
+          Impact: this is the migration that every application with an outbox has to run, it has no way back, and the error shows only with the first event for two
+          receivers.
+
+          Expected fix: name this block in the migration notes with its replacement (`HasKey` with `MessageId` and `Receiver`), decide whether `UpgradeNevoOutbox` keeps
+          the clustered layout or offers a parameter for it, and correct the guide. A check at startup that the key has both columns would make the mistake visible.
+      - id: F23
+        change: raised
+        place: api-draft.md, DI registration & configuration
+        severity: minor
+        text: |-
+          It is not said who registers `IOutboxDeliveryStore` for an application with its own publisher. The compatibility notes tell it to use `LeaseAsync` with the empty
+          receiver, but only `AddEntityFrameworkOutboxDelivery` is described as bringing the storage. That method also brings the worker and the rule that an event
+          without a receiver fails, which this application must not get.
+
+          Expected fix: say that `AddEntityFrameworkOutbox<T>()` registers the store too, or name another registration.
+      - id: F24
+        change: raised
+        place: api-draft.md, Every application with an outbox needs this migration (D8)
+        severity: minor
+        text: |-
+          Waiting rows are stranded when an application moves from its own publisher to the new delivery. The upgrade gives them an empty receiver, and the worker takes
+          only rows of configured receivers. They stay in the table without an error.
+
+          Expected fix: tell such an application to empty the outbox with its old publisher first, or to set the receiver of the waiting rows in the migration. A warning
+          in the log for waiting rows without a transport would help in general, for example after a receiver was renamed.
+      - id: F25
+        change: raised
+        place: api-draft.md, Delivery of the outbox
+        severity: minor
+        text: |-
+          An own `IOutboxDeliveryStore` cannot be used without EF. The interface is public in `NEvo.Messaging` and an own one is kept, but the only way to get the worker is
+          `AddEntityFrameworkOutboxDelivery<TDbContext>`, which needs an EF context. The delivery logic is internal in `NEvo.Messaging`, so the EF package also needs
+          `InternalsVisibleTo`, which does not exist today.
+
+          Expected fix: say that the worker supports only EF for now, and name the access to the internal logic.
+      - id: F26
+        change: raised
+        place: api-draft.md, Delivery of the outbox (operations for an operator)
+        severity: minor
+        text: |-
+          An operator can retry or discard an event that was set aside, but there is no operation to find one. The message id and the receiver are only in the log, or have
+          to be read from the table. The events behind it are not visible either.
+
+          Expected fix: add a read operation, or describe the query on `OutboxMessages` in the guide.
+      - id: F27
+        change: raised
+        place: api-draft.md, Publishing
+        severity: minor
+        text: |-
+          "All in the active transaction" is not true for events whose handlers run in parallel or isolated. Those handlers do not take part in the transaction of the
+          publisher, as today, so their work stays when the rows of the outbox are rolled back.
+
+          Expected fix: limit the sentence to handlers that join the transaction, and name the others.
+      - id: F28
+        change: raised
+        place: api-draft.md, Results of queries
+        severity: minor
+        text: |-
+          `Option<T>` is "not supported" as a result of a query in another host, but nothing stops an application from using it. A query with this result works in the
+          monolith and gives a wrong value or an error after the split, which is the kind of silent difference that R7 wants to avoid.
+
+          Expected fix: `AcceptQuery<TQuery, TResult>()` refuses `Option` and `Either` when the host starts. Say also what the caller gets for `null`.
+      - id: F29
+        change: raised
+        place: api-draft.md, Consumer usage examples
+        severity: minor
+        text: |-
+          Two details of the examples:
+          - `ConfirmReservation` repeats the call for every error except a refusal, so also for "not found", "forbidden" and a cancelled call. Only a lost answer is worth a
+            second call. In the monolith the first error has already marked the shared transaction for rollback, so the second call cannot help.
+          - `[PartitionKey]` lives in the misspelled namespace `NEvo.Messaging.Attribues`. The feature makes this attribute part of the normal use, so every reader will
+            copy the mistake.
+
+          Expected fix: narrow the condition in the example. Name the namespace in the draft, and leave a correction to the owner, because it would be a breaking change.
+      - id: F30
+        change: raised
+        place: architecture.md, The outbox between services
+        severity: minor
+        text: |-
+          Two situations of the worker are not described:
+          - The database or the table does not exist yet, or the database is down. The worker has to go on with a pause; an exception that leaves a `BackgroundService`
+            stops the whole host by default.
+          - Clocks of two instances that differ by more than the lease. One of them then takes rows that the other still sends. Delivery stays "at least once", but the order
+            of a key can be lost.
+
+          Expected fix: add both, the first to the failure table and the second to the limits of the order.
+      - id: F31
+        change: raised
+        place: architecture.md, line 77 (Contracts projects)
+        severity: minor
+        text: |-
+          "Only the module projects reference Contracts" contradicts the table of projects, where each `.Service` host references the Contracts of the modules it calls. The
+          architecture test written from this sentence would fail.
+
+          Expected fix: name the hosts too.

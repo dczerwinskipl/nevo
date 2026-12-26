@@ -1,0 +1,60 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 25
+sequence: 90
+startedAt: 2026-12-23T14:15:47.092Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+hostData:
+  kind: agent-attempt
+  attemptId: f4ec0445-e272-4d67-a3f9-ec783dd9f222
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T14:17:21.968Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+requestDigest: b74981ba44921b0d8b3d76903b3ad7de4e524f3bc1e9dc2ae3b265a6888f38f3
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Design approved. B1-B3 and N1-N6 of attempt 24 are resolved, and the owner answers on DEC-31, DEC-34 and the two example packages are recorded correctly in decisions.md.
+
+    Verified against the code: every access decision goes through the IamAccessProvider snapshot, so commands, queries and both guards are covered; GetSubjectAccess, IamMfaRequirement and the target side of PrincipalGuard read stored access and stay unfiltered; snapshots belong to one identity frame.
+
+    For the breakdown:
+    - Create iam-mfa-enforcement (first), identity-mfa-recovery, identity-redirect-trust and local-role-restrictions as in Task impact, before reference-example-iam-full and docs-auth-iam-final, and carry their H tests.
+    - iam-mfa-enforcement must also take the new note about merged authentication schemes: accept MFA only when every authenticated identity of ActorClaims carries amr=mfa, with a test; and register the provider by factory, because its constructor becomes internal. Resolve that note as task-created.
+    - 46aa05ef (owner decided) and 6a8811e5 belong to identity-mfa-recovery, 134d6d5e to identity-redirect-trust, 06533f63 to iam-mfa-enforcement, 9ca3cdea and item 1 of 7b726663 to local-role-restrictions.
+    - H5 must test the end-session refusal: the local error there was not probed.
+
+    Checks: documents validate (Valid); diff and code reading. Not run: build and test suite (no code changed), and the OpenIddict probe of attempt 26 was not repeated.
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-23T14:27:42.405Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 511bb95089a8f7cbaafbe99ac76c9b4f5bc314dae403d2a05fb1e9ec4df6a074

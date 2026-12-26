@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: transactions-foundation
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-22T05:44:29.956Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 33f9cb21-5d38-424c-8761-fb45c07e4330
+hostData:
+  kind: agent-attempt
+  attemptId: 948f17eb-84b8-47f0-8b3f-ed36f2b21cbd
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: d9c583021f3c1d7275eb0727a0c5b48baed074c529c3bea02732b81d13123ba1
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-22T05:46:36.934Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 33f9cb21-5d38-424c-8761-fb45c07e4330
+requestDigest: 7aa9b6a814233344bf611aa47d6eff5fa7a171ecb037ad664e2c1bda98ef6d54
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking F2/F4 composition. src/NEvo.Transactions/Engine/ExecutionHost.cs:70-78 creates a fresh direct scope but the ambient message context still points to the caller. src/NEvo.Messaging.Cqrs/Commands/CommandDispatcher.cs:15-20 reuses it, TransactionMessageProcessingMiddleware.cs:50,94 filters out the direct owner, and MessageHandlerAdapter.cs:40 activates the handler from the old provider. In an outer command calling service-resolved RequiresNew then dispatching Required from that service, the nested command tries to open on the outer coordinator (already active) instead of joining RequiresNew. With an existing nontransactional message context it can commit independently of the direct rollback. Bind a child message context to the chosen direct scope in the Messaging integration, preserving inherited metadata and restoring the parent. Cover command -> direct RequiresNew -> Required command and fresh retries with transaction IDs, inner Left and rollback assertions. Blocking F8 lifecycle. src/NEvo.Messaging/Handling/Middleware/TransactionHandlerMiddleware.cs:74-79 leaves UseAttempts false, so TransactionEngine.cs:209-213 opens handler-owned transactions without an Attempt or AttemptCompleted. Architecture 2b requires one even without retry. Route owned handler boundaries through one disabled-retry attempt, preserve handler retry restrictions and assert both parallel RequiresNew handlers and sequential isolated handlers report attempt 1, final state and WillRetry false under one root. Verified by source tracing, no new repro tests run. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings, dotnet test NEvo.sln -m:1 --no-restore -v quiet passed. nevo-specflow docs check reported only both stale generated indexes. Old names remain in migration docs only among searched code and docs.
+  artifacts: []

@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: bb0ad4d0-fe7a-8d07-a834-b9ea9d524822
+noteId: 5b4cd5ab-dd11-86d2-a197-d72430e5fa81
+previous: null
+at: 2026-12-22T07:59:18.823Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 9861adab-c292-43b9-aee9-822489fa8076
+  sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+  taskId: iam-boundary-on-transactions
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Rule 5 now uses the completion error of the transaction the entry ran in (collected by IamOutcomeObserver from OnTransactionCompletedAsync, correlated by transaction id). A refused nested RunAsync is attached to the enclosing execution scope and audited at root completion; direct write only without an enclosing scope. Regressions: CancelledIndependentChildUnderASuccessfulRootIsNotAFailure, RefusedNestedCallIsAuditedAfterTheRootCompleted."
+  refs:
+    - path: src/NEvo.Iam/Outcomes/IamOutcomeObserver.cs
+    - path: src/NEvo.Iam/Operations/IamOperations.cs
+    - path: tests/NEvo.Iam.Tests/FoundationBoundaryTests.cs

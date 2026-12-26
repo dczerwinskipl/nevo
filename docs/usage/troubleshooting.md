@@ -28,19 +28,47 @@ This guide is organized by symptom, not as a sequential walkthrough.
 
 ### A request always fails with a generic error, even with a seemingly-valid token
 
-Check the data-scope match your validator requires, not just whether the user has the
-named permission — per [Authorization](authorization.md), access is granted based on
-your validator's `Validate(dataScope, message)` logic, not on `PermissionName` matching
-alone. A user with the right permission *name* but the wrong data scope (e.g. wrong
-tenant/company ID) still fails validation. See `docs/project/known-issues.md` §
-"Authorization surfaces a generic HTTP 500, not 403" — the generic status code doesn't
-tell you which of several possible causes triggered it.
+Over `NEvo.Messaging.Web` a permission denial or a missing identity is `403`, an absent or
+invisible resource is `404`, a refusal of a handler and a concurrency conflict are `409`, and everything else, including an
+unavailable access provider and a validation failure, is `500`. An event at `/dispatch` is always `500` (see the
+[status mapping](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping)). For a `500`, read the problem `detail` and the logs.
 
-### An operation reports success but nothing was actually persisted
+For a `403` or a `404` you did not expect, check the grant and its scope (see
+[Authorization](authorization.md)): a role assigned without a scope grants nothing on a scoped
+permission, and a row outside the scope looks like a missing one. A `403` on `/iam` outside
+Development usually means the session has no MFA
+([IAM security and deployment](iam-security-and-deployment.md)).
 
-If you're using `NEvo.Ddd.EventSourcing` without registering your own `IEventStore`,
-this is expected: the default is a non-functional stub. See
-`docs/project/known-issues.md` § "The default event store is a non-functional stub".
+### A call to another service fails
+
+The type of the `Left` says what happened (see
+[how the caller reads an answer](../reference/packages/NEvo.Messaging.Web.md#how-the-caller-reads-an-answer)). For
+`MessageReceiverUnavailableException`, read the `InnerException`:
+
+- `Reached` = false: check the address, that the receiver maps its endpoints at it, that it does not answer with a redirect, and
+  the token. A token that cannot be obtained is an `HttpRequestException` without a status, with the answer of the token endpoint
+  inside.
+- `Reached` = true: the receiver or something in front of it was too slow or could not finish. Read its logs; it may have
+  handled the message.
+
+For an `HttpResponseException`, read `StatusCode` and `Body`.
+
+### A request fails with 409, or a client stopped repeating a failed request
+
+`409` with `nevoCode: concurrency-conflict` means that somebody else changed the same data first.
+Read the current state and send the request again. It does not always mean that nothing was stored;
+see [Events](events.md#concurrency-conflicts). A conflict used to be `500`: a client or resilience
+handler that repeats every 5xx no longer repeats it.
+
+A conflict that still answers `500` is one of these: an event received at `/dispatch`; several
+failed handlers of one event; an EF Core exception that a handler wrapped in its own exception; or a
+host that uses EF Core without `AddEntityFrameworkMessageTransactions`.
+
+### An operation reports success but the data is gone or was never persisted
+
+If you're using `NEvo.Ddd.EventSourcing` without registering your own `IEventStreamStore`,
+this is expected after a restart or in another process: the default store is in memory. See
+[the default event store is not durable](../project/known-issues.md#the-default-event-store-is-not-durable).
 
 More generally: a `Right`/success result confirms your handler's own logic ran, not
 that every downstream persistence call actually wrote data — check the specific
@@ -60,8 +88,7 @@ succeeded, not that the receiving handler's own logic completed as expected.
 Confirm your identity provider actually implements the grant type you're requesting —
 declaring a grant type as "allowed" in server configuration (e.g. OpenIddict's
 `AllowClientCredentialsFlow()`) does not guarantee every endpoint handler actually
-checks for and handles it. See `docs/usage/example-app-walkthrough.md` § "Scenario 1"
-for a concrete instance of this gap.
+checks for and handles it.
 
 ### Orchestration state doesn't survive a restart, or `CompleteAsync` throws
 

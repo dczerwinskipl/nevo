@@ -1,0 +1,13 @@
+schemaVersion: 1
+id: e36d875a-ae7c-43a0-89c0-4785fc37592d
+noteId: 4e4ab106-690c-826e-989b-a3de6c72c6cd
+previous: 20f462c5-9077-4ace-89e7-a27c13438f3b
+at: 2026-12-23T14:41:24.342Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Owner cancelled both replaced Tasks (reference-example-iam-full and docs-auth-iam-final) for breakdown attempt 12 (DEC-28 to DEC-34).

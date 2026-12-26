@@ -1,0 +1,130 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-room-management
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T18:13:01.804Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 7ccf8d03-5474-41ab-85d8-c11475bfad35
+hostData:
+  kind: agent-attempt
+  attemptId: 27f854a7-5358-445f-b743-35baa15b6cb4
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 1a692e021c279a3dbb30aac8051775b48c202fd4fc47854312840c5fc7c452b9
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T18:21:16.134Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 7ccf8d03-5474-41ab-85d8-c11475bfad35
+requestDigest: 7e20a9f93447416ffacdc606ee346e3d14a62d3b3768cf1f2d240632226ebddd
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    RoomManagement now runs in `NEvo.Booking.Monolith` from the endpoint to the database.
+
+    **Built** (in `examples/BookingSystem`)
+    - `RoomManagement.Contracts`, `RoomManagement` (schema `rooms`, migration `Init`), `RoomManagement.Api` (`GET /api/rooms`, `POST /api/rooms`, `/api/rooms/change`, `/api/rooms/deactivate`).
+    - `Hosting` (note 4ca0c207): `BookingDatabase` (shared connection, named default store `booking`), `AddBookingDbContext`, `AddBookingAudit` with `AuditDbContext` and its migration, migrations before start, Swagger with sign-in.
+    - `Monolith`: port 7210, profile `local-roles`, no outbox or inbox.
+    - Tests in `NEvo.Booking.Tests`: `Scenarios/` (knows only HTTP, users and the audit log), `Monolith/`, `ModuleReferenceTests`.
+    - `docs/development/testing-strategy.md`.
+
+    **For the next modules:** the module has `Add<Module>()` and `Add<Module>Permissions()`; the host calls `AddBookingDbContext<T>(schema)` and names the context in `AddBookingAudit`. The handler saves before it publishes and turns a version conflict into its refusal.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (CS8767, EF1001), none in files of this Task.
+    - `dotnet test NEvo.sln --no-build`: 25 test projects, 0 failed, 0 skipped. `NEvo.Booking.Tests` 98, its SQL Server tests on LocalDB included.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on the booking folders: no output.
+    - Migrations were generated with `dotnet-ef` 10.0.16, installed under `.nevo/local/scratch/tools` only.
+
+    **Choices where the scope says nothing** (please check)
+    - Three new refusals in the Domain: `room.already-registered`, `room.missing-id`, `room.name-too-long` (100 characters). Without them these inputs gave a 500 or stored a room with an empty id.
+    - The caller chooses the room id in `RegisterRoom`, because a command returns no value. Two registrations of the same id at the very same moment would still end in a 500 (the key of the table).
+    - Reception and maintenance planner may read rooms; only the hotel manager changes them.
+    - New packages for the new projects are all already in `Directory.Packages.props`. The modules reference EF SQL Server, because their migrations are for it.
+    - Tests replace the `BookingDatabase` registration to run the host on SQLite, where tables come from the models.
+
+    **Not covered**
+    - The host was started only in the test process, not with `dotnet run` and `dotnet user-jwts`.
+    - Sign-in from Swagger at a real identity host: only the generated document is tested.
+    - The AppHost does not start the monolith yet (`booking-apphost`).
+
+    **Open for the owner:** a decision request, because `booking-availability` and the architecture name different codes for a lost race of `HoldRoom`.
+  artifacts: []

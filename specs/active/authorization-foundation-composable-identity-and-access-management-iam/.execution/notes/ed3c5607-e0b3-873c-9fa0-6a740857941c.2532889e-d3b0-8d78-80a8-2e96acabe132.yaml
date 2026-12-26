@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 2532889e-d3b0-8d78-80a8-2e96acabe132
+noteId: ed3c5607-e0b3-873c-9fa0-6a740857941c
+previous: null
+at: 2026-12-23T13:46:41.766Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 25
+  attemptId: 2d4fe402-8450-40fe-85f6-648b2d43b872
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Applied in api-and-design attempt 25: the DEC-28 row is in decisions.md, and the local roles section of api-draft.md is replaced with the approved text, including the addendum on ungranted permissions. The code was already delivered by legacy-removal-and-invoice."
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/api-draft.md

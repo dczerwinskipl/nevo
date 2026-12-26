@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 23
+sequence: 80
+startedAt: 2026-12-22T18:14:59.717Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 20f25521-a18b-4913-aa0b-cb1d55f9b6fa
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T18:25:10.063Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 58dbf30ff415727bb3b85f0c08994cd31f814447572a6606ae1041968795843b
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Carried out owner decisions 25271b4d (DEC-26) and 5122a385 (DEC-27), architecture 7e, and corrected C4 in 7d. Upgrade: Iam:SystemRoleUpgrade names the exact version (template hash) of the new iam-administrator definition; applied once at startup, one transaction, role-revision protocol; no match grants nothing and the host starts. Startup sync: the complete synchronization repeats after a recognized conflict, at most 5 attempts, no provider codes; catalog DescriptorHash/Status and proposal Status become concurrency tokens (no new columns); audit rows are saved after state rows. C4: the held operation stops at its revision-advance save, after the bootstrap nonce claim is flushed. Reproduced the startup failure on SQL Server LocalDB with 2 and 4 hosts; on a scratch prototype all hosts started, the upgrade applied exactly once, C4 passed in both directions with RCSI off and on, and the 130 existing NEvo.Iam tests passed. Not prototyped: dismissed-proposal upgrade, dismissal race, S3, S4, U4, U6. For breakdown: new Tasks iam-startup-sync, then iam-system-role-upgrade (before identity-management-ops; both before reference-example-iam-full); carry the 7d C4 and synchronization text into iam-role-concurrency; update identity-management-ops. To approve: the public property IamOptions.SystemRoleUpgrade, and that an approval also applies a dismissed proposal. Bootstrap is not repeated on a conflict: the start fails and the next one completes. No code under src changed. Document validation: Valid."
+  artifacts: []

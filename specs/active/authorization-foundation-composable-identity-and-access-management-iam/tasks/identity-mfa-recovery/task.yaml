@@ -1,0 +1,64 @@
+schemaVersion: 1
+id: identity-mfa-recovery
+title: "NEvo.Iam.Identity: failure counter and MFA recovery"
+type: implementation
+status: ready
+dependsOn:
+  - iam-mfa-enforcement
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 12
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7f-identity-hardening-sign-in-counter-sessions-client-trust-and-mfa-recovery-dec-29-to-dec-33
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7c-effective-access-one-computation-in-nevo-iam-owner-decision-f077bc80-on-d3fdce5b-dec-23
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: path
+    path: src/NEvo.Iam
+    required: true
+  - kind: path
+    path: src/NEvo.Iam.Identity
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Identity.Tests
+    required: true
+  - kind: project-document
+    id: packages.nevo-iam
+    required: true
+  - kind: project-document
+    id: guides.authorization
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: packages.nevo-iam-identity
+    required: true

@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown-review
+attempt: 9
+sequence: 78
+startedAt: 2026-12-22T17:34:13.284Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+hostData:
+  kind: agent-attempt
+  attemptId: b95033ea-ee4c-4b8f-bfa7-ef461a42fd70
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T17:35:13.684Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 023a8a39-1cbc-434b-8891-0ddd23aea710
+requestDigest: 6be46eb6359aa278d8ae773b30ffbd9a244e365403ca9a25039d5f2bfd45e4ec
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Blocking verification mismatch: iam-role-concurrency/task.md C4 and Synchronization, architecture.md 7d, and src/NEvo.Iam/Management/IamBootstrap.cs:156-160. The plan pauses the held operation at its first SaveChanges, but bootstrap first saves its nonce claim and reads the role revision only afterward. When bootstrap is the held operation in reverse C4, the role edit can commit before bootstrap reads its revision, so the test cannot establish the expected stale-revision conflict or nonce rollback. Specify a deterministic C4 barrier after the held operation has read the role and completed validation, immediately before its revision advance; for bootstrap the nonce claim must already have been flushed. Verify that the losing run leaves the nonce unconsumed from a fresh scope and that restart completes. DEC-23 coverage and DEC-24 design-only scope were reviewed. Specification document validation passed. Three existing decision requests remain with the owner and were left open: replacement Task cancellations, existing-database system-role permissions, and concurrent first start. Build, tests and docs check were not run for this planning review."
+  artifacts: []

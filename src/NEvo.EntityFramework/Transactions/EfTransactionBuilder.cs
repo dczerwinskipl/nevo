@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NEvo.Core;
 
 namespace NEvo.EntityFramework.Transactions;
@@ -8,13 +9,21 @@ namespace NEvo.EntityFramework.Transactions;
 public sealed class EfTransactionBuilder
 {
     private readonly EfStoreRegistry _registry;
+    private readonly IServiceCollection? _services;
 
-    internal EfTransactionBuilder(EfStoreRegistry registry) => _registry = registry;
+    internal EfTransactionBuilder(EfStoreRegistry registry, IServiceCollection? services = null)
+    {
+        _registry = registry;
+        _services = services;
+    }
 
     public EfTransactionBuilder AddDbContext<TDbContext>(string? storeKey = null)
         where TDbContext : DbContext
     {
         _registry.AddDbContext(typeof(TDbContext), storeKey);
+
+        // Commit ownership: every enlisted context rejects a begin, commit or rollback the coordinator did not issue.
+        _services?.ConfigureDbContext<TDbContext>(options => options.AddInterceptors(EfCommitOwnershipInterceptor.Instance));
         return this;
     }
 
@@ -23,6 +32,21 @@ public sealed class EfTransactionBuilder
         string? storeKey = null)
     {
         _registry.AddSharedConnection(Check.Null(connectionFactory), storeKey);
+        return this;
+    }
+
+    /// <summary>
+    /// Also calls a database error transient when <paramref name="rule"/> says so. Several rules can be added, also by several
+    /// calls of <c>AddEntityFrameworkTransactions</c>; one yes is enough. The rules hold for every store of the application.
+    /// </summary>
+    /// <remarks>
+    /// The <c>ITransactionProvider</c> asks the rules about every <see cref="DbException"/> of a failure that was rolled back, also
+    /// one inside the <see cref="InvalidOperationException"/> that the execution strategy of EF Core throws. So <c>/dispatch</c>
+    /// answers <c>unavailable</c>, and a transaction with retries enabled is tried again.
+    /// </remarks>
+    public EfTransactionBuilder TreatAsTransient(Func<DbException, bool> rule)
+    {
+        _registry.AddTransientRule(Check.Null(rule));
         return this;
     }
 }
@@ -54,7 +78,25 @@ internal sealed class EfStoreRegistry
     private readonly ConcurrentDictionary<string, EfStoreDescriptor> _stores = new();
     private readonly ConcurrentDictionary<Type, string> _contextStores = new();
 
+    private readonly List<Func<DbException, bool>> _transientRules = [];
+
+    public void AddTransientRule(Func<DbException, bool> rule)
+    {
+        lock (_transientRules) { _transientRules.Add(rule); }
+    }
+
+    public bool IsTransientByRule(DbException exception)
+    {
+        Func<DbException, bool>[] rules;
+        lock (_transientRules) { rules = [.. _transientRules]; }
+
+        return rules.Any(rule => rule(exception));
+    }
+
     public static string Normalize(string? storeKey) => storeKey ?? string.Empty;
+
+    /// <summary>The normalized store key a context type is registered under; null when it is not registered.</summary>
+    public string? FindStoreKey(Type contextType) => _contextStores.TryGetValue(contextType, out var key) ? key : null;
 
     public EfStoreDescriptor? Find(string? storeKey) =>
         _stores.TryGetValue(Normalize(storeKey), out var store) ? store : null;

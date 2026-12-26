@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: 7efe72d6-db66-8f92-bf7c-6fdf2ef9d2ef
+kind: idea
+title: "Events published outside a message: rows without a correlation id, or with a wrong causation id"
+body: |-
+  Seen while reviewing `outbox-publishing`, on SQL Server LocalDB, with an event that has a local handler and two receivers.
+
+  When an event is published **outside a message** (for example from an endpoint or a background service):
+
+  - The rows of the first event have the headers `{}`. The local handlers of the same event do get a `CorrelationId`, because the
+    middleware sets it only when they run, after the rows are stored. So local and remote handling cannot be correlated.
+  - A second, unrelated event published in the same scope is stored with the `CausationId` of the first one, because that
+    middleware writes into the shared message context.
+
+  Inside a command or an event handler the headers are already set. Rows without headers are the same with `AddOutbox()` today, and
+  the shared context is the same with in-process publishing today; the outbox delivery combines the two. A possible remedy: set the
+  correlation before storing, and run the local handlers in a child context.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: fda6b0a0-b878-4953-8aae-3a47de0ce6a6
+  sessionId: 62e07dda-afd2-4a07-8f47-f2d7707e4861
+  taskId: outbox-publishing
+target: {}
+refs:
+  - path: src/NEvo.Messaging/Outbox/OutboxDeliveryPublishStrategy.cs
+    line: 22
+createdAt: 2026-12-25T17:54:58.556Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

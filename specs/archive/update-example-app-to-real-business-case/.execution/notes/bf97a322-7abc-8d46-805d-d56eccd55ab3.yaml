@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: bf97a322-7abc-8d46-805d-d56eccd55ab3
+kind: issue
+title: One source for the codes of refusals
+body: |-
+  From review finding F38. The design is in `architecture.md`, "One place translates refusals"; the text of this Task does not have it yet.
+
+  - The Domain is the source of the codes. One place in the module turns `Refusal` into `MessageRefusedException` with the same code and message.
+  - `Availability.Contracts` repeats as constants only `room.not-available`, `room.unknown` and `hold.expired`, because it may not reference the Domain.
+  - Test: every constant in Contracts equals a code of the Domain, and every code that the three commands can refuse with is in Contracts.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 3
+  attemptId: 070a1c6a-3431-41f0-8af2-bcc17ca2e8a6
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-availability
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T15:57:20.944Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

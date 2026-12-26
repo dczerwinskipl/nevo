@@ -1,0 +1,159 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: design-review
+attempt: 4
+sequence: 28
+startedAt: 2026-12-25T16:17:52.062Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: 864b2835-a1ba-4d16-9f6c-4f985fd3768c
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T16:20:23.813Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: ce660a1dec0280ccba91df39c292901a0e510fe6996032e4e68c1584284c17de
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Both open findings are solved, and the design can go to the breakdown. The one new finding is minor: the answer of `HoldRoom` after a version conflict.
+
+    **On the points beyond the finding**
+
+    - A version for the room in RoomManagement: agreed, it protects the rule that an inactive room cannot be edited.
+    - The fourth code `room.changed-meanwhile`: agreed.
+    - 2 seconds for the token and 5 for the message: agreed. 14 seconds stay below the 30 seconds that a waiting SQL command has.
+
+    **For the breakdown:** 15 open notes now carry parts of the design that the texts of the Tasks lack. They should go into the Tasks, and the note about three codes on `booking-availability` is replaced by the later one with
+    four. `booking-domain` should get the version before its review.
+
+    **What I ran**, on copies of the author's programs, all with exit code 0
+
+    - `overlap`: SQL Server LocalDB and SQLite, monolith and two hosts, with and without a version.
+    - `normal`, `option2` and `lostconfirm` again on SQL Server, because all handlers now save in another way: the same results as before.
+    - The token program, and an own one that measures the first tokens of the real identity host.
+    - `specs documents validate`: valid. `nevo-specflow docs check`: OK. No test database was left behind.
+
+    **What I did not cover**
+
+    - Version conflicts of `ConfirmClaim`, of maintenance and in RoomManagement. The architecture lists them as not tested, and the notes ask for a test of `ConfirmClaim`.
+    - The first token with SQL Server and as an own process, which can be slower than in my measurement.
+    - The build and the tests of the repository, because this step changed only documents.
+    - The parts of the documents without a change since attempt 3.
+
+    F18, F19 and F36 to F38 belong to other steps, so I left them as they are.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F39
+        change: verified
+        text: |-
+          Rule 7, "Overlapping operations", the table of codes and the row in the verification table state the version, the order (save, then send or publish) and the answer of the loser. I ran a copy of the
+          author's program on SQL Server LocalDB, in the monolith and with two hosts: without a version the room is sold twice, with it the second operation is refused and the claim stays firm. On
+          SQLite the operations run one after the other, as described. You were right that the monolith has the same defect; I had expected a much shorter window. The note on booking-domain and
+          those on the three module Tasks carry the work.
+      - id: F40
+        change: verified
+        text: |-
+          The token client has a limit of its own, the total of 7 and 14 seconds is stated, the missing cancellation is named in the API draft, and the identity host is in the failure and the
+          verification table. My copy of the program gave 2.0 s with the limit, and 30.0 s and 16.8 s without. I also measured the first token of the real identity host after a start: 0.3 s in three
+          runs (test server, SQLite), so 2 seconds leave enough room.
+      - id: F41
+        change: raised
+        place: architecture.md, table of codes for a version conflict
+        severity: minor
+        text: |-
+          `room.not-available` can be a wrong answer after a version conflict of `HoldRoom` or of planning maintenance. The version belongs to the whole room, so two guests who reserve the same room for
+          different days at the same moment also conflict (concluded from the rule, not run). The loser is told that the room is not available for days that are free, and has no reason to try again.
+          The new code `room.changed-meanwhile` says exactly what happened, and other operations already use it.
+
+          Expected fix: use `room.changed-meanwhile` here as well, or read the room again once after a conflict and then answer. AC10 holds with both. If the present answer stays, name it as
+          a known limit.
+confirmation:
+  state: confirmed
+  at: 2026-12-25T16:20:51.907Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: a403395bba592cebf9b1894ec96e52b0c3000ff79564e7f9c75224f0eaa5eb78

@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: fac1fdac-a681-8560-b146-6fa10ece859f
+kind: issue
+title: Use a mutable classification name in the A19 rename fixture
+body: A19 asks for a tracked rename of Setting.Key in one save, while the example configures Key as the primary key. EF rejects changing that key on a tracked persisted entity. Use a test entity with a stable surrogate primary key and a mutable classification name for the two rename cases. Keep the existing IsSecret transitions, detached-original cases and full-table assertions. This changes the test fixture only.
+source:
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 20
+  attemptId: 2174f583-8491-413b-9d4b-3cb7bc20b623
+  sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+target: {}
+refs:
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/audit.md
+    line: 787
+createdAt: 2026-12-22T08:57:55.428Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-astra

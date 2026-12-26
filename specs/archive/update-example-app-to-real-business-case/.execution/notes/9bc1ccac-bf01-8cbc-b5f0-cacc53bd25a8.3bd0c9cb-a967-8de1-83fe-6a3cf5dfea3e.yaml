@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 3bd0c9cb-a967-8de1-83fe-6a3cf5dfea3e
+noteId: 9bc1ccac-bf01-8cbc-b5f0-cacc53bd25a8
+previous: 58933fd2-28e6-4c86-892e-af05d72bb46d
+at: 2026-12-26T08:37:12.523Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: "Approve both: the method TreatAsTransient and looking through the wrapper of EF Core."
+  route:
+    kind: in-place
+  answer: recommendation
+  escalation: 58933fd2-28e6-4c86-892e-af05d72bb46d

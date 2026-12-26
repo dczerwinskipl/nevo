@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 8fac7627-0b11-8074-9852-c5c670c085bb
+kind: issue
+title: Durable docs still name removed authorization types
+body: "Remaining legacy type names appear in durable docs outside this Task's scope: `docs/development/{coding-conventions,event-sourcing,extension-points,message-context,messaging-pipeline}.md`, `docs/project/known-issues.md`, `docs/reference/packages/NEvo.{Authorization,Authorization.EntityFramework,Ddd.EventSourcing,Messaging.Authorization,Web.Authorization,Iam,Iam.Web}.md`, `docs/usage/{README,authorization,choosing-packages,commands,event-sourcing,quick-start}.md`. This Task's \"search for removed names\" verification is met for `src`, `tests`, `samples` and `examples`; those docs belong to the documentation Tasks (`docs-auth-iam-final`). `docs/usage/example-app-walkthrough.md` was updated here."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e975f7ac-de36-4acf-bfe7-84780bc8f0ca
+  sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+  taskId: legacy-removal-and-invoice
+target:
+  taskId: docs-auth-iam-final
+refs: []
+createdAt: 2026-12-22T22:35:10.349Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: claude-sonnet-5-5

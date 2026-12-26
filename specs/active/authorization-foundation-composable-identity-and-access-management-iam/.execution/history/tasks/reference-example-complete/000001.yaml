@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: reference-example-complete
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T17:21:12.166Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4c1424d2-f38d-4f8f-8658-64a29ff57d52
+hostData:
+  kind: agent-attempt
+  attemptId: 7fcac752-c91c-4d89-adb3-93bd9fbe8535
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 762509308b6e9b1618f1db4390d035fddf970bd2343b0cc3cff9c158d23e34a4
+  launch:
+    session: fresh
+endedAt: 2026-12-23T17:48:11.903Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4c1424d2-f38d-4f8f-8658-64a29ff57d52
+requestDigest: 663fbcc292b166966cf9bde862a49593add9a5a7915135bedd12c371c1d570ed
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Example runs in claims-roles, local-roles and embedded-iam from its real launch profiles; EmbeddedIam sample, AC11 package test, ServiceB client credentials, AppHost profile per mode and walkthrough added. Checks: solution build 0 errors (29 warnings); every test project passes. The first full run had 1 failure in NEvo.Iam.Identity.Tests (example settings leaked into its in-test hosts); fixed and that project rerun, 158/158. No vulnerable packages reported. The embedded walkthrough was also run over HTTP against the real Identity, ServiceA and ServiceB hosts on temporary LocalDB databases (Development, scripted, not in a browser). Not run: the Aspire AppHost (it only builds; it would use the owner's persistent SQL container) and real hosts outside Development (MFA there is covered by an in-process test). docs check not run: docs/ unchanged. Fixed on the way: the example MFA page rejected enrollment from a signed-in session. For review: ServiceA's business inbox leaves out IAM messages (Iam/BusinessInbox.cs), so those are not deduplicated. 3 notes added: docs follow-up, inbox with embedded IAM, client factory deadlock."
+  artifacts: []

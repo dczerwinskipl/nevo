@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 66275e58-bb6f-880b-95d9-a5e1fb769e4a
+noteId: c21ee394-584f-8daa-9d3e-6440f9cb1094
+previous: null
+at: 2026-12-21T21:07:43.172Z
+author:
+  kind: attempt
+  step: review
+  stepTitle: Review
+  attempt: 5
+  attemptId: 7eb6a2fa-c49d-47c3-84e7-92384ea04273
+  sessionId: 25cbeaa4-9aca-4ffd-8f70-c9005a538fe1
+  taskId: messaging-reserved-headers-and-http-status
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: Review attempt 5 confirmed the updated scope and owner decisions. The REST baseline was captured and the Web test project approved. All 747 solution tests passed with --no-build --no-restore. The stale generated indexes remain open as owner follow-up bd478cf3-f899-85b8-a9b2-8160794d25c8. The unchanged ExampleApp ServiceDefaults project still reproduces MSB3030.

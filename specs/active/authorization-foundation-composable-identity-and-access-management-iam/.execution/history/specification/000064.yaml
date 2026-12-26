@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 19
+sequence: 64
+startedAt: 2026-12-22T08:45:46.186Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 7008751c-d357-4e14-8545-03e797dbcae6
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T08:46:34.654Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: bcf5489bd936bbbe588c365d701f90a455eb70fb356d7966b2d95208fa5e3d5f
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Three blocking contract interactions in audit.md. (1) Sections 4.2 and 9: IAM enables RequireAuditedOperation; the generic tracked-save and per-execution bulk guards reject writes outside an audited transaction, including valid OpenIddict issuance/pruning in protocol scope. IgnoreChangesOf is specified only for completeness; IamCommandGuard allowing a command cannot override a rejection by another interceptor. Specify the composition of generic and IAM guards, including the independent audit-only writer with no audited operation. Keep append-only enforcement unconditional. Verify ordinary protocol saves and the approved permitted maintenance path with both guards installed, prohibited management writes, and persistence of a failure-only record. (2) Section 4.5: RedactValuesWhen examines the current entity for modifications. Changing IsSecret from true to false together with Value can persist the previous secret under an innocuous setting name. Evaluate sensitivity on original and current values, redact both if either qualifies, and define conservative behavior when an original classification is unavailable. Extend A19 with reclassification in both directions. (3) Sections 4.1/4.2: an ordinary RecordChangesOf store without optional RequireAuditedOperation has no defined behavior for a save outside an audited operation. SavedChanges may already be after EF's implicit commit and no operation exists to append/flush its record. Explicitly require an audited operation before SQL for auto-recorded changes, or specify an atomic framework-owned boundary. Test a standalone SaveChanges with RecordChangesOf only and require either an atomic event with the final key or rejection before the business change. The new transaction preflight, Source-based reconciliation and final-key design inside an audited transaction address their respective previous findings. Document validation and net10 DxCheck build with warnings as errors passed (draft stubs, zero warnings/errors); runtime tests were not run."
+  artifacts: []

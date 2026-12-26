@@ -1,0 +1,21 @@
+schemaVersion: 2
+id: ac0ee7c1-30d2-8f21-9ff1-b8057b242057
+noteId: 47243afa-c79f-8bf5-8fc0-11304cefc1fa
+previous: 6b4a619e-ed07-86f5-8c9e-0c1359641749
+at: 2026-12-22T18:38:31.363Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 24
+  attemptId: 746af1e5-b912-443c-ab68-736dde0cd2db
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Designed as decision 6b4a619e instructs (architecture §7e, DEC-26). The public string option IamOptions.SystemRoleUpgrade and the superseding of a Dismissed proposal are recorded as approved. The approval names one version and is spent once applied; it never matches a later definition. The audit record names the former proposal status and the approval (setting and approved version). The earlier dismissal record stays in the append-only log. A restart does not reapply the upgrade or restore a revoked assignment (tests U2, U3, U7). Code follows in the Task iam-system-role-upgrade, which the breakdown step creates.
+  decision: 6b4a619e-ed07-86f5-8c9e-0c1359641749

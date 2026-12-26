@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 116f0873-14d9-8abc-9274-05c5056a904a
+kind: issue
+title: Two source files of the MFA rule are not valid UTF-8
+body: |-
+  Non-blocking, found while reviewing `iam-mfa-enforcement` (commit b801fc32).
+
+  **Location:** `src/NEvo.Iam/IamMfaRule.cs` lines 8 and 37, and `src/NEvo.Iam.Identity/Accounts/IamSecurityStampValidator.cs` line 10. The section sign in "architecture §7f" is stored as the single byte `A7` (Windows-1252), so both files are not valid UTF-8. They are the only such files among the tracked `src` and `tests` C# files and the `docs` Markdown files.
+
+  **Impact:** `.editorconfig` requires `charset = utf-8`. Only XML comments are affected: the comment shows a replacement character in editors, diffs and generated documentation. The compiled behaviour is correct.
+
+  **Expected fix:** store both files as UTF-8 (without changing any other text), so that the comments read "§7f".
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: fe0374f3-a1df-44cb-8a0d-d62375b5957b
+  sessionId: eef26a87-a76a-45eb-8540-90ea10b722a8
+  taskId: iam-mfa-enforcement
+target:
+  taskId: identity-mfa-recovery
+refs:
+  - path: src/NEvo.Iam/IamMfaRule.cs
+    line: 8
+  - path: src/NEvo.Iam.Identity/Accounts/IamSecurityStampValidator.cs
+    line: 10
+createdAt: 2026-12-23T15:20:03.256Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

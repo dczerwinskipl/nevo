@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 546a96a0-1aba-88eb-a02e-ead899fc7d79
+kind: issue
+title: Direct IAM retry loses audit when its final attempt fails before invocation
+body: |-
+  ## Blocking finding
+
+  `src/NEvo.Iam/Operations/IamOperations.cs:30` and `:69`, with `src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs:55`. The `attached` flag spans the entire `RunAsync` call, while entries belong to individual attempts. The first attempt can enter the callback, roll back on a transient failure, and schedule a retry. If the second attempt then fails opening its transaction before invoking the callback, the outcome tree discards the first entry as superseded and contains no entry for the final failure. The first attachment still suppresses the fallback, so the caller receives a `Left` with no audit for the terminal infrastructure failure. This conflicts with §7b's final-view and rule 8 requirements.
+
+  Represent a final attempt that fails before entering the callback in root classification even when a superseded attempt produced an entry. Use the foundation attempt result and keep existing retry filtering and post-transaction audit timing. Add a SQLite regression where a transient first attempt reaches the body and rolls back, the second fails before the body, and a fresh scope finds exactly one failure audit for the final error and none for the first attempt.
+
+  Both findings from review attempt 1 are addressed. The observer correlates the completion error by transaction ID. Nested refusals with an enclosing scope are attached to the tree and deferred until root completion. The new finding is from code inspection.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 2d08c2fb-89c8-44f6-bc8a-4d67a634fdff
+  sessionId: 1d2d5f13-40a3-4d13-861f-8196a41d85da
+  taskId: iam-boundary-on-transactions
+target:
+  taskId: iam-boundary-on-transactions
+refs:
+  - path: src/NEvo.Iam/Operations/IamOperations.cs
+    line: 69
+  - path: src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs
+    line: 55
+createdAt: 2026-12-22T08:00:36.681Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

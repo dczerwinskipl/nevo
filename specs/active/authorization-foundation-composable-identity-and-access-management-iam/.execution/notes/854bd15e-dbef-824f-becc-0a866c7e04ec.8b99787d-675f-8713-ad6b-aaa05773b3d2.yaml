@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 8b99787d-675f-8713-ad6b-aaa05773b3d2
+noteId: 854bd15e-dbef-824f-becc-0a866c7e04ec
+previous: null
+at: 2026-12-22T08:21:52.008Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 4
+  attemptId: da52acd6-fbb3-4012-a8e2-e3e2449248f4
+  sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+  taskId: iam-boundary-on-transactions
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: IsRunAsyncCall is now set only on entries created by the RunAsync callback in its own direct attempt; a refusal attached to a caller's scope (and a reconstructed refusal) is never a template. Regression SupersededNestedRefusalIsNotRebuiltFromTheCallersFinalAttemptError (retried caller, nested refusal in attempt 1, BEGIN fault on attempt 2); verified it fails when the refusal is made a template.
+  refs:
+    - path: src/NEvo.Iam/Operations/IamOperations.cs
+    - path: src/NEvo.Iam/Operations/IamOperationEntry.cs
+    - path: tests/NEvo.Iam.Tests/FoundationBoundaryTests.cs

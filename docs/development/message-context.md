@@ -66,7 +66,50 @@ The following middleware populate context automatically (see
 |---|---|
 | `CorrelationIdMessageProcessingMiddleware` | `Headers.CorrelationId` — generated if absent |
 | `CausationIdMessageProcessingMiddleware` | `Headers.CausationId` — set from incoming message |
-| `UserContextMiddleware<TId, TUser, TRoleDataScope>` | User identity and data scope as context features |
+| `AuthorizationContextMiddleware` (`NEvo.Messaging.Authorization`, message stage 300) | `AuthorizationFeature`: the frame's identity and snapshot memo; no provider call, never reads headers |
+| `PermissionEnforcementMiddleware` (handler stage 200) | An internal `HandlerAccessTracking` per handler invocation and attempt |
+
+### Authorization context features
+
+`AuthorizationFeature` is **inheritable**: it references the authorization frame of the
+processing (`Identity` plus that frame's `AccessSnapshotMemo`) and never holds
+per-invocation state. Retry attempts, nested messages on the same context and in-process
+child contexts share it, so they share one frame and one memo. It is created without a
+provider call; the memo stays empty until the first permission-based need.
+`AuthorizationContextMiddleware` reuses it when its frame is the innermost frame. For a
+message dispatched inside `IExecutionIdentityScope.Begin(B)` it installs a feature for `B`
+and restores the previous one in `finally`. Otherwise it opens a frame from the identity
+source (HTTP); without an identity the feature holds `None`.
+
+`HandlerAccessTracking` is **non-inheritable** (`INonInheritableMessageContextFeature`).
+`PermissionEnforcementMiddleware` pushes a fresh one per handler invocation and attempt and
+restores the previous one in `finally`, so sequential siblings, nested same-context messages
+and retry attempts each have their own. It records which required permissions were checked
+against the message and which handler code consulted (`IAuthorizer`, `PermissionAccess`,
+`AuthorizedQuery` terminals) through the execution-state seam; the optional scoped-access
+guard reads it. It records nothing until the middleware's own enforcement is finished, and
+an inheritable internal `HandlerInvocationLink` points the isolated child context of a
+handler-level `RequiresNew`/`Suppress` transaction at the same invocation tracker, so the guard
+and the recording sink keep tracking the same handler continuation. Nested messages push their
+own tracker, which takes precedence; retry attempts and parallel handlers are created outside the
+invocation and never see the link.
+
+## Reserved headers
+
+Keys with the case-insensitive prefix `nevo-auth-` are
+reserved (`ReservedHeaders` in `NEvo.Messaging.Context`). Untrusted input must never set
+them, so they are stripped at every boundary:
+
+- `/dispatch` ingress (`NEvo.Messaging.Web`): strip, then `IInboundHeaderPolicy.Admit`
+  receives the removed key names (default policy admits all; a `Left` ends the request),
+  then the remaining headers are copied into the context. With
+  `AddMessageAuthorization` installed the policy returns
+  `Left(DelegationRejectedException)` for any `nevo-auth-*` key: 403 for a command or query, 500 for an event (see the
+  [status mapping](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping)).
+- `OutboxMessagePublishStrategy` persists stripped headers.
+- `EntityFrameworkMessageOutbox` strips on save and on restore.
+- `RestExternalMessageDispatchStrategy` sends the dispatching context's headers minus
+  reserved ones.
 
 ## Feature storage
 

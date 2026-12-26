@@ -5,8 +5,10 @@ title: NEvo.EntityFramework
 status: current
 dependencies:
   - NEvo.Core
+  - NEvo.Transactions
 summary: >
-  Provider-independent EF Core transaction coordination and startup migrations.
+  Provider-independent EF Core transaction coordination, the EF transaction
+  provider for NEvo.Transactions, and startup migrations.
 read_when:
   - inspecting NEvo.EntityFramework shared persistence infrastructure
 ---
@@ -29,6 +31,8 @@ Services without EF persistence can omit this package.
 ## Responsibilities
 
 - Coordinate enlisted contexts on a single connection and local transaction.
+- Implement `ITransactionProvider` for `NEvo.Transactions` (`EfTransactionProvider`),
+  so direct execution and Messaging share one EF provider.
 - Run pending EF Core migrations on application startup, with retry
   (`MigrationBackgroundService<TDbContext>`).
 - Provide a DI registration helper for the migration worker
@@ -37,17 +41,30 @@ Services without EF persistence can omit this package.
 
 ## Dependencies
 
-References `NEvo.Core` and uses `Microsoft.EntityFrameworkCore.Relational`. Applications choose the database provider.
+References `NEvo.Core` and `NEvo.Transactions`, and uses `Microsoft.EntityFrameworkCore.Relational`. Applications choose the database provider.
 
 ## Public surface
 
 `IDbContext` exposes `Database`, `ChangeTracker`, sets, CRUD and save operations.
 `NEvo.EntityFramework.Transactions` provides `IEfTransactionCoordinator`,
 `IEfTransaction`, `IEfConnectionScope` and `EfTransactionOptions`.
+`EfTransactionProvider` (moved from `NEvo.Messaging.EntityFramework`, where it was
+`EfMessagingTransactionProvider`) adapts the coordinator to `ITransactionProvider`.
 Use `AddEntityFrameworkTransactions<TDbContext>()` for an existing scoped context
 or `AddEntityFrameworkTransactions(builder => builder.AddDbContext<AppDbContext>())`.
+Both overloads register the coordinator, `EfTransactionProvider` and
+`AddTransactionalExecution()` (`ITransactionalExecutor`); no Messaging is needed.
 For multiple participants use `AddEntityFrameworkSharedConnection` and
 `AddTransactionalDbContext<TDbContext>` as in [persistence development](../../development/persistence-development.md).
+
+`EfTransactionProvider` translates `DbUpdateConcurrencyException`, also one inside an
+`AggregateException`, into [`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts)
+when an error leaves a handler or a transaction: from the save before the commit, a checkpoint,
+direct execution, the save of the EF inbox, and as the cause of `TransactionAbortedException`.
+It does not look below any other exception, so a wrapper of your own stays what it is.
+`SaveChangesAsync`, `IEfTransactionCoordinator` and `IEfTransaction` keep EF Core exceptions.
+With `RetryOnConcurrencyConflict` on, the general conflict is retried like the EF Core one.
+See [what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
 
 ```csharp
 public class MigrationBackgroundService<TDbContext>(
@@ -70,6 +87,30 @@ public static class Telemetry
 
 Used as the `ActivitySource` name for both the outer "Migrating database" and
 per-attempt "Migrating database attempt" spans.
+
+## Transient database errors
+
+A failure is transient when the same work may succeed later. `EfTransactionProvider.IsTransientFailure` says so, after a
+confirmed rollback, for a `TimeoutException`, a `DbException` with `IsTransient` and, with retries on concurrency conflicts,
+a `DbUpdateConcurrencyException`. `SqlException` and `SqliteException` never set `IsTransient`, and this package references no
+database provider, so the application adds rules:
+
+```csharp
+services.AddEntityFrameworkTransactions(builder => builder.TreatAsTransient(
+    e => e is SqlException { Number: 1205 or 4060 or -2 } or SqlException { Class: >= 20 }));
+```
+
+- Rules of several calls add up and one yes is enough. They hold for every store of the application, and a rule is asked
+  about every `DbException` among the causes of a failure, so keep it free of side effects.
+- One rule serves the answer of `/dispatch` of [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md) and the retry of transactions,
+  which stays off by default.
+- The execution strategy of EF Core for SQL Server wraps the errors it calls transient in a plain
+  `InvalidOperationException`. The provider looks through an exception of exactly that type when a `DbException` is among its
+  causes, and then only a rule can say yes.
+- A rule is not asked about cancellation, configuration, guarantee, duplicate, aborted-transaction, uncertain-commit or
+  concurrency failures, nor about any type derived from `InvalidOperationException`.
+- Without a rule every answer is as before.
+- Only `EfTransactionProvider` asks the rules. An `ITransactionProvider` of your own that was registered first decides alone.
 
 ## Configuration
 
@@ -95,6 +136,8 @@ requires editing `MigrationBackgroundService` itself.
 ## Related packages
 
 - [NEvo.Core](NEvo.Core.md) supplies shared primitives.
+- [NEvo.Transactions](NEvo.Transactions.md) defines the engine and the provider contract
+  this package implements.
 - [NEvo.Messaging.EntityFramework](NEvo.Messaging.EntityFramework.md) depends on
   this foundation and adapts it to message transactions.
 

@@ -1,0 +1,133 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-reservations
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T21:01:51.037Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+hostData:
+  kind: agent-attempt
+  attemptId: 0e1abc60-6a1e-43bf-a2ca-ce7f3cad52de
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 1a61eb00b72dc7b8f4dd82dfd92b6303798aaf55bfe3b5335290bfdce2b8e8f4
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T21:22:36.335Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 4953390b-f7a3-43de-8677-b6df0c52dcf2
+requestDigest: 2cb0affb262d849890f76f251dce3d923d6fa885299193612f66ee12c76f3178
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Reservations now works in the monolith and as a service of its own (`NEvo.Booking.Reservations.Service`, port 7213).
+
+    **Built** (`examples/BookingSystem`)
+    - `Reservations.Contracts` (`ReservationCancelled`, `PeriodGivenUp`, order key = reservation id), `Reservations` (handlers, permissions `reservations.read` and `reservations.manage`, `ReservationsDbContext` with migration `Init`), `Reservations.Api`, `Reservations.Service`. Four projects added to `NEvo.sln`.
+    - Handlers of both events in Availability, which now references `Reservations.Contracts`.
+    - Domain: `WithdrawProposal` and the refusal `reservation.already-made`.
+    - Endpoints: `GET /api/reservations`, `GET /api/reservations/overdue`, `POST /api/reservations` and `POST /api/reservations/{change-period, withdraw-change, confirm, cancel}`.
+    - Settings: `Reservations:TimeToConfirm` (15 min); client `reservations` in the identity host; grants for `service:reservations` in both other services. No secret is committed.
+
+    **Choices I made where the design says nothing**
+    - The names of the commands, queries and routes above.
+    - A reservation id that is used already is refused as `reservation.already-made`; without this it would be a 500.
+    - `reception` and `hotel-manager` read and manage reservations; `maintenance-planner` has nothing there (from R16).
+    - Lists are ordered by arrival and paged with at most 100 rows. The overdue list is filtered in memory by the rule of the domain, as free rooms are.
+    - The Reservations service has no `/dispatch`, because no service calls it, and no audit table, because it has no audited handler.
+
+    **Tests** (`NEvo.Booking.Tests`, 216): the reservation scenarios run in both setups; overlapping operations on SQL Server in both (all six fail without the version token); the migrated tables; the 5 s limit against a silent Availability; the list without room names; the configured time to confirm. The test system got a clock that a test moves and saves that it fails or holds back.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln`: 0 errors (5 warnings in the last `--no-incremental` build, none in files of this Task).
+    - `dotnet test NEvo.sln --no-build`: 25 test projects, all passed in the last run; SQL Server tests ran on LocalDB.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes --include examples/BookingSystem tests/NEvo.Booking.Tests`: nothing reported.
+    - `nevo-specflow docs check`: OK, 66 documents.
+
+    **Failures seen on the way**
+    - One run of the booking tests failed in `MonolithSqlServerClaimTests.OfSimultaneousHolds...` with a transient SQL error: the known flaky test of note f8b5826f.
+    - One full run failed in the new silent-Availability test: the first token of a cold identity host exceeded its 2 s limit, so the request ended before Availability was asked. The test now warms the identity host up.
+
+    **Not covered**
+    - The second `ConfirmClaim` after a lost answer is written but not tested: lost answers belong to `booking-failure-scenarios` (AC17).
+    - For a `Pending` reservation, "not confirmed in time" cannot show that the old claim stays: its hold is older than the one of the proposal and has ended too.
+    - I did not start the built hosts as processes; the tests run the hosts with their committed settings files, with addresses and keys replaced. The AppHost is its own Task.
+
+    **Notes:** four resolved as implemented; two added (`booking-apphost`: settings; `booking-failure-scenarios`: no time limit on the room names question).
+  artifacts: []

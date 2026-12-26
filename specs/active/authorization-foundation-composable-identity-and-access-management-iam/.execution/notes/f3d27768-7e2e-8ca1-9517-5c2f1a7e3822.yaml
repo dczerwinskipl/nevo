@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: f3d27768-7e2e-8ca1-9517-5c2f1a7e3822
+kind: issue
+title: Scoped-access guard skips isolated handler transactions
+body: Blocking. The stage-300 isolated handler transaction continuation creates a child context and resumes after stage 300. The stage-200 tracker is intentionally non-inheritable, so the guard returns the successful handler result without checking required scoped permissions and the inbox can register the invocation. Preserve tracking across the isolated continuation for the same invocation while keeping nested messages and sibling invocations isolated. Cover unchecked rollback, checked success, and duplicate handling through that path.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: f500bd81-4cdf-442d-8d83-2e88196a8ada
+  sessionId: 95332d57-9e88-4e83-8849-8a7b478ef414
+  taskId: message-authorization-pipeline
+target:
+  taskId: message-authorization-pipeline
+refs:
+  - path: src/NEvo.Messaging.Authorization/Pipeline/ScopedAccessGuardMiddleware.cs
+    line: 29
+  - path: src/NEvo.Messaging/Handling/Middleware/TransactionHandlerMiddleware.cs
+    line: 129
+createdAt: 2026-12-21T21:28:42.086Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

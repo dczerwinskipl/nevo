@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: e38e53ac-3a85-87ee-aec5-28e299114cf0
+kind: issue
+title: A second dispatch in one async flow reuses the disposed message context
+body: |-
+  Seen while testing `translate-conflicts`; not caused by it (no change there to the message context).
+
+  `CommandDispatcher.DispatchAsync` (also `EventPublisher`, `QueryDispatcher`) sets `IMessageContextAccessor.MessageContext ??=` and leaves it set in the caller's async flow. A second dispatch from the same flow, in a new DI scope after the first one was disposed, reuses the first context and returns `ObjectDisposedException: IServiceProvider`.
+
+  Seen with a real host on SQLite: two `DispatchAsync` calls in one test method, each in its own `CreateAsyncScope()`. The tests work around it with `ExecutionContext.SuppressFlow()`. An HTTP request starts its own flow and is not affected; a background loop that dispatches one message per scope could be.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 061eb535-89d4-44f2-b1e2-f845b14f7b29
+  sessionId: 3ae276a2-4fb1-409e-8a32-ce6d7e0d3f7a
+  taskId: translate-conflicts
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Cqrs/Commands/CommandDispatcher.cs
+    line: 15
+createdAt: 2026-12-26T10:19:49.111Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

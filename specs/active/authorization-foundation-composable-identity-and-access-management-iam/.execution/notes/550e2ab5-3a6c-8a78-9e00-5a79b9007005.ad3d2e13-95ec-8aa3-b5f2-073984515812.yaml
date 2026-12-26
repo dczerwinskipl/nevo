@@ -1,0 +1,21 @@
+schemaVersion: 2
+id: ad3d2e13-95ec-8aa3-b5f2-073984515812
+noteId: 550e2ab5-3a6c-8a78-9e00-5a79b9007005
+previous: 25271b4d-1151-45d6-8af5-cb2663550699
+at: 2026-12-22T18:24:48.138Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 23
+  attemptId: 20f25521-a18b-4913-aa0b-cb1d55f9b6fa
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: 'Designed as decision 25271b4d instructs (DEC-26, architecture §7e; C4 corrected in §7d). Iam:SystemRoleUpgrade names the exact version (template hash) of the new iam-administrator definition. The host whose definition has that version applies it once at startup: role permissions, proposal status and audit in one transaction with the role-revision protocol. Assignments and revocations do not change; business permissions cannot be included; administrators keep strict anti-escalation. No match, or no setting: nothing is granted, a Warning names the pending version, the host starts. Already applied: no change. A scratch prototype applied it exactly once with two and four hosts starting together on SQL Server. C4 now holds the operation at its revision-advance save; this was run on SQL Server in both directions. No code under src is changed: the Task iam-system-role-upgrade (architecture "Task impact"), before identity-management-ops, is for the breakdown step to create.'
+  decision: 25271b4d-1151-45d6-8af5-cb2663550699

@@ -1,0 +1,123 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: docs-outbox-delivery
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T00:29:56.505Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5872d69e-1ae7-43d1-8b28-2cf9c75d5190
+hostData:
+  kind: agent-attempt
+  attemptId: f15d2d1a-11fd-47ed-bc43-2e1de5b71195
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 10a6a6b4868a16e9fc2bb4840bb0ddf9783e815d2082ce85dd60ab96939d77c4
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T00:34:22.569Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5872d69e-1ae7-43d1-8b28-2cf9c75d5190
+requestDigest: 9df025efbf9468e131693698bf662887ce1ebdaf17dcd0836a1c0534af18b9c3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The guides now describe the delivery of the outbox. Documentation only: no source, sample or project file changed.
+
+    **Changed**
+    - `guides.inbox-outbox`: new section "Deliver events to other hosts" (registration on both sides, routes, order key, retries and set aside, operator calls, moving from an own publisher, all of "Limits to document").
+    - `development.inbox-outbox`: contracts, one row per receiver, lease, order and its limits, why a bad event does not stop others.
+    - `development.failure-semantics`: the partition section is rewritten. Its heading is kept, because `packages.nevo-messaging` names it.
+    - `guides.cross-service-messaging`: command or event, the outbox worker. `guides.events`: local handlers and receivers.
+    - `development.transport-development`: `IOutboxTransport`.
+    - `project.known-issues`: the former outbox entry is replaced by "Limits of the outbox"; a new entry says that SQL Server and SQLite database errors are not seen as transient (owner decision on da626444; the Task it asks for is not in the Task list yet, and should remove that entry).
+    - `guides.choosing-packages`: unchanged, its outbox text is still true.
+    - Generated index.
+
+    **Checks**
+    - `nevo-specflow docs check --write`: OK, 66 documents.
+    - The new C# snippets of the usage and transport guides: built in a temporary project against `NEvo.Messaging.Web` and `NEvo.Messaging.EntityFramework`, 0 errors (stub types for `DbContext`, events and `IBrokerClient`; two warnings from the stubs). The operator, route, transport and registration snippets are compiled, not run.- `git diff --check`: clean.
+    - Not run: `dotnet build NEvo.sln` and `dotnet test`, since no code or sample changed. No snippet went into `samples/NEvo.Documentation.Samples`: the changed guides do not link to it.
+
+    **Where the code differs from the text of the API draft** (the guides follow the code)
+    - A receiver with an older NEvo: only its failures answered with 500 are deferred and never counted; a 4xx such as 400 is counted.
+    - The warning about waiting rows without a transport leaves out rows with an empty receiver, so rows left by an own publisher are not warned about.
+
+    **Taken from earlier attempts, not run again:** the SQLite lockout, the tracked row and the key length on SQL Server (the two notes of this Task, both resolved), and what the receiver logs (finding F1 of `outbox-rest-receivers`).
+
+    **Outside this Task:** note c6e14b6b (for `remove-example-app`): a stale sentence in `packages.nevo-messaging` and the two open findings on `packages.nevo-messaging-web`.
+  artifacts: []

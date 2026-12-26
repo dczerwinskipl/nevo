@@ -5,7 +5,7 @@ title: Package classification
 status: current
 dependencies: []
 summary: >
-  Groups all 13 real src/ packages into functional categories, as the entry point for
+  Groups the 21 packages under src/ into functional categories, as the entry point for
   the per-package documentation under docs/reference/packages/.
 read_when:
   - checking package groups, maturity, and responsibilities across NEvo
@@ -13,7 +13,8 @@ read_when:
 
 # Package classification
 
-The 13 packages under `src/` (not the `examples/ExampleApp/*` projects). See
+The 21 packages under `src/` (not the projects under `examples/`). The folder `src/NEvo.Iam.AdminUi` is not counted: it
+embeds the compiled admin console and is not a package yet (it is not in `NEvo.sln`). See
 `docs/development/package-boundaries.md` for the dependency graph these groups are
 drawn from.
 
@@ -22,6 +23,12 @@ drawn from.
 | Package | Responsibility |
 |---|---|
 | [`NEvo.Core`](NEvo.Core.md) | Middleware pipeline primitives, functional types. No dependencies on other NEvo packages. |
+
+## Transactions
+
+| Package | Responsibility |
+|---|---|
+| [`NEvo.Transactions`](NEvo.Transactions.md) | Transaction policy model, `ITransactionalExecutor` and the single transaction engine shared by direct execution and Messaging. |
 
 ## Messaging core
 
@@ -34,16 +41,34 @@ drawn from.
 | Package | Responsibility |
 |---|---|
 | [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md) | CQRS command and query sides on top of messaging. |
-| [`NEvo.Messaging.Authorization`](NEvo.Messaging.Authorization.md) | Auth hooks in message processing. |
+| [`NEvo.Messaging.Authorization`](NEvo.Messaging.Authorization.md) | Permission enforcement on messages. |
 | [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md) | HTTP transport / REST dispatch. |
 | [`NEvo.Messaging.EntityFramework`](NEvo.Messaging.EntityFramework.md) | EF-based inbox and outbox implementation. |
+| [`NEvo.Messaging.Audit`](NEvo.Messaging.Audit.md) | Audit of message handlers (also listed under Audit). |
 
 ## Authorization
 
 | Package | Responsibility |
 |---|---|
-| [`NEvo.Authorization`](NEvo.Authorization.md) | Core auth abstractions. |
-| [`NEvo.Web.Authorization`](NEvo.Web.Authorization.md) | Claims adapter for `NEvo.Authorization`'s providers (not middleware — no `IMiddleware`/pipeline registration). |
+| [`NEvo.Authorization`](NEvo.Authorization.md) | Permissions, grants, checks, local roles and authorized queries. |
+| [`NEvo.Authorization.EntityFramework`](NEvo.Authorization.EntityFramework.md) | EF Core executor for authorized queries and bulk operations. |
+| [`NEvo.Web.Authorization`](NEvo.Web.Authorization.md) | HTTP identity source and endpoint permission policies. |
+
+## Audit
+
+| Package | Responsibility |
+|---|---|
+| [`NEvo.Audit`](NEvo.Audit.md) | Audited operations, outcome classification, failure records. No storage or messaging dependency. |
+| [`NEvo.Audit.EntityFramework`](NEvo.Audit.EntityFramework.md) | EF Core audit store (append-only table, change events, write admission). |
+| [`NEvo.Messaging.Audit`](NEvo.Messaging.Audit.md) | Messaging integration of the audit. |
+
+## Identity and Access Management
+
+| Package | Responsibility |
+|---|---|
+| [`NEvo.Iam`](NEvo.Iam.md) | Embedded IAM: permission catalog, roles, assignments, management commands, bootstrap. |
+| [`NEvo.Iam.Web`](NEvo.Iam.Web.md) | HTTP management API. |
+| [`NEvo.Iam.Identity`](NEvo.Iam.Identity.md) | Accounts, sign-in, MFA and the OAuth 2 token server (ASP.NET Core Identity, OpenIddict). |
 
 ## Persistence
 

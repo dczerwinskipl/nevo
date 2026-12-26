@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: docs-auth-iam-complete
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-23T18:53:41.550Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b6d31e8c-08d4-4991-8e7b-3286128a1c1a
+hostData:
+  kind: agent-attempt
+  attemptId: 63ab95b4-a4aa-43a9-b98f-b9e596ce988f
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: f9ae8af6929edc01d077207a4cd0294e5a52148d3a1471b49bc79c9438255b59
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T18:54:19.806Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b6d31e8c-08d4-4991-8e7b-3286128a1c1a
+requestDigest: 4d9b5bd99e1cd77108302bcedb4b8a0987b49ca5cfe9638474d590bb947a8fb2
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved, no blocking findings. Reviewed def8d131 (4 docs files) on top of the full review of a49317cb in attempt 1. All four findings are fixed and agree with the code: (1) section 5 of authorization.md matches Registration.LocalRoles and the example's restrictions and approval limit; (2) section 6 states that an ungranted restriction removes the whole assignment, claim type or claim value, and when StrictGrantDiagnostics applies; (3) known-issues and troubleshooting describe FakeEventStore as in-memory and not durable, registered as IEventStreamStore with TryAddSingleton; (4) the guide template uses a current example. NON-BLOCKING, note added: coding-conventions.md:93 still says IEventStore instead of IEventStreamStore (older text). CHECKS: docs check fails only on the two stale generated indexes (owner follow-up: nevo-specflow docs check --write); own script over relative links and anchors in docs/ found none broken. NOT RUN: build and tests, because this attempt changes only docs; the documentation samples passed 18 of 18 in attempt 1 and are unchanged."
+  artifacts: []

@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 661916f3-0070-8016-a5bb-21aacd03afdf
+noteId: 5839786a-40d7-8df3-91ed-45ce82cda55a
+previous: null
+at: 2026-12-25T20:49:42.046Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 38259e90-9c31-4f2b-a7c2-dc6a3d66c6d7
+  sessionId: 98ca5e0e-0c31-4d38-8df1-bbca34284a70
+  taskId: booking-service-hosting
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Both service hosts use NEvo.Booking.Hosting for the audit log with the named default store (both modules are audited), for migrations of module, inbox/outbox and audit contexts before the start, and for Swagger; ServiceDefaults brings /health. Tests: ServiceHostTests (health, Swagger, tables), audit scenarios in both setups (each service's own log), ServicesSqlServerTests (migrations)."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.RoomManagement.Service/Program.cs
+    - path: examples/BookingSystem/NEvo.Booking.Availability.Service/Program.cs
+    - path: tests/NEvo.Booking.Tests/Services/ServiceHostTests.cs

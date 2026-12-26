@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 935f0ec6-89a4-822f-951c-b92300d3a27b
+noteId: 2ce7c861-4294-8444-9b9d-b2a47ece0ea7
+previous: 3aea5742-25eb-8c3f-8786-e79c16c93aab
+at: 2026-12-25T14:31:01.548Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 52d4b095-a9be-4ec0-ba95-9145d8be57b6
+  sessionId: 6f82e69c-5ecf-4412-84c6-6058594006f1
+  taskId: correct-known-issues
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Removed the AggregateEvolver entry from docs/project/known-issues.md. The map is a readonly instance field built in the constructor. packages.nevo-ddd-eventsourcing and development.event-sourcing do not repeat the advice, so they did not change.
+  refs:
+    - path: docs/project/known-issues.md
+    - path: src/NEvo.Ddd.EventSourcing/Evolving/AggregateEvolver.cs
+      line: 13

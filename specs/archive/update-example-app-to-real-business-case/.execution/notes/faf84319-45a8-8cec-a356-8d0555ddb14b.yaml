@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: faf84319-45a8-8cec-a356-8d0555ddb14b
+kind: issue
+title: No test notices when a service loses its inbox
+body: |-
+  No test of `NEvo.Booking.Tests` notices when the services lose their inbox. In a scratch copy I removed `AddInbox` and `AddEntityFrameworkInbox` from `AddBookingServiceMessaging`: the 26 tests in `Services/` that I ran (all but the stopped-service test) still passed.
+
+  The reason is that the handlers of `RoomRegistered` and `RoomDeactivated` can be repeated without harm. So a test for "a message arrives twice" (AC13) that only looks at rooms or claims passes without an inbox too.
+
+  Assert the inbox itself as well: send the same envelope several times to `/dispatch` of Availability and expect one row in `InboxProcessedMessages` and one in `InboxProcessedHandlers`. As a temporary test this passed on the current code.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: bd53297b-aee0-4cb4-bfd1-bd28a9384d05
+  sessionId: 0815a61d-7e8b-4226-8c70-f7ebbf00acf2
+  taskId: booking-service-hosting
+target:
+  taskId: booking-failure-scenarios
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceMessaging.cs
+createdAt: 2026-12-25T21:01:01.016Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

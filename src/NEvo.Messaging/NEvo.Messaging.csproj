@@ -9,11 +9,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NEvo.Core\NEvo.Core.csproj" />
+    <ProjectReference Include="..\NEvo.Transactions\NEvo.Transactions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="NEvo.Messaging.Tests" />
     <InternalsVisibleTo Include="NEvo.Messaging.Cqrs.Tests" />
+    <!-- Audited handlers resolve their store with the same transaction policy resolver the transaction stages use. -->
+    <InternalsVisibleTo Include="NEvo.Messaging.Audit" />
+    <!-- The EF package registers the internal publish strategy of the outbox delivery. -->
+    <InternalsVisibleTo Include="NEvo.Messaging.EntityFramework" />
   </ItemGroup>
 
   <ItemGroup>

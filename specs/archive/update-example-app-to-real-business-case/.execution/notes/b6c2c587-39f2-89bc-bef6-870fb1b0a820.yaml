@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: b6c2c587-39f2-89bc-bef6-870fb1b0a820
+kind: issue
+title: "Architecture failure table: a restarted service answers 401 while the identity host is down"
+body: |-
+  The row "The identity host is slow or down" of the table in `architecture.md` ("Failure & transaction semantics") says that after a restart of a service "Cancelling and withdrawing work for users who are signed in". That does not hold for the service that restarted.
+
+  Seen with the AppHost, `microservices`: restart Reservations, stop Identity, then call Reservations with the token of a signed-in user. Confirm, list and cancel all answer 401, because the new process has not read the keys of the identity host and cannot check the token. After one authenticated request before the stop, cancel answers 200 and confirm 500, as the table says.
+
+  This comes from how the bearer authentication loads keys, not from the kept tokens. The table in `docs/usage/example-app-walkthrough.md` now names this case. The architecture still needs the same qualification.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: be009740-f786-4380-a761-3ebf32ec3b8e
+  sessionId: a05215ef-aefe-4101-821f-b99293028ca1
+  taskId: service-tokens
+target: {}
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Hosting/BearerAuthentication.cs
+createdAt: 2026-12-26T09:51:17.279Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

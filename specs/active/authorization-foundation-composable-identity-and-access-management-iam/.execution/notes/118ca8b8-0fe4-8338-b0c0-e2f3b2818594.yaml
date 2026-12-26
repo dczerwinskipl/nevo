@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 118ca8b8-0fe4-8338-b0c0-e2f3b2818594
+kind: issue
+title: Commit-ownership check is generic but lives only in NEvo.Iam
+body: |-
+  Follow-up to note 17f942a0 (commit ownership). `IamTransactionOwnershipGuard.CheckCommit` now rejects a commit while `IExecutionScopeAccessor.Current.ActiveTransaction` still shows the coordinator transaction (the engine detaches the holder in `OpenAsync` before the provider commits). This closes the gap for engine-owned transactions even with no IAM scope open (test: `FoundationBoundaryTests.CommitNotIssuedByTheEngineIsRejectedEvenOutsideAnIamOperation`).
+
+  Two issues for the owner:
+  1. The check is transaction knowledge, not IAM knowledge, yet it only protects `IamDbContext`. It would fit `NEvo.EntityFramework` / `NEvo.Transactions` for every store.
+  2. It relies on an unwritten ordering ("detach, then commit"). If that order is meant to be a contract, document it in `docs/development/transaction-model.md` and cover it in `NEvo.Transactions.Tests`.
+
+  Still undetectable: a commit on a transaction opened directly on `IEfTransactionCoordinator` (not by the engine) with no IAM scope open. Documented in `NEvo.Iam.md` (Limitations).
+source:
+  kind: session
+  sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+target: {}
+refs:
+  - path: src/NEvo.Iam/Guards/IamTransactionGuard.cs
+createdAt: 2026-12-22T07:51:07.185Z
+actor:
+  provider: claude
+  model: sonnet

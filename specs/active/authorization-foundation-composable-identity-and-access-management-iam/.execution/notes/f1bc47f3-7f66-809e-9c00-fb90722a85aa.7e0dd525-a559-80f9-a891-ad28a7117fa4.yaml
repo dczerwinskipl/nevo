@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 7e0dd525-a559-80f9-a891-ad28a7117fa4
+noteId: f1bc47f3-7f66-809e-9c00-fb90722a85aa
+previous: null
+at: 2026-12-21T20:32:25.750Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Its not important. No one is using nevo yet. We dont need to keep backward compatibility, and your proposition to handle it looks ugly. I implicitly said multiple times that I dint want to keep it
+  route:
+    kind: in-place

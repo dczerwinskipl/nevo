@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 8f7de756-247d-8941-b079-26f716d68575
+kind: issue
+title: "Design text lags behind the breakdown: merged-scheme MFA rule and replaced Task names"
+body: |-
+  Non-blocking. The draft Tasks are correct and precise; only the approved design text lags behind them.
+
+  1. **architecture.md §7f, identity table and "The claim":** it says management permissions are kept when `ActorClaims` *contain* `amr` = `mfa`. Task `iam-mfa-enforcement` requires the stricter rule of note ce300595: at least one authenticated identity, and **every** authenticated one carries the claim. The Task calls the §7f table binding, so read literally the two differ for a merged principal. The Task's stricter rule applies: it fails closed and follows the owner's guarantee (DEC-31). H17 in §7f also lacks the merged-principal cases that the Task lists.
+  2. **architecture.md (Task plan, §7f and "Vulnerable example packages") and decisions.md (deferred list):** they name `reference-example-iam-full` and `docs-auth-iam-final`. The drafts `reference-example-complete` and `docs-auth-iam-complete` replace them. The exception for the two vulnerable example packages is meant for the replacement Task.
+
+  **Impact:** a reader of the design alone could implement `HasClaim`, or doubt that the package exception covers the new Task.
+
+  **Expected fix:** align these passages the next time the design documents are edited. The durable documentation must state the stricter rule.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 11
+  attemptId: ec1d9aac-0779-48c4-bb09-24a57a95d45f
+  sessionId: 86757b02-8335-469b-8217-2fb092d6e714
+target: {}
+refs:
+  - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/architecture.md
+    line: 2298
+createdAt: 2026-12-23T14:38:05.877Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

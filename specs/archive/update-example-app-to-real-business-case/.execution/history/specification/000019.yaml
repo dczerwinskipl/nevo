@@ -1,0 +1,151 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: api-and-design
+attempt: 2
+sequence: 19
+startedAt: 2026-12-25T13:27:19.362Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+hostData:
+  kind: agent-attempt
+  attemptId: 1a6e0754-12f3-4a34-87b1-687326ec5732
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: e2e70edb9a2aec305b0f07514c7841fde20cda09bd7d862e11434ba866a61575
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T13:38:44.572Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+requestDigest: 18116afefa690d0a3d02a68820b7435f5b7b4dff0fb5a0ba10ff8e768587c95d
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    All 12 findings are fixed in the documents. The API draft still needs the approval of the owner (C1).
+
+    **New decision of the owner:** D15, the namespace `NEvo.Messaging.Attribues` is corrected at once, without keeping the old name.
+
+    **Design changes to look at**
+    - One exception, `MessageReceiverUnavailableException`, now means "no usable answer" for the outbox and for commands and queries. Callers that check `HttpRequestException` or `TaskCanceledException` notice this; it is in the change table.
+    - Rows with the fewest deferrals are taken first. A pause after three different failures alone would not be enough when several bad events exist.
+
+    **Run in temporary programs (`.nevo/local/scratch/probe-design2`), exit code 0**
+    - Reading of event errors over the real pipeline, with SQL Server transactions and without a provider.
+    - Worker with bad events, a discarded event and a receiver that is down, on SQLite and LocalDB. The former rule was run as a control and delivers nothing healthy.
+    - Upgrade with the clustered layout of the guide on LocalDB, with a control without the parameter.
+
+    **Not tested:** the mapping of real HTTP status codes to the groups (the worker program used simulated answers), separate loops for several receivers, differing clocks, a database that goes down while the worker runs, the checks at host start, and three separate hosts.
+
+    Nothing under `src`, `tests` or `examples` was changed, so the build and the tests of the repository were not run.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F20
+        change: addressed
+        text: "API draft, What an endpoint answers: events have only unavailable and failed. Single errors are taken out of AggregateException and IsolatedHandlerException; unavailable only if every one is transient. The rule names the check, the provider's state RolledBack and what happens without a provider. Run over the real event pipeline, with and without a provider, for single, parallel, isolated and thrown errors."
+      - id: F21
+        change: addressed
+        text: "API draft, How the caller reads an answer, and the architecture: /dispatch answers every exception; 400, 413 and 415 count; unavailable and time limits delay only the key; a receiver is paused only after three different events were not reached; rows with the fewest deferrals come first; an operator can act on waiting rows. Run on SQLite and LocalDB with six bad events: 40 of 40 healthy ones delivered, 0 of 40 with the former rule. The test is in the verification table."
+      - id: F22
+        change: addressed
+        text: "API draft, Compatibility: the block of the guide is named with its replacement, UpgradeNevoOutbox has clusteredByOrder, a host with delivery does not start with the old key, and the guide is listed for correction. Run on LocalDB: the table equals the model and one event for two receivers is saved."
+      - id: F23
+        change: addressed
+        text: AddEntityFrameworkOutbox<T>() also registers IOutboxDeliveryStore, without the worker and without the rule for events without a receiver.
+      - id: F24
+        change: addressed
+        text: The migration notes say to empty the outbox first or to set Receiver in the migration. The worker warns about waiting rows without a transport.
+      - id: F25
+        change: addressed
+        text: Package placement says that the worker supports only EF for now and that NEvo.Messaging gives the EF package access with InternalsVisibleTo.
+      - id: F26
+        change: addressed
+        text: New read operation GetUndeliveredAsync with UndeliveredEvent, including the last error and the number of events behind it. RetryAsync and DiscardAsync work for waiting rows too.
+      - id: F27
+        change: addressed
+        text: "Publishing: the sentence is limited to handlers that join the transaction; parallel and isolated handlers have their own row."
+      - id: F28
+        change: addressed
+        text: "AcceptQuery refuses Option and Either when the host starts. null is described: LanguageExt throws ValueIsNullException for Right(null) (run), and the caller over REST gets Left."
+      - id: F29
+        change: addressed
+        text: The example repeats the call only for MessageReceiverUnavailableException, which never occurs in the monolith; the architecture says the same. The owner decided to correct the misspelled namespace at once (D15); it is in the change table.
+      - id: F30
+        change: addressed
+        text: "Architecture: a missing or stopped database is in the failure table (log, pause, go on), and clocks that differ by more than the lease are in the limits of the order."
+      - id: F31
+        change: addressed
+        text: "Architecture, Between the modules: Contracts are referenced by module projects and by the .Service hosts."

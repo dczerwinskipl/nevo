@@ -1,0 +1,44 @@
+schemaVersion: 1
+id: local-role-restrictions
+title: "NEvo.Authorization: restrictions on permissions a local role does not grant"
+type: implementation
+status: ready
+dependsOn:
+  - legacy-removal-and-invoice
+  - iam-system-role-upgrade
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 12
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 4-provider-contract-and-normalization
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7e-host-startup-concurrent-synchronization-and-the-approved-system-role-upgrade-dec-26-dec-27
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: src/NEvo.Authorization/LocalRoles
+    required: true
+  - kind: path
+    path: tests/NEvo.Authorization.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Tests
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: packages.nevo-authorization
+    required: true

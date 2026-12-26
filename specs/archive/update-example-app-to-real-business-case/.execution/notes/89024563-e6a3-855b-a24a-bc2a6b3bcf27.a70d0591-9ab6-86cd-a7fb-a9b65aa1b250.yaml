@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: a70d0591-9ab6-86cd-a7fb-a9b65aa1b250
+noteId: 89024563-e6a3-855b-a24a-bc2a6b3bcf27
+previous: null
+at: 2026-12-25T22:26:27.434Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e6e71510-e624-4a8f-b020-9d7697dfa34f
+  sessionId: b929e051-ce32-4256-8eee-5b747c61cb07
+  taskId: booking-apphost
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The AppHost sets the roommanagement client secret on the identity host and on RoomManagement, ServiceCalls token endpoint and availability address, and a database per service. The identity host is given as NevoIdentity authority, as note c699c682 corrects. Verified by starting the microservices profile and running the scenario.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.AppHost/Program.cs

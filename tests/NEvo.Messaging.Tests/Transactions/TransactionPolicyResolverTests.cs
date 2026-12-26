@@ -3,6 +3,8 @@ using System.Data;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.Tests.Transactions;
 
@@ -78,9 +80,9 @@ public class TransactionPolicyResolverTests
 
     private sealed class RetryContributor(TransactionRetryMode mode) : IMessageTransactionPolicyContributor
     {
-        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? m, out ResolvedTransactionPolicy policy)
+        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? m, out TransactionPolicy policy)
         {
-            policy = new ResolvedTransactionPolicy(TransactionPropagation.Required, RetryMode: mode);
+            policy = new TransactionPolicy(TransactionPropagation.Required, RetryMode: mode);
             return message is CommandLikeMessage or RetryEnabledAttrMessage;
         }
     }
@@ -93,9 +95,9 @@ public class TransactionPolicyResolverTests
 
     private sealed class CommandContributor : IMessageTransactionPolicyContributor
     {
-        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? mode, out ResolvedTransactionPolicy policy)
+        public bool TryGetDefaultPolicy(IMessage message, EventExecutionMode? mode, out TransactionPolicy policy)
         {
-            policy = new ResolvedTransactionPolicy(TransactionPropagation.Required);
+            policy = new TransactionPolicy(TransactionPropagation.Required);
             return message is CommandLikeMessage;
         }
     }
@@ -120,10 +122,10 @@ public class TransactionPolicyResolverTests
         return new TransactionPolicyResolver(options, [contributor ?? new CommandContributor()]);
     }
 
-    private static ResolvedTransactionPolicy Right(Either<Exception, ResolvedTransactionPolicy> result)
+    private static TransactionPolicy Right(Either<Exception, TransactionPolicy> result)
         => result.Match(r => r, e => throw new Xunit.Sdk.XunitException($"Unexpected Left: {e}"));
 
-    private static Exception Left(Either<Exception, ResolvedTransactionPolicy> result)
+    private static Exception Left(Either<Exception, TransactionPolicy> result)
         => result.Match(r => throw new Xunit.Sdk.XunitException($"Unexpected Right: {r}"), e => e);
 
     [Fact]
@@ -153,7 +155,7 @@ public class TransactionPolicyResolverTests
     public void Message_Attribute_OverridesDiRule()
     {
         var policy = Right(Create(o => o.ForMessage<AttributedMessage>(TransactionPropagation.Required)).ResolveMessagePolicy(new AttributedMessage(), null));
-        policy.Should().Be(new ResolvedTransactionPolicy(TransactionPropagation.RequiresNew, IsolationLevel.Serializable, "A", TransactionRetryMode.Disabled));
+        policy.Should().Be(new TransactionPolicy(TransactionPropagation.RequiresNew, IsolationLevel.Serializable, "A", TransactionRetryMode.Disabled));
     }
 
     [Fact]
@@ -161,7 +163,7 @@ public class TransactionPolicyResolverTests
     {
         var policy = Right(Create(o => { o.DefaultIsolationLevel = IsolationLevel.ReadCommitted; o.DefaultStoreKey = "D"; o.DefaultRetryMode = TransactionRetryMode.Enabled; })
             .ResolveMessagePolicy(new CommandLikeMessage(), null));
-        policy.Should().Be(new ResolvedTransactionPolicy(TransactionPropagation.Required, IsolationLevel.ReadCommitted, "D", TransactionRetryMode.Enabled));
+        policy.Should().Be(new TransactionPolicy(TransactionPropagation.Required, IsolationLevel.ReadCommitted, "D", TransactionRetryMode.Enabled));
     }
 
     [Fact]
@@ -220,7 +222,7 @@ public class TransactionPolicyResolverTests
     public void Merge_MessageExplicit_HandlerUnspecified_KeepsMessageValues()
     {
         var policy = Right(Create().ResolveMessagePolicy(new FullyExplicitAttrMessage(), null, typeof(RequiredHandler)));
-        policy.Should().Be(new ResolvedTransactionPolicy(TransactionPropagation.Required, IsolationLevel.Serializable, "A", TransactionRetryMode.Enabled));
+        policy.Should().Be(new TransactionPolicy(TransactionPropagation.Required, IsolationLevel.Serializable, "A", TransactionRetryMode.Enabled));
     }
 
     [Fact]
@@ -254,8 +256,8 @@ public class TransactionPolicyResolverTests
     }
 
     [Fact]
-    public void TransactionExecutionContext_IsNotPublic()
-        => typeof(TransactionalAttribute).Assembly.GetType("NEvo.Messaging.Transactions.TransactionExecutionContext")!.IsPublic.Should().BeFalse();
+    public void TransactionExecutionContext_IsRemoved_TheEngineScopeTreeIsTheOnlyHolder()
+        => typeof(TransactionalAttribute).Assembly.GetType("NEvo.Messaging.Transactions.TransactionExecutionContext").Should().BeNull();
 
     [Fact]
     public void SequentialHandler_Baseline_IsSupports_EvenWhenDefaultSequentialEventPropagationIsRequired()
@@ -404,7 +406,7 @@ public class TransactionContextTests
     {
         var context = new MessageContext(new Dictionary<string, string>(), new Mock<IServiceProvider>().Object);
         var boundary = new Mock<ITransactionBoundary>();
-        context.GetFeature<TransactionExecutionContext>().Attach(boundary.Object);
+        using var ambient = AmbientTransactionTestSupport.Attach(context, boundary.Object);
         context.GetTransactionContext().IsActive.Should().BeTrue();
 
         var child = context.CreateChildContext(new Mock<IServiceProvider>().Object);

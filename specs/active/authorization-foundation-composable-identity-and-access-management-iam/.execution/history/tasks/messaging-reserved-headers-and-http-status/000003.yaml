@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: messaging-reserved-headers-and-http-status
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-21T19:58:49.388Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+hostData:
+  kind: agent-attempt
+  attemptId: 1bc27e05-3bf8-4822-819b-98f16150c063
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 883ae62dde59d0c9d76b85208c6fa545cf1aebf561f24f7e083c115748d0effb
+  launch:
+    session: reuse
+endedAt: 2026-12-21T19:59:38.778Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 896881e1-7e2a-4670-88a9-55d35f52b29f
+requestDigest: 8fdd5ca501abba37ded5da24f23d49444c7a678cdeda3f8f591b22b5c1620501
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Review item 1 (keep the 3-arg REST strategy constructor) NOT done on purpose: the owner said NEvo is internal and no backward-compat code should be kept; the provider parameter is now unused. Item 2: egress tests no longer labeled characterization; added the result-bearing overload test. A true pre-change baseline was not captured (the old constructor no longer exists). Item 3: decision request fac50040-6e3e-87dd-a01b-9c9f4d885324 recorded for the new test project. Item 4: docs indexes need owner regeneration (docs check --write is refused to agents). Not done: removing legacy user-context key and restore-time stripping, since api-draft specifies both; awaiting owner confirmation."
+  artifacts: []

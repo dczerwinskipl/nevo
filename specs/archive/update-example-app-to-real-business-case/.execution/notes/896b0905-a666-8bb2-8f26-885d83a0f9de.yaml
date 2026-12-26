@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 896b0905-a666-8bb2-8f26-885d83a0f9de
+kind: issue
+title: A token with a null issuer makes a booking service answer 500
+body: |-
+  Finding F2 of the review of `booking-authorization` is still open, and no Task handles it. The code is unchanged.
+
+  `IssuerOf` in `BearerAuthentication.cs` calls `Issuer.TrimEnd('/')` without a null check. That review's probe showed that an unsigned token with
+  `"iss": null` makes a service answer 500 instead of 401, in `local-roles` and in `claims-roles`. Nothing is granted, but a caller without
+  a valid token can produce server errors. I read the code again and did not repeat the probe.
+
+  Fix: `Issuer?.TrimEnd('/')`, and such a token in `AuthorizationScenarios.AMissingUnsignedOrForeignToken_Is401`.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: e3147e7b-2835-4de3-8980-e5625544cef0
+  sessionId: 8ba050d4-e421-4efc-82b7-ca32aa6a7f2c
+  taskId: remove-example-app
+target: {}
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Hosting/BearerAuthentication.cs
+    line: 79
+createdAt: 2026-12-26T03:23:33.029Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

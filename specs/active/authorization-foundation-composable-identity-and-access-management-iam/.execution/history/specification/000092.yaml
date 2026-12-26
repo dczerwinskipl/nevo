@@ -1,0 +1,49 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown-review
+attempt: 11
+sequence: 92
+startedAt: 2026-12-23T14:35:30.207Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 86757b02-8335-469b-8217-2fb092d6e714
+hostData:
+  kind: agent-attempt
+  attemptId: ec1d9aac-0779-48c4-bb09-24a57a95d45f
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T14:38:14.598Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 86757b02-8335-469b-8217-2fb092d6e714
+requestDigest: 21ebb13cf2e2f43d45ecfd3a7a147f755c1ce6d869823a07481dae7791653810
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Breakdown approved; no blocking findings. DEC-30 to DEC-34 and tests H1-H18 are each assigned to exactly one of the four new Tasks, and the Task texts agree with architecture 4 and 7f, the API draft and the current code. Order: iam-mfa-enforcement first, then identity-mfa-recovery and identity-redirect-trust; local-role-restrictions is independent of them; reference-example-complete waits for all four, docs-auth-iam-complete for the example. Durable docs are assigned. Both replacements keep the scope of the Tasks they replace. OWNER, before any Task starts: decide request 4e4ab106 (cancel reference-example-iam-full and docs-auth-iam-final). reference-example-iam-full can start today and must not. Non-blocking note added: architecture 7f does not yet state the stricter merged-scheme MFA rule of iam-mfa-enforcement (the Task's rule applies), and two passages name the replaced Tasks. H5 must still prove the local end-session refusal; its Task says to stop and ask if it fails. Checks: document validation passed. Build, tests and docs check were not run: this is a planning review without code changes."
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-23T14:38:22.620Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: b6bdab3987d1bc29b52ae8a96f306548562900e7521c45a92f80761251ed95a0

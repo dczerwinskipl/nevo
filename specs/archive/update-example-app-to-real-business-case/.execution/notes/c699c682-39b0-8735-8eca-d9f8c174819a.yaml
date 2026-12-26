@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: c699c682-39b0-8735-8eca-d9f8c174819a
+kind: issue
+title: AppHost settings after embedded IAM and the two service modes
+body: |-
+  After booking-authorization the settings differ from what note 89024563 says.
+
+  - The identity host is now named by `Authentication__Schemes__NevoIdentity__Authority`, for the monolith and for every service. Do not give it as `Authentication__Schemes__Bearer__Authority`: in Development `Bearer` is the `dotnet user-jwts` key only.
+  - The monolith has one launch profile, `embedded-iam`. It names the identity host, the IAM database (`ConnectionStrings__BookingIam`, a SQLite file in the project folder) and the bootstrap administrator with its grants.
+  - Each service has the launch profiles `local-roles` and `claims-roles` (`Authorization__Mode`; without it the service does not start).
+  - The identity host registers the client `web` only once. A development identity database made before this Task keeps the old redirect URIs, so sign-in from the Swagger UI of ports 7210 to 7213 fails there until the client is changed through `/iam` or the database is created again.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 9e2ccbd6-79a6-44bd-9987-1f1af79124dd
+  sessionId: 501e9fe2-c4cb-4b44-8121-814d19a7a369
+  taskId: booking-authorization
+target:
+  taskId: booking-apphost
+refs: []
+createdAt: 2026-12-25T21:54:46.198Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

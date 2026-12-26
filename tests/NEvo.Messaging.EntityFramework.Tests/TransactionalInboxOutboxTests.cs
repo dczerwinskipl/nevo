@@ -1,7 +1,5 @@
 using LanguageExt;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.ValueGeneration;
 using Microsoft.Extensions.DependencyInjection;
 using NEvo.EntityFramework.Transactions;
 using NEvo.Messaging.Context;
@@ -9,6 +7,8 @@ using NEvo.Messaging.EntityFramework.Configurations;
 using NEvo.Messaging.EntityFramework.Models;
 using NEvo.Messaging.Transactions;
 using NEvo.Messaging.Transporting;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.EntityFramework.Tests;
 
@@ -35,17 +35,6 @@ public class OrdersMessagingDbContext : DbContext, IInboxDbContext, IOutboxDbCon
         modelBuilder.Entity<BusinessOrder>().ToTable("Orders");
         modelBuilder.ApplyInboxConfiguration();
         modelBuilder.ApplyOutboxConfiguration();
-        // SQLite only auto-increments primary keys, so the test model generates Order on the client.
-        modelBuilder.Entity<OutboxMessage>().Property(x => x.Order).HasValueGenerator<OrderValueGenerator>();
-    }
-
-    private sealed class OrderValueGenerator : ValueGenerator<long>
-    {
-        private static long _current;
-
-        public override bool GeneratesTemporaryValues => false;
-
-        public override long Next(EntityEntry entry) => Interlocked.Increment(ref _current);
     }
 }
 
@@ -274,7 +263,7 @@ public sealed class TransactionalInboxOutboxTests : IDisposable
         {
             await using var scope = provider.CreateAsyncScope();
             var sp = scope.ServiceProvider;
-            sp.GetRequiredService<ITransactionProvider>().Should().BeOfType<EfMessagingTransactionProvider>();
+            sp.GetRequiredService<ITransactionProvider>().Should().BeOfType<EfTransactionProvider>();
 
             var result = await sp.GetRequiredService<ITransactionProvider>().ExecuteInTransactionAsync(new TransactionOptions(StoreKey: storeKey), (_, _) =>
             {
@@ -291,7 +280,7 @@ public sealed class TransactionalInboxOutboxTests : IDisposable
     [Fact]
     public async Task AddEntityFrameworkMessageTransactions_KeepsCustomProvider()
     {
-        var custom = new EfMessagingTransactionProvider(new NoopCoordinator());
+        var custom = new EfTransactionProvider(new NoopCoordinator());
         var services = new ServiceCollection();
         services.AddDbContext<OrdersMessagingDbContext>(o => o.UseSqlite(_connectionString));
         services.AddScoped<ITransactionProvider>(_ => custom);

@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 3af4d5e2-83cb-833f-9754-ced77458e926
+kind: issue
+title: Concurrent hosts can fail startup sync on a fresh database
+body: |-
+  The startup sync (`IamCatalogSync`) no longer retries: the review of `iam-catalog-and-provider` required that retries stay with the transaction coordinator, and the coordinator retries only transient failures.
+
+  Consequence (from the code, not reproduced by a test): two hosts starting at the same moment against an empty database can both insert the same catalog or role rows. The loser gets a unique-key violation and fails to start; a restart succeeds.
+
+  This matters for the bootstrap concurrency verification of architecture §7 (two hosts started concurrently against one database; the loser treats bootstrap as completed): the loser may fail in the sync, before bootstrap runs. The Task that adds bootstrap should decide how the sync treats a lost insert race, or start the hosts so that the sync does not collide.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: bae3d475-805b-40b9-837b-beb064bc13e0
+  sessionId: cf680be7-7ea1-469e-8947-349a98aa6df9
+  taskId: iam-catalog-and-provider
+target:
+  taskId: iam-management-commands
+refs:
+  - path: src/NEvo.Iam/Management/IamCatalogSync.cs
+createdAt: 2026-12-22T13:35:11.539Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

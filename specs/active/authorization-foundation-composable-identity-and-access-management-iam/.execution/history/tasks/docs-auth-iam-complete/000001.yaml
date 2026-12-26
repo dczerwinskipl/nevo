@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: docs-auth-iam-complete
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T18:24:02.920Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 612c79c3-2502-4d86-8915-2494bd638288
+hostData:
+  kind: agent-attempt
+  attemptId: 8cf0b160-fbbe-4c81-af6d-7877db8c7c48
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: d78e8b334d6bcd91797ac9ff2fbf333cc3bc29643bfa795dcd6a17ccae7870f5
+  launch:
+    session: fresh
+endedAt: 2026-12-23T18:33:54.916Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 612c79c3-2502-4d86-8915-2494bd638288
+requestDigest: 245a419d958810ffa33ad905e547b9b4e861b22120422b868de37a31d9675c9f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Durable docs updated for authorization, transactions, audit and IAM; docs only, no .cs or .csproj changes, so no build or tests were run. 'nevo-specflow docs check' fails only on the two stale generated indexes: owner follow-up 'nevo-specflow docs check --write' (note bd478cf3). Usage guides link the compiled samples instead of copying snippets. API names spot-checked by text search in src. Seen, not changed: (1) known-issues and troubleshooting call the default event store a non-functional stub, while NEvo.Ddd.EventSourcing.md says it is a working in-memory store; (2) the checker reads no headings from docs checked out with CRLF line endings, so one anchor link was replaced by a page link."
+  artifacts: []

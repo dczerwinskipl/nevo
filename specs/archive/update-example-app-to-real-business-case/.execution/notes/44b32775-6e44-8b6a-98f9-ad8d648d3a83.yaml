@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 44b32775-6e44-8b6a-98f9-ad8d648d3a83
+kind: issue
+title: Monolith answers 500 when the event of a user's operation loses a race
+body: |-
+  In the monolith, a user gets **500** when the event of their operation loses a race in Availability. Run on SQL Server: a manager deactivates a room while somebody holds it. The answer is 500 with the text of EF Core's `DbUpdateConcurrencyException`. Everything is rolled back, the room stays active, and the second try succeeds.
+
+  The code follows the architecture: "When an event meets a conflict, it stays an error ... in the monolith the operation is rolled back". But two other rules say something else:
+
+  - "A version conflict in a user's operation is a refusal, not a 500."
+  - R15: a business operation has the same result in both kinds of hosts. With separate services the deactivation succeeds and the event is sent again.
+
+  By the same design, `ReservationCancelled` and `PeriodGivenUp` will behave like this (not run, these handlers do not exist yet). Cancelling a reservation while another guest reserves the same room is more common than deactivating one.
+
+  A possible way: the module that publishes turns a version conflict from its event into its own `...changed-meanwhile`. The handlers in Availability stay as they are.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 05ba153c-e556-4f14-8652-129ee6b3d7fe
+  sessionId: 5ac57461-372c-4eba-86a3-59509d7e973e
+  taskId: booking-availability
+target: {}
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Availability/RoomEventHandlers.cs
+    line: 41
+createdAt: 2026-12-25T18:48:15.910Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

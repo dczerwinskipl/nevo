@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: ecfabfb9-1e08-866b-837c-ae272f5f9e9b
+noteId: 896b0905-a666-8bb2-8f26-885d83a0f9de
+previous: a2bf2787-7771-8a1e-a03a-30853727abc1
+at: 2026-12-26T09:51:16.542Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: be009740-f786-4380-a761-3ebf32ec3b8e
+  sessionId: a05215ef-aefe-4101-821f-b99293028ca1
+  taskId: service-tokens
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: IssuerOf returns null for a null issuer. AMissingUnsignedOrForeignToken_Is401 has such a token in every mode; it answered 500 before the change in local-roles and claims-roles and passes now.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Hosting/BearerAuthentication.cs
+    - path: tests/NEvo.Booking.Tests/Scenarios/AuthorizationScenarios.cs

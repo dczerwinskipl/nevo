@@ -1,0 +1,22 @@
+schemaVersion: 2
+id: 3f31c617-5ac1-8dbe-ba17-30f76b3e2a9a
+noteId: f1bc47f3-7f66-809e-9c00-fb90722a85aa
+previous: 7e0dd525-a559-80f9-a891-ad28a7117fa4
+at: 2026-12-21T20:33:45.840Z
+author:
+  kind: session
+  sessionId: 0d250987-8ef9-4050-871d-62b60cac58fb
+actor:
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Owner decision carried out: no backward compatibility and no special handling of the legacy user-context header. It is an ordinary header at messaging boundaries. ReservedHeaders already matches (nevo-auth-* only). Removed the legacy user-context stripping/logging from DEC-08, the decisions.md messaging bullet, api-draft (LegacyUserContext constant), architecture (inbound policy) and the two task scopes."
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/api-draft.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/architecture.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/message-authorization-pipeline/task.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/tasks/messaging-reserved-headers-and-http-status/task.md
+  decision: 7e0dd525-a559-80f9-a891-ad28a7117fa4

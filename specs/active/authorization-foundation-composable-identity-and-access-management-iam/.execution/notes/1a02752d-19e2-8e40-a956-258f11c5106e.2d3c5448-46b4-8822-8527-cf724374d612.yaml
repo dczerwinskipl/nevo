@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 2d3c5448-46b4-8822-8527-cf724374d612
+noteId: 1a02752d-19e2-8e40-a956-258f11c5106e
+previous: null
+at: 2026-12-21T23:27:17.325Z
+author:
+  kind: attempt
+  step: design-review
+  stepTitle: Review API & design
+  attempt: 17
+  attemptId: 25418200-2b50-4f48-b7b0-189f9734c56c
+  sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-astra
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: DEC-21 and the current API draft specify Option for single reads and optional aggregates; the MoveInvoice example uses SingleOrNoneAsync and RequireSome. Verified the sample in the compilation harness.
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/api-draft.md
+      line: 360

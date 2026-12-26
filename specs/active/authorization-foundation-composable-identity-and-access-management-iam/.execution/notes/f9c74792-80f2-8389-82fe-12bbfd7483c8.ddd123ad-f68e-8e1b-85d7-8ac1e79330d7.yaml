@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: ddd123ad-f68e-8e1b-85d7-8ac1e79330d7
+noteId: f9c74792-80f2-8389-82fe-12bbfd7483c8
+previous: 31abd659-7ea8-8af3-a7d2-334fd2a026a9
+at: 2026-12-21T11:36:11.686Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 3
+  attemptId: 7459d869-1924-415a-b759-aaaf195d0467
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Restored approved DEC-09: the authorization context (identity frame) is established at message stage 300 without any provider call; snapshots are resolved lazily on the first permission-based need (stage-200 requirements, IAuthorizer, HTTP policy adapter); an expired snapshot is refreshed and the operation is evaluated with refreshed data; a failed refresh fails closed and expired grants are never used. Removed the eager-resolution and SnapshotExpired contract from architecture §2/§3, the failure table, verification, the API (AccessSnapshotRefresh enum and SnapshotExpired removed; AccessSnapshotMemo.GetOrResolveAsync refreshes on expiry), DEC-09 and the execution scenarios. Transaction placement and in-transaction provider calls are analysed separately in architecture §3a; the level-4 constraint was raised as a separate decision request."
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/architecture.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/api-draft.md
+  decision: 31abd659-7ea8-8af3-a7d2-334fd2a026a9

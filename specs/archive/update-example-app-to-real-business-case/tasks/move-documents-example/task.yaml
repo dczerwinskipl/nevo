@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: move-documents-example
+title: Move the event sourcing example to examples/EventSourcing
+type: implementation
+status: ready
+dependsOn:
+  - move-shared-hosting
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: owner-decisions-2026-12-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: projects
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: verification
+    required: true
+  - kind: path
+    path: examples/ExampleApp/NEvo.ExampleApp.Documents.Api
+    required: false
+  - kind: path
+    path: tests/NEvo.ExampleApp.Tests
+    required: true
+  - kind: path
+    path: NEvo.sln
+    required: true
+  - kind: project-document
+    id: development.event-sourcing
+    required: true
+  - kind: project-document
+    id: guides.event-sourcing
+    required: true
+  - kind: project-document
+    id: guides.queries
+    required: true
+  - kind: project-document
+    id: packages.nevo-ddd-eventsourcing
+    required: true

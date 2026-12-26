@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: a0a69a85-c64b-8811-8676-045552f82994
+noteId: 2db12ab9-ce66-8db0-9608-4354b284e7d2
+previous: null
+at: 2026-12-26T02:56:26.199Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 277804c5-9be9-4ec9-985e-0b3875979749
+  sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+  taskId: remove-example-app
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Removed the ServiceA bullet of 'Other examples'; rewrote the links of authorization, quick-start, troubleshooting, event-sourcing and iam-security-and-deployment; removed the ExampleApp bullet of README.md.
+  refs:
+    - path: docs/usage/quick-start.md
+    - path: docs/usage/authorization.md
+    - path: README.md

@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: breakdown
+attempt: 9
+sequence: 69
+startedAt: 2026-12-22T09:08:07.609Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+hostData:
+  kind: agent-attempt
+  attemptId: 7b469a28-6538-4a70-9f00-07d253338ae9
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T09:08:52.960Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+requestDigest: 85f75f2d61ad515b19afe91d10bbb25cae91569b0cc66b908972adbfe98016f5
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: "Both findings fixed; the other 8 drafts are unchanged. (1) identity-server, A22 real-server rows: added a tracked Identity-user save under the real protocol scope. Inside an IamProtocolScope opened by the real token endpoint pipeline (a test OpenIddict server event handler on the token request), a tracked change to a real IamUser through that request's IamDbContext, then SaveChanges, is rejected in SavingChanges with AuditOperationRequiredException, because IamProtocolExemption.AllowsSave admits only OpenIddict token and authorization entries. The command spy sees no UPDATE on the users table, and a fresh-scope re-read shows the user unchanged. The early test-entity fixture in iam-on-audit stays. (2) audit-foundation: A7 ownership is explicit. The direct-executor denial (EnsureAsync Left inside IAuditedExecutor.ExecuteAsync on the config store, before any change) is in NEvo.Audit.EntityFramework.Tests: one Denied FinalOutcome record (permission-denied) with the OperationId, written after the ROLLBACK, visible from a fresh scope, and no Operation-source record. The stage-200 case stays in NEvo.Messaging.Audit.Tests. No open Specification notes."
+  artifacts: []

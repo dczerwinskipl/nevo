@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: b8557f19-e5d0-8a82-b7a3-c8c03db570d2
+noteId: 105e6841-0f2d-8f8d-9611-d84fba485810
+previous: null
+at: 2026-12-22T09:03:36.357Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 8
+  attemptId: 05d13284-9680-4226-bec4-0ca5a66a9826
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: audit.md §8.1 (IsReplacedAttempt, IsReplacedWork in NEvo.Transactions.Extensibility) is in the scope of audit-foundation, tested by A14 in NEvo.Transactions.Tests.
+  taskId: audit-foundation
+  taskTitle: NEvo.Audit packages and foundation refinements (DEC-22)

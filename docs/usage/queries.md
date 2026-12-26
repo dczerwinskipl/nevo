@@ -66,7 +66,7 @@ recommended HTTP Query pattern, binding the query from route/query-string values
 app.MapQueryEndpoint<GetOrderStatus, OrderStatusDto>("/api/orders/{orderId}/status");
 ```
 
-See `examples/ExampleApp/NEvo.ExampleApp.Documents.Api/Routes.cs`'s `GetDocumentQuery`
+See `examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Routes.cs`'s `GetDocumentQuery`
 mapping for a complete, runnable example, and
 [Event Sourcing](event-sourcing.md) § "Query and read side" for the full binding
 details (including why `Id`/`CreatedAt` are never required parameters).
@@ -78,14 +78,42 @@ With `AddQueries()` and [transactional messaging](choosing-packages.md),
 query opens no transaction. A nested query joins the active transaction and can
 read enlisted changes flushed before dispatch. Queries bypass inbox checks.
 
-To opt all queries out, import `NEvo.Messaging.Cqrs` and `NEvo.Messaging.Transactions`
-and change the existing registration. A suppressed query cannot rely on seeing
+To opt all queries out, import `NEvo.Messaging.Cqrs`, `NEvo.Messaging.Transactions` and
+`NEvo.Transactions` and change the existing registration. A suppressed query cannot rely on seeing
 the caller's uncommitted changes.
 
 ```csharp
 services.AddTransactionalMessaging(o => o.ConfigureCqrs(c =>
     c.DefaultQueryPropagation = TransactionPropagation.Suppress));
 ```
+
+### 5. Let another host answer a query
+
+The query, the dispatch and the handler stay as they are. Only the registration of the two hosts differs.
+
+```csharp
+// The caller: AddMessages() + AddQueries(), and the query types that the other host answers
+builder.Services.AddRestMessageDispatcher(o =>
+{
+    o.Name = "rooms";
+    o.BaseAddress = rooms;
+}, typeof(GetRoomNames));
+
+// The receiver: the handler, and a list of the queries it answers
+app.MapMessagesEndpoints(o => o.AcceptQuery<GetRoomNames, IReadOnlyList<RoomName>>());
+```
+
+A query that the receiver does not list is refused, so nothing becomes reachable by itself. The endpoint needs authorization of
+your own, see [cross-service messaging](cross-service-messaging.md).
+
+The result crosses the hosts as web JSON (`JsonSerializerOptions.Web`), whatever either host configures:
+
+- Return plain records or lists. A value that JSON cannot carry both ways arrives changed or fails.
+- **No `Option` or `Either`.** `AcceptQuery` throws when the result, its elements, or a public property of either is one, so the
+  host does not start. It does not look deeper, so keep them out of nested objects too: they would arrive with other values.
+- **`null` is not a result**, in either setup. Return an empty list, or `ResourceNotFoundException`.
+- A refusal, "not found" and a missing answer reach the caller as for commands, see
+  [cross-service messaging](cross-service-messaging.md#constraints-and-failure-modes).
 
 ## Constraints and failure modes
 

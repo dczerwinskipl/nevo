@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: local-role-restrictions
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-23T17:09:42.213Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a5af0690-003e-40a4-8f34-188dff3b56f5
+hostData:
+  kind: agent-attempt
+  attemptId: 4c459141-c6f3-4744-8162-ec5cb9329541
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 943cfcc5357ded2e56b7a88467f1e6459ae36b6c20f4bc70a8d0fd07995ade7a
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T17:13:37.602Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a5af0690-003e-40a4-8f34-188dff3b56f5
+requestDigest: 2bdec6c1d50a63c077b9c03fcd40e7bb7d8a228443fbd47277a580471154fb94
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: "Approved 110c9a9a, no blocking findings. It matches task.md, DEC-34, architecture section 4 and the API draft: the check runs in LocalRolesBuilder.Build() after all roles are known; an invalid assignment or claim source contributes nothing; one diagnostic per mistake; strict startup fails together with the normalizer's diagnostics, otherwise one Warning each. GrantNormalizer behavior and AccessSource are unchanged (only the enum member approved by DEC-34 was added). Keeping a rejected claim source in the definition is right: SubjectResolution does not appear because of a mistake. Verified: dotnet build NEvo.sln 0 errors, 52 warnings; all test projects of the solution passed, 0 failed, 0 skipped (run per project, 5 in parallel, not as one dotnet test NEvo.sln): Authorization.Tests 186, Iam.Tests 191 + 33 Category=SqlServer, Iam.Identity.Tests 158 including T26, which failed in the implementer's full run (open note 704dd311). git diff --check clean. docs check fails only on the two stale generated indexes (owner follow-up). Mutations in temporary copies: keeping invalid assignments fails 2 tests, keeping the invalid claim source 1, logging more than once 3; removing the per-role restriction filter fails none. A temporary probe with real logging and IStartupValidator passed: roles defined after the assignments, 2 mistakes give 2 Warnings once, or one strict failure naming both; a restriction outside the scope leaves the other role working. Non-blocking, note ab5fc779: commit a test for the per-role filter; update the XML comment of AssignFromClaim(type, configure). Not run: the exhausted-attempts test was not mutation-checked; no SQL Server 2022 container."
+  artifacts: []

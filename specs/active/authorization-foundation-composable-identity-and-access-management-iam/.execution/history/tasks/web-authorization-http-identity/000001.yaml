@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: web-authorization-http-identity
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-22T06:01:59.451Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: e8a1ad28-cc49-4398-891a-2fadbaa72abc
+hostData:
+  kind: agent-attempt
+  attemptId: 8a31d3d5-ff15-42a0-bcb3-6306d256c027
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: e8904aa73c43df94f4d45e455ec6b7d6227490103178a1a1d52524f6445c74b2
+  launch:
+    session: fresh
+endedAt: 2026-12-22T06:04:08.052Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: e8a1ad28-cc49-4398-891a-2fadbaa72abc
+requestDigest: ec5d1f40cc8b2ee75b524d36b7e2b6ed4818985578e9dfd556fc414ca802e76c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Added HttpIdentityOptions, HttpExecutionIdentitySource (priority 300, §1a order; unknown/system principal_kind ignored), PermissionPolicyProvider + PermissionRequirementHandler (denied/no identity -> Fail; other failures such as provider down are rethrown, never allow), RequirePermission<T> for RouteHandlerBuilder/RouteGroupBuilder, AddHttpIdentity (adds IHttpContextAccessor and AddAuthorization). Legacy claim providers untouched. 30 tests in NEvo.Web.Authorization.Tests; whole solution tests pass. Package doc updated. NOTE: docs check reports docs/index.generated.json/.md stale after the doc edit; 'docs check --write' is refused for agents, so the owner must run it."
+  artifacts: []

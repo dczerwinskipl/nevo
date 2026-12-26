@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 73fd129a-822f-81de-abcb-8f7cdaa573a2
+noteId: 8ced7e9b-a162-8462-a262-fa51cf7243fc
+previous: null
+at: 2026-12-25T23:15:20.239Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+  taskId: booking-failure-scenarios
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "The new simultaneous-reservation tests create every database with readCommittedSnapshot: true, in both setups."
+  refs:
+    - path: tests/NEvo.Booking.Tests/Services/ServicesSqlServerTests.cs

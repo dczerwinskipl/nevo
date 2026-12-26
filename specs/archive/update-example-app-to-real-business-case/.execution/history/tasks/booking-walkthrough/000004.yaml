@@ -1,0 +1,135 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-walkthrough
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-26T01:56:43.162Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2f545a56-01a7-498e-8c26-a2ab69f3e886
+hostData:
+  kind: agent-attempt
+  attemptId: 3bd4b0ae-392a-42b2-b2c4-b75b7c3857dc
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 4ab990d017468161644bde129858ce071d2d1dc7a35a532900036080bbc5986b
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T02:11:44.190Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2f545a56-01a7-498e-8c26-a2ab69f3e886
+requestDigest: c2ce33216fad126b3901e77c01364668e51608ebbae62ac17bd3fed79f2bf71f
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. All three findings are solved. One new minor finding, nothing blocking.
+
+    **Read:** the whole correction 8767df29 (three documents, text only) and what it could affect. My review of attempt 1 covers the rest; I did not repeat it.
+
+    **Checks I ran** (Docker on Windows, Git Bash, a new SQL volume, blocks extracted from the corrected guide)
+    - `nevo-specflow docs check`: OK, 66 documents. `git diff --check`: clean.
+    - Demo data, setup, scenario and refusal blocks: three runs with three services, one at a time, and one with the monolith. All statuses and final states as documented.
+    - Ten more runs, five side by side: each got some 500 answers. The cause is the limit of token requests at the identity host, not the guide's steps: with the limit used up by hand, a reservation answered 500, and a minute later 200. This is the new minor finding; the cause is in a note for the Specification.
+
+    **Not run again:** the outage and overdue blocks, the tests and the audit program. They passed in attempt 1 and what they check did not change. No .NET code changed, so no `dotnet test`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: |-
+          The blocks, extracted from the corrected guide, gave the documented statuses and final states in three runs with three services,
+          one at a time (two of them in a row), and in one with the monolith. The block after the withdrawal no longer depends on an event,
+          and the guide now explains the delay and says that time is the difference.
+      - id: F2
+        change: verified
+        text: |-
+          The cell now says that the service does not start and that requests fail. It agrees with the two tests, which passed in my
+          review of attempt 1.
+      - id: F3
+        change: verified
+        text: The new row agrees with what my temporary program returned in attempt 1, and "documented" is gone from the known issue.
+      - id: F4
+        change: raised
+        place: docs/usage/example-app-walkthrough.md, "Constraints and failure modes"
+        severity: minor
+        text: |-
+          With three services, many commands within a minute answer 500 "Receiver 'availability' gave no usable answer" although everything
+          runs: the identity host allows 60 token requests per minute, and a service asks for one before every message. One reader who
+          follows the guide stays below it, a loop or several scenarios at once do not. The section names only the limit of sign-ins.
+          Expected: one more line with this symptom and "wait a minute", unless the cause is removed (see the note of this review).

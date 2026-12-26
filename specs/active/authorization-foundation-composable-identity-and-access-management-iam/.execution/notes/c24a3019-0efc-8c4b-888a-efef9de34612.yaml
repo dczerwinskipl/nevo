@@ -1,0 +1,35 @@
+schemaVersion: 1
+id: c24a3019-0efc-8c4b-888a-efef9de34612
+kind: issue
+title: Example, known-issues and testing guides lag behind the complete reference example
+body: |-
+  `reference-example-complete` changed what these guides describe (the walkthrough next to ServiceA is already updated):
+
+  - `docs/usage/example-app-walkthrough.md`: ServiceA has three modes (`embedded-iam` is new); the identity host has login pages, a first administrator and the clients `web` and `servicea`; the AppHost has one launch profile per mode; ServiceB's `/dispatch` requires a token and `serviceb.commands.run`, and ServiceA calls it with client credentials.
+  - `docs/project/known-issues.md` and `docs/usage/cross-service-messaging.md`: the entry about ServiceB's unprotected dispatch endpoint is solved.
+  - Testing strategy: `PackageBoundaryTests` in `NEvo.Authorization.Tests` checks the package references (AC11) and the level-1 start; `NEvo.ExampleApp.Tests` runs the scenario from the real launch profiles in the three modes, with the example identity host in process.
+  - Package boundaries: ServiceA now also uses the SQLite provider (its IAM database).
+  - `NEvo.Iam.md`: see the separate note about an inbox in a business database. The example's answer is `examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/Iam/BusinessInbox.cs`.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 7fcac752-c91c-4d89-adb3-93bd9fbe8535
+  sessionId: 4c1424d2-f38d-4f8f-8658-64a29ff57d52
+  taskId: reference-example-complete
+target:
+  taskId: docs-auth-iam-complete
+refs:
+  - path: docs/usage/example-app-walkthrough.md
+  - path: docs/project/known-issues.md
+    line: 173
+  - path: docs/usage/cross-service-messaging.md
+    line: 70
+  - path: docs/development/testing-strategy.md
+  - path: docs/development/package-boundaries.md
+    line: 119
+createdAt: 2026-12-23T17:46:55.195Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: opus

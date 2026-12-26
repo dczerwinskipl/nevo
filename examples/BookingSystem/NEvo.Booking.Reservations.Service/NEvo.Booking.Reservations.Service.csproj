@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>nevo-booking-reservations-d694d8e6-b64d-4777-8c8b-001cf0ab2c9b</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Authorization.EntityFramework\NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Hosting\NEvo.Booking.Hosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.ServiceHosting\NEvo.Booking.ServiceHosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Reservations\NEvo.Booking.Reservations.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Reservations.Api\NEvo.Booking.Reservations.Api.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Availability.Contracts\NEvo.Booking.Availability.Contracts.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.RoomManagement.Contracts\NEvo.Booking.RoomManagement.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

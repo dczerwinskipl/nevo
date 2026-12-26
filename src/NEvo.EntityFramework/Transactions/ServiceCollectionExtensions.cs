@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Core;
 using NEvo.EntityFramework.Transactions;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +12,8 @@ public static partial class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers reusable EF transaction coordination for a single <typeparamref name="TDbContext"/>
-    /// (works with <c>AddDbContext</c>, <c>AddDbContextPool</c> and Aspire registrations).
+    /// (works with <c>AddDbContext</c>, <c>AddDbContextPool</c> and Aspire registrations): the coordinator,
+    /// <see cref="EfTransactionProvider"/> and, through <c>AddTransactionalExecution()</c>, <see cref="ITransactionalExecutor"/>.
     /// </summary>
     public static IServiceCollection AddEntityFrameworkTransactions<TDbContext>(
         this IServiceCollection services,
@@ -18,7 +21,11 @@ public static partial class ServiceCollectionExtensions
         where TDbContext : DbContext =>
         services.AddEntityFrameworkTransactions(builder => builder.AddDbContext<TDbContext>(storeKey));
 
-    /// <summary>Registers reusable EF transaction coordination; additive across calls.</summary>
+    /// <summary>
+    /// Registers reusable EF transaction coordination; additive across calls. Every call adds its store registrations, while the
+    /// coordinator and the <see cref="ITransactionProvider"/> adapter are registered once (TryAdd), so a consumer can still override
+    /// either. Calls <c>AddTransactionalExecution()</c>.
+    /// </summary>
     public static IServiceCollection AddEntityFrameworkTransactions(
         this IServiceCollection services,
         Action<EfTransactionBuilder>? configure = null)
@@ -26,12 +33,17 @@ public static partial class ServiceCollectionExtensions
         Check.Null(services);
 
         var registry = services.GetOrAddRegistry();
-        configure?.Invoke(new EfTransactionBuilder(registry));
+        configure?.Invoke(new EfTransactionBuilder(registry, services));
 
         services.TryAddScoped<IEfConnectionScope>(sp =>
             new EfConnectionScope(sp, sp.GetRequiredService<EfStoreRegistry>()));
         services.TryAddScoped<IEfTransactionCoordinator>(sp =>
             new EfTransactionCoordinator(sp, sp.GetRequiredService<EfStoreRegistry>(), sp.GetRequiredService<IEfConnectionScope>()));
+        services.TryAddScoped<ITransactionProvider>(sp => new EfTransactionProvider(
+            sp.GetRequiredService<IEfTransactionCoordinator>(),
+            sp.GetService<TransactionalOptions>()?.Retry,
+            sp.GetRequiredService<EfStoreRegistry>().IsTransientByRule));
+        services.AddTransactionalExecution();
         return services;
     }
 

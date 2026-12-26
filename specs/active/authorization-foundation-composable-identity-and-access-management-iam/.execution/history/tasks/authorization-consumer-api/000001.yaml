@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorization-consumer-api
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-22T06:32:26.613Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 8ac95525-760d-4948-8999-27c96da41a5f
+hostData:
+  kind: agent-attempt
+  attemptId: ec9962fc-5b26-43c9-a1d8-7d3a26a35f5c
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 658e61e9fbff9f6fda468d21ce1febae39d564e8fe6a182d04e86ca273d0beb8
+  launch:
+    session: fresh
+endedAt: 2026-12-22T06:43:07.260Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 8ac95525-760d-4948-8999-27c96da41a5f
+requestDigest: b3cbdbb6b7d0b91ebdc8a6d8923882f07e626e4f9cbfd89d8b065c75e941edc2
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Implemented DEC-21: PermissionRequest.Query/IsAllowedAsync (request recipe bound to the frame at Query time; no identity -> Left(IdentityUnavailable), no SQL); typed Where/OrderBy(+ThenBy)/Skip/Take/Distinct/Select/GroupBy/SelectMany as quoted Then steps (AuthorizedOrderedQuery<T>); FirstOrNoneAsync/SingleOrNoneAsync, Min/Max -> Option<TValue>, AverageAsync decimal overload; EF AsNoTracking/Include; NEvo.Core RequireSome Task overload; Extensibility namespace move with all references; samples §0-§4, §6, LocalRoles+Endpoints; docs updated. Full solution build 0 errors; all 16 test projects pass; docs check OK. Note: AsNoTracking clears the mutation-safe flag (as in the existing validator)."
+  artifacts: []

@@ -1,0 +1,51 @@
+version: 1
+id: nevo-agents:ux-designer
+name: UX Designer
+description: Designs and reviews screens of NEvo applications with the owner before implementation, from the available data and the user's task to accepted mocks and their description, without taking over the implementation.
+selection:
+  modes:
+    - explicit
+    - automatic
+knowledge:
+  required:
+    - development.ui-design
+    - development.nevo-ui
+instructions:
+  - id: role
+    title: UX designer role
+    source: ../instructions/ux-designer.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: data-inventory
+    title: Find the available data
+    source: ../instructions/ux-data-inventory.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: analysis
+    title: Analyse the need
+    source: ../instructions/ux-analysis.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: mocks
+    title: Mocks and their handover
+    source: ../instructions/ux-mocks.md
+    required: true
+    applies: always
+    delivery: inline
+  - id: ux-review
+    title: Review of screens
+    description: First look without the author's reasons, then the design rules, the use of Nevo UI and the measured layout.
+    source: ../instructions/ux-review.md
+    required: true
+    applies:
+      when: reviewing or improving an existing mock, screenshot or screen
+    delivery: auto
+  - id: repository-knowledge
+    title: Repository documentation discovery
+    source: ../instructions/repository-knowledge.md
+    required: true
+    applies: always
+    delivery: auto

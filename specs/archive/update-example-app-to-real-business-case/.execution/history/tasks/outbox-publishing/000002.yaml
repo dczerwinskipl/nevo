@@ -1,0 +1,127 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-publishing
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T17:49:57.469Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 62e07dda-afd2-4a07-8f47-f2d7707e4861
+hostData:
+  kind: agent-attempt
+  attemptId: fda6b0a0-b878-4953-8aae-3a47de0ce6a6
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 9933c4be640c5ebd95cb73fec5d2c9b5a7e3246f7e8784b99b44c67f418439c7
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T17:55:07.810Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 62e07dda-afd2-4a07-8f47-f2d7707e4861
+requestDigest: 9c371647c0250f4c5d2ee1e658ef08166c179c28d93c1c9aa422b79d5f39d288
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The publishing side follows the Task and the API draft. One minor finding, nothing blocking.
+
+    **Reviewed:** the whole commit 105cee0d (source, tests, docs) against `task.md`, the API draft, `development.failure-semantics` and `development.transaction-model`.
+
+    **Checks I ran** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, as before.
+    - `dotnet test --no-build` for each of the 25 test projects of the solution, six at a time: all passed, 0 failed, 0 skipped. `NEvo.Messaging.Tests` 203, `NEvo.Messaging.EntityFramework.Tests` 184. The commit changes no former test, so the group 1 tests pass unchanged.
+    - `nevo-specflow docs check`: OK.
+    - `dotnet format whitespace --verify-no-changes` on the changed `.cs` files: only CHARSET for the two attribute files, whose byte-order mark is older than this Task.
+    - My temporary program on SQL Server LocalDB, for cases the tests do not have:
+      - An isolated handler fails and the publisher tolerates it: rows and the publisher's work are committed (READ_COMMITTED_SNAPSHOT on and off).
+      - An isolated handler publishes an event with the same key while the publisher's rows are open: no blocking (on and off).
+      - A joined handler that publishes: the rows keep the order of publishing.
+      - Several modules on a shared connection, both inbox levels, and a failure swallowed in a closure of `ITransactionalExecutor`: all correct.
+
+    **The implementer's choices:** I agree with them. That every failure to store dooms the transaction follows `development.failure-semantics`. `InternalsVisibleTo` for the EF package is approved with the API draft.
+
+    **Open, not blocking:** two notes, on the headers of events published outside a message and on a scope after a failed publish. Two receivers whose names differ only by case are accepted by `Route`, but on SQL Server every publish of that event then returns a `Left`.
+
+    **Not covered:** a full SQL Server instead of LocalDB; `tests/NEvo.Iam.AdminUi.Tests`, which is not in the solution.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging/Outbox/OrderKey.cs:39
+        severity: minor
+        text: "A private [PartitionKey] property declared in a base record is not found, because GetProperties does not return private members of base types. The event is then stored without a key and silently has no order. Measured: a routed event whose base record has a private key property gets a row with PartitionKey null, while the same property declared in the event itself works (OrderKeyTests, Hidden). Rare, but the loss is silent. Expected fix: also read the declared properties of the base types, or count only public properties and say so in packages.nevo-messaging."

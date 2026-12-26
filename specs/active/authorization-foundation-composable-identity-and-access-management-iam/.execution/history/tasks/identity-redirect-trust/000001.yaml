@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: identity-redirect-trust
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T16:04:07.325Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a477a68a-5032-4e3b-8ab7-6828af35bd84
+hostData:
+  kind: agent-attempt
+  attemptId: 892e73c1-127b-4394-a125-d2dfc532b7e9
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 7cfd2bf6b16d5b19d3d66a707ae85c22c5546989238675f819976df8821b4af5
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T16:13:53.006Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a477a68a-5032-4e3b-8ab7-6828af35bd84
+requestDigest: a8f5938ae092581078af83424ae7550fd383eb023199951cebccd5f2f084f290
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Trusted redirect URIs (DEC-32) done: IamIdentityOptions.TrustedRedirectUris, internal RedirectTrust used by IamClientWrites, the token endpoint and two OpenIddict validation handlers, startup validation, H4-H9 (RedirectTrustTests), docs. H5 proves end-session answers a local 400 without Location, so no decision request was needed. Review: (1) end-session without client_id requires the URI to be trusted for every client that registered it. (2) In Development a listed native-application URI is not limited to public clients; the limit is stated for outside Development. (3) The refusal is a subclass of ValidationException, to carry the reason redirect-not-trusted; over HTTP it is a 500 like other validation failures. (4) The example identity host registers no client, so it got no list, only a comment in Program.cs. (5) The test host now has a default trusted list; no existing assertion changed. Checks: dotnet build NEvo.sln 0 errors, 45 warnings; dotnet test NEvo.sln all passed, 0 skipped (Identity 158). docs check reports only the two stale generated indexes (owner follow-up)."
+  artifacts: []

@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: d4cdf491-91aa-8662-84fb-74d351335fca
+kind: issue
+title: Audited handlers without a default store key fail with an unclear error
+body: |-
+  Seen in a temporary program while designing the audit of the booking example.
+
+  `AuditedHandlerSelector.Select` reads the store key with `policy.Match(p => p.StoreKey, _ => null)`. LanguageExt does not allow `Match` to return null. Without a default store key every
+  `[Audited]` handler therefore returns `Left(ResultIsNullException: Result is null.)`.
+
+  The audit guide says that a default store key is required and that `Left(AuditConfigurationException)` comes back without one. So the setup is not supported, but the error does not say what to do.
+  With a named default store it works.
+
+  Possible fix: `MatchUnsafe`, so that the documented error appears. The booking example is not blocked, because it names its store.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 1
+  attemptId: 97c27cc1-750a-4b11-b4da-21a33a52b1c4
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Audit/MessageAudit.cs
+    line: 78
+  - path: docs/usage/audit.md
+    line: 31
+createdAt: 2026-12-25T13:18:53.720Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

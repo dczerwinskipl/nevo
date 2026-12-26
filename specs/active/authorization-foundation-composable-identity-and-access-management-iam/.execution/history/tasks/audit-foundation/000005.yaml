@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: audit-foundation
+kind: attempt
+step: implement
+attempt: 3
+sequence: 5
+startedAt: 2026-12-22T09:59:17.089Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+hostData:
+  kind: agent-attempt
+  attemptId: 8675dfd4-93fc-4b7b-93b4-3125a3867caa
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 0f1d1222acea7c7287e9b8ab8d9a6cf79d7724e7ff36e77f50af900e637c472d
+  launch:
+    session: reuse
+endedAt: 2026-12-22T10:01:47.798Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: aa07e5bb-847c-44da-8903-1a0b7fdfa352
+requestDigest: 7ba09f1b22a2efa30978c020f9f51522ed0c7b97c48eda29e41bbe3ae394a0e7
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed the blocking A19 finding (stale store-provenance trust). Trust in original values (AuditContextState in EfAuditStore.cs) is now withdrawn on every non-query start of tracking: ChangeTracker.Tracked with FromQuery=false removes the marker, so re-attaching an instance after ChangeTracker.Clear() (which raises no StateChanged) loses trust. Detached still withdraws it. The Added to Unchanged StateChanged grant is gone: entities Added when a save starts are remembered (AddedInSave, set in Inspect) and are trusted only in SavedChanges when the save succeeded and they are Unchanged (TrustSavedAdds); failed or cancelled saves drop the list. New regressions in ReviewFixTests.cs: a loaded secret, Clear(), IsSecret=false, re-attach, change only Value is redacted with a warning and no stored or client value in the table; an added-and-saved secret followed by Clear and re-attach is redacted too. I checked both fail without the Tracked withdrawal. Query-loaded and added-then-saved tracked entities still keep their public values. Docs line updated. dotnet build NEvo.sln: 0 errors; all 20 test projects pass (70 IAM); docs check: only the two stale generated indexes."
+  artifacts: []

@@ -1,0 +1,175 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: design-review
+attempt: 3
+sequence: 26
+startedAt: 2026-12-25T16:03:23.725Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: e4572fd4-c9ee-4333-8121-f8ecc274fc43
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T16:06:24.178Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: d638c832ff76fb2f4f6d6ccbc36df15401251ffea1546df821ea4f3ebf5fad32
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    D16, D17 and the corrections for F36 to F38 are consistent in all documents, and the new order of "change the period" is right. One blocking problem remains: the reservation needs a version, as the
+    room has one. The fix is small and changes no decision of the owner and no API of the framework.
+
+    **On the points you asked about**
+
+    - `NEvo.Booking.Hosting`: agreed. It keeps the cost of a split visible and does not know the modules.
+    - Errors of the token endpoint: the rule fits "no token means not reached", which the owner approved, and it is in the table for existing applications. I see no need for a new approval.
+    - The table for the overdue list: right for all four cases. I ran the two for a changed period.
+
+    **What I ran** (copies in `.nevo/local/scratch/probe-review-changes3`), all with exit code 0
+
+    - All parts of the author's program except the race for a room, on SQLite and SQL Server LocalDB. The results match the documents.
+    - An added part: a confirmation with a slow answer and a second operation on the same reservation, two hosts, SQL Server only, with and without a version.
+    - `specs documents validate`: valid. No test database was left behind.
+
+    I also compared the design with the code of `booking-domain`. It agrees, apart from "withdraw the change", which a note gives to `booking-reservations`, and the missing version. `booking-domain` still waits for its
+    review, so the version could be added there.
+
+    **What I did not cover**
+
+    - The rule for the token endpoint and `NEvo.Booking.Hosting` in a program; both exist only as design.
+    - Overlapping operations in the monolith and on SQLite.
+    - The build and the tests of the repository: this step changed only documents, and the Tasks have their own reviews.
+    - The parts of the documents that did not change since the review of the breakdown.
+
+    F18, F19 and F36 to F38 belong to other steps. Their corrections are in the documents, so I left them as they are.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F39
+        change: raised
+        place: architecture.md, Rules that always hold and Operations of Reservations
+        severity: blocking
+        text: |-
+          Two overlapping operations on one reservation can sell a room twice. The design gives the room a row version, but not the reservation: `Room` in the Domain has a `Version`, `Reservation` has
+          none, and no rule or Task asks for it. "The outbox between services" even assumes one ("changes of the same object exclude each other, for example through a row version").
+
+          I added this case to a copy of the author's program and ran it with two hosts on SQL Server LocalDB. A reservation has a changed period for days 10-12, reception confirms it, and the first answer
+          of Availability is slow. The transaction stays open meanwhile, and a second operation on the same reservation comes in:
+
+          | Second operation | Both answers | Result without a version | With a version |
+          |---|---|---|---|
+          | Withdraw the change (new, D17) | Success | `Confirmed` for 10-12 **without a claim**; another guest gets the room for 10-12 | The second one fails; the claim on 10-12 stays firm |
+          | Change the period again | Success | The same | The same |
+          | Cancel | Success | Correct | Refused as well; reception repeats it |
+
+          The second operation reads the old state, waits for the row and then gives up the hold that has just become firm. An impatient second click is enough, because a confirmation may take up to ten
+          seconds. This breaks rule 5 and AC16. It does not depend on D17 alone, but withdrawing makes it likely. In the monolith the window is much shorter, but it exists.
+
+          Expected fix: add a rule that every change of a reservation raises its version, and that of two simultaneous operations the second fails before it sends or publishes anything (it does when the
+          conflict comes from `SaveChangesAsync`). Say what the loser gets, for example a refusal with its own code, as for the room. Add it to the verification table, and give it to the Task of
+          `booking-domain` or `booking-reservations` with a test on SQL Server.
+      - id: F40
+        change: raised
+        place: architecture.md, Failure & transaction semantics (Time limit) and api-draft.md, Cancellation
+        severity: minor
+        text: |-
+          The limit of 5 seconds does not cover the token, and the identity host is missing from the failure table. `OAuthAuthenticationStrategy` asks for a new token before every message (read). It uses a
+          client of its own, so `HttpClient.Timeout` of the client for Availability does not apply. `IAuthenticationStrategy.AuthenticateHttpClientAsync` has no `CancellationToken`, so neither the
+          caller nor the "short token" of the cleanup can end it.
+
+          Impact: with a slow or stopped identity host, one call can take up to the total limit of the standard resilience handler (30 seconds by default), and a confirmation with its second try twice as
+          long, with the transaction of the caller open. F36 now names these errors, but not their duration.
+
+          Expected fix: give the token client a limit as well, for example so that both together stay near 5 seconds, or keep a token until shortly before it ends. Name the missing cancellation as a limit,
+          or change the interface in the API draft. Add "identity host is down" to the failure table and to the tests: operations that ask another module fail, and events wait.
+      - id: F32
+        change: verified
+        text: The groups follow what happened, unknown types get `Reached` = true, and the resilience handler is named. The Task rest-client-outcomes tests it with the handler of ServiceDefaults.
+      - id: F33
+        change: verified
+        text: The setting is named with the reason why it works, which agrees with my earlier run, and booking-failure-scenarios measures the real duration.
+      - id: F34
+        change: verified
+        text: The type is always transient and is checked before its causes. The Task refusals-at-endpoints carries the rule and a test.
+      - id: F35
+        change: verified
+        text: "`OutboxDeliveryStatus` is in the list of new public types."

@@ -7,12 +7,11 @@ namespace NEvo.Messaging.Web;
 
 public class RestExternalMessageDispatchStrategy(
     IRestMessageClientFactory restMessageClientFactory,
-    IMessageContextProvider messageContextProvider,
     IMessageEnvelopeMapper messageEnvelopeMapper) : IExternalMessageDispatchStrategy
 {
     public Task<Either<Exception, Unit>> DispatchAsync(IMessage message, IMessageContext messageContext, CancellationToken cancellationToken)
         => messageEnvelopeMapper
-            .ToMessageEnvelopeDTO(new MessageEnvelope(message, messageContextProvider.CreateHeaders()))
+            .ToMessageEnvelopeDTO(new MessageEnvelope(message, ReservedHeaders.Strip(messageContext.Headers).Headers))
             .BindAsync(messageEnvelopeDto => restMessageClientFactory
                                                 .CreateFor(message)
                                                 .DispatchAsync(messageEnvelopeDto, cancellationToken)
@@ -20,7 +19,7 @@ public class RestExternalMessageDispatchStrategy(
 
     public Task<Either<Exception, TResult>> DispatchAsync<TResult>(IMessage<TResult> message, IMessageContext messageContext, CancellationToken cancellationToken)
         => messageEnvelopeMapper
-            .ToMessageEnvelopeDTO(new MessageEnvelope(message, messageContextProvider.CreateHeaders()))
+            .ToMessageEnvelopeDTO(new MessageEnvelope(message, ReservedHeaders.Strip(messageContext.Headers).Headers))
             .BindAsync(messageEnvelopeDto => restMessageClientFactory
                                                 .CreateFor(message)
                                                 .DispatchAsync<TResult>(messageEnvelopeDto, cancellationToken)

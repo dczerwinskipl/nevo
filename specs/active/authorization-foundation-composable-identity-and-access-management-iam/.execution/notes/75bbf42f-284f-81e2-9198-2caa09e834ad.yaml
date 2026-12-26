@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 75bbf42f-284f-81e2-9198-2caa09e834ad
+kind: issue
+title: Audit record saves can escape the IAM read-only boundary
+body: |-
+  **Blocking — `src/NEvo.Audit.EntityFramework/EfAuditInterceptor.cs:176` still admits saves that the read-only and whole-save contracts reject.** The new read-only checks in `IamProtocolExemption` cover both callbacks. However, the EF interceptor admits an audit-record-only save when `others.Count == 0`, without requiring an active audited operation, audit-only mode, or even calling the exemption. Row 1 establishes that the record instance came from NEvo.Audit, but it does not bind the record to the context admitting the save. A genuine pending record is therefore eligible for insertion through an unenlisted read-only factory context, outside the operation's transaction. The old IAM save guard rejected every pending write on that context.
+
+  The same branch filters audit entries out of `AuditSaveRequest.Changes`, so a mixed protocol-state and audit-record save can also reach the protocol exemption with an incomplete pending set. DEC-22 §4.2 requires the whole pending set and reserves audit-record admission for the audited operation or the failure writer's audit-only transaction. Reject otherwise-unadmitted saves containing audit rows before considering exemptions. Cover audit-record-only and mixed saves, with a rejection before SQL and no durable rows. Keep the existing single NEvo admission interceptor and the approved protocol command matching.
+
+  Code inspection verified the row 5 and row 7 startup fixes and restoration of warm-cache audit-only command coverage from note ac72d3f1. The pending read-only save finding is also based on code inspection. Live OpenIddict scenarios remain assigned to the identity-server task.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 25286a68-557c-455a-854e-6fad5cf2ea43
+  sessionId: b1b3e02c-d5f7-43c7-8afe-c21034db1596
+  taskId: iam-on-audit
+target:
+  taskId: iam-on-audit
+refs:
+  - path: src/NEvo.Audit.EntityFramework/EfAuditInterceptor.cs
+    line: 176
+  - path: src/NEvo.Iam/Guards/IamProtocolExemption.cs
+    line: 31
+createdAt: 2026-12-22T11:03:23.849Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

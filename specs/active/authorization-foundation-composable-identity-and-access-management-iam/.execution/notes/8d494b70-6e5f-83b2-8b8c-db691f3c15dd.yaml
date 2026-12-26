@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 8d494b70-6e5f-83b2-8b8c-db691f3c15dd
+kind: issue
+title: Identity permissions registered without AddNevoIamIdentity escape the MFA filter
+body: |-
+  Non-blocking, found by reading the code while reviewing `iam-mfa-enforcement` (commit b801fc32); not reproduced with a test.
+
+  **Location:** `src/NEvo.Iam/IamAccessProvider.cs` (the `WithoutManagement` step), `src/NEvo.Iam/DependencyInjection/IamStartupValidator.cs` (`ValidateAccessProvider`), `src/NEvo.Iam.Identity/Features/IamIdentityManagement.cs` (`Register`).
+
+  **Observation:** `IamDefinitions` contains `iam.accounts.read`, `iam.accounts.manage` and `iam.clients.manage` only after `AddNevoIamIdentity`. A resource API with embedded `NEvo.Iam` that calls `AddPermissionsFrom(typeof(IamUser).Assembly)` but not `AddNevoIamIdentity` has these three permissions in its registry, while `IsManagementPermission` answers false for them. Neither the MFA filter nor a startup check then covers them.
+
+  **Impact:** narrow. No account or client command is registered in such a host. Only the host's own endpoints or handlers that require one of the three permissions would accept a password-only identity. The implementation follows the approved rule (`IamDefinitions.IsManagementPermission`), so this is a gap of the rule in an unsupported composition, not a deviation of the Task.
+
+  **Possible fix:** fail startup when the registry holds a permission defined in a trusted IAM assembly that is not in `IamDefinitions`, or document that these permissions are registered only together with `AddNevoIamIdentity`.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: fe0374f3-a1df-44cb-8a0d-d62375b5957b
+  sessionId: eef26a87-a76a-45eb-8540-90ea10b722a8
+  taskId: iam-mfa-enforcement
+target: {}
+refs:
+  - path: src/NEvo.Iam/IamAccessProvider.cs
+  - path: src/NEvo.Iam.Identity/Features/IamIdentityManagement.cs
+createdAt: 2026-12-23T15:20:12.093Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

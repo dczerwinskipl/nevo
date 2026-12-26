@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: ed3c5607-e0b3-873c-9fa0-6a740857941c
+kind: issue
+title: Apply DEC-28 (scoped claim role assignment) to decisions.md and api-draft.md
+body: 'The owner approved DEC-28 in the session of Task `legacy-removal-and-invoice` (scoped role assignment from trusted claims: `AssignFromClaim(type, configure)` and `AssignFromScopedClaim(type)`). It is implemented and tested (`src/NEvo.Authorization/LocalRoles`, `tests/NEvo.Authorization.Tests/LocalRolesTests.cs`). This Task cannot save the Specification documents. The text to apply to `decisions.md` (new row DEC-28) and `api-draft.md` (section "NEvo.Authorization: local roles") is in the Task document `spec-update-dec-28.md`. The compiled sample `samples/NEvo.Documentation.Samples/Registration.cs` still uses the plain unscoped `AssignFromClaim("role")`, which stays valid.'
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e975f7ac-de36-4acf-bfe7-84780bc8f0ca
+  sessionId: 0314b9d6-e84b-40f7-8f86-0720c0ba58a7
+  taskId: legacy-removal-and-invoice
+target: {}
+refs:
+  - path: src/NEvo.Authorization/LocalRoles/LocalRolesBuilder.cs
+createdAt: 2026-12-22T22:35:06.950Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: claude-sonnet-5-5

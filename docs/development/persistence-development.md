@@ -76,6 +76,22 @@ each context and enlists it on resolution. Identical connection strings alone
 cannot share a local transaction. Use the [messaging adapter](../usage/choosing-packages.md)
 when dispatch owns the boundary.
 
+## Role concurrency in NEvo.Iam
+
+An effective grant from a role depends on two sets of rows, its permissions and its assignments. Two operations that each
+write one and read the other can both commit a combination nobody checked (write skew), which neither a unique key nor
+SQLite tests reveal. `NEvo.Iam` closes it with a revision on the role, and any new operation on roles must follow it:
+
+1. read the role first, tracked, before anything derived from it (`RoleRevision.ReadAsync`);
+2. validate;
+3. advance the revision and save only that (`RoleRevision.AdvanceAsync`), before adding any other change;
+4. write the change and its audit records in the same transaction.
+
+Advance the revision of **every role the evaluation depends on**: an edit of an assignment's scope or restrictions, role
+deletion, and with role inheritance each role of the evaluated hierarchy. Never write the role, role-permission or
+assignment tables with `ExecuteUpdate` or `ExecuteDelete`: bulk DML bypasses the token. An operation that only removes
+access from an assignee (a revocation) does not take part.
+
 ## Required tests
 
 `dotnet build` confirms your implementation satisfies the interface; run the relevant

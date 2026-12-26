@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 6
+sequence: 21
+startedAt: 2026-12-21T12:40:55.705Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 96f6e01c-78cf-4bea-8844-24f476f2e09a
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T12:41:31.345Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: 0499a5f244c537c33cf5d5aa58e9b192b423283d8b8a0485c66124f1d5125fae
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Previous reader-lifetime blocker is resolved in the design: framework-owned terminals own materialization and disposal, with cancellation and empty-source coverage. Two blocking conformance issues remain in the new query surface. (1) Architecture section 3b and API Then: using the parameter once as the innermost source proves neither that every output row comes from the authorized set nor that a shaped bulk terminal targets the original entity. Concat/Union with another source meets the written rule and can add rows to a permission-filtered list or count. The caveat about external sources does not satisfy the restricted-or-empty filter guarantee in section 5. Specify which operators preserve authorized row membership, how additional roots are admitted, and limit mutation shapes to those preserving the authorized target. Test rejection before execution alongside the supported paging and grouped-aggregate cases. (2) Architecture section 5, API ExecuteUpdateAsync and AuthorizedUpdateSetters, overview R-F9 lines 182-185: a filtered UPDATE checks the current row only. Both setter overloads can change a scope-bearing field without checking its destination. Define a fail-closed bulk setter policy, such as rejecting scope-changing or unprovable updates and routing them through checked per-resource updates, or enforcing the destination predicate atomically. Verify an invoice whose source is permitted and destination denied remains unchanged, including expression-based setters, and that supported ordinary bulk updates still work. These are corrections against existing requirements. DEC-10 records the opt-in EF package. Specification document validation passed; design-only review, no build or runtime tests."
+  artifacts: []

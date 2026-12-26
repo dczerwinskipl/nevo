@@ -364,3 +364,8 @@ coverage.xml
 
 # Playwright MCP artifacts
 .playwright-mcp/
+
+# SQLite IAM database of the example host
+examples/**/*.db
+examples/**/*.db-shm
+examples/**/*.db-wal

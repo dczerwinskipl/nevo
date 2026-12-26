@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: fix-authorization-defects
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-21T17:09:47.605Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 194311d4-a42c-4d2d-82d0-112fa7fa2494
+hostData:
+  kind: agent-attempt
+  attemptId: 734d0237-863e-4359-b1ff-f1d98e5a9d66
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 1100291eede34aa89eea8d6ec47bcb5a6c74a249ef18379e351b197aed32d701
+  launch:
+    session: fresh
+endedAt: 2026-12-21T17:12:21.958Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 194311d4-a42c-4d2d-82d0-112fa7fa2494
+requestDigest: 054c7cb5e72af1fcdec31528dc2bebeb0f2197077ff8895ff138d9990c3fa514
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Both authorization fixes were verified. Full build and all 529 tests passed with installed SDK 10.0.201 using scratch artifacts. The pinned 10.0.405 SDK is unavailable. Correct the validator invocation descriptions at docs/usage/authorization.md:86 and docs/reference/packages/NEvo.Messaging.Authorization.md:96. The owner must regenerate docs/index.generated.json and docs/index.generated.md, then rerun the required docs check. See review note 849335f7-7c9c-8baf-8a0f-e1e5a16d35bb.
+  artifacts: []

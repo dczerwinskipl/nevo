@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="284" viewBox="0 0 820 284" role="img" aria-labelledby="title-grow">
+  <title id="title-grow">Start small. Compose as you grow: illustrative incremental adoption path</title>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #0f172a; }
+    .sub { font: 400 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #475569; }
+    .step { font: 700 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #6d42e8; }
+    .label { font: 600 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #0f172a; }
+    .small { font: 400 12px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; fill: #475569; }
+  </style>
+  <rect x="1" y="1" width="818" height="282" rx="16" fill="#f8f8fc" stroke="#e2e2ee" stroke-width="1.5"/>
+  <text x="28" y="40" class="title">Start small. Compose as you grow.</text>
+  <text x="28" y="64" class="sub">Evolve from a simple web service to an enterprise system &#8212; adopting each capability only when needed.</text>
+
+  <rect x="28" y="92" width="174" height="162" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="44" y="118" class="step">STAGE 1</text>
+  <text x="44" y="142" class="label">Simple Web</text>
+  <text x="44" y="160" class="label">Service</text>
+  <text x="44" y="188" class="small">ASP.NET Core, EF Core,</text>
+  <text x="44" y="204" class="small">Authorization and</text>
+  <text x="44" y="220" class="small">basic Audit</text>
+
+  <path d="M 206 173 H 222 M 216 167 L 223 173 L 216 179" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="226" y="92" width="174" height="162" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
+  <text x="242" y="118" class="step">STAGE 2</text>
+  <text x="242" y="142" class="label">Modular</text>
+  <text x="242" y="160" class="label">Monolith</text>
+  <text x="242" y="188" class="small">Messaging &amp; CQRS,</text>
+  <text x="242" y="204" class="small">transaction boundaries</text>
+  <text x="242" y="220" class="small">and composable IAM</text>
+
+  <path d="M 404 173 H 420 M 414 167 L 421 173 L 414 179" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="424" y="92" width="174" height="162" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
+  <text x="440" y="118" class="step">STAGE 3</text>
+  <text x="440" y="142" class="label">Microservices</text>
+  <text x="440" y="160" class="label">&amp; Integration</text>
+  <text x="440" y="188" class="small">Inbox, outbox, REST</text>
+  <text x="440" y="204" class="small">dispatch and DDD</text>
+  <text x="440" y="220" class="small">bounded contexts</text>
+
+  <path d="M 602 173 H 618 M 612 167 L 619 173 L 612 179" fill="none" stroke="#6d42e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="622" y="92" width="170" height="162" rx="12" fill="#f3efff" stroke="#6d42e8" stroke-width="1.5"/>
+  <text x="638" y="118" class="step">STAGE 4</text>
+  <text x="638" y="142" class="label">Enterprise</text>
+  <text x="638" y="160" class="label">System</text>
+  <text x="638" y="188" class="small">Multi-tenancy, scoped</text>
+  <text x="638" y="204" class="small">isolation, compliance</text>
+  <text x="638" y="220" class="small">audit and sagas</text>
+</svg>

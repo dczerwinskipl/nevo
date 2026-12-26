@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 643d6de8-5a97-86fb-b28d-2224aee24877
+noteId: 5b28dd35-4874-8a00-bc9c-3c5982b0fc08
+previous: null
+at: 2026-12-25T23:15:17.348Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+  taskId: booking-failure-scenarios
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: SimultaneousReservationScenarios accepts both codes (both setups). The slow identity host has its own test. Overlapping operations on one reservation are there already (DuringASlowConfirmation in both SQL Server classes) and were not repeated.
+  refs:
+    - path: tests/NEvo.Booking.Tests/Scenarios/SimultaneousReservationScenarios.cs

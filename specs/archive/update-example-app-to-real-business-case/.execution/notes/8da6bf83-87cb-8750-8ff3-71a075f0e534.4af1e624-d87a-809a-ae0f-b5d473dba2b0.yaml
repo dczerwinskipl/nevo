@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 4af1e624-d87a-809a-ae0f-b5d473dba2b0
+noteId: 8da6bf83-87cb-8750-8ff3-71a075f0e534
+previous: 03e23672-ec5b-8c3b-89ee-86451caf605f
+at: 2026-12-25T14:31:02.528Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 52d4b095-a9be-4ec0-ba95-9145d8be57b6
+  sessionId: 6f82e69c-5ecf-4412-84c6-6058594006f1
+  taskId: correct-known-issues
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Added the defect to docs/project/known-issues.md, as this Task's scope asks. The code is not repaired: that is outside this Task."
+  refs:
+    - path: docs/project/known-issues.md
+    - path: src/NEvo.Orchestrating/PersistentStepExecutor.cs
+      line: 45

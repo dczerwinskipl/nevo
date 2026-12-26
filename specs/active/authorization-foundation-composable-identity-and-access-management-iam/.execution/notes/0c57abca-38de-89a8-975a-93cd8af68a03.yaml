@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 0c57abca-38de-89a8-975a-93cd8af68a03
+kind: issue
+title: HTTP policy decoration loses DI-owned provider disposal
+body: |-
+  **Blocking** — `src/NEvo.Web.Authorization/Http/HttpIdentityServiceCollectionExtensions.cs:40`. The decorator removes the DI registration for the host policy provider and constructs the inner provider inside its own factory. DI tracks only the returned `PermissionPolicyProvider`, which does not dispose the inner object. A disposable host provider registered by implementation type or factory therefore loses container-managed disposal even though its policy lookups still work.
+
+  Keep the inner provider container-owned with its original lifetime and ownership semantics. For example, move the original descriptor to a private keyed registration and have the wrapper resolve that service. Test that a DI-owned disposable provider is disposed exactly once and that an externally supplied instance remains externally owned.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: c21e938e-bd8e-4e51-898a-df0bfe85ea66
+  sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+  taskId: web-authorization-http-identity
+target:
+  taskId: web-authorization-http-identity
+refs:
+  - path: src/NEvo.Web.Authorization/Http/HttpIdentityServiceCollectionExtensions.cs
+    line: 40
+createdAt: 2026-12-22T06:14:31.600Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

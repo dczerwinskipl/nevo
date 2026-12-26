@@ -1,0 +1,14 @@
+schemaVersion: 2
+id: 6b2739ba-71cc-4865-91e6-48dde8ea8608
+noteId: 99397e47-4688-8f6e-8f58-259d2220513c
+previous: 8aecf5e6-0d62-4cce-9ab7-109641d1fca3
+at: 2026-12-22T18:13:33.173Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "Executed the owner decision in the worktree: all six superseded Tasks are cancelled, and no remaining draft or approved Task depends on any of them."
+  decision: 8aecf5e6-0d62-4cce-9ab7-109641d1fca3

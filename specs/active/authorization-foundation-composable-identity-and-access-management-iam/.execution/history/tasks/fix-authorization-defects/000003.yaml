@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: fix-authorization-defects
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-21T17:12:49.629Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 08b60eb0-e28e-4407-8cd7-24b712eaa1c5
+hostData:
+  kind: agent-attempt
+  attemptId: 6781db0f-1618-413a-acc1-7a779ad61146
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 1100291eede34aa89eea8d6ec47bcb5a6c74a249ef18379e351b197aed32d701
+  launch:
+    session: reuse
+endedAt: 2026-12-21T17:13:09.734Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 08b60eb0-e28e-4407-8cd7-24b712eaa1c5
+requestDigest: ae68e5ed5fa117c335781f7edec9c374377b695db344cf1015ab8dc97787d65e
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: Corrected validator descriptions in both docs. Index regeneration (docs check --write) still needs the owner; refused to agents.
+  artifacts: []

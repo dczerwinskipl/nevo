@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 905a96cd-010b-816b-b8ff-225cb073b01d
+noteId: 26f2ed81-cee0-8860-b6ac-f2356716d664
+previous: null
+at: 2026-12-25T19:54:21.399Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: b1323929-7666-4f69-91f1-86bbe430bb84
+  sessionId: dd69fa93-8e2c-409a-8a2f-1f9bbcac6d01
+  taskId: outbox-rest-receivers
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The REST outbox transport sends with RestMessageClientService.DispatchAsync, so ReceiverAnswers stays the one place for the rules. AddRestEventReceiver calls DoNotFollowRedirects on its HTTP client; a 302 to a 200 page is deferred (OutboxOverRestTests.AReceiverThatDoesNotAnswerAsOne_GetsTheEventDeferred).
+  refs:
+    - path: src/NEvo.Messaging.Web/RestOutboxTransport.cs
+    - path: src/NEvo.Messaging.Web/ServiceCollectionExtensions.cs

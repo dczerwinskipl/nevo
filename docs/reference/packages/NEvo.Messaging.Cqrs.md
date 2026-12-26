@@ -43,8 +43,7 @@ support (`AddEvents()`) doesn't require this package.
   shared `MessageHandlerAdapter` from [`NEvo.Messaging.md`](NEvo.Messaging.md)).
 - Provide `ICommandDispatcher`/`IQueryDispatcher` for dispatching directly
   (resolving/creating message context and delegating to the configured dispatch
-  strategy, or — for Query — calling `IMessageProcessor.ProcessMessageAsync<TResult>`
-  directly).
+  strategy; a query stays in this host unless its type is listed as external).
 - Register the single-handler `CommandProcessingStrategy` and the single-handler,
   typed-result `QueryProcessingStrategy` used by
   [`NEvo.Messaging.md`](NEvo.Messaging.md)'s processing-strategy selection.
@@ -91,16 +90,24 @@ public interface IQueryDispatcher
 {
     Task<Either<Exception, TResult>> DispatchAsync<TResult>(Query<TResult> query, CancellationToken cancellationToken);
 }
+
+public record QueryDispatchStrategyConfiguration
+{
+    public HashSet<Type> ExternalTypes { get; }
+}
 ```
 
 `CommandDispatcher` (the default `ICommandDispatcher`) resolves the current
 `IMessageContext` via `IMessageContextAccessor` (creating one via
 `IMessageContextProvider` if none is set yet), then delegates to
 `IMessageDispatchStrategyFactory<Command>`. `QueryDispatcher` (the default
-`IQueryDispatcher`) resolves/creates the context the same way, then calls
-`IMessageProcessor.ProcessMessageAsync<TResult>` directly — Query doesn't need the
-dispatch-strategy-factory indirection Command uses, since it has no swappable
-internal/external transport concept.
+`IQueryDispatcher`) resolves/creates the context the same way. A query type in
+`QueryDispatchStrategyConfiguration.ExternalTypes` goes to the registered
+`IExternalMessageDispatchStrategy` that applies to it, so another host answers it. Every
+other query, also a listed one without such a strategy, is processed in this host with
+`IMessageProcessor.ProcessMessageAsync<TResult>`. This package holds no transport and no
+HTTP reference: [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md) brings REST and fills the
+list.
 
 ## Configuration
 
@@ -123,8 +130,8 @@ duplicate registration.
 
 Both helpers register `IMessageTransactionPolicyContributor` implementations.
 With `AddTransactionalMessaging`, commands default to `Required` and `IQuery`
-to `Supports`. To customize `CqrsTransactionPolicyOptions`, import `NEvo.Messaging.Cqrs`
-and `NEvo.Messaging.Transactions` and configure the transaction registration.
+to `Supports`. To customize `CqrsTransactionPolicyOptions`, import `NEvo.Messaging.Cqrs`,
+`NEvo.Messaging.Transactions` and `NEvo.Transactions` (for `TransactionPropagation`) and configure the transaction registration.
 
 ```csharp
 services.AddTransactionalMessaging(o => o.ConfigureCqrs(c =>

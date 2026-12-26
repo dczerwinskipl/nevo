@@ -1,0 +1,20 @@
+schemaVersion: 2
+id: 8aecf5e6-0d62-4cce-9ab7-109641d1fca3
+noteId: 99397e47-4688-8f6e-8f58-259d2220513c
+previous: 0b743880-77a0-43ad-818f-63726e857423
+at: 2026-12-22T18:10:31.128Z
+author:
+  kind: owner
+  actorId: local:domin
+  trust: local
+change:
+  kind: decide
+  instruction: |-
+    Cancel and redraft, as in breakdown attempts 6 and 8.
+
+    - These six approved, not-started Tasks are to be cancelled: `iam-web-api`, `identity-server`, `identity-sign-in-flows`, `identity-admin-operations`, `reference-example-final`, `docs-auth-iam-audit`. The owner cancels them; an agent does not.
+    - Their replacements stay as the plan: `iam-web-management`, `identity-protocol-host`, `identity-sign-in-mfa`, `identity-management-ops`, `reference-example-iam-full`, `docs-auth-iam-final`.
+    - Do not start any of the six old Tasks. In particular, `iam-web-api` must not start before `iam-role-concurrency` is finished.
+    - Resolve this note only after checking that all six are cancelled and that no draft or approved Task still depends on one of them.
+  route:
+    kind: in-place

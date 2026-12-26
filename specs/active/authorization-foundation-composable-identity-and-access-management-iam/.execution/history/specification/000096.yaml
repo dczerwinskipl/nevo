@@ -1,0 +1,66 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 26
+sequence: 96
+startedAt: 2026-12-23T20:16:10.184Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+hostData:
+  kind: agent-attempt
+  attemptId: 2375f1d2-0121-43e5-946b-dfd5928fc865
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+    effort: medium
+endedAt: 2026-12-23T20:21:33.228Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 4ffd0067-0ad8-4b81-8822-a48b7195723a
+requestDigest: b9a19d67507f15aeb6f7b554e5f4eb9c8c51bceac544a8664f8d33999a49decf
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    One blocking finding, a small text correction the owner has decided. Everything else in the attempt 27 diff is approved: the DEC-30 extension, the smaller corrections, the merged-principal rule of 7f (it matches IamMfaRule), one Task iam-review-followups, the deferral of the OAuth strategy.
+
+    B1 (blocking) DEC-35 in decisions.md, architecture 7g (table, consequence, I1, I2) and the failure table, api-draft DEC-35 note.
+    Problem: the rule decides by store registration alone and says such a message "always failed" before, so "no host loses a protection it had". That is not true for two stores on the SAME DbConnection. EfTransactionParticipation.EnsureEnlisted passes the key of the transaction itself, so only the connection decides. Proven with a temporary probe (removed): store "orders" and an inbox context registered for store "messaging" on one connection; the second delivery is recognised today.
+    Impact: with the rule as written those messages are silently no longer deduplicated and run twice.
+    Owner decision (Session of design-review attempt 26): an inbox context on the connection of the transaction keeps joining and deduplicating, as today. Only a context of another registered store on a DIFFERENT connection takes no part.
+
+    Replace the table of 7g with, in this order:
+    1. no active EF transaction: as today;
+    2. the inbox context uses the connection of the transaction, whatever its registration: joins and deduplicates, as today;
+    3. another connection, and the context is registered for another store: takes no part (new);
+    4. another connection, and the context is registered for the store of the transaction or for no store: TransactionGuaranteeException and rollback, as today.
+    This also corrects the current last row: an unregistered context on the same connection joins today.
+    Then:
+    - "Consequence": say that a message in row 3 always failed before, which is now true, and limit "not deduplicated" to that row.
+    - DEC-35, the api-draft note and the failure table: add "on a different connection", and record the owner decision.
+    - Tests: I1 uses two connections. I2 adds: a context registered for another store on the same connection recognises the second delivery, and rolls back together with the handler.
+
+    NON-BLOCKING (add while editing)
+    - N1 7g, DEC-35: say how the inbox reads EfStoreRegistry without a signature change. Its public constructor takes only the inbox context and IEfTransactionCoordinator. InternalsVisibleTo for NEvo.Messaging.EntityFramework exists, so an internal member of the coordinator implementation works. With another coordinator implementation the behaviour stays as today.
+    - N2 7g, Identity permissions without AddNevoIamIdentity: "the defining type decides", but PermissionRegistry keeps only descriptors and drops the types. Name the internal seam (NEvo.Iam has InternalsVisibleTo of NEvo.Authorization), for example the defining type kept in PermissionRegistry.
+    - N3 ExampleHostTests: its helpers (FormClient, Totp, AccountHost, SqlServerFact, SqlServerDatabase) are not available in NEvo.ExampleApp.Tests, which has its own IdentityBrowser. Say that the test is adapted to them or the helper files are linked, and that known SQL Server run instructions include the new project.
+
+    Checked: an inbox context not registered for any store and on another connection stays rejected (the point the handoff asked about). The move of ExampleHostTests works: after a full run of NEvo.ExampleApp.Tests the process holds 8 EF service providers, far below the limit of 20.
+
+    Checks run: documents validate (Valid); NEvo.Messaging.EntityFramework.Tests 98 passed; NEvo.ExampleApp.Tests 89 passed; the connection probe passed, which proves B1. Not run: other test projects, the SQL Server tests (NEVO_TEST_SQLSERVER is not set). The 9 open notes stay open for the breakdown.
+  artifacts: []

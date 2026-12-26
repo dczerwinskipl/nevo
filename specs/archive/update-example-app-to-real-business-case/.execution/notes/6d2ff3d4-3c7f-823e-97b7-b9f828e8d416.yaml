@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 6d2ff3d4-3c7f-823e-97b7-b9f828e8d416
+kind: issue
+title: Withdrawing a change after both answers were lost
+body: |-
+  From the owner's decision D17 (`architecture.md`, "How reception clears the overdue list"). The text of this Task does not have it yet.
+
+  Add to "both answers are lost for a changed period": withdrawing the change also solves it. The firm claim on the new days is deleted, and the reservation keeps its status and period (run with a temporary program). With Availability stopped, withdrawing works too, and the days become free after the restart.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 3
+  attemptId: 070a1c6a-3431-41f0-8af2-bcc17ca2e8a6
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-failure-scenarios
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T15:57:23.934Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

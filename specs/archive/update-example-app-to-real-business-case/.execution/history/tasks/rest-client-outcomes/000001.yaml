@@ -1,0 +1,121 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: rest-client-outcomes
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T19:19:37.352Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 297e811c-f59c-441e-82ac-7c2003f49633
+hostData:
+  kind: agent-attempt
+  attemptId: 1a4b28e5-a478-4ab0-9c73-a625c418fa5c
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 9189b49b5d1291590062d3c9ee3b44da1bfd3be402ae4a20768629d6c0a52793
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T19:25:13.237Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 297e811c-f59c-441e-82ac-7c2003f49633
+requestDigest: 614e71b4f6cb0ac7d28e37440d42d50385f45b1e9b50e96e15e9ee75a21eb621
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The REST client now tells a refusal, a failure and a missing answer apart, and passes the token on.
+
+    **What changed**
+    - `NEvo.Web`: new `HttpResponseException` (status, body up to 32 KB read as UTF-8); `CancellationToken` overloads of `SendAsync`, `PostAsync`, `GetAsync`; every error of creating or authenticating the client is a plain `HttpRequestException` without a status.
+    - `NEvo.Messaging.Web`: the answer table is in one place, internal `ReceiverAnswers`, used by `RestMessageClientService`.
+
+    **Choices to check (not spelled out in task.md or the draft)**
+    1. The HTTP client of `AddRestMessageDispatcher` no longer follows redirects. Without this the 3xx row of the table never applies, and a redirect to a sign-in page answering 200 counts as handled. A host that relied on a redirect (http to https) now gets `Reached` = false. Documented as a change for existing applications; it is not in the draft's list. The token client is unchanged.
+    2. The endpoints now cut a `detail` that takes more than 24 KB of JSON to 4096 characters. `nevoOutcome` comes after `detail`, so a longer message would push it past the 32 KB the caller keeps, and a refusal would be read as `HttpResponseException`.
+    3. A dispatch without a result no longer parses the body: any 2xx is success, as "Limits to document" says.
+    4. `MessageRefusedException` and `ResourceNotFoundException` have no `InnerException`: their public constructors take none, and I added none. The draft says "The former error is the InnerException"; this holds for `MessageReceiverUnavailableException` only.
+    5. A nameless client gives `Receiver` = "(unnamed)".
+    6. A test-only package reference: `Microsoft.Extensions.Http.Resilience` (already in `Directory.Packages.props`) in `NEvo.Messaging.Web.Tests`, for the resilience tests the Task asks for. No project or production package reference changed.
+
+    **Docs**: `packages.nevo-web`, `packages.nevo-messaging-web`, `guides.cross-service-messaging`, `guides.troubleshooting`; the discarded-body entry is removed from `project.known-issues`.
+
+    **Checks, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (CS8767, EF1001).
+    - `dotnet test NEvo.sln --no-build`: all test projects passed, 0 failed, 0 skipped; `NEvo.Messaging.Web.Tests` 158 of 158.
+    - `nevo-specflow docs check --write`: OK, 66 documents.
+
+    **Not run**: `tests/NEvo.Iam.AdminUi.Tests` (not in `NEvo.sln`, not touched); repeated runs for flakiness. There are no characterization tests of the former behavior beyond the existing group 2 tests, which were replaced with the new expected values.
+  artifacts: []

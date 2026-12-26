@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Audit.EntityFramework.Tests" />
+    <InternalsVisibleTo Include="NEvo.Messaging.Audit.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../NEvo.Audit/NEvo.Audit.csproj" />
+    <ProjectReference Include="../NEvo.EntityFramework/NEvo.EntityFramework.csproj" />
+  </ItemGroup>
+
+</Project>

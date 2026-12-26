@@ -1,0 +1,138 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-authorization
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T21:55:32.732Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 586e1642-f242-485c-8548-b28b3364be91
+hostData:
+  kind: agent-attempt
+  attemptId: a65e313e-b0d2-452d-ad43-1c75ac00afe4
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: ae15d39aa1c88c529c482f3b5583892ec91a39e8ad18ad6dae98b99fbfdc244e
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T22:04:33.001Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 586e1642-f242-485c-8548-b28b3364be91
+requestDigest: 1780226b6e1fb70aec830c12a41489e977e1e93fe3c9853a11de3e0796ec336b
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The monolith runs with embedded IAM and each service in `local-roles` or `claims-roles`, as the Task, D13, R16 and the architecture ask. Two minor findings, nothing blocking.
+
+    **Read:** the diff of commit 0e568574 (source, settings, tests, docs) against `task.md`, the overview, the architecture and both guides, and next to ServiceA and all tests of `NEvo.ExampleApp.Tests`. The three generated files of the IAM migration equal ServiceA's except for the namespace.
+    - Roles are composed in the hosts. `iam-administrator` has no business permission in any mode; the first administrator gets business access only from the bootstrap grants.
+    - In `claims-roles` only grants to `service:` principals are read from the settings, so configured users get nothing there.
+    - The condition on `ReadAvailability` is no new business rule: `Room.IsFree` already refuses an inactive room, so no answer changes.
+    - The module change is limited to that condition and the filter it replaces. No external package is new.
+    - `package-boundaries` and `testing-strategy` are updated. The resolution of note e2d53eb7 is right.
+
+    **Replacement table, for `remove-example-app`:** I checked its rows against the old tests, and it can be used, with one correction: for "A_role_claim_grants_nothing_in_this_mode" only the `local-roles` test counts (see the finding). As the implementer says, point and list checks are compared for `ReadAvailability` only, no longer for every permission of the example.
+
+    **Checks I ran, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: no errors, only the known warnings (CS8767, EF1001).
+    - `dotnet test --no-build` for the test projects of `NEvo.sln`, in four parallel groups: all passed, 0 skipped. `NEvo.Booking.Tests` ran in three separate filters, 161 + 113 + 15 = 289; the 15 are `Category=SqlServer` and really ran. `NEvo.ExampleApp.Tests` 80 of 80. The known flaky race test did not fail.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes` on `examples/BookingSystem` and `tests/NEvo.Booking.Tests`: clean.
+
+    **Probes** (scratch project on the test hosts, removed afterwards)
+    - Embedded IAM: correctly signed tokens with role claims get 403 on business and `/iam` paths; an assigned user gets 200; `/health` is 200.
+    - 14 malformed or odd tokens against the monolith and against RoomManagement in both service modes: all 401, except the one in the finding.
+    - Both service modes: a user of the identity host without a role, and a service token on a user's endpoint, get 403.
+
+    **Not covered**
+    - I did not start the hosts as processes, and did not sign in from Swagger in a real browser.
+    - No service was started outside Development. The monolith was, through `EmbeddedIamProductionTests`.
+    - `NEvo.Iam.AdminUi.Tests` is not in `NEvo.sln` and was not run; nothing of the front end changed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/EmbeddedIamTests.cs:21
+        severity: minor
+        text: 'EmbeddedIamAuthorizationTests.ARoleClaim_GrantsNothing sends no role claim. It adds an HTTP header named "role" to the client of "nobody", which AuthorizationScenarios.AClientHeader_CannotAddARole already covers. So no test would notice if embedded IAM began to accept role claims, and the replacement table names this test for "A_role_claim_grants_nothing_in_this_mode". The behaviour is correct today (probe: a correctly signed token with "hotel-manager;hotel=A", "hotel-manager" or "iam-administrator" gets 403 from /api/rooms, /api/reservations and /iam/roles), and local-roles, the only mode where the old test ran, has a real replacement. Expected fix: sign a token with the key of MonolithSystem that carries these role claims, as LocalRolesAuthorizationTests does, and expect 403.'
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Hosting/BearerAuthentication.cs:79
+        severity: minor
+        text: "IssuerOf calls Issuer.TrimEnd without a null check. A token whose payload has \"iss\": null, unsigned and sent by anybody, makes a service answer 500 instead of 401, in local-roles and in claims-roles (probe). Nothing is granted, but an unauthenticated caller can produce server errors and log noise. The code was copied from ServiceA, which has the same line. The monolith does not use the selector and answers 401. Expected fix: Issuer?.TrimEnd('/'), and such a token in AuthorizationScenarios.AMissingUnsignedOrForeignToken_Is401."

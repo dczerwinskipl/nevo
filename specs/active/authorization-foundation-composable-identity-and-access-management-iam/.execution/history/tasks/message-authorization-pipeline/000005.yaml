@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: message-authorization-pipeline
+kind: attempt
+step: implement
+attempt: 3
+sequence: 5
+startedAt: 2026-12-21T21:58:30.641Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 6796fc9a-d42f-45a7-809d-49910fc61c24
+hostData:
+  kind: agent-attempt
+  attemptId: 6c87a6a9-b8b5-4b87-ad9c-c586bc9432d5
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 367df3763d612db791a80524137040235f523183073f5436bd1f6f9a441100fa
+  launch:
+    session: reuse
+endedAt: 2026-12-21T22:00:34.415Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.5
+    sessionId: 6796fc9a-d42f-45a7-809d-49910fc61c24
+requestDigest: 47fbba890324de2a9199d90402c1dc5cf9887bef9bd9892e28620e54d9355b97
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "c4ac4562: added tests/NEvo.Messaging.EntityFramework.Tests/ReservedHeadersEndToEndTests.cs, real Kestrel receiver with AddMessageAuthorization (real /dispatch route, mapper, inbound policy, command handler) and a sender using the registered AddRestMessageDispatcher, RestMessageClientService and EntityFrameworkMessageOutbox (SQLite). R3: a pre-upgrade outbox row with nevo-auth-* keys is restored (stripped) from the EF outbox and published through the REST client to the receiver; 200, handler saw Custom and no reserved key. R8: the same dispatch context goes through RestExternalMessageDispatchStrategy and through OutboxMessagePublishStrategy -> EF outbox -> REST publication; both reach the receiver with no reserved keys, context untouched. Control test: an unstripped nevo-auth-* envelope is rejected (Left, handler never ran). Test project now has FrameworkReference Microsoft.AspNetCore.App and test-only ProjectReferences to Messaging.Web, Authorization, Messaging.Authorization; no production change. Solution tests pass; MSB3030 and the two stale doc indexes unchanged."
+  artifacts: []

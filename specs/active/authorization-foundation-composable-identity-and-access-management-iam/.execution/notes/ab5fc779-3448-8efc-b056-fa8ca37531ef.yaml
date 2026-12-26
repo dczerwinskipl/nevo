@@ -1,0 +1,34 @@
+schemaVersion: 1
+id: ab5fc779-3448-8efc-b056-fa8ca37531ef
+kind: issue
+title: "Local-role restrictions: no test for the per-role filter; AssignFromClaim comment"
+body: |-
+  Non-blocking, from the review of `local-role-restrictions` (110c9a9a).
+
+  - Test gap: `LocalRoleAccessProvider.Configured` filters the configured restrictions per role. Without that filter all 186
+    tests of `NEvo.Authorization.Tests` still pass, because the normalizer ignores a restriction on an ungranted permission.
+    The filter matters when the restriction is not a subset of the scope: without it, `RestrictionNotSubset` also removes the
+    roles that do not grant the permission. A temporary probe confirmed that the current code is correct (reader keeps
+    `invoices.read`, editor gets nothing). Fix: commit such a test (reader and editor, scope A, restriction B on
+    `invoices.update`).
+  - The XML comment of `AssignFromClaim(string, Action<AssignmentBuilder>)` still says every role gets the restrictions.
+    Fix: say each role gets the restrictions of the permissions it grants, and that a restriction no role grants disables
+    the claim source.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 4c459141-c6f3-4744-8162-ec5cb9329541
+  sessionId: a5af0690-003e-40a4-8f34-188dff3b56f5
+  taskId: local-role-restrictions
+target: {}
+refs:
+  - path: src/NEvo.Authorization/LocalRoles/LocalRoleAccessProvider.cs
+    line: 93
+  - path: src/NEvo.Authorization/LocalRoles/LocalRolesBuilder.cs
+    line: 31
+createdAt: 2026-12-23T17:13:19.690Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

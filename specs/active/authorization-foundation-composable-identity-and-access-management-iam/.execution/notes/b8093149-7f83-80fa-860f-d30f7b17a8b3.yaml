@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: b8093149-7f83-80fa-860f-d30f7b17a8b3
+kind: issue
+title: Authorization frames and point checks review attempt 1
+body: |-
+  # Review attempt 1
+
+  Changes requested for implementation `dea3ee2b4342518a025f6aac9a14b2ca43e75aca`.
+
+  ## Blocking findings
+
+  1. `src/NEvo.Authorization/Frames/Frames.cs:57` and `:79`. A child execution context that captured a frame before disposal keeps that frame after the parent disposes it. `EnsureCurrentFrame` still accepts the captured frame's memo, so a retained handle can continue to authorize after the frame ended. Track frame lifetime across captured contexts and exclude ended frames from current-state selection. Cover this with a gated child task that resumes after the frame is disposed.
+  2. `src/NEvo.Authorization/DependencyInjection/AuthorizationServiceCollectionExtensions.cs:23` and `src/NEvo.Authorization/Frames/Frames.cs:123`. Scoped registration caches the identity captured at first construction. A second DI resolution under `Begin(B)` can still inject A into a decision method in the same scope. Resolve `ICurrentIdentity` against the active frame on each DI resolution while preserving the construction-time exception. Test repeated resolution across A, B and restored A in one scope.
+  3. `src/NEvo.Authorization/Access/AccessSnapshotMemo.cs:68`. The last cancelled waiter calls `CancellationTokenSource.Cancel()` under the memo lock. Provider callbacks execute synchronously here. A throwing callback replaces the required cancellation `Left` with a faulted task, and a callback that waits for work requiring the memo lock can block the memo. Detach the flight under the lock, signal cancellation outside it, and preserve the caller's original cancellation result even when a callback throws. Cover both caller cancellation and a later successful retry.
+  4. `src/NEvo.Authorization/Enforcement/Authorizer.cs:85`. Request-level `EnsureAsync` resolves grants before checking the resource binding. If resolution fails, it returns a runtime `Left` and conceals the required `AuthorizationConfigurationException` for a missing binding. Validate resource configuration before resolution and test the request-level path with a failing provider.
+
+  ## Verification
+
+  - `dotnet build NEvo.sln` and `dotnet test NEvo.sln` could not start because SDK 10.0.405 is unavailable.
+  - The solution build under SDK 10.0.201 compiled the test projects and reproduced MSB3030 in the unchanged Aspire ServiceDefaults example. SDK 10.0.201 ran all 648 solution tests successfully with `dotnet test` using `--no-build --no-restore`, including 119 authorization tests. The findings above come from code inspection.
+  - `nevo-specflow docs check` passed for all 51 documents, and `git diff --check dea3ee2^ dea3ee2` passed. The authorization package reference documents frames, snapshot lifetime and point checks.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 92e6c6dc-6a77-4ea9-b00e-92184c8c9905
+  sessionId: aaa90485-4f41-46d9-82b9-67880fd04678
+  taskId: authorization-frames-and-point-checks
+target:
+  taskId: authorization-frames-and-point-checks
+refs: []
+createdAt: 2026-12-21T18:02:01.001Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

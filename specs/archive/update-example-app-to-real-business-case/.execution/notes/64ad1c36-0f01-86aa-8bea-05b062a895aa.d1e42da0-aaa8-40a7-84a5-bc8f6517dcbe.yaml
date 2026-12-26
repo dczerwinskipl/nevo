@@ -1,0 +1,34 @@
+schemaVersion: 2
+id: d1e42da0-aaa8-40a7-84a5-bc8f6517dcbe
+noteId: 64ad1c36-0f01-86aa-8bea-05b062a895aa
+previous: null
+at: 2026-12-25T14:47:50.176Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 6e7351be-c9b1-4f14-ba4b-792d0114e112
+  sessionId: 9448b5a3-47d2-4178-81ab-530f76eddb63
+  taskId: booking-domain
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: escalate
+  reason: |-
+    **To decide:** may a changed period overlap the period the same reservation already holds?
+
+    The approved rule is "two valid claims on a room never overlap" (overview, "Rules of the domain"; task `booking-domain`). A changed period is a proposal with its own hold, and the old claim stays until the change is confirmed (D9, AC16). Together this means that a change to any period sharing a day with the current one is refused as `room.not-available`: a stay of 1 to 5 cannot be extended to 1 to 7, shortened to 1 to 4 or moved to 3 to 7. Reception would have to cancel and reserve again, and could lose the room in between. The design documents do not mention this case.
+
+    The domain model follows the rule as written (`Room.Hold` in `NEvo.Booking.Availability.Domain`; the test `NewHoldOfTheSameReservation_DoesNotReplaceItsClaim`).
+
+    **Options**
+
+    1. **Claims of the same reservation may overlap each other** (recommended). Claims of different reservations and maintenance still never do. `Room.Hold` ignores claims with the same reservation id. Extending and shortening work, and confirming still gives up exactly the old claim. The rule in the overview and architecture has to say this.
+    2. **Keep the rule as it is.** Only periods with no common day can be proposed. The walkthrough and the Reservations scenarios should say so.
+
+    Option 1 is a small change in Availability; it is cheapest before `booking-availability` and `booking-reservations` are built.
+  recommendedReturn: architecture-gate
+  stepTitle: Architecture approval gate

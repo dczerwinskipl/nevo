@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: audit-foundation
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2026-12-22T10:02:31.299Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+hostData:
+  kind: agent-attempt
+  attemptId: 9869a5c8-86ed-4a56-bcd6-285b35ac133b
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 0f1d1222acea7c7287e9b8ab8d9a6cf79d7724e7ff36e77f50af900e637c472d
+  launch:
+    session: reuse
+endedAt: 2026-12-22T10:07:01.752Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+requestDigest: ae44f4dfa9a74fc84ab2f07750e1000d385af8f725a5665c68c1ec4b1c79f14f
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Previous redaction blocker fixed. Blocking DEC-22 §4.2 automatic event loss in tests/NEvo.Audit.EntityFramework.Tests/ReviewFixTests.cs:241-250. Reproduced twice with dotnet test .nevo/local/scratch/a19probe --filter FullyQualifiedName~A19_AnAddedEntity using the same test plus an assertion expecting Setting.added and Setting.modified. Actual only Setting.modified. EfAuditInterceptor.cs:220 creates the event after the save, EfAuditStore.cs:106 only tracks it, and ChangeTracker.Clear drops it before the next flush. AuditLog.cs:40 already counted it so AuditRuntime.cs:164 cannot detect the loss. Preserve pending operation records independently of tracker clearing and flush exactly once in the same transaction, or fail closed if records cannot be persisted. Assert both actions and redaction in this regression, and cover clearing after the sole save so no change can commit with zero records. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings, dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 projects with zero skips. nevo-specflow docs check only two stale generated indexes. git diff --check clean for this commit, cumulative whitespace flags at NEvo.Messaging.csproj lines 18-19 remain nonblocking.
+  artifacts: []

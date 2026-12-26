@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 22
+sequence: 81
+startedAt: 2026-12-22T18:27:21.365Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: ac8a43fe-a8a0-487d-a9ea-5d35e6821dd4
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-22T18:28:21.837Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: 34caed5f751f4ed7a448353c858e3e5ec32fd032a04bdac63df0ddbd00f38de1
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: "Architecture 7e, Recognizing a conflict: the attempt-wide key check can swallow an unrelated failure. Suppose synchronization planned inserts A and B. B fails a constraint, the operation rolls back, and another host has inserted A by the verification read. Finding A currently classifies the B failure as retryable. The same issue arises for an audit-save DbUpdateException after state rollback. This contradicts DEC-27 and S3. Restrict recognition to the state-write phase and the failed statement/entity key (isolate inserts or use unambiguous EF failure entries; ambiguous failures propagate). Limit concurrency exceptions to participating state updates. Extend S3 with unrelated-key and audit-fault cases where a competing host inserts a planned key before verification. Preserve S1/S2 positive cases. Exact-version upgrade, revision participation and C4 ordering are otherwise consistent. Owner confirmation for the option and dismissed proposals is tracked separately in 47243afa. Document validation passed. Runtime tests were not rerun."
+  artifacts: []

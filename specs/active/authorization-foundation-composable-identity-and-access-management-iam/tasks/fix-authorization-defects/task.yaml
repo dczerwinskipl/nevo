@@ -1,0 +1,38 @@
+schemaVersion: 1
+id: fix-authorization-defects
+title: Fix the R-D1 and R-D2 authorization defects
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: security-defect-fixes-confirmed-first-slice-of-this-specification
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: compatibility-migration-notes
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Authorization
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Authorization.Tests
+    required: true
+  - kind: project-document
+    id: project.known-issues
+    required: true
+  - kind: project-document
+    id: guides.authorization
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

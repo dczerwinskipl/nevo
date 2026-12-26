@@ -1,0 +1,233 @@
+kind: workflow
+schemaVersion: 1
+id: specification-ux-first
+version: 1
+title: UX-first Specification
+description: "Screens decide the rest: available data, analysis of the need and mocks with the owner, an independent UX review and owner acceptance of the screens, then missing data and API, solution design, a reviewed breakdown, Tasks and owner acceptance."
+subject: specification
+entryStep: available-data
+steps:
+  - id: available-data
+    kind: work
+    title: Find the available data
+    executors: [agent, human]
+    archetype: ux-designer
+    sessionGroup: ux
+    purpose: Learn how the feature works today and write down which data and actions exist, with their sources, limits and rights, in "Available data" of screen-data.md. No screens yet, and no questions the repository answers.
+    exitGates:
+      - id: available-data
+        type: document
+        documentType: screen-data
+        scope: subject
+        requiredSections: [Available data]
+        content: non-baseline
+    transitions:
+      - id: found
+        label: Data described
+        to: { step: analysis }
+        continuation: auto
+  - id: analysis
+    kind: work
+    title: Analyse the need
+    executors: [agent, human]
+    archetype: ux-designer
+    sessionGroup: ux
+    interaction: interactive
+    purpose: Agree with the owner who the user is, their goal, the way through, the decisions they take and the information each one needs, usability and scope. Goal, scope, limits and acceptance criteria are in overview.md, the rest in the first sections of ux.md. No layout yet.
+    exitGates:
+      - id: need-agreed
+        type: document
+        documentType: ux
+        scope: subject
+        requiredSections: [User and goal, Way through, Decisions and information]
+        content: non-baseline
+    transitions:
+      - id: agreed
+        label: Need agreed
+        to: { step: screens }
+        continuation: auto
+  - id: screens
+    kind: work
+    title: Design the screens
+    executors: [agent, human]
+    archetype: ux-designer
+    sessionGroup: ux
+    interaction: interactive
+    purpose: Show interactive mocks in the conversation and improve them with the owner until the screens are chosen. Then hand over - the chosen versions as mockup documents, the description of every screen in ux.md, and existing and missing data in screen-data.md, complete enough for somebody who was not in this conversation.
+    exitGates:
+      - id: mockup
+        type: document
+        documentType: mockup
+        scope: subject
+      - id: screens-described
+        type: document
+        documentType: ux
+        scope: subject
+        requiredSections: [Screens and states, Texts, Left out on purpose]
+        content: non-baseline
+      - id: data-described
+        type: document
+        documentType: screen-data
+        scope: subject
+        requiredSections: [Data on the screens, Missing data]
+        content: non-baseline
+    transitions:
+      - id: designed
+        label: Screens designed
+        to: { step: ux-review }
+        continuation: auto
+  - id: ux-review
+    kind: work
+    title: Review the screens
+    executors: [agent, human]
+    archetype: reviewer
+    sessionGroup: ux-review
+    purpose: Open the mockup knowing only who uses it and for what, then check the task, the states, the texts and the use of Nevo UI against ux.md, and that screen-data.md names every missing value. The API itself is not a subject of this review. Passing it asks the owner to accept the screens.
+    transitions:
+      - id: approved
+        label: Screens accepted
+        result: pass
+        to: { step: data-and-api }
+        continuation: auto
+        confirmation: owner
+      - id: changes-requested
+        label: Change the screens
+        result: fail
+        to: { step: screens }
+        feedback: required
+        continuation: auto
+  - id: data-and-api
+    kind: work
+    title: Find missing data and API
+    executors: [agent, human]
+    archetype: solution-designer
+    sessionGroup: solution
+    interaction: interactive
+    purpose: Start from screen-data.md and confirm it in the code. Give each missing value or action its cost and a recommendation, and let the owner decide - build it now, later, or leave it off the screen. New or changed public API is decided here. Record it in "Gaps and decisions" of backend.md. Do not design contracts yet.
+    exitGates:
+      - id: gaps-decided
+        when: [pass]
+        type: document
+        documentType: backend
+        scope: subject
+        requiredSections: [Gaps and decisions]
+        content: non-baseline
+    transitions:
+      - id: decided
+        label: Gaps decided
+        result: pass
+        to: { step: solution }
+        continuation: auto
+      - id: screens-change
+        label: The screens have to change
+        result: fail
+        to: { step: screens }
+        feedback: required
+        continuation: auto
+  - id: solution
+    kind: work
+    title: Design the solution
+    executors: [agent, human]
+    archetype: solution-designer
+    sessionGroup: solution
+    purpose: Design only the decided gaps - contracts, permissions, errors, persistence and verification in backend.md, public .NET APIs in api-draft.md. Name for each contract the screens that use it, so that screens and API can be built at the same time. The mockup, ux.md and backend.md must not contradict each other; when a screen cannot stay as accepted, send it back instead of changing it here. Finishing asks the owner to accept the contracts.
+    transitions:
+      - id: designed
+        label: Solution designed
+        result: pass
+        to: { step: breakdown }
+        continuation: auto
+        confirmation: owner
+      - id: screens-change
+        label: The screens have to change
+        result: fail
+        to: { step: screens }
+        feedback: required
+        continuation: auto
+  - id: breakdown
+    kind: work
+    title: Break the solution down
+    executors: [agent, human]
+    archetype: task-planner
+    sessionGroup: breakdown
+    purpose: Draft Tasks that together cover the screens and the decided gaps, each one verifiable. Screens are ui-screens Tasks that name their mockup and never depend on a Task that builds an API; connecting them to a new API is a separate Task.
+    produces: tasks
+    exitGates:
+      - id: specification-notes
+        type: notes
+        scope: specification
+    transitions:
+      - id: proposed
+        label: Breakdown proposed
+        to: { step: breakdown-review }
+        continuation: auto
+  - id: breakdown-review
+    kind: work
+    title: Review the breakdown
+    executors: [agent, human]
+    archetype: reviewer
+    sessionGroup: breakdown-review
+    purpose: No gaps or conflicts between the mockup, ux.md, backend.md and the Tasks; every value on the screens has a source or a Task that adds it.
+    transitions:
+      - id: approved
+        label: Breakdown approved
+        result: pass
+        to: { step: implementation }
+        effects: [approve-draft-tasks]
+      - id: solution-changes
+        label: Change the solution
+        result: solution-changes
+        to: { step: solution }
+        feedback: required
+        continuation: auto
+      - id: screens-change
+        label: The screens have to change
+        result: screens-change
+        to: { step: screens }
+        feedback: required
+        continuation: auto
+      - id: changes-requested
+        label: Change the Tasks
+        result: fail
+        to: { step: breakdown }
+        feedback: required
+        continuation: auto
+  - id: implementation
+    kind: wait-for-tasks
+    title: Waiting for Tasks
+    purpose: The Specification is built, Task by Task. When a Task escalates because a screen is wrong, choose "Back to the screens" instead of the solution.
+    transitions:
+      - id: tasks-finished
+        label: All Tasks finished
+        on: tasks-finished
+        to: { step: acceptance }
+      - id: task-escalated
+        on: task-escalated
+        label: A Task needs a Specification change
+        to: { step: solution }
+        feedback: required
+        continuation: owner-action
+  - id: acceptance
+    kind: work
+    title: Acceptance
+    executors: [human]
+    purpose: The built screens match the accepted mockup and serve the user's task.
+    exitGates:
+      - id: all-notes
+        type: notes
+        scope: all
+    transitions:
+      - id: accepted
+        label: Specification accepted
+        to: { terminal: completed }
+returns:
+  - step: analysis
+    label: Back to the need
+  - step: screens
+    label: Back to the screens
+  - step: data-and-api
+    label: Back to missing data and API
+  - step: solution
+    label: Back to the solution
+  - step: breakdown
+    label: Add or change Tasks

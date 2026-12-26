@@ -1,6 +1,5 @@
 using LanguageExt;
-using NEvo.Authorization.Users;
-using NEvo.Messaging.Authorization;
+using NEvo.Authorization;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Events;
 
@@ -52,16 +51,16 @@ public class ParameterInjectingAggregate(Guid id) : IAggregateRoot<Guid>
     public Either<Exception, IEnumerable<ParameterInjectingAggregateDomainEvent>> MutateWithActivationThrowingDependency(MutateParameterInjectingAggregateWithActivationThrowingDependency command, IActivationThrowingDependency dependency)
         => new[] { new ParameterInjectingAggregateMutated(Id, Guid.Empty) };
 
-    // ICurrentUser<,> is the concrete, real-world stand-in for a required contextual
+    // ICurrentIdentity is the concrete, real-world stand-in for a required contextual
     // capability that resolves as a type but has no current value for this invocation.
     // The invocation counter proves the decision method's body is never entered when
-    // CurrentUser<,> fails during its own construction/activation.
-    public int MutateWithCurrentUserInvocationCount { get; private set; }
+    // CurrentIdentity fails during its own construction/activation.
+    public int MutateWithCurrentIdentityInvocationCount { get; private set; }
 
-    public Either<Exception, IEnumerable<ParameterInjectingAggregateDomainEvent>> MutateWithCurrentUser(MutateParameterInjectingAggregateWithCurrentUser command, ICurrentUser<Guid, User<Guid>> currentUser)
+    public Either<Exception, IEnumerable<ParameterInjectingAggregateDomainEvent>> MutateWithCurrentIdentity(MutateParameterInjectingAggregateWithCurrentIdentity command, ICurrentIdentity currentIdentity)
     {
-        MutateWithCurrentUserInvocationCount++;
-        return new[] { new ParameterInjectingAggregateMutated(Id, currentUser.User.Id) };
+        MutateWithCurrentIdentityInvocationCount++;
+        return new[] { new ParameterInjectingAggregateMutated(Id, Guid.Parse(currentIdentity.Identity.Effective.Id)) };
     }
 
     public ParameterInjectingAggregate Apply(ParameterInjectingAggregateMutated @event)
@@ -80,7 +79,7 @@ public record CreateParameterInjectingAggregate(Guid ParameterInjectingAggregate
 public record MutateParameterInjectingAggregate(Guid ParameterInjectingAggregateId) : ParameterInjectingAggregateCommand(ParameterInjectingAggregateId);
 public record MutateParameterInjectingAggregateWithUnresolvedDependency(Guid ParameterInjectingAggregateId) : ParameterInjectingAggregateCommand(ParameterInjectingAggregateId);
 public record MutateParameterInjectingAggregateWithActivationThrowingDependency(Guid ParameterInjectingAggregateId) : ParameterInjectingAggregateCommand(ParameterInjectingAggregateId);
-public record MutateParameterInjectingAggregateWithCurrentUser(Guid ParameterInjectingAggregateId) : ParameterInjectingAggregateCommand(ParameterInjectingAggregateId);
+public record MutateParameterInjectingAggregateWithCurrentIdentity(Guid ParameterInjectingAggregateId) : ParameterInjectingAggregateCommand(ParameterInjectingAggregateId);
 
 public abstract record ParameterInjectingAggregateDomainEvent(Guid ParameterInjectingAggregateId) : Event, IAggregateEvent<ParameterInjectingAggregate, Guid>
 {

@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 93643ada-88dd-8fef-a96f-b1c4ee843495
+kind: issue
+title: The Reservations service needs a client and two grants
+body: |-
+  Reservations Task: the split so far knows only RoomManagement calling Availability. The Reservations service also needs:
+
+  - client `reservations` under `Example:Setup:Clients` in the identity host's `appsettings.Development.json`;
+  - grants `rooms.call` (RoomManagement service) and `availability.call` (Availability service) for `service:reservations`; today no configuration grants `rooms.call`, so `GetRoomNames` is refused with 403;
+  - `ServiceCalls` settings, `AddBookingServiceDispatcher` and `AddBookingServiceEventReceiver` of `NEvo.Booking.ServiceHosting`, and `AddHttpClient("availability", c => c.Timeout = ...)` for the limit of 5 seconds.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 38259e90-9c31-4f2b-a7c2-dc6a3d66c6d7
+  sessionId: 98ca5e0e-0c31-4d38-8df1-bbca34284a70
+  taskId: booking-service-hosting
+target:
+  taskId: booking-reservations
+refs: []
+createdAt: 2026-12-25T20:49:38.272Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

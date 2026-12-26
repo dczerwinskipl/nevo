@@ -1,0 +1,55 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: docs-auth-iam-complete
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-23T18:41:45.052Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b6d31e8c-08d4-4991-8e7b-3286128a1c1a
+hostData:
+  kind: agent-attempt
+  attemptId: ea8df9a4-15b2-441a-b6ea-2b441bdfbf5c
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: ebcd22abf7c4f65316a487ec79682b7170cd1533a6a47abfb7988325ce29bede
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T18:44:12.348Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b6d31e8c-08d4-4991-8e7b-3286128a1c1a
+requestDigest: 35297cc4cc20dd8dfbedec946196cecf1b42471bc5fe2b73687e8a844f9bbf5b
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested on a49317cb: two wrong or misleading access statements in docs/usage/authorization.md. The rest of what I checked is good; keep it.
+
+    BLOCKING
+    (1) docs/usage/authorization.md:108-111 (section 5) says the samples assign 'exactly this' with local roles: read A and B, create and update in A. False: Registration.LocalRoles scopes accountant to A and B and restricts only UpdateInvoices to A, so anna can also create in B. ConsumerApiSampleTests (InvoiceImport test) creates an invoice in CompanyB and expects success. Impact: a reader who copies the sample grants create in B while the guide says it does not. Fix: describe what the sample grants (read and create in A and B, update in A, no delete) and say that the example application also restricts create to A and approve to B. Do not change the sample (docs-only Task).
+    (2) docs/usage/authorization.md:124-125 (section 6, DEC-34): 'Restricting a permission that is not granted ... contributes nothing' reads as if only the restriction were ignored. The rule is the opposite: the whole assignment gives no access (for claims, everything from that claim type, or that claim value). See the table 'Restrictions on ungranted permissions' in NEvo.Authorization.md. Fix: say that the assignment contributes no access, and link the reference. StrictGrantDiagnostics fails startup for assignments and AssignFromClaim, not for a scoped claim value (no diagnostic).
+
+    NON-BLOCKING, please fix in the same pass
+    (3) docs/project/known-issues.md:21 and docs/usage/troubleshooting.md:43-45 say the default event store discards every event and can load nothing. FakeEventStore in src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs is a working in-memory store with a version check; the real limit is that nothing is durable. The text predates this Task, but known-issues is in scope for the final pass.
+    (4) docs/templates/guide-doc-template.md:37 still uses the resolved '500, not 403' known issue as its example.
+
+    CHECKS RUN
+    docs check: fails only on the two stale generated indexes (owner follow-up, not blocking). Own script over all relative links and heading anchors in docs/: no broken ones. Search of docs/ for the legacy authorization types: none left. About 70 API and setting names searched in src: all found. Compared with code: stage numbers, package references and PackageBoundaryTests, SQLite project list, 21 packages, HTTP status mapping, IAM endpoints, 5 startup attempts, StrictGrantDiagnostics, ICurrentIdentity, query operators, OAuth strategy, ServiceB authorization, AppHost profiles. Compared with the Specification: ADR-0002, iam-extensibility.md and the IAM security guide; all gaps listed in task.md are closed. dotnet test NEvo.Documentation.Samples.Tests: 18 of 18 passed.
+    NOT RUN: full solution build and the other test projects (docs-only change); the 400 for an unbindable request was confirmed from the endpoint signatures and the live run in the previous review, not rerun.
+  artifacts: []

@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 0d1c43ac-1f3b-81e5-920b-636986780316
+kind: issue
+title: Example walkthrough audit call needs take; package test allows hosting abstractions too widely
+body: |-
+  Two non-blocking findings from the review of `reference-example-complete` (9114fd69).
+
+  1. **Walkthrough, "The administrator gives the accountant access".** The text says that `GET /iam/audit` shows the denied attempt. Against the running host this exact call answers `400` (`Required parameter "int take" was not provided`). `GET /iam/audit?take=100` answers `200` and contains the denied `iam.access.grant-permission`. Fix: write `GET /iam/audit?take=100`. (Giving `take` a default in `NEvo.Iam.Web` would also help, but changes the public endpoint.)
+
+  2. **`PackageBoundaryTests.Core_packages_use_only_abstractions`.** One allowed list is shared by `NEvo.Authorization`, `NEvo.Transactions` and `NEvo.Audit`, and it contains `Microsoft.Extensions.Hosting.Abstractions`. The Task and architecture allow only the DI, logging and options abstractions for `NEvo.Transactions`. Its project file complies today, but the test would not report a new hosting reference there (nor in `NEvo.Audit`). Fix: allow the hosting abstractions only in the `NEvo.Authorization` row.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 4b24e024-15b3-4d74-9b1e-d82c38d88170
+  sessionId: 1761b582-e46b-410c-8b29-65ae2cca23e7
+  taskId: reference-example-complete
+target: {}
+refs:
+  - path: examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md
+  - path: tests/NEvo.Authorization.Tests/PackageBoundaryTests.cs
+createdAt: 2026-12-23T18:22:59.635Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

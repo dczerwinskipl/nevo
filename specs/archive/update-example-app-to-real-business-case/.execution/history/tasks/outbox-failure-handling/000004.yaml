@@ -1,0 +1,128 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: outbox-failure-handling
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-26T09:22:39.411Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c380ef8b-4d45-4f78-8406-864cc8882bb8
+hostData:
+  kind: agent-attempt
+  attemptId: a75f54fd-6090-4d57-8a71-c6a3ac61f4fa
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: edbf912bd4b88bde12cec6d94549e58a27ad370879bbf996751f71bd4e06b23c
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T09:23:00.882Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c380ef8b-4d45-4f78-8406-864cc8882bb8
+requestDigest: d37b60da60b625ba13e99ebe5f0cd06bb154114ad3191bd8fdbda0c1a415d8c1
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+    Approved. All four findings are solved and I found no new problem.
+
+    ## Reviewed
+    The whole diff of attempt 2 and what it could break. The parts of attempt 1 that did not change were judged in the first review and not read again. The corrections change no public API, package reference, or rule for what is counted, deferred or paused.
+
+    ## Evidence
+    - Accepted, not run again: `dotnet build` (0 errors) and `dotnet test` from the root (24 test projects, 0 failed, 0 skipped, SQL Server tests on LocalDB). No code changed since that commit.
+    - Run by me: `nevo-specflow docs check`: OK, 69 documents, index current.
+
+    ## Not checked by anybody
+    - The rule in `AddBookingDatabase` in a running booking host. The same expression is tested in `OutboxOverRestTests`.
+    - Rules together with an `ITransactionProvider` of the application's own.
+    - The retry of a transaction after a real deadlock; the testing strategy now says so.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: The factory in AddEntityFrameworkOutbox passes ILogger<EntityFrameworkOutboxDeliveryStore>, and it is the only place that creates the store. The test resolves the store from DI and requires exactly one warning from it, with the TimeoutException as its base exception; without the logger it would fail.
+      - id: F2
+        change: verified
+        text: WithDetail cuts the message of MessageRefusedException and ResourceNotFoundException to 1,000 characters and keeps the type and the refusal code. The test compares the exact LastError for both with a detail of 5,000 characters. A command caller does not go through this code.
+      - id: F3
+        change: verified
+        text: The private type is now WithReason.HttpResponseException, so GetType().Name gives the documented name. The test compares the whole LastError of a counted answer and the inner part of a deferred one.
+      - id: F4
+        change: verified
+        text: testing-strategy.md names the deadlock test and lists the retry of a transaction after a deadlock as not covered, which is true. The same stale line in tests/NEvo.EntityFramework.Tests/README.md is corrected too.

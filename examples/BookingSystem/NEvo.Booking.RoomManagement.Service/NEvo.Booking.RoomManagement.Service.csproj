@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>nevo-booking-roommanagement-72f3ccf1-4015-44b3-9679-b8c77573fa7e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Authorization.EntityFramework\NEvo.Authorization.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Authorization\NEvo.Messaging.Authorization.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Web.Authorization\NEvo.Web.Authorization.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.Hosting\NEvo.Booking.Hosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.ServiceHosting\NEvo.Booking.ServiceHosting.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.RoomManagement\NEvo.Booking.RoomManagement.csproj" />
+    <ProjectReference Include="..\NEvo.Booking.RoomManagement.Api\NEvo.Booking.RoomManagement.Api.csproj" />
+  </ItemGroup>
+
+</Project>

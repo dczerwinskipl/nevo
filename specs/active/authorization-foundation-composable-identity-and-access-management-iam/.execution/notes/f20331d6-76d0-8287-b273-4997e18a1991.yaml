@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: f20331d6-76d0-8287-b273-4997e18a1991
+kind: issue
+title: HTTP policy decoration takes ownership of host-supplied instances
+body: |-
+  **Blocking** — `src/NEvo.Web.Authorization/Http/HttpIdentityServiceCollectionExtensions.cs:44`. The `ImplementationInstance` branch moves an externally supplied host policy provider into a keyed factory registration. The DI container owns disposable factory results, so disposing the app can now dispose an instance the host owns and may share with another container. An SDK 10.0.405 scratch probe confirmed zero disposals for an instance descriptor and one for the keyed factory returning an existing instance. The existing regression test covers type and factory registrations.
+
+  Use a keyed instance descriptor for an `ImplementationInstance` registration, such as `ServiceDescriptor.KeyedSingleton(Type, key, instance)`. Add a regression test that resolves the decorated policy provider, disposes the container, and verifies that the externally supplied instance remains undisposed.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: f79b4828-3178-44e0-9143-eb2ab2c93c96
+  sessionId: 169fec23-6abe-4cc6-82b0-9ec3e99cedfa
+  taskId: web-authorization-http-identity
+target:
+  taskId: web-authorization-http-identity
+refs:
+  - path: src/NEvo.Web.Authorization/Http/HttpIdentityServiceCollectionExtensions.cs
+    line: 44
+createdAt: 2026-12-22T06:18:46.808Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

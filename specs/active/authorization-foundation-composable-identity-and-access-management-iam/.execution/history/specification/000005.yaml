@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: options-review
+attempt: 2
+sequence: 5
+startedAt: 2026-12-21T10:24:59.793Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+hostData:
+  kind: agent-attempt
+  attemptId: c455f0c6-659d-4b6f-9c9e-9dc3486b0b86
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T10:26:30.471Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 5a7a85f6-6e93-4320-8d48-8948c4d0147d
+requestDigest: 3123d3b4fab135b4105207a9a36da1b5802221b2cf7779b9fb3180a59f9fdd4e
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking — solution-options.md B4, ingress/egress and pass-through default, direction question 8 (R-S3, AC2). Trusting a row because it is in the local database assumes every writer always ran the new hook. RoutesExtensions.cs:30-35 copies client headers, OutboxMessagePublishStrategy.PublishAsync forwards context headers, and EntityFrameworkMessageOutbox.cs:63-71,86 persists and restores them. A pre-upgrade row or a pass-through deployment can therefore carry a client-supplied subject. An application publisher sending it as an allow-listed service makes it authoritative downstream. Service authentication alone cannot establish that the writer validated delegation. Specify the trust precondition for D2 across deployments. Restrict delegation to explicitly designated senders with sanitized writes and publishers, exclude pass-through relays, and strip or reject delegation from legacy or unverifiable rows before authenticated replay. Include a mixed-deployment and legacy-row regression scenario and expose this rollout cost alongside D1. No scope change required. Prior grant algebra, provider capability, retry and model comparison findings are addressed. Verified via specs documents read and validate (valid), docs find/get development.inbox-outbox and source inspection. No build, tests or docs check for this options-only review.
+  artifacts: []

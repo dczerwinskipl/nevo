@@ -1,0 +1,46 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-startup-sync
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-22T20:23:32.338Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: bc2bbb13-02bc-455d-8ce8-365a975fc8a2
+hostData:
+  kind: agent-attempt
+  attemptId: 204ecde4-7683-4da0-83d0-f7c939958633
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: ec14be3c9aa3dc17d85129c77212e8c84c4d378efc55d9b481a8eed37a5641a6
+  launch:
+    session: fresh
+endedAt: 2026-12-22T20:52:17.343Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: bc2bbb13-02bc-455d-8ce8-365a975fc8a2
+requestDigest: a662a2d57de8197fc1157d5a7f5d6c0268e9580ace5fb6fd1d560288e2edd724
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Startup synchronization repeat (DEC-27, §7e) implemented in IamCatalogSync. StartAsync runs catalog then templates up to 5 attempts (internal const MaxAttempts, no delay), each in new scopes/contexts/transactions. Each step reads and decides first, then: inserts one row per save in fixed order (system role first, then by id; role permission rows in a separate save), catalog updates in one save, audit records in a last save (events are collected and recorded only after the state saves, because IAuditLog.Record tracks the AuditRecord at once). Internal carriers SyncInsertFailedException / SyncUpdateConflictException (the latter IAuditReasonCode concurrency-conflict) say which save failed; decided only after rollback: insert is a conflict only if a new read-only context (IDbContextFactory) finds that row's own key; DbUpdateConcurrencyException of the update save always. Everything else stops the start at once with that error as cause; after attempt 5 the cause is the database error, never the carrier. CatalogPermission.DescriptorHash and Status are concurrency tokens (no column). Info log per lost attempt. Docs: NEvo.Iam.md (startup sync section replaced, limitations, tests list), authorization.md, testing-strategy.md.
+    Tests: StartupSyncSqlServerTests (S1 2/4 hosts x RCSI off/on, S2 2/4 hosts x RCSI off/on, update-only conflict, S3a/b/e), StartupSyncTests SQLite (S3c, S3d, S4), fixtures in StartupSyncFixtures.cs (SaveBarriers SaveChangesInterceptor, AfterRollback transaction interceptor). No existing test expectation changed.
+    Proof first: with MaxAttempts temporarily 1 (no repeat), S1 (2 hosts, RCSI off) and S2 (2 hosts, RCSI off and on) fail: hosts fail to start. The 4-host cases and S1 RCSI-on were not run without the repeat. MaxAttempts restored to 5.
+    Checks: dotnet build NEvo.sln 0 errors; dotnet test NEvo.sln all projects passed, 0 skipped, NEvo.Iam.Tests 168; Category=SqlServer 21 passed, 0 skipped, on LocalDB (SQL Server 15.0.4382). Not run: SQL Server 2022 container, the GitHub workflow. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up).
+    Notes: S1 counts Failed records of the two sync operations only (equal to the Info-logged repeats, reason database-error; S2 update-only: concurrency-conflict). The barrier tests wait on signals (120 s hang guard only).
+  artifacts: []

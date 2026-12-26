@@ -1,0 +1,42 @@
+schemaVersion: 2
+id: f2d1a158-0973-88bc-adfd-7ce21825a118
+noteId: 6ac9d05c-759e-89c2-9aba-1f01af717176
+previous: 751c0d6e-0933-4898-82cd-f675358e39a8
+at: 2026-12-21T13:57:02.410Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: |-
+    Choose Explicit bootstrap grants.
+
+    The built-in "iam-administrator" system role must remain limited to explicitly defined IAM management permissions. Holding this role must not exempt a principal from anti-escalation rules or implicitly authorize granting arbitrary business permissions.
+
+    Extend the bootstrap configuration to support an optional, explicit list of business permissions granted directly to the bootstrap principal.
+
+    The following requirements apply:
+
+    - Bootstrap grants must reference explicitly registered catalog permissions.
+    - Unknown or invalid permission definitions must cause bootstrap validation to fail without partial changes.
+    - Each configured permission may be granted as Unrestricted across its declared permission scope dimensions. This must not implicitly bypass independent tenant isolation or other established security boundaries.
+    - Bootstrap grants, system role assignment, bootstrap nonce consumption and the required durable audit records must be committed atomically.
+    - Bootstrap replay with an already consumed nonce must not create additional grants.
+    - A newly registered catalog permission must never result in an automatic grant, including to existing bootstrap principals or IAM administrators.
+    - Additional permissions may be established through an explicitly authorized bootstrap recovery execution using a new nonce, or delegated through normal management operations by a principal already holding sufficient effective grants.
+    - All normal management operations remain subject to the existing anti-escalation rules, including operations performed by IAM administrators.
+
+    The bootstrap mechanism is a privileged, host-controlled trust establishment and recovery mechanism, not a general-purpose authorization bypass.
+
+    Update the affected architecture sections, IamOptions design, iam-management-and-bootstrap Task and reference-example-embedded-iam Task.
+
+    The reference example must demonstrate explicit bootstrap grants followed by normal IAM management commands assigning appropriately scoped business access to the accountant.
+
+    Require integration tests covering successful delegation, rejection of grants not held by the actor, rejection of scope escalation, bootstrap replay, audited recovery, atomic failure on invalid configuration, and the absence of automatic grants when new permissions are registered.
+
+    Preserve R-S7 and the existing anti-escalation semantics.
+  route:
+    kind: return
+    step: breakdown
+  stepTitle: Break the solution down

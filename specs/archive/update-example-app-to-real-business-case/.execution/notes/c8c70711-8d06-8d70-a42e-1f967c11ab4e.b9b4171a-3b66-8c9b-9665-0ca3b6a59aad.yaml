@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: b9b4171a-3b66-8c9b-9665-0ca3b6a59aad
+noteId: c8c70711-8d06-8d70-a42e-1f967c11ab4e
+previous: 02d87892-02fa-86c8-9dd1-487911580666
+at: 2026-12-26T09:11:08.787Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 04f6d38c-15d3-4488-a26e-20bc8e1972f8
+  sessionId: 4aeb3a0d-cd71-4ff8-8571-34f3fdcaa0af
+  taskId: outbox-failure-handling
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Outside a transaction, a failure after the first taken row is logged and LeaseAsync returns the rows taken so far; inside a transaction and before the first row it is still a Left. Tested on SQLite and SQL Server.
+  refs:
+    - path: src/NEvo.Messaging.EntityFramework/EntityFrameworkOutboxDeliveryStore.cs
+    - path: tests/NEvo.Messaging.EntityFramework.Tests/OutboxDeliveryStoreTests.cs

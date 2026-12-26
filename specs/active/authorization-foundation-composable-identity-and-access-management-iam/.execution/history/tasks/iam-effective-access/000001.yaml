@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-effective-access
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-22T19:51:55.600Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: 3a5fc82f-61aa-44b7-8393-40cd0ab275c5
+hostData:
+  kind: agent-attempt
+  attemptId: fba99f6e-dea7-4a90-aba4-d0ac2bc672e4
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 97b1f7b5a6535745df9896d075061374971cc828ee1e3c789e5194ce7b2cae8d
+  launch:
+    session: fresh
+endedAt: 2026-12-22T19:57:50.237Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: claude-sonnet-5-5
+    modelTitle: Sonnet 5.5
+    sessionId: 3a5fc82f-61aa-44b7-8393-40cd0ab275c5
+requestDigest: 0924a2dedd497d93865187bad8d5e41327558de5bd16a3caddf00c8c32531366
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "IamEffectiveAccess (ReadSubjectAsync, OfAssignment, OfGrant, OfRoleAdditionsAsync, Evaluate, private Compose) and SubjectAccess added; IamAccessProvider, GetSubjectAccess, AssignRole, GrantPermission and RolePermissionChange use it; StoredAccess.ToSource removed. Unknown constraint kinds fail closed in PredicateComposer, GrantNormalizer (validation, Intersect), ScopeJson.ToWire and IamReadSide.ToDto. Added DirectProvenance helper (internal). Tests E1-E4 in EffectiveAccessTests.cs; E1 inserts the invalid rows by raw SQLite because the IAM guard rejects writes outside audited operations. E2 computes the candidate in the test with the same component and compares it to the grants after the commit minus before, ignoring source ids. Verification: dotnet build 0 errors; dotnet test NEvo.sln all projects passed, NEvo.Iam.Tests 152. docs check reports only the two stale generated indexes. Not run: SqlServer category. The fail-closed defaults are unreachable and have no test of their own."
+  artifacts: []

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 3dfa14ad-c78e-8257-a749-91b6de4449ae
+kind: issue
+title: "Guides: SQLite locks out a handler with its own transaction after the outbox rows"
+body: |-
+  With the outbox delivery, a sequential event handler with its own transaction (`RequiresNew`) cannot write on SQLite while the publisher is in a transaction. The rows are stored first and flushed when the event joins that transaction, so the publisher already holds the write. Seen in a temporary test: the publish returned `Left` with "SQLite Error 6: 'database table is locked'". The same case passes on SQL Server LocalDB (`IsolatedHandlersKeepTheirWork_OnSqlServer`).
+
+  `packages.nevo-messaging` says so. The guides of this Task should say it too where they describe local handlers beside receivers.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0840c728-d4d9-4e9a-89d3-d00d2f451570
+  sessionId: 533f0b1f-2a3f-427a-87eb-b96ff3165ddd
+  taskId: outbox-publishing
+target:
+  taskId: docs-outbox-delivery
+refs: []
+createdAt: 2026-12-25T17:49:40.062Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

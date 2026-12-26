@@ -1,0 +1,64 @@
+schemaVersion: 1
+id: outbox-failure-handling
+title: Tell temporary database errors apart and keep no lost leases
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: api-draft
+    section: 5-which-database-errors-are-transient
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: 3-delivery-of-the-outbox
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: error-cancellation-contracts
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: the-outbox-between-services
+    required: true
+  - kind: project-document
+    id: development.failure-semantics
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    section: retry-in-the-engine
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    section: rules
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: relational-coverage-and-limits
+    required: true
+  - kind: path
+    path: src/NEvo.EntityFramework/Transactions
+    required: true
+  - kind: path
+    path: src/NEvo.Transactions/Engine/TransactionEngine.cs
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.EntityFramework/EntityFrameworkOutboxDeliveryStore.cs
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Outbox/OutboxReceiverLoop.cs
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Hosting/DatabaseHosting.cs
+    required: true

@@ -3,7 +3,9 @@ using NEvo.Messaging.Context;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 using NEvo.Messaging.Transactions;
+using NEvo.Messaging.Tests.Transactions;
 using Polly;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.Tests.Handling.Middleware;
 
@@ -61,7 +63,7 @@ public class PollyPolicyMessageProcessingMiddlewareTests
     public async Task ExecuteAsync_IsPassThroughWithZeroRetries_WhenTransactionIsActive()
     {
         var context = new MessageContext(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
-        context.GetFeature<TransactionExecutionContext>().Attach(Mock.Of<ITransactionBoundary>());
+        using var ambient = AmbientTransactionTestSupport.Attach(context, Mock.Of<ITransactionBoundary>());
         var middleware = new PollyPolicyMessageProcessingMiddleware(RetryingProvider());
         var calls = 0;
 
@@ -89,13 +91,14 @@ public class PollyPolicyMessageProcessingMiddlewareTests
     public async Task ExecuteAsync_StopsRetrying_OnceATransactionBecameActive()
     {
         var context = new MessageContext(new Dictionary<string, string>(), Mock.Of<IServiceProvider>());
+        using var ambient = AmbientTransactionTestSupport.Enter(context, out var scope);
         var middleware = new PollyPolicyMessageProcessingMiddleware(RetryingProvider());
         var calls = 0;
 
         await middleware.ExecuteAsync(Mock.Of<IMessageHandler>(), Mock.Of<IMessage>(), context, () =>
         {
             calls++;
-            context.GetFeature<TransactionExecutionContext>().Attach(Mock.Of<ITransactionBoundary>(b => b.IsRollbackOnly));
+            AmbientTransactionTestSupport.Attach(scope, context, Mock.Of<ITransactionBoundary>(b => b.IsRollbackOnly));
             return Task.FromResult(Either<Exception, object>.Left(new Exception()));
         }, CancellationToken.None);
 

@@ -11,6 +11,8 @@ using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Middleware;
 using NEvo.Messaging.Transactions;
 using Polly;
+using NEvo.Transactions;
+using NEvo.Transactions.Extensibility;
 
 namespace NEvo.Messaging.Cqrs.Tests.Transactions;
 

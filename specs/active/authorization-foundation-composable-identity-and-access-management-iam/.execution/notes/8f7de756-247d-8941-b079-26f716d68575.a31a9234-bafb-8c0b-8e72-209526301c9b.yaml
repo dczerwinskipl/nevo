@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: a31a9234-bafb-8c0b-8e72-209526301c9b
+noteId: 8f7de756-247d-8941-b079-26f716d68575
+previous: null
+at: 2026-12-23T19:56:58.452Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 27
+  attemptId: 892fe3d0-7e12-4c73-8757-0f70ee40021e
+  sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "api-and-design attempt 27: architecture 7f states the merged-principal rule (every authenticated identity carries amr=mfa), H17 lists the merged cases, and architecture.md and decisions.md name reference-example-complete and docs-auth-iam-complete. The code already follows the stricter rule (src/NEvo.Iam/IamMfaRule.cs)."
+  refs:
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/architecture.md
+    - path: specs/active/authorization-foundation-composable-identity-and-access-management-iam/decisions.md

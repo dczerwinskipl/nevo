@@ -1,0 +1,5 @@
+schemaVersion: 1
+tasks:
+  - id: translate-conflicts
+  - id: answer-conflicts-with-409
+  - id: audit-conflict-reason

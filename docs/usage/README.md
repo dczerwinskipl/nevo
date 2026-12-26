@@ -30,11 +30,15 @@ Already have a working dispatch: pick the guide below matching what you're addin
 | [Commands](commands.md) | Writing and dispatching a command handler via `NEvo.Messaging.Cqrs`. |
 | [Events](events.md) | Publishing an event and handling it with multiple independent handlers. |
 | [Cross-service messaging](cross-service-messaging.md) | Dispatching a command to another service over REST. |
-| [Inbox/outbox](inbox-outbox.md) | Idempotent processing and transactional publish, including the manual outbox DI-wiring step. |
-| [Authorization](authorization.md) | Configuring `[AllowPermission]` end-to-end across `NEvo.Authorization`, `NEvo.Web.Authorization`, and `NEvo.Messaging.Authorization`. |
+| [Inbox/outbox](inbox-outbox.md) | Idempotent processing, transactional publish and delivery of the outbox. |
+| [Authorization](authorization.md) | Permissions, message and data checks, authorized queries, local roles and embedded IAM. |
+| [Transactional execution](transactional-execution.md) | Running application code in a transaction, without or together with Messaging. |
+| [Audit](audit.md) | An append-only audit trail of operations and entity changes. |
+| [IAM security and deployment](iam-security-and-deployment.md) | The security model of embedded IAM and the host's production checklist. |
+| [IAM login pages](iam-login-pages.md) | The login pages of embedded IAM: the default ones, another name, logo and color, or a template of your own. |
 | [Event Sourcing](event-sourcing.md) | Modeling an aggregate, choosing a command-handling level, authorization, optimistic concurrency, and reading state back through Query, with `NEvo.Ddd.EventSourcing`. |
 | [Troubleshooting](troubleshooting.md) | Common failure patterns and where to look, by symptom. |
-| [ExampleApp walkthrough](example-app-walkthrough.md) | End-to-end tour of `examples/ExampleApp`'s 5 projects: auth, permissions, event sourcing, cross-service dispatch. |
+| [Booking system walkthrough](example-app-walkthrough.md) | `examples/BookingSystem` as a monolith and as three services: what a split costs, what a failure does, command or event. |
 
 ## See also
 

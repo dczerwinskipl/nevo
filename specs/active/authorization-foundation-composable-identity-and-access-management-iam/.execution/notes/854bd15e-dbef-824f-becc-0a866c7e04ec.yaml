@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 854bd15e-dbef-824f-becc-0a866c7e04ec
+kind: issue
+title: Retry audit reconstruction can attribute a caller failure to a nested IAM refusal
+body: |-
+  ## Blocking finding
+
+  `src/NEvo.Iam/Operations/IamOperations.cs:77` and `src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs:83`. An entry attached to the caller's scope after a nested `RunAsync` refusal is marked as a template for rebuilding a failed retry of that `RunAsync`. The caller's scope can be the retry attempt of a different operation. For example, message middleware between the retry and transaction stages can receive a wrong-store `RunAsync` refusal during message attempt 1 and continue. If attempt 1 later rolls back on a transient error and attempt 2 fails before that middleware executes, reconstruction treats the nested refusal as the operation being retried. The old refusal should be superseded, but the observer creates a failure audit under its operation name using the message attempt's unrelated error, even though no such call ran in attempt 2.
+
+  Use only entries created inside the callback of the direct execution that owns the attempt as reconstruction templates. Keep caller-scope fallback entries eligible for ordinary classification and retry filtering. Add a regression covering a deferred nested refusal in an earlier message attempt that is absent from a later failed attempt.
+
+  The new direct retry regression covers the intended recovery. The provenance finding comes from inspection of the IAM changes and the shared message retry and transaction scopes.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: d3ffe223-f487-4250-9fc1-0649c4cf24f4
+  sessionId: 1d2d5f13-40a3-4d13-861f-8196a41d85da
+  taskId: iam-boundary-on-transactions
+target:
+  taskId: iam-boundary-on-transactions
+refs:
+  - path: src/NEvo.Iam/Operations/IamOperations.cs
+    line: 77
+  - path: src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs
+    line: 83
+createdAt: 2026-12-22T08:06:27.844Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

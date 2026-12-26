@@ -1,0 +1,132 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-service-hosting
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T20:50:14.489Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0815a61d-7e8b-4226-8c70-f7ebbf00acf2
+hostData:
+  kind: agent-attempt
+  attemptId: bd53297b-aee0-4cb4-bfd1-bd28a9384d05
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 2de175035a899e64719aca57f142c99c5616395d55fc45560a5c87a9e078fade
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T21:01:22.414Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0815a61d-7e8b-4226-8c70-f7ebbf00acf2
+requestDigest: bd59b822e26dc16338b0ae45389fd2d1207aa49feb81c69521db9fc317235206
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. RoomManagement and Availability run as separate services with no change in a module, as the Task and the architecture describe. One minor finding about test ports, nothing blocking.
+
+    **Read:** the whole commit 6de34b7b (source, settings, `Init` migration, tests, docs) against `task.md`, the architecture sections and the API draft, with the framework code it uses.
+    - Scope: no file of a module project and no package version changed. The three new projects are those of the architecture. `IdentitySetup.cs` is unchanged; the client is configuration only.
+    - The bearer check moved from the monolith to `Hosting` is the same code. I accept the move: three hosts need it.
+    - Both notes (659f5572, 5839786a) are rightly resolved.
+
+    **Checks I ran, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, the 5 known warnings (CS8767, EF1001), none in files of this Task.
+    - `dotnet test --no-build` for each of the 25 test projects, in four parallel groups: all passed, 0 skipped. `NEvo.Booking.Tests` has 154; its SQL Server tests ran on LocalDB.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace --verify-no-changes` on `examples/BookingSystem` and `tests/NEvo.Booking.Tests`: clean.
+
+    **Probes** (scratch copies, removed afterwards)
+    - Real processes: the built identity host and both services with their Development settings on temporary LocalDB databases (dropped). All healthy; a registered room was free in Availability after 1.2 s; `/dispatch` gave 401 without a token and 403 for a user.
+    - The same event sent three times: one inbox row.
+    - Outbox table missing: registering gives 500 and no room is stored, so event and change commit together.
+    - Empty client secret, or no grant in Availability: the event waits and no attempt is counted.
+    - Mutation: without the permission and the refusal of events without a handler, three of the four `ServiceDispatchTests` fail.
+    - Mutation: without the inbox no test fails. Recorded as a note for `booking-failure-scenarios`, which covers repeated messages.
+
+    **Not covered**
+    - A run outside Development, and the AppHost (its own Task).
+    - The 2 second token limit against a stopped identity host; the test of a silent one passed.
+    - `tests/NEvo.Iam.AdminUi.Tests` and `web/iam`: not touched, not run.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServiceHost.cs:80
+        severity: minor
+        text: "FreePort asks the system for a free port and releases it at once; the host binds it later. In between, another test or an outgoing connection can take it, and the host then fails to start. The gap is longest in ARoom_RegisteredWhileAvailabilityIsStopped_IsKnownAfterItsRestart, where the port stays free for about 20 seconds while other tests run. Not seen in my runs, read from the code. Expected fix: let Kestrel choose the port (port 0) for a host whose address nobody needs before its start, as the other test projects do, and for Availability, whose address has to survive a restart, start again with a new port when the bind fails or keep this test out of parallel runs."

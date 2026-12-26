@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 6738cb53-7d21-85d0-b05f-75c6f26f27d9
+noteId: 6a8811e5-de16-89aa-90b7-66bc6e60ee35
+previous: null
+at: 2026-12-23T14:31:38.221Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "DEC-33: IssueMfaEnrollmentCode and the recovery flow (H10-H14)."
+  taskId: identity-mfa-recovery
+  taskTitle: "NEvo.Iam.Identity: failure counter and MFA recovery"

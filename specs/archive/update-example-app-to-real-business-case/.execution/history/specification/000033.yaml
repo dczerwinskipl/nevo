@@ -1,0 +1,122 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: breakdown
+attempt: 3
+sequence: 33
+startedAt: 2026-12-26T08:19:03.166Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+hostData:
+  kind: agent-attempt
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: f657b830c5a07f5ad80620e0c1c79a95150b51059e7f1f00d5f877e0aed8a392
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T08:26:44.077Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+requestDigest: 8043b899aac7c1370670345b2bb4024fee60a9d8dac91b444b7c2d81aeaf3e35
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    Four new draft Tasks cover the 8 notes. The 23 finished Tasks are unchanged. Two decision requests wait for you.
+
+    | Task | Notes | Waits for |
+    |---|---|---|
+    | `outbox-failure-handling` | da626444, c8c70711, e825941d | Your decision |
+    | `service-tokens` | 896b0905, 83eb35e8 | - |
+    | `monolith-event-conflicts` | 44b32775 | - |
+    | `tests-under-load` | 7dec6410, 20d78e06 | The three above |
+
+    **To decide (9bc1ccac):** approve the new method `TreatAsTransient`, and that NEvo looks through one wrapper of EF Core. I ran it on LocalDB: for a deadlock and a missing database EF Core throws a plain `InvalidOperationException`, which NEvo never treats as transient. So naming the error numbers alone would change nothing on SQL Server.
+
+    **To decide (aa4cd600):** the idea about an index for SQLite was not in your list, so it has no Task. I recommend leaving it out.
+
+    **What to know**
+    - **Flaky tests:** attempts 2 and 3 of `remove-example-app` corrected three causes, and seven root runs in a row passed after that. The Task therefore shows runs under load and corrects only what is left. It may not change CI.
+    - **API draft:** I added the two missing entries myself, because the draft had to change anyway. The Task compares the whole list with the code.
+    - **A kept token changes the failure table:** a stopped identity host shows only when a service has no token. The Task adapts the test and the walkthrough.
+
+    **Changed documents:** API draft (number 5, `LastError`, `LeaseAsync`, tokens, list of changes), architecture (conflicts of events, tokens, verification), decisions (your four points).
+
+    **Assumptions**
+    - The token is kept in `OAuthAuthenticationStrategy` of the framework, not only in the example. An application that uses one instance for several calls gets this too.
+    - The new token is asked for one minute before the end. `LastError` keeps 1,000 characters of the receiver's reason.
+    - The refusal carries the code of the publishing module, so a cancellation that loses gives `reservation.changed-meanwhile`.
+
+    **Checks:** documents valid, links and context paths of the new Tasks exist, `docs check` OK. The repository was not built or tested, because no code changed.
+  artifacts: []

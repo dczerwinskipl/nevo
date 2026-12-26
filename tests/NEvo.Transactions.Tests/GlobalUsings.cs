@@ -1,0 +1,11 @@
+global using FluentAssertions;
+global using FluentAssertions.LanguageExt;
+global using LanguageExt;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.DependencyInjection;
+global using NEvo.Messaging.Cqrs.Commands;
+global using NEvo.Messaging.Transactions;
+global using NEvo.Transactions;
+global using NEvo.Transactions.Extensibility;
+global using Xunit;
+global using Outcome = LanguageExt.Either<System.Exception, LanguageExt.Unit>;

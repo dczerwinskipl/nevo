@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-system-role-upgrade
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-22T21:29:53.244Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 0a50dea4-8907-45b2-8319-3fcc2274650a
+hostData:
+  kind: agent-attempt
+  attemptId: fd2785c4-8723-4f78-8e9f-5beed636bc39
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 64236d9c2824d65965ccfa4be2495d851bd3448239c31d812e56aa4dbaa0cc94
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-22T21:38:00.095Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 0a50dea4-8907-45b2-8319-3fcc2274650a
+requestDigest: 3f4672bb3ce07c257f62a7e676e9ae137bbf9206aca2c7fb1e7ddf6351d6f52d
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Implemented per task.md and architecture 7e: IamOptions.SystemRoleUpgrade (the only new public member), internal IamSystemRoleUpgrade between sync and bootstrap, RoleTemplateProposal.Status as concurrency token with Left(IamConcurrencyConflictException) in apply/dismiss (shared PendingProposals.SaveResolutionAsync), docs in packages.nevo-iam and guides.authorization. No migration or column added. Checks: dotnet build NEvo.sln 0 errors, 45 warnings; dotnet test NEvo.sln all passed, 0 skipped, NEvo.Iam.Tests 194; Category=SqlServer 33/33 on LocalDB 15.0.4382 (no SQL Server 2022 container, GitHub workflow not run). Mutation check: with MaxAttempts=1 and without the Status token, 13 of the 24 upgrade tests failed; source restored before the final run. nevo-specflow docs check fails only on the two stale generated indexes (owner follow-up). For review: (1) test management permissions cannot come from a test assembly (DEC-17 trusts only the IAM assemblies), so the tests add them to IamDefinitions' private list by reflection; production code is unchanged for this. (2) With a matching approval, a missing or non-system iam-administrator role fails the start. (3) The U7 dismissal race is a real concurrent race on SQL Server; the SQLite test changes the status on the upgrade's own connection, because SQLite serializes writers."
+  artifacts: []

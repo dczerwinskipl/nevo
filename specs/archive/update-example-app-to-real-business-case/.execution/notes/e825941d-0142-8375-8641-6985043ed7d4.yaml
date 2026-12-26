@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: e825941d-0142-8375-8641-6985043ed7d4
+kind: idea
+title: LastError of the outbox does not say why the receiver failed
+body: |-
+  For a counted answer (`failed`, a 4xx without `nevoOutcome`) the `LastError` of the outbox row reads only `HttpResponseException: Server returned error code: InternalServerError`. The receiver's `detail` (for example "No handler found for message type: …") is in `HttpResponseException.Body`, which the worker does not record. An operator who reads `GetUndeliveredAsync` cannot see why without the receiver's log.
+
+  Idea: include the problem `detail` (cut to a limit) in the message of the error the REST transport returns, or in what the worker records.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: b1323929-7666-4f69-91f1-86bbe430bb84
+  sessionId: dd69fa93-8e2c-409a-8a2f-1f9bbcac6d01
+  taskId: outbox-rest-receivers
+target: {}
+refs:
+  - path: src/NEvo.Messaging/Outbox/OutboxReceiverLoop.cs
+createdAt: 2026-12-25T19:54:26.780Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

@@ -1,0 +1,17 @@
+schemaVersion: 1
+id: f57269b3-a7ce-8757-8e5a-5882c6961ed3
+noteId: bd478cf3-f899-85b8-a9b2-8160794d25c8
+previous: bbdec184-9ec8-8966-a93d-f366345c0948
+at: 2026-12-22T17:38:10.567Z
+author:
+  kind: session
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The direction is written into docs-auth-iam-final ('Owner follow-up'): stale generated indexes are reported and do not block. The remaining action, running docs check --write, is tracked by note 6bcab939."
+  taskId: docs-auth-iam-final
+  taskTitle: Durable documentation for authorization, transactions, audit and IAM

@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: authorized-query-core
+kind: attempt
+step: review
+attempt: 3
+sequence: 6
+startedAt: 2026-12-21T18:57:28.759Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 2cca09c5-7394-4f08-85dd-0071b95fe454
+hostData:
+  kind: agent-attempt
+  attemptId: 568d03dd-3b25-4896-9d83-78de8e830e75
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: e885b63c9e477dfc80047c00de9573d25ac516aa7175cbba4fb153eef5b9cf18
+  launch:
+    session: reuse
+endedAt: 2026-12-21T18:58:19.594Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-sol
+    modelTitle: GPT-6.2-Sol
+    sessionId: 2cca09c5-7394-4f08-85dd-0071b95fe454
+requestDigest: df58a72867df0d1ce11f21cdcbeb50ce707d5cae43fd934fba4b6356a526152e
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: Verified 6a16cee. Static field values are never read during query-root classification. Regressions cover dormant static initialization in Then and terminal selector validation, and a captured instance getter in a cancelled terminal selector. The earlier unbound-lambda bulk rejection remains covered. dotnet test NEvo.sln --no-restore passed all 680 tests including 151 authorization tests. Docs check and cumulative diff check with CRLF handling passed. The full solution build reproduced the existing Aspire ServiceDefaults MSB3030. API draft synchronization remains tracked in note 1a02752d-19e2-8e40-a956-258f11c5106e.
+  artifacts: []

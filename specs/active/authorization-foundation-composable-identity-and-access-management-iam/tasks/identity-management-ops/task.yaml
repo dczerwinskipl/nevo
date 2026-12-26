@@ -1,0 +1,62 @@
+schemaVersion: 1
+id: identity-management-ops
+title: "NEvo.Iam.Identity: account, session and OAuth client management"
+type: implementation
+status: ready
+dependsOn:
+  - identity-sign-in-mfa
+  - iam-effective-access
+  - iam-system-role-upgrade
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 11
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7-iam-flows-level-3
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-iam-outline-messages-and-options-entities-stay-internal
+    required: true
+  - kind: project-document
+    id: guides.commands
+    required: true
+  - kind: project-document
+    id: guides.queries
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: specification-document
+    id: architecture-m34rhd
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7c-effective-access-one-computation-in-nevo-iam-owner-decision-f077bc80-on-d3fdce5b-dec-23
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7d-role-concurrency-anti-escalation-under-concurrent-changes-owner-decision-8af3287b-on-0980464d-dec-25
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7e-host-startup-concurrent-synchronization-and-the-approved-system-role-upgrade-dec-26-dec-27
+    required: true

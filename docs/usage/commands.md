@@ -47,10 +47,8 @@ Handler discovery is reflection-based — you don't manually register each handl
 `NEvo.Messaging`'s `MessageHandlerExtractor` finds it via `ICommandHandler<TMessage>`'s
 adapter (`CommandHandlerAdapterFactory`, registered by `AddCommands()`).
 
-If your handler needs a permission check, see
-[Authorization](authorization.md) for `[AllowPermission(...)]` — see
-`docs/reference/packages/NEvo.Messaging.Authorization.md` for exactly how the check
-runs and what happens on failure before relying on it.
+If your handler needs a permission check, put `[RequirePermission<T>]` on the command or the
+handler method; see [Authorization](authorization.md).
 
 ### 3. Dispatch it
 
@@ -78,6 +76,18 @@ return `Right` on success. The coordinator flushes before a joining nested dispa
 and before commit. Propagate a nested `Left`. A shared failure marks the transaction
 rollback-only even if the outer command returns success. Keep external sends in
 the [outbox](inbox-outbox.md).
+
+### 5. Refuse a command
+
+Return `MessageRefusedException` for an expected business "no", with a stable code and a message:
+
+```csharp
+return new MessageRefusedException("room.not-available", "The room is taken in this period.");
+```
+
+The HTTP endpoints of `NEvo.Messaging.Web` answer it with 409 and send the code as `nevoCode` in the problem details (see
+[status mapping](../reference/packages/NEvo.Messaging.Web.md)). Callers compare the code. A refusal is still a `Left`: it rolls
+back a shared transaction.
 
 ## Constraints and failure modes
 

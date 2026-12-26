@@ -1,0 +1,39 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: design-review
+attempt: 11
+sequence: 38
+startedAt: 2026-12-21T14:41:55.393Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+hostData:
+  kind: agent-attempt
+  attemptId: 6e1238fd-5a20-46c6-ac98-5ba30cfd74ab
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T14:42:36.873Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.2-astra
+    modelTitle: GPT-6.2-Astra
+    sessionId: c3ce69ae-d487-4161-85c2-0426a6450088
+requestDigest: 70332c6a9776845f8e7ea74c6620d7fe037e3651986fcacf1e1cf37f63546a08
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Sign-in denial/lockout and post-commit cookie issuance are now coherent. The outer message-stage observer, uncertain-commit classification and independent audit-only writer address the previous timing and recursion concerns. Three blocking execution gaps remain in architecture section 7b. (1) Handler stage 350 opens the audited operation after authorization 200 but before inbox 400. An authorization denial therefore has no defined operation entry, while an inbox duplicate returns Right without executing the handler or writing an audit, triggering IamAuditMissingException. Allocate a logical entry before enforcement, record denials even when the message transaction is already active, and run mutation completeness only for an actual invocation or required auditable change. Test stage-200 denial and handler-inbox duplicate with a transaction enabled. (2) IQueryExpressionInterceptor runs during EF query compilation; cache hits do not invoke it on every ExecuteUpdate/Delete. Operation attribution and audit-only DML rejection need a per-execution enforcement point. Test the identical bulk expression first in an allowed operation, then in audit-only mode with the query cache warm and verify rejection before SQL. (3) API IIamFailureAuditWriter.RecordAsync takes only IamAuditRecord, which lacks OperationId. The writer is called after operation scopes end and opens no operation of its own. It cannot perform the required uncertain-commit lookup or persist the correct id for several nested entries from that input. Pass an immutable finalized entry including OperationId and captured correlation/actor metadata; define logical IDs across retries or discard superseded attempt collections. Verify retries with nested operations and fresh-scope uncertain-commit reconciliation by ID. Document validation passed and all six owner notes are closed. No build or runtime tests run.
+  artifacts: []

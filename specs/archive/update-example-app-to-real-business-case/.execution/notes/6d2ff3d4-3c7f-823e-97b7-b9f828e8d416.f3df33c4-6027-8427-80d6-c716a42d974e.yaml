@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: f3df33c4-6027-8427-80d6-c716a42d974e
+noteId: 6d2ff3d4-3c7f-823e-97b7-b9f828e8d416
+previous: null
+at: 2026-12-25T23:15:10.488Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+  taskId: booking-failure-scenarios
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Tested: AConfirmedChangeThatReservationsDoesNotLearnOf is also solved by withdrawing, with Availability running and stopped; status and period stay and the new days become free."
+  refs:
+    - path: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs

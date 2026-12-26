@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: aeba5f1a-f20d-8d52-b699-d8b588e5001d
+noteId: c6e14b6b-582e-8025-8196-aca30331e4fc
+previous: null
+at: 2026-12-26T02:56:18.854Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 277804c5-9be9-4ec9-985e-0b3875979749
+  sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+  taskId: remove-example-app
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "All three: NEvo.Messaging says that the REST client returns MessageReceiverUnavailableException; the receiver example of NEvo.Messaging.Web registers AddEntityFrameworkMessageTransactions; the same document no longer sends the operator to the log for a Left of an event, and says what is logged."
+  refs:
+    - path: docs/reference/packages/NEvo.Messaging.md
+    - path: docs/reference/packages/NEvo.Messaging.Web.md

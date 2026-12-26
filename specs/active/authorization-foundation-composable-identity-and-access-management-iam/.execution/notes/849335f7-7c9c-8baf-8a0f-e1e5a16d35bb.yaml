@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 849335f7-7c9c-8baf-8a0f-e1e5a16d35bb
+kind: issue
+title: Authorization defect review findings
+body: |-
+  Reviewed implementation commit `fa48b993b838a5109b728bc3993b507f800639f5`. The permission check filters names before calling the scope validator, and user context is populated from the registered providers. Both regressions are covered. The change preserves public API shape and package dependencies.
+
+  - **Blocking** — `docs/usage/authorization.md:86` and `docs/reference/packages/NEvo.Messaging.Authorization.md:96` still say the scope validator runs for every permission. This contradicts the new behavior and the explanation immediately below each example. Update both descriptions to say the validator only receives permissions with the required name.
+  - **Blocking** — `docs/index.generated.json` and `docs/index.generated.md` are stale. The task explicitly requires a passing docs check. Have the owner regenerate the indexes with `nevo-specflow docs check --write` after the prose is corrected, then rerun the check.
+
+  `dotnet build NEvo.sln` and `dotnet test NEvo.sln` could not start with the repository SDK pin because 10.0.405 is absent. A full solution build passed using the installed 10.0.201 SDK directly with a scratch artifacts directory. The solution test run using that SDK passed all 529 tests. `nevo-specflow docs check` failed on the two stale indexes. The brief does not authorize index regeneration in this attempt.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 734d0237-863e-4359-b1ff-f1d98e5a9d66
+  sessionId: 194311d4-a42c-4d2d-82d0-112fa7fa2494
+  taskId: fix-authorization-defects
+target:
+  taskId: fix-authorization-defects
+refs:
+  - path: docs/usage/authorization.md
+    line: 86
+  - path: docs/reference/packages/NEvo.Messaging.Authorization.md
+    line: 96
+createdAt: 2026-12-21T17:12:06.384Z
+actor:
+  archetype: reviewer
+  provider: codex
+  model: gpt-6.2-sol

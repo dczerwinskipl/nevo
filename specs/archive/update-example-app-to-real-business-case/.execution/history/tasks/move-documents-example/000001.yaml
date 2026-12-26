@@ -1,0 +1,116 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: move-documents-example
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T16:39:09.644Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 8d9943fd-89c7-4379-894b-44721405888a
+hostData:
+  kind: agent-attempt
+  attemptId: 24024fb9-a64a-41dd-8a2d-59f178cc99fd
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 898382d8c9a22a089b70586d13692810b0f14a3c934fbde7d9fb172e603f034a
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T16:42:12.928Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 8d9943fd-89c7-4379-894b-44721405888a
+requestDigest: 9e935aa32b21bac726f161a1e59d8ff2150735369475fa1a42b049d8393fd8c9
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    **Done.** `Documents.Api` is now `examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api` (project and namespaces renamed, `WALKTHROUGH.md` moved with it). Its tests are in the new `tests/NEvo.EventSourcingExample.Tests`. Routes, permission, modes, ports, settings, launch profiles and the user secrets id are unchanged. `NEvo.sln` has a new `EventSourcing` solution folder and the new test project. The documents the Task lists have the new paths.
+
+    **Shared helper.** The Documents tests used the token signing of `ServiceAHost`, which cannot be linked because it needs ServiceA. I moved that code to `tests/NEvo.Booking.Tests/UserJwts.cs`, linked by `NEvo.ExampleApp.Tests` and `NEvo.EventSourcingExample.Tests`. `ServiceAHost.Sign` and `UserJwtsIssuer` now forward to it, so the other tests did not change.
+
+    **Other changes beyond names and paths**
+    - `DocumentsApprovalTests` no longer needs `extern alias`: its project references one host.
+    - `IamIsolationTests` still checks the Documents sources, at their new path.
+    - `README.md`: the event sourcing example has its own line, and I removed the claim on the ExampleApp line that it exercises `NEvo.Ddd.EventSourcing`. ServiceA still references that package in its project file; I did not touch it.
+
+    **Checks**
+    - `dotnet build`: 0 errors, 5 warnings (`CS8767`, and `EF1001` in `SqliteTestDatabase.cs`, both recorded before this Task).
+    - `dotnet test --no-build` at the root: exit 0, 25 test projects passed, 0 skipped. `NEvo.EventSourcingExample.Tests` 10, `NEvo.ExampleApp.Tests` 80 (together the former 90).
+    - `nevo-specflow docs check`: OK, 66 documents, index current.
+    - `git grep --untracked "ExampleApp\.Documents"` outside `specs/`: nothing.
+    - Started with `--launch-profile local-roles` and ran the walkthrough steps 1-7: 200, 200, 200, 401 without a token, 403 for the other user, 200 for the approver, `approved: true` with `approvedBy` set, 500 "was not found". I created the two tokens with `dotnet user-jwts` and stopped the host afterwards.
+
+    **Note.** `dotnet user-jwts create` rewrites `appsettings.Development.json` of the project. I put the committed text back, so the file is as before. The command also stored a development signing key in this machine's user secrets, as the walkthrough describes.
+  artifacts: []

@@ -1,0 +1,130 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+taskId: translate-conflicts
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T10:12:21.554Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 3ae276a2-4fb1-409e-8a32-ce6d7e0d3f7a
+hostData:
+  kind: agent-attempt
+  attemptId: 061eb535-89d4-44f2-b1e2-f845b14f7b29
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  contextDigest: 25ddd1b94bbbc4226121858bee27aab6625d8db9595c6dd981e6c97c0f2548c1
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T10:20:08.809Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 3ae276a2-4fb1-409e-8a32-ce6d7e0d3f7a
+requestDigest: 487c6fd6e74b8bad1d1f0be47147a4fa121638bf92fed0ed94aa644c88ac3f4c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+
+    - `NEvo.Transactions`: `ConcurrencyConflictException` (`Code`, `Find`), `ITransactionProvider.TranslateConflict` with its default, the retry rule of `TransactionEngine.IsTransient`.
+    - `NEvo.EntityFramework`: translation in `EfTransactionExceptionMapper` and `EfTransactionProvider` (result, checkpoint, `RollbackReason` when read, `TranslateConflict`; the inbox save goes through the same mapper), retry rule of `IsTransientFailure`.
+    - `NEvo.Messaging`: `MessageHandlerAdapter` translates before it marks rollback-only.
+    - `NEvo.Iam`, `NEvo.Ddd.EventSourcing`: base type only. No package reference added.
+    - Docs: package references of `NEvo.Transactions` (with "What changes for existing code"), `NEvo.EntityFramework`, `NEvo.Messaging`, `NEvo.Ddd.EventSourcing`; `development.transaction-model`, `extension-points`, `failure-semantics`, `event-sourcing`. They do not mention HTTP 409: `answer-conflicts-with-409` adds that.
+
+    ## Tests
+
+    - Characterization first, on the unchanged code: `ConcurrencyConflictTests` (5 cases: default options, retry without the conflict option, conflict retry succeeding and used up, `catch` of the EF exception in a handler). All passed before any change in `src`.
+    - Then: the acceptance cases in the same file with a real version check on SQLite (AC1-AC5, AC10, AC11, AC13-AC15, inbox save, checkpoint before a nested message, no transaction, `ITransactionalExecutor`, unchanged cases); `NEvo.Transactions.Tests/ConcurrencyConflictTests.cs` (`Find`, engine retry for exact and derived type); adapter cases in `NEvo.Messaging.Tests`; provider retry case in `NEvo.Messaging.EntityFramework.Tests`.
+    - "AC10: an IAM conflict is never retried" is covered by the derived-type cases here and the existing IAM tests, not by a new real IAM conflict.
+
+    ## Checks
+
+    - `dotnet build`: 0 errors. The first full build showed 2 warnings EF1001 in `tests/NEvo.ExampleApp.Tests/SqliteTestDatabase.cs`, a file this Task did not change.
+    - `dotnet test` from the root: 23 test projects, 0 failed, 0 skipped.
+    - `dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer`: 33 passed, 0 skipped.
+    - `nevo-specflow docs check`: OK, 69 documents, index current.
+    - Not run: the `Category=SqlServer` filters of `NEvo.Iam.Identity.Tests` and `NEvo.ExampleApp.Tests` on their own (their projects ran in the full `dotnet test`); `tests/NEvo.Iam.AdminUi.Tests` (not in the solution, no front-end change).
+
+    ## Choices to check
+
+    - Engine retry: with `RetryOnConcurrencyConflict` on, the engine itself treats exactly `ConcurrencyConflictException` in the cause chain as transient, also for a store whose provider does not know it (an application that returns the type itself). With the option off, `ShouldRetry` is still asked.
+    - `EfTransactionAbortedException` mapped by the provider also gets its cause translated, for callers of `ITransactionProvider` without the engine.
+
+    ## Until the next Tasks
+
+    - HTTP status is unchanged (500). The error carried by that answer is now the general conflict, so any text taken from the exception message is the general message instead of the EF Core text.
+    - The audit reason is unchanged. The audit detail `error` of a conflict in a handler reads `ConcurrencyConflictException` until `audit-conflict-reason` looks through the type, as its `task.md` already says.
+  artifacts: []

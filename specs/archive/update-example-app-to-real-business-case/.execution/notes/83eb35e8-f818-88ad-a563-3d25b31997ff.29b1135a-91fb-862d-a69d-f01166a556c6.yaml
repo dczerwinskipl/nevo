@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 29b1135a-91fb-862d-a69d-f01166a556c6
+noteId: 83eb35e8-f818-88ad-a563-3d25b31997ff
+previous: null
+at: 2026-12-26T08:25:57.440Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Part 1 of the Task: a token is kept until shortly before it expires, as the owner chose."
+  taskId: service-tokens
+  taskTitle: Keep the token between services, and answer 401 to a token without an issuer

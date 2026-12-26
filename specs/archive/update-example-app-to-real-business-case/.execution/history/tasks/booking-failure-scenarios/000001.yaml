@@ -1,0 +1,133 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-failure-scenarios
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T22:44:52.822Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+hostData:
+  kind: agent-attempt
+  attemptId: 192b011e-c036-4085-841f-f3008a355433
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: a124e9fa18fa106031d27860663a290ec68e1cd682659ba441da3ae50d9489a8
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T23:16:05.741Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+requestDigest: 3dbb255d0ef74348cf3f44fb6412e048452e7e4603ec1cd3fbce8f766851f161
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The rows of the failure table are now tests in `NEvo.Booking.Tests`, in both setups where the situation can happen. One defect showed up and is fixed.
+
+    **Defect fixed**
+    - With RoomManagement silent, the reservation list took 30 s, only to fetch room names for display. `NEvo.Booking.Reservations.Service/Program.cs` now limits the HTTP client `rooms` to 2 s. The architecture gives limits only for `availability` and the token client, so the value is my choice.
+
+    **Tests**
+    - `MonolithFailureTests`: error or crash after the hold, crash while confirming, identity host stopped, missing table, database unreachable at start.
+    - `ServicesFailureTests`: error or crash after the hold, lost answer to a hold, Availability stopped (AC12), one and both answers to a confirmation lost, a crash while confirming (AC17), the same for a changed period (AC16), slow Availability, identity host down and slow, silent RoomManagement, missing outbox table, database unreachable at start. The overdue list of another hotel is empty.
+    - `ServicesRepeatedMessageTests` (AC13): every message to Availability sent again, and an event redelivered by the outbox. Both count the inbox rows.
+    - `OfTwoSimultaneousReservations_ExactlyOneIsConfirmed` (AC10), 10 rounds on SQL Server, in both setups.
+    - Helpers: `DispatchProbe` (fails a sender after the receiver has done its work, records durations) and `Services/Network.cs` (loses an answer only after a successful one; token client down or slow).
+    - Changed: the claim race tests use `READ_COMMITTED_SNAPSHOT ON`; `ServicesSystem.StartAsync` disposes what it started when a host fails to start; `ServiceSettings.Sqlite` is settable.
+    - `docs/development/testing-strategy.md` describes the new tests.
+
+    **Measured** (resilience handler in place): a confirmation against a silent Availability makes two calls, each within 4.5 to 7.5 s, 9 to 16 s in all, as asserted.
+
+    **Two points the architecture lists as not tested**
+    - Three hosts at once: the services tests run the three services and the identity host together, in one test process, not as separate OS processes.
+    - Migrations of several contexts in one database: covered by the existing `TheHost_MigratesEveryContext...` and `EachService_MigratesItsDatabase...`, which ran.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings, the number the earlier review reported as known.
+    - `dotnet test NEvo.sln --no-build`: all 25 test projects passed, 0 skipped. SQL Server tests ran.
+    - `NEvo.Booking.Tests` three times in a row: 326 of 326 each, 0 skipped. A further run inside the full solution passed too. The suite now takes about 4 minutes; the slowest test (stopped Availability) takes 43 s.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes --include examples/BookingSystem tests/NEvo.Booking.Tests`: clean.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - Trial breaks, then restored: without the inbox both repeated-message tests failed; without the second `ConfirmClaim` its test failed.
+
+    **Assumptions and limits**
+    - No host process is killed. A crash is the sender failing after the receiver succeeded, with `ReleaseHold` not sent where the sender would release.
+    - Lost, silent and down connections are simulated by handlers in the HTTP client. A stopped Availability is really stopped.
+    - "Users cannot sign in" (identity row, monolith) is not asserted. The test shows that a signed-in user's work goes on after the identity host is gone.
+
+    **Notes:** all eight resolved as implemented. One added for `booking-walkthrough` about the 2 s limit.
+  artifacts: []

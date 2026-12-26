@@ -35,12 +35,20 @@ or orchestration stack**. Capabilities are opt-in and independently composable.
 NEvo.Core                       Stable    Middleware pipeline primitives, functional types
 NEvo.Messaging                  Stable    Message processing pipeline, context, inbox/outbox abstractions
 NEvo.Messaging.Cqrs             Stable    CQRS commands and queries on top of messaging
-NEvo.Messaging.Authorization    Pre-alpha Auth hooks in message processing
+NEvo.Messaging.Authorization    Pre-alpha Permission enforcement on messages
 NEvo.Messaging.Web              Pre-alpha HTTP transport / REST dispatch
 NEvo.Messaging.EntityFramework  Pre-alpha EF-based inbox and outbox implementation
-NEvo.Authorization              Pre-alpha Core auth abstractions
+NEvo.Messaging.Audit            Pre-alpha Audit of message handlers
+NEvo.Transactions               Pre-alpha Transaction policy and engine, direct transactional execution
+NEvo.Authorization              Pre-alpha Permissions, grants, checks and authorized queries
+NEvo.Authorization.EntityFramework Pre-alpha EF Core executor for authorized queries
+NEvo.Audit                      Pre-alpha Audit runtime
+NEvo.Audit.EntityFramework      Pre-alpha EF Core audit store
+NEvo.Iam                        Pre-alpha Embedded IAM: catalog, roles, assignments, bootstrap
+NEvo.Iam.Web                    Pre-alpha HTTP management API of IAM
+NEvo.Iam.Identity               Pre-alpha Accounts, sign-in, MFA and OAuth 2 token server
 NEvo.Web                        Pre-alpha Outbound HTTP client library
-NEvo.Web.Authorization          Pre-alpha Claims-based auth middleware
+NEvo.Web.Authorization          Pre-alpha HTTP identity and endpoint permission policies
 NEvo.EntityFramework            Pre-alpha Shared EF base (migrations, resilience)
 NEvo.Ddd.EventSourcing          Experimental  Event-sourced aggregates (see event-sourcing.md)
 NEvo.Orchestrating              Experimental  Saga orchestration (see orchestration.md)
@@ -52,11 +60,24 @@ NEvo.Orchestrating.EntityFramework Experimental  EF persistence for orchestratio
 `IQueryDispatcher`). See `docs/reference/packages/NEvo.Messaging.Cqrs.md` for the exact
 scope.
 
+## Authorization, audit and IAM
+
+Authorization is opt-in in levels, with the same application code at each: claim roles, local roles, then embedded IAM
+in the application's own host. It has behavior tests on SQLite, some on SQL Server, and a reference example, but it is
+new and has no production use. The model is [ADR-0002](../decisions/ADR-0002-authorization-model.md); the guides are
+[Authorization](../usage/authorization.md), [Audit](../usage/audit.md) and
+[IAM security and deployment](../usage/iam-security-and-deployment.md).
+
+**Not built (levels 4 to 6):** a remote access provider, delegation between services, a trusted execution context
+(tenancy and others), standalone IAM and federation. The design, including the remote access contract draft and the
+standalone composition, is in [IAM extensibility](iam-extensibility.md).
+
 ## Current maturity
 
 The messaging pipeline (`NEvo.Core` → `NEvo.Messaging` → CQRS extensions) is the most
-exercised subsystem. Coverage comes primarily from example applications (`examples/ExampleApp/`)
-rather than automated integration tests. Unit tests exist for core pipeline mechanics.
+exercised subsystem. It has automated tests of its mechanics and of inbox, outbox and delivery,
+on SQLite and SQL Server, and the booking system (`examples/BookingSystem`) runs the same
+scenarios over HTTP as a monolith and as separate services.
 
 Event sourcing and orchestration are explicitly experimental and should not drive refactoring
 priorities until the messaging and persistence layers are stabilized.
@@ -71,6 +92,16 @@ priorities until the messaging and persistence layers are stabilized.
 6. Decide whether to continue event sourcing or orchestration
 
 This order is context, not approved implementation scope. Each step requires its own specification.
+
+## Invariants of the IAM store
+
+The role is the concurrency boundary of IAM grants: every committed combination of a role's permissions and assignments
+was checked as a whole by the operation that completed it, or was established by the host's bootstrap. An operation that
+changes what a role gives, or to whom, advances the revision of every role its evaluation depends on, and the role
+tables are never written with bulk DML. The rule for new operations is in
+[Persistence development](persistence-development.md#role-concurrency-in-nevoiam); the behavior is in
+[`NEvo.Iam`](../reference/packages/NEvo.Iam.md). Rules for changing how access is computed, and the extensions that
+are only designed, are in [IAM extensibility](iam-extensibility.md).
 
 ## What this is not
 

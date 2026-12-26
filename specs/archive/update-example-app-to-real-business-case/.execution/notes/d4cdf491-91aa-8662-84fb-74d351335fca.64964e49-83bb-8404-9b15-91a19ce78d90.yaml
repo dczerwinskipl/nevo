@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 64964e49-83bb-8404-9b15-91a19ce78d90
+noteId: d4cdf491-91aa-8662-84fb-74d351335fca
+previous: 25e56967-ddcd-8300-95f4-19425700eb13
+at: 2026-12-25T14:31:03.489Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 52d4b095-a9be-4ec0-ba95-9145d8be57b6
+  sessionId: 6f82e69c-5ecf-4412-84c6-6058594006f1
+  taskId: correct-known-issues
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Added the defect and the usage advice to docs/project/known-issues.md, as this Task's scope asks. The code is not repaired: that is outside this Task."
+  refs:
+    - path: docs/project/known-issues.md
+    - path: src/NEvo.Messaging.Audit/MessageAudit.cs
+      line: 78

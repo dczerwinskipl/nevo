@@ -1,0 +1,117 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: characterize-rest-and-outbox
+kind: attempt
+step: review
+attempt: 3
+sequence: 4
+startedAt: 2026-12-25T14:26:12.359Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9b31fdb4-950f-4fd3-8337-d9acc22d44b6
+hostData:
+  kind: agent-attempt
+  attemptId: 42f6337f-961e-46f3-b8df-6b67fb43178a
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: e2813e5cdcc7deb84f7ed79dae3562b5f6b435eeffbb92c133b2e0e9f66f8afc
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T14:29:51.291Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 9b31fdb4-950f-4fd3-8337-d9acc22d44b6
+requestDigest: 9c52be85721065cbd095d9e991b0b74b315863786a214d5bfb4d4de3a7681e30
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. No findings. The five test files were read in full against task.md, the source they describe, the approved API draft and the Tasks that will change this behaviour.
+
+    Coverage: every row of the scope table is recorded. Order, partition filter and Created-only were already covered by Outbox_ReturnsOnlyCreated_InOrder_LimitedByCount_AndPartition (confirmed by reading it).
+
+    Grouping: the two differences from task.md are right. F6 with only AddOutbox(), and a malformed row in GetMessagesToPublishAsync (F4), stay in the approved API draft ("What does not change", "Publishing") and in outbox-publishing. The group marked "changes on purpose" matches rest-client-outcomes, refusals-at-endpoints and queries-over-rest.
+
+    Checks I ran from the root:
+    - dotnet build NEvo.sln: 0 errors, 3 warnings (CS8767 in NEvo.Authorization.Tests, EF1001 twice in NEvo.ExampleApp.Tests), none in files of this Task.
+    - dotnet test --no-build for each test project, up to 6 in parallel, instead of one run of the solution: every test project of NEvo.sln passed, 0 failed, 0 skipped. Among them Messaging.Web 45, Messaging 189, Messaging.EntityFramework 116, Cqrs 106.
+    - The three new classes of Messaging.Web.Tests, three more runs at the same time: 16 of 16 passed in each.
+    - git diff --stat -- src, for the working tree and for main...HEAD: empty.
+    - EventPublisherTests.cs, which the implementer restored, has no difference from main.
+    - dotnet format --verify-no-changes on the changed files reports line endings in InboxOutboxContractTests.cs (the added lines follow the CRLF the file already had) and a byte order mark in EventRoutingTests.cs. Style only, no change asked for.
+
+    Not covered:
+    - tests/NEvo.Iam.AdminUi.Tests is not in NEvo.sln and was not built, so it did not run. This Task does not touch it.
+    - tests/NEvo.Ddd.EventSourcing holds only a stray project file, not in the solution and already on main. It has nothing to run.
+    - I did not change src/ to prove that each test fails when the behaviour changes; that is judged by reading.
+  artifacts: []

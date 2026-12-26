@@ -12,6 +12,7 @@ using NEvo.Messaging.Cqrs.Queries;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Transactions;
 using Outcome = LanguageExt.Either<System.Exception, LanguageExt.Unit>;
+using NEvo.Transactions;
 
 namespace NEvo.Messaging.EntityFramework.Tests;
 

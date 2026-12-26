@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 6476b037-1bfe-8bb5-a338-3ac1360c8ffd
+kind: issue
+title: One lost HTTP answer does not reach the second ConfirmClaim
+body: |-
+  For AC17 ("one lost answer to a confirmation still ends in `Confirmed`").
+
+  A test that loses exactly one HTTP answer does not reach the second `ConfirmClaim` of `ConfirmReservationHandler`: the resilience handler of `ServiceDefaults` repeats the request first, inside the same dispatch. Such a test would still pass if the second call were removed from the handler.
+
+  Run in the review of booking-reservations, with a `DelegatingHandler` on the client `availability` of the Reservations service that passes the request on and then throws `HttpRequestException`:
+
+  - `HoldRoom`, which the handler dispatches once, was sent 2 times when every answer was lost.
+  - `ConfirmClaim` was sent 6 times when every answer was lost, all with one message id: two dispatches with their repetitions.
+
+  To test the second call of the handler, lose every answer of the first dispatch (for example until its 5 seconds are over) and let the next one through.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 5ae5687c-fb95-44cd-b70d-b987b9189bf3
+  sessionId: 9bf8177a-e32b-483f-8d8c-dc12f6f8acdb
+  taskId: booking-reservations
+target:
+  taskId: booking-failure-scenarios
+refs:
+  - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs
+createdAt: 2026-12-25T21:32:05.521Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

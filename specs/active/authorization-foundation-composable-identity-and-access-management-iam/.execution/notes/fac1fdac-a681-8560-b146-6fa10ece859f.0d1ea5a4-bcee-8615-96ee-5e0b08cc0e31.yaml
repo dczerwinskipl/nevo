@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 0d1ea5a4-bcee-8615-96ee-5e0b08cc0e31
+noteId: fac1fdac-a681-8560-b146-6fa10ece859f
+previous: null
+at: 2026-12-22T09:03:40.227Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 8
+  attemptId: 05d13284-9680-4226-bec4-0ca5a66a9826
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: audit-foundation's A19 fixture instruction requires classification by a mutable name property with a stable primary key (immutable Id, mutable Name, RedactValuesWhen on Name, renamed both ways in one save) and forbids a key rename.
+  taskId: audit-foundation
+  taskTitle: NEvo.Audit packages and foundation refinements (DEC-22)

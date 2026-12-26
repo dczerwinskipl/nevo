@@ -1,0 +1,48 @@
+schemaVersion: 1
+id: authorization-ef-executor
+title: "NEvo.Authorization.EntityFramework: EF Core executor with relational update proof"
+type: implementation
+status: ready
+dependsOn:
+  - authorized-query-core
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 3b-freshness-boundary-for-handles-point-checks-and-deferred-queries
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: package-boundaries-dependencies
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-authorizer-and-access
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-entityframework-new
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: path
+    path: Directory.Packages.props
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: development.persistence-development
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

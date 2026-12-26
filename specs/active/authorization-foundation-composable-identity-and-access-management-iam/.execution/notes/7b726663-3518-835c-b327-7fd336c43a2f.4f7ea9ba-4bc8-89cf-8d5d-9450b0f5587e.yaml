@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 4f7ea9ba-4bc8-89cf-8d5d-9450b0f5587e
+noteId: 7b726663-3518-835c-b327-7fd336c43a2f
+previous: null
+at: 2026-12-23T14:31:43.691Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 12
+  attemptId: ee9932c6-b5b3-45aa-aa17-5009bab25eef
+  sessionId: 1fa4bfad-0f24-46ed-87ee-380dead0db42
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Item 1 (the exhausted-attempts test) is in local-role-restrictions. Item 2 (testing strategy) is in docs-auth-iam-complete, Gaps found in the Task reviews.
+  taskId: local-role-restrictions
+  taskTitle: "NEvo.Authorization: restrictions on permissions a local role does not grant"

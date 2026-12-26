@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 11
+sequence: 37
+startedAt: 2026-12-21T14:36:38.885Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 4aafaf63-8d35-4cb0-8515-6c308fbe1bd5
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T14:39:44.417Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 821e38305deef665e17c815e33bc21c12f0b668440f63a0edc15d2a0a22d9ee1
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Attempt 11 (architecture 7b, API, DEC-18). (1) Final-outcome failure audit: the stage-150 handler middleware is replaced by IamOperationOutcomeMiddleware at MESSAGE stage 350 (outside TransactionRetry 400, the message transaction 500 and the handler chain). The first instance without an IamOutcomeCollector owns it; nested/joined chains and retry child contexts share it, and the last attempt per OperationId supersedes earlier ones. Classification uses the coordinator completion state: Committed gives no record; denial gives Denied; RolledBack (no COMMIT submitted, incl. rollback errors, checkpoint failure, cancellation before COMMIT) gives Failed with reason (rolled-back-with-enclosing for joined successes); CommitOutcomeUncertain (incl. cancellation during COMMIT) gives OutcomeUnknown, after first looking for the operation's success record, and never claims rollback. Records are written once, after the boundary completes. Tests T13 (flushed write then audit fault), T14 (retry), T15 (commit fault, committed and not-committed variants, cancel during commit), T16 (nested/joined). (2) Audit-only mode for the failure writer: only Added Denied/Failed/OutcomeUnknown audit rows; any other entity, Modified/Deleted, bulk DML or raw SQL throws; no operation, no completeness check, no recursion. Per-operation completeness: IIamOperations.RunAsync (handler stage 350 for IAM handlers) gives each operation an OperationId; the guard attributes SaveChanges entries and ExecuteUpdate/Delete (IQueryExpressionInterceptor) to the innermost operation; raw SQL is rejected; Right requires a success record with its own OperationId. Tests T17 (unrelated record and OpenIddict bulk revocation) and T18 (failure-only persistence, audit-only rejections). (3) Sign-in contract: every attempt is one operation and one transaction. Wrong password/2FA increments the counter, sets lockout at the threshold, and records authentication.failed / account.locked-out (Denied events) committed atomically, returning Right(Failed/LockedOut) with no cookie. Success writes the cookie only after Committed. Any transaction failure or uncertain commit gives Left and no cookie. Tests T19 (repeated failures to lockout in fresh scopes) and T20 (audit or commit fault during successful sign-in gives no Set-Cookie and an unauthenticated follow-up). API: IIamOperations/IamOperationContext, OutcomeUnknown, OperationId stamping, writer and sign-in contracts. The Task-impact list is updated."
+  artifacts: []

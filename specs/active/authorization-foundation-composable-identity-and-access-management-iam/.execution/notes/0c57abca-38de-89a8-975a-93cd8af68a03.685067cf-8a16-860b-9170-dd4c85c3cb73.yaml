@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 685067cf-8a16-860b-9170-dd4c85c3cb73
+noteId: 0c57abca-38de-89a8-975a-93cd8af68a03
+previous: null
+at: 2026-12-22T06:16:27.078Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 3
+  attemptId: 97368561-abee-4d13-be09-e47f26524cc1
+  sessionId: e8a1ad28-cc49-4398-891a-2fadbaa72abc
+  taskId: web-authorization-http-identity
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Host provider is re-registered as a keyed service with the same lifetime and resolved by the decorator, so the container owns and disposes it; regression test added.

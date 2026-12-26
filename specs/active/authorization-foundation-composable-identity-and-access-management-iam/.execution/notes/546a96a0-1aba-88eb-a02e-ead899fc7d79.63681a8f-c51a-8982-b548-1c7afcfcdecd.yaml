@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 63681a8f-c51a-8982-b548-1c7afcfcdecd
+noteId: 546a96a0-1aba-88eb-a02e-ead899fc7d79
+previous: null
+at: 2026-12-22T08:04:09.324Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 3
+  attemptId: 6397b4c4-a27d-4d67-8124-e282d0e47f76
+  sessionId: 535f2c85-3230-4160-8d8b-9cf0e426cca6
+  taskId: iam-boundary-on-transactions
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: A final RunAsync attempt that fails before its callback after an earlier attempt ran is re-created from the earlier entry's metadata by IamOutcomeClassifier.RestoreRefusedFinalAttempts and audited at root completion. Regression FinalAttemptRefusedBeforeItsCallbackIsAuditedAfterAnEarlierAttemptRan (SQLite, injected BEGIN fault); verified it fails without the fix.
+  refs:
+    - path: src/NEvo.Iam/Outcomes/IamOutcomeClassifier.cs
+    - path: tests/NEvo.Iam.Tests/FoundationBoundaryTests.cs

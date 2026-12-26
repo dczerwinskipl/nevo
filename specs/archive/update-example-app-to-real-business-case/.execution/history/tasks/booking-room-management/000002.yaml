@@ -1,0 +1,143 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-room-management
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T18:24:00.608Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: cabd9147-6807-4fe1-852e-b62c2894d58c
+hostData:
+  kind: agent-attempt
+  attemptId: 6f425e81-8f00-4fdb-80bc-b33526aafcc9
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: a5e8460bf23fc383143d52445034c04e974a6abd47724ebd1b40972e69f3e38d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T18:28:42.969Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: cabd9147-6807-4fe1-852e-b62c2894d58c
+requestDigest: 11b4e9247155782a6d529e73ca2ffbe2379da756d8cc728bd7284de60e72be13
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The module, `Hosting` and the monolith follow the Task and the architecture. Three minor findings, nothing blocking.
+
+    **Reviewed:** the whole commit 858df595 (code, project files, `Init` migrations, tests, docs) against `task.md`, the architecture and the requirements. Notes b816c90c and 4ca0c207 are rightly resolved.
+
+    **Checks I ran** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (CS8767, EF1001), none in files of this Task.
+    - `dotnet test --no-build` for each of the 25 test projects of the solution, six at a time: all passed, 0 skipped. `NEvo.Booking.Tests` has 98, its SQL Server tests on LocalDB included.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace --verify-no-changes` on the booking folders: exit 2, not "no output" as handed over. Of this Task's files only the two generated `Init.cs` are named (byte-order mark, and CRLF in the working tree; Git stores LF). The other files named are older. No change needed.
+    - **The built host as a real process** on a LocalDB database that did not exist, with signed tokens (a gap of the implementer): it creates and migrates the database, becomes healthy and serves Swagger. 401, 403, 404 and 409 are as designed. In 30 rounds of a change and a deactivation at the same time, one always won and the other got `room.changed-meanwhile`. I dropped the database.
+    - **Mutations in a scratch copy:** without the concurrency token, with a reference to `NEvo.Messaging.Web`, and with a wrong audit action, a test failed each time.
+
+    **The implementer's choices:** I agree with the three new refusals, the id chosen by the caller, and reading for reception and planner.
+
+    **Accepted limit:** a manager who registers a room with the id of a room in another hotel gets `room.already-registered`, so learns that the id is used. It needs a known random id and comes with ids chosen by the caller. Changing and deactivating answer the same for a foreign and an absent room.
+
+    **Not covered:** `dotnet run` with `dotnet user-jwts` (I signed the tokens myself), sign-in from Swagger at a real identity host, the start outside Development, `tests/NEvo.Iam.AdminUi.Tests` (not in `NEvo.sln`, not touched). A mutation of the list filter did not compile and I did not repeat it; the scenarios test the filter.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.RoomManagement/RoomCommands.cs:43
+        severity: minor
+        text: |-
+          Two overlapping registrations of one room id end in a 500 for the loser instead of `room.already-registered`. On the real host with SQL Server LocalDB: 29 of 30 rounds gave 200 and 500, one gave 200 and 409. The check with `AnyAsync` passes for both, then `SaveChangesAsync` throws `DbUpdateException` (violation of `PK_Rooms`).
+          Impact: a double click or a client that repeats a slow request sees a server error for something the module already has a refusal for. Nothing wrong is stored. It is minor because the approved table of conflict codes does not list registering.
+          Expected fix: turn the duplicate key into `Refusals.RoomAlreadyRegistered` when saving (SQL Server errors 2627 and 2601, the module references the provider already), with a `Category=SqlServer` test that overlaps two registrations.
+      - id: F2
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithSystem.cs:101
+        severity: minor
+        text: |-
+          The SQLite file is deleted only when the system is disposed through the interface. `MonolithHostTests` uses `await using var system` on the class itself, which calls the public `DisposeAsync` of `WebApplicationFactory`, so `_sqlite.Dispose()` does not run. Measured with a temp folder of its own: `MonolithHostTests` leaves 5 files after 5 tests, `MonolithRoomScenarios` (through `IBookingSystem`) leaves none.
+          Impact: every run leaves five database files in the temp folder, and later modules add more tests of this kind.
+          Expected fix: `public override async ValueTask DisposeAsync()` that calls the base and then disposes `_sqlite`, instead of the explicit interface implementation.
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/ModuleReferenceTests.cs:62
+        severity: minor
+        text: |-
+          The test reads references but not the SDK of a project. In a scratch copy I set the module project to `Microsoft.NET.Sdk.Web`, which brings in ASP.NET Core without a `FrameworkReference`: all 6 tests still passed. A project reference to `NEvo.Messaging.Web` is found.
+          Impact: AC1 (no transport in a module) can be broken unnoticed in the modules that follow. The present projects are correct.
+          Expected fix: also check that the `Sdk` attribute of every reached project is `Microsoft.NET.Sdk`.

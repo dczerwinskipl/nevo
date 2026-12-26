@@ -1,0 +1,128 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-availability
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-25T18:28:50.053Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: de8eeb7c-22e7-454e-83b0-03d6a1d92f64
+hostData:
+  kind: agent-attempt
+  attemptId: d55693d2-5f4c-4aa9-ba29-3f4d3ba6ae44
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 5026a26795a3992dd2aab070cf2035a55e89243d7bef849792a9618260c18281
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-25T18:37:20.158Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: de8eeb7c-22e7-454e-83b0-03d6a1d92f64
+requestDigest: 2a5c753e041ce7c5feafa4dd5a23bb26b334afd2dbe097b4299d53fbae6d2435
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Availability now runs in the monolith, from its endpoints and messages to the database.
+
+    **Built** (in `examples/BookingSystem`)
+    - `Availability.Contracts`: `HoldRoom`, `ConfirmClaim`, `ReleaseHold`, and `AvailabilityRefusalCodes` with the four codes.
+    - `Availability`: schema `availability` (`KnownRooms`, `Claims`, `Maintenances`), migration `Init`, the handlers of the three commands and of `RoomRegistered` / `RoomDeactivated`, four maintenance commands (audited), `GetFreeRooms`, permissions `availability.read` and `maintenance.manage`.
+    - `Availability.Api`: `GET /api/availability/free-rooms`, `POST /api/maintenance`, `/change`, `/complete`, `/cancel`. The three commands of other modules have no endpoint.
+    - Monolith: module, context, audit tracking and roles. Reception reads; planner and manager also manage maintenance.
+    - Tests: Availability scenarios over HTTP, claim and event handlers, code comparison, SQL Server races. `testing-strategy.md` names the new SQL Server tests.
+
+    **Where the Task text and note 14fa2a4b differ, I followed the note:** a lost race of `HoldRoom`, `ConfirmClaim`, `ReleaseHold` or maintenance is `room.changed-meanwhile`.
+
+    **Checks** (from the root)
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (CS8767, EF1001), none in Availability.
+    - `dotnet test NEvo.sln --no-build`: 25 test projects, 0 failed, 0 skipped. `NEvo.Booking.Tests` 124, SQL Server tests on LocalDB included.
+    - `nevo-specflow docs check`: OK, 66 documents.
+    - `dotnet format whitespace --verify-no-changes` on the booking folders: exit 2. It names generated `Init.cs` migrations (the new one among them) and three older files; no other file of this Task.
+    - Without the concurrency token on the room, all four tests of `MonolithSqlServerClaimTests` fail. With it, the SQL Server monolith tests passed 8 runs in a row.
+
+    **Assumptions** (please check)
+    - A period that does not end after it starts, or a duration that is not positive, in `HoldRoom` is an `ArgumentException`, not a refusal. So Contracts has exactly the four codes. Reservations must validate its period before it sends.
+    - Two new refusals: `maintenance.already-planned` and `maintenance.missing-id`. The caller chooses the maintenance id. A repeated plan is refused and changes nothing; repeated complete or cancel is refused as `maintenance.not-planned`.
+    - `RoomDeactivated` for a room not heard of adds it as inactive, so a late registration does not open it.
+    - `GetFreeRooms` returns room and hotel ids without names or paging, because Availability asks no other module.
+    - The room is read with split queries, root first, so the version is never newer than the claims. No test fails without this.
+
+    **Open risks**
+    - In the monolith, a deactivation that loses a race against a claim on the same room fails with 500 and is rolled back. This follows the architecture (a conflict in an event handler stays an error). No test covers it.
+    - The same `HoldRoom` message handled twice at the very same moment may end in a technical error (unique hold id) instead of a refusal. Nothing is stored twice.
+    - The host was started only in the test process, not with `dotnet run`.
+  artifacts: []

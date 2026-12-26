@@ -7,6 +7,7 @@ read_when:
   - adding a new handler-type kind (not just a new handler)
   - implementing a custom IMessageHandlerFactory
   - evaluating whether an extension approach is safe
+  - plugging storage or audit into NEvo.Transactions
 summary: >
   The IMessageHandlerFactory contract a third-party handler-type author must implement,
   and a consolidated list of extension approaches that look plausible but are unsafe or
@@ -55,6 +56,106 @@ factories (e.g. `CommandHandlerAdapterFactory`, registered by `NEvo.Messaging.Cq
 `AddCommands()`) — there is no separate discovery mechanism to configure beyond normal DI
 registration.
 
+### `ITransactionProvider` — plugging storage into the transaction engine
+
+Defined in `src/NEvo.Transactions/Extensibility/ITransactionProvider.cs`
+(`NEvo.Transactions.Extensibility`). The engine calls `ExecuteInTransactionAsync` to open
+a boundary (one call per owned transaction) and `IsTransientFailure` to classify failures
+for retry. `TranslateConflict` turns the conflict exception of the store into
+[`ConcurrencyConflictException`](../reference/packages/NEvo.Transactions.md#concurrency-conflicts),
+with the original as its inner exception, and returns every other exception unchanged. NEvo
+calls it when an error leaves a message handler; the provider applies it itself to what leaves
+its transaction. The default changes nothing. A provider that wraps another one must forward the
+call, otherwise a publisher sees the exception of the store. The `ITransactionBoundary` it passes to the action is what nested units join;
+its `CheckpointAsync` flushes pending work (e.g. dirty EF contexts) before a nested unit
+reads, and `MarkRollbackOnly` records a joined failure. Register it scoped. `NEvo.EntityFramework` ships
+`EfTransactionProvider` through `AddEntityFrameworkTransactions<TDbContext>()`; a custom
+store implements the same interface and must report `TransactionCompletionState`
+faithfully (`Committed`, `RolledBack`, `CommitOutcomeUncertain`). The provider never
+decides propagation or retry; the engine does. See the
+[transaction model](transaction-model.md).
+
+### `IExecutionLifecycleObserver` — audit and diagnostics of transactional work
+
+Defined in `src/NEvo.Transactions/Extensibility/ExecutionLifecycle.cs`. Register any
+number of implementations in DI. For every root operation, from Messaging or
+`ITransactionalExecutor`, the engine reports `TransactionCompleted` per opened
+transaction, `AttemptCompleted` per attempt (with `WillRetry`) and one
+`OperationCompleted` with the `ExecutionOutcomeTree` (superseded attempts marked
+`IsSuperseded`). All methods have empty defaults. Observers run sequentially after
+the root completes, with `CancellationToken.None`; their exceptions are logged and
+never change the result. Per-scope state for observers lives in
+`IExecutionScope.Items`, reachable through `IExecutionScopeAccessor.Current`.
+
+### `ExecutionScopeEntries<T>` — per-scope state with an open/closed flag
+
+`NEvo.Transactions.Extensibility.ExecutionScopeEntries<T>` attaches entries that implement `IExecutionScopeEntry`
+(`IsOpen`) to the current `IExecutionScope`, and finds the visible or innermost one (innermost scope first, newest first).
+`NEvo.Audit` uses it for audited operations. An entry is open while its body runs; code that needs "the current entry"
+must check `IsOpen`.
+
+### `NEvo.Audit.Extensibility` — audit extension points
+
+Defined in `src/NEvo.Audit/Extensibility/`.
+
+- `IAuditStore`: one per store key. `Append` adds a record to the open transaction; `WriteFailureAsync` writes a final
+  failure record in its own transaction and reconciles an `OutcomeUnknown` record by operation id. `RequireRecords` (default
+  true) turns off the completeness check for stores that do not require a record per change.
+  `AttachPendingRecords` runs before each flush of an operation and puts back records the application dropped from its
+  unit of work (for example with `ChangeTracker.Clear()`); `PendingRecords` after the final flush must be zero, otherwise the
+  operation fails with `AuditRecordMissingException` (`audit-missing`) and rolls back.
+- `IAuditMetadataEnricher`: adds message, correlation and causation ids (`NEvo.Messaging.Audit` registers one).
+- `IAuditChangeSink`: how a store adapter attributes automatic changes and records change events to the innermost open
+  operation of its store.
+- `IAuditWriteExemption` (`NEvo.Audit.EntityFramework`): a narrow write outside an audited operation, consulted last, per
+  execution; it can never admit audit rows or recorded types.
+
+See [`NEvo.Audit`](../reference/packages/NEvo.Audit.md) and
+[`NEvo.Audit.EntityFramework`](../reference/packages/NEvo.Audit.EntityFramework.md).
+
+### `NEvo.Authorization.Extensibility` — authorization extension points
+
+Application code uses the `NEvo.Authorization` namespace only. The types that extend authorization live in
+`NEvo.Authorization.Extensibility` (`src/NEvo.Authorization/`), so ordinary development never sees snapshot
+management or executors:
+
+- `IAccessProvider` (with `AccessRequest`, `AccessSource`, `RoleDefinition`, `RoleAssignment`, `ScopeConstraint`,
+  `GrantProvenance`, `AccessProviderCapabilities`): supplies raw access input for an identity. Return `Left`, never
+  `Right`, on an outage. `GrantNormalizer` (and its results) normalizes that input; `AccessSnapshot` and
+  `AccessSnapshotMemo` hold one frame's snapshot (lazy, refreshed on expiry, fail closed).
+- `IAuthorizationExecutionState` and `IAuthorizationExecutionStateProvider`: the innermost authorization frame;
+  `IExecutionIdentitySource` and `IExecutionIdentityAccessor`: where the identity comes from; `IPermissionRegistry`.
+- `IAuthorizedQueryExecutor` with `AuthorizedUpdatePlan<T>`, `AuthorizedAssignment<T>`,
+  `IAuthorizedAssignmentVisitor<T, TResult>`, `ProtectedPath` and `UpdateDisjointness`: one executor per query provider.
+  It must finish materialization and dispose every reader before its task completes, never retain an expression, and
+  return `Proven` from `ProveUpdateDisjoint` only for a real proof. See
+  [`NEvo.Authorization`](../reference/packages/NEvo.Authorization.md) and
+  [`NEvo.Authorization.EntityFramework`](../reference/packages/NEvo.Authorization.EntityFramework.md).
+
+`Grant`, `IAuthorizer`, `PermissionRequest`, `AuthorizedQuery<T>` and the other application types stay in
+`NEvo.Authorization`.
+
+### `IInboundHeaderPolicy` — admitting inbound message envelopes
+
+`NEvo.Messaging.Context.IInboundHeaderPolicy` is consulted by `NEvo.Messaging.Web` at `/dispatch` ingress with the
+names of the reserved headers it removed; a `Left` ends the request. The default admits all, and
+`AddMessageAuthorization` installs one that rejects any `nevo-auth-*` key. See
+[Message context](message-context.md#reserved-headers).
+
+### Scope bindings and conditions
+
+Application extension points of authorization, registered with `AddScopeBindings<T>()`: `IScopeBindingProvider`
+binds dimensions per resource type and adds expressible conditions (`Condition<TPermission>`) and point-only ones
+(`IPointCondition<T>`). See the [authorization guide](../usage/authorization.md).
+
+### Audience boundary
+
+A `*.Extensibility` namespace (`NEvo.Transactions.Extensibility`, `NEvo.Audit.Extensibility`,
+`NEvo.Authorization.Extensibility`) holds what a library author implements or observes. Application code needs only the
+root namespace of a package, so keep new application-facing types out of `Extensibility` and new plug-in contracts out
+of the root (DEC-21). NEvo.Iam has no public extension contract yet; see
+[IAM extensibility](iam-extensibility.md).
+
 ### New processing strategies
 
 See `docs/development/processing-model.md` § "Intended extension points" — implement
@@ -70,12 +171,8 @@ registration order matters (first matching `ShouldApply` wins).
   configuration, no working repository). Supplying `PersistentStepExecutor` without
   writing your own `IOrchestratorStateRepository` implementation will not persist
   anything.
-- **Do not assume `AllowPermissionAttribute.PermissionName` is enforced.**
-  `ValidatePermissionMiddleware<TId, TUser>` (`NEvo.Messaging.Authorization`) never compares
-  `PermissionName` against the current user's permissions — matching is defined entirely
-  by whatever `IDataScopeMessageValidator<TDataScope, TMessage>` you supply. Treat
-  `PermissionName` as documentation/metadata unless your own validator explicitly checks
-  `permission.Name`.
+- **Do not concatenate the raw results of several access sources in one `IAccessProvider`.** Roles with the same id
+  are merged by normalization, so two systems' roles add up. See [IAM extensibility](iam-extensibility.md).
 - **Do not add a new project reference or external package without a specification and
   owner approval.** Both are explicit owner-approval gates (see
   `docs/development/package-boundaries.md` § "Changing a dependency" and § "External

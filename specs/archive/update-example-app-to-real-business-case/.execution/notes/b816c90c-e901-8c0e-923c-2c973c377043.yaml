@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: b816c90c-e901-8c0e-923c-2c973c377043
+kind: issue
+title: The room needs a version as concurrency token
+body: |-
+  From review finding F39. See rule 7 in `architecture.md`.
+
+  `Room` of RoomManagement needs a version as concurrency token. If the Domain does not have it yet, add it here. Without it a change that overlaps a deactivation can edit an inactive room. The loser gets `room.changed-meanwhile` (409). Save before publishing.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 4
+  attemptId: f8959264-20c2-402e-9f44-f09943e9cb0e
+  sessionId: 2c8adefb-f5b1-4c9f-8072-03eedfbbf187
+target:
+  taskId: booking-room-management
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/architecture.md
+createdAt: 2026-12-25T16:15:58.183Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

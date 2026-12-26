@@ -1,0 +1,41 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: audit-foundation
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-22T09:57:30.370Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+hostData:
+  kind: agent-attempt
+  attemptId: 0ff8c915-9d94-49e9-b5f7-eb6e427245c0
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 0f1d1222acea7c7287e9b8ab8d9a6cf79d7724e7ff36e77f50af900e637c472d
+  launch:
+    session: reuse
+endedAt: 2026-12-22T09:59:01.057Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: dced99ed-4901-4ba3-8a6c-f55b3b35cad8
+requestDigest: a75e5b832b55b0f8489befa293046cd6e57b3c617f7d735d2e30ae5856a8efb5
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Blocking A19, audit.md §4.5. src/NEvo.Audit.EntityFramework/EfAuditStore.cs:27-53 retains trust by object identity. EF Core 10 ChangeTracker.Clear explicitly emits no StateChanged events (verified in installed EF XML docs), and Tracked does nothing for FromQuery=false. Repeat ReviewFixTests.cs:194-210 using db.ChangeTracker.Clear() at line 203 instead of individual detach. After loading a secret, clear, set IsSecret=false, reattach the same object and modify only Value. The database row stays secret but both client snapshots look public. ChangeCapture.cs:101 trusts the stale marker and writes the value. Remove stale trust on every non-query tracking event, grant added-row trust only after a successful save (Added to Unchanged alone is possible without SQL), and add full-column warning/redaction regressions. Finding from inspection and EF documentation, no separate runtime probe. Transaction isolation fix verified by inspection and regression suite. dotnet build NEvo.sln -m:1 -v quiet passed with 45 warnings and zero errors. dotnet test NEvo.sln -m:1 --no-build -v minimal passed all 20 projects with zero skips. nevo-specflow docs check reported only two stale generated indexes. git diff --check clean for c7c9335b, cumulative check still flags NEvo.Messaging.csproj lines 18-19 (nonblocking).
+  artifacts: []

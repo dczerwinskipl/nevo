@@ -1,0 +1,76 @@
+schemaVersion: 1
+id: authorization-frames-and-point-checks
+title: Authorization frames, snapshot lifetime, authorizer and point checks
+type: implementation
+status: ready
+dependsOn:
+  - authorization-permission-model
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 1-identity-establishment-authorization-frames
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2a-foundation-execution-state-seam-package-graph
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 3-snapshot-lifetime-l1-dec-09-owner-approved-semantics
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 3b-freshness-boundary-for-handles-point-checks-and-deferred-queries
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 4-provider-contract-and-normalization
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 5-enforcement-semantics
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: failure-transaction-semantics
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-identity
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-bindings-and-conditions
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-execution-state-seam-no-messaging-reference
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: nevo-authorization-authorizer-and-access
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: error-cancellation-contracts
+    required: true
+  - kind: path
+    path: src/NEvo.Authorization
+    required: true
+  - kind: path
+    path: src/NEvo.Ddd.EventSourcing/Deciding/AggregateDeciderExtractor.cs
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

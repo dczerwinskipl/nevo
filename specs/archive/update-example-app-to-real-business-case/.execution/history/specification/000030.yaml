@@ -1,0 +1,147 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: breakdown-review
+attempt: 2
+sequence: 30
+startedAt: 2026-12-25T16:26:11.809Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: e26b8386-99eb-408d-8353-93cf38f4ebf5
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T16:27:36.212Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: 50d34db049dc02ff646a37e8a5999fa82b821fe692c427ea8f9d03fc123b5316
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    The breakdown fits the changed design. The 23 Tasks and their order stay, and their 16 open notes carry what the texts lack. I found no new problem.
+
+    **What I checked**
+
+    - Every change of the design since attempt 1 has a Task or a note: D16 and D17, the versions and their codes, the order of the steps when a period changes, the token endpoint and its limit, the identity host, and
+      the two hosting projects. No order between Tasks has to change for them.
+    - The notes against the architecture. They agree, and note 14fa2a4b says clearly that it counts where the text of `booking-availability` differs. Leaving approved texts alone is fine for me, because the notes reach the
+      agents of the Tasks.
+    - `specs documents validate`: valid.
+
+    **What I ran for F41**, on a copy of the author's program, SQL Server LocalDB, exit code 0. Two guests reserve the same room at the same moment, 20 rounds each, in the monolith and with two hosts:
+
+    | Days | Accepted at once | Losers accepted when they repeat |
+    |---|---|---|
+    | Overlapping | Exactly one in every round | None |
+    | Different | One in all rounds but one of the monolith | All 19 and 20 |
+
+    So the conflict for different days is the normal case at the same moment, and `room.changed-meanwhile` is the right answer. The program passes on only one kind of refusal between two hosts, so I saw the new code itself
+    only in the monolith. F41 belongs to the design review, which can close it with this run.
+
+    **Order of the next steps:** the review of `booking-domain` should ask for the versions (note f72e881c). The code has none for `Reservation` and for the room of RoomManagement yet, and three later Tasks build on them.
+
+    **What I did not cover:** the build and the tests of the repository, because this step changed only documents and notes; and the Tasks that nothing changed for, which I reviewed in attempt 1.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F36
+        change: verified
+        text: |-
+          The API draft has the rule, and note 2fba5d50 on rest-client-outcomes gives the trap, the order of the checks and the four tests of the token endpoint. The note reaches the agent of the Task, so it does
+          not have to be in the text.
+      - id: F37
+        change: verified
+        text: |-
+          The architecture has NEvo.Booking.Hosting for what every host needs. Note 4ca0c207 lets booking-room-management create it, and note 5839786a lists audit, migrations, Swagger and health with
+          tests for booking-service-hosting.
+      - id: F38
+        change: verified
+        text: |-
+          The Domain is the source of the codes, and a test compares it with Contracts. Note 14fa2a4b on booking-availability has all four codes and says where it overrides the text of the Task. The two older
+          notes are closed, so nothing contradicts it.
+confirmation:
+  state: confirmed
+  at: 2026-12-25T16:30:46.480Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: de49a2335266d106221dff9c4f491541a3de84362668a353ed06d9808d5e510c

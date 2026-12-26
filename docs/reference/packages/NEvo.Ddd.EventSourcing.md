@@ -175,11 +175,10 @@ public interface IAggregateAuthorization<TCommand, TAggregate, TId>
 aggregate types via reflection (`AggregateDeciderExtractor`/`AggregateEvolverExtractor`)
 — you write plain methods on your aggregate, not implementations of `IDecider`/
 `IEvolver` yourself. By convention (seen in
-`examples/ExampleApp/NEvo.ExampleApp.Documents.Api/Domain/Document.cs`): a decide method
+`examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/Document.cs`): a decide method
 takes the command, optionally followed by additional framework-resolved parameters
-(e.g. `ICurrentUser<Guid, TUser>`), and returns `Either<Exception, IEnumerable<TEvent>>`
-(e.g. `Create(CreateDocument)`, `Approve(ApproveDocument, ICurrentUser<Guid,
-DemoUser>)`); an evolve method takes an event and returns the new aggregate state (e.g.
+(e.g. `ICurrentIdentity`), and returns `Either<Exception, IEnumerable<TEvent>>`
+(e.g. `Create(CreateDocument)`, `Approve(ApproveDocument, ICurrentIdentity)`); an evolve method takes an event and returns the new aggregate state (e.g.
 `Apply(DocumentCreated)` — evolving can change the aggregate's runtime type, not just
 mutate it in place).
 
@@ -191,6 +190,12 @@ the convention, or an explicit `IEventSourcedCommandHandler.HandleAsync`) →
 loaded state) → synchronous `IEventPublisher.PublishAsync` per event, append always
 before publish. See `docs/development/event-sourcing.md` for the full lifecycle and
 authorization-ownership details.
+
+`AggregateConcurrencyException`, the conflict of a stream append, derives from
+[`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts). It keeps its name,
+message and data. It is now also an `InvalidOperationException`, and a transaction never retries
+it, also not through `TransactionRetryOptions.ShouldRetry`. See
+[what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
 
 ## Configuration
 
@@ -230,14 +235,14 @@ overload with defaults.
 - [`NEvo.Messaging.Cqrs`](NEvo.Messaging.Cqrs.md), [`NEvo.Messaging`](NEvo.Messaging.md)
   — both real dependencies; decider-backed commands are `Command`s dispatched through
   the normal CQRS/messaging pipeline.
-- `NEvo.Messaging.Authorization` — not a dependency of this package, but where
-  `ICurrentUser<TId, TUser>` and `PermissionDeniedException` live; a decision method may
-  request `ICurrentUser<TId, TUser>` via parameter injection without this package
+- `NEvo.Authorization` — not a dependency of this package, but where
+  `ICurrentIdentity` and `PermissionDeniedException` live; a decision method may
+  request `ICurrentIdentity` via parameter injection without this package
   referencing that one.
 
 ## Examples and tests
 
-- `examples/ExampleApp/NEvo.ExampleApp.Documents.Api` — the canonical, runnable
+- `examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api` — the canonical, runnable
   reference implementation: aggregate-method convention handling, message-level permission,
   decision-method parameter injection, both `MapCommandEndpoint`/`MapQueryEndpoint`
   mappings. See its own `WALKTHROUGH.md`.

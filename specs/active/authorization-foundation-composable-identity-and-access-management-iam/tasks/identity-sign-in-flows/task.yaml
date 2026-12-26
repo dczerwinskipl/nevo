@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: identity-sign-in-flows
+title: "NEvo.Iam.Identity: sign-in, MFA two-step, account self-service and the reference login UI"
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-22T18:10:56.656Z
+  reason: Superseded by its replacement from breakdown attempt 10 (note 99397e47)
+dependsOn:
+  - identity-server
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 9
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: architecture
+    section: 7b-iam-persistence-and-transaction-boundary-owner-decision-b25fd908-on-9ac71b90-dec-18
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 7a-account-protections-and-security-audit-owner-decision-on-b4b7daac-dec-16
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: 2b-transactional-execution-foundation-owner-decision-0a3e2937-on-488b8193-dec-19
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: specification-document
+    id: architecture-m34rhd
+    required: true

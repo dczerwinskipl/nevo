@@ -23,6 +23,14 @@ instructions:
     required: true
     applies: always
     delivery: inline
+  - id: web-conventions
+    title: NEvo front-end rules (source of truth)
+    description: Structure, dependency directions, state ownership and verification of the React code in web/iam.
+    source: ../instructions/web-conventions.md
+    required: true
+    applies:
+      when: changing code in web/iam or src/NEvo.Iam.AdminUi
+    delivery: auto
   - id: testing
     title: Verification by Task type
     source: ../instructions/testing.md

@@ -1,0 +1,38 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+kind: attempt
+step: api-and-design
+attempt: 14
+sequence: 43
+startedAt: 2026-12-21T16:39:57.214Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+hostData:
+  kind: agent-attempt
+  attemptId: 74fc1461-89ea-4641-97f3-03a5da06eea5
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  launch:
+    session: reuse
+endedAt: 2026-12-21T16:41:24.822Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.5
+    sessionId: 06fb7d93-6807-4b48-89da-534bf03cd02b
+requestDigest: 72806a42c87850c992bbcb653d296966518ff011e08113bf8ca14abe81a87cc5
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "Attempt 14 (architecture 7b, API, DEC-18). (1) Independent child outcomes across parent retries: a new message stage-510 middleware (just inside the message transaction 500) records each attempt's boundary transaction on its attempt node. In the final view the last attempt of every message boundary is kept whole. A superseded attempt discards only entries whose captured transaction IS that boundary transaction (the joined, re-executed work) and entries that never ran in a transaction. Entries whose transaction finished independently (RequiresNew handler boundary or isolated message boundary, any depth; Committed, RolledBack or Uncertain) are preserved and classified exactly once by their own transaction and OperationId. A re-executed child in the next attempt is a new operation with a new id. New T31: parent retry with a RequiresNew child whose audit insert faults once, handled before an unrelated transient parent error; exactly one durable Failed record for attempt 1's child after the parent commits, and none for the joined work. Variant: uncertain child commit, giving OutcomeUnknown by id (or none if its success record exists). (2) RequiresTwoFactor is consistently a challenge transition: architecture sign-in step 3, the new UI contract table in step 5 (Succeeded redirects; RequiresTwoFactor shows the second-factor page; Failed, LockedOut, NotAllowed and Left show one generic failure) and the IIamSignInService/IamSignInResult comments agree. T26 now includes the host-UI end-to-end flow (the reference login UI over WebApplicationFactory: password, then second-factor page, then valid TOTP, then an authenticated request; a wrong password is indistinguishable from an unknown user). The Task-impact list is updated."
+  artifacts: []

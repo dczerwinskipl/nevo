@@ -1,0 +1,130 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: correct-known-issues
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-25T14:31:19.235Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 5c29e66f-b392-4c6b-8d71-4184f42d8cdc
+hostData:
+  kind: agent-attempt
+  attemptId: 0558fb29-9033-4cf1-ac1f-799abf43273c
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: f484ed6fab79847f17dd797d10ceadce5adcb9498ec5ed6120edd3794e772b41
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-25T14:33:28.349Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 5c29e66f-b392-4c6b-8d71-4184f42d8cdc
+requestDigest: 58d5932cb62bb6489674be7ae8185ee405136af01c5e19c504d9e02422cbb4c0
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The three corrections the Task asks for are there, in the form of the existing entries, and no code changed. Two minor findings make statements more precise; neither blocks.
+
+    Scope: commit 67b9d09e changes docs/project/known-issues.md and SpecFlow's records only. The entries about the outbox and the discarded response body are untouched, as the Task says.
+
+    Checked against the source:
+    - AggregateEvolver: the map is a readonly instance field filled in the constructor, so removing the entry is right. No document under docs/ repeats the advice or links to the removed heading.
+    - PersistentStepExecutor and OrchestrationRunner: the entry describes the defect correctly.
+    - MessageAudit.cs:78: the entry describes the defect correctly for a store without a name.
+
+    Commands:
+    - `nevo-specflow docs check`: OK, 66 documents, corpus valid, index current.
+    - A temporary test project in .nevo/local/scratch/probe-review-known-issues (ignored by Git), run with `dotnet test`. It printed results and asserted nothing:
+      - A failed step is not saved. An orchestration resumed from Running repeats the failed step. A finished one is last saved as Running.
+      - An [Audited] handler, and a command selected by AuditAllCommands, on a store without a name return ResultIsNullException and the handler is not entered. With a named default store both succeed.
+
+    Not run: `dotnet build` and `dotnet test` of the solution, because no code changed. Not covered: audited event and query handlers were not executed.
+
+    Notes: I added one about the audit guide, whose statement on a missing store key did not hold in the setups I ran. Note c9bde813 (summary of known-issues.md) is right and stays open for the owner.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/project/known-issues.md:168-183
+        severity: minor
+        text: "The entry says that every audited handler whose policy has no store key gets ResultIsNullException. Executed, that is true only when the store is registered without a name (AddEntityFrameworkTransactions<T>() and no default store key). When all stores are named, as the audit guide shows, and only the default store key is missing, a command fails earlier, when its transaction opens, with TransactionConfigurationException \"No DbContext or shared connection is registered for store ''.\". A reader who forgot only the default key therefore does not see the described error. The usage advice is right in both cases, so this does not block. Expected fix: in \"Current behavior\", add the condition that the store is registered without a name."
+      - id: F2
+        change: raised
+        place: docs/project/known-issues.md:84-88
+        severity: minor
+        text: '"is still `Running` in the store" holds only after at least one step was saved. When the first step fails, SaveAsync is never called, so the store keeps the state it had before the run (executed - no save at all). The entry also leaves out that a fully compensated orchestration stays `Failed`, because CompensationCompleted is set after the last save too. The defect and the advice stay right. Expected fix: say that the store keeps the last saved status (`Running` after a saved step), and name the compensated case.'

@@ -19,6 +19,8 @@ public static partial class ServiceCollectionExtensions
         services.TryAddSingleton<IMessageHandlerProvider, MessageHandlerExtractor>();
         services.TryAddSingleton<IMessageHandlerRegistry, MessageHandlerRegistry>();
         services.TryAddSingleton<IMessageContextAccessor, MessageContextAccessor>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<NEvo.Transactions.Engine.IAmbientScopeBinder, NEvo.Messaging.Transactions.MessageContextScopeBinder>());
+        services.TryAddSingleton<IInboundHeaderPolicy, AdmitAllInboundHeaderPolicy>();
 
         // default middlesares
         services.AddMessageProcessingMiddleware<CorrelationIdMessageProcessingMiddleware>(MessageProcessingStage.Context);

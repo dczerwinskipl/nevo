@@ -4,9 +4,7 @@ type: reference
 title: Known issues
 status: current
 summary: >
-  Central, scannable list of confirmed defects and gaps across NEvo packages. Every
-  entry was previously documented only inside an individual package doc's Limitations
-  section; this document consolidates them into one place.
+  Central, scannable list of confirmed defects and gaps across NEvo packages.
 read_when:
   - checking known defects, gaps, and limitations across NEvo packages
 ---
@@ -18,60 +16,19 @@ behavior (if known), severity/usage recommendation, source location, and related
 spec/task where applicable. This is a documentation-accuracy list, not a
 code-fix backlog.
 
-## Authorization surfaces a generic HTTP 500, not 403
-
-- **Affected feature:** `NEvo.Messaging.Authorization`'s permission enforcement, exposed
-  over HTTP via `NEvo.Messaging.Web`.
-- **Current behavior:** `ValidatePermissionMiddleware` returns a `Left` on
-  permission-denied. `NEvo.Messaging.Web`'s `MapMessagesEndpoints`/`MapCommandEndpoint`
-  map **every** `Either.Left` — including a permission-denied failure — to the same
-  generic `Results.Problem(statusCode: 500)`.
-- **Practical consequence:** A client cannot distinguish "you don't have permission"
-  from any other server-side failure by status code alone.
-- **Intended behavior:** Not specified anywhere in the codebase — no `403`-mapping
-  design exists yet.
-- **Severity / usage recommendation:** If your API needs a `403 Forbidden`, add your own
-  result-handling layer that inspects the exception message/type before it reaches
-  `NEvo.Messaging.Web`'s default mapping.
-- **Source:** `NEvo.Messaging.Authorization` (validation-failure behavior),
-  `NEvo.Messaging.Web` (endpoint mapping).
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## `AllowPermissionAttribute.PermissionName` is not checked
-
-- **Affected feature:** `[AllowPermission(name, validatorType)]` permission enforcement.
-- **Current behavior:** `ValidatePermissionMiddleware` iterates every permission the
-  current user has and calls your supplied validator's `Validate(...)` for each; access
-  is granted the moment any permission validates. `PermissionName` itself is never
-  compared against the user's permission names by this middleware — matching is defined
-  entirely by your own validator.
-- **Practical consequence:** Declaring `[AllowPermission("orders:create", ...)]` does
-  not, by itself, restrict access to users holding a permission named `"orders:create"`
-  — a validator that ignores the permission's name will grant access based on other
-  criteria alone.
-- **Intended behavior:** Unclear — the attribute's own shape suggests `PermissionName`
-  should gate access, but no enforcement path does this.
-- **Severity / usage recommendation:** Treat `PermissionName` as documentation/metadata,
-  not enforcement, unless your own validator implementation explicitly checks
-  `permission.Name`.
-- **Source:** `NEvo.Messaging.Authorization`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## The default event store is a non-functional stub
+## The default event store is not durable
 
 - **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AddEventSourcing()` DI registration.
-- **Current behavior:** The default `IEventStore` registered is `FakeEventStore`:
-  `AppendEventsAsync` does nothing and reports success; `LoadAggregateAsync`/
-  `LoadProjectionAsync` always return "not found."
-- **Practical consequence:** Using `AddEventSourcing()` as-is silently discards every
-  event — commands appear to succeed but nothing is persisted, and nothing can be loaded
-  back.
-- **Intended behavior:** A consumer is expected to register a real `IEventStore`
-  implementation (the registration uses `TryAddScoped`, so overriding it is supported)
-  — but no real implementation ships anywhere in this repository today.
-- **Severity / usage recommendation:** Do not rely on `AddEventSourcing()`'s default
-  wiring for anything beyond exercising the decide step. Write and register your own
-  `IEventStore` before using event sourcing for real persistence.
+- **Current behavior:** The default `IEventStreamStore` registered is `FakeEventStore`, a
+  working in-memory store with an expected-version check.
+- **Practical consequence:** Every event is lost when the process ends, and processes do
+  not share streams.
+- **Intended behavior:** A consumer is expected to register a durable `IEventStreamStore`
+  implementation (the registration uses `TryAddSingleton`, so a store registered first is
+  kept) — but no durable implementation ships anywhere in this repository today.
+- **Severity / usage recommendation:** Use `AddEventSourcing()`'s default store for tests
+  and examples only. Register your own `IEventStreamStore` before using event sourcing for
+  real persistence.
 - **Source:** `NEvo.Ddd.EventSourcing`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
@@ -114,18 +71,38 @@ code-fix backlog.
 - **Source:** `NEvo.Orchestrating.EntityFramework`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## Outbox publishing and relational test coverage
+## `PersistentStepExecutor` does not record a failed or finished orchestration
 
-`AddEntityFrameworkOutbox<TDbContext>()` now registers the EF store and message
-headers survive a JSON round-trip. Three delivery features remain deferred.
+- **Affected feature:** `NEvo.Orchestrating`'s `PersistentStepExecutor` and
+  `OrchestrationRunner`.
+- **Current behavior:** `PersistentStepExecutor` chains the lock, the step and `SaveAsync`
+  with `BindAsync`, so a step that returns `Left` skips `SaveAsync`, although the comment
+  below says that partial state is committed. `OrchestrationRunner` sets `Failed` and
+  `Completed` after the executor has returned, and nothing saves the state then.
+- **Practical consequence:** Applies once an `IOrchestratorStateRepository` exists (see "No
+  orchestration-state persistence implementation exists" above). An orchestration that
+  stops after a failed step and before a compensation step is saved is still `Running` in
+  the store, so resuming it repeats the failed step instead of compensating. An
+  orchestration that finished successfully also stays `Running`.
+- **Intended behavior:** The repository holds the failed and the finished status.
+- **Severity / usage recommendation:** Do not rely on the stored status to resume an
+  orchestration.
+- **Source:** `NEvo.Orchestrating` (`PersistentStepExecutor.cs`, `OrchestrationRunner.cs`).
+- **Related spec/task:** Found during the `update-example-app-to-real-business-case`
+  specification, which does not repair it.
 
-- **Locking.** Concurrent readers can select the same row. Coordinate consumers externally.
-- **Partition assignment.** Writes use partition zero even when a partition key is present.
-- **Background publisher.** Supply a worker to poll and deliver stored envelopes.
-  `AddOutbox()` selects the publishing strategy that stores them.
+## Limits of the outbox
 
-Relational transaction tests run on SQLite. SQL Server container tests remain deferred.
-Review provider-specific migrations and clustered indexes against your target database.
+- **Affected feature:** `NEvo.Messaging.EntityFramework`'s outbox and outbox delivery.
+- **Current behavior:** Partitions are not assigned: rows are written with partition zero also when they have a partition
+  key. Published and discarded rows are never deleted. With `AddOutbox()` alone nothing sends the rows and concurrent readers
+  can select the same one. The delivery keeps the order of publishing, which depends on the clocks of the instances.
+- **Practical consequence:** The table grows. A publisher of your own has to be coordinated.
+- **Intended behavior:** Not specified.
+- **Severity / usage recommendation:** Remove old rows yourself, use the delivery or coordinate your readers, and review
+  migrations and clustered indexes against your database. See the [limits of the delivery](../usage/inbox-outbox.md#limits).
+- **Source:** `NEvo.Messaging`, `NEvo.Messaging.EntityFramework`.
+- **Related spec/task:** `update-example-app-to-real-business-case`.
 
 ## `RestClientServiceBase.GetAsync` puts query parameters in the request body
 
@@ -141,42 +118,6 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Severity / usage recommendation:** Likely unintentional — confirm this is what you
   want before relying on `GetAsync` with query parameters.
 - **Source:** `NEvo.Web`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## `AllowPermissionAttribute`'s validator-type check is disabled
-
-- **Affected feature:** `[AllowPermission(name, validatorType)]`'s constructor-time
-  validation.
-- **Current behavior:** The constructor's check that `validatorType` implements
-  `IDataScopeMessageValidator<,>` is commented out in source (`// TODO fix that,
-  something from with generics`).
-- **Practical consequence:** Supplying an incorrect `validatorType` is not caught at
-  attribute-declaration time — `ValidatePermissionMiddleware` instead throws at runtime,
-  the first time the handler actually runs, when it tries to construct the type via
-  `ActivatorUtilities.CreateInstance`.
-- **Intended behavior:** A compile-time or attribute-construction-time check that
-  `validatorType` actually implements the required interface.
-- **Severity / usage recommendation:** Double-check `validatorType` by hand when adding
-  `[AllowPermission]` — an incorrect type surfaces only at first invocation, not at
-  startup or compile time.
-- **Source:** `NEvo.Messaging.Authorization`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## `AggregateEvolver`'s evolver map does not rebuild across instances
-
-- **Affected feature:** `NEvo.Ddd.EventSourcing`'s `AggregateEvolver`.
-- **Current behavior:** The evolver map is a `static` field, lazily built via `??=` from
-  whichever `AggregateEvolver` instance is constructed first with its `aggregateTypes`
-  array. Constructing a second `AggregateEvolver` with a *different* set of aggregate
-  types does not rebuild the map — it silently keeps the first instance's set.
-- **Practical consequence:** In a process that constructs more than one
-  `AggregateEvolver` with different aggregate-type sets, the second (and later)
-  instances silently evolve against the wrong/incomplete type map.
-- **Intended behavior:** Per-instance evolver maps, or a DI-registered registry (source
-  itself has a `// TODO: add DI with some registry?` comment acknowledging this).
-- **Severity / usage recommendation:** Only construct one `AggregateEvolver` per
-  process, covering every aggregate type you need.
-- **Source:** `NEvo.Ddd.EventSourcing`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
 ## A persistently failing migration takes the whole host down
@@ -195,45 +136,31 @@ Review provider-specific migrations and clustered indexes against your target da
 - **Source:** `NEvo.EntityFramework`.
 - **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## A failed HTTP response's body is discarded
+## Client-credentials authentication configured through options hangs the client
 
-- **Affected feature:** `NEvo.Web`'s `HttpClientServiceBase.SendAsync`.
-- **Current behavior:** The error branch has a `// TOOD: add some extractor for details
-  of error` comment — a non-success response's body is discarded; only the status code
-  reaches the resulting `HttpRequestException` message.
-- **Practical consequence:** Callers cannot see the failed response's body (e.g. a
-  downstream API's structured error details) through this wrapper.
-- **Intended behavior:** Extract and surface the response body's error detail.
-- **Severity / usage recommendation:** If you need the failed response body, don't rely
-  on `HttpClientServiceBase.SendAsync`'s error wrapping alone.
+- **Affected feature:** `NEvo.Web`'s `HttpClientServiceConfiguration.AuthenticationStrategy` with
+  `OAuthAuthenticationStrategy`.
+- **Current behavior:** Setting the strategy in an options configuration that resolves `IHttpClientServiceFactory` makes
+  the factory wait for itself, so the first command of the host hangs without an error. The strategy also sends no scope.
+- **Practical consequence:** Create the strategy when the first message is sent and reuse it, so that it keeps its token,
+  as `examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs` does.
+- **Intended behavior:** A registration method for client credentials.
+- **Severity / usage recommendation:** Follow the example's shape.
 - **Source:** `NEvo.Web`.
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
 
-## Example app: ServiceB's internal dispatch endpoint is unauthenticated
+## An `[Audited]` handler without a default store key fails with an unclear error
 
-- **Affected feature:** `examples/ExampleApp`'s cross-service dispatch scenario
-  (`ServiceB.Api`'s `/api/messages/dispatch` endpoint).
-- **Current behavior:** `ServiceB`'s `/api/messages/dispatch` endpoint (the receiving
-  side of `ServiceA`'s cross-service dispatch) has no `.RequireAuthorization()` call —
-  unlike `ServiceA`'s equivalent — so this internal dispatch path is unauthenticated in
-  this example.
-- **Practical consequence:** Any caller that can reach `ServiceB` directly can invoke
-  this endpoint without a token, bypassing the authorization exercised elsewhere in the
-  walkthrough.
-- **Intended behavior:** Not stated — this is example-app configuration, not framework
-  behavior; a real deployment would need its own decision about internal-endpoint
-  authentication (e.g. network isolation, service-to-service auth).
-- **Severity / usage recommendation:** Example-app-scoped gap, not a framework defect.
-  Do not copy this endpoint's lack of authorization into a real service without an
-  explicit decision to do so.
-- **Source:** `docs/usage/example-app-walkthrough.md` (Scenario 4).
-- **Related spec/task:** First documented by the archived `nevo-documentation-foundation` change.
-
-## Excluded: example app's hardcoded roles (intentional simplification, not a defect)
-
-Every token issued by the example app's Identity service carries 3 hardcoded roles
-(Manager, Admin, Invalid), regardless of which user authenticated — marked
-`// hardcoded for testing` in source (`Routes.cs`). This is an **intentional
-simplification** for the walkthrough (so the guide can talk about "the Admin role"
-without a separate role-assignment step), not a defect, and is not listed as an issue
-above.
+- **Affected feature:** `NEvo.Messaging.Audit`'s audited message handlers.
+- **Current behavior:** When the handler's transaction policy has no store key (no default
+  store key and no explicit `StoreKey`), `AuditedHandlerSelector.Select` returns `null`
+  from `Match`. LanguageExt rejects that with `ResultIsNullException` instead of
+  `AuditConfigurationException`. The same applies to the command handlers that
+  `AuditAllCommands` selects.
+- **Practical consequence:** The handler is not run, and the error does not say that a
+  store key is missing.
+- **Intended behavior:** Not decided: either support a store without a name, as `IAuditedExecutor` does, or return
+  `Left(AuditConfigurationException)` everywhere. See the [audit guide](../usage/audit.md#without-a-default-store).
+- **Severity / usage recommendation:** Name the store and make it the default store.
+- **Source:** `NEvo.Messaging.Audit` (`MessageAudit.cs`).
+- **Related spec/task:** Found during the `update-example-app-to-real-business-case`
+  specification, which does not repair it.

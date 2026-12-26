@@ -1,0 +1,42 @@
+version: 4
+specId: 71115d14-0d09-4d6d-86ae-48c4aae1523d
+taskId: iam-mfa-enforcement
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-23T14:43:05.540Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 46be0eb8-0354-4ebe-88c3-41166d38c684
+hostData:
+  kind: agent-attempt
+  attemptId: deda96bd-7b24-4c3d-abb4-889e32854da8
+  workspaceId: 87699c74-9470-4390-96b6-d1e48ea57ce6
+  contextDigest: 6b644618fa0784d1e9d6878a8e793b6f94d00fc65c60a7d77c90ef0d07777c29
+  launch:
+    session: fresh
+    effort: medium
+endedAt: 2026-12-23T15:14:51.391Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 46be0eb8-0354-4ebe-88c3-41166d38c684
+requestDigest: b7eb9e51c91f35ed907e2ee6f1b18abb317debb8b9ca591862183ed18a44deb4
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Management access now needs MFA at once (DEC-31): IamMfaRule, the filter in IamAccessProvider, the startup check, amr in the access token, the derived SecurityStampValidator, H3 and H15-H18, and the three docs. Review: (1) IamMfaRule also holds the identity table (AllowsManagement); Identity now takes the Development exception from the environment resolved from DI. (2) The IAM startup validator knows the UseNevoIam provider by its service descriptor, so the check runs only with AddNevoIam. (3) Identity replaces ISecurityStampValidator; a host that replaces it again loses the session end, not the denial. (4) The access token carries amr as the string mfa, not an array as in RFC 8176; the JWT handler and OpenIddict validation both accept it (tested). (5) Changed expectation: AccountSelfServiceTests asserted a refreshed token has no amr, now asserts it has mfa. Shared helpers give test users amr=mfa. No package references added. Checks: dotnet build NEvo.sln 0 errors, 45 warnings. Last full dotnet test NEvo.sln: one failure, ExampleHostTests.T26 (EF 'more than twenty IServiceProvider instances'); all other tests passed, none skipped; the Identity project alone passed 117/117 three times. T26 is order dependent and fails the same way on the untouched base commit ed07afee when run last (note 704dd311). docs check reports only the two stale generated indexes (owner follow-up)."
+  artifacts: []

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Not in NEvo.sln and not a package yet: its build needs the compiled console. See web/iam/README.md. -->
+    <IsPackable>false</IsPackable>
+    <Site>$(MSBuildThisFileDirectory)../../web/iam/dist/admin/</Site>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="$(Site)**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="RequireSite" BeforeTargets="CoreCompile" Condition="!Exists('$(Site)index.html')">
+    <Error Text="Build the frontend first: npm run build in web/iam." />
+  </Target>
+
+</Project>

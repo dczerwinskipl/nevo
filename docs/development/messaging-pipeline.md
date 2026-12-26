@@ -45,7 +45,10 @@ then runs through its own chain before `HandleAsync`.
 | 700 | Custom | — |
 
 `AddMessages()` supplies correlation, causation and telemetry. Register
-[authorization](../usage/authorization.md) at the two Authorization stages.
+[authorization](../usage/authorization.md) at the two Authorization stages;
+`AddMessageAuthorization` (`NEvo.Messaging.Authorization`) does so with
+`AuthorizationContextMiddleware` (message 300) and `PermissionEnforcementMiddleware`
+(handler 200), see [Authorization stages](#authorization-stages).
 `AddTransactionalMessaging()` adds message retry, message transaction and
 handler transaction middleware. With `InboxOptions.RequireTransaction` enabled,
 the transaction middleware rejects an inbox at or before its own order in the
@@ -57,6 +60,52 @@ and resumes strictly after the current order. Choose distinct orders when
 placement matters. `PollyPolicyMessageProcessingMiddleware` at handler
 Resilience passes through once in an active transaction. Only the outer
 message retry stage can replay a [transaction](transaction-model.md).
+
+## Authorization stages
+
+```
+message chain:  Authorization 300 → TransactionRetry 400 → Transaction 500 → Inbox 600 → strategy
+  strategy → per handler:  Authorization 200 → Transaction 300 → Inbox 400 → [Guard 450] → Resilience 500 → handler
+```
+
+- **Message 300, `AuthorizationContextMiddleware`**: establishes the frame, identity and an
+  empty snapshot memo. It makes no provider call, so an authenticated message without
+  requirements never contacts the access provider. Retry attempts re-run only stages
+  above 400 in a child context that inherits the feature.
+- **Handler 200, `PermissionEnforcementMiddleware`**: for every handler invocation and
+  attempt it pushes a fresh tracker, collects `[RequirePermission<T>]` from the message type
+  and the handler method (AND), resolves the snapshot lazily and checks the grant by id and,
+  when a `For<TMessage>()` binding exists, the message itself. Without requirements it only
+  calls `next()`. A denial or a failed resolution is a `Left`: it sits outside the handler
+  transaction and inbox but inside the message transaction, which rolls back together with
+  its inbox row. Neither is transient, so neither is retried by default.
+- **Handler 450, `ScopedAccessGuardMiddleware`** (opt-in `EnableScopedAccessGuard`, a
+  development and test tool): inside the handler transaction (300) and inbox (400), outside
+  resilience (500). A duplicate delivery is short-circuited by the inbox before it, so it
+  never sees one. After a `Right` from the handler it returns
+  `Left(ScopedAccessNotEnforcedException)` when a required scoped permission was neither
+  checked against the message nor consulted. The inbox then does not register the handler
+  and the transaction rolls back; without an active transaction the message still fails but
+  nothing rolls back.
+
+## Audit stages
+
+`NEvo.Messaging.Audit` adds two handler-level middlewares, for audited handlers only (`[Audited]` or
+`AuditAllCommands`):
+
+- **Handler 150**, before enforcement (200): allocates the audit operation, so that a permission denial has an
+  operation to be recorded against, and so do the handler transaction (300) and inbox (400).
+- **Handler 460**, inside the inbox (400) and the guard (450), outside resilience (500): opens the operation's
+  execution scope around the handler. A duplicate delivery never reaches it, so it writes no second record.
+
+The audit **outcome** is not decided by a message stage. An observer of the transaction engine
+(`IExecutionLifecycleObserver`) classifies each operation from the final outcome, after retries and commit or
+rollback, so a message stage cannot report success for work that was rolled back. See
+[`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) and [Audit](../usage/audit.md).
+
+The message retry and transaction middlewares are adapters: they resolve the policy and hand the pipeline to the
+`NEvo.Transactions` engine, which owns transactions and the retry loop (see the
+[transaction model](transaction-model.md)).
 
 ## Middleware pattern
 
@@ -87,6 +136,14 @@ Handler adapters, built on the shared `MessageHandlerAdapter`
 (`src/NEvo.Messaging/Handling/MessageHandlerAdapter.cs`), normalize different handler
 interface signatures into `IMessageHandler`. The contract a third-party handler-type
 author must implement is documented in `docs/development/extension-points.md`.
+
+## HTTP edge and inbound headers
+
+`NEvo.Messaging.Web` strips reserved headers from `/dispatch` envelopes and consults
+`IInboundHeaderPolicy` before processing (see [Message context](message-context.md)); with
+message authorization installed any `nevo-auth-*` key rejects the request. What
+each endpoint answers for a `Left` is the
+[status mapping of `NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping).
 
 ## Stable guarantees
 
