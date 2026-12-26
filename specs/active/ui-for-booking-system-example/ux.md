@@ -1,6 +1,6 @@
 # UX
 
-Decided with the owner on 2026-12-26 (U1 to U6 in the [overview](overview.md#owner-decisions-2026-12-26), S1 to S5 in [Screens and states](#screens-and-states)). *Assumption* marks what nobody has confirmed. What the
+Decided with the owner on 2026-12-26 (U1 to U8 in the [overview](overview.md#owner-decisions-2026-12-26), S1 to S12 in [Screens and states](#screens-and-states)). *Assumption* marks what nobody has confirmed. What the
 API has today is in [Screen data](screen-data.md).
 
 ## User and goal
@@ -27,8 +27,8 @@ reception could work with them, the developer understands the system without rea
 
 1. **Enter.** Sign in at the identity host and come straight back.
 2. **Find.** The guest says from when to when, and for how many people. Reception enters the days and sees the free rooms.
-3. **Choose.** Rooms by name with their capacity. The guest agrees to one.
-4. **Hold.** Reception reserves it. From now on the room is held for 15 minutes, and nobody else can take it.
+3. **Choose.** Rooms by name with their capacity. Choosing one shows a summary; the guest agrees to it. Nothing is held yet.
+4. **Reserve.** Reception presses "Reserve room". From now on the room is held for 15 minutes, and nobody else can take it.
 5. **Agree.** Reception goes through the details with the guest while the time runs.
 6. **Confirm**, in the same conversation and by the same person (U5).
 7. **See the result:** confirmed, which room, which days. Then the next guest.
@@ -53,9 +53,9 @@ Once, at the beginning, the manager gives their hotel a name, so that everybody 
 
 | What happens | What the user must be able to do |
 | --- | --- |
-| The conversation is interrupted after the hold | Come back to it from any place, with the time that is left. A waiting reservation must not be forgotten |
+| The conversation is interrupted after the hold | Come back to it with the time that is left. A waiting reservation must not be forgotten |
 | The 15 minutes are over | See that the room is no longer held. Look whether it is still free, reserve again, and cancel the old one |
-| The guest does not want the held room | Cancel it at once and stay with the same days, to choose another room |
+| The guest does not want the room | Before reserving: go back, nothing has to be undone. After it: cancel it, and start again with the same days |
 | Nothing is free | Change the days without entering everything again |
 | Somebody took the room in between | Learn it, and see the rooms that are free now |
 | A colleague changed the same reservation | Learn it, and see the present state before acting |
@@ -83,7 +83,7 @@ separately.
 | Confirm now? | Room, days, nights, time that is left | The room goes to somebody else | Yes, but **whether the hold is still valid is only an estimate** from the time |
 | Is something waiting? | Which reservations are not confirmed, and which of them are overdue | A forgotten guest, a room blocked or lost | Partly: overdue ones have a list, waiting ones need a filter |
 | Which reservation is meant | Room, days, state | A change of somebody else's stay | **Missing:** find by room and days, leave out past and cancelled ones |
-| Which other days | The present days, the days that cannot be chosen, whether the room is free then | A refusal in front of the guest | In another form: free rooms of the new days, looked up for this room |
+| Which other days | The present days, the days that cannot be chosen, whether the room is free then | A refusal in front of the guest | In another form: free rooms of the new days, looked up for this room. The nights of its other reservations need a filter by room |
 | Confirm the change or withdraw it | Both periods, which one is given up, time that is left | The guest loses the old days | Yes |
 | Cancel | Which stay it is, and that it is final | A stay is lost for good | Yes |
 | Deactivate a room | That it is final, and which coming reservations it has. They stay valid | A room is lost for good | **Missing:** reservations of one room |
@@ -99,11 +99,12 @@ Everything else can be put together from what exists. **Not** added: a guest, wh
 
 ### Usability
 
-- **First** the days and the free rooms, because a guest is waiting. **Second** what waits for a confirmation: always noticeable, with the time that is left, and quiet when
+- **First** the days and the free rooms, because a guest is waiting. **Second** what waits for a confirmation: always noticeable by its number and the shortest time, and quiet when
   there is nothing. **Third** finding an existing reservation. Rooms are a place of their own for managers.
 - **Never to remember, count or look up:** ids, the number of nights, the minutes that are left, which day is free again, codes of refusals.
 - **What goes wrong most easily, and how it is prevented:**
-  - The reservation looks finished after "Reserve". It must look unfinished until it is confirmed.
+  - The summary looks like a reservation. It says that the room is not reserved yet.
+  - The reservation looks finished after "Reserve room". It must look unfinished until it is confirmed.
   - The last day is taken for a night. The screen says "departure" and shows the nights.
   - "Confirm" takes over a proposed period that the user has not seen. The question names the days, and the present state is read before.
   - "Pending" is believed, although its time is over. Overdue is shown as a state of its own.
@@ -124,54 +125,66 @@ Everything else can be put together from what exists. **Not** added: a guest, wh
 
 ## Screens and states
 
-The [mock of the whole application](mockups/booking-app.html) was accepted by the owner on 2026-12-26. Its second version corrects what the review found. The third adds "Hotels" (U7) and the states of unknown rights, and was accepted on the same day. It is in Polish, and the list "Makieta, pokaż stan" above it opens
-every state it has. Its data are invented. Where this text and the mock differ, this text is right; the differences are in
+The [prototype of the whole application](mockups/booking-app.html) was accepted by the owner on 2026-12-26. It replaces the earlier mock and is made of the real components of Nevo UI, so its frame, its panel and
+its behaviour on a phone are those the application will have. It is in Polish. The line under it, "Stan w prototypie", does not belong to the application: it opens 21 states, and "Zegar +5 min" moves the clock. Its
+data are invented, and its file is packed, so it is for looking and clicking, not for reading its code. Where this text and the prototype differ, this text is right; the differences are in
 [Not in the mock](#not-in-the-mock).
 
-The owner also decided on the mocks:
+The owner also decided on the mocks. S2 and S4 were replaced when the screens were designed again; S6 to S12 come from then.
 
 | # | Decision |
 | --- | --- |
-| S1 | "New stay" opens with tomorrow and one night filled in, and shows the free rooms at once |
-| S2 | What waits for a confirmation stands as rows on top of "New stay", with a number in the navigation. Without waiting reservations there is nothing |
+| S1 | A new reservation opens with tomorrow and one night filled in, and shows the free rooms at once |
+| S2 | What waits for a confirmation has its own tab, with the number and the shortest time in its name: "Waiting 3 · 4:12". It stands nowhere else as a separate list |
 | S3 | A proposed period has two actions only: confirm it, or keep the present one. Cancelling the reservation is possible after that |
-| S4 | The calendar is as in the mock: two months, closes with the day of departure, and stands open in "Change dates". It is built in the example; moving it to Nevo UI is proposed later |
+| S4 | The calendar always stands open and shows five weeks, so the change of a month is not cut. It is built in the example; moving it to Nevo UI is proposed later |
 | S5 | "Hotels" is a place of its own, the last in the navigation. "Add hotel" is shown only to users with the right for all hotels, although no demo user has it |
+| S6 | There is no place "New stay". "Add reservation" on Reservations opens a narrow panel beside the list, with two steps: choose a room, then a summary with an ordinary button |
+| S7 | Choosing a room holds nothing. **The 15 minutes begin with "Reserve room"** in the summary. Then the reservation is confirmed with "Confirm reservation" |
+| S8 | Details, a change of dates, a room and a hotel are panels beside the list, not dialogs. On a phone a panel fills the screen. The question before something final stands at the bottom of the panel |
+| S9 | A list says only what is not ordinary: "Confirmed" is not written in a row. A state is text without a frame, the time that is left is text without a bar |
+| S10 | On a phone the tabs are visible from the start. A drop-down list alone was rejected: it hides that there are other tabs. After scrolling, when the tabs are gone, the name of the view with a list of the others floats between the menu button and "…" |
+| S11 | On a phone every row that opens has an arrow at its end, because there is no hover there. In a wide window there is none. It is an exception to the present rule of `docs/development/ui-design.md` and of Nevo UI; the owner changes the rule separately |
+| S12 | No grid of days, no dashboard, and nothing the API does not have |
 
 ### The whole application
 
 | Place | Who sees it | For |
 | --- | --- | --- |
-| **New stay** | `rooms.read`, `availability.read`, `reservations.read` and `reservations.manage` | A guest wants a room |
-| **Reservations**, and the page of one | `reservations.read`; actions need `reservations.manage` | A guest asks about a stay |
+| **Reservations**, and the panel of one | `reservations.read`; actions need `reservations.manage` | A guest asks about a stay, and the start page |
+| "Add reservation" on it | `rooms.read`, `availability.read`, `reservations.read` and `reservations.manage` | A guest wants a room |
 | **Rooms** | `rooms.read` and `rooms.manage` | The manager keeps the list right |
 | **Hotels** | `hotels.manage` in at least one hotel | The manager gives a hotel its name |
 
 - The first place the user may see is the start page. Rights count in the chosen hotel. Only "Hotels" does not depend on it: it is about all hotels the user may manage, so it stays when the hotel is
   changed.
-- **Top of the navigation:** name of the hotel, "Room reservations" under it. With rights in several hotels it is a button with a menu of their names. A change opens the start page of the
-  other hotel. The browser remembers the last one; the first time it is the first by name. The menu has only hotels in which the user may see at least one place;
+- **One layout for all places:** a list, and beside it one panel (about 400 px, its width can be changed). The row whose panel is open is marked. Opening another row changes the panel. The arrow in its heading goes one
+  step back, the cross closes the panel; in the first step both close it. The main actions stand at the bottom of the panel and are always visible.
+- **Top of the navigation:** "nevo booking", and under it the hotel. With rights in several hotels it is a picker with their names. A change opens the start page of the
+  other hotel. The browser remembers the last one; the first time it is the first by name. The picker has only hotels in which the user may see at least one place;
   for a user with a right for all hotels these are the hotels of the list.
 - **No hotel to choose.** This happens only with a right for all hotels and no hotel named in any right, because the hotels then come only from the list. The list is empty: "Hotels" is the only place and the
   start page, with "No hotels yet"; without `hotels.manage` the same words fill the page, without "Add the first one." and with "Sign out". The list cannot be read: a page "Could not load the hotels", with
   "Try again" and "Sign out", and no places.
 - **A hotel without a name**, or when names cannot be read: "Hotel …00000a", everywhere a name would be. It is the **end** of the id: the ids of the demo hotels differ only there. `ShortId` of the
   console shows the beginning, so it does not fit. This is the only id on the screens.
-- **With several hotels a narrow window shows the name of the hotel under the title of every page**, also of one reservation, because the navigation is closed there (AC9). It is text; the hotel is
-  changed in the navigation. With one hotel, and on "Hotels", this line is not there.
+- **With several hotels, when the navigation is closed, the name of the hotel stands under the title of the page** (AC9). It is text; the hotel is changed in the navigation. With one hotel, and on "Hotels", this
+  line is not there. The panel of a reservation that fills a phone has no such line in the prototype; it gets one under its title.
 - **Bottom of the navigation:** user name, with a menu for language, theme and sign-out.
-- **Number at "Reservations":** all waiting and overdue ones of the hotel, whatever the filters are. Not shown when it is 0. On a narrow window it is at the menu button.
-- **No right for any place in any hotel** (`admin`, `piotr`): no navigation entries; "You have no access to reservations" and "Sign out". Never an empty list. The top of the navigation has only
-  "Room reservations" and no hotel. The text does not say that the account has no rights at all: `piotr` has some, for maintenance.
+- **Number at "Reservations" in the navigation:** all waiting and overdue ones of the hotel, whatever the filters are. Shown in the other places only, because on Reservations the tab says it. Not shown when it is 0.
+- **No right for any place in any hotel** (`admin`, `piotr`): no navigation entries; "You have no access to reservations" and "Sign out". Never an empty list. The navigation shows no hotel. The text does not say
+  that the account has no rights at all: `piotr` has some, for maintenance.
 - **Rights that cannot be read are not missing rights** ([below](#rights-that-cannot-be-read)).
-- **Every place has an address**, also the chosen days, the number of people, the filters and one reservation. After signing in again the user is back at that address (30 minutes, see
-  [When it does not go straight](#when-it-does-not-go-straight)).
+- **Every place has an address**, also the tab, the filters, the open panel, and in a new reservation the chosen days, the number of people and the room. After signing in again the user is back at that address (30
+  minutes, see [When it does not go straight](#when-it-does-not-go-straight)). "Back" of the browser goes one step back in the panel, then closes it.
 - **Read again:** after every action, when a countdown reaches zero, and when the user comes back to the window. Countdowns count by themselves.
 - **Done, but the reading after it failed:** every action answers nothing, so the new state is read afterwards. When only this reading fails, the screen says that the action **was done** and that the
   present state could not be read, with "Try again", which reads and does not repeat the action.
-- **Slow:** the pressed button shows a spinner and the present form of its verb ("Reserving"), and no other action can be used. After 2 seconds a line says that it takes longer than usual.
+- **Slow:** the pressed button shows a spinner and the present form of its verb ("Reserving"), and no other action can be used. After 2 seconds a line above the button says that it takes longer than usual.
+- **An action failed:** the message stands directly above the button that was pressed, so it is seen without scrolling, and the button tries again.
 - **Loading** keeps the headings and filters and shows grey lines in place of the rows. **Failed to load** says what, with "Try again"; what did load stays.
-- **Screen readers** hear a change of state (held, time over, confirmed, refused), not every second of the countdown. After a change of view the focus goes to its heading.
+- **Screen readers** hear a change of state (held, time over, confirmed, refused), not every second of the countdown. After a panel opens or changes its step the focus goes to its heading; after it is closed, to the
+  row or button that opened it.
 
 ### Rights that cannot be read
 
@@ -179,208 +192,239 @@ Each service answers for its own rights (M1), so one answer can be missing when 
 
 | Unknown | What the user sees |
 | --- | --- |
-| Rights to rooms and hotels (RoomManagement) | "New stay" and "Reservations" stay. "Rooms" and "Hotels" are not shown, because nobody knows whether the user is a manager (AC9). A line on top of every page says so, with "Try again". Names of hotels and rooms are missing at the same time, and free rooms cannot be checked |
-| Rights to free rooms (Availability) | All places stay. New stay says that free rooms cannot be checked. No other line |
-| Rights to reservations (Reservations) | All places stay. New stay has no waiting rows, and Reservations says that they could not be loaded. "Reserve" ends with its own failure message |
+| Rights to rooms and hotels (RoomManagement) | "Reservations" with "Add reservation" stays. "Rooms" and "Hotels" are not shown, because nobody knows whether the user is a manager (AC9). A line on top of every page says so, with "Try again". Names of hotels and rooms are missing at the same time, and free rooms cannot be checked |
+| Rights to free rooms (Availability) | All places stay. The panel "New reservation" says that free rooms cannot be checked. No other line |
+| Rights to reservations (Reservations) | All places stay. Reservations says that they could not be loaded; "Add reservation" stays. "Reserve room" ends with its own failure message |
 | All of them, or the known ones give no place | A page "Your rights could not be checked", with "Try again" and "Sign out". Never "You have no access" |
 
-- The rule behind it: New stay and Reservations are shown when **no known answer rules them out**; Rooms and Hotels only when the right is known.
-- So somebody without access, like `piotr`, can see New stay and Reservations for a short time while the service Reservations is down. Reservations shows only the failure. New stay shows the free rooms, which
-  `piotr` may read, and "Reserve" ends with its own failure message. When the service is back, "Reserve" is refused (403): the rights are read again, and "You have no access" appears.
+- The rule behind it: Reservations and "Add reservation" are shown when **no known answer rules them out**; Rooms and Hotels only when the right is known.
+- So somebody without access, like `piotr`, can see Reservations and "Add reservation" for a short time while the service Reservations is down. The list shows only the failure. The panel shows the free rooms, which
+  `piotr` may read, and "Reserve room" ends with its own failure message. When the service is back, "Reserve room" is refused (403): the rights are read again, and "You have no access" appears.
 - The rights are read again with "Try again" and when the user comes back to the window. Then the places appear, or "You have no access" when that is the answer.
 
-### New stay
+### New reservation
 
-**Question:** which room can this guest have? **First:** the days and the free rooms.
+Opened with "Add reservation" (on a phone a "+" button, and in "…" after scrolling). It cannot be used in a hotel without a room in use.
+
+**Step 1, choose a room. Question:** which room can this guest have? **First:** the days and the free rooms.
 
 | Part, from the top | Answers | Behaviour |
 | --- | --- | --- |
-| Waiting rows | Did I leave somebody without an answer? | Room, period, "waiting for confirmation, m:ss left" or "time to confirm ran out at hh:mm"; a proposal starts with "new dates". **Every one whose time still runs is shown**, the shortest time first. Those whose time ran out follow, the last one to run out first, and only as many as make three rows together. When some are left out, "All waiting (n)" opens Reservations with "Waiting". The row's button opens the reservation |
-| Arrival and departure | When? | One field with both days and the number of nights. First click arrival, second departure. The first possible arrival is tomorrow; earlier days cannot be chosen. "Tomorrow" is the later one of the local calendar and of UTC, so the server does not refuse it |
+| Days in words, with the nights | When? | "tomorrow 27 Dec – Mon 28 Dec, 1 night". Changes with every click in the calendar |
 | Number of people | Does it fit? | From 1, starts at 2. It only sorts the rooms and is not stored |
-| Free rooms, with their number | Which one? | Name, number of people, "Reserve". The smallest that fits first, then by name. A change of the days or people changes the list at once |
-| Too small for n people | What if nothing fits? | A quieter group under the others. These rooms can be reserved too |
+| Calendar | | First click arrival, second departure. The first possible arrival is tomorrow; earlier days cannot be chosen. "Tomorrow" is the later one of the local calendar and of UTC, so the server does not refuse it |
+| Free rooms, with their number | Which one? | Name and number of people. The whole row chooses the room and opens the summary. The smallest that fits first, then by name. A change of the days or people changes the list at once |
+| Too small for n people | What if nothing fits? | A group under the others. These rooms can be chosen too |
 
 - A room shown as free that is inactive or unknown in the list of rooms is left out.
-- **Reserve** has no question: the hold is short and can be given up. It answers with the view "held" in the same place.
+- **Choosing sends nothing** (S7).
 
-**Held**, right after "Reserve", for the talk with the guest:
+**Step 2, summary. Question:** is this what the guest wants?
 
-- Badge "Unconfirmed", room, the time that is left (large, with a bar), until when the room is held and what happens then. Under it arrival, departure, nights, for how many people the
-  room is.
-- **Confirm reservation** (primary) → view "Confirmed", with "New stay" (primary) and "Open reservation".
-- **Cancel and choose another room** → cancels at once without a question, because the guest has just said no. Days and people stay.
-- Time over → [Time ran out](#one-reservation), here with "Choose another room" in place of "Cancel reservation". It **cancels the reservation whose time ran out** in the same way, otherwise it would
-  stay among the waiting ones for good.
-- When this cancelling fails: "Could not cancel the reservation" above the view, which stays, and the same button tries again. The user can go on with "New stay" in the navigation; the reservation is
-  then among the waiting ones.
-- Reserved, but the time could not be read: "Room … is held", without the time that is left, and "Try again". "Confirm reservation" comes with the time.
-- Left without an answer → the reservation is among the waiting rows.
+- Name of the room, arrival and departure with the day of the week, nights, for how many people the room is. A note says that the room is not reserved yet and that the time to confirm is shown after reserving. It names no
+  number of minutes, because the API does not give it.
+- **Reserve room** (primary): now the hold begins. The panel shows [the reservation](#one-reservation), "Unconfirmed", with the time that is left and "Confirm reservation". It stands in the list and in "Waiting" at once.
+- **Choose another room**, or the arrow: back to step 1 with the same days and people. Nothing has to be cancelled.
+- The panel closed in step 1 or 2 leaves nothing behind. Closed after "Reserve room" it leaves the reservation in "Waiting".
 
 | State | What the user sees and can do |
 | --- | --- |
-| Nothing free | "No free rooms", the period, "Change dates" |
-| The room is no longer free (`room.not-available`, `room.unknown`, `room.inactive`) | A message with the name of the room; the list is read again |
-| Reserving failed (500, no answer, `concurrency-conflict`) | "Could not reserve room …", with "Try again". The try uses **the same id**. `reservation.already-made` counts as success: the reservation is read and shown |
-| Free rooms cannot be checked (Availability or RoomManagement does not answer) | A message in place of the list, with "Try again". It says that existing reservations can still be opened |
-| The chosen arrival is no longer possible (`reservation.period-not-in-future`, a screen open over midnight) | An error at the field with the first possible day |
-| Right taken away meanwhile (403) | "You no longer have access to this", nothing is lost on the screen |
+| Nothing free | "No free rooms. Choose other days." The calendar stands above it |
+| Nothing free is large enough | It says so, and the group "Too small" follows |
+| The room is no longer free (`room.not-available`, `room.unknown`, `room.inactive`) | Back in step 1, a message with the name of the room at the bottom of the panel; the list is read again |
+| Reserving failed (500, no answer, `concurrency-conflict`) | "Could not reserve room …" above the button in the summary; the button tries again with **the same id**. `reservation.already-made` counts as success: the reservation is read and shown |
+| Reserved, but it could not be read | "Room … is held", without the time that is left, and "Try again", which only reads |
+| Free rooms cannot be checked (Availability or RoomManagement does not answer) | A message in place of the list, with "Try again". It says that existing reservations are still available |
+| The chosen arrival is no longer possible (`reservation.period-not-in-future`, a panel open over midnight) | Back in step 1, an error at the days with the first possible day |
+| Right taken away meanwhile (403) | "You no longer have access to this" above the button, nothing is lost on the screen |
 
 ### Reservations
 
-**Question:** which stay is this guest talking about? **First:** room and days, then the state.
+**Question:** which stay is this guest talking about? **First:** the day of arrival and the room. It is the start page.
 
 | Part | Behaviour |
 | --- | --- |
-| Room | One of the rooms of the hotel, found by typing. Inactive ones have "(out of use)" |
-| Dates of stay | Any days, also past ones. Shows reservations with at least one night in the period, the proposed one included |
-| Clear | Only when a filter is set |
 | **Current** (starts here) | Not cancelled, departure after today. The nearest arrival first |
-| **Waiting**, with a number | Unconfirmed, or with a proposed period; also overdue and past ones, because nothing ends them by itself. The same order as on New stay: running times first, the shortest on top, then those that ran out, the last one first |
+| **Waiting**, with the number and the shortest time | Unconfirmed, or with a proposed period; also overdue and past ones, because nothing ends them by itself. Running times first, the shortest on top, then those that ran out, the last one first. When no time is running, only the number stands there; when nothing waits, neither |
 | **Past and cancelled** | Departure today or earlier, or cancelled. The latest first |
-| Row | Room, period with nights, state. The whole row opens the page. The filters stay when the user comes back |
+| Room | One of the rooms of the hotel, found by typing. Inactive ones have "(out of use)" |
+| Days of stay | Any days, also past ones. Shows reservations with at least one night in the period, the proposed one included |
+| Clear filters | Only when a filter is set |
+| Number of reservations | Of the view with its filters. Not shown when it is 0 |
 
-- **State in a row:** "Confirmed" as quiet text. Badges only for the others: "Waiting m:ss", "Time ran out", "New dates m:ss", "New dates, time ran out" (attention), "Cancelled" (neutral).
+- **Row of "Current" and "Past":** arrival, departure, nights, room, and the state when it is not ordinary. Reservations with the same arrival stand together and the day is written once; a screen reader hears it in
+  every row.
+- **Row of "Waiting":** the time that is left or when it ran out, arrival, departure, nights, room. For a proposal these are the new dates, and "new dates" stands under the room.
+- **State in a row**, as text: "unconfirmed, m:ss left", "unconfirmed, time ran out", "new dates, m:ss left", "new dates, time ran out", "cancelled". Confirmed and ended stays have no word; a screen reader hears
+  "Confirmed". Only the time that is left has a colour.
+- The whole row opens the reservation in the panel. The tab, the filters and the position in the list stay.
 - The year is shown in "Past and cancelled", and elsewhere when it is later than next year.
 - 50 rows, then "Show more" and "Showing x of y".
+- The three tabs are views of one list, so changing the tab keeps the filters.
 
 | State | What the user sees |
 | --- | --- |
 | Nothing fits the filters | That the filter is the reason, "Clear filters" |
-| No current reservation | "No current reservations", "New stay" |
+| No current reservation | "No current reservations", "Add reservation". A hotel without a room in use: "This hotel has no rooms yet.", with "Go to rooms" for whoever may add one |
 | Nothing waiting, nothing past | One quiet line |
 | Names of rooms missing (RoomManagement does not answer) | "No name" in every row and one note above. The room filter cannot be used; days, states and all actions can |
-| Failed to load | Message with "Try again" |
+| Failed to load | Message with "Try again". "Add reservation" can be used |
+| Only `reservations.read` | No "Add reservation", and the panel has no actions |
 
 ### One reservation
 
-**Question:** what is the state of this stay, and what can I do for the guest? **First:** state and room. The heading leads back to Reservations.
+**Question:** what is the state of this stay, and what can I do for the guest? **First:** the room and the state.
 
-Facts in every state: arrival and departure with the day of the week, nights, for how many people the room is.
+Every state shows the name of the room, for how many people it is, the state in words, and the facts: arrival and departure with the day of the week, nights. Under them the calendar: the present stay framed, new dates in
+blue, nights of other reservations of this room hatched, with a key for what is there. It is only for looking and can be moved to other weeks.
 
 | State | How it is known | Says | Actions (first is primary) |
 | --- | --- | --- | --- |
-| **Unconfirmed** | `Pending`, time left | Time left, held until, what happens then | Confirm reservation · Change dates · Cancel reservation |
+| **Unconfirmed** | `Pending`, time left | "14:59 until 14:47", and that the room will be free for others afterwards | Confirm reservation · Change dates · Cancel reservation |
 | **Time ran out**, room free | `Pending`, time over, the room is among the free ones for these days | When it ran out; the room is still free, but somebody else may take it | **Reserve again** · Cancel reservation |
 | **Time ran out**, room not free | The same, the room is not among the free ones | The room is not free. It can still belong to this reservation, when an error interrupted its confirmation. Who has it is not known, so nothing is said about it. Room out of use: also that it cannot be reserved again | **Try to confirm** · Cancel reservation |
-| **Time ran out**, too late | The same, arrival today or earlier | The day of arrival is no longer possible | Cancel reservation (secondary) |
+| **Time ran out**, too late | The same, arrival today or earlier | The day of arrival has passed | Cancel reservation (secondary) |
 | **Confirmed** | `Confirmed`, no proposal | | Change dates · Cancel reservation (both secondary) |
 | **Ended** | `Confirmed`, departure today or earlier | "The stay has ended" | None |
-| **New dates unconfirmed** | A proposal with time left | Time left. Both periods, the new one first. The present one stays valid until the confirmation. Which days become free | **Confirm new dates** · Keep present dates |
-| **New dates, time ran out** | A proposal with time over, its days are free | The new dates are no longer held; the present ones are still valid | **Choose new dates** · Keep present dates |
-| **New dates, time ran out**, not free | The same, its days are not free | The same hint as above | **Try to confirm** · Keep present dates |
-| **Cancelled** | `Cancelled` | It cannot be undone | New stay in these dates (secondary), when arrival is still possible |
+| **New dates unconfirmed** | A proposal with time left | Time left. Both periods, the new one first. The present one stays valid until then. Under the present one: after the confirmation these days are free again (AC5) | **Confirm new dates** · Keep present dates |
+| **Time for the new dates ran out** | A proposal with time over, its days are free | The present dates are still valid | **Choose new dates** · Keep present dates |
+| **Time for the new dates ran out**, not free | The same, its days are not free | The same hint as above | **Try to confirm** · Keep present dates |
+| **Cancelled** | `Cancelled` | | New reservation in these dates (secondary), when arrival is still possible |
 
+- **After "Confirm reservation"** the state in the panel becomes "Confirmed", with a short message. There is no separate screen. The next guest: "Add reservation" stands above the list.
 - An unconfirmed reservation can have a proposal too. Then nothing says that the present dates are valid: "The present dates are not confirmed either."
 - **Reserve again** makes a new reservation of the same room and days, then cancels the old one, and shows the new one. Refused, because somebody was faster: the old one is not cancelled, and
   the state becomes "Time ran out", room not free. If only the cancelling fails, a message says that the old one stays among
   the waiting.
-- **Every action first reads the present state.** When it is not the one on the screen, nothing is sent: "Somebody has just changed this reservation", and the screen shows the present state. The
+- **Every action first reads the present state.** When it is not the one on the screen, nothing is sent: "Somebody has just changed this reservation" on top of the panel, and the panel shows the present state. The
   same for `concurrency-conflict` and `reservation.cancelled`. This is how nobody confirms a proposal they have not seen.
-- **Room out of use** (`Inactive` in the list of rooms): no new dates can ever be held for it. "Change dates" and "Choose new dates" cannot be used, and a note above the actions says why, and that the stay
-  itself does not change. Everything else works; a hold or proposal whose time still runs can be confirmed. When the list of rooms does not answer, nothing is said, and the check in the dialog answers
+- **Room out of use** (`Inactive` in the list of rooms): no new dates can ever be held for it. "Change dates" and "Choose new dates" cannot be used, and a note says why, and that the stay
+  itself does not change. Everything else works; a hold or proposal whose time still runs can be confirmed. When the list of rooms does not answer, nothing is said, and the check in "Change dates" answers
   "not available".
 - `hold.expired` → the state "Time ran out".
 - **Confirming failed** (500, no answer) → the state stays, a message says to try again and that a repetition does no harm.
 - **Whether the room is free cannot be checked** → the state "Time ran out" says so, with "Try again" and "Cancel reservation".
-- **Unknown address, or a hotel without rights** (404) → "This reservation is not here", back to Reservations.
+- **The nights of other reservations cannot be read** → the calendar shows only the present stay, and no hatched nights are in the key. Nothing else changes.
+- **Unknown address, or a hotel without rights** (404) → "This reservation is not here", "Back to reservations", which closes the panel.
 
-**Change dates** (dialog). Question: can this guest come at another time, in the same room?
+**Change dates** (the next step of the same panel). Question: can this guest come at another time, in the same room?
 
-- The present period, a calendar, and one line with the result. After both days are chosen it says at once whether **this room** is free then. "Hold new dates" can be used only when it is.
+- The room, the present period, the calendar, and one line that says what to choose next and then the result. After both days are chosen it says at once whether **this room** is free then. "Hold new dates" can be used only
+  when it is.
+- **Nights that cannot be chosen** are hatched: those of the present stay, of a proposal that is still held, and of the other reservations of the room. A period may begin on a day of departure and end on a day of
+  arrival. Planned maintenance is not among them, because no read says it, so the check of the chosen days stays.
 - **While it is checked**, the line says so. **When it cannot be checked** (Availability does not answer): a message that says that, and that the new dates are not held yet, with "Try again", which
-  only checks again. The chosen days stay, and "Go back" leaves the reservation as it was.
-- **Holding failed** (500, no answer): "Could not hold the new dates" in the dialog, the present dates have not changed, the days stay and the same button tries again.
-- The nights of the present stay, and of a proposal that is still held, are hatched and cannot be chosen, with the reason under the calendar. A period may begin on the day of departure and end on the
-  day of arrival of the present one.
-- "Does the guest want to stay longer?" leads to New stay from the present day of departure, one night. The other way, cancel and reserve again, is not offered as a button, because the room can be
-  lost.
-- Refused after all: the dialog stays, the reason is in it, the days stay chosen.
-- Done: the page shows "New dates unconfirmed".
+  only checks again. The chosen days stay, and the arrow leaves the reservation as it was.
+- **Holding failed** (500, no answer): "Could not hold the new dates" above the button, the present dates have not changed, the days stay and the same button tries again.
+- Under the calendar stands why the new dates cannot share a night with the present ones, and that a longer stay is a second reservation. "Reserve the next nights" opens a new reservation from the present day of
+  departure, one night. The other way, cancel and reserve again, is not offered as a button, because the room can be lost.
+- Refused after all: the panel stays, the reason is in it, the days stay chosen.
+- Done: the panel shows "New dates unconfirmed".
 
-**Cancel reservation** (dialog): room, period, nights; the room becomes free for others; it cannot be undone. "Keep reservation" · "Cancel reservation" (destructive). It works also when Availability does
-not answer. Done: a short message says that the room will be free in a moment.
+**Cancel reservation.** The bottom of the panel changes into the question: the room becomes free for others; it cannot be undone. "Keep reservation" · "Cancel reservation" (destructive). Room and days stand above it. It
+works also when Availability does not answer. Done: the state "Cancelled", and a short message says that the room will be free in a moment.
 
 ### Rooms
 
 **Question:** is the list of rooms right? For the manager only. **First:** name and for how many people.
 
-- "Add room" (primary, in the heading), search by name, "In use" (starts here) and "Out of use".
-- Rows by name in the order people count: A 101 before A 1000. The menu of a row: "Change room", "Take out of use". Rooms out of use have no menu. A row does not open anything.
+- "Add room" (primary, in the heading), the tabs "In use" (starts here) and "Out of use", search by name, number of rooms.
+- Rooms by name in the order people count: A 101 before A 1000, in one to three columns by the width. A click opens the room in the panel. Rooms out of use do not open: nothing can be changed there.
 
-| Dialog | Behaviour |
+**The panel of a room**, also for a new one without the last two parts:
+
+| Part | Behaviour |
 | --- | --- |
-| Add room, Change room | Name and number of people, starts at 2. Spaces at the ends of the name are cut off. At most 100 characters can be typed. The same name as another room in use: a hint, not a refusal. Empty name: an error at the field. A refusal of the server is shown at the field it is about (`room.invalid-name`, `room.name-too-long`, `room.invalid-capacity`), and everything typed stays. "Add" repeated after a failure uses the same id; `room.already-registered` counts as success |
-| Take out of use | It can no longer be reserved, and this cannot be undone. The number of current reservations with a link to them, and that the **confirmed** ones stay valid. When some are unconfirmed: how many, and that they can be confirmed only while their time runs; afterwards they cannot be reserved again, because the room takes no new hold. None: says so. Not known, because the check failed or the user has no `reservations.read`: says so, and the action can still be used |
+| Name, number of people | A new one starts at 2. Spaces at the ends of the name are cut off. At most 100 characters can be typed. The same name as another room in use: a hint, not a refusal. Empty name: an error at the field. A refusal of the server is shown at the field it is about (`room.invalid-name`, `room.name-too-long`, `room.invalid-capacity`), and everything typed stays. "Save changes" can be used only after a change. "Add room" repeated after a failure uses the same id; `room.already-registered` counts as success |
+| Current reservations, with their number | Dates, nights and the state when it is not ordinary. A click opens the reservation, in the place Reservations. None: says so. Not known, because the reading failed or the user has no `reservations.read`: says so, and everything else can still be used |
+| Take out of use | The bottom of the panel changes into the question: it can no longer be reserved, and this cannot be undone. With reservations: the **confirmed** ones stay valid. When some are unconfirmed: how many, and that they can be confirmed only while their time runs; afterwards they cannot be reserved again, because the room takes no new hold. "Keep room" · "Take room out of use" (destructive) |
 
 `room.inactive` → "This room was just taken out of use", the list is read again. A new room can be reserved after a moment; the message after adding says it.
+
+Empty: no rooms at all, nothing fits the search, no room out of use.
 
 ### Hotels
 
 **Question:** what is my hotel called? For users with `hotels.manage`. **First:** hotels without a name.
 
 - **Rows:** the hotels in which the user has `hotels.manage`; for a user with the right for all hotels every hotel of the list. Name and number of rooms, those out of use included. Hotels without a name
-  come first, with "No name" under the shortened id and the button "Give a name". The others are sorted by name, with a menu: "Change name", "Delete hotel". A row does not open anything.
-- **A manager cannot add a hotel** with a new id; the server refuses it. For them "add" is "Give a name", and "Add hotel" is not shown.
+  come first, with "No name" under the shortened id. The others are sorted by name. A click opens the hotel in the panel.
+- **A manager cannot add a hotel** with a new id; the server refuses it. For them "add" is giving a name to a hotel without one, and "Add hotel" is not shown.
 - **"Add hotel"** (primary, in the heading) is for a user with the right for all hotels. In the Compose setup nobody has it until the settings change.
 
-| Dialog | Behaviour |
+| Panel | Behaviour |
 | --- | --- |
-| Give a name | Names the hotel by its shortened id, and says that everybody who works there will see the name. Rules of the name as for a room: 1 to 100 characters, spaces at the ends cut off, the same name as another hotel is a hint and not a refusal, an error stands at the field and everything typed stays. Afterwards the name is shown everywhere at once, also on top of the navigation |
-| Change name | The same, with the present name filled in |
-| Add hotel | The same, and a note: adding a hotel gives nobody rights, an administrator does that. Repeating after a failure uses the same id |
-| Delete hotel | Only for a hotel without rooms. For a manager it says what really happens: the hotel **loses its name and stays in this list**, because the rights to it stay, and a name can be given again; afterwards the message is "Name of the hotel removed". For a user with the right for all hotels: it disappears from the list, and the message is "Hotel deleted" |
+| A hotel without a name | Its shortened id in the heading, an empty field, and that everybody who works there will see the name. "Save name". Rules of the name as for a room: 1 to 100 characters, spaces at the ends cut off, the same name as another hotel is a hint and not a refusal, an error stands at the field and everything typed stays. Afterwards the name is shown everywhere at once, also on top of the navigation |
+| A hotel with a name | The same with the present name; "Save name" can be used only after a change. Under it "Delete hotel" |
+| Add hotel | The same field, and a note: adding a hotel gives nobody rights, an administrator does that. Repeating after a failure uses the same id |
+| Delete hotel | Only for a hotel without rooms. The question stands at the bottom of the panel. For a manager it says what really happens: the hotel **loses its name and stays in this list**, because the rights to it stay, and a name can be given again; afterwards the message is "Name of the hotel removed". For a user with the right for all hotels: it disappears from the list, and the message is "Hotel deleted" |
 
 | State | What the user sees |
 | --- | --- |
-| The hotel has rooms | "Delete hotel" in the menu cannot be used, with the reason under it. A room is never removed, so this is for good |
+| The hotel has rooms | "Delete hotel" cannot be used, with the reason under it. A room is never removed, so this is for good |
 | Number of rooms cannot be read, or no `rooms.read` in this hotel | "Not known" in place of the number. "Delete hotel" can be used, and the server decides |
-| The server refuses because of rooms: one was added meanwhile, or the number was not known | The refusal is in the dialog, the button cannot be used again, the list is read again |
+| The server refuses because of rooms: one was added meanwhile, or the number was not known | The refusal is above the button, the button cannot be used again, the list is read again |
 | Somebody else has just given it a name | "This hotel already has a name", the list is read again and shows it. When it is the same name, it counts as done |
 | Deleted meanwhile (404) | "This hotel is no longer in the list", the list is read again |
 | The deleted hotel was the chosen one | A manager stays in it, with the shortened id on top. A user with the right for all hotels goes on with the first other hotel |
 | No hotel at all | Possible only with the right for all hotels: "No hotels yet", "Add the first one." It is then the start page ([The whole application](#the-whole-application)) |
-| Failed to load, saving failed | As everywhere: a message with "Try again", the dialog keeps what was typed |
+| Failed to load, saving failed | As everywhere: a message with "Try again", the panel keeps what was typed |
 
 ### Narrow window
 
-- The widths are those of the container, not of the window. Up to about 830 px the navigation is behind a menu button. One reservation has a back arrow in its place. With
-  several hotels the name of the hotel stands under the title of every page except Hotels.
-- Up to about 700 px one month in the calendar. Up to about 580 px: columns become lines (period under the room, state at the end of the row), and fields and actions take the full width, with the
-  primary one on top.
+| Width of the window | What changes |
+| --- | --- |
+| From 1108 px | Navigation always open, the panel beside the list |
+| 730 to 1107 px | Navigation behind a menu button, the panel still beside the list. Nevo UI decides both widths |
+| Below 730 px, a phone | One thing at a time: the panel fills the screen, with the arrow back and without the cross |
+
+- **The list follows its own width**, not that of the window. Below about 610 px the columns become lines: the arrival on the left, and beside it the room with "until …, n nights" and the state under it. The heading of
+  the columns goes.
+- **Phone, tabs:** visible at the top, with "Past" in place of "Past and cancelled"; a screen reader hears the full name. They fit side by side at 320 px, with the number and the time. When the numbers grow, the row can be
+  moved sideways, never the page.
+- **Phone, filters:** a line under the tabs with the number of reservations, or with what is filtered and "Clear", and the button "Filters". It opens a sheet from the bottom with the room and the days, and a button that says
+  how many reservations fit.
+- **Phone, after scrolling:** the header with the title goes with the page. The two floating buttons of Nevo UI appear: the menu, and "…" with the action of the page. Between them floats the name of the view, for example
+  "Current", which opens a list of the others (S10). Choosing one goes to the top of the list. The same on Rooms; Hotels has no tabs.
+- **Phone, rows that open** have an arrow at the end (S11). A room out of use has none.
+- **Phone, the bottom of a panel** stays at the lower edge while the content scrolls under it, and the content ends above it. The space of the system bar of the phone is added below.
+- Days of the calendar are 44 px high on a phone and 36 px otherwise.
 - Nothing scrolls sideways at 320 px.
 
 ### Not in the mock
 
 Small decisions of the designer, made when the screens were described. None changes the layout.
 
-- "Try to confirm" when the time of a proposal ran out and its days are not free. The mock shows this only for an unconfirmed reservation.
-- "Time ran out, too late", "Time ran out" when the room cannot be checked, a failed cancelling or holding, 404 and 403 have no picture.
-- Hotels: the number of rooms not known, a hotel named or deleted by somebody else, and an empty list have no picture. The two unknown rights that change only one page are described, not drawn.
-- Hotels: after a manager deleted a hotel the mock says "Usunięto hotel", and its refusal says that somebody has just added a room. The [texts](#texts) here are right.
-- "No hotel to choose" has no picture. The line about unknown rights is an `Alert` with a button.
-- The room filter is found by typing. The mock has a plain list.
-- The text of the note about a slow answer stands in the mock on New stay only; it is the same everywhere.
+- The prototype is only in Polish and has no sign-in. Language, theme and sign-out are in the menu of the user; only the theme works there.
+- The room filter is found by typing. The prototype has a plain list, and its field for the number of people is made of two buttons.
+- "Try to confirm" when the days of a proposal are not free, "Time ran out" when the room cannot be checked, a reservation that could not be read after reserving, and an arrival that is no longer possible have no picture of
+  their own.
+- "Your rights could not be checked", "No hotel to choose" and the two unknown rights that change only one page are described, not drawn. So are, for hotels: the number of rooms not known, a hotel named or deleted by
+  somebody else, and an empty list.
+- In the prototype the reading that failed after an action, and a failed cancelling after "Reserve again", cannot be seen.
+- The name of the hotel under the title of a panel that fills the phone is missing in the prototype.
 
 ### Examples to check the result
 
-1. `rafal`: New stay → "Reserve" at a room → "Confirm reservation". Two clicks after the page is open, no id seen. Reservations shows it as confirmed.
-2. Reserve, close the browser, sign in again: the reservation is among the rows on top of New stay with the time that is really left, also when three others are overdue.
-3. Reserve, wait until the time is over without touching anything: the view changes to "Time ran out". "Reserve again" → 15 new minutes, and only one reservation is waiting.
-4. A confirmed stay from the 4th to the 7th: in "Change dates" the 4th, 5th and 6th cannot be an arrival, the 7th can. From the 1st to the 4th can be chosen.
-5. The same page open in two windows: propose new dates in one, press "Cancel reservation" in the other → "Somebody has just changed this reservation", nothing is cancelled.
-6. Stop Availability, press "Reserve", start it, press "Try again": one reservation. While it is stopped, cancelling works.
-7. Stop RoomManagement: Reservations shows all rows with "No name".
-8. `admin` and `piotr` see "You have no access to reservations". `rafal` does not see "Rooms" and "Hotels".
-9. `maria` adds "A 101" for the second time: a hint, and it can be saved. She takes out of use a room with one confirmed and one held reservation:
-   the dialog says two, one of them unconfirmed. The held one can be confirmed while its time runs, and "Change dates" cannot be used at either.
-10. With rights in two hotels, at 375 px: the name of the hotel is on New stay, Reservations, one reservation and Rooms without opening the navigation.
-11. Stop Availability, choose new dates in "Change dates": the dialog says that it cannot be checked. Start it, "Try again": the same days are free, and can be held.
-12. `maria`, before any hotel has a name: "Hotel …00000a" on top and one row in Hotels. "Give a name", "Hotel A" → the name is on top at once, and `rafal` sees it after opening the page again. "Add hotel" is
+1. `rafal`: "Add reservation" → a room → "Reserve room" → "Confirm reservation". Four clicks, no id seen. The list shows it, without a word about its state, and the panel says "Confirmed".
+2. Choose a room and look at the summary: "Waiting" has the same number as before. "Choose another room" → the same days, and still nothing is reserved.
+3. Reserve, close the browser, sign in again: the number and the shortest time stand at "Waiting", and the reservation is there with the time that is really left, also when three others are overdue.
+4. Reserve, wait until the time is over without touching anything: the panel changes to "Time ran out". "Reserve again" → a new time, and only one reservation is waiting.
+5. A confirmed stay from the 4th to the 7th: in "Change dates" the 4th, 5th and 6th cannot be an arrival, the 7th can. From the 1st to the 4th can be chosen. Nights of another reservation of this room are hatched too.
+6. The same reservation open in two windows: propose new dates in one, cancel it in the other → "Somebody has just changed this reservation", nothing is cancelled.
+7. Stop Availability, press "Reserve room", start it, press it again: one reservation. While it is stopped, cancelling works.
+8. Stop RoomManagement: Reservations shows all rows with "No name".
+9. `admin` and `piotr` see "You have no access to reservations". `rafal` does not see "Rooms" and "Hotels".
+10. `maria` adds "A 101" for the second time: a hint, and it can be saved. She takes out of use a room with one confirmed and one held reservation:
+    the panel shows both, and the question says that one is not confirmed. The held one can be confirmed while its time runs, and "Change dates" cannot be used at either.
+11. With rights in two hotels, at 375 px: the name of the hotel is on Reservations, one reservation and Rooms without opening the navigation.
+12. Stop Availability, choose new dates in "Change dates": the panel says that it cannot be checked. Start it, "Try again": the same days are free, and can be held.
+13. `maria`, before any hotel has a name: "Hotel …00000a" on top and one row in Hotels. Open it, "Hotel A", "Save name" → the name is on top at once, and `rafal` sees it after opening the page again. "Add hotel" is
     nowhere.
-13. `maria` opens the menu of Hotel A: "Delete hotel" cannot be used and says why.
-14. Stop RoomManagement, open the application as `rafal`: New stay and Reservations are there, with the line about the rights. Start it, "Try again": the line goes, and "Rooms" does not appear, because `rafal` is reception.
-15. Stop all three services, open the application: "Your rights could not be checked", not "You have no access".
+14. `maria` opens Hotel A in Hotels: "Delete hotel" cannot be used and says why.
+15. Stop RoomManagement, open the application as `rafal`: Reservations is there, with the line about the rights. Start it, "Try again": the line goes, and "Rooms" does not appear, because `rafal` is reception.
+16. Stop all three services, open the application: "Your rights could not be checked", not "You have no access".
+17. At 375 px: three tabs are visible. Scroll the list down: the menu, "Current" and "…" float over it. "Current" → "Waiting": the waiting ones, from the top.
 
 ## Texts
 
@@ -390,12 +434,12 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 
 | English | Polish | Not | Why |
 | --- | --- | --- | --- |
-| Stay, Reservation | Pobyt, Rezerwacja | Booking | The stay is what the guest wants, the reservation is what is found and changed later |
+| Reservation, Stay | Rezerwacja, Pobyt | Booking | The reservation is what is made, found and changed. "Stay" only for the days the guest is there: "Days of stay", "The stay has ended" |
 | Arrival, Departure | Przyjazd, Wyjazd | Start, End, Check-in | There is no check-in in the system, and "end" hides that the last day is not a night |
+| Reserve, then Confirm | Zarezerwuj, potem Potwierdź | Book, Save | Two actions of the system with two different results |
 | Unconfirmed | Niepotwierdzona | Pending, Oczekująca | Says what is missing. Mews has the same word |
-| Held until | Trzymany do | Locked, Zablokowany | The room is held for this guest |
 | Dates, New dates | Termin, Nowy termin | Period, Okres | |
-| Cancel reservation | Anuluj rezerwację | | "Cancel" and "Anuluj" are used **only** for this. Dialogs are left with "Go back", "Wróć" or what is kept |
+| Cancel reservation | Anuluj rezerwację | | "Cancel" and "Anuluj" are used **only** for this. A question is left with what is kept: "Keep reservation" |
 | In use, Out of use | Czynne, Wyłączone | Active, Inactive | A room, not an account |
 
 **Navigation and shared**
@@ -403,15 +447,19 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | English | Polish |
 | --- | --- |
 | Room reservations | Rezerwacje pokoi |
-| New stay · Reservations · Rooms · Hotels | Nowy pobyt · Rezerwacje · Pokoje · Hotele |
+| Reservations · Rooms · Hotels | Rezerwacje · Pokoje · Hotele |
 | Hotel …{end of the id} | Hotel …{koniec identyfikatora} |
 | Change hotel: {hotel} | Zmień hotel: {hotel} |
 | Language · Theme · Sign out | Język · Motyw · Wyloguj się |
+| Light · Dark · As in the system | Jasny · Ciemny · Jak w systemie |
 | Try again | Spróbuj ponownie |
-| Go back | Wróć |
-| Back to reservations | Wróć do rezerwacji |
-| Open navigation · Actions: {room} | Otwórz nawigację · Akcje: {pokój} |
-| Previous month · Next month | Poprzedni miesiąc · Następny miesiąc |
+| Open navigation · Close navigation | Otwórz nawigację · Zamknij nawigację |
+| Back: {place or step} · Close · Width of the panel | Wróć: {miejsce lub krok} · Zamknij · Szerokość panelu |
+| More | Więcej |
+| Earlier weeks · Later weeks | Wcześniejsze tygodnie · Późniejsze tygodnie |
+| today · tomorrow | dziś · jutro |
+| {day}, chosen · {day}, present dates · {day}, taken (screen reader) | {dzień}, wybrany · {dzień}, obecny termin · {dzień}, zajęty (czytnik ekranu) |
+| present dates · new dates · taken nights (key of the calendar) | obecny termin · nowy termin · zajęte noce (opis kalendarza) |
 | Fewer people · More people | Mniej osób · Więcej osób |
 | This is taking longer than usual. Still waiting for an answer. | To trwa dłużej niż zwykle. Jeszcze czekamy na odpowiedź. |
 | You have no access to reservations | Nie masz dostępu do rezerwacji |
@@ -423,30 +471,25 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | You no longer have access to this | Nie masz już do tego dostępu |
 | An administrator can give it back. | Może go przywrócić administrator. |
 | {n} nights | {n} noce |
-| {n} people | {n} osoby |
+| {n} people · for {n} people | {n} osoby · dla {n} osób |
 
-**New stay**
+**New reservation**
 
 | English | Polish |
 | --- | --- |
-| waiting for confirmation, {m:ss} left | czeka na potwierdzenie jeszcze {m:ss} |
-| new dates waiting for confirmation, {m:ss} left | nowy termin czeka na potwierdzenie jeszcze {m:ss} |
-| time to confirm ran out at {hh:mm} | czas na potwierdzenie minął o {hh:mm} |
-| Finish · Check | Dokończ · Sprawdź |
-| All waiting ({n}) | Wszystkie czekające ({n}) |
-| Arrival and departure | Przyjazd i wyjazd |
-| The earliest arrival is tomorrow. | Najwcześniejszy przyjazd to jutro. |
+| Add reservation | Dodaj rezerwację |
+| New reservation · Summary | Nowa rezerwacja · Podsumowanie |
+| Number of people | Liczba osób |
 | Now choose the day of departure. | Teraz wybierz dzień wyjazdu. |
 | The earliest possible arrival is {day}. | Najwcześniejszy możliwy przyjazd to {day}. |
-| Number of people | Liczba osób |
-| Free rooms | Wolne pokoje |
+| Choose a free room | Wybierz wolny pokój |
 | No free room is large enough for {n} people. | Żaden wolny pokój nie mieści {n} osób. |
 | Too small for {n} people | Za małe dla {n} osób |
-| Reserve · Reserving | Zarezerwuj · Rezerwuję |
-| No free rooms | Brak wolnych pokoi |
-| Change dates | Zmień dni |
-| Room {room} is no longer free | Pokój {room} nie jest już wolny |
-| The list shows the rooms that are free now in these dates. | Lista pokazuje pokoje, które są teraz wolne w tych dniach. |
+| No free rooms. Choose other days. | Brak wolnych pokoi. Wybierz inne dni. |
+| The room is not reserved yet. After reserving you will see until when it has to be confirmed. | Pokój nie jest jeszcze zarezerwowany. Po rezerwacji zobaczysz, do kiedy trzeba ją potwierdzić. |
+| Reserve room · Reserving | Zarezerwuj pokój · Rezerwuję |
+| Choose another room | Wybierz inny pokój |
+| Room {room} is no longer free · The list shows the rooms that are free now. | Pokój {room} nie jest już wolny · Na liście są pokoje wolne teraz. |
 | Could not reserve room {room} | Nie udało się zarezerwować pokoju {room} |
 | Try again. It will not make a second reservation. | Spróbuj ponownie. Druga rezerwacja nie powstanie. |
 | Room {room} is held | Pokój {room} jest trzymany |
@@ -458,17 +501,14 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 
 | English | Polish |
 | --- | --- |
+| Reservation | Rezerwacja |
 | Unconfirmed · Confirmed · Cancelled | Niepotwierdzona · Potwierdzona · Anulowana |
-| Time ran out | Czas minął |
+| Time ran out at {hh:mm} | Czas minął o {hh:mm} |
 | New dates unconfirmed · Time for the new dates ran out | Nowy termin niepotwierdzony · Czas na nowy termin minął |
-| {m:ss} to confirm | {m:ss} na potwierdzenie |
-| The room is held until {hh:mm}. Without a confirmation it will be free for others again. | Pokój jest trzymany do {hh:mm}. Bez potwierdzenia znów będzie wolny dla innych. |
-| Arrival · Departure · Stay · Sleeps | Przyjazd · Wyjazd · Pobyt · Pokój dla |
+| Time to confirm · {m:ss} until {hh:mm} | Na potwierdzenie · {m:ss} do {hh:mm} |
+| Afterwards the room will be free for others again. | Potem pokój znów będzie wolny dla innych. |
+| Arrival · Departure · Nights · Room for | Przyjazd · Wyjazd · Noce · Pokój dla |
 | Confirm reservation · Confirming | Potwierdź rezerwację · Potwierdzam |
-| Cancel and choose another room | Zrezygnuj i wybierz inny pokój |
-| The room is reserved. | Pokój jest zarezerwowany. |
-| Open reservation | Otwórz rezerwację |
-| The reservation was not confirmed by {hh:mm}. | Rezerwacja nie została potwierdzona do {hh:mm}. |
 | The room is still free in these dates, but somebody else may take it. | Pokój jest nadal wolny w tych dniach, ale może go zająć ktoś inny. |
 | The room is no longer free in these dates. | Pokój nie jest już wolny w tych dniach. |
 | If an error interrupted the confirmation of this reservation, it may still have the room. Try to confirm to find out. | Jeśli potwierdzanie tej rezerwacji przerwał błąd, pokój może być nadal jej. Spróbuj potwierdzić, aby to sprawdzić. |
@@ -477,40 +517,39 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | The room could not be reserved again · It is no longer free in these dates. | Pokoju nie udało się zarezerwować ponownie · Nie jest już wolny w tych dniach. |
 | Whether the room is still free cannot be checked now. | Nie można teraz sprawdzić, czy pokój jest nadal wolny. |
 | The day of arrival has passed, so it can only be cancelled. | Dzień przyjazdu już minął, więc można ją tylko anulować. |
-| Reserve again · Choose another room · Try to confirm | Zarezerwuj ponownie · Wybierz inny pokój · Spróbuj potwierdzić |
+| Reserve again · Try to confirm | Zarezerwuj ponownie · Spróbuj potwierdzić |
 | The previous reservation could not be cancelled. It stays among the waiting ones. | Nie udało się anulować poprzedniej rezerwacji. Zostaje wśród czekających. |
-| The stay has ended. | Pobyt się zakończył. |
-| It cannot be undone. | Anulowania nie można cofnąć. |
-| New stay in these dates | Nowy pobyt w tych dniach |
-| The new dates are held until {hh:mm}. The present ones are valid until you confirm. | Nowy termin jest trzymany do {hh:mm}. Do potwierdzenia ważny jest obecny. |
-| The new dates are no longer held. The present ones are still valid. | Nowy termin nie jest już trzymany. Obecny termin jest nadal ważny. |
-| The present dates are not confirmed either. | Obecny termin także nie jest potwierdzony. |
+| The stay has ended | Pobyt zakończony |
+| New reservation in these dates | Nowa rezerwacja w tych dniach |
 | New dates · Present dates | Nowy termin · Obecny termin |
-| {n} nights, arrival on {weekday} | {n} noce, przyjazd {weekday} |
-| After the confirmation {present dates} will be free again. | Po potwierdzeniu dni {obecny termin} wrócą do wolnych. |
+| Until then the present dates are valid. | Do tego czasu ważny jest obecny termin. |
+| After the confirmation these days will be free again. | Po potwierdzeniu te dni znów będą wolne. |
+| The present dates are still valid. | Obecny termin jest nadal ważny. |
+| The present dates are not confirmed either. | Obecny termin także nie jest potwierdzony. |
 | Confirm new dates · Keep present dates · Choose new dates | Potwierdź nowy termin · Zostaw obecny termin · Wybierz nowy termin |
 | Somebody has just changed this reservation | Ktoś przed chwilą zmienił tę rezerwację |
 | You see its present state. Check it and decide again. | Widzisz jej obecny stan. Sprawdź go i zdecyduj jeszcze raz. |
 | Could not confirm the reservation | Nie udało się potwierdzić rezerwacji |
 | Try again. Repeating it does no harm. | Spróbuj ponownie. Powtórzenie niczego nie zepsuje. |
-| This reservation is not here | Nie ma tu takiej rezerwacji |
+| Could not change the reservation | Nie udało się zmienić rezerwacji |
+| This reservation is not here · Back to reservations | Nie ma tu takiej rezerwacji · Wróć do rezerwacji |
 
 **Change dates, cancel**
 
 | English | Polish |
 | --- | --- |
-| Change dates · Change dates: {room} | Zmień termin · Zmień termin: {room} |
+| Change dates | Zmień termin (przycisk) · Zmiana terminu (nagłówek) |
 | Now {dates}, {n} nights | Teraz {termin}, {n} noce |
 | Choose the day of arrival. | Wybierz dzień przyjazdu. |
-| The new dates cannot share a night with the present ones. | Nowy termin nie może mieć wspólnych nocy z obecnym. |
-| Does the guest want to stay longer? Reserve the next nights as a second stay | Gość chce zostać dłużej? Zarezerwuj kolejne noce jako drugi pobyt |
+| The new dates cannot share a night with the present ones. Does the guest want to stay longer? That is a second reservation of this room. | Nowy termin nie może mieć wspólnych nocy z obecnym. Gość chce zostać dłużej? To druga rezerwacja tego pokoju. |
+| Reserve the next nights | Zarezerwuj kolejne noce |
 | {dates}, {n} nights: the room is free | {termin}, {n} noce: pokój jest wolny |
 | {dates}, {n} nights: the room is not available. Choose other days. | {termin}, {n} noce: pokój jest niedostępny. Wybierz inne dni. |
 | Checking whether the room is free. | Sprawdzam, czy pokój jest wolny. |
 | It cannot be checked now whether the room is free · The new dates {dates} are not held yet. | Nie można teraz sprawdzić, czy pokój jest wolny · Nowy termin {termin} nie jest jeszcze zarezerwowany. |
 | Hold new dates | Zarezerwuj nowy termin |
 | Could not hold the new dates · Try again. The present dates have not changed. | Nie udało się zarezerwować nowego terminu · Spróbuj ponownie. Obecny termin się nie zmienił. |
-| Cancel reservation · Keep reservation | Anuluj rezerwację · Zostaw rezerwację |
+| Cancel reservation · Keep reservation · Cancelling | Anuluj rezerwację · Zostaw rezerwację · Anuluję |
 | The room will be free for others again. This cannot be undone. | Pokój będzie znów wolny dla innych. Anulowania nie można cofnąć. |
 | Could not cancel the reservation | Nie udało się anulować rezerwacji |
 
@@ -518,20 +557,28 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 
 | English | Polish |
 | --- | --- |
-| Room · All · (out of use) | Pokój · Wszystkie · (wyłączony) |
-| Dates of stay · Any | Dni pobytu · Dowolne |
-| Reservations with at least one night in these dates. | Rezerwacje, które obejmują choć jedną noc z tych dni. |
-| Clear | Wyczyść |
+| Which reservations (screen reader) | Które rezerwacje (czytnik ekranu) |
 | Current · Waiting · Past and cancelled | Aktualne · Czekające · Minione i anulowane |
-| Room · Dates · State | Pokój · Dni · Stan |
-| Waiting {m:ss} · New dates {m:ss} · New dates, time ran out | Czeka {m:ss} · Nowy termin {m:ss} · Nowy termin, czas minął |
+| Past (on a phone, for the third tab) | Minione (na telefonie, dla trzeciej zakładki) |
+| Time · Arrival · Departure · Nights · Room | Czas · Przyjazd · Wyjazd · Noce · Pokój |
+| until {day}, {n} nights | do {dzień}, {n} noce |
+| unconfirmed, {m:ss} left · unconfirmed, time ran out | niepotwierdzona, jeszcze {m:ss} · niepotwierdzona, czas minął |
+| new dates, {m:ss} left · new dates, time ran out | nowy termin, jeszcze {m:ss} · nowy termin, czas minął |
+| cancelled | anulowana |
+| {m:ss} left · ran out at {hh:mm} · new dates (in "Waiting") | jeszcze {m:ss} · minął {hh:mm} · nowy termin (w „Czekających”) |
+| {n} reservations | {n} rezerwacje |
+| All rooms · {room} (out of use) | Wszystkie pokoje · {pokój} (wyłączony) |
+| Days of stay · Now choose the last day. | Dni pobytu · Teraz wybierz ostatni dzień. |
+| Clear filters · Clear (on a phone) | Wyczyść filtry · Wyczyść (na telefonie) |
+| Filters · Show: {n} | Filtry · Pokaż: {n} |
 | No name | Brak nazwy |
 | Names of rooms are not available at the moment. The reservations are up to date. | Nazwy pokoi są chwilowo niedostępne. Rezerwacje są aktualne. |
 | Nothing fits the filters | Nic nie pasuje do filtrów |
-| Change the room or the dates, or look at past and cancelled ones. | Zmień pokój lub dni albo sprawdź minione i anulowane. |
-| Clear filters | Wyczyść filtry |
+| Change the room or the days, or look at past and cancelled ones. | Zmień pokój lub dni albo sprawdź minione i anulowane. |
+| Change the room or the days. (in "Past and cancelled") | Zmień pokój lub dni. (w „Minionych i anulowanych”) |
 | No current reservations | Nie ma aktualnych rezerwacji |
-| Start with the dates and a room. | Zacznij od wyboru dni i pokoju. |
+| Start with the days and a room. | Zacznij od wyboru dni i pokoju. |
+| This hotel has no rooms yet. · Go to rooms | W tym hotelu nie ma jeszcze pokoi. · Przejdź do pokoi |
 | Nothing is waiting for a confirmation. | Nic nie czeka na potwierdzenie. |
 | No past or cancelled reservations. | Nie ma minionych ani anulowanych rezerwacji. |
 | Show more · Showing {x} of {y} | Pokaż więcej · Pokazano {x} z {y} |
@@ -542,23 +589,23 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 
 | English | Polish |
 | --- | --- |
-| Room name · Search | Nazwa pokoju · Szukaj |
-| In use · Out of use | Czynne · Wyłączone |
-| Name · Sleeps | Nazwa · Dla ilu osób |
-| Add room · Change room · Save changes | Dodaj pokój · Zmień pokój · Zapisz zmiany |
+| Which rooms (screen reader) · In use · Out of use | Które pokoje (czytnik ekranu) · Czynne · Wyłączone |
+| Room name · Search for a room | Nazwa pokoju · Szukaj pokoju |
+| For how many people | Dla ilu osób |
+| Add room · New room · Save changes · Saving | Dodaj pokój · Nowy pokój · Zapisz zmiany · Zapisuję |
 | For example A 101 | Na przykład A 101 |
 | Enter the name of the room. | Wpisz nazwę pokoju. |
 | The name can have at most 100 characters. | Nazwa może mieć najwyżej 100 znaków. |
 | The room must be for at least one person. | Pokój musi być co najmniej dla jednej osoby. |
 | A room in use already has this name. They are easy to mix up. | Jest już czynny pokój o tej nazwie. Łatwo je pomylić. |
-| Take out of use · Take out of use: {room} | Wyłącz z użytku · Wyłącz pokój z użytku: {room} |
-| It can no longer be reserved. The room cannot be put back into use. | Nie będzie można go rezerwować. Pokoju nie da się ponownie włączyć. |
-| This room has {n} current reservations | Ten pokój ma {n} aktualne rezerwacje |
-| Confirmed ones stay valid. · See reservations | Potwierdzone pozostaną ważne. · Zobacz rezerwacje |
-| {n} reservations are not confirmed. They can be confirmed only while their time runs. | {n} rezerwacje nie są potwierdzone. Można je potwierdzić tylko, dopóki nie minie czas. |
-| The room has no current reservations. | Pokój nie ma aktualnych rezerwacji. |
+| Current reservations · None | Aktualne rezerwacje · Brak |
 | It is not known whether the room has reservations. Confirmed ones stay valid. | Nie wiadomo, czy pokój ma rezerwacje. Potwierdzone pozostaną ważne. |
+| Take out of use | Wyłącz z użytku |
+| It can no longer be reserved. The room cannot be put back into use. | Nie będzie można go rezerwować. Pokoju nie da się ponownie włączyć. |
+| Confirmed reservations stay valid. | Potwierdzone rezerwacje pozostaną ważne. |
+| {n} reservations are not confirmed. They can be confirmed only while their time runs. | {n} rezerwacje nie są potwierdzone. Można je potwierdzić tylko, dopóki nie minie czas. |
 | Keep room · Take room out of use | Zostaw pokój · Wyłącz pokój |
+| Could not take the room out of use | Nie udało się wyłączyć pokoju |
 | This room was just taken out of use | Ten pokój został przed chwilą wyłączony |
 | There is no such room · Nothing fits "{text}". | Nie ma takiego pokoju · Nic nie pasuje do „{text}”. |
 | There are no rooms here · Add the first room, so that it can be reserved. | Nie ma tu pokoi · Dodaj pierwszy pokój, aby można go było rezerwować. |
@@ -569,18 +616,16 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 
 | English | Polish |
 | --- | --- |
-| Name · Rooms | Nazwa · Pokoje |
 | {n} rooms · No rooms · Not known | {n} pokoje · Brak pokoi · Nie wiadomo |
 | No name | Bez nazwy |
-| Give a name · Give the hotel a name | Nadaj nazwę · Nadaj nazwę hotelowi |
-| {hotel}. Everybody who works there will see the name. | {hotel}. Nazwę zobaczą wszyscy, którzy w nim pracują. |
+| Name of the hotel · Save name | Nazwa hotelu · Zapisz nazwę |
+| Everybody who works there will see the name. | Nazwę zobaczą wszyscy, którzy w nim pracują. |
 | For example Hotel Baltic | Na przykład Hotel Bałtyk |
-| Change name · Change the name of the hotel · Save name | Zmień nazwę · Zmień nazwę hotelu · Zapisz nazwę |
-| Add hotel | Dodaj hotel |
+| Add hotel · New hotel | Dodaj hotel · Nowy hotel |
 | Adding a hotel gives nobody rights. An administrator does that. | Dodanie hotelu nie daje nikomu uprawnień. Nadaje je administrator. |
 | Enter the name of the hotel. | Wpisz nazwę hotelu. |
 | Another hotel already has this name. They are easy to mix up. | Inny hotel ma już tę nazwę. Łatwo je pomylić. |
-| Delete hotel · Delete hotel: {hotel} · Keep hotel | Usuń hotel · Usuń hotel: {hotel} · Zostaw hotel |
+| Delete hotel · Keep hotel · Deleting | Usuń hotel · Zostaw hotel · Usuwam |
 | A hotel with rooms cannot be deleted, also when they are out of use. | Hotelu z pokojami nie można usunąć, także gdy są wyłączone z użytku. |
 | The hotel will lose its name. It stays in this list, because you still have rights to it, and it can be given a name again. | Hotel straci nazwę. Zostanie na tej liście, bo nadal masz do niego uprawnienia, i będzie można nadać mu nazwę ponownie. |
 | The hotel will disappear from the list. | Hotel zniknie z listy. |
@@ -594,6 +639,8 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 
 | English | Polish |
 | --- | --- |
+| The room is waiting for a confirmation (only when the user has gone to another place before the answer came) | Pokój czeka na potwierdzenie (tylko gdy użytkownik przeszedł gdzie indziej, zanim przyszła odpowiedź) |
+| The room is reserved | Pokój jest zarezerwowany |
 | New dates confirmed | Nowy termin potwierdzony |
 | The present dates stay | Zostaje obecny termin |
 | Reservation cancelled. The room will be free in a moment. | Rezerwacja anulowana. Pokój będzie wolny za chwilę. |
@@ -607,51 +654,65 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 
 ## Components and gaps in Nevo UI
 
-"Shared part" is a composition in `web/iam/admin/shared`. Whether the example uses that code or makes its own is not decided here. The names were checked in the packed version in
-`web/iam/vendor`; no screen was built.
+The prototype is built from the packed version of Nevo UI in `examples/BookingSystem/web`, so the frame, the panel, the lists, the tabs and the buttons were seen working together. Four components could not be used in it
+because of the size of the file: `Combobox`, `NumberInput`, `DatePicker` and `DataTable`.
 
 | On the screen | Made of |
 | --- | --- |
-| Frame, pages, navigation | `AppShell`, `AppNavigationFrame`, `NavigationRow` with `Badge` in `trailing`, `AppWorkspace`, `WorkspaceHeader`; as in `Page` and `DetailPage` |
-| Name of the hotel in a narrow window | `subtitle` of `WorkspaceHeader`. The header can cut a long name; the whole name is in the navigation |
-| User | `AccountMenu` with the language and theme items |
-| Hotel, several | Composition: a menu at the place of the brand. One hotel is plain text |
+| Frame, navigation | `AppShell`, `AppNavigationFrame`, `NavigationList` with `NavigationRow` (the number in `trailing`), `NevoBrandLogo` with `product="booking"` |
+| List and the panel beside it | `AppWorkspace` with `split="dynamic"` and `AppWorkspaceProvider`. A panel is a `defineSecondaryStack`, opened with `useSecondaryNavigation().open`; its steps are screens of the stack (`useSecondaryStack().navTo`, `back`). Two steps of a new reservation, and "Change dates" under the reservation |
+| Heading of a page and of a panel | `WorkspaceHeader`; its main action becomes a "+" on a phone and goes into "…" after scrolling. Name of the hotel: `subtitle`, which can cut a long name; the whole name is in the navigation |
+| Main actions at the bottom of a panel | **Gap 2** |
+| User · choice of the hotel | `AccountMenu` with the language and theme items · `Select`; one hotel is plain text |
+| Tabs · the floating name of the view on a phone | `Tabs` · **gap 3** |
 | Calendar | **Gap 1** |
 | Number of people | `NumberInput` with `showSteppers` in a `Field` |
-| Free rooms, reservations, rooms | `InformationList`, as `List` and `Row`. A row of a free room does not open, its `Button` acts. A row of a reservation opens. Rooms have an `OverflowMenu`, destructive item last |
-| Hotels | As Rooms. "Give a name" is a `secondary` button at the end of the row. "Delete hotel" that cannot be used is a disabled `MenuItem` with its `description` |
-| Rights not known | `Alert` (`attention`) with a small `secondary` `Button` in `actions` for a part, as for the other failures; `EmptyState` (`pane`) for all |
-| Waiting rows | `InformationList` rows with an icon and a `ghost` button; no box |
-| Room filter · its states | `Combobox` · `SegmentedControl` |
-| State | `Badge` with a text: `attention`, `success`, `neutral` |
-| Time left | Composition: text with `tabular-nums` and `Progress` (`continuous`). The bar has the colour of the component, not the brown of the mock |
+| Rows of all lists | `InformationList` with `interactive` and `selected`. The button of the row is stretched over it. New composition: columns inside the row, by the width of the container |
+| Arrow of a row on a phone | `Icon`, decorative, only where the panel fills the screen (S11) |
+| Room filter · days | `Combobox` · `Popover` with the calendar. On a phone both in a `Drawer` from the bottom |
+| State, time that is left | Composition: text, `tabular-nums`, the colour `status-attention` for the time only |
 | Facts | `DescriptionList` |
-| Messages | `Alert` (failed, no longer free, changed by somebody), `InlineNote` (hints), `Toast` (done) |
-| Dialogs | `Dialog`, as `FormDialog`; with `danger` for cancelling and taking out of use. The first button needs its own text, because `FormDialog` always says "Cancel" |
-| Nothing there, no access | `EmptyState`, `pane` for a page and `inline` for a section |
+| Messages | `Alert` (failed, no longer free, changed by somebody), `InlineNote` (hints, slow answer), `Toast` (done) |
+| Rights not known | `Alert` (`attention`) with a small `secondary` `Button` in `actions` for a part, as for the other failures; `EmptyState` (`pane`) for all |
+| Name fields | `Field` with `TextInput` and `Field.Error` |
+| Question before something final | Composition at the bottom of the panel: a sentence and two buttons, the second `destructive` |
+| Nothing there, no access | `EmptyState`, `pane` for a page or a panel and `inline` for a quiet line |
 | Loading | `Skeleton`; `Spinner` in the pressed button |
 
-**Gap 1: a calendar for a stay.** `DateRangePicker` shows one month, always in a panel under a field, and needs "Done" after the choice. Its calendar cannot be used alone. The mock, accepted by the
-owner (S4), has two months where there is room, closes with the second day, and stands open in a dialog.
+**Gap 1: a calendar for a stay.** `DateRangePicker` shows one month, always in a panel under a field, and needs "Done" after the choice. Its calendar cannot be used alone. The accepted one (S4) always stands open and shows five
+weeks across the change of a month.
 
 - The example gets its own calendar, made with the tokens of Nevo UI. It is written so that it can be moved: days, blocked nights and texts come from outside, and it knows nothing about rooms.
-- It needs: the first possible day; nights that cannot be chosen, with the reason beside; at least one night; an arrival on a day of departure and the other way round; the keyboard and names of the days
-  for a screen reader; one month when it is narrow.
+- It needs: the first possible day; nights that cannot be chosen, with a key; a second period beside the chosen one; at least one night; an arrival on a day of departure and the other way round; a form that is only for
+  looking; the keyboard and names of the days for a screen reader; days of 44 px on a phone.
 - It is based on `react-aria-components`, which Nevo UI uses inside; its range calendar can block days depending on the chosen arrival. The owner approved it as a direct dependency of the example, in
-  the version Nevo UI uses, 1.23.0 today ([Data and API](backend.md#beyond-the-api)).
+  the version Nevo UI uses, 1.23.0 today ([Data and API](backend.md#beyond-the-api)). The five weeks are its
+  `visibleDuration`; *to check first when it is built:* that the grid and the names of the days are right across two months.
 - The proposal to move it to Nevo UI comes after it works here. It is recorded as an idea of this Specification.
+
+**Gap 2: actions at the lower edge of a panel.** Nevo UI has no part for them. Beside the list `position: sticky` is enough. When the panel fills a phone, Nevo UI scrolls the whole page inside clipped layers, so the bar must be
+`position: fixed`, its height is measured, and the same space is left under the content.
+
+**Gap 3: the name of the view between the floating buttons.** The floating row takes a part of its own only for a panel (`renderCompactNavigation`), not for the main page. The example puts a `Select` in the shape of the
+floating buttons over the page, at the same height, and shows it when the tabs have gone (`useAppContentScrollOwner`).
+
+**To know when building:** on a phone Nevo UI keeps the step the user leaves mounted for the time of the transition. Nothing may be sent or cancelled only because a step appears or goes.
 
 ## Left out on purpose
 
 | What | Why |
 | --- | --- |
-| A calendar of all rooms (rooms down, days across) | The first thought for a hotel, but no read says why or until when a room is taken, and reception asks about one guest at a time |
-| Guest, contact, note, price | Not in the system (D4). Nothing on the screens pretends to have them, and the number of people is not stored |
-| Dashboard, numbers, occupancy | Nobody comes for them |
+| A calendar of all rooms (rooms down, days across) | S12. The first thought for a hotel, but no read says why or until when a room is taken, and reception asks about one guest at a time |
+| Guest, contact, note, price, hours of arrival, room types | Not in the system (D4). Nothing on the screens pretends to have them, and the number of people is not stored |
+| Dashboard, numbers, occupancy | S12. Nobody comes for them |
+| "New stay" as a place of its own | S6. Adding is one action on the list, and the list stays in sight |
+| Waiting reservations above the list or in the panel for adding | S2. One list for one tab; the number and the shortest time are in its name |
+| Holding a room as soon as it is chosen | S7. Looking at the summary would take the room from others and would have to be undone |
+| A bar for the time that is left, frames around a state | S9. The time says it, and the bar would need the length of a hold, which the API does not give |
 | Ids of rooms and reservations, also shortened | They help neither reception nor the guest (U4). Without a name a row says "No name" |
 | Which service failed, codes of refusals | U4. The documentation explains it |
 | "Cancel reservation" beside a proposed period | S3: one question at a time |
-| A question before "Reserve", "Confirm" and "Cancel and choose another room" | The first two are the work itself, and the third gives up a hold that is a few minutes old |
+| A question before "Reserve room" and "Confirm reservation" | They are the work itself, and the summary stands before them |
 | Confirming from the list | The details have to be agreed with the guest first, and the present state read |
 | A list of rooms for reception | Assumption not contradicted: they see rooms where they choose one |
 | Reservations and rooms of all hotels in one list | One hotel at a time; the rows would need a hotel each |
@@ -659,6 +720,7 @@ owner (S4), has two months where there is room, closes with the second day, and 
 | Giving rights to a hotel | Rights are in the settings of the services; the screen only says so |
 | "Add hotel" that a manager could press and be refused | They have rights only for hotels named in the settings |
 | Choosing the room of an existing reservation | The domain has no such action; it is a new reservation |
+| Check-in, housekeeping, reports, a reason for taking a room out of use | Not in the system |
 | Maintenance | U1. Such a room is only "not free" |
 | Who reserved and when | Not stored |
-| Notifications, sound when the time runs out | Not asked for. The number in the navigation stays until somebody acts |
+| Notifications, sound when the time runs out | Not asked for. The number at "Waiting" stays until somebody acts |
