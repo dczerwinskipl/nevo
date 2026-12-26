@@ -178,6 +178,8 @@ An answer without `nevoOutcome` did not come from a NEvo handler.
 
 **An event at `/dispatch` has only two outcomes, both with status 500:** `unavailable` when every single error is transient,
 otherwise `failed`. See [answers of the receiver](../../development/failure-semantics.md#answers-of-the-receiver).
+**Change for existing applications:** an event that is refused before its handlers run, for example for a reserved header
+that `NEvo.Messaging.Authorization` does not accept, was a 403 and is now a 500. A command keeps the 403.
 
 `/dispatch` also answers and logs a thrown exception, for example of a middleware or of an unknown message type. It is a 500
 with `unavailable` or `failed`; only a thrown `MessageRefusedException` of a message that is not an event is a 409. An aborted
@@ -216,6 +218,10 @@ its first 4096 characters.
 
 - A connection error or a time limit of another host arrives as `MessageReceiverUnavailableException`, with the former
   `HttpRequestException` or `TaskCanceledException` inside.
+- So does an error status without a NEvo refusal, "not found" or failure in it, for example 401, 502 or the 500 of a proxy
+  or of an older NEvo; see the table above. Until now it was an `HttpRequestException`.
+- Any 2xx answer to a command or an event is a success, and its body is not read. Until now a body that was not JSON, or
+  empty, was an error.
 - A "not found" of another host arrives as `ResourceNotFoundException`, so an endpoint that passes commands on answers 404
   instead of 500.
 - The client respects the `CancellationToken`.

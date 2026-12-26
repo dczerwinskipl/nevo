@@ -110,6 +110,9 @@ says. Cancellation, configuration, guarantee, aborted-transaction, uncertain-com
 provider is asked. With EF Core, rules for the errors of a database are added with
 [`TreatAsTransient`](NEvo.EntityFramework.md#transient-database-errors).
 
+**Change for existing applications:** an `ITransactionProvider` of your own is now asked about such a wrapped error too. Until
+now it was never retried.
+
 ## Limitations
 
 - Local transactions only; no distributed commit or exactly-once delivery.

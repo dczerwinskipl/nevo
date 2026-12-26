@@ -201,7 +201,7 @@ the rows; an application that delivers by itself can call the same methods.
 | `EfMessagingTransactionProvider` | Now `NEvo.EntityFramework.Transactions.EfTransactionProvider`, registered by `AddEntityFrameworkTransactions<TDbContext>()`. Registration through `AddEntityFrameworkMessageTransactions<TDbContext>()` is unchanged. |
 | Custom `ResolvedTransactionPolicy` | Renamed `NEvo.Transactions.TransactionPolicy`. Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
 | 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
-| Outbox table with one row per message, ordered by a database number | **Add an EF migration** with `UpgradeNevoOutbox()`; see [Upgrading the outbox table](#upgrading-the-outbox-table). |
+| Outbox table with one row per message, ordered by a database number | **Add an EF migration** with `UpgradeNevoOutbox()`; see [Upgrading the outbox table](#upgrading-the-outbox-table). Code that finds a row by `MessageId` alone, or reads the column `Order` with SQL, changes too. |
 
 To retain the previous SQL Server layout, add this in `OnModelCreating`.
 Apply **both** the nonclustered primary keys and the clustered secondary indexes

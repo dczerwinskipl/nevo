@@ -295,8 +295,8 @@ public sealed class ServicesFailureTests
         watch.Stop();
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
-        // Each call also gets a token, which takes seconds on a loaded machine. The upper bounds stay below those of the
-        // resilience handler, 10 seconds an attempt.
+        // The token for Availability is kept from the reservation above. The upper bounds leave room for a loaded machine and
+        // stay below those of the resilience handler, 10 seconds an attempt.
         broken.Commands.Durations<ConfirmClaim>().Should().HaveCount(2)
             .And.OnlyContain(took => took > TimeSpan.FromSeconds(4.5) && took < TimeSpan.FromSeconds(9.5));
         watch.Elapsed.Should().BeGreaterThan(TimeSpan.FromSeconds(9)).And.BeLessThan(TimeSpan.FromSeconds(19));

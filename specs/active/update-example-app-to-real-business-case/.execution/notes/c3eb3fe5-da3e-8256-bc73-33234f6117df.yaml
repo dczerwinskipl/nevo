@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: c3eb3fe5-da3e-8256-bc73-33234f6117df
+kind: issue
+title: API draft change list lacks five behaviour changes
+body: |-
+  Found by `tests-under-load`, comparing "What changes for existing applications" of `api-draft.md` with `src/` against `main`. The behaviour is in the code; the package references and guides now name it, the draft does not.
+
+  Rows to add:
+
+  | Change | Who notices |
+  |---|---|
+  | An error status of another host without a NEvo refusal, "not found" or failure in it (3xx, 401, 403, 404, 405, 408, 429, any 5xx) and the outcome `unavailable` arrive as `MessageReceiverUnavailableException`, with the `HttpResponseException` inside | An application that checks for `HttpRequestException` after sending a command |
+  | The REST client of messages takes any 2xx answer to a command or an event as success and does not read the body | A caller whose receiver is not NEvo and answered 2xx with an empty or non-JSON body: it was an error before |
+  | `/dispatch` answers an event that is refused before its handlers run (for example a reserved header with `NEvo.Messaging.Authorization`) with 500 instead of 403 | A sender or a monitor that checks for 403 |
+  | `HttpClientServiceBase` returns `HttpResponseException`, with `StatusCode` set, for a response without a success status | Code that checks for exactly `HttpRequestException` or for a missing status |
+  | An own `ITransactionProvider` is also asked about an `InvalidOperationException` that wraps a `DbException` | An application with an own provider and retries: such a failure can now be retried |
+
+  Add to the row "The migration": code that finds an outbox row by `MessageId` alone (the key is now `MessageId` and `Receiver`) or reads the column `Order` with SQL (now `Sequence`) changes too.
+
+  "What does not change" says "Existing exceptions keep their status": add "except for events at `/dispatch`, which are always 500".
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 66fffc17-9256-4350-bd72-867011b2364c
+  sessionId: ae6b1b2d-cf7b-4f2d-8791-18fe4b9952e6
+  taskId: tests-under-load
+target: {}
+refs:
+  - path: specs/active/update-example-app-to-real-business-case/api-draft.md
+    line: 406
+createdAt: 2026-12-26T11:12:33.848Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

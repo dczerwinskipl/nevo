@@ -354,7 +354,7 @@ The worker warns once, at start, about waiting rows whose receiver has no transp
 | Public `TransactionExecutionContext` | Removed. Use `context.GetTransactionContext()` or the scoped `ITransactionContext`. |
 | Custom `ResolvedTransactionPolicy` | Renamed `NEvo.Transactions.TransactionPolicy`. Leave `RetryMode` at `Default` to inherit configuration. Explicit `Disabled` overrides it. |
 | 1024-character `OutboxMessage.Headers` and SQL Server clustering in base mappings | **Add an EF migration** for unbounded headers and review the physical indexes before applying it. |
-| Outbox table with one row per message, ordered by a database number | **Add an EF migration** with `UpgradeNevoOutbox()`; see [Upgrading the outbox table](#upgrading-the-outbox-table). |
+| Outbox table with one row per message, ordered by a database number | **Add an EF migration** with `UpgradeNevoOutbox()`; see [Upgrading the outbox table](#upgrading-the-outbox-table). Code that finds a row by `MessageId` alone, or reads the column `Order` with SQL, changes too. |
 
 To retain the previous SQL Server layout, add this in `OnModelCreating`.
 Apply **both** the nonclustered primary keys and the clustered secondary indexes

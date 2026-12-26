@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: df9ed012-e264-8a8a-b1e3-f0327298800b
+noteId: 7dec6410-1594-88d6-ac09-0046e3abd3b9
+previous: f321c46e-d6c3-8a4f-b1c3-5c6bfb63dee8
+at: 2026-12-26T11:12:34.591Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 66fffc17-9256-4350-bd72-867011b2364c
+  sessionId: ae6b1b2d-cf7b-4f2d-8791-18fe4b9952e6
+  taskId: tests-under-load
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Reproduced under load: CREATE DATABASE timed out after 30 s, then SQL Server error 1807. Both corrected in the test helper; three root runs in a row passed on the final code (2189 tests, 0 skipped), the first with 12 busy loops on 16 processors."
+  refs:
+    - path: tests/NEvo.Iam.Tests/SqlServerDatabase.cs

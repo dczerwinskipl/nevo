@@ -99,7 +99,8 @@ it, per NEvo's `Either<Exception, T>` convention (see [`NEvo.Core.md`](NEvo.Core
 own (`HttpClient.Timeout`), because the limit of the client that sends the request does not cover it.
 
 **Changes for existing applications.** An error while getting a token, also "Token was null or empty", now arrives as
-`HttpRequestException` with the former error inside.
+`HttpRequestException` with the former error inside. A response without a success status is now a `HttpResponseException`
+with its `StatusCode` set; code that checks for exactly `HttpRequestException`, or for a missing status, has to change.
 
 ## Configuration
 
