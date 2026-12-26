@@ -141,7 +141,7 @@ internal static class AuditOutcomeClassifier
     /// <summary>The framework's <c>error</c> key, plus the explicit details of the first <see cref="IAuditFailureDetails"/> in the chain.</summary>
     private static Dictionary<string, string> FailureDetails(Exception error)
     {
-        var details = new Dictionary<string, string>(StringComparer.Ordinal) { [ErrorKey] = Innermost(error).GetType().Name };
+        var details = new Dictionary<string, string>(StringComparer.Ordinal) { [ErrorKey] = ErrorName(error) };
         if (Flatten(error).OfType<IAuditFailureDetails>().FirstOrDefault() is not { } supplier)
         {
             return details;
@@ -169,6 +169,17 @@ internal static class AuditOutcomeClassifier
         return details;
     }
 
+    /// <summary>
+    /// The general conflict only carries the store's exception, so that one is named. A derived conflict keeps its own name.
+    /// </summary>
+    private static string ErrorName(Exception error)
+    {
+        var innermost = Innermost(error);
+        return innermost.GetType() == typeof(ConcurrencyConflictException) && innermost.InnerException is { } cause
+            ? Innermost(cause).GetType().Name
+            : innermost.GetType().Name;
+    }
+
     private const string ErrorKey = "error";
 
     /// <summary>Keys owned by the framework; supplied details never replace them.</summary>
@@ -192,6 +203,13 @@ internal static class AuditOutcomeClassifier
         if (chain.OfType<IAuditReasonCode>().FirstOrDefault() is { } coded)
         {
             return coded.AuditReasonCode;
+        }
+
+        // Before audit-write-failed: a save that lost a conflict may also have held audit rows. The EF Core exception is matched
+        // by name, because direct execution sees it before the provider translates it.
+        if (chain.Any(e => e is ConcurrencyConflictException || e.GetType().Name == "DbUpdateConcurrencyException"))
+        {
+            return ConcurrencyConflictException.Code;
         }
 
         if (entry.RecordWriteFailed)

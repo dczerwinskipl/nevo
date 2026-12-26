@@ -1,0 +1,125 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+taskId: audit-conflict-reason
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T10:33:51.625Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b203446e-0df3-45c8-8f2c-babb05424c45
+hostData:
+  kind: agent-attempt
+  attemptId: 9ab77506-8512-4b40-91eb-8b2f0f2c733a
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  contextDigest: 2cb54be4785bf897d96266bcb2ec32c53cbd0d1ea5e8a311ed8d96f1cf05e282
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T10:39:19.816Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b203446e-0df3-45c8-8f2c-babb05424c45
+requestDigest: 4a169a39c3814720111a7ffc76783d8fe4248b94cc517e23d7f948e2d041ff6e
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+
+    - `AuditOutcomeClassifier`: the reason `concurrency-conflict` for a `ConcurrencyConflictException` (also derived) or a `DbUpdateConcurrencyException` (by type name) anywhere in the error chain. It goes after `IAuditReasonCode` and before `audit-write-failed`.
+    - Detail `error`: the classifier looks through exactly `ConcurrencyConflictException` to its inner exception. A derived type keeps its own name.
+    - Docs: package reference `NEvo.Audit` (new section "Concurrency conflicts") and the outcomes table of the audit guide, both saying that a report counting `error` finds fewer records.
+    - No project reference, schema or public API change.
+
+    ## Tests
+
+    - Written first and run on the unchanged classifier (`dotnet test` of the three audit test projects): the new conflict cases failed with `error`, `timeout` or `audit-write-failed`.
+    - `NEvo.Audit.Tests/ConcurrencyConflictReasonTests.cs`: the rules, with stand-ins for the EF Core exception names.
+    - `NEvo.Audit.EntityFramework.Tests/ConcurrencyConflictTests.cs` (direct execution) and `MessageAuditTests` (audited handler): real version conflicts on SQLite, saved by the work or at commit, with and without audit rows. For this, `ConfigModel` has a new entity `Versioned`.
+
+    ## Checks, after the last change
+
+    - `dotnet build`: 0 errors, 2 warnings (NU1510 in `NEvo.Ddd.EventSourcing.Tests`, a project this Task did not change).
+    - `dotnet test`: 23 test projects, 1682 passed, 0 failed, 0 skipped.
+    - `nevo-specflow docs check`: OK, 69 documents.
+
+    ## To know
+
+    - `backend.md` says a conflict in a save with audit rows had the reason `audit-write-failed` before. With EF Core it had `error`: the real conflicts on SQLite showed this, apparently because EF Core does not call `SaveChangesFailed` for a version conflict, so the audit interceptor never marks the write as failed. The required order is implemented anyway and covered by a unit test that marks the failed write itself. The documents I changed do not claim the old `audit-write-failed`.
+
+    ## Assumption
+
+    - An application's own `ConcurrencyConflictException` (exact type) with an inner exception is also named by that inner exception in the detail `error`. Only the detail looks through it: denial detection is unchanged.
+  artifacts: []
