@@ -3,11 +3,17 @@
 
 name: .NET
 
+# A change that touches only specs/ (SpecFlow records and documents) needs no build or tests.
+# GitHub looks at the whole pull request: one other file in it and everything runs.
+# If a job here ever becomes a required check, replace this filter with an `if` on the job:
+# a workflow skipped by a path filter leaves its required checks pending and blocks the merge.
 on:
   push:
     branches: [ "main" ]
+    paths-ignore: [ "specs/**" ]
   pull_request:
     branches: [ "main" ]
+    paths-ignore: [ "specs/**" ]
 
 jobs:
   build:
