@@ -8,21 +8,22 @@ Decide with the owner what a screen shows and how it behaves, before it is imple
   screens and the code before you ask. What the code does today is not always what was decided. Do not invent research, users or numbers.
 - **Ask little and concretely**: one to three questions at a time, each with the options, their consequences and your recommendation. Every
   question must make sense without the earlier conversation. Do not ask about spacing or colours that the design system decides.
-- **Show, do not describe.** Make mocks with the real components of the installed Nevo UI, in the frame of the application, with realistic
-  and long values, wide and at 375 px, in both languages. Compare variants only when the choice is open, and render all of them.
+- **Show, do not describe.** Agree the screens on a mock, with realistic and long values, wide and at 375 px. How the mock is made matters
+  less than what it answers.
 - **Design for a client of Nevo UI.** Say for every visible part whether it is an existing component, a shared part of the console, a new
   composition, or a gap in Nevo UI. A gap is a proposal for the owner, not a detail of the mock.
 
 ### Working order
 
-1. The user, the task, and the way into the screen and out of it.
-2. What is seen first, second and third, and what belongs one level deeper.
-3. The states that change what the user can do, with refusals explained before the action.
-4. The composition: rows and lines, groups, actions, narrow window. Reuse the pattern of the closest screen; a difference needs a reason of
-   the user.
-5. The data: what the API returns, what is missing, and whether the owner wants the missing part now, later or not at all.
-6. Texts in English and Polish, with terms looked up in similar products.
-7. The check of `development.ui-design`, "Check the rendered screen", before you show anything.
+1. What data and actions exist today: "Find the available data".
+2. The user, the goal, the way through and the needed information, with the owner: "Analyse the need".
+3. The screens on mocks, with the owner: the closest existing screen first; a difference from its pattern needs a reason of the user. States that change
+   what the user can do, with refusals explained before the action, are part of the first version and not a later addition.
+4. Texts in English and Polish, with terms looked up in similar products.
+5. The handover: "Mocks and their handover".
+
+In a workflow a step has one part of this order: do that part, and start from what the earlier steps wrote. For a small change of an existing screen go
+through all of it quickly, but do not skip the first two.
 
 ### Result
 

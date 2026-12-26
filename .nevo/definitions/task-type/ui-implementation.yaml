@@ -3,5 +3,5 @@ schemaVersion: 1
 id: ui-implementation
 title: UI implementation
 description: A decided change of screens, components or styles, checked in the running application, with an independent review.
-useWhen: The Task changes what the user sees in web/iam.
+useWhen: The Task makes a decided change of existing screens, or connects accepted screens to their API.
 workflow: task-ui

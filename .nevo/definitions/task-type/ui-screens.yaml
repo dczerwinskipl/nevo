@@ -1,0 +1,7 @@
+kind: task-type
+schemaVersion: 1
+id: ui-screens
+title: Screens
+description: New or redesigned screens, first built in the application on made-up data for the owner's acceptance, then implemented in full, with an independent review.
+useWhen: The Task adds or redesigns a screen or a flow and the owner should accept it before the code behind it is finished.
+workflow: task-ui-screens

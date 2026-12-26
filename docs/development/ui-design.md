@@ -21,10 +21,11 @@ related:
 # Designing a screen
 
 These rules apply to every screen in this repository, today the IAM admin console and login pages. They say what a screen shows and how it
-is arranged. [Using Nevo UI](nevo-ui.md) says which component to use, and [IAM front end](iam-frontend.md) where the code goes.
+is arranged. [Using Nevo UI](nevo-ui.md) says which component to use, and [React code](react-code.md) how the code is divided.
 
 They are the principles of the Nevo design system, chosen and adapted for an application that uses it. A new kind of screen or a visible
-change of an existing one is the owner's decision: show a mock made with the real Nevo UI components before you implement it.
+change of an existing one is the owner's decision. It is made on a mock, which may be plain HTML with the styles of Nevo UI, and again on the real
+screen with made-up data, before the code behind it is finished.
 
 ## Start with the question
 
@@ -39,7 +40,8 @@ The API answer is not a design. Leave out a value when it answers none of these 
 does not show their roles: nobody looks for a person by a role there, and loading them took a request for each user.
 
 When the screen needs something the API does not have, say so and let the owner decide. Do not replace it with a guess that looks like data.
-Mocks are the exception; in the console only `admin/made-up.ts` may invent values.
+Mocks and screens shown for acceptance are the exception, and there only one file may invent values ([React
+code](react-code.md#made-up-data)); in the console it is `admin/made-up.ts`.
 
 Each level is more specific than the one above. A list helps to find a thing, its page explains it, a dialog changes one part of it. Do not
 repeat a list's row on the page as a set of boxes.

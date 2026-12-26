@@ -1,0 +1,77 @@
+kind: workflow
+schemaVersion: 1
+id: task-ui-screens
+version: 1
+title: Screen Task
+description: Build the target screens in the application on made-up data, the owner accepts them, then the full implementation and an independent review of the code and the screens.
+subject: task
+entryStep: screens
+steps:
+  - id: screens
+    kind: work
+    title: Build the screens
+    executors: [agent, human]
+    archetype: implementer-ui
+    sessionGroup: implement
+    purpose: The target screens run in the real application with Nevo UI components and made-up data, and their pictures (wide, phone, important states) are in the answer for the owner to accept. No finished code behind them yet.
+    transitions:
+      - id: accepted
+        label: Screens accepted
+        result: done
+        to: { step: implement }
+        continuation: auto
+        confirmation: owner
+      - id: blocked-by-specification
+        result: needs-spec-change
+        label: The Specification needs a change
+        to: { step: screens }
+        feedback: required
+        escalate: true
+  - id: implement
+    kind: work
+    title: Implement in full
+    executors: [agent, human]
+    archetype: implementer-ui
+    sessionGroup: implement
+    purpose: The accepted screens work with real data where the API exists, with saves, refusals, rights and tests, in feature slices with cohesive hooks. The accepted look does not change.
+    transitions:
+      - id: implemented
+        label: Implemented
+        result: done
+        to: { step: review }
+        continuation: auto
+      - id: blocked-by-specification
+        result: needs-spec-change
+        label: The Specification needs a change
+        to: { step: implement }
+        feedback: required
+        escalate: true
+  - id: review
+    kind: work
+    title: Review
+    executors: [agent, human]
+    archetype: reviewer
+    sessionGroup: review
+    purpose: The screens are what the owner accepted, the structure of the code follows the rules for React code, and no made-up data is left without a Task that replaces it.
+    transitions:
+      - id: approved
+        label: Approved
+        result: pass
+        to: { terminal: completed }
+      - id: changes-requested
+        label: Changes requested
+        result: fail
+        to: { step: implement }
+        feedback: required
+        continuation: auto
+      - id: escalated
+        result: needs-spec-change
+        label: The Specification needs a change
+        to: { step: implement }
+        feedback: required
+        escalate: true
+returns:
+  - step: screens
+    label: Back to the screens
+  - step: implement
+    label: Back to implementation

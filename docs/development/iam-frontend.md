@@ -12,8 +12,9 @@ read_when:
   - reviewing React code of this repository
 summary: >
   Conventions of the front end in web/iam: features split by operation, read models, the allowed directions
-  between features and the test that checks them, ownership of state, requests, application start and tests.
+  between features and the test that checks them, requests, application start and tests.
 related:
+  - development.react-code
   - development.ui-design
   - development.nevo-ui
   - development.testing
@@ -23,7 +24,8 @@ related:
 # IAM front end
 
 `web/iam` has the login pages (`login`) and the admin console (`admin`). What both use is in `shared`. The two do not import each
-other. This document has the rules for code; [the README](../../web/iam/README.md) says how to run it and what the console still lacks.
+other. [React code](react-code.md) has the rules for every front end; this document has what they mean here. [The
+README](../../web/iam/README.md) says how to run it and what the console still lacks.
 
 ## A feature
 
@@ -108,17 +110,8 @@ typed arguments and nothing else; a layer of services or repositories on top wou
 
 ## State and hooks
 
-- **One owner.** State lives in the lowest component that exists as long as the state has to. The changes to a role outlast its tabs, so
-  `RolePage` calls `useRoleEdit` and hands the result to the tab.
-- **What changes together is one hook.** `useRoleEdit` has the changes, their save and its refusal, because a save clears the changes and
-  blocks new ones. It has nothing about tabs, dialogs or loading. A hook that returns everything a page needs is too large.
-- **Compute, do not copy.** A value that follows from data is computed while rendering. No effect copies a query into `useState`; a draft
-  has only what the user changed.
-- **An answer belongs to its request.** By the time it comes, another role can be open. Pass the id and everything else the answer needs as
-  variables of the mutation, and do not read them from the current page.
-- **Rules are functions.** A condition or a transformation with a business meaning is a function without React in a file with its name,
-  with a test beside it: `holdersOf`, `dimensionsOf`, `newClient`. The hook only brings the data. One expression used once can stay in the
-  component; do not make a file for it.
+[React code](react-code.md) has the rules: what a hook is for, when not to write one, who owns a state and which rule is a plain function.
+`roles/permissions/useRoleEdit` is the example to follow for a draft with a save.
 
 ## Writes and the cache
 

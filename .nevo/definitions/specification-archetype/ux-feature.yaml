@@ -3,11 +3,13 @@ schemaVersion: 1
 id: ux-feature
 version: 1
 title: UX feature
-description: "A feature designed from the user's side: the task of the user, accepted mocks, then the data and API they need, and only then the solution and Tasks."
+description: "A feature designed from the user's side: available data, analysis of the need, accepted mocks, then the missing data and API, and only then the solution and Tasks for screens, API and their integration."
 useWhen: The change is mainly about what a person sees and does, and the screens should decide which data and API are needed.
-instructions: Start with overview.md. Agree the screens as mocks before you look for missing data; ux.md holds the decisions and the mockup the look. backend.md starts from the screens, so it lists only what they need.
+instructions: overview.md says what is wanted and why. screen-data.md lists what exists and what the screens lack, ux.md the need, the decisions and the description of every screen, the mockup the look. backend.md starts from the missing data the owner decided to add.
 requirements:
   - documentType: overview
+    minCount: 1
+  - documentType: screen-data
     minCount: 1
   - documentType: ux
     minCount: 1
@@ -20,17 +22,32 @@ templates:
     include: always
     instructions: Fill Context and Goal first; leave a section empty rather than inventing content.
     contentFile: templates/overview.md
+  - id: screen-data
+    documentType: screen-data
+    filename: screen-data.md
+    include: always
+    instructions: Fill "Available data" before any mock, with sources in the code. Fill the other two sections from the accepted screens.
+    content: |
+      # Screen data
+
+      ## Available data
+
+      ## Data on the screens
+
+      ## Missing data
   - id: ux
     documentType: ux
     filename: ux.md
     include: always
-    instructions: Fill the user and the task before the screens. Write a decision once and do not leave rejected variants as options.
+    instructions: Fill the need before the screens. Write a decision once and do not leave rejected variants as options.
     content: |
       # UX
 
-      ## User and task
+      ## User and goal
 
-      ## Present state
+      ## Way through
+
+      ## Decisions and information
 
       ## Screens and states
 
@@ -43,11 +60,9 @@ templates:
     documentType: backend
     filename: backend.md
     include: always
-    instructions: Start from the accepted screens. For every value and action name its source; for every gap record the owner's decision. Contracts come after that.
+    instructions: Start from the missing data of screen-data.md. Record the owner's decision for every gap; contracts come after that, only for what was decided.
     content: |
       # Data and API
-
-      ## Data on the screens
 
       ## Gaps and decisions
 
@@ -99,4 +114,4 @@ templates:
       ## Findings
 execution:
   workflow: specification-ux-first
-  taskTypes: [ui-implementation, implementation, documentation]
+  taskTypes: [ui-screens, ui-implementation, implementation, documentation]

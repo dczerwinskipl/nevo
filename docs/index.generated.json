@@ -335,8 +335,9 @@
         "using data of one feature of the console in another",
         "reviewing React code of this repository"
       ],
-      "summary": "Conventions of the front end in web/iam: features split by operation, read models, the allowed directions between features and the test that checks them, ownership of state, requests, application start and tests.",
+      "summary": "Conventions of the front end in web/iam: features split by operation, read models, the allowed directions between features and the test that checks them, requests, application start and tests.",
       "related": [
+        "development.react-code",
         "development.ui-design",
         "development.nevo-ui",
         "development.testing",
@@ -410,6 +411,26 @@
         "development.git-workflow",
         "development.commit-conventions"
       ]
+    },
+    {
+      "id": "development.react-code",
+      "type": "engineering",
+      "title": "React code",
+      "status": "current",
+      "file": "docs/development/react-code.md",
+      "read_when": [
+        "writing or moving React code in any front end of this repository",
+        "deciding whether something is a hook, a component, a function or plain state",
+        "starting a new front end or a new feature of one",
+        "reviewing the structure of React code"
+      ],
+      "summary": "How React code is divided in every front end of this repository: feature slices by operation, what a hook is for and when not to write one, cohesion, ownership of state, rules as functions, made-up data, and the questions of a review.",
+      "related": [
+        "development.iam-frontend",
+        "development.ui-design",
+        "development.nevo-ui"
+      ],
+      "scope": "web"
     },
     {
       "id": "development.testing",
