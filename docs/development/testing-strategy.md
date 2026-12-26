@@ -131,9 +131,11 @@ another one has done its work; a crash is that failure with the cleanup skipped.
 loses an answer only after the receiver has handled the message.
 
 See [Behaviors not verified by SQLite](../../tests/NEvo.EntityFramework.Tests/README.md#behaviors-not-verified-by-sqlite).
-Outside the SQL Server tests above, locking and RCSI inside the shared transaction of a message,
-deadlock victim error 1205 and retries of the real provider execution strategy need separate
-integration tests.
+`OutboxOverRestTests.ADeadlockInAnEventHandler_DefersTheEventOnlyWithARule_OnSqlServer` makes an event handler the victim of a
+real deadlock (error 1205), with and without a rule of `TreatAsTransient`.
+
+Outside the SQL Server tests above, locking and RCSI inside the shared transaction of a message, a transaction retry after a
+deadlock and retries of the real provider execution strategy need separate integration tests.
 
 ## Required tests per subsystem
 

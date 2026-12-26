@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -49,7 +50,8 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IOutboxDeliveryStore>(sp => new EntityFrameworkOutboxDeliveryStore(
             sp.GetRequiredService<IOutboxDbContext>(),
             sp.GetService<IEfTransactionCoordinator>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<EntityFrameworkOutboxDeliveryStore>>()));
         services.TryAddScoped<IOutboxDbContext>(sp => sp.GetRequiredService<TDbContext>());
         return services;
     }

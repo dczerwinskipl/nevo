@@ -3,6 +3,8 @@ using System.Data.Common;
 using LanguageExt;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NEvo.Iam.Tests;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.EntityFramework.Models;
@@ -375,6 +377,8 @@ public sealed class OutboxDeliveryStoreTests
         var taken = await rig.LeaseAsync([A]);
 
         taken.Select(d => d.Message.Payload).Should().Equal("first");
+        var warning = rig.Logs.Entries.Should().ContainSingle(e => e.Level == LogLevel.Warning).Which;
+        warning.Exception!.GetBaseException().Should().BeOfType<TimeoutException>("SQL Server wraps it");
         (await rig.RunAsync(s => s.CompleteAsync(taken[0]))).Should().BeTrue("its lease is known");
         (await rig.LeaseAsync([A])).Select(d => d.Message.Payload).Should().Equal("second", "third");
     }
@@ -431,9 +435,31 @@ public sealed class OutboxDeliveryStoreTests
         }
     }
 
-    private sealed class Rig(ServiceProvider services, TimeProvider time, FailingUpdate updates) : IAsyncDisposable
+    /// <summary>What the store logged; EF Core logs to it too, so only the entries of the store are kept.</summary>
+    private sealed class StoreLogs : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<(LogLevel Level, Exception? Exception)> Entries { get; } = new();
+
+        public ILogger CreateLogger(string categoryName)
+            => categoryName.EndsWith("EntityFrameworkOutboxDeliveryStore", StringComparison.Ordinal) ? this : NullLogger.Instance;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Enqueue((logLevel, exception));
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class Rig(ServiceProvider services, TimeProvider time, FailingUpdate updates, StoreLogs logs) : IAsyncDisposable
     {
         public FailingUpdate Updates => updates;
+
+        public StoreLogs Logs => logs;
 
         public async Task<Either<Exception, IReadOnlyList<OutboxDelivery>>> TryLeaseAsync(string[] receivers)
         {
@@ -451,6 +477,8 @@ public sealed class OutboxDeliveryStoreTests
         {
             time ??= new ManualTime();
             var services = new ServiceCollection();
+            var logs = new StoreLogs();
+            services.AddLogging(o => o.AddProvider(logs));
             services.AddSingleton(time);
             var updates = new FailingUpdate();
             services.AddDbContext<MessagingTestDbContext>(o =>
@@ -464,7 +492,7 @@ public sealed class OutboxDeliveryStoreTests
             await using (var scope = root.CreateAsyncScope())
                 await scope.ServiceProvider.GetRequiredService<MessagingTestDbContext>().Database.EnsureCreatedAsync();
 
-            return new Rig(root, time, updates);
+            return new Rig(root, time, updates, logs);
         }
 
         public async Task<T> RunAsync<T>(Func<IOutboxDeliveryStore, Task<Either<Exception, T>>> call)

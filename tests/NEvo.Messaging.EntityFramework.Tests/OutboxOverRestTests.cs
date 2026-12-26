@@ -381,7 +381,7 @@ public sealed class OutboxOverRestTests
     public async Task LastErrorSaysWhyTheReceiverFailed_ButTheCallerOfACommandSeesTheErrorAsBefore()
     {
         await using var gateway = await Gateway.StartAsync();
-        string[] receivers = ["counted", "deferred", "long", "not-json"];
+        string[] receivers = ["counted", "deferred", "long", "not-json", "refused", "not-found"];
         await using var reservations = await Host.SenderAsync(Database.Sqlite, services =>
         {
             foreach (var name in receivers)
@@ -395,10 +395,13 @@ public sealed class OutboxOverRestTests
         await Eventually(async () => (await reservations.RowsAsync()).All(r => r.Status != Status.Created || r.Deferrals > 0));
         var rows = (await reservations.RowsAsync()).ToDictionary(r => r.Receiver);
         rows["counted"].Status.Should().Be(Status.Failed);
-        rows["counted"].LastError.Should().Contain(nameof(HttpResponseException)).And.Contain("No handler for this message.");
+        rows["counted"].LastError.Should().Be("HttpResponseException: Server returned error code: InternalServerError. No handler for this message.");
         rows["deferred"].Attempts.Should().Be(0);
-        rows["deferred"].LastError.Should().Contain(nameof(Outbox.MessageReceiverUnavailableException)).And.Contain("The database is away.");
+        rows["deferred"].LastError.Should().StartWith($"{nameof(Outbox.MessageReceiverUnavailableException)}: ")
+            .And.Contain(" -> HttpResponseException: Server returned error code: InternalServerError. The database is away.");
         rows["long"].LastError.Should().Contain(new string('x', 1000)).And.NotContain(new string('x', 1001));
+        rows["refused"].LastError.Should().Be($"{nameof(MessageRefusedException)}: {new string('r', 1000)}");
+        rows["not-found"].LastError.Should().Be($"{nameof(ResourceNotFoundException)}: {new string('n', 1000)}");
         rows["not-json"].LastError.Should().Contain("InternalServerError").And.NotContain("html");
 
         using var scope = reservations.Services.CreateScope();
@@ -575,6 +578,10 @@ public sealed class OutboxOverRestTests
             app.MapPost("/deferred/dispatch", () => Results.Json(
                 new { nevoOutcome = "unavailable", detail = "The database is away." }, statusCode: 500));
             app.MapPost("/long/dispatch", () => Results.Problem(new string('x', 5000), statusCode: 400));
+            app.MapPost("/refused/dispatch", () => Results.Json(
+                new { nevoOutcome = "refused", nevoCode = "room.not-available", detail = new string('r', 5000) }, statusCode: 409));
+            app.MapPost("/not-found/dispatch", () => Results.Json(
+                new { nevoOutcome = "not-found", detail = new string('n', 5000) }, statusCode: 404));
             app.MapPost("/not-json/dispatch", () => Results.Text("<html>", "text/html", statusCode: 500));
             app.MapPost("/302/dispatch", () => Results.Redirect("/ok/dispatch", preserveMethod: true));
             app.MapPost("/slow/dispatch", (CancellationToken aborted) => Task.Delay(TimeSpan.FromSeconds(30), aborted));
