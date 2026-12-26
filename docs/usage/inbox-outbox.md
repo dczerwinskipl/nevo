@@ -171,8 +171,10 @@ builder.Services.AddRestEventReceiver(o => { o.Name = "availability"; o.BaseAddr
 
 `AddEntityFrameworkOutboxDelivery` takes the place of `AddOutbox()` and `AddEntityFrameworkOutbox<TDbContext>()`.
 `BaseAddress` is the address of the receiver's message endpoints **with a trailing slash**, for example
-`https://availability.internal/api/messages/`. Authentication is set on the same options, as for
-[commands](cross-service-messaging.md).
+`https://availability.internal/api/messages/`. Authentication is set on the same options
+(`AuthenticationStrategy`). For client credentials, read the
+[known issue](../project/known-issues.md#client-credentials-authentication-configured-through-options-hangs-the-client) first:
+resolve `IHttpClientServiceFactory` only when a message is sent, or the client hangs.
 
 The receiver needs the inbox, because an event can arrive more than once:
 
@@ -216,8 +218,8 @@ Rows and handlers that **join** the active transaction commit or roll back toget
 when the publisher repeats. Outside a transaction the rows are saved at once. See [Events](events.md#handlers-here-and-receivers-elsewhere).
 
 **SQLite** has one writer. A sequential handler with its own transaction runs after the publisher has written its rows,
-so it cannot write: publishing returns `Left` ("database table is locked"). Let the handler join the transaction, or use
-SQL Server.
+so it cannot write: publishing returns `Left` ("database is locked" with a database file, "database table is locked" with a
+shared cache). Let the handler join the transaction, or use SQL Server.
 
 ### 3. Order key
 
@@ -229,8 +231,9 @@ public sealed record ReservationCancelled([property: PartitionKey(Type = "reserv
 the key is `reservation:<id>`, and without `Type` it is the value alone. An event without the attribute, or with a `null`
 value, has no order. Two such properties make publishing return `Left`.
 
-**Keep keys short:** the column holds 255 characters. SQL Server refuses a longer one, in a transaction only when the changes
-are flushed, so publishing returns `Right` and the command returns `Left(DbUpdateException)`. SQLite does not check the length.
+**Keep keys short:** the column holds 255 characters. SQL Server refuses a longer one when the row is flushed. In a
+transaction and without a handler of this host, publishing can therefore return `Right`; the command returns
+`Left(DbUpdateException)` either way. SQLite does not check the length.
 
 The order has [limits](#limits).
 

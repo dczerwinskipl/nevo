@@ -132,5 +132,7 @@ row and keeps the order per `[PartitionKey]` value and receiver, with [limits](i
 outside the [transaction model](transaction-model.md): only storing the rows joins the publisher's transaction, and delivery
 is at least once.
 
-The sender counts a `failed`, `refused`, `not-found` or `forbidden` answer against `MaxAttempts`. It defers the event without
-counting when it gets no usable answer, `unavailable` included.
+Which answers the sender counts against `MaxAttempts` (`failed`, and also a 4xx without `nevoOutcome` such as 413) and which
+it defers without counting (`unavailable` among them) follows from
+[how the caller reads an answer](../reference/packages/NEvo.Messaging.Web.md#how-the-caller-reads-an-answer): a
+`MessageReceiverUnavailableException` defers, every other `Left` counts.

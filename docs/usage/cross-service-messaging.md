@@ -60,12 +60,16 @@ receiver's registration, the order, retries and what an operator does.
 builder.Services.AddRestMessageDispatcher(configure =>
 {
     configure.Name = "service-b";
-    configure.BaseAddress = new Uri("https://service-b.internal");
+    configure.BaseAddress = new Uri("https://service-b.internal/api/messages/");
 }, typeof(ProcessOrder));
 ```
 
 This registers `ProcessOrder` as externally-routed: dispatching it goes out over REST
 to the configured target instead of being handled locally by this service.
+
+`BaseAddress` is the address of the target's message endpoints, **with a trailing slash**. `AddRestMessageDispatcher` and
+[`AddRestEventReceiver`](#send-events-through-the-outbox-worker) with the same name share one HTTP client, and the later call
+wins, so give both the same settings.
 
 ### 2. Dispatch normally
 
