@@ -1,0 +1,121 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+taskId: audit-conflict-reason
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T10:39:25.593Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12232919-3116-4602-8581-f31b1e5f3845
+hostData:
+  kind: agent-attempt
+  attemptId: fe111de8-f98b-40a1-af62-afb1a27aaeed
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  contextDigest: a975307f77e075f3f5cd7ea63a516b8b6558d8217c6468b92faa29ae4df3e2a6
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T10:40:31.903Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 12232919-3116-4602-8581-f31b1e5f3845
+requestDigest: c433d78bb89efebf6f288acde7d012883499aac88ceddaa100765e2ba5d14ce0
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+
+    Approved. The change matches `task.md`, D4 and "Data and persistence" of the design. No findings.
+
+    ## Reviewed by reading the code
+
+    - Reason: the new rule stands after `IAuditReasonCode` and before `audit-write-failed`, and accepts the general type, its derived types and `DbUpdateConcurrencyException` by name. The order of the other reasons did not change, so another failed write of audit rows and another `DbUpdateException` keep theirs.
+    - Detail `error`: only the exact general type is looked through. IAM and event sourcing conflicts keep their own name. Denial detection still uses the old search, so a conflict is never recorded as `Denied`.
+    - `NEvo.Audit` already referenced `NEvo.Transactions`. No project file, package version, schema or public API changed.
+    - Tests: the rules in `NEvo.Audit.Tests`, real version conflicts on SQLite in direct execution and in an audited handler, saved by the work or by the flush of the audit. The case "not saved by the work, with audit rows" has the audit rows in the save that lost.
+    - Docs: the package reference and the audit guide state the new reason, the detail and the effect on a report that counts `error`. The linked section headings exist.
+
+    ## The implementer's remark and assumption
+
+    - `backend.md` says that such a conflict had the reason `audit-write-failed` before. The implementer saw `error` in the real case. The code agrees: `RecordWriteFailed` is set only in `EfAuditInterceptor.Fail`, which runs only on `SaveChangesFailed`. The approved order is implemented either way, and the changed documents say `error`, so nothing has to change.
+    - The state the interceptor keeps after such a conflict is harmless: the next save resets it in `Inspect`.
+    - Looking through an application's own general conflict to its inner exception: accepted. The design asks to look through exactly that type.
+
+    ## Evidence
+
+    - Accepted from the implementer, not run again: `dotnet build` (0 errors), `dotnet test` (1682 passed, 0 failed, 0 skipped), `nevo-specflow docs check` (OK). `src`, `tests` and `docs` did not change after commit `9e00865b`.
+    - Not checked by a test: the real `AggregateConcurrencyException` in an audited operation. The rule is covered with another derived type, and the event sourcing type derives from the same base.
+  artifacts: []
