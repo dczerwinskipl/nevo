@@ -1,0 +1,61 @@
+schemaVersion: 1
+id: translate-conflicts
+title: Report a concurrency conflict with one NEvo type
+type: implementation
+status: draft
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: specification-document
+    id: backend
+    required: true
+  - kind: specification-document
+    id: decisions
+    required: true
+  - kind: specification-document
+    id: behaviour
+    section: rules
+    required: true
+  - kind: project-document
+    id: development.transaction-model
+    section: transaction-model/retry-in-the-engine
+    required: true
+  - kind: project-document
+    id: development.extension-points
+    required: true
+  - kind: project-document
+    id: development.failure-semantics
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: path
+    path: src/NEvo.Transactions
+    required: true
+  - kind: path
+    path: src/NEvo.EntityFramework/Transactions
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging/Handling
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.EntityFramework.Tests
+    required: true

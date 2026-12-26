@@ -1,0 +1,50 @@
+schemaVersion: 1
+id: audit-conflict-reason
+title: Record the audit reason concurrency-conflict for every conflict
+type: implementation
+status: draft
+dependsOn:
+  - translate-conflicts
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: backend
+    section: data-and-persistence
+    required: true
+  - kind: specification-document
+    id: backend
+    section: verification
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: d4-every-conflict-gets-the-audit-reason-concurrency-conflict
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: project-document
+    id: guides.audit
+    section: audit/outcomes
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: path
+    path: src/NEvo.Audit/Internal/AuditOutcomeClassifier.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Audit.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Audit.EntityFramework.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Audit.Tests
+    required: true

@@ -1,0 +1,114 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+kind: attempt
+step: breakdown
+attempt: 1
+sequence: 4
+startedAt: 2026-12-26T10:03:11.217Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: bdf384bc-d60d-4e44-8092-835efa821d61
+hostData:
+  kind: agent-attempt
+  attemptId: 4bc6826b-6663-40bb-aa89-d31ea69ea4f0
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 24184a13613e6ee941cdd85313ace8817fc50d30faecb299d293dcbda157b5cd
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T10:06:17.844Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: bdf384bc-d60d-4e44-8092-835efa821d61
+requestDigest: 09bb57145316c2db4a2f5a8bf91200a4696838ec4bc31acd1960e7f181a714bf
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    **Tasks** (3, all `implementation`)
+    1. `translate-conflicts`: public type with `Find` and `Code`, translation, both retry rules, base types of the IAM and event sourcing conflicts. No dependency.
+    2. `answer-conflicts-with-409`: the 409 in `NEvo.Messaging.Web` and `NEvo.Iam.Identity`; events at `/dispatch` keep 500. Depends on 1.
+    3. `audit-conflict-reason`: the audit reason for every conflict. Depends on 1, independent of 2.
+
+    **Coverage**
+    - Task 1 proves AC1-AC5, AC10, AC11, AC13-AC15 on the returned error. Task 2 proves AC1-AC10 and AC12-AC15 at the endpoints. D4 is Task 3.
+    - Each Task updates the documentation of what it changes; together they cover the list in `backend.md`. No separate documentation Task.
+    - The booking system and joining with PR #73 are in no Task, as the overview says. Task 2 points to the joining rules in case PR #73 is merged first.
+
+    **Settled here** (follows from the approved design)
+    - Task 1 starts with tests of today's behaviour, as `development.testing` asks.
+    - `backend.md` says the audit detail `error` keeps naming `DbUpdateConcurrencyException`. The classifier reports the outer type, so after Task 1 it would name `ConcurrencyConflictException`. Task 3 restores it; between the two Tasks the detail differs. Merge them together.
+    - `NEvo.Ddd.EventSourcing.Tests` may get a test-only reference to `NEvo.Messaging.Web` for AC7. No production package gets a reference.
+
+    **Still for the owner:** the approval points of the design, including assumptions A1-A6. The Tasks assume them as written.
+
+    **Checks:** the design documents compared with each other and with the code they name: no contradiction. `nevo-specflow specs documents validate`: valid. Every documentation section in the Task contexts was opened. No open agent notes. No build or tests were run, because no code changed.
+  artifacts: []

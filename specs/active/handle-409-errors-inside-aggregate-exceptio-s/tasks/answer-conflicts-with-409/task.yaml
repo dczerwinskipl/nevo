@@ -1,0 +1,61 @@
+schemaVersion: 1
+id: answer-conflicts-with-409
+title: Answer a concurrency conflict with 409
+type: implementation
+status: draft
+dependsOn:
+  - translate-conflicts
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: behaviour
+    required: true
+  - kind: specification-document
+    id: backend
+    section: finding-the-conflict-and-answering
+    required: true
+  - kind: specification-document
+    id: backend
+    section: errors-and-recovery
+    required: true
+  - kind: specification-document
+    id: backend
+    section: verification
+    required: true
+  - kind: specification-document
+    id: api-draft
+    required: true
+  - kind: project-document
+    id: development.messaging-pipeline
+    section: messaging-pipeline/http-edge-and-inbound-headers
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Web/RoutesExtensions.cs
+    required: true
+  - kind: path
+    path: src/NEvo.Iam.Identity/Features/IamIdentityManagementEndpoints.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Messaging.Web.Tests
+    required: true
+  - kind: path
+    path: tests/NEvo.Iam.Web.Tests
+    required: true
