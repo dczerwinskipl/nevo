@@ -1,0 +1,47 @@
+id: ui-for-booking-system-example
+key: nevo-6
+title: UI for booking system example
+priority: 10
+created: 2026-12-26
+spec_id: 88563820-f50e-4365-923b-3301b11cee96
+archetype:
+  id: ux-feature
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+    - documentType: screen-data
+      minCount: 1
+    - documentType: ux
+      minCount: 1
+    - documentType: backend
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: 893fd14e403b6414911974983eeab157225314cb21bf736af466eeb04229aad9
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: 1801b1a7fd369337108e3f066c3f23db887387d23bab59064b8f4a99d1b9376d
+  - authoring:
+      state: draft
+      generation: 8ac99d367910ecad7984cdd0670062bd81e7778ce0f6537bbc4ed3ca18e6f71c
+    id: screen-data
+    path: screen-data.md
+    type: screen-data
+    baselineRevision: 5d4b10bf3cd53ac6df750b67cebf735aae439d2b7242edc868df8cd96b060dcf
+  - authoring:
+      state: draft
+      generation: 311c4d462aa70d853cad6a7d06d29133108ea3ea5088bd9b1c3cbdf9bb14ea2f
+    id: ux
+    path: ux.md
+    type: ux
+    baselineRevision: 515b564b9169a7f6fb7622f3553301188174c8c5d65fc5961efbc5e7fad02956
+  - authoring:
+      state: draft
+      generation: f50c06566cbd371d1beb9559e52f9b2fbd300796ec1686207f687c8415a3cb88
+    id: backend
+    path: backend.md
+    type: backend
+    baselineRevision: 0daabe68c733b94aeecdfcb5b62fcbb23db15b65d2879088340a8a16ee7e47e4
