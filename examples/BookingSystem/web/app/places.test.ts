@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Module, Permission, Rights } from '../shared/rights';
+import { mayReserve, type Module, type Permission, type Rights } from '../shared/rights';
 import { applicationState, mayIn } from './applicationState';
 import { placesFor } from './places';
 
@@ -58,26 +58,26 @@ const both: Given[] = reception(A, B).concat([
 ]);
 
 describe('the places by rights', () => {
-  it('shows reception of one hotel the two places of its work', () => {
+  it('shows reception of one hotel the place of its work', () => {
     expect(applicationState(rights(reception(A)), hotels, null)).toMatchObject({
-      places: ['new-stay', 'reservations'],
+      places: ['reservations'],
       hotel: { hotelId: A, name: 'Hotel A' },
       hotels: [{ hotelId: A }],
     });
   });
 
-  it('shows a manager all four', () => {
-    expect(placesFor(rights(manager(A)), A)).toEqual(['new-stay', 'reservations', 'rooms', 'hotels']);
+  it('shows a manager all three', () => {
+    expect(placesFor(rights(manager(A)), A)).toEqual(['reservations', 'rooms', 'hotels']);
   });
 
   it('counts rights in the chosen hotel, except for Hotels', () => {
-    expect(placesFor(rights(both), A)).toEqual(['new-stay', 'reservations', 'hotels']);
-    expect(placesFor(rights(both), B)).toEqual(['new-stay', 'reservations', 'rooms', 'hotels']);
+    expect(placesFor(rights(both), A)).toEqual(['reservations', 'hotels']);
+    expect(placesFor(rights(both), B)).toEqual(['reservations', 'rooms', 'hotels']);
   });
 
   it('takes the hotels of a right for all of them from the list', () => {
     expect(applicationState(rights(manager()), hotels, B)).toMatchObject({
-      places: ['new-stay', 'reservations', 'rooms', 'hotels'],
+      places: ['reservations', 'rooms', 'hotels'],
       hotels: [{ hotelId: A }, { hotelId: B }],
       hotel: { hotelId: B },
     });
@@ -88,17 +88,17 @@ describe('the places by rights', () => {
     expect(applicationState(rights(planner(A)), hotels, null)).toEqual({ kind: 'no-access' });
   });
 
-  it('keeps New stay and Reservations while the rights to rooms are unknown, without Rooms and Hotels', () => {
+  it('keeps Reservations while the rights to rooms are unknown, without Rooms and Hotels', () => {
     expect(applicationState(rights(manager(A), ['rooms']), undefined, null)).toMatchObject({
-      places: ['new-stay', 'reservations'],
+      places: ['reservations'],
     });
   });
 
   it('keeps all places while the rights to free rooms or to reservations are unknown', () => {
     for (const unknown of ['availability', 'reservations'] as const) {
-      expect(placesFor(rights(manager(A), [unknown]), A)).toEqual(['new-stay', 'reservations', 'rooms', 'hotels']);
+      expect(placesFor(rights(manager(A), [unknown]), A)).toEqual(['reservations', 'rooms', 'hotels']);
     }
-    expect(placesFor(rights(planner(A), ['reservations']), A)).toEqual(['new-stay', 'reservations']);
+    expect(placesFor(rights(planner(A), ['reservations']), A)).toEqual(['reservations']);
   });
 
   it('does not say "no access" when nothing known gives a place and something is unknown', () => {
@@ -114,6 +114,15 @@ describe('the places by rights', () => {
     ['a list that cannot be read', manager(), undefined, { kind: 'hotels-unreadable' }],
   ])('has no hotel to choose for %s', (_, given, listed, state) => {
     expect(applicationState(rights(given), listed, null)).toEqual(state);
+  });
+
+  it.each([
+    ['reception', reception(A), [], true],
+    ['somebody who may only read reservations', [['reservations.read', A]] as Given[], [], false],
+    ['a planner', planner(A), [], false],
+    ['a planner while the rights to reservations are unknown', planner(A), ['reservations'] as Module[], true],
+  ])('offers a new reservation to %s or not', (_, given, unknown, offered) => {
+    expect(mayReserve(mayIn(rights(given, unknown), { hotelId: A }))).toBe(offered);
   });
 
   it('answers an action for the chosen hotel, and not at all for an unknown module', () => {

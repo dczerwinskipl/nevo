@@ -9,7 +9,11 @@ export function ReservationPage() {
 
   return (
     <Page
-      back={{ label: t('reservations.back'), onBack: () => void navigate({ to: '/reservations' }) }}
+      parent={{
+        name: t('reservations.title'),
+        back: t('reservations.back'),
+        onOpen: () => void navigate({ to: '/reservations' }),
+      }}
       title={t('reservations.one')}
     />
   );

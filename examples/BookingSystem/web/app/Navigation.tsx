@@ -1,6 +1,7 @@
 import { AppNavigationFrame, NavigationList, NavigationRow, type IconGlyph } from '@nevo/ui';
+import { defaultNevoBrand, NevoBrandLogo } from '@nevo/ui/brand';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { CalendarDays, DoorOpen, Hotel, Plus } from 'lucide-react';
+import { CalendarDays, DoorOpen, Hotel } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { Choice } from './hotelChoice';
@@ -11,7 +12,6 @@ import { useNavigationFocus } from './useNavigationFocus';
 import { UserMenu } from './UserMenu';
 
 const SHOWN: Record<Place, { icon: IconGlyph; label: string }> = {
-  'new-stay': { icon: Plus, label: 'newStay.title' },
   reservations: { icon: CalendarDays, label: 'reservations.title' },
   rooms: { icon: DoorOpen, label: 'rooms.title' },
   hotels: { icon: Hotel, label: 'hotels.title' },
@@ -31,10 +31,11 @@ export function Navigation({ hotel, hotels, places, onChooseHotel }: NavigationP
 
   return (
     <AppNavigationFrame
-      brand={<HotelSwitch hotel={hotel} hotels={hotels} onChoose={onChooseHotel} />}
+      brand={<NevoBrandLogo {...defaultNevoBrand} product="booking" type="horizontal" />}
       footer={<UserMenu />}
       label={t('navigation.label')}
     >
+      <HotelSwitch hotel={hotel} hotels={hotels} onChoose={onChooseHotel} />
       <NavigationList>
         {places.map((place) => (
           <NavigationRow

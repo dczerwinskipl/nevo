@@ -7,7 +7,7 @@ import { ReservationsPage } from '../features/reservations/list/ReservationsPage
 import { ReservationPage } from '../features/reservations/page/ReservationPage';
 import { RoomsPage } from '../features/rooms/list/RoomsPage';
 import { AppLayout } from './AppLayout';
-import { PATHS } from './paths';
+import { NEW_STAY, PATHS } from './paths';
 
 const rootRoute = createRootRoute({ component: AppLayout });
 const page = <const Path extends string>(path: Path, component: () => ReactNode) =>
@@ -15,8 +15,8 @@ const page = <const Path extends string>(path: Path, component: () => ReactNode)
 const routeTree = rootRoute.addChildren([
   // The layout sends this address, and every other without a place of the user, to the start page.
   page('/', () => null),
-  page(PATHS['new-stay'], NewStayPage),
   page(PATHS.reservations, ReservationsPage),
+  page(NEW_STAY, NewStayPage),
   page('/reservations/$reservationId', ReservationPage),
   page(PATHS.rooms, RoomsPage),
   page(PATHS.hotels, HotelsPage),

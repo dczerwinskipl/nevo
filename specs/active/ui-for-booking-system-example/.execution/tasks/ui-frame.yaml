@@ -7,6 +7,7 @@ run:
     version: 1
     revision: 3d147c7bef4d1290c5b59e5a88a82ca4775840a8d5d03991f03f6f87a3e981da
   position:
-    state: ready
+    state: awaiting-confirmation
     step: screens
-  lastEntry: 1
+    attempt: 2
+  lastEntry: 2

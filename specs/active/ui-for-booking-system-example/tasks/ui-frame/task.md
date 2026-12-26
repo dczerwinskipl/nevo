@@ -16,10 +16,13 @@ The first screens of the UI and the project they live in: sign-in, navigation, t
 
 **The screens** of "The whole application" and "Rights that cannot be read":
 
-- Navigation with the four places by rights; name of the hotel, or the menu with several; user menu with language, theme and sign-out.
+- Navigation with three places by rights: Reservations, Rooms, Hotels. Reservations is the start page. New stay is not a place in the navigation: the button "Add reservation" on Reservations opens it,
+  with the rights that New stay needs, and it has a way back.
+- At the top of the navigation "nevo booking", and below it the hotel, without a hotel icon: with several hotels a picker that cuts a long name with "…" and shows it whole in its list; with one hotel its
+  name as text. User menu with language, theme and sign-out.
 - "You have no access to reservations", "Your rights could not be checked", the line for a part of the rights, "No hotel to choose".
 - The hotel under the title in a narrow window; a hotel without a name.
-- Addresses of the four places. After signing in again the user is back at the address, with its parameters. Until its Task is done, a place shows only its heading.
+- Addresses of the three places and of New stay (`/reservations/new`). After signing in again the user is back at the address, with its parameters. Until its Task is done, a place shows only its heading.
 
 **Made-up data** (for all screen Tasks)
 

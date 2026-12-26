@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Page } from '../../../shared/page/Page';
@@ -5,5 +6,16 @@ import { Page } from '../../../shared/page/Page';
 export function NewStayPage() {
   const { t } = useTranslation();
 
-  return <Page title={t('newStay.title')} />;
+  const navigate = useNavigate();
+
+  return (
+    <Page
+      parent={{
+        name: t('reservations.title'),
+        back: t('reservations.back'),
+        onOpen: () => void navigate({ to: '/reservations' }),
+      }}
+      title={t('newStay.title')}
+    />
+  );
 }

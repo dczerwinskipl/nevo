@@ -85,7 +85,7 @@ Open any address with `?state=…`. The choice is kept until another one.
 
 | `state` | What is seen |
 | --- | --- |
-| `rooms-rights-unknown` | two places and the line about the rights; names of hotels are missing |
+| `rooms-rights-unknown` | without Rooms and Hotels, with the line about the rights; names of hotels are missing |
 | `availability-rights-unknown`, `reservations-rights-unknown` | all places, nothing else changes yet |
 | `rights-unknown` | "Your rights could not be checked" |
 | `names-unreadable` | hotels by the end of their id |

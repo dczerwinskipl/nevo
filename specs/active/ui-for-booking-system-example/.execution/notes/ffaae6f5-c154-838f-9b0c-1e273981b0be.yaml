@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: ffaae6f5-c154-838f-9b0c-1e273981b0be
+kind: issue
+title: New stay is opened from Reservations, not from the navigation
+body: |-
+  Owner's decision when `ui-frame` was returned (attempt 2): New stay is not a place in the navigation. It is a screen of Reservations at `/reservations/new`, opened by "Add reservation" on the list, with a way
+  back. Reservations is the start page. The Specification's `ux.md` still shows New stay in the navigation; for this point `ux.md` of the Task `ui-frame` holds.
+source:
+  step: screens
+  stepTitle: Build the screens
+  attempt: 2
+  attemptId: a01f0558-d2fd-4ba6-8e6f-e032132ccd96
+  sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+  taskId: ui-frame
+target:
+  taskId: find-free-room
+refs: []
+createdAt: 2026-12-26T17:36:02.185Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
