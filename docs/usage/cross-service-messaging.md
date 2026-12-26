@@ -29,6 +29,37 @@ A command is sent while you wait, and no transaction spans both services: the re
 operation fails afterwards. An event is stored in the outbox with your change and sent later, at least once, so the receiver
 needs the [inbox](inbox-outbox.md) and reacts with a delay.
 
+## Clean up after a failed call
+
+No transaction spans two services, so a command can be done at the receiver although your operation fails: the answer can be
+lost, or your own next step can fail. Where a command reserves something, undo it yourself and let the reservation also end
+by itself. The handlers of the [booking system](example-app-walkthrough.md) hold a room like this
+([`ReservationCommands.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs)):
+
+```csharp
+var result = await commands.DispatchAsync(hold, cancellationToken).BindAsync(_ => then());
+if (result.IsLeft)
+{
+    // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
+    using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    await commands.DispatchAsync(new ReleaseHold(hold.HoldId), cleanup.Token);
+}
+
+return result; // the first error
+```
+
+- **Call also when there was no answer.** You do not know whether the receiver did the work, so releasing something that is
+  not there must succeed.
+- **The caller creates the id** of what is reserved, so it can undo it without an answer.
+- **The cleanup can fail too.** The hold then ends by itself, here after 15 minutes. A crash is covered the same way.
+- **Save your own change first, then call.** An own error or a lost race is then found before anything happens elsewhere.
+- **Give the call a time limit**, because your transaction stays open meanwhile. In the booking system it is the `Timeout`
+  of the named `HttpClient`; a resilience handler added to that client would replace the limit with none.
+- **A step that cannot be undone needs another answer.** A confirmation is sent once more with the same message when there
+  is no answer. If both are lost, a person decides.
+
+In one host, the same handler needs none of this: everything is rolled back together.
+
 ## Send events through the outbox worker
 
 `AddEntityFrameworkOutboxDelivery<TDbContext>()` runs a worker that sends stored events, and `AddRestEventReceiver` names a
@@ -112,7 +143,7 @@ See [Queries](queries.md#5-let-another-host-answer-a-query) for what a result ma
   default — decide explicitly whether your internal dispatch path needs its own
   authentication (network isolation, service-to-service auth, or an
   `.RequireAuthorization()` call), rather than leaving it open. The
-  [example application](example-app-walkthrough.md#cross-service-dispatch) shows service-to-service
+  [booking system](example-app-walkthrough.md#cross-service-dispatch) shows service-to-service
   authorization: the caller uses a client-credentials token and the receiver requires a permission.
 - The caller can tell three things apart (see
   [how the caller reads an answer](../reference/packages/NEvo.Messaging.Web.md#how-the-caller-reads-an-answer)):

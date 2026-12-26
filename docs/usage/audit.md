@@ -27,8 +27,8 @@ or uncertain operation leaves one failure record written after the final outcome
   [`NEvo.Audit.EntityFramework`](../reference/packages/NEvo.Audit.EntityFramework.md) (the store).
 - [`NEvo.Messaging.Audit`](../reference/packages/NEvo.Messaging.Audit.md) only for message handlers.
 - A transactional store: `AddEntityFrameworkTransactions<TContext>(storeKey)` and
-  `AddTransactionalExecution(o => o.DefaultStoreKey = ...)`. An audited operation runs on exactly one store;
-  without a default store key or an explicit `StoreKey` it returns `Left(AuditConfigurationException)`.
+  `AddTransactionalExecution(o => o.DefaultStoreKey = ...)`. An audited operation runs on exactly one store, so
+  **give the store a name and make it the default store**. See [Without a default store](#without-a-default-store).
 
 ## Steps
 
@@ -46,7 +46,44 @@ or uncertain operation leaves one failure record written after the final outcome
 5. Register the health check once: `AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name)`.
 6. Read the trail with `authorizer.For<TPermission>().Query(db.AuditRecords())`.
 
-Compiled versions of every snippet live in `samples/NEvo.Documentation.Samples/ConfigurationAudit.cs`.
+Compiled versions of the snippets of these steps live in `samples/NEvo.Documentation.Samples/ConfigurationAudit.cs`.
+
+## One log for several modules
+
+A log belongs to a store, and a store is one database connection. Modules that keep their own `DbContext` in one database
+therefore share one log: a second log on the same store stops the host at start with `AuditConfigurationException`. Give
+the log a context of its own in the host, and name the contexts of the modules that it tracks:
+
+```csharp
+// The shared connection, as a named store that is also the default.
+services.AddEntityFrameworkSharedConnection(_ => new SqlConnection(connectionString), "booking");
+services.AddTransactionalExecution(o => o.DefaultStoreKey = "booking");
+services.AddTransactionalDbContext<RoomManagementDbContext>((_, connection, o) => o.UseSqlServer(connection), "booking");
+services.AddTransactionalDbContext<AvailabilityDbContext>((_, connection, o) => o.UseSqlServer(connection), "booking");
+
+// The host's own context for the audit table: modelBuilder.ApplyNevoAudit(schema: "audit").
+services.AddTransactionalDbContext<AuditDbContext>((_, connection, o) => o.UseSqlServer(connection), "booking");
+services.AddNevoAudit(audit => audit
+    .Configure(o => o.ApplicationContext = "booking-monolith")
+    .AddEntityFrameworkLog<AuditDbContext>(log => log
+        .TrackChangesIn<RoomManagementDbContext>()
+        .TrackChangesIn<AvailabilityDbContext>())
+    .AddMessageAudit());
+```
+
+The modules only mark their handlers and record events; they know neither the log nor its context. The
+[booking system](example-app-walkthrough.md) does this in
+[`NEvo.Booking.Hosting`](../../examples/BookingSystem/NEvo.Booking.Hosting/DatabaseHosting.cs).
+
+## Without a default store
+
+What an audited operation does without `DefaultStoreKey` and without an explicit `StoreKey`:
+
+| Setup | Result |
+|---|---|
+| Store registered without a name, `IAuditedExecutor` | Succeeds and writes its record |
+| Store registered without a name, `[Audited]` handler or `AuditAllCommands` | `Left(ResultIsNullException)`, the handler does not run ([known issue](../project/known-issues.md)) |
+| Named store, command handler | `Left(TransactionConfigurationException)`: no context for store `''` |
 
 ## Outcomes
 

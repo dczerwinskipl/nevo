@@ -38,7 +38,7 @@ Already have a working dispatch: pick the guide below matching what you're addin
 | [IAM login pages](iam-login-pages.md) | The login pages of embedded IAM: the default ones, another name, logo and color, or a template of your own. |
 | [Event Sourcing](event-sourcing.md) | Modeling an aggregate, choosing a command-handling level, authorization, optimistic concurrency, and reading state back through Query, with `NEvo.Ddd.EventSourcing`. |
 | [Troubleshooting](troubleshooting.md) | Common failure patterns and where to look, by symptom. |
-| [ExampleApp walkthrough](example-app-walkthrough.md) | End-to-end tour of `examples/ExampleApp`: the three authorization modes, the identity host, cross-service dispatch and event sourcing. |
+| [Booking system walkthrough](example-app-walkthrough.md) | `examples/BookingSystem` as a monolith and as three services: what a split costs, what a failure does, command or event. |
 
 ## See also
 

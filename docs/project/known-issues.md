@@ -160,7 +160,7 @@ code-fix backlog.
   the factory wait for itself, so the first command of the host hangs without an error. The strategy also requests a new
   token for every message and sends no scope.
 - **Practical consequence:** Resolve the factory when a message is sent, as
-  `examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/ServiceBDispatch.cs` does.
+  `examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs` does.
 - **Intended behavior:** A registration method for client credentials.
 - **Severity / usage recommendation:** Follow the example's shape.
 - **Source:** `NEvo.Web`.
@@ -175,8 +175,8 @@ code-fix backlog.
   `AuditAllCommands` selects.
 - **Practical consequence:** The handler is not run, and the error does not say that a
   store key is missing.
-- **Intended behavior:** `Left(AuditConfigurationException)`, as the
-  [audit guide](../usage/audit.md) describes.
+- **Intended behavior:** Not decided: either support a store without a name, as `IAuditedExecutor` does, or return
+  `Left(AuditConfigurationException)` everywhere. See the [audit guide](../usage/audit.md#without-a-default-store).
 - **Severity / usage recommendation:** Name the store and make it the default store.
 - **Source:** `NEvo.Messaging.Audit` (`MessageAudit.cs`).
 - **Related spec/task:** Found during the `update-example-app-to-real-business-case`

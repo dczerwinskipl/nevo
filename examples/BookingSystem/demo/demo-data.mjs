@@ -3,6 +3,10 @@
 //   node examples/BookingSystem/demo/demo-data.mjs monolith
 //   node examples/BookingSystem/demo/demo-data.mjs microservices
 //
+// With a user name it only prints an access token of that user, for calls from a shell:
+//
+//   node examples/BookingSystem/demo/demo-data.mjs token rafal
+//
 // Everything goes through the same commands as a user's: the administrator of the identity host creates the accounts, each of
 // them sets a password from the link in the test mailbox and signs in, and the hotel managers register the rooms. It can be
 // run again: what exists is left as it is.
@@ -13,9 +17,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 
-const setup = process.argv[2];
-if (setup !== 'monolith' && setup !== 'microservices') {
-  console.error('Usage: node demo-data.mjs monolith|microservices');
+const [setup, user] = process.argv.slice(2);
+if (setup !== 'monolith' && setup !== 'microservices' && !(setup === 'token' && user)) {
+  console.error('Usage: node demo-data.mjs monolith|microservices|token <user>');
   process.exit(1);
 }
 
@@ -177,6 +181,11 @@ function succeeded(answer, what) {
   if (answer.status >= 300) throw new Error(`${what}: ${answer.status} ${answer.text}`);
 
   return answer.text ? JSON.parse(answer.text) : undefined;
+}
+
+if (setup === 'token') {
+  console.log(await signedIn(user, user === 'admin' ? ADMIN_PASSWORD : PASSWORD));
+  process.exit(0);
 }
 
 const admin = await signedIn('admin', ADMIN_PASSWORD);

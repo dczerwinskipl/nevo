@@ -519,13 +519,15 @@
     {
       "id": "guides.example-app-walkthrough",
       "type": "product",
-      "title": "ExampleApp walkthrough",
+      "title": "Booking system walkthrough",
       "status": "current",
       "file": "docs/usage/example-app-walkthrough.md",
       "read_when": [
-        "running or exploring the NEvo ExampleApp end-to-end scenarios"
+        "running or exploring the NEvo example application end to end",
+        "deciding between a modular monolith and microservices",
+        "deciding how modules of one application should talk to each other"
       ],
-      "summary": "End-to-end guide to examples/ExampleApp: the Invoice reference module in its three authorization modes, the identity host, cross-service dispatch with client credentials, and the Document event-sourcing example.",
+      "summary": "The example application in examples/BookingSystem, a hotel booking system: why to start with a monolith and what a split into services costs. The same scenario in one host and in three, what a failure does in each, and when to use a command and when an event.",
       "related": []
     },
     {

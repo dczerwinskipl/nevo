@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 2db12ab9-ce66-8db0-9608-4354b284e7d2
+kind: issue
+title: Links to the walkthrough for content of the old example
+body: |-
+  The walkthrough (`docs/usage/example-app-walkthrough.md`) now describes the booking system. Its short section "Other examples"
+  still points to ServiceA's WALKTHROUGH: remove that bullet with ExampleApp.
+
+  These places link to the guide for content of the old example (invoice module, its scenarios) that it no longer has:
+
+  - `docs/usage/authorization.md` (two links: the invoice rules and the unknown-id behaviour)
+  - `docs/usage/quick-start.md` (steps 5 and 6 and "Next steps")
+  - `docs/usage/troubleshooting.md` ("§ Scenario 1", already stale before)
+  - `docs/usage/event-sourcing.md` and `docs/usage/iam-security-and-deployment.md` (link text "ExampleApp walkthrough" / "example walkthrough")
+
+  The root `README.md` also keeps an ExampleApp bullet.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 91247aab-cc4e-470e-bf0d-37800c0cf79e
+  sessionId: 680a799a-9511-484a-88ec-5e575c970593
+  taskId: booking-walkthrough
+target:
+  taskId: remove-example-app
+refs: []
+createdAt: 2026-12-26T01:18:12.494Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
