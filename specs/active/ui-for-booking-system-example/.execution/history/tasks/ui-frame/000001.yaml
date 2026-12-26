@@ -132,4 +132,14 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/ui-frame/s9-dark.png
     - specs/active/ui-for-booking-system-example/tasks/ui-frame/s0-addresses.png
 confirmation:
-  state: pending
+  state: rejected
+  at: 2026-12-26T17:27:00.861Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 447627b5c5f581a7088a14d4aa14e6416d627a32036b0d358d5cf9595865520c
+  feedback: |-
+    Overall - not bad, but lets do some things differently then on designs. We can ot choose context of one hotel, lets create a note, we can go back to design if we need.
+    Second,add reservation - should be part of reservation list screen, button add, not root navigation
