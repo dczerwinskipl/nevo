@@ -2,7 +2,7 @@
 
 A screen Task has two steps with the owner's acceptance between them.
 
-**1. The screens.** Build the target screens in the real application, with its routes, navigation and Nevo UI components, on made-up data. The owner judges
+**1. The screens.** Build the target screens in the real application, with its routes, navigation and components, on made-up data. The owner judges
 them before the code around them is finished, so a correction is still cheap.
 
 - Follow the accepted mockup for content, order and behaviour, and the real components for the look. Where the two disagree, take the component and

@@ -1,7 +1,7 @@
 version: 1
 id: nevo-agents:implementer-ui
 name: UI Implementer
-description: Implements decided screens and visual changes of NEvo applications with the Nevo UI components, as a client of the design system, and checks the rendered result.
+description: Implements decided screens and visual changes of NEvo applications with Nevo UI or the visual identity they have, and checks the rendered result.
 selection:
   modes:
     - explicit
