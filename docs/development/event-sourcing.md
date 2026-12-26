@@ -287,7 +287,9 @@ concurrency-conflict contract described below.
 
 **Concurrency conflicts** surface as `AggregateConcurrencyException`
 (`src/NEvo.Ddd.EventSourcing/AggregateConcurrencyException.cs`) — **returned** via
-`Either<Exception, Unit>.Left`, **never thrown**. `FakeEventStore.AppendEventsAsync`
+`Either<Exception, Unit>.Left`, **never thrown**. It derives from
+[`ConcurrencyConflictException`](../reference/packages/NEvo.Transactions.md#concurrency-conflicts),
+so it is also an `InvalidOperationException` and is never retried by a transaction. `FakeEventStore.AppendEventsAsync`
 (`ServiceCollectionExtensions.cs:28-59`) is the concrete, current demonstration: the
 version check and mutation happen under one lock as a single atomic unit — a
 `TryGetValue -> compare -> mutate` sequence is not safe under concurrent access alone,

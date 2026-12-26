@@ -191,6 +191,12 @@ loaded state) → synchronous `IEventPublisher.PublishAsync` per event, append a
 before publish. See `docs/development/event-sourcing.md` for the full lifecycle and
 authorization-ownership details.
 
+`AggregateConcurrencyException`, the conflict of a stream append, derives from
+[`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts). It keeps its name,
+message and data. It is now also an `InvalidOperationException`, and a transaction never retries
+it, also not through `TransactionRetryOptions.ShouldRetry`. See
+[what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
+
 ## Configuration
 
 ```csharp

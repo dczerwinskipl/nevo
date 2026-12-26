@@ -1,4 +1,5 @@
 using NEvo.Audit;
+using NEvo.Transactions;
 
 namespace NEvo.Iam;
 
@@ -8,7 +9,7 @@ namespace NEvo.Iam;
 /// against the current state.
 /// </remarks>
 public sealed class IamConcurrencyConflictException(string roleId, Exception innerException)
-    : InvalidOperationException($"Role '{roleId}' was changed by another operation; nothing was saved. Send the command again.", innerException), IAuditReasonCode
+    : ConcurrencyConflictException($"Role '{roleId}' was changed by another operation; nothing was saved. Send the command again.", innerException), IAuditReasonCode
 {
     public string RoleId { get; } = roleId;
 

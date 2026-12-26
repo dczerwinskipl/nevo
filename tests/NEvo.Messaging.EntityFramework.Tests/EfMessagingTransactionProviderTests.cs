@@ -145,6 +145,23 @@ public sealed class EfTransactionProviderTests
         transactions.IsTransientFailure(new DbUpdateConcurrencyException("conflict"), TransactionCompletionState.CommitOutcomeUncertain).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task IsTransientFailure_TheGeneralConflict_FollowsRetryOnConcurrencyConflict_AndADerivedTypeNever(bool retryOnConflict, bool expected)
+    {
+        await using var provider = BuildProvider(o => o.Retry.RetryOnConcurrencyConflict = retryOnConflict);
+        await using var scope = provider.CreateAsyncScope();
+        var transactions = scope.ServiceProvider.GetRequiredService<ITransactionProvider>();
+        var efConflict = new DbUpdateConcurrencyException("conflict");
+
+        transactions.IsTransientFailure(new ConcurrencyConflictException(innerException: efConflict), TransactionCompletionState.RolledBack)
+            .Should().Be(expected);
+        transactions.IsTransientFailure(new DerivedConflict(efConflict), TransactionCompletionState.RolledBack).Should().BeFalse();
+    }
+
+    private sealed class DerivedConflict(Exception inner) : ConcurrencyConflictException("derived", inner);
+
     [Fact]
     public async Task IsTransientFailure_ConcurrencyConflict_IsNotRetryable_WithoutTransactionalMessagingOptions()
     {

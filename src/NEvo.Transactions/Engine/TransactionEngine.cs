@@ -306,8 +306,16 @@ internal sealed class TransactionEngine
 
     private bool IsTransient(Exception error, IServiceProvider services)
     {
+        var conflict = false;
         for (var cause = error; cause is not null; cause = cause.InnerException)
         {
+            // Exactly the general conflict is not refused as an InvalidOperationException; a derived type is.
+            if (cause.GetType() == typeof(ConcurrencyConflictException))
+            {
+                conflict = true;
+                continue;
+            }
+
             if (cause is OperationCanceledException or TransactionGuaranteeException or TransactionConfigurationException
                 or TransactionCommitOutcomeUncertainException or TransactionAbortedException
                 or InvalidOperationException or System.ComponentModel.DataAnnotations.ValidationException)
@@ -318,6 +326,7 @@ internal sealed class TransactionEngine
 
         const TransactionCompletionState state = TransactionCompletionState.RolledBack;
         return error is TimeoutException or DbException { IsTransient: true }
+            || (conflict && Options.Retry.RetryOnConcurrencyConflict)
             || (services.GetService(typeof(ITransactionProvider)) as ITransactionProvider)?.IsTransientFailure(error, state) == true
             || Options.Retry.ShouldRetry?.Invoke(error, state) == true;
     }

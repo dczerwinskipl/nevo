@@ -52,12 +52,15 @@ public sealed class EfTransactionProvider : ITransactionProvider
         }
     }
 
+    public Exception TranslateConflict(Exception exception) => EfTransactionExceptionMapper.TranslateConflict(Check.Null(exception));
+
     /// <summary>
     /// Retryable only for a confirmed rollback (<see cref="TransactionCompletionState.RolledBack"/>) of a transient failure:
-    /// a transient <see cref="DbException"/> or <see cref="TimeoutException"/>, or a <see cref="DbUpdateConcurrencyException"/>
-    /// when <see cref="TransactionRetryOptions.RetryOnConcurrencyConflict"/> is enabled. Cancellation, configuration,
-    /// guarantee and uncertain-commit failures, and any other <see cref="InvalidOperationException"/> in the chain (business
-    /// rules, duplicate processing) except an aborted transaction, are never retryable.
+    /// a transient <see cref="DbException"/> or <see cref="TimeoutException"/>, or a <see cref="DbUpdateConcurrencyException"/> or
+    /// exactly a <see cref="ConcurrencyConflictException"/> when <see cref="TransactionRetryOptions.RetryOnConcurrencyConflict"/>
+    /// is enabled. Cancellation, configuration, guarantee and uncertain-commit failures, and any other
+    /// <see cref="InvalidOperationException"/> in the chain (business rules, duplicate processing, a type derived from the
+    /// conflict) except an aborted transaction, are never retryable.
     /// </summary>
     public bool IsTransientFailure(Exception exception, TransactionCompletionState completionState)
     {
@@ -74,6 +77,7 @@ public sealed class EfTransactionProvider : ITransactionProvider
                 case TransactionCommitOutcomeUncertainException:
                     return false;
                 case DbUpdateConcurrencyException:
+                case ConcurrencyConflictException when current.GetType() == typeof(ConcurrencyConflictException):
                     return _retryOptions?.RetryOnConcurrencyConflict ?? false;
                 case InvalidOperationException when current is not (TransactionAbortedException or EfTransactionAbortedException):
                     return false;
@@ -89,7 +93,24 @@ public sealed class EfTransactionProvider : ITransactionProvider
         public string? StoreKey => transaction.StoreKey;
         public IsolationLevel? IsolationLevel => transaction.IsolationLevel;
         public bool IsRollbackOnly => transaction.IsRollbackOnly;
-        public Exception? RollbackReason => transaction.RollbackReason;
+        private Exception? _reason;
+        private Exception? _translatedReason;
+
+        // Translated when read, and once: the reason of a checkpoint or of an ignored failure is recorded as EF Core threw it.
+        public Exception? RollbackReason
+        {
+            get
+            {
+                if (!ReferenceEquals(transaction.RollbackReason, _reason))
+                {
+                    _reason = transaction.RollbackReason;
+                    _translatedReason = _reason is null ? null : EfTransactionExceptionMapper.TranslateConflict(_reason);
+                }
+
+                return _translatedReason;
+            }
+        }
+
         public TransactionCompletionState State => EfTransactionExceptionMapper.Map(transaction.State);
 
         public void MarkRollbackOnly(Exception? reason = null) => transaction.MarkRollbackOnly(reason);

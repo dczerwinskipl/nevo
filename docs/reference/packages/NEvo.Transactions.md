@@ -49,7 +49,8 @@ engine with the same policies, defaults, checkpoints and retry rules. See the
 - The engine: resolve defaults, open/join/isolate/suppress, checkpoint on join, retry
   in fresh scopes, one `AsyncLocal` scope tree, lifecycle notifications.
 - Exceptions: `TransactionGuaranteeException`, `TransactionConfigurationException`,
-  `TransactionAbortedException`, `TransactionCommitOutcomeUncertainException`.
+  `TransactionAbortedException`, `TransactionCommitOutcomeUncertainException`,
+  `ConcurrencyConflictException`.
 
 ## Dependencies
 
@@ -62,7 +63,8 @@ supplies `EfTransactionProvider`.
 
 Namespace `NEvo.Transactions` (application code): `TransactionPolicy`,
 `TransactionPropagation`, `TransactionRetryMode`, `TransactionalOptions`,
-`TransactionRetryOptions`, `ITransactionalExecutor` and the transaction exceptions.
+`TransactionRetryOptions`, `ITransactionalExecutor`, the transaction exceptions and
+`ConcurrencyConflictException`.
 
 Namespace `NEvo.Transactions.Extensibility` (library authors): `ITransactionProvider`,
 `ITransactionBoundary`, `ITransactionContext`, `TransactionOptions`,
@@ -87,6 +89,41 @@ A closure policy asking for `RequiresNew`, `Suppress` or `RetryMode.Enabled` thr
 another DI scope returns `Left(TransactionGuaranteeException)`. `Right` commits when the
 call owns the transaction; `Left` rolls back or marks a joined transaction
 rollback-only; a thrown exception becomes `Left`.
+
+## Concurrency conflicts
+
+`ConcurrencyConflictException` is NEvo's one type for "somebody else changed the same data
+first". It depends on no store and is an `InvalidOperationException`. When an error leaves a
+message handler or a transaction, the provider turns the conflict of its store into this type,
+with the original as the inner exception. `IamConcurrencyConflictException` and
+`AggregateConcurrencyException` (event sourcing) derive from it. An application may throw or
+return it for a store that NEvo does not know, and may derive from it.
+
+`ConcurrencyConflictException.Find(exception)` returns the conflict that decides the answer to
+an error, or `null`. It looks through inner exceptions and through an `AggregateException` with
+exactly one error. It returns `null` for several errors, and stops at
+`UnauthorizedAccessException` and `TransactionCommitOutcomeUncertainException`.
+`ConcurrencyConflictException.Code` is `concurrency-conflict`.
+
+```csharp
+var published = await events.PublishAsync(new RoomDeactivated(id), cancellationToken);
+var lostConflict = published.Match(Right: _ => false, Left: error => ConcurrencyConflictException.Find(error) is not null);
+```
+
+A conflict is retried only when `TransactionRetryOptions.RetryOnConcurrencyConflict` is on and
+its type is exactly `ConcurrencyConflictException`. A derived type is never retried.
+
+### What changes for existing code
+
+| Code | Before | After |
+|---|---|---|
+| `TransactionRetryOptions.ShouldRetry`, a Polly policy of a handler, an `IExecutionLifecycleObserver` | Gets `DbUpdateConcurrencyException` | Gets the general conflict, with the EF Core exception inside |
+| `ShouldRetry` for an `AggregateConcurrencyException` | Is asked | Is not asked: a derived type is never retried |
+| Code that treats every `InvalidOperationException` as its own business error | Does not match a conflict of EF Core or event sourcing | Matches it; check for the conflict first |
+| Code that checks whether a *returned* error is a `DbUpdateConcurrencyException` | Matches | Does not match; check for the general type and look at its inner exception |
+
+`SaveChangesAsync` still throws what EF Core throws, so a `catch (DbUpdateConcurrencyException)`
+keeps working.
 
 ## Configuration
 
