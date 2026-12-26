@@ -2,7 +2,7 @@ schemaVersion: 1
 id: change-dates
 title: Move a stay to other dates
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - one-reservation
 origin:

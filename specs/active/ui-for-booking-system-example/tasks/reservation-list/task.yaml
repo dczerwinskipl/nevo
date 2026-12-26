@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reservation-list
 title: Find the reservation a guest asks about
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - hold-and-confirm
 origin:

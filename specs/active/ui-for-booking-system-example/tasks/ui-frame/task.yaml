@@ -2,7 +2,7 @@ schemaVersion: 1
 id: ui-frame
 title: Open the application, sign in and see the right places
 type: ui-screens
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: hotels-api
 title: Keep hotels with a name in RoomManagement
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - own-rights-api
 origin:

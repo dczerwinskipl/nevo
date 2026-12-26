@@ -2,7 +2,7 @@ schemaVersion: 1
 id: find-free-room
 title: Find a free room for a guest
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - ui-frame
 origin:

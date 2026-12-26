@@ -2,7 +2,7 @@ schemaVersion: 1
 id: document-the-ui
 title: Describe the UI and how to try it
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - connect-reservations
 origin:

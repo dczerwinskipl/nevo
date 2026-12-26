@@ -134,4 +134,11 @@ outcome:
         change: verified
         text: connect-reservations, which has both screens, checks the way from the list to a reservation and back, by the heading and by the browser, with view and filters. one-reservation tests the address alone; reservation-list names where the whole way is checked.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-26T15:08:15.984Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 232f1c70dbcbaa7f68a1ff1277f6c9a2956c2414c755e3c92d5859ed9ee99521

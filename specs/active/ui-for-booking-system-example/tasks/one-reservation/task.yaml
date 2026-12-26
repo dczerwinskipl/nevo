@@ -2,7 +2,7 @@ schemaVersion: 1
 id: one-reservation
 title: See one reservation and cancel it
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - hold-and-confirm
 origin:

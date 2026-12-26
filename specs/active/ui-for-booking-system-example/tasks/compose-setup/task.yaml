@@ -2,7 +2,7 @@ schemaVersion: 1
 id: compose-setup
 title: Start everything with Docker Compose
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - ui-frame
 origin:

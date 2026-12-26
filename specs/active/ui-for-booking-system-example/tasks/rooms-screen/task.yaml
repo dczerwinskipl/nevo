@@ -2,7 +2,7 @@ schemaVersion: 1
 id: rooms-screen
 title: Keep the list of rooms right
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - reservation-list
 origin:

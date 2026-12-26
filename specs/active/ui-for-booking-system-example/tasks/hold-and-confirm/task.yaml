@@ -2,7 +2,7 @@ schemaVersion: 1
 id: hold-and-confirm
 title: Reserve a room and confirm it with the guest
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - find-free-room
 origin:

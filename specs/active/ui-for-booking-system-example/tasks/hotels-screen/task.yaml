@@ -2,7 +2,7 @@ schemaVersion: 1
 id: hotels-screen
 title: Give a hotel its name
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - ui-frame
 origin:

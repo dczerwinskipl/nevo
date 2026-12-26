@@ -2,7 +2,7 @@ schemaVersion: 1
 id: connect-reservations
 title: Work with real reservations
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - change-dates
   - reservation-list

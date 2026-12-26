@@ -2,7 +2,7 @@ schemaVersion: 1
 id: demo-data
 title: Prepare demo data the screens can show
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - hotels-api
   - reservation-reads-api

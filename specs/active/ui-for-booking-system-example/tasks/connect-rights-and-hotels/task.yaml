@@ -2,7 +2,7 @@ schemaVersion: 1
 id: connect-rights-and-hotels
 title: Show the real rights and names of hotels
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - hotels-screen
   - own-rights-api

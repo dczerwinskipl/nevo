@@ -2,7 +2,7 @@ schemaVersion: 1
 id: own-rights-api
 title: Tell the caller their own rights in each module
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced
