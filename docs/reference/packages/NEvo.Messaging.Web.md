@@ -126,6 +126,7 @@ builder.Services.AddRestEventReceiver(o => { o.Name = "availability"; o.BaseAddr
 
 // The receiver: transactions and the inbox, so that an event delivered twice changes it once
 builder.Services.AddTransactionalMessaging();
+builder.Services.AddEntityFrameworkMessageTransactions<MessagingDbContext>();
 builder.Services.AddEntityFrameworkInbox<MessagingDbContext>();
 builder.Services.AddInbox();
 app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = true);
@@ -138,8 +139,9 @@ app.MapMessagesEndpoints(o => o.RejectEventsWithoutHandler = true);
 - The host does not start when a given type is not an event.
 - An answer is read by the [rules below](#how-the-caller-reads-an-answer). `MessageReceiverUnavailableException` defers the
   event without counting an attempt; every other `Left` counts, and after `MaxAttempts` the event is set aside.
-- The `LastError` of a counted answer names the exception and the status, not the receiver's `detail`; look for that in the
-  log of the receiver.
+- The `LastError` of a counted answer names the exception and the status, not the receiver's `detail`. `/dispatch` logs
+  thrown exceptions, but not a `Left` of an event: to see that reason, log it in the handler or add a logging middleware in
+  the receiver.
 
 **An event without a handler** is a success at `/dispatch` by default, so the sender marks it as delivered.
 `MessagesEndpointOptions.RejectEventsWithoutHandler = true` (default `false`) answers `failed` instead, so the sender

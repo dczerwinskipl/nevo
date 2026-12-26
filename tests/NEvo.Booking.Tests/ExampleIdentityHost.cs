@@ -36,7 +36,6 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
 {
     public const string Issuer = "https://localhost:7204/";
     public const string Audience = "nevo-example";
-    public const string ServiceASecret = "servicea-test-secret-of-more-than-32-characters";
     public const string RoomManagementSecret = "roommanagement-test-secret-of-more-than-32-characters";
     public const string ReservationsSecret = "reservations-test-secret-of-more-than-32-characters";
     public const string BootstrapCode = "bootstrap-enrollment-code-of-the-tests-0123456789";
@@ -66,7 +65,6 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
             ["Iam:Identity:EncryptionCertificate:Path"] = Certificate("encryption", X509KeyUsageFlags.KeyEncipherment),
             ["Iam:Identity:AccountRequestLimit"] = "1000",   // every test request has the same (absent) remote address
             ["Iam:Identity:TokenRequestLimit"] = "1000",
-            ["Example:Setup:Clients:servicea:Secret"] = ServiceASecret,
             ["Example:Setup:Clients:roommanagement:Secret"] = RoomManagementSecret,
             ["Example:Setup:Clients:reservations:Secret"] = ReservationsSecret
         };
@@ -144,7 +142,7 @@ public sealed class ExampleIdentityHost : IAsyncDisposable
         return await browser.TokenAsync();
     }
 
-    public async Task<string> ServiceTokenAsync(string clientId = "servicea", string secret = ServiceASecret)
+    public async Task<string> ServiceTokenAsync(string clientId = "roommanagement", string secret = RoomManagementSecret)
     {
         using var client = Client();
         var response = await client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>

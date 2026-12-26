@@ -30,7 +30,7 @@ Already have a working dispatch: pick the guide below matching what you're addin
 | [Commands](commands.md) | Writing and dispatching a command handler via `NEvo.Messaging.Cqrs`. |
 | [Events](events.md) | Publishing an event and handling it with multiple independent handlers. |
 | [Cross-service messaging](cross-service-messaging.md) | Dispatching a command to another service over REST. |
-| [Inbox/outbox](inbox-outbox.md) | Idempotent processing and transactional publish, including the manual outbox DI-wiring step. |
+| [Inbox/outbox](inbox-outbox.md) | Idempotent processing, transactional publish and delivery of the outbox. |
 | [Authorization](authorization.md) | Permissions, message and data checks, authorized queries, local roles and embedded IAM. |
 | [Transactional execution](transactional-execution.md) | Running application code in a transaction, without or together with Messaging. |
 | [Audit](audit.md) | An append-only audit trail of operations and entity changes. |

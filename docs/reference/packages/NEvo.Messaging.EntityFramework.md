@@ -302,4 +302,5 @@ See [inbox and outbox guarantees](../../development/inbox-outbox.md).
 ## Examples and tests
 
 See `tests/NEvo.Messaging.EntityFramework.Tests/TransactionScenarioTests.Events.cs`
-and the ExampleApp ServiceA and ServiceB API projects.
+and, for the inbox and the outbox delivery in a running application,
+`examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceMessaging.cs`.

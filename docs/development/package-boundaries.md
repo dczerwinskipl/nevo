@@ -129,7 +129,7 @@ require owner approval before being added to `Directory.Packages.props`.
 `Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`,
 `NEvo.Messaging.EntityFramework.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Iam.Tests`,
 `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`,
-`NEvo.Messaging.Audit.Tests`, `NEvo.ExampleApp.Tests`, `NEvo.Booking.Tests`, the `NEvo.Transactions*.Tests` projects and
+`NEvo.Messaging.Audit.Tests`, `NEvo.Booking.Tests`, the `NEvo.Transactions*.Tests` projects and
 `NEvo.Documentation.Samples.Tests`. Outside tests it is used by the non-packable `samples/NEvo.Documentation.Samples`
-project, by `NEvo.ExampleApp.ServiceA.Api` and by `NEvo.Booking.Monolith` (their IAM databases). Production EF packages use relational APIs and leave
-the provider to the application.
+project, by `NEvo.Booking.Monolith` (its IAM database) and by `examples/IamConsole`. Production EF packages use relational APIs
+and leave the provider to the application.

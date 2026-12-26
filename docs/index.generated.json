@@ -604,7 +604,7 @@
       "read_when": [
         "getting started with NEvo for the first time"
       ],
-      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape examples/ExampleApp runs for real.",
+      "summary": "Minimal working setup using NEvo.Core and NEvo.Messaging: register the pipeline, add NEvo.Messaging.Cqrs for a first real handler, expose it over HTTP via NEvo.Messaging.Web, then publish and react to an event — the same end-to-end \"request → command → event → independent handler\" shape the example applications build on.",
       "related": []
     },
     {
@@ -936,7 +936,7 @@
       "read_when": [
         "checking known defects, gaps, and limitations across NEvo packages"
       ],
-      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages. Every entry was previously documented only inside an individual package doc's Limitations section; this document consolidates them into one place.",
+      "summary": "Central, scannable list of confirmed defects and gaps across NEvo packages.",
       "related": []
     }
   ]

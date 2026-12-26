@@ -456,5 +456,5 @@ failure modes, approve success, and the final query showing the reloaded
 - [Queries](queries.md) — Query fundamentals independent of Event Sourcing.
 - [Authorization](authorization.md) — the permission checks Event Sourcing's
   message-level checks build on.
-- [ExampleApp walkthrough](example-app-walkthrough.md) — the other example projects
+- [Booking system walkthrough](example-app-walkthrough.md) — the other example application
   (authorization, identity, cross-service dispatch) this guide doesn't cover.

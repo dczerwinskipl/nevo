@@ -140,7 +140,8 @@ public class MessageReceiverUnavailableException(string receiver, bool reached, 
 ```
 
 The same message may be sent again, although the receiver may have handled it. `/dispatch` of `NEvo.Messaging.Web` treats it as
-[transient](../../development/failure-semantics.md), whatever its cause is. Nothing in NEvo throws it yet.
+[transient](../../development/failure-semantics.md), whatever its cause is. The REST client of
+[`NEvo.Messaging.Web`](NEvo.Messaging.Web.md#how-the-caller-reads-an-answer) returns it.
 
 ### Events (`NEvo.Messaging.Events`)
 

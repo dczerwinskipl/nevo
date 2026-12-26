@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 6f4ad1b9-4b45-8ed1-8b6b-225deb45b44e
+noteId: c9bde813-b816-829c-86fa-7ad5b3943125
+previous: 043129e5-249d-8819-852b-189ac425c70e
+at: 2026-12-26T02:56:05.411Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 277804c5-9be9-4ec9-985e-0b3875979749
+  sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+  taskId: remove-example-app
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Dropped the sentence about package docs from the summary of docs/project/known-issues.md and rebuilt the index; docs check OK.
+  refs:
+    - path: docs/project/known-issues.md

@@ -77,8 +77,7 @@ succeeded, not that the receiving handler's own logic completed as expected.
 Confirm your identity provider actually implements the grant type you're requesting —
 declaring a grant type as "allowed" in server configuration (e.g. OpenIddict's
 `AllowClientCredentialsFlow()`) does not guarantee every endpoint handler actually
-checks for and handles it. See `docs/usage/example-app-walkthrough.md` § "Scenario 1"
-for a concrete instance of this gap.
+checks for and handles it.
 
 ### Orchestration state doesn't survive a restart, or `CompleteAsync` throws
 

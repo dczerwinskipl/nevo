@@ -396,7 +396,7 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 ## Roadmap
 
 - **Available today:** `NEvo.Core`, `NEvo.Messaging` (+ CQRS, Web, Entity Framework), `NEvo.Transactions`, `NEvo.Authorization` (+ Entity Framework, Web), `NEvo.Iam` (permission catalog, roles, assignments, anti-escalation, bootstrap/recovery), and `NEvo.Audit` (+ Entity Framework, Messaging).
-- **Planned:** Architectural archetype presets and fluent capability builders (such as `AddNevoModularMonolith` or `AddNevoMicroservice`) to reduce DI boilerplate, simplified handler registration, Identity module extensions (users, OAuth/OIDC integration), background outbox delivery worker and locking ([Known issues](docs/project/known-issues.md)), and NuGet distribution.
+- **Planned:** Architectural archetype presets and fluent capability builders (such as `AddNevoModularMonolith` or `AddNevoMicroservice`) to reduce DI boilerplate, simplified handler registration, Identity module extensions (users, OAuth/OIDC integration), and NuGet distribution. Confirmed gaps are in [Known issues](docs/project/known-issues.md).
 - **Experimental:** `NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`, `NEvo.Orchestrating.EntityFramework`.
 
 ---
@@ -405,7 +405,6 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 
 - [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Runnable examples covering invoicing, transactions, scoped authorization, and auditing.
 - [`examples/BookingSystem`](examples/BookingSystem/README.md): a hotel booking system whose modules run as a monolith or as microservices. See the [walkthrough](docs/usage/example-app-walkthrough.md).
-- [`examples/ExampleApp`](examples/ExampleApp): `ServiceA.Api` and `ServiceB.Api`, with the identity host and ServiceDefaults from [`examples/BookingSystem`](examples/BookingSystem), demonstrating OAuth token issuance, permission-checked commands, event publishing, and cross-service dispatch. See [ServiceA's walkthrough](examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md).
 - [`examples/EventSourcing`](examples/EventSourcing): a standalone Documents service on the experimental `NEvo.Ddd.EventSourcing`. See its [walkthrough](examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md).
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 

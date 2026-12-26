@@ -361,9 +361,6 @@ from an application goes to the console (`Example:Console`). The password of `ad
 
 ## Other examples
 
-- `examples/ExampleApp` has the Invoice reference module and one service calling another. See
-  [ServiceA's walkthrough](../../examples/ExampleApp/NEvo.ExampleApp.ServiceA.Api/WALKTHROUGH.md). AppHost does not start
-  it.
 - The Document event-sourcing example has a
   [walkthrough](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md) of its own. See also
   [Event Sourcing](event-sourcing.md).

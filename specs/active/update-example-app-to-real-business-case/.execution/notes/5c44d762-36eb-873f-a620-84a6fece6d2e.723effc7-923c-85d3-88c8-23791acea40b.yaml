@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 723effc7-923c-85d3-88c8-23791acea40b
+noteId: 5c44d762-36eb-873f-a620-84a6fece6d2e
+previous: null
+at: 2026-12-26T02:56:11.288Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 277804c5-9be9-4ec9-985e-0b3875979749
+  sessionId: ed7de4a3-25bb-4987-89fb-20aacd6fa33e
+  taskId: remove-example-app
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: testing-strategy lists the SQL Server tests of NEvo.Messaging.EntityFramework.Tests and no longer names identity-generated outbox order; the IDENTITY bullet is gone from tests/NEvo.EntityFramework.Tests/README.md. local-setup and the CI comment name the project too.
+  refs:
+    - path: docs/development/testing-strategy.md
+    - path: tests/NEvo.EntityFramework.Tests/README.md

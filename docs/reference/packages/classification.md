@@ -13,7 +13,7 @@ read_when:
 
 # Package classification
 
-The 21 packages under `src/` (not the `examples/ExampleApp/*` projects). See
+The 22 packages under `src/` (not the projects under `examples/`). See
 `docs/development/package-boundaries.md` for the dependency graph these groups are
 drawn from.
 
