@@ -124,4 +124,11 @@ outcome:
     **Risk:** PR #73 changes `RoutesExtensions`, `TransactionEngine.IsTransient` and `EfTransactionProvider.IsTransientFailure` too. What the second merge must do is in `backend.md`.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-26T10:01:34.348Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: e9f241719a553da7ab6b5e3ebffb4509b2fd7f78c01b504edf66e20ecd4ef9ad
