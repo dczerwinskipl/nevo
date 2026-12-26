@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\NEvo.Iam.Tests\StaleRoleInterceptor.cs" Link="StaleRoleInterceptor.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/NEvo.Iam.Web/NEvo.Iam.Web.csproj" />
     <ProjectReference Include="../../src/NEvo.Messaging.Authorization/NEvo.Messaging.Authorization.csproj" />
     <ProjectReference Include="../../src/NEvo.Messaging.EntityFramework/NEvo.Messaging.EntityFramework.csproj" />

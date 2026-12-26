@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -125,6 +127,27 @@ public sealed class IamEndpointTests : IAsyncLifetime
         var recorded = await _host.Denials();
         recorded.Should().HaveCount(denials + 1);
         recorded.Should().ContainSingle(a => a.Actor == new SubjectRef("user", delegated));
+    }
+
+    [Fact]
+    public async Task Role_conflict_is_409_and_changes_nothing()
+    {
+        await _host.StartAsync();
+        await _host.PostAsync("/iam/roles", new { roleId = "existing", displayName = "Existing", permissions = new[] { "reports.read" } });
+        _host.StaleRole.Arm();
+
+        var response = await _host.SendAsync(Admin, "/iam/assignments", Assignment(Target, "existing"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict, await response.Content.ReadAsStringAsync());
+        // The members of NEvo.Messaging.Web's answer.
+        var members = (await response.Content.ReadFromJsonAsync<Dictionary<string, JsonElement>>())!;
+        members.Keys.Should().BeEquivalentTo("type", "title", "status", "detail", "nevoOutcome", "nevoCode");
+        members["title"].GetString().Should().Be("Conflict");
+        members["status"].GetInt32().Should().Be(409);
+        members["detail"].GetString().Should().Be("Role 'existing' was changed by another operation; nothing was saved. Send the command again.");
+        members["nevoOutcome"].GetString().Should().Be("refused");
+        members["nevoCode"].GetString().Should().Be("concurrency-conflict");
+        (await _host.AccessOf(Target)).Assignments.Should().BeEmpty();
     }
 
     [Fact]

@@ -36,13 +36,13 @@ public sealed class MonolithSqlServerClaimTests
 
             results.Should().ContainSingle(r => r == "ok", $"round {round}: {string.Join(", ", results)}");
             results.Where(r => r != "ok").Should()
-                .OnlyContain(r => r == "room.changed-meanwhile" || r == "room.not-available", $"round {round}");
+                .OnlyContain(r => r == "concurrency-conflict" || r == "room.not-available", $"round {round}");
         }
     }
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task HoldsThatReadTheSameState_LoseAsChangedMeanwhile_AlsoForDaysThatAreStillFree()
+    public async Task HoldsThatReadTheSameState_LoseAsAConflict_AlsoForDaysThatAreStillFree()
     {
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         var together = new AllSaveTogether();
@@ -62,7 +62,7 @@ public sealed class MonolithSqlServerClaimTests
             var results = await Task.WhenAll(holds.Select(hold => Task.Run(() => system.SendAsync(hold))));
 
             results.Should().ContainSingle(r => r == "ok", $"round {round}: {string.Join(", ", results)}");
-            results.Where(r => r != "ok").Should().OnlyContain(r => r == "room.changed-meanwhile", $"round {round}");
+            results.Where(r => r != "ok").Should().OnlyContain(r => r == "concurrency-conflict", $"round {round}");
 
             // A refused one for other days succeeds when it is repeated.
             foreach (var hold in holds.Where((_, i) => results[i] != "ok"))
@@ -86,7 +86,7 @@ public sealed class MonolithSqlServerClaimTests
         overlap.Run = async () => (await system.SendAsync(AHold(room, new(20, 25)))).Should().Be("ok");
         var confirm = new ConfirmClaim(hold.HoldId);
 
-        (await system.SendAsync(confirm)).Should().Be("room.changed-meanwhile");
+        (await system.SendAsync(confirm)).Should().Be("concurrency-conflict");
         (await system.SendAsync(confirm)).Should().Be("ok");
     }
 
@@ -103,7 +103,7 @@ public sealed class MonolithSqlServerClaimTests
         overlap.Run = async () => (await system.SendAsync(AHold(room, new(10, 15)))).Should().Be("ok");
         var plan = await planner.PlanAsync(Guid.NewGuid(), room, new(10, 15));
 
-        await plan.ShouldBeRefusedAsync("room.changed-meanwhile");
+        await plan.ShouldBeRefusedAsync("concurrency-conflict");
         (await planner.FreeRoomsAsync(new(10, 15))).Should().BeEmpty("the hold has the days");
         (await system.AvailabilityAuditAsync()).Where(r => r.Operation == "maintenance.plan")
             .Should().ContainSingle().Which.Outcome.Should().Be(AuditOutcome.Failed);

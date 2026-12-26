@@ -9,6 +9,4 @@ public static class Refusals
     public static Refusal PeriodNotInFuture { get; } = new("reservation.period-not-in-future", "A period starts in the future.");
 
     public static Refusal InvalidPeriod { get; } = new("period.invalid", "A period ends after it starts.");
-
-    public static Refusal ReservationChangedMeanwhile { get; } = new("reservation.changed-meanwhile", "The reservation was changed meanwhile. Look again and repeat.");
 }

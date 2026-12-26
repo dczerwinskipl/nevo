@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.Metrics;
 using System.Net;
@@ -545,6 +546,36 @@ public sealed class ManagementTests
             Error(await management.As("user:second", command)).Should().BeOfType<ValidationException>(command.ToString());
         host.User("second")!.IsDeactivated.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task ARoleConflictAtAManagementEndpointIs409()
+    {
+        var stale = new StaleRoleInterceptor();
+        await using var management = await ManagementIdentityHost.StartAsync(interceptor: stale);
+        await management.AccountAsync("alice");
+        await management.Ok(new CreateRole("readers", "Readers", ["iam.accounts.read"]));
+        await management.Ok(new AssignRole(new SubjectRef("user", "alice"), "readers", ScopeDto.None, null));
+        var token = await management.ServiceTokenAsync("manager", "iam.accounts.read", "iam.accounts.manage");
+        stale.Arm();
+
+        var response = await management.SendAsync(HttpMethod.Post, "/iam/accounts/delete", token, new { accountId = "alice" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict, await response.Content.ReadAsStringAsync());
+        // The members of NEvo.Messaging.Web's answer: this package has its own mapping.
+        var members = (await response.Content.ReadFromJsonAsync<Dictionary<string, JsonElement>>())!;
+        members.Keys.Should().BeEquivalentTo("type", "title", "status", "detail", "nevoOutcome", "nevoCode");
+        members["type"].GetString().Should().Be("https://tools.ietf.org/html/rfc9110#section-15.5.10");
+        members["title"].GetString().Should().Be("Conflict");
+        members["status"].GetInt32().Should().Be(409);
+        members["detail"].GetString().Should().Be("Role 'readers' was changed by another operation; nothing was saved. Send the command again.");
+        members["nevoOutcome"].GetString().Should().Be("refused");
+        members["nevoCode"].GetString().Should().Be("concurrency-conflict");
+        management.Host.User("alice").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Package_HasNoReferenceToMessagingWeb()
+        => typeof(IamUser).Assembly.GetReferencedAssemblies().Should().NotContain(a => a.Name == "NEvo.Messaging.Web");
 
     [Fact]
     public async Task TheLastAdministratorCannotBeDeactivatedOrDeleted()

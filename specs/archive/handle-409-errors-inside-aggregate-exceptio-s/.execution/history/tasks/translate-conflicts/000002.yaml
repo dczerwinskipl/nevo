@@ -1,0 +1,136 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+taskId: translate-conflicts
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T10:20:58.687Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad9005e5-e864-48ae-88c8-8969c5c8691f
+hostData:
+  kind: agent-attempt
+  attemptId: 0ab1afa4-ed43-4556-8775-cbf2ab9111d3
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  contextDigest: 8cadbfae03fcf20ce34597d9b75a25545e44ac812facac385b9669b561d520a3
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T10:22:59.842Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad9005e5-e864-48ae-88c8-8969c5c8691f
+requestDigest: 939fb219efd579508130b6691c3c9fcf53d6dc0ff97fbf89080f243bfb36495e
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+
+    Approved. The change matches `task.md`, the approved API draft and the design. One minor finding about test coverage, nothing blocking.
+
+    ## Reviewed by reading the code
+
+    - `ConcurrencyConflictException`, `Find` and `ITransactionProvider.TranslateConflict` have the signatures, messages and XML comments of the API draft. `Find` follows rows 3 to 9 of the answer table.
+    - The translation is at all five places of the design. It looks only at the error itself and inside an `AggregateException`, and keeps an aggregate without a conflict as the same instance.
+    - `MessageHandlerAdapter` translates before it marks the transaction rollback-only and keeps the original error without a usable provider.
+    - Both retry rules accept exactly the general type; a derived type is refused. An aborted transaction is still not retried by the engine.
+    - The IAM code that catches `DbUpdateConcurrencyException` does so around `SaveChangesAsync`, so it is not affected. No code in `src` or `examples` checks a returned error for the EF Core type.
+    - No project file or package version changed. The documents named in `task.md` are updated, with the table "What changes for existing code".
+    - The tests cover the acceptance list with a real version check on SQLite; the cases for `Find`, for the retry of a derived type and for an unusable provider use constructed errors.
+
+    ## The two choices of the implementer
+
+    - Engine retry without the help of the provider: accepted. The design says that the engine rule follows `RetryOnConcurrencyConflict`.
+    - Translated cause of a mapped `EfTransactionAbortedException`: accepted. It is the same rule for callers without the engine.
+
+    ## Evidence
+
+    - Accepted from the implementer, not run again: `dotnet build` (0 errors), `dotnet test` from the root (23 projects, 0 failed), the SQL Server tests of `NEvo.Iam.Tests` (33 passed), `nevo-specflow docs check`. `src`, `tests` and `docs` are unchanged since commit 812cffe2.
+    - Accepted: IAM conflicts are never retried is covered by the existing `RoleConcurrencyTests`, which turn the option on.
+    - I ran no build and no test myself.
+    - Not checked by anybody: the characterization tests on the unchanged code beyond the implementer's report; the `Category=SqlServer` filters of `NEvo.Iam.Identity.Tests` and `NEvo.ExampleApp.Tests` on their own.
+
+    ## Known until the next Tasks
+
+    HTTP still answers 500, and the audit detail `error` names `ConcurrencyConflictException` until `audit-conflict-reason` is done. Release the three Tasks together.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Transactions.Tests/ConcurrencyConflictTests.cs:59
+        severity: minor
+        text: 'The retry theory runs with the EF provider (Harness registers AddEntityFrameworkTransactions), which itself answers "transient" for the general conflict. So the clause `conflict && Options.Retry.RetryOnConcurrencyConflict` in TransactionEngine.IsTransient (src/NEvo.Transactions/Engine/TransactionEngine.cs:329) is not proven by any test: from reading the code, the tests would still pass without it. It is what makes the option work for an application that returns ConcurrencyConflictException for a store NEvo does not know, which the API draft allows. Expected fix: one case with an ITransactionProvider whose IsTransientFailure returns false, where the exact type is retried with the option on and not retried with it off.'

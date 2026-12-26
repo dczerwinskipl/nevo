@@ -287,7 +287,9 @@ concurrency-conflict contract described below.
 
 **Concurrency conflicts** surface as `AggregateConcurrencyException`
 (`src/NEvo.Ddd.EventSourcing/AggregateConcurrencyException.cs`) — **returned** via
-`Either<Exception, Unit>.Left`, **never thrown**. `FakeEventStore.AppendEventsAsync`
+`Either<Exception, Unit>.Left`, **never thrown**. It derives from
+[`ConcurrencyConflictException`](../reference/packages/NEvo.Transactions.md#concurrency-conflicts),
+so it is also an `InvalidOperationException` and is never retried by a transaction. `FakeEventStore.AppendEventsAsync`
 (`ServiceCollectionExtensions.cs:28-59`) is the concrete, current demonstration: the
 version check and mutation happen under one lock as a single atomic unit — a
 `TryGetValue -> compare -> mutate` sequence is not safe under concurrent access alone,
@@ -366,7 +368,9 @@ authorization layers above (it answers "who," not "are they allowed").
 `UnauthorizedAccessException` specifically so `NEvo.Messaging.Web` can recognize and map
 it without a new project reference in either direction.
 `RoutesExtensions.ToHttpResult` (`src/NEvo.Messaging.Web/RoutesExtensions.cs`)
-matches on the base `UnauthorizedAccessException` type, so a `Left` of it or of a derived type is 403; the other statuses are in the
+matches on the base `UnauthorizedAccessException` type, so a `Left` of it or of a derived type is 403; a concurrency
+conflict, such as `AggregateConcurrencyException`, is [409](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts);
+the other statuses are in the
 [mapping of `NEvo.Messaging.Web`](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping). An
 unauthenticated request never reaches this mapping at all — the existing ASP.NET
 authentication/authorization gate returns 401 first, before any NEvo check runs.

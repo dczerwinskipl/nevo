@@ -1,3 +1,5 @@
+using NEvo.Transactions;
+
 namespace NEvo.Ddd.EventSourcing;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace NEvo.Ddd.EventSourcing;
 /// thrown.
 /// </summary>
 public class AggregateConcurrencyException(string streamId, ExpectedStreamState expectedState, int actualVersion)
-    : Exception($"Concurrency conflict appending to stream '{streamId}': expected {Describe(expectedState)}, but the stream is currently at version {actualVersion}.")
+    : ConcurrencyConflictException($"Concurrency conflict appending to stream '{streamId}': expected {Describe(expectedState)}, but the stream is currently at version {actualVersion}.")
 {
     public string StreamId { get; } = streamId;
     public ExpectedStreamState ExpectedState { get; } = expectedState;

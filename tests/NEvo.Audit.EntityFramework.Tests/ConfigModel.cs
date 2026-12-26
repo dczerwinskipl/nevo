@@ -33,6 +33,14 @@ public sealed class Counter
     public string Label { get; set; } = "";
 }
 
+/// <summary>An entity with a version check, for real concurrency conflicts.</summary>
+public sealed class Versioned
+{
+    public int Id { get; set; }
+    public int Version { get; set; }
+    public string Text { get; set; } = "";
+}
+
 /// <summary>Composite key (A20).</summary>
 public sealed class TenantItem
 {
@@ -48,6 +56,7 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
     public DbSet<SettingDraft> SettingDrafts => Set<SettingDraft>();
     public DbSet<Counter> Counters => Set<Counter>();
     public DbSet<TenantItem> TenantItems => Set<TenantItem>();
+    public DbSet<Versioned> Versioned => Set<Versioned>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -58,6 +67,7 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
         modelBuilder.Entity<SettingDraft>().Property(d => d.Id).ValueGeneratedNever();
         modelBuilder.Entity<Counter>().HasKey(c => c.Id);
         modelBuilder.Entity<TenantItem>().HasKey(t => new { t.TenantId, t.Code });
+        modelBuilder.Entity<Versioned>().Property(v => v.Version).IsConcurrencyToken();
         modelBuilder.ApplyNevoAudit();
     }
 }

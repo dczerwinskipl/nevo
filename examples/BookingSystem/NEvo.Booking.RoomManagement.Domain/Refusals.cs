@@ -13,6 +13,4 @@ public static class Refusals
     public static Refusal MissingId { get; } = new("room.missing-id", "A room needs an id.");
 
     public static Refusal NameTooLong { get; } = new("room.name-too-long", "The name of a room is at most 100 characters.");
-
-    public static Refusal RoomChangedMeanwhile { get; } = new("room.changed-meanwhile", "The room was changed meanwhile. Look again and repeat.");
 }

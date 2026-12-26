@@ -307,12 +307,20 @@ internal sealed class TransactionEngine
     private bool IsTransient(Exception error, IServiceProvider services)
     {
         var wrapped = false;
+        var conflict = false;
         for (var cause = error; cause is not null; cause = cause.InnerException)
         {
             // The execution strategy of EF Core hides database errors in this type, so it is looked through.
             if (cause.GetType() == typeof(InvalidOperationException) && HasDatabaseCause(cause))
             {
                 wrapped = true;
+                continue;
+            }
+
+            // Exactly the general conflict is not refused as an InvalidOperationException; a derived type is.
+            if (cause.GetType() == typeof(ConcurrencyConflictException))
+            {
+                conflict = true;
                 continue;
             }
 
@@ -334,6 +342,7 @@ internal sealed class TransactionEngine
         }
 
         return error is TimeoutException or DbException { IsTransient: true }
+            || (conflict && Options.Retry.RetryOnConcurrencyConflict)
             || provider?.IsTransientFailure(error, state) == true
             || Options.Retry.ShouldRetry?.Invoke(error, state) == true;
     }

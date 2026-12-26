@@ -12,7 +12,7 @@ summary: >
   dispatched through NEvo messaging, with authentication required on every endpoint.
 read_when:
   - hosting the IAM management API (MapNevoIam)
-  - calling an IAM management endpoint, or diagnosing its 401, 403 or 500 response
+  - calling an IAM management endpoint, or diagnosing its 401, 403, 409 or 500 response
 ---
 
 # NEvo.Iam.Web
@@ -95,10 +95,13 @@ A success is `200`. Failures are mapped as on every [`NEvo.Messaging.Web`](NEvo.
 |---|---|
 | `UnauthorizedAccessException`, including a denied permission and anti-escalation | 403 |
 | `ResourceNotFoundException` | 404 |
-| Anything else, including validation failures and `IamConcurrencyConflictException` | 500 |
+| A concurrency conflict, including `IamConcurrencyConflictException` | 409 |
+| Anything else, including validation failures | 500 |
 
 A request ASP.NET Core cannot bind (a missing `take`, `kind` or `id` parameter, or an unreadable body) is rejected
 before anything is dispatched, normally with `400`, and writes no audit record.
 
-The problem `detail` is the exception message. A concurrency conflict saved nothing; the endpoints never repeat a
-command, so the caller reads the current state and sends it again.
+The problem `detail` is the exception message. A 409 has the members of
+[every NEvo conflict](NEvo.Messaging.Web.md#concurrency-conflicts). An IAM role conflict saved nothing; the endpoints
+never repeat a command, so the caller reads the current state and sends it again. A conflict was `500` before: a
+client or resilience handler that repeats every 5xx no longer repeats it.

@@ -345,8 +345,10 @@ operation in a transaction on `"nevo-iam"`. There are no default credentials and
   `javascript:`, `data:` and `vbscript:` are not. Each must also be [trusted by the host](#trusted-redirect-destinations).
 - **HTTP.** Every endpoint requires an authenticated request by the host's **default authorization policy**: configure it
   as above (or another one), or the requests fail. Statuses follow `NEvo.Messaging.Web`: 401, 403, 404 for an unknown
-  account or client, and 500 for every other failure, including validation, the last-administrator rule and
-  `IamConcurrencyConflictException`.
+  account or client, 409 for a concurrency conflict (including `IamConcurrencyConflictException`), and 500 for every
+  other failure, including validation and the last-administrator rule. The 409 has the members of
+  [every NEvo conflict](NEvo.Messaging.Web.md#concurrency-conflicts). A conflict was 500 before: a client or resilience
+  handler that repeats every 5xx no longer repeats it.
 - **Client secrets.** The HTTP API generates the secret and returns it once, as `{ clientId, clientSecret }` with
   `Cache-Control: no-store`. An in-process caller generates its own (at least 32 characters). It is stored hashed, and is in no
   audit record, log or message text (`ToString`). If the command fails, no secret is returned; if a commit is uncertain,

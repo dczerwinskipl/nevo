@@ -147,7 +147,9 @@ See [Queries](queries.md#5-let-another-host-answer-a-query) for what a result ma
   authorization: the caller uses a client-credentials token and the receiver requires a permission.
 - The caller can tell three things apart (see
   [how the caller reads an answer](../reference/packages/NEvo.Messaging.Web.md#how-the-caller-reads-an-answer)):
-  - **Refusal:** `MessageRefusedException` with the same code as in process. Compare the code.
+  - **Refusal:** `MessageRefusedException` with the same code as in process. Compare the code. A
+    [concurrency conflict](../reference/packages/NEvo.Messaging.Web.md#concurrency-conflicts) in the other host is one too, with
+    the code `concurrency-conflict`; in process it is a `ConcurrencyConflictException`.
   - **Failure:** the other host answered that it failed, or did not accept the request: `HttpResponseException`,
     or `ResourceNotFoundException` when something was not found.
   - **No answer:** `MessageReceiverUnavailableException`. The receiver may still have handled the message, so send it again only

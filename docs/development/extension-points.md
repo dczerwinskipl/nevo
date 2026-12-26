@@ -61,7 +61,12 @@ registration.
 Defined in `src/NEvo.Transactions/Extensibility/ITransactionProvider.cs`
 (`NEvo.Transactions.Extensibility`). The engine calls `ExecuteInTransactionAsync` to open
 a boundary (one call per owned transaction) and `IsTransientFailure` to classify failures
-for retry. The `ITransactionBoundary` it passes to the action is what nested units join;
+for retry. `TranslateConflict` turns the conflict exception of the store into
+[`ConcurrencyConflictException`](../reference/packages/NEvo.Transactions.md#concurrency-conflicts),
+with the original as its inner exception, and returns every other exception unchanged. NEvo
+calls it when an error leaves a message handler; the provider applies it itself to what leaves
+its transaction. The default changes nothing. A provider that wraps another one must forward the
+call, otherwise a publisher sees the exception of the store. The `ITransactionBoundary` it passes to the action is what nested units join;
 its `CheckpointAsync` flushes pending work (e.g. dirty EF contexts) before a nested unit
 reads, and `MarkRollbackOnly` records a joined failure. Register it scoped. `NEvo.EntityFramework` ships
 `EfTransactionProvider` through `AddEntityFrameworkTransactions<TDbContext>()`; a custom

@@ -93,9 +93,15 @@ What an audited operation does without `DefaultStoreKey` and without an explicit
 | Committed success | The operation's own records, committed with the change |
 | Permission denied | One `Denied` record (`permission-denied` or `identity-unavailable`) |
 | Failure or rollback | One `Failed` record (reason code such as `error`, `validation`, `timeout`) |
+| [Concurrency conflict](events.md#concurrency-conflicts): somebody else changed the same data first | One `Failed` record with reason `concurrency-conflict` |
 | Uncertain commit | One `OutcomeUnknown` record, reconciled by operation id |
 | Cancelled before commit | None |
 | A retried attempt that was replaced | None; only the final attempt counts |
+
+A lost conflict has the reason `concurrency-conflict`, also when audit rows were in the save that lost, so it can be told
+from a defect. Such failures had the reason `error` before (IAM conflicts already had this reason), so a report that counts
+the reason `error` finds fewer records. The detail `error` names the store's exception, for EF Core
+`DbUpdateConcurrencyException`; an IAM or event sourcing conflict is named by its own type.
 
 A failure record carries the error kind and never the message or data. An exception can implement
 `IAuditReasonCode` to set the reason code, and `IAuditFailureDetails` to add explicit, audit-safe details (for example

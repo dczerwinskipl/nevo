@@ -8,7 +8,7 @@ using static LanguageExt.Prelude;
 
 namespace NEvo.Booking.Availability;
 
-// Each handler saves by itself, so that a lost race comes back to the sender as a refusal and not as a failure of the commit.
+// Each handler saves by itself, so that a lost race is the result of the handler and not a failure of the commit.
 
 public sealed class HoldRoomHandler(AvailabilityDbContext db, TimeProvider clock) : ICommandHandler<HoldRoom>
 {

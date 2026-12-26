@@ -169,6 +169,7 @@ The command, query and `/dispatch` endpoints answer a `Left` with problem detail
 | `Left` of a command or query | Status | `nevoOutcome` |
 |---|---|---|
 | `MessageRefusedException` and subclasses | 409 | `refused`, with `nevoCode` |
+| a [concurrency conflict](#concurrency-conflicts), also inside another error | 409 | `refused`, with the code `concurrency-conflict` |
 | `ResourceNotFoundException` and subclasses | 404 | `not-found` |
 | `UnauthorizedAccessException` and subclasses | 403 | `forbidden` |
 | a [transient failure](../../development/failure-semantics.md#answers-of-the-receiver), only at `/dispatch` | 500 | `unavailable` |
@@ -182,7 +183,7 @@ otherwise `failed`. See [answers of the receiver](../../development/failure-sema
 that `NEvo.Messaging.Authorization` does not accept, was a 403 and is now a 500. A command keeps the 403.
 
 `/dispatch` also answers and logs a thrown exception, for example of a middleware or of an unknown message type. It is a 500
-with `unavailable` or `failed`; only a thrown `MessageRefusedException` of a message that is not an event is a 409. An aborted
+with `unavailable` or `failed`; only a thrown `MessageRefusedException` or concurrency conflict of a message that is not an event is a 409. An aborted
 request gets no answer. **Change for existing applications:** an exception handler of the application no longer sees these
 exceptions.
 
@@ -228,6 +229,36 @@ its first 4096 characters.
 - A receiver behind a redirect, for example from `http` to `https`, is no longer followed there: configure its real address.
 - A receiver with an older NEvo sends no `nevoOutcome`, so its failures are read by their status alone. Update receivers first.
 
+### Concurrency conflicts
+
+A conflict is [`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts)
+or a type derived from it, found by `ConcurrencyConflictException.Find`: also as the cause of
+another exception, or as the only error of an `AggregateException`. So a conflict of an event
+handled in the publisher's host answers the publishing command with 409. An
+`AggregateException` with several errors and an uncertain commit stay 500, and so does a 403
+or 404 inside another error. A module writes no code for this and cannot replace the code.
+An event received at `/dispatch` is the exception: its conflict is 500, so the sender can
+send the event again.
+
+The answer is a refusal with the general code, and `detail` is the message of the conflict:
+
+```json
+{
+  "status": 409,
+  "detail": "The data was changed meanwhile. Look again and repeat.",
+  "nevoOutcome": "refused",
+  "nevoCode": "concurrency-conflict"
+}
+```
+
+409 means that somebody else changed the data first. It does not always mean that nothing was
+stored; see [Events](../../usage/events.md#concurrency-conflicts).
+
+**Changed for existing clients:** a conflict was 500 and is now 409. A client or resilience
+handler that repeats every 5xx no longer repeats it. This includes a caller of `/dispatch` in
+another host that sends a command: it gets a `MessageRefusedException` with the code
+`concurrency-conflict`, and passing that on answers its own user with the same 409.
+
 ## Configuration
 
 ```csharp
@@ -259,9 +290,11 @@ See `docs/usage/cross-service-messaging.md` for the full end-to-end walkthrough.
   shape in a future revision (currently a delegate, may move to a builder pattern).
 - `MapCommandEndpoint`'s success/failure branches currently write to `Console.WriteLine`
   — no structured logging.
-- Only `MessageRefusedException` (409), `UnauthorizedAccessException` (403) and
+- Only `MessageRefusedException` and a concurrency conflict (409), `UnauthorizedAccessException` (403) and
   `ResourceNotFoundException` (404) have a dedicated status; every other `Left` is a 500.
 - A refusal keeps only its code and message over REST, so compare the code and not a derived type.
+- A host that uses EF Core without NEvo's EF integration, or a handler that wraps the EF Core
+  exception in its own type, gets 500: NEvo does not know that conflict.
 
 ## Related packages
 

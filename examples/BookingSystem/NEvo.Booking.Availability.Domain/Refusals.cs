@@ -17,6 +17,4 @@ public static class Refusals
     public static Refusal MissingMaintenanceId { get; } = new("maintenance.missing-id", "Maintenance needs an id.");
 
     public static Refusal InvalidPeriod { get; } = new("period.invalid", "A period ends after it starts.");
-
-    public static Refusal RoomChangedMeanwhile { get; } = new("room.changed-meanwhile", "The room was changed meanwhile. Look again and repeat.");
 }

@@ -45,6 +45,18 @@ and classified once per root from the engine's final outcome tree. The package k
   exception messages, `Exception.Data` and other properties are never read). A throwing supplier keeps the record with
   the framework's details only.
 
+## Concurrency conflicts
+
+A failed operation that lost a conflict has the reason `concurrency-conflict`
+(`ConcurrencyConflictException.Code`): the error chain holds a
+[`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts) or a derived type, or EF Core's
+`DbUpdateConcurrencyException`, recognised by its type name. An `IAuditReasonCode` in the chain still goes first; the
+conflict goes before `audit-write-failed`. The detail `error` names the exception inside a general
+`ConcurrencyConflictException` (for EF Core `DbUpdateConcurrencyException`), and a derived type by its own name.
+
+**What changes for existing data and reports:** such a failure was recorded as `error` (IAM conflicts already had this
+reason). A report that counts the reason `error` finds fewer records. Stored records are not changed.
+
 ## Dependencies
 
 `NEvo.Core`, `NEvo.Transactions`, `NEvo.Authorization` (the `Principal` type), `Microsoft.Extensions.Options` and

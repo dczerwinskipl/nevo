@@ -37,12 +37,12 @@ internal static class SimultaneousReservationScenarios
             var winner = responses[0].IsSuccessStatusCode ? 0 : 1;
             if (forced)
             {
-                answers[1 - winner].Should().Contain("room.changed-meanwhile", $"round {round}: both had read the room");
+                answers[1 - winner].Should().Contain("concurrency-conflict", $"round {round}: both had read the room");
             }
             else
             {
                 // The loser read the room before or after the winner had finished.
-                answers[1 - winner].Should().ContainAny("room.changed-meanwhile", "room.not-available");
+                answers[1 - winner].Should().ContainAny("concurrency-conflict", "room.not-available");
             }
             await (await reception.ConfirmAsync(ids[winner])).ShouldBeOkAsync();
         }

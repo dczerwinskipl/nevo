@@ -32,13 +32,12 @@ public sealed class RefusalCodeTests
         var room = Room.Register(Guid.NewGuid(), hotel);
         room.Hold(Guid.NewGuid(), Guid.NewGuid(), hotel, period, TimeSpan.FromMinutes(1), now).ShouldSucceed();
 
-        // What the domain answers to HoldRoom and ConfirmClaim, and the refusal of a lost race. ReleaseHold has no other.
+        // What the domain answers to HoldRoom and ConfirmClaim. ReleaseHold has none, and a lost race has the code of NEvo.
         string[] refused =
         [
             room.Hold(Guid.NewGuid(), Guid.NewGuid(), hotel, period, TimeSpan.FromMinutes(1), now).ShouldBeRefused().Code,
             room.Hold(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), period, TimeSpan.FromMinutes(1), now).ShouldBeRefused().Code,
-            room.ConfirmClaim(Guid.NewGuid(), now).ShouldBeRefused().Code,
-            Refusals.RoomChangedMeanwhile.Code
+            room.ConfirmClaim(Guid.NewGuid(), now).ShouldBeRefused().Code
         ];
 
         Contracted.Should().BeEquivalentTo(refused);

@@ -29,8 +29,8 @@ This guide is organized by symptom, not as a sequential walkthrough.
 ### A request always fails with a generic error, even with a seemingly-valid token
 
 Over `NEvo.Messaging.Web` a permission denial or a missing identity is `403`, an absent or
-invisible resource is `404`, a refusal of a handler is `409`, and everything else, including an unavailable access provider and a
-validation failure, is `500`. An event at `/dispatch` is always `500` (see the
+invisible resource is `404`, a refusal of a handler and a concurrency conflict are `409`, and everything else, including an
+unavailable access provider and a validation failure, is `500`. An event at `/dispatch` is always `500` (see the
 [status mapping](../reference/packages/NEvo.Messaging.Web.md#inbound-headers-and-status-mapping)). For a `500`, read the problem `detail` and the logs.
 
 For a `403` or a `404` you did not expect, check the grant and its scope (see
@@ -52,6 +52,17 @@ The type of the `Left` says what happened (see
   handled the message.
 
 For an `HttpResponseException`, read `StatusCode` and `Body`.
+
+### A request fails with 409, or a client stopped repeating a failed request
+
+`409` with `nevoCode: concurrency-conflict` means that somebody else changed the same data first.
+Read the current state and send the request again. It does not always mean that nothing was stored;
+see [Events](events.md#concurrency-conflicts). A conflict used to be `500`: a client or resilience
+handler that repeats every 5xx no longer repeats it.
+
+A conflict that still answers `500` is one of these: an event received at `/dispatch`; several
+failed handlers of one event; an EF Core exception that a handler wrapped in its own exception; or a
+host that uses EF Core without `AddEntityFrameworkMessageTransactions`.
 
 ### An operation reports success but the data is gone or was never persisted
 

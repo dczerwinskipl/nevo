@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
+using NEvo.Iam.Tests;
 
 namespace NEvo.Iam.Web.Tests;
 
@@ -42,6 +43,8 @@ internal sealed class IamWebHost : IAsyncDisposable
     private HttpClient? _http;
 
     public WebApplication App => _app!;
+
+    public StaleRoleInterceptor StaleRole { get; } = new();
 
     /// <summary>Starts (or restarts on the same database) with the role template <c>accountant</c> granting these permissions.</summary>
     public async Task StartAsync(bool exportInTemplate = false, string? prefix = null)
@@ -75,7 +78,7 @@ internal sealed class IamWebHost : IAsyncDisposable
         builder.Services.AddNevoIam(configuration, iam => iam
             .UseDbContext(db => db
                 .UseSqlite($"Data Source={_path};Default Timeout=10;Pooling=False")
-                .AddInterceptors(new DeferredBegin())
+                .AddInterceptors(new DeferredBegin(), StaleRole)
                 .ConfigureWarnings(w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)))
             .AddRoleTemplate("accountant", "Accountant", r =>
             {

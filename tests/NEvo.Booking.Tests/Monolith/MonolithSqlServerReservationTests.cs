@@ -55,17 +55,17 @@ public sealed class MonolithSqlServerReservationTests
     // A change of a period cannot lose this race: it holds the room first, in the same transaction.
     [SqlServerTheory]
     [Trait("Category", "SqlServer")]
-    [InlineData("deactivate", "room.changed-meanwhile")]
-    [InlineData("cancel", "reservation.changed-meanwhile")]
-    [InlineData("withdraw", "reservation.changed-meanwhile")]
-    [InlineData("confirm", "reservation.changed-meanwhile")]
-    public async Task AnOperation_WhoseEventLosesARace_IsRefused_AndSucceedsWhenRepeated(string operation, string code)
+    [InlineData("deactivate")]
+    [InlineData("cancel")]
+    [InlineData("withdraw")]
+    [InlineData("confirm")]
+    public async Task AnOperation_WhoseEventLosesARace_IsRefused_AndSucceedsWhenRepeated(string operation)
     {
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var system = new MonolithSystem(Users.All, database.ConnectionString);
         var race = await EventRaceScenario.PrepareAsync(system, operation);
 
-        await (await race.RunAsync()).ShouldBeRefusedAsync(code);
+        await (await race.RunAsync()).ShouldBeRefusedAsync("concurrency-conflict");
 
         await race.ShouldBeUnchangedAsync();
         await (await race.OperateAsync()).ShouldBeOkAsync();

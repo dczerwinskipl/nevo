@@ -107,10 +107,6 @@ public class RoomManagementRoomTests
     }
 
     [Fact]
-    public void VersionConflict_HasAStableCode() =>
-        Refusals.RoomChangedMeanwhile.Code.Should().Be("room.changed-meanwhile");
-
-    [Fact]
     public void Deactivation_IsFinal()
     {
         var room = ARoom();

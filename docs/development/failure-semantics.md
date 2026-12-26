@@ -95,6 +95,13 @@ errors, duplicates, aborted transactions and uncertain commits are excluded.
 The default retry budget is three retries with exponential backoff and jitter.
 Design isolated and external effects to tolerate replay.
 
+A concurrency conflict leaves a handler or a transaction as
+[`ConcurrencyConflictException`](../reference/packages/NEvo.Transactions.md#concurrency-conflicts),
+with the exception of the store inside. It is retried only when
+`RetryOnConcurrencyConflict` is on, and never for a derived type. A publisher gets it in
+the `AggregateException` of the event and, when it ignores the failure in a shared
+transaction, as the cause of `TransactionAbortedException`.
+
 Cancellation before starting prevents work. During processing or before commit,
 cancellation fails the attempt with `OperationCanceledException`. The EF
 coordinator rolls back with `CancellationToken.None`, clears enlisted trackers,

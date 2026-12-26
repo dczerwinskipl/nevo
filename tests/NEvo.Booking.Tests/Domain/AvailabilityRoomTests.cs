@@ -303,10 +303,6 @@ public class AvailabilityRoomTests
     }
 
     [Fact]
-    public void VersionConflict_HasAStableCode() =>
-        Refusals.RoomChangedMeanwhile.Code.Should().Be("room.changed-meanwhile");
-
-    [Fact]
     public void PlannedMaintenance_CanBeChanged_AlsoOntoDaysItAlreadyHas()
     {
         var id = AMaintenance();

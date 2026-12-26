@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Transactions;
+using NEvo.Transactions.Extensibility;
 using System.Reflection;
 
 namespace NEvo.Messaging.Handling;
@@ -21,9 +22,25 @@ public class MessageHandlerAdapter(MessageHandlerDescription messageHandlerDescr
     {
         var result = await InvokeGuardedAsync<TResult>(message, context, cancellationToken);
 
+        result = result.MapLeft(exception => TranslateConflict(exception, context));
+
         // Innermost boundary: a failing handler dooms the active transaction before any outer middleware sees the result.
         result.IfLeft(exception => context.GetActiveTransaction()?.MarkRollbackOnly(exception));
         return result;
+    }
+
+    // The provider knows the conflict of its store. Asked only after a failure, and never at the cost of the original error.
+    private Exception TranslateConflict(Exception exception, IMessageContext context)
+    {
+        try
+        {
+            return context.ServiceProvider?.GetService<ITransactionProvider>()?.TranslateConflict(exception) ?? exception;
+        }
+        catch (Exception failure)
+        {
+            logger.LogWarning(failure, "The transaction provider could not be asked about a concurrency conflict; the error of the handler is unchanged.");
+            return exception;
+        }
     }
 
     private async Task<Either<Exception, object>> InvokeGuardedAsync<TResult>(IMessage message, IMessageContext context, CancellationToken cancellationToken)

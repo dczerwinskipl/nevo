@@ -59,7 +59,7 @@ public sealed class MonolithSqlServerTests
         overlap.Run = async () => await (await system.ClientOf(Users.ManagerOfA).DeactivateAsync(roomId)).ShouldBeOkAsync();
         var change = await manager.ChangeAsync(roomId, "Suite");
 
-        await change.ShouldBeRefusedAsync("room.changed-meanwhile");
+        await change.ShouldBeRefusedAsync("concurrency-conflict");
         (await manager.RoomsAsync()).Items.Should().Equal(new RoomView(roomId, Hotels.A, "101", 2, "Inactive"));
         (await system.RoomManagementAuditAsync()).Where(r => r.Operation == "rooms.change")
             .Should().ContainSingle().Which.Outcome.Should().Be(AuditOutcome.Failed);

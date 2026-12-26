@@ -12,6 +12,7 @@ using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Exceptions;
 using NEvo.Messaging.Transporting;
 using NEvo.Messaging.Web;
+using NEvo.Transactions;
 using NEvo.Transactions.Extensibility;
 
 namespace Microsoft.AspNetCore.Routing
@@ -122,7 +123,8 @@ namespace Microsoft.AspNetCore.Routing
         }
 
         // Shared Right→200/Left→Problem mapping for the command and query endpoints, and for NEvo.Iam.Web; /dispatch builds on
-        // it. Matches on the BCL UnauthorizedAccessException (403) and NEvo.Messaging's MessageRefusedException (409) and
+        // it. A concurrency conflict, also inside a wrapper, is 409 (ConcurrencyConflictException.Find). Otherwise it matches on
+        // the BCL UnauthorizedAccessException (403) and NEvo.Messaging's MessageRefusedException (409) and
         // ResourceNotFoundException (404), not on NEvo.Messaging.Authorization's derived types —
         // this file has, and gains, no project reference to that package. Everything else,
         // including KeyNotFoundException, stays a 500.
@@ -133,13 +135,15 @@ namespace Microsoft.AspNetCore.Routing
             );
 
         private static IResult ToProblem(Exception exception, string otherOutcome = Failed)
-            => exception switch
-            {
-                MessageRefusedException refused => Problem(exception, StatusCodes.Status409Conflict, "refused", refused.Code),
-                UnauthorizedAccessException => Problem(exception, StatusCodes.Status403Forbidden, "forbidden"),
-                ResourceNotFoundException => Problem(exception, StatusCodes.Status404NotFound, "not-found"),
-                _ => Problem(exception, StatusCodes.Status500InternalServerError, otherOutcome)
-            };
+            => ConcurrencyConflictException.Find(exception) is { } conflict
+                ? Problem(conflict, StatusCodes.Status409Conflict, "refused", ConcurrencyConflictException.Code)
+                : exception switch
+                {
+                    MessageRefusedException refused => Problem(exception, StatusCodes.Status409Conflict, "refused", refused.Code),
+                    UnauthorizedAccessException => Problem(exception, StatusCodes.Status403Forbidden, "forbidden"),
+                    ResourceNotFoundException => Problem(exception, StatusCodes.Status404NotFound, "not-found"),
+                    _ => Problem(exception, StatusCodes.Status500InternalServerError, otherOutcome)
+                };
 
         private static bool HasHandler(Type messageType, HttpContext httpContext)
             => httpContext.RequestServices.GetRequiredService<IMessageHandlerRegistry>().GetMessageHandlers(messageType).Any();
@@ -172,7 +176,7 @@ namespace Microsoft.AspNetCore.Routing
             }
         }
 
-        // A thrown exception was a 500 before /dispatch answered it, and stays one. Only the refusal, a new type, has its own status.
+        // A thrown exception was a 500 before /dispatch answered it, and stays one. Only a refusal and a conflict have their own status.
         private static IResult ThrownProblem(Exception exception, bool isEvent, HttpContext httpContext, ILogger logger)
             => exception is UnauthorizedAccessException or ResourceNotFoundException
                 ? Problem(exception, StatusCodes.Status500InternalServerError, Failed)

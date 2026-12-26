@@ -1,6 +1,4 @@
 using LanguageExt;
-using Microsoft.EntityFrameworkCore;
-using NEvo.Booking.Availability.Domain;
 using static LanguageExt.Prelude;
 
 namespace NEvo.Booking.Availability;
@@ -8,19 +6,12 @@ namespace NEvo.Booking.Availability;
 internal static class RoomPersistence
 {
     /// <summary>
-    /// Saves a change of a room that a command asked for. Losing against another writer of the same room stores nothing and is a
-    /// refusal: it is worth repeating. A handler of an event does not use this, because there the conflict has to stay an error.
+    /// Saves a change of a room. Losing against another writer of the same room stores nothing. NEvo answers that conflict with 409
+    /// and its general code, so there is nothing to catch here.
     /// </summary>
     public static async Task<Either<Exception, Unit>> SaveRoomAsync(this AvailabilityDbContext db, CancellationToken cancellationToken)
     {
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return unit;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Refusals.RoomChangedMeanwhile.ToException();
-        }
+        await db.SaveChangesAsync(cancellationToken);
+        return unit;
     }
 }

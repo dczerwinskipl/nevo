@@ -201,10 +201,6 @@ public class ReservationTests
     }
 
     [Fact]
-    public void VersionConflict_HasAStableCode() =>
-        Refusals.ReservationChangedMeanwhile.Code.Should().Be("reservation.changed-meanwhile");
-
-    [Fact]
     public void PendingReservation_IsOverdue_FromTheEndOfItsTime()
     {
         var reservation = AReservation();

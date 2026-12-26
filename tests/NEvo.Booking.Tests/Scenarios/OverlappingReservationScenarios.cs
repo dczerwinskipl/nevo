@@ -35,7 +35,7 @@ internal static class OverlappingReservationScenarios
         slow.Release();
 
         await (await confirmation).ShouldBeOkAsync();
-        await (await second).ShouldBeRefusedAsync("reservation.changed-meanwhile");
+        await (await second).ShouldBeRefusedAsync("concurrency-conflict");
         var reservation = (await reception.ReservationsAsync()).Items.Should().ContainSingle().Which;
         (reservation.Status, reservation.Start, reservation.Proposal).Should().Be(("Confirmed", Later.Start, null));
         await Eventually.HoldsAsync(async () => (await manager.FreeRoomsAsync(Stay)).Should().Equal(roomId));

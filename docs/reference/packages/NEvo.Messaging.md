@@ -320,6 +320,13 @@ sequential `RequiresNew` or `Suppress` handler. Inspect `HandlerType`,
 `Propagation` and `InnerException` on each wrapper in the event's
 `AggregateException.InnerExceptions`. See [publisher decisions](../../development/failure-semantics.md).
 
+When a handler throws or returns an error, `MessageHandlerAdapter` asks the registered
+`ITransactionProvider` to
+[translate a concurrency conflict](NEvo.Transactions.md#concurrency-conflicts) before it marks
+the transaction rollback-only, with or without a transaction. Without a usable provider the
+error of the handler stays. Publishing still returns an `AggregateException`. See
+[what changes for existing code](NEvo.Transactions.md#what-changes-for-existing-code).
+
 ### Migrating from the interim transaction API
 
 | Previous behavior | Current behavior | Migration |
