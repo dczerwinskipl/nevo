@@ -144,4 +144,11 @@ outcome:
         change: verified
         text: "`reservations.read` is added to New stay, Rooms says what is unknown without it. A failed reading after an action is a rule for all actions, with a state in the mock. M4 is named as the source of `confirmBy` after Reserve."
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-26T13:40:19.422Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 57c47211c696b1961380809d912323f69cf15a0a1e29e1f33e928a55578e1a9e
