@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mayReserve, type Module, type Permission, type Rights } from '../shared/rights';
 import { applicationState, mayIn } from './applicationState';
+import { redirectFor } from './paths';
 import { placesFor } from './places';
 
 const A = 'hotel-a';
@@ -116,6 +117,14 @@ describe('the places by rights', () => {
     expect(applicationState(rights(given), listed, null)).toEqual(state);
   });
 
+  it('does not call a list unreadable that was never asked for, while the rights to rooms are unknown', () => {
+    const everywhere: Rights = {
+      reservations: { rights: [{ permission: 'reservations.read', allHotels: true, hotels: [] }] },
+    };
+
+    expect(applicationState(everywhere, undefined, null)).toEqual({ kind: 'rights-unchecked' });
+  });
+
   it.each([
     ['reception', reception(A), [], true],
     ['somebody who may only read reservations', [['reservations.read', A]] as Given[], [], false],
@@ -131,5 +140,31 @@ describe('the places by rights', () => {
     expect(may('reservations.manage')).toBe(true);
     expect(may('rooms.manage')).toBe(false);
     expect(may('availability.read')).toBeUndefined();
+  });
+});
+
+describe('an address', () => {
+  const places = placesFor(rights(planner(A), ['reservations']), A);
+  const mayNot = mayIn(rights(planner(A)), { hotelId: A });
+  const may = mayIn(rights(reception(A)), { hotelId: A });
+
+  it.each(['/reservations', '/reservations/abc', '/reservations/new', '/reservations/new/'])('%s is shown', (address) => {
+    expect(redirectFor(address, places, may)).toBeUndefined();
+  });
+
+  it.each(['/', '/rooms', '/nothing', '/reservations/a/b'])('%s leads to the start page', (address) => {
+    expect(redirectFor(address, places, may)).toBe('/reservations');
+  });
+
+  it.each(['/reservations/new', '/reservations/new/'])('%s leads to the list without the rights to reserve', (address) => {
+    expect(redirectFor(address, places, mayNot)).toBe('/reservations');
+  });
+
+  it('under a place without pages of its own leads to the start page', () => {
+    expect(redirectFor('/hotels/x', ['reservations', 'hotels'], may)).toBe('/reservations');
+  });
+
+  it('leads to the first place of the user', () => {
+    expect(redirectFor('/reservations', ['hotels'], may)).toBe('/hotels');
   });
 });

@@ -22,7 +22,8 @@ export function applicationState(
   // With a right for all hotels and none named in any right, the hotels come only from the list.
   if (!hotel && hasRightForAllHotels(rights)) {
     if (!listed) {
-      return { kind: 'hotels-unreadable' };
+      // Without the rights to rooms nobody asked for the list.
+      return { kind: rights.rooms ? 'hotels-unreadable' : 'rights-unchecked' };
     }
     return mayAnywhere(rights, 'hotels.manage')
       ? { kind: 'open', places: ['hotels'], hotels }

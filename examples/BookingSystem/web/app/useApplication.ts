@@ -32,13 +32,19 @@ export function useApplication() {
   const mayReadRooms = mayAnywhere(rights, 'rooms.read') === true;
   const hotels = useHotels(mayReadRooms);
   const [remembered, setRemembered] = useState(() => localStorage.getItem(REMEMBERED));
-  // A query that failed is pending again while it is read once more: only the first reading is waited for.
-  const first = (query: { data: unknown; errorUpdateCount?: number; isError: boolean }) =>
-    query.data === undefined && !query.isError;
-  const loading = answers.some(first) || (mayReadRooms && first(hotels));
+  // A reading that failed is pending again while it is repeated: only the first one is waited for.
+  const first = (query: { data: unknown; errorUpdateCount: number }) =>
+    query.data === undefined && query.errorUpdateCount === 0;
+  // What the user is already working in. Names that are read only now, after rights came back, neither take the page
+  // away nor move the user to another hotel.
+  const [opened, setOpened] = useState<{ hotelId?: string }>();
+  const loading = answers.some(first) || (!opened && mayReadRooms && first(hotels));
   const state: ApplicationState | { kind: 'loading' } = loading
     ? { kind: 'loading' }
-    : applicationState(rights, mayReadRooms ? hotels.data : undefined, remembered);
+    : applicationState(rights, mayReadRooms ? hotels.data : undefined, remembered ?? opened?.hotelId ?? null);
+  if (state.kind === 'open' && (!opened || opened.hotelId !== state.hotel?.hotelId)) {
+    setOpened({ hotelId: state.hotel?.hotelId });
+  }
 
   return {
     state,

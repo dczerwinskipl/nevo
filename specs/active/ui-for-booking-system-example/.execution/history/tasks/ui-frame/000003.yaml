@@ -1,0 +1,118 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: ui-frame
+kind: attempt
+step: implement
+attempt: 1
+sequence: 3
+startedAt: 2026-12-26T17:38:11.634Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+hostData:
+  kind: agent-attempt
+  attemptId: 609d1b14-3597-454c-8a3c-098367988b9d
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 0a449843a47b2a6bc35a6e52002bced3e84a531301eaab0afb6137ab191f63a0
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: cb24bd5873ace8254a5310af69c61fb599bc5dfd56e4cb1902bd36ce0b9b6568
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T18:11:00.179Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+requestDigest: 7e5b20ffa6b0fa1f6037583152cc94dee25291d44bd7c8ae5c85c3602a104046
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    **Done.** The frame's real part is sign-in; rights and hotel names stay made up until `connect-rights-and-hotels`, as `task.md` says, and the frame has no saves. The accepted look is unchanged. Review of the screens' code and behaviour found these faults, all fixed, in `examples/BookingSystem/web/app`:
+    1. Reading unknown rights again (button, or coming back to the window) replaced the open page with the loading page (`useApplication.ts`). When the hotel names were read for the first time after that, the same happened, and the user could be moved to another hotel.
+    2. After a change of page the focus stayed on `body`: in a wide window the shell of Nevo UI does not move it, and in a narrow one the hook was not mounted (`useNavigationFocus.ts`, now used in `AppLayout`).
+    3. A right for all hotels with unknown rights to rooms showed "Could not load the hotels", though the list was never asked for; now "Your rights could not be checked" (`applicationState.ts`).
+    4. `/reservations/new/` skipped the check of the rights to reserve, and addresses such as `/rooms/x` showed an empty "Not Found"; both now follow `redirectFor` (`paths.ts`), which has tests.
+
+    **Checks**
+    - In `examples/BookingSystem/web`: `npm ci`, `npm run typecheck`, `npm test` (7 files, 79 passed, 0 failed, 0 skipped), `npm run build` (ok). After the last change, a comment only, typecheck and test were repeated (79 passed).
+    - `dotnet build`: 0 errors, 5 warnings. `dotnet test tests/NEvo.Booking.Tests --no-build`: 401 passed, 0 failed, 0 skipped. Other test projects not run.
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - Edge with Aspire `microservices`: `rafal` changed language and theme, signed out and in again (both kept); an address with parameters kept through sign-in; focus on the heading after "Add reservation" and back at 1440 and 375, and after a navigation row in the drawer; hotel picked by keyboard and remembered after reload; unknown addresses lead to the start page; no loading page on coming back to the window.
+    - 18 pages and states at 1440, 1024, 375 and 320 px in English and Polish, light and dark (288 loads): no sideways scroll; the only console errors are the missing favicons. Checked by script, not every picture by eye.
+
+    **Not tried:** a really stopped service (rights are made up, so the states come from `?state=`), a screen reader, GitHub CI. No demo user may see reservations without being able to reserve, so that refusal of `/reservations/new` is covered by unit tests only.
+
+    **Assumptions:** an address that has no page (also under a place the user may see) leads to the start page. When hotel names arrive late, the user stays in the hotel they were in, not the first by name.
+
+    A note records the focus gap of Nevo UI.
+  artifacts: []

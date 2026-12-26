@@ -8,7 +8,6 @@ import type { Choice } from './hotelChoice';
 import { HotelSwitch } from './HotelSwitch';
 import { PATHS, placeAt } from './paths';
 import type { Place } from './places';
-import { useNavigationFocus } from './useNavigationFocus';
 import { UserMenu } from './UserMenu';
 
 const SHOWN: Record<Place, { icon: IconGlyph; label: string }> = {
@@ -27,7 +26,6 @@ interface NavigationProps {
 export function Navigation({ hotel, hotels, places, onChooseHotel }: NavigationProps) {
   const { t } = useTranslation();
   const current = useRouterState({ select: (router) => placeAt(router.location.pathname) });
-  useNavigationFocus();
 
   return (
     <AppNavigationFrame

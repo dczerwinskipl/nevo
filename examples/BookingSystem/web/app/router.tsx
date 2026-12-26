@@ -22,7 +22,9 @@ const routeTree = rootRoute.addChildren([
   page(PATHS.hotels, HotelsPage),
 ]);
 
-export const createBookingRouter = () => createRouter({ routeTree, scrollRestoration: true });
+// Nothing to show for an address nothing answers: the layout leads from it to the start page.
+export const createBookingRouter = () =>
+  createRouter({ routeTree, scrollRestoration: true, defaultNotFoundComponent: () => null });
 
 declare module '@tanstack/react-router' {
   interface Register {
