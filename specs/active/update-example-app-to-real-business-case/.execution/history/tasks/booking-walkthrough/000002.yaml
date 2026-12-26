@@ -1,0 +1,164 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-walkthrough
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T01:19:31.400Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2f545a56-01a7-498e-8c26-a2ab69f3e886
+hostData:
+  kind: agent-attempt
+  attemptId: ab035829-7977-4d44-93db-4920c5d836ec
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 01ff942a9405151e731527ead557f03d03291762e45a202295e18988d689b205
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T01:46:38.573Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2f545a56-01a7-498e-8c26-a2ab69f3e886
+requestDigest: adda0fca51757c228f8df6d6f1b87dc69f34e0fc27bd21d5dbdd9f0dedbd164a
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested: one blocking finding, two minor ones. The rest of the work covers the Task and is correct where I checked it.
+
+    **Blocking, in short:** with three services, one block of the scenario gives another result than the guide says, because the days of a withdrawn change are free only a moment later.
+
+    **Read:** the whole diff of aaa11bbb against `task.md`, AC8, the runtime flow, the failure table and the four resolved notes, compared with the handlers, the hosts, the AppHost and the demo script. All seven points of the scope are there, and the notes are resolved correctly. The changes outside the listed scope (`token` command of the demo script, README lines) are small and needed. No package or public API change. Links from other guides to content of the old example are left to `remove-example-app` (note 2db12ab9), which I agree with.
+
+    **Checks I ran** (Docker on Windows, Git Bash, a new SQL volume; the bash blocks were extracted from the guide, `dnx` ran as `dnx.cmd`)
+    - `nevo-specflow docs check`: OK, 66 documents. `git diff --check`: clean. `dotnet build` of the AppHost: 0 errors.
+    - Monolith: demo data, setup, scenario, refusal, identity host stopped, overdue list. All as the guide says. Change, withdraw, change without a pause: 10 of 10 accepted.
+    - Microservices: demo data, scenario, refusal, Availability stopped and started, identity host stopped and started, overdue list for a reservation and for a changed period. All as the guide says, except the blocking finding (6 of 10 refused without a pause). Reserving without Availability took 11 s, confirming without the identity host 4.6 s.
+    - `/dispatch` with the token of `rafal`: 403.
+    - `MonolithFailureTests` and `ServicesRepeatedMessageTests`: 11 of 11. `ServicesFailureTests`: 24 of 24. Run with `--no-build` on the existing test build.
+    - The audit snippet compiled in a temporary project and its host started. The rows of the new table and the refusal of a second log were confirmed.
+
+    **How my runs differ from the text:** AppHost ran in the background and was stopped with `aspire stop`, not `Ctrl+C`. I called some lines one by one to measure them, and kept the shell variables in a file between the scripts.
+
+    **Not covered:** the dashboard buttons, the mode `claims-roles`, the pages of the admin console and the mailbox (only that they answer), and the full `dotnet test`, because no .NET code changed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/usage/example-app-walkthrough.md, "Change the period" (block after "reception confirms") and "Cancel"
+        severity: blocking
+        text: |-
+          With three services the scenario does not give the documented answers when a block is pasted as written, although the guide
+          says "Run the scenario again. The answers are the same."
+
+          In the block, `reservation /withdraw-change` is followed at once by `change 2030-03-10 2030-03-14`. Withdrawing frees the days
+          only through the event `PeriodGivenUp`, which the outbox worker sends up to about a second later (`PollInterval` 1 s). Until
+          then the withdrawn hold still has the days, so the second `change` gets 409 `room.not-available`. The following `confirm`
+          still answers 200, because the reservation is confirmed already, and `list` then shows 03-01 to 03-05 and not "Confirmed,
+          03-10 to 03-14". This happened in my first run of the scenario, and in 6 of 10 repetitions of change, withdraw, change without
+          a pause. In the monolith it cannot happen.
+
+          The checks with `free` right after `confirm` (old days) and after `cancel` have the same cause: the room was missing in 4 of 5
+          tries of cancel, then free. The only hint in the guide is about a new room after its registration.
+
+          Impact: this is the central scenario of the guide (AC8), a reader sees a wrong result without an explanation, and the
+          statement that the answers are the same is not true. It is also a cost of the split that the guide should show.
+
+          Expected: make the block work in both setups, for example propose other days after the withdrawal, or split the block there
+          and say to wait until `free` lists the room for these days. Say once, for the whole scenario, that between services the days
+          given up by a confirmed change, a withdrawal or a cancellation are free a moment later, and correct "The answers are the
+          same". Then run the blocks again as they are, several times, with three services.
+      - id: F2
+        change: raised
+        place: docs/usage/example-app-walkthrough.md, "What a failure does", row "Database or outbox table of a service missing or down"
+        severity: minor
+        text: |-
+          The microservices cell only says that the worker goes on, the host keeps running and events arrive later. The tests the guide
+          names show more: a service whose database is away at start does not start (`AServiceWithoutItsDatabase_DoesNotStart`), and
+          requests that need the missing table fail with 500 (`WhileTheOutboxTableIsMissing_RequestsThatPublishFail_...`). A reader
+          could think that requests still work, and that this case is better than in the monolith, where the cell does say it.
+          Expected: add that the service does not start, or its requests fail, before what the worker does.
+      - id: F3
+        change: raised
+        place: docs/usage/audit.md, "Without a default store" (table); docs/project/known-issues.md:174
+        severity: minor
+        text: |-
+          The table leaves out one of the four combinations: a named store with `IAuditedExecutor`. In a temporary program it returned
+          `Left(AuditConfigurationException)` ("Store '(default)' has no audit log"), and the operation did not run. This is the one case
+          where the former text of the guide was right. Expected: add the row.
+          The known issue still says "instead of the documented `AuditConfigurationException`", but the guide no longer documents it for
+          this case. Expected: drop "documented".
