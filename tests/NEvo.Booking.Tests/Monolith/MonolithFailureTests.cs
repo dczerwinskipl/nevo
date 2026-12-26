@@ -90,9 +90,9 @@ public sealed class MonolithFailureTests
         await system.ShouldBeFreeAsync(roomId, Later); // and the new one is still a hold
     }
 
-    /// <summary>The identity host is stopped after the user has signed in there.</summary>
+    /// <summary>The identity host is stopped after the user has signed in there. Nobody can sign in then; that is not tested.</summary>
     [Fact]
-    public async Task WithoutTheIdentityHost_UsersCannotSignIn_AndNothingElseChanges()
+    public async Task WithoutTheIdentityHost_ASignedInUserGoesOnWorking()
     {
         var identity = await ExampleIdentityHost.StartAsync();
         await using var system = new MonolithSystem([]) { Identity = identity };

@@ -1,0 +1,130 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: booking-failure-scenarios
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-25T23:32:41.312Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+hostData:
+  kind: agent-attempt
+  attemptId: 60891e9b-198c-434e-9e1d-59ebb4ce54af
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: 2f3a456f66d9c98350dbc83f3a15c83cd61339501f3f67fef3159392e4f9874c
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: f0b46692ace425001b5640800c789a229c8aced84f493592db1ec68993cbbe51
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T00:19:41.316Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 57b1ab1e-1233-4a4c-8265-7e4b8d07fb56
+requestDigest: 644dba1a7259e67a41c5729fe673614051aa25f14bb3e26b3c0804c7450358c6
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    All five findings are addressed (answers in the findings). One more change, outside the findings:
+
+    **An intermittent failure, fixed.** One full run failed in `ClaimsRolesAvailabilityScenarios.APlan_ThatIsRepeated_ChangesNothing`; I did not capture its message. Under load (four test processes side by side) the same test failed 1 of 40 times with `Failed to bind ... address already in use`: `ServiceSettings.FreePort` took a port from the range the system also uses for outgoing connections, released it and bound it later. It now takes each port once, from below that range (`Services/ServiceHost.cs`). That the first failure had the same cause is my inference. After the fix: 0 of 40 under the same load.
+
+    **Checks, from the root**
+    - `dotnet build NEvo.sln --no-incremental`: 0 errors, 5 warnings (before the port fix; the test project built without errors after it).
+    - Trial break for F1 (`Room.Version` not a concurrency token): both AC10 tests and the four claim tests failed; restored.
+    - `NEvo.Booking.Tests` three times in a row after the last change: 326 of 326 each.
+    - `dotnet test NEvo.sln --no-build` after that: 25 test projects passed; `NEvo.Booking.Tests` 326 of 326, 0 skipped.
+    - `dotnet format whitespace NEvo.sln --verify-no-changes --include examples/BookingSystem tests/NEvo.Booking.Tests`: clean.
+    - `nevo-specflow docs check`: OK, 66 documents.
+
+    No production code changed in this attempt.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: "AllSaveTogether is now shared (tests/NEvo.Booking.Tests/AllSaveTogether.cs). The AC10 scenario uses it in both setups: in the 5 even rounds both holds wait at their save until both have read the room, and the loser must get room.changed-meanwhile; the 5 odd rounds accept both codes. A warm-up reservation runs first. With Room.Version no longer a concurrency token, the monolith and the services test both failed in round 0; restored, they passed."
+      - id: F2
+        change: addressed
+        text: The test now waits until the outbox row has a deferral, so the whole delivery was given up, before it removes the rule. It then waits for Published and asserts more sends than before. This also proves that the outbox, not only the HTTP client, delivers again.
+      - id: F3
+        change: addressed
+        text: The test waits with Eventually until the inbox has a message row and a handler row for each message, before it sends them again.
+      - id: F4
+        change: addressed
+        text: Renamed to WithoutTheIdentityHost_ASignedInUserGoesOnWorking; its comment says that the failing sign-in is not tested.
+      - id: F5
+        change: addressed
+        text: The sentence about the other tests of the monolith is back behind the SQL Server classes; the paragraph on failures follows as a paragraph of its own.

@@ -91,10 +91,26 @@ internal sealed class ServiceSettings(ExampleIdentityHost identity)
 
     public IInterceptor[] Interceptors { get; set; } = [];
 
+    // Below the ranges from which the system takes ports for outgoing connections (Windows from 49152, Linux from 32768), so
+    // that none of those takes the port before the service listens on it, or while the service is stopped. Each port is given
+    // out once in a test process.
+    private static int _lastPort = Random.Shared.Next(20_000, 30_000);
+
     private static int FreePort()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
+        while (true)
+        {
+            var port = Interlocked.Increment(ref _lastPort);
+            try
+            {
+                using var listener = new TcpListener(IPAddress.Loopback, port);
+                listener.Start();
+                return port;
+            }
+            catch (SocketException)
+            {
+                // Taken by another program.
+            }
+        }
     }
 }

@@ -9,7 +9,9 @@ using NEvo.Booking.Reservations.Contracts;
 using NEvo.Booking.RoomManagement.Contracts;
 using NEvo.Booking.ServiceHosting;
 using NEvo.Booking.Tests.Scenarios;
+using NEvo.Messaging.EntityFramework.Models;
 using static NEvo.Booking.Tests.Scenarios.FailureSteps;
+using Status = NEvo.Messaging.EntityFramework.Models.OutboxMessage.OutboxMessageStatus;
 
 namespace NEvo.Booking.Tests.Services;
 
@@ -56,7 +58,8 @@ public sealed class ServicesRepeatedMessageTests
         messages.Select(m => m.Type).Distinct().Should().BeEquivalentTo(
             nameof(HoldRoom), nameof(ConfirmClaim), nameof(ReleaseHold), nameof(PeriodGivenUp), nameof(ReservationCancelled),
             nameof(RoomRegistered), nameof(RoomDeactivated));
-        await ShouldHaveOneInboxRowEachAsync(system, messages.Count);
+        // A message is recorded when it is sent, so its delivery may still be under way.
+        await Eventually.HoldsAsync(() => ShouldHaveOneInboxRowEachAsync(system, messages.Count), ARestart);
         var claims = await ClaimsAsync(system);
 
         using var client = system.AvailabilityHost.Client(
@@ -90,19 +93,24 @@ public sealed class ServicesRepeatedMessageTests
         broken.Network.Rule = type => type == nameof(ReservationCancelled) ? Answer.Lost : Answer.Arrives;
 
         await (await broken.Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
-        await system.ShouldBecomeFreeAsync(roomId, Stay);
+        // The outbox has given up the whole delivery, the repetitions of the HTTP client included.
+        await Eventually.HoldsAsync(
+            async () => (await CancellationRowAsync(system)).Deferrals.Should().BePositive(), ARestart);
+        await system.ShouldBeFreeAsync(roomId, Stay);
         var lost = broken.Network.SentOf(nameof(ReservationCancelled)).Count;
         broken.Network.Rule = null;
 
-        await Eventually.HoldsAsync(async () =>
-        {
-            broken.Network.SentOf(nameof(ReservationCancelled)).Count.Should().BeGreaterThan(Math.Max(lost, 1));
-            await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
-            var row = await scope.ServiceProvider.GetRequiredService<MessagingDbContext>().OutboxMessages.AsNoTracking().SingleAsync();
-            row.Status.Should().Be(NEvo.Messaging.EntityFramework.Models.OutboxMessage.OutboxMessageStatus.Published);
-        }, ARestart);
+        await Eventually.HoldsAsync(
+            async () => (await CancellationRowAsync(system)).Status.Should().Be(Status.Published), ARestart);
+        broken.Network.SentOf(nameof(ReservationCancelled)).Count.Should().BeGreaterThan(lost);
         broken.Network.SentOf(nameof(ReservationCancelled)).Select(m => m.MessageId).Distinct().Should().ContainSingle();
         (await InboxRowsAsync(system)).Should().Be((received.Messages + 1, received.Handlers + 1));
+    }
+
+    private static async Task<OutboxMessage> CancellationRowAsync(ServicesSystem system)
+    {
+        await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<MessagingDbContext>().OutboxMessages.AsNoTracking().SingleAsync();
     }
 
     private static StringContent Json(string body) => new(body, Encoding.UTF8, new MediaTypeHeaderValue("application/json"));

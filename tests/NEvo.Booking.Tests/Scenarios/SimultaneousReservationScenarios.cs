@@ -3,18 +3,29 @@ using FluentAssertions;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
-/// <summary>Two receptionists reserve one room for overlapping days at the same time. Only SQL Server lets the two overlap.</summary>
+/// <summary>
+/// Two receptionists reserve one room for overlapping days at the same time. Only SQL Server lets the two overlap. In the even
+/// rounds both holds are kept at their save until both have read the room; the odd rounds run as they come.
+/// </summary>
 internal static class SimultaneousReservationScenarios
 {
     private const int Rounds = 10;
 
-    public static async Task ExactlyOneIsConfirmedAsync(IBookingSystem system)
+    /// <param name="together">An interceptor of the saves of Availability.</param>
+    public static async Task ExactlyOneIsConfirmedAsync(IBookingSystem system, AllSaveTogether together)
     {
         var reception = system.Reservations(Users.ReceptionOfA);
+        // The first calls between hosts are slow, and the two of a round must reach their saves close to each other.
+        await system.AConfirmedReservationAsync(await system.ARoomAsync("first"), new(10, 15));
         for (var round = 0; round < Rounds; round++)
         {
             var roomId = await system.ARoomAsync($"{round}");
             Guid[] ids = [Guid.NewGuid(), Guid.NewGuid()];
+            var forced = round % 2 == 0;
+            if (forced)
+            {
+                together.Expect(2);
+            }
 
             var responses = await Task.WhenAll(
                 reception.ReserveAsync(ids[0], Hotels.A, roomId, new(10, 15)),
@@ -24,13 +35,20 @@ internal static class SimultaneousReservationScenarios
             responses.Select(r => r.StatusCode).Should().BeEquivalentTo(
                 [HttpStatusCode.OK, HttpStatusCode.Conflict], $"round {round}: {string.Join(" | ", answers)}");
             var winner = responses[0].IsSuccessStatusCode ? 0 : 1;
-            // The loser read the room before or after the winner had finished.
-            answers[1 - winner].Should().ContainAny("room.changed-meanwhile", "room.not-available");
+            if (forced)
+            {
+                answers[1 - winner].Should().Contain("room.changed-meanwhile", $"round {round}: both had read the room");
+            }
+            else
+            {
+                // The loser read the room before or after the winner had finished.
+                answers[1 - winner].Should().ContainAny("room.changed-meanwhile", "room.not-available");
+            }
             await (await reception.ConfirmAsync(ids[winner])).ShouldBeOkAsync();
         }
 
         var stored = await reception.ReservationsAsync("?take=100");
-        stored.Total.Should().Be(Rounds, "the loser of a round stores nothing");
+        stored.Total.Should().Be(Rounds + 1, "the loser of a round stores nothing");
         stored.Items.Should().OnlyContain(r => r.Status == "Confirmed");
     }
 }

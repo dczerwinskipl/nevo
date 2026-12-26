@@ -49,14 +49,16 @@ public sealed class ServicesSqlServerTests
         await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        var together = new AllSaveTogether();
         await using var system = await ServicesSystem.StartAsync(new(Users.All)
         {
             SqlServerForRooms = rooms.ConnectionString,
             SqlServerForAvailability = availability.ConnectionString,
-            SqlServerForReservations = reservations.ConnectionString
+            SqlServerForReservations = reservations.ConnectionString,
+            Configure = (_, settings) => settings.Interceptors = [.. settings.Interceptors, together]
         });
 
-        await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system);
+        await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
     }
 
     [SqlServerTheory]

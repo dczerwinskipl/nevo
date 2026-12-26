@@ -32,9 +32,10 @@ public sealed class MonolithSqlServerReservationTests
     public async Task OfTwoSimultaneousReservations_ExactlyOneIsConfirmed()
     {
         await using var database = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
-        await using var system = new MonolithSystem(Users.All, database.ConnectionString);
+        var together = new AllSaveTogether();
+        await using var system = new MonolithSystem(Users.All, database.ConnectionString, interceptors: together);
 
-        await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system);
+        await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
     }
 
     [SqlServerTheory]

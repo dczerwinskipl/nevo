@@ -112,36 +112,6 @@ public sealed class MonolithSqlServerClaimTests
     private static bool ChangesARoomOfAvailability(DbContextEventData eventData) =>
         eventData.Context is AvailabilityDbContext db && db.ChangeTracker.Entries().Any(e => e.State == EntityState.Modified);
 
-    /// <summary>Holds every writer at its save until all have read the room.</summary>
-    private sealed class AllSaveTogether : SaveChangesInterceptor
-    {
-        private TaskCompletionSource _all = new();
-        private int _missing;
-
-        public void Expect(int writers)
-        {
-            _all = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            _missing = writers;
-        }
-
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            var all = _all;
-            if (ChangesARoomOfAvailability(eventData) && Volatile.Read(ref _missing) > 0)
-            {
-                if (Interlocked.Decrement(ref _missing) == 0)
-                {
-                    all.SetResult();
-                }
-
-                await all.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken);
-            }
-
-            return result;
-        }
-    }
-
     /// <summary>Runs another operation after the first one has read the room and before it saves.</summary>
     private sealed class BeforeTheNextSave : SaveChangesInterceptor
     {
