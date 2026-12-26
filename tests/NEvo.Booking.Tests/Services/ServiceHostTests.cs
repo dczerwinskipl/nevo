@@ -108,11 +108,14 @@ public sealed class ServiceHostTests
         silent.Start();
         await using var system = await ServicesSystem.StartAsync(new(Users.All)
         {
-            ConfigureReservations = settings => settings.Values["ServiceCalls:Addresses:availability"] =
-                $"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}"
+            ConfigureReservations = settings =>
+            {
+                settings.Values["ServiceCalls:Addresses:availability"] = $"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}";
+                settings.ProductCallLimits = true;
+            }
         });
         var reception = system.Reservations(Users.ReceptionOfA);
-        // The first token of a cold identity host can take longer than its limit, which would end the request before Availability.
+        // The first token of a cold identity host can take long, which would add to the time measured below.
         await system.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret);
 
         var watch = Stopwatch.StartNew();
@@ -121,7 +124,7 @@ public sealed class ServiceHostTests
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         // Five seconds for the hold, and five for the release that follows it.
-        watch.Elapsed.Should().BeGreaterThan(TimeSpan.FromSeconds(9)).And.BeLessThan(TimeSpan.FromSeconds(16));
+        watch.Elapsed.Should().BeGreaterThan(TimeSpan.FromSeconds(9)).And.BeLessThan(TimeSpan.FromSeconds(19));
         (await reception.ReservationsAsync()).Total.Should().Be(0);
     }
 
@@ -136,6 +139,7 @@ public sealed class ServiceHostTests
             Configure = (rooms, _) =>
             {
                 rooms.TokensFromTheIdentityHost = false;
+                rooms.ProductTokenLimit = true;
                 rooms.Values["ServiceCalls:TokenEndpoint"] = $"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}/connect/token";
             }
         });

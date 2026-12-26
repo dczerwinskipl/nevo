@@ -121,7 +121,9 @@ reaches a host or a transport package, and that a service hosts one module.
 
 Many hosts run in these tests, so `NEvo.Booking.Tests` runs at most four collections at once (`xunit.runner.json`) and starts
 with a larger thread pool (`ThreadPoolMinThreads`): SQLite calls block threads, and a pool that grows too slowly makes calls
-miss the time limits between services.
+miss the time limits between services. A token can still take more than the two seconds a service allows on a loaded machine,
+so the test hosts give tokens and calls 30 seconds; a test of a limit turns the service's own on (`ProductTokenLimit` and
+`ProductCallLimits` of `ServiceSettings`).
 
 What a failure does is tested per setup, in `MonolithFailureTests` and `ServicesFailureTests`, and what a message that arrives
 twice does in `ServicesRepeatedMessageTests`, which counts the rows of the inbox. A `DispatchProbe` makes a module fail after

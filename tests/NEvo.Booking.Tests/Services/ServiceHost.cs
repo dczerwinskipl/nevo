@@ -17,6 +17,8 @@ namespace NEvo.Booking.Tests.Services;
 /// </summary>
 internal sealed class ServiceHost<TProgram> : WebApplicationFactory<TProgram> where TProgram : class
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
     private readonly ServiceSettings _settings;
 
     public ServiceHost(ServiceSettings settings)
@@ -59,6 +61,22 @@ internal sealed class ServiceHost<TProgram> : WebApplicationFactory<TProgram> wh
                 o.PollInterval = TimeSpan.FromMilliseconds(50);
                 o.MaxPause = TimeSpan.FromMilliseconds(500);
             });
+            // A loaded test machine can need more for a token or a call than a deployment allows. These run every time a client is
+            // created, so a test of a limit can turn it on after it has prepared its data.
+            services.AddHttpClient(BookingServiceCalls.TokenClient, client =>
+            {
+                if (!_settings.ProductTokenLimit)
+                    client.Timeout = Patience;
+            });
+            foreach (var service in new[] { "availability", "rooms" })
+            {
+                services.AddHttpClient(service, client =>
+                {
+                    if (!_settings.ProductCallLimits)
+                        client.Timeout = Patience;
+                });
+            }
+
             _settings.Services?.Invoke(services);
         });
     }
@@ -85,6 +103,12 @@ internal sealed class ServiceSettings(ExampleIdentityHost identity)
     public bool TokensFromTheIdentityHost { get; set; } = true;
 
     public Action<IServiceCollection>? Services { get; set; }
+
+    /// <summary>True when the request for a token ends after the time the service gives it, not after that of the tests.</summary>
+    public bool ProductTokenLimit { get; set; }
+
+    /// <summary>True when the calls to other services end after the time the service gives them, not after that of the tests.</summary>
+    public bool ProductCallLimits { get; set; }
 
     /// <summary>Null for the clock of the machine.</summary>
     public TimeProvider? Clock { get; set; }

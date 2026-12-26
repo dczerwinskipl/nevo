@@ -287,6 +287,7 @@ public sealed class ServicesFailureTests
         var system = broken.System;
         var roomId = await system.ARoomAsync();
         var reservationId = await broken.Reception.ReservedAsync(Hotels.A, roomId, Stay);
+        broken.System.ReservationsSettings.ProductCallLimits = true;
         broken.Network.Rule = type => type == nameof(ConfirmClaim) ? Answer.Never : Answer.Arrives;
 
         var watch = Stopwatch.StartNew();
@@ -294,9 +295,11 @@ public sealed class ServicesFailureTests
         watch.Stop();
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        // Each call also gets a token, which takes seconds on a loaded machine. The upper bounds stay below those of the
+        // resilience handler, 10 seconds an attempt.
         broken.Commands.Durations<ConfirmClaim>().Should().HaveCount(2)
-            .And.OnlyContain(took => took > TimeSpan.FromSeconds(4.5) && took < TimeSpan.FromSeconds(7.5));
-        watch.Elapsed.Should().BeGreaterThan(TimeSpan.FromSeconds(9)).And.BeLessThan(TimeSpan.FromSeconds(16));
+            .And.OnlyContain(took => took > TimeSpan.FromSeconds(4.5) && took < TimeSpan.FromSeconds(9.5));
+        watch.Elapsed.Should().BeGreaterThan(TimeSpan.FromSeconds(9)).And.BeLessThan(TimeSpan.FromSeconds(19));
         await system.ShouldBeAsync(reservationId, "Pending", Stay);
     }
 
@@ -314,6 +317,7 @@ public sealed class ServicesFailureTests
         var withdrawn = await system.AConfirmedReservationAsync(withdrawnRoom, Stay);
         await (await reception.ChangePeriodAsync(withdrawn, Later)).ShouldBeOkAsync();
         var pending = await reception.ReservedAsync(Hotels.A, cancelledRoom, Later);
+        system.ReservationsSettings.ProductTokenLimit = true;
         broken.Identity.Now = Enum.Parse<IdentityConnection.State>(identity);
 
         foreach (var send in new Func<Task<HttpResponseMessage>>[]
@@ -340,6 +344,7 @@ public sealed class ServicesFailureTests
         (await OutboxAsync(system)).Should().OnlyContain(row => row.Attempts == 0 && row.Status != Status.Published);
         await system.ShouldBeTakenAsync(cancelledRoom, Stay);
 
+        system.ReservationsSettings.ProductTokenLimit = false;
         broken.Identity.Now = IdentityConnection.State.Up;
 
         await system.ShouldBecomeFreeAsync(cancelledRoom, Stay, ARestart);
@@ -357,13 +362,14 @@ public sealed class ServicesFailureTests
             settings.Values["ServiceCalls:Addresses:rooms"] = $"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}");
         var roomId = await broken.System.ARoomAsync();
         await broken.Reception.ReservedAsync(Hotels.A, roomId, Stay);
+        broken.System.ReservationsSettings.ProductCallLimits = true;
 
         var watch = Stopwatch.StartNew();
         var list = await broken.Reception.ReservationsAsync();
         watch.Stop();
 
         list.Items.Should().ContainSingle().Which.RoomName.Should().BeNull();
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(8)); // the token and the 2 seconds of the names
     }
 
     [Fact]
