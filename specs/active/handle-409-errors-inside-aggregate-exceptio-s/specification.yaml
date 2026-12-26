@@ -32,3 +32,15 @@ documents:
     path: backend.md
     type: backend
     baselineRevision: 2fcdc05a77a44500e0d327e06651ebb6f4e108dfa4a8a56a1f8f0330983a1130
+  - authoring:
+      state: draft
+      generation: 2e96a4bdd6a149beff36c870ecfec0493a4a924688fcac5465f2f4f57fdc6499
+    id: api-draft
+    path: api-draft.md
+    type: api-draft
+  - authoring:
+      state: draft
+      generation: 18e0308e4d8696f083df11ac6e3e637a25c9af7d2dd9abdc14b08b5ef38b5cf7
+    id: decisions
+    path: decisions.md
+    type: decisions

@@ -89,23 +89,20 @@ Assumptions of the author, to be confirmed with the Specification:
 
 ## Open questions for the design
 
-None of them blocks writing the Specification.
+Answered by the design, see [Decisions](decisions.md) (D1 to D5 in this order).
 
-1. Where is the EF Core exception translated, so that requirement 2 and the constraints on `catch` blocks and on saves outside
-   the handler hold?
-2. Which package owns the type? Candidate: `NEvo.Transactions`. `NEvo.Messaging`, `NEvo.EntityFramework` and `NEvo.Iam`
-   reference it already; event sourcing gets it through `NEvo.Messaging`.
-3. How is the general code named, and in which member of the problem details is it sent? IAM already uses
-   `concurrency-conflict` as its audit reason. PR #73 uses the member `nevoCode`.
-4. Should the general conflict also give the audit reason `concurrency-conflict`? Today only IAM conflicts do.
-5. How do `NEvo.Iam.Identity` and own endpoints of an application find the conflict? The mapping of `NEvo.Messaging.Web` is
-   internal and visible only to `NEvo.Iam.Web`.
+1. Where is the EF Core exception translated? When an error leaves a handler or a transaction.
+2. Which package owns the type? `NEvo.Transactions`.
+3. How is the general code named and sent? `nevoCode: concurrency-conflict`, with `nevoOutcome: refused`.
+4. Does the general conflict give the audit reason `concurrency-conflict`? Yes, every conflict does.
+5. How do `NEvo.Iam.Identity` and own endpoints find the conflict? With the public method `ConcurrencyConflictException.Find`.
 
 ## Affected Areas
 
 - `NEvo.Messaging.Web`: status mapping, and events at `/dispatch`
 - `NEvo.EntityFramework`: translation of the EF Core exception, retry rules
-- `NEvo.Transactions` (candidate): the public type
+- `NEvo.Transactions`: the public type, retry rules
+- `NEvo.Messaging`: translation when a handler fails; `NEvo.Audit`: the audit reason
 - `NEvo.Iam`, `NEvo.Iam.Web`, `NEvo.Iam.Identity`, `NEvo.Ddd.EventSourcing`
 - Docs that state the old 500 or describe conflicts: package references of `NEvo.Messaging.Web`, `NEvo.Iam`, `NEvo.Iam.Web` and
   `NEvo.Iam.Identity`; `development.messaging-pipeline`, `development.event-sourcing`, `development.failure-semantics`; the

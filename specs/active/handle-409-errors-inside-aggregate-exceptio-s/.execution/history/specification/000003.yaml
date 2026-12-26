@@ -1,0 +1,127 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+kind: attempt
+step: solution
+attempt: 1
+sequence: 3
+startedAt: 2026-12-26T09:49:07.834Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c6e595af-c006-4b24-8626-3aa1f9ff51a8
+hostData:
+  kind: agent-attempt
+  attemptId: 3131e035-cc62-4654-9262-3ccf5baf7d0c
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: e2e70edb9a2aec305b0f07514c7841fde20cda09bd7d862e11434ba866a61575
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T09:59:19.511Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c6e595af-c006-4b24-8626-3aa1f9ff51a8
+requestDigest: e259fec2a087bc5caa0049f5bf42aa0ed3aacbe1d8eb4caf86d2658baabf8053
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    **Written**
+    - `backend.md`: where the exception is translated, how the conflict is found, retry, changes for existing code, joining with PR #73, documentation, tests.
+    - `api-draft.md`: the new public API. `decisions.md`: D1-D5, the answers to open questions 1-5, with the rejected alternatives.
+    - `overview.md`: open questions answered, two affected packages added. `behaviour.md`: the two members of the 409, one more edge case.
+
+    **The owner approves with this result**
+    1. New public type `ConcurrencyConflictException` in `NEvo.Transactions`, with `Find` and `Code`.
+    2. New member `ITransactionProvider.TranslateConflict`, with a default that changes nothing.
+    3. `IamConcurrencyConflictException` and `AggregateConcurrencyException` derive from the new type. The event sourcing one thereby becomes an `InvalidOperationException`, and `ShouldRetry` can no longer ask for its retry.
+    4. The 409 carries `nevoOutcome: refused` and `nevoCode: concurrency-conflict`.
+    5. Every conflict gets the audit reason `concurrency-conflict`; today most have `error`.
+    6. Assumptions A1-A6 of the overview, which nobody has confirmed yet. Two consequences: 409 does not promise that nothing was stored (parallel events, handlers with their own transaction, no transaction), and an HTTP resilience handler of a calling host repeats a 500 but not a 409.
+
+    **For the breakdown**
+    - The type, the translation and the retry rules belong together: deriving the conflicts from the new type without the retry rules stops the retries of `RetryOnConcurrencyConflict`.
+    - After that, the HTTP answers (`NEvo.Messaging.Web`, `NEvo.Iam.Identity`) and the audit reason are independent of each other.
+    - Documentation to change is listed in `backend.md`.
+
+    **Limits that are intended**
+    - An EF Core conflict wrapped in another exception type, by an application or by OpenIddict, stays 500.
+    - AC12 for 404 with a conflict as cause cannot be built, because `ResourceNotFoundException` takes no inner exception. The test covers the 404 alone.
+
+    **Checks**
+    - Trial of the design in a scratch copy, removed afterwards. `dotnet test` passed for the test projects of Transactions, Transactions.Independence, EntityFramework, Messaging, Messaging.Cqrs, Messaging.EntityFramework, Messaging.Web, Ddd.EventSourcing, Audit, Audit.EntityFramework, Messaging.Audit, Iam, Iam.Web, Iam.Identity, ExampleApp and Documentation.Samples.
+    - 13 new cases with a real version conflict on SQLite passed: AC1-AC4, AC10 without IAM, AC11, AC13-AC15 at the level of the returned error, and an ignored checkpoint failure.
+    - Not tried: the HTTP answers, the event rule of `/dispatch`, the audit reason, SQL Server.
+    - `nevo-specflow specs documents validate`: valid.
+
+    **Risk:** PR #73 changes `RoutesExtensions`, `TransactionEngine.IsTransient` and `EfTransactionProvider.IsTransientFailure` too. What the second merge must do is in `backend.md`.
+  artifacts: []
+confirmation:
+  state: pending

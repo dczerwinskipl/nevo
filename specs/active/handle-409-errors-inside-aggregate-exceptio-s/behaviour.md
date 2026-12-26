@@ -49,7 +49,8 @@ this table.
 
 ### What the 409 says
 
-- The answer is problem details, as for 403 and 404, with the general code as an additional member.
+- The answer is problem details, as for 403 and 404, with two additional members: `nevoOutcome: refused` and
+  `nevoCode: concurrency-conflict`.
 - `detail` is the message of the conflict that was found. It is not the text of EF Core and not the text of a wrapper such as
   "One or more errors occurred".
 - An IAM or event sourcing conflict keeps its own message. For any other conflict the message says that the data was changed
@@ -96,6 +97,7 @@ guide must say it, because a 409 invites the user to repeat.
 | The same message is delivered twice at once (`DuplicateMessageProcessingException`) | Not a conflict: 500, as today |
 | Another database error: deadlock, unique index, time limit | Not a conflict: 500, as today |
 | The host uses EF Core, but did not register the EF integration of NEvo | NEvo does not know the exception: 500, as today |
+| A handler wraps the EF Core exception in an exception of its own | Not a conflict: 500. The handler can wrap or return the general conflict instead |
 | An own endpoint of the application that does not use the mapping of NEvo | Not changed. It can recognise the general conflict type |
 | A command sent to another host loses there | That host answers 409 (A3). The caller gets an `HttpRequestException`, and its own user gets 500, as today. **Changed:** an HTTP resilience handler of the caller, as in the example hosts, repeats a 500 but not a 409 |
 
