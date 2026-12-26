@@ -1,0 +1,126 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: ui-frame
+kind: attempt
+step: review
+attempt: 2
+sequence: 6
+startedAt: 2026-12-26T19:08:24.829Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 161c2b4f-4f9e-4f25-82fe-8bc3929882d7
+hostData:
+  kind: agent-attempt
+  attemptId: 8167ab6f-6314-4580-9a52-f0693042e055
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 0a449843a47b2a6bc35a6e52002bced3e84a531301eaab0afb6137ab191f63a0
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6c706ed8564aa9e0c5a4b82d27c64bd20371e5a9b5e82db53f830a2b1658f7e9
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T19:10:18.390Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 161c2b4f-4f9e-4f25-82fe-8bc3929882d7
+requestDigest: 214427ade6e98dd5b3082489c258ebc9b99eaa17b1b65365f5bd0df018a90bad
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** All four findings are solved and I found no new ones. The screens are the accepted ones; the only visible change is the name of the hotel under the trail in windows of about 830 to 1107 px, which `ux.md` asks for. No made-up data is left without a Task (`connect-rights-and-hotels`, `connect-reservations`).
+
+    **Reviewed:** the whole change of attempt 2, and what it could have broken. I did not read the unchanged code again.
+
+    **Checks I ran**
+    - The application in Edge on its development server, with a small stand-in for the identity host (not Aspire): the cases of F1 to F4, and an address of a place the user may not see, which still leads to the start page.
+    - The layout sweep of attempt 1 again: 11 pages and states in 6 combinations of width, language and theme, and the user menu (72 pictures). No sideways scroll, one `h1` on each page, no script errors. This time I looked at the contact sheets of the ordinary pages, the user menu and the line about the rights; the pages without places were checked by script only.
+
+    **Evidence of the implementer I accepted and did not repeat:** typecheck, 96 tests, build, `docs check`, sign-out and sign-in with Aspire; from attempt 1 `npm ci`, `dotnet build` and 401 booking tests (no .NET change since).
+
+    **Not checked by anybody:** a really stopped service, a screen reader, GitHub CI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "In Edge as `anna`, `/reservations/new` and `/reservations/x` at 700, 829, 840, 1024, 1107 and 1108 px, with usual and with long names: the hotel is named once in every case, no sideways scroll, one h1. With one hotel (`maria`, 1024 px) the line is not there. The line looks like the subtitle of the list beside it."
+      - id: F2
+        change: verified
+        text: 'Read `useChosenHotel.ts` and `chosenHotel`: one owner, the open hotel first, then the remembered one, then the first by name. In Edge as `anna` with a remembered hotel that does not exist: after hotel B was renamed to "AAA" and the names were read again, the list has the new order and the user is still in Hotel A. The new tests cover the changed order, late names and the choice of the user.'
+      - id: F3
+        change: verified
+        text: 'In Edge by keyboard: a hotel chosen in the drawer at 375 px from `/reservations` and `/hotels`, and "Try again" in the line (1440 px), on "Your rights could not be checked" (375 px) and on "Could not load the hotels" (1440 px) all end on the heading. That the focus stays on the picker in a wide window is right: the control is still there and the user did not lose their place.'
+      - id: F4
+        change: verified
+        text: "In Edge: `/reservations?view=waiting&state=reset` becomes `/reservations?view=waiting`, and data changed afterwards are kept after a reload. The tests also cover the `state` of a sign-in answer, which is left alone."
