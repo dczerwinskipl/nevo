@@ -2,7 +2,7 @@ schemaVersion: 1
 id: service-tokens
 title: Keep the token between services, and answer 401 to a token without an issuer
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

@@ -150,4 +150,11 @@ outcome:
           Impact: only applications that turned retries on, but the owner is asked to approve exactly this promise. Expected fix: say that for a wrapped error only the rules decide (the engine asks the provider, not `ShouldRetry`; the
           provider asks the rules, not the coordinator), or name both as changes. Until then note e50576ef on the Task asks for the first.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-26T08:32:28.964Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 416852a7c3256dcf8a13b0d1b8f89737f96610391d79fa42dc8fbcf72c737ecf

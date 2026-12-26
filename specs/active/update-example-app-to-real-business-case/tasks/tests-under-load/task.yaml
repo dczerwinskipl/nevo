@@ -2,7 +2,7 @@ schemaVersion: 1
 id: tests-under-load
 title: Check the test run under load and the list of changes in the API draft
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - outbox-failure-handling
   - service-tokens

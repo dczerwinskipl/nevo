@@ -2,7 +2,7 @@ schemaVersion: 1
 id: outbox-failure-handling
 title: Tell temporary database errors apart and keep no lost leases
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

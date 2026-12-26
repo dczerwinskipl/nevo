@@ -2,7 +2,7 @@ schemaVersion: 1
 id: monolith-event-conflicts
 title: Answer a refusal when an event loses a race in the monolith
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced
