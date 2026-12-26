@@ -41,6 +41,17 @@ public static class ReservationApi
     public static Task<ReservationList> OverdueAsync(this HttpClient client, string query = "") =>
         client.ListAsync("/api/reservations/overdue" + query);
 
+    /// <param name="filters">More parameters, each with its ampersand.</param>
+    public static Task<ReservationList> FindAsync(this HttpClient client, Guid hotelId, string view, string filters = "") =>
+        client.ListAsync($"/api/reservations/find?hotelId={hotelId}&view={view}{filters}");
+
+    public static async Task<ReservationView> ReservationAsync(this HttpClient client, Guid reservationId)
+    {
+        var response = await client.GetAsync($"/api/reservations/{reservationId}");
+        await response.ShouldBeOkAsync();
+        return (await response.Content.ReadFromJsonAsync<ReservationView>())!;
+    }
+
     private static async Task<ReservationList> ListAsync(this HttpClient client, string address)
     {
         var response = await client.GetAsync(address);

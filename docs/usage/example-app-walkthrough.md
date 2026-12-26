@@ -303,6 +303,35 @@ reservation /cancel               # 200, and it leaves the list
 
 Reservations cannot see which case it is, because only Availability knows it. Confirming first is always safe.
 
+### The three lists of reservations
+
+Reservations has three lists. All answer with the same rows, `total` and `skip` and `take` (at most 100):
+
+| Address | For | Order |
+|---|---|---|
+| `GET /api/reservations` | This walkthrough and Swagger: everything, also cancelled ones | By arrival, the oldest first |
+| `GET /api/reservations/overdue` | This walkthrough and Swagger: what was not confirmed in time | By arrival |
+| `GET /api/reservations/find` | The screens: one place of one hotel | By the view |
+
+`find` needs `hotelId` and `view`, written with the capital letter. `roomId` narrows it to one room. `start` and `end`,
+only together, leave the reservations with a night in that period, of their own or of the proposed one.
+
+| `view` | Which | Order |
+|---|---|---|
+| `Current` | Not cancelled, departure after today | The nearest arrival first |
+| `Waiting` | `Pending`, or with a proposal, whatever the days are | Those with time left first, the shortest first; then those that ran out, the last one first |
+| `Past` | Cancelled, or departure today or earlier | The latest arrival first |
+
+For a proposal, the time to confirm it counts in `Waiting`. "Today" is the day in UTC. A stay that is over and was never
+confirmed is in both `Past` and `Waiting`.
+
+`GET /api/reservations/{reservationId}` gives one row, without a list around it:
+
+```bash
+get "$RESERVATIONS/api/reservations/find?hotelId=$HOTEL&view=Waiting" "$RAFAL"
+get "$RESERVATIONS/api/reservations/$STAY" "$RAFAL"
+```
+
 ### Two people at the same time
 
 When two people change one reservation at once, for example one confirms while another withdraws, only one succeeds. The

@@ -27,6 +27,8 @@ public static class ReservationsServiceCollectionExtensions
             extractor.Handlers.Add(typeof(GetReservationsHandler));
             extractor.Handlers.Add(typeof(GetOverdueReservationsHandler));
             extractor.Handlers.Add(typeof(GetMyReservationRightsHandler));
+            extractor.Handlers.Add(typeof(FindReservationsHandler));
+            extractor.Handlers.Add(typeof(GetReservationHandler));
         });
     }
 

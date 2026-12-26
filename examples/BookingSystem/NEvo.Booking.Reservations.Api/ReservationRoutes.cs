@@ -16,6 +16,11 @@ public static class ReservationRoutes
         app.MapGet("/api/reservations/my-rights", async (IQueryDispatcher queries, CancellationToken cancellationToken) =>
             TypedResults.Ok((await queries.DispatchAsync(new GetMyReservationRights(), cancellationToken))
                 .Match(value => value, error => throw error))).RequireAuthorization();
+        app.MapQueryEndpoint<FindReservations, ReservationPage>("/api/reservations/find")
+            .AddEndpointFilter(RefuseUnknownViewAsync)
+            .RequireAuthorization();
+        // The constraint: a last part that is not an id is 404, and no fixed path above is read as one.
+        app.MapQueryEndpoint<GetReservation, ReservationDto>("/api/reservations/{reservationId:guid}").RequireAuthorization();
         app.MapCommandEndpoint<ReserveRoom>("/api/reservations").RequireAuthorization();
         app.MapCommandEndpoint<ChangeReservationPeriod>("/api/reservations/change-period").RequireAuthorization();
         app.MapCommandEndpoint<WithdrawPeriodChange>("/api/reservations/withdraw-change").RequireAuthorization();
@@ -23,4 +28,10 @@ public static class ReservationRoutes
         app.MapCommandEndpoint<CancelReservation>("/api/reservations/cancel").RequireAuthorization();
         return app;
     }
+
+    /// <summary>A view is one of the names as they are written. The binding of an enum also takes numbers and other letters.</summary>
+    private static async ValueTask<object?> RefuseUnknownViewAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next) =>
+        Enum.GetNames<ReservationView>().Contains(context.HttpContext.Request.Query["view"].ToString(), StringComparer.Ordinal)
+            ? await next(context)
+            : TypedResults.Problem(detail: "Unknown view.", statusCode: StatusCodes.Status400BadRequest);
 }

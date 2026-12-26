@@ -340,6 +340,155 @@ public abstract class ReservationScenarios : IAsyncLifetime
         (page.Total, page.Items.Single().ReservationId).Should().Be((2, second));
     }
 
+    private void MoveClockTo(int day) =>
+        _system.Clock.Advance(new DateTimeOffset(2030, 3, day, 12, 0, 0, TimeSpan.Zero) - _system.Clock.GetUtcNow());
+
+    private void AMinuteLater() => _system.Clock.Advance(TimeSpan.FromMinutes(1));
+
+    private static string PeriodOf(Days days) => $"&start={days.Start:yyyy-MM-dd}&end={days.End:yyyy-MM-dd}";
+
+    private async Task ShouldFindAsync(string view, params Guid[] expected) => await ShouldFindAsync(view, "", expected);
+
+    private async Task ShouldFindAsync(string view, string filters, params Guid[] expected)
+    {
+        var found = await Reception.FindAsync(Hotels.A, view, filters);
+        found.Items.Select(r => r.ReservationId).Should().Equal(expected, $"{view}{filters}");
+        found.Total.Should().Be(expected.Length);
+    }
+
+    [Fact]
+    public async Task Find_GivesEachViewItsReservations_InItsOrder()
+    {
+        var first = await ARoomAsync();
+        var second = await ARoomAsync(name: "102");
+        var roomOfB = await ARoomAsync(Hotels.B, "201");
+
+        // Made before the clock moves to 8 March: some of them are over then, and what was not confirmed has run out.
+        var over = await AReservationAsync(first, confirmed: true, new(2, 4));
+        var overAndUnconfirmed = await AReservationAsync(first, confirmed: false, new(4, 6));
+        var endingToday = await AReservationAsync(second, confirmed: true, new(6, 8));
+        var arriving = await AReservationAsync(second, confirmed: true, new(8, 12));
+        var changing = await AReservationAsync(first, confirmed: true, new(10, 15));
+        var cancelled = await AReservationAsync(first, confirmed: true, new(20, 22));
+        await (await Reception.CancelAsync(cancelled)).ShouldBeOkAsync();
+        AMinuteLater();
+        var ranOutLater = await AReservationAsync(second, confirmed: false, new(20, 22));
+        await _system.Reservations(Users.ReceptionOfB).ReservedAsync(Hotels.B, roomOfB, new(10, 15));
+        MoveClockTo(8);
+
+        var changedWhilePending = await AReservationAsync(second, confirmed: false, new(27, 28));
+        AMinuteLater();
+        var runningShortest = await AReservationAsync(first, confirmed: false, new(16, 18));
+        AMinuteLater();
+        var runningLonger = await AReservationAsync(first, confirmed: false, new(18, 19));
+        AMinuteLater();
+        // The time of the proposal counts from here on, so this one is no longer the first.
+        await (await Reception.ChangePeriodAsync(changedWhilePending, new(29, 30))).ShouldBeOkAsync();
+        AMinuteLater();
+        await (await Reception.ChangePeriodAsync(changing, new(24, 26))).ShouldBeOkAsync();
+
+        await ShouldFindAsync("Current", arriving, changing, runningShortest, runningLonger, ranOutLater, changedWhilePending);
+        await ShouldFindAsync("Waiting", runningShortest, runningLonger, changedWhilePending, changing, ranOutLater, overAndUnconfirmed);
+        await ShouldFindAsync("Past", cancelled, endingToday, overAndUnconfirmed, over);
+
+        var room = $"&roomId={second}";
+        await ShouldFindAsync("Current", room, arriving, ranOutLater, changedWhilePending);
+        await ShouldFindAsync("Waiting", room, changedWhilePending, ranOutLater);
+        await ShouldFindAsync("Past", room, endingToday);
+
+        // A night in the period, of the reservation or of its proposal. A period that only touches has none.
+        await ShouldFindAsync("Current", PeriodOf(new(14, 17)), changing, runningShortest);
+        await ShouldFindAsync("Current", PeriodOf(new(15, 16)));
+        await ShouldFindAsync("Current", PeriodOf(new(24, 25)), changing);
+        await ShouldFindAsync("Waiting", PeriodOf(new(25, 30)), changedWhilePending, changing);
+        await ShouldFindAsync("Past", PeriodOf(new(3, 5)), overAndUnconfirmed, over);
+        await ShouldFindAsync("Current", $"&roomId={first}{PeriodOf(new(24, 30))}", changing);
+
+        foreach (var (view, total, expected) in new[]
+                 {
+                     ("Current", 6, new[] { changing, runningShortest }),
+                     ("Waiting", 6, new[] { runningLonger, changedWhilePending }),
+                     ("Past", 4, new[] { endingToday, overAndUnconfirmed })
+                 })
+        {
+            var page = await Reception.FindAsync(Hotels.A, view, "&skip=1&take=2");
+            page.Items.Select(r => r.ReservationId).Should().Equal(expected, view);
+            page.Total.Should().Be(total);
+        }
+
+        var waiting = (await Reception.FindAsync(Hotels.A, "Waiting")).Items.Single(r => r.ReservationId == changing);
+        waiting.Should().BeEquivalentTo(await ReadAsync(changing), "the row is the one of the plain list");
+        waiting.RoomName.Should().Be("101");
+
+        var receptionOfB = _system.Reservations(Users.ReceptionOfB);
+        (await receptionOfB.FindAsync(Hotels.B, "Current")).Total.Should().Be(1);
+        foreach (var view in new[] { "Current", "Waiting", "Past" })
+        {
+            (await receptionOfB.FindAsync(Hotels.A, view)).Total.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task Find_OrdersEqualPlacesById()
+    {
+        var reservations = new List<Guid>();
+        foreach (var name in new[] { "101", "102", "103" })
+        {
+            reservations.Add(await AReservationAsync(await ARoomAsync(name: name), confirmed: true));
+        }
+
+        var expected = reservations.OrderBy(id => id.ToString(), StringComparer.Ordinal).ToArray();
+        await ShouldFindAsync("Current", expected);
+        MoveClockTo(20);
+        await ShouldFindAsync("Past", expected);
+    }
+
+    [Fact]
+    public async Task Find_RefusesAWrongPeriod_AndAWrongParameter()
+    {
+        var find = $"/api/reservations/find?hotelId={Hotels.A}&view=Current";
+
+        foreach (var period in new[] { "&start=2030-03-01", "&end=2030-03-05", "&start=2030-03-05&end=2030-03-05", "&start=2030-03-05&end=2030-03-01" })
+        {
+            await (await Reception.GetAsync(find + period)).ShouldBeRefusedAsync("period.invalid");
+        }
+
+        foreach (var address in new[]
+                 {
+                     "/api/reservations/find?view=Current",
+                     $"/api/reservations/find?hotelId={Hotels.A}",
+                     $"/api/reservations/find?hotelId={Hotels.A}&view=current",
+                     $"/api/reservations/find?hotelId={Hotels.A}&view=Cancelled",
+                     $"/api/reservations/find?hotelId={Hotels.A}&view=1",
+                     find + "&start=tomorrow"
+                 })
+        {
+            var response = await Reception.GetAsync(address);
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest, address);
+            (await response.Content.ReadAsStringAsync()).Should().NotContain("nevoCode");
+        }
+    }
+
+    [Fact]
+    public async Task OneReservation_IsReadById_OnlyWithTheRightInItsHotel()
+    {
+        var roomId = await ARoomAsync();
+        var reservationId = await AReservationAsync(roomId, confirmed: true);
+        await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
+
+        var reservation = await Reception.ReservationAsync(reservationId);
+
+        reservation.Should().BeEquivalentTo(await ReadAsync(reservationId));
+        (reservation.RoomName, reservation.Status, reservation.Proposal!.Start).Should().Be(("101", "Confirmed", Later.Start));
+        var receptionOfB = _system.Reservations(Users.ReceptionOfB);
+        (await receptionOfB.GetAsync($"/api/reservations/{reservationId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await Reception.GetAsync($"/api/reservations/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await Reception.GetAsync("/api/reservations/not-an-id")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // The fixed addresses beside it are not read as an id.
+        (await Reception.GetAsync("/api/reservations/overdue")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Reception.GetAsync("/api/reservations/my-rights")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task WithoutAToken_OrWithoutTheRole_NothingIsDone()
     {
@@ -348,6 +497,9 @@ public abstract class ReservationScenarios : IAsyncLifetime
 
         var anonymous = _system.Reservations(null);
         (await anonymous.GetAsync("/api/reservations")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync($"/api/reservations/find?hotelId={Hotels.A}&view=Current"))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync($"/api/reservations/{reservationId}")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.CancelAsync(reservationId)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         foreach (var user in new[] { Users.Nobody, Users.PlannerOfA })
@@ -357,6 +509,8 @@ public abstract class ReservationScenarios : IAsyncLifetime
                      {
                          await client.GetAsync("/api/reservations"),
                          await client.GetAsync("/api/reservations/overdue"),
+                         await client.GetAsync($"/api/reservations/find?hotelId={Hotels.A}&view=Current"),
+                         await client.GetAsync($"/api/reservations/{reservationId}"),
                          await client.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, Later),
                          await client.ChangePeriodAsync(reservationId, Later),
                          await client.WithdrawChangeAsync(reservationId),

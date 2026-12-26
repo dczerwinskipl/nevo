@@ -1,0 +1,120 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservation-reads-api
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T15:45:03.526Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 770cca33-4a47-44f5-8abd-d9cfcfd94d8e
+hostData:
+  kind: agent-attempt
+  attemptId: 1267b671-8fa7-4ba7-b3fe-e2dcbe8af6df
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7638084e3a467b8099391c66e1e077b7d14c5a20150a69136bfad4f267678c47
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T16:01:39.525Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 770cca33-4a47-44f5-8abd-d9cfcfd94d8e
+requestDigest: 20c8c6fa52a7c48d4cd930153107df88d2a2b467e854c5e25175dae344a9ac2f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+
+    - R5 `GET /api/reservations/find` and R6 `GET /api/reservations/{reservationId:guid}`: `FindReservations` and `GetReservation` in the new `NEvo.Booking.Reservations/ScreenReservationQueries.cs`, registered in `ServiceCollectionExtensions.cs`, mapped in `ReservationRoutes.cs`. Rows and room names come from the same code as `GET /api/reservations`.
+    - `Current` and `Past` are filtered, sorted and paged in the database. `Waiting` reads the open reservations of the hotel and sorts them in memory, as the backend document (Persistence) says.
+    - The two present lists are unchanged. `guides.example-app-walkthrough` has a new section on the three lists and R6.
+    - Tests: scenarios in `ReservationScenarios` (run in every mode), one SQL Server test in `MonolithSqlServerReservationTests`, and `ServiceHostTests.WithoutAnAnswerFromRoomManagement_...` now also checks R5 and R6 without a room name, in `local-roles` and `claims-roles`. The monolith has no such case: RoomManagement is in the same host.
+
+    ## Checks
+
+    - `dotnet build` (root): 0 errors. The 2 warnings shown by the last run (NU1510) are in `NEvo.Ddd.EventSourcing.Tests`, which this Task did not touch.
+    - `dotnet test` (root): 24 test projects, 0 failed, 0 skipped; `NEvo.Booking.Tests` 400/400. The SQL Server tests ran.
+    - After that run one test changed (the `claims-roles` case above). `dotnet test tests/NEvo.Booking.Tests --filter FullyQualifiedName~ServiceHostTests`: 7 passed, 0 failed, 0 skipped. The full set was not repeated.
+    - `nevo-specflow docs check`: OK, 69 documents, index current.
+
+    ## Assumptions
+
+    - `view` must be exactly `Current`, `Waiting` or `Past`. An endpoint filter answers 400 (no `nevoCode`) to anything else, also to numbers and other capitals, which enum binding would accept.
+    - In `Waiting`, "ran out" means `confirmBy <= now`, the same limit as the overdue list.
+    - One of `start` and `end` alone, or `end` not after `start`, is 409 `period.invalid`. A missing right is answered first (403).
+    - "Ordered by id" is ascending in every view. SQL Server orders GUIDs differently from SQLite, so ties are stable on each database but not in the same order on both; the tie test runs on SQLite only.
+  artifacts: []
