@@ -295,7 +295,7 @@ What the screens need and the API does not have. How it is delivered is decided 
 | # | Needed | For | Without it |
 | --- | --- | --- | --- |
 | **M1** | The hotels in which the signed-in user has rights, and which of `rooms.read`, `rooms.manage`, `availability.read`, `reservations.read`, `reservations.manage` they have in each | Navigation, hotel menu, actions that are shown, "no access" (AC9, AC10) | The screen cannot tell "no right" from "nothing there". Guessing from 403 fails for lists, and a hotel without rooms stays invisible. **The application cannot be built without it** |
-| **M2** | A name for each hotel id | Top of the navigation, hotel menu | The user sees a shortened id. The domain gets no hotel, so names come from settings. *Assumption* |
+| **M2** | A name for each hotel id | Top of the navigation, hotel menu | The user sees a shortened id. Decided: hotels become data with a screen of their own ([M2](backend.md#m2-hotels)) |
 | **M3** | Reservations of one hotel, selected by: state (current, waiting, past and cancelled), one room, days in common with a period, the proposed one included. Order: "current" the nearest arrival first; "waiting" running times before those that ran out, the shortest running time first, then the last one to run out; "past and cancelled" the latest first. The time of a proposal counts in place of the time of its reservation. With a `total` | Waiting rows, the number in the navigation, Reservations, "Take out of use" | AC3 and AC4 cannot be met: the list begins with the oldest stays, and the screen would have to read all of them, thousands, 100 at a time |
 | **M4** | One reservation by its id, only for hotels with the right | The page of a reservation, reading before and after an action (the only source of `confirmBy` right after "Reserve"), "Try again" | The screen has to search all pages before every action |
 | **M5** | Number of current reservations of one room, and how many of them are unconfirmed | "Take out of use" (AC7) | Nothing new when M3 has the room, the state and a `total` |
@@ -303,7 +303,7 @@ What the screens need and the API does not have. How it is delivered is decided 
 
 - "Current" means not cancelled and departure after today; "waiting" means `Pending`, or with a proposal, whatever the days are. Which "today" is used at midnight is decided with the API; the screens
   accept UTC.
-- M1, M3 and M4 exist in no form today. M2 is a setting.
+- M1, M3 and M4 exist in no form today. M2 becomes data of RoomManagement.
 - **The amounts:** the lists of rooms are read whole. This is meant for up to a few hundred rooms in a hotel.
 
 ### Beyond the API
