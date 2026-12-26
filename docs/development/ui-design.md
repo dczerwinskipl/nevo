@@ -85,7 +85,11 @@ Give each piece of text a role by what it means, not by where there is space. Th
 
 ## Lists and rows
 
-- The whole row opens its page. There is no arrow at the end that says so. A chevron is only for a row that unfolds in place, at its start.
+- The whole row opens its page. With a mouse on a wide screen there is no arrow at the end that says so: hover and the pointer do.
+- In the phone layout and on touch devices (`hover: none`) nothing else says so, so a row that opens another page ends with a small
+  `content-muted` chevron pointing right. All such rows in a list have it, and a row that opens nothing does not. It is hidden from screen
+  readers and is not a control of its own.
+- A chevron at the start of a row is only for a row that unfolds in place.
 - The "…" menu is for actions on the row, and only when there are any. It lies beside the link, never inside it.
 - The same kind of value starts on the same vertical line in all rows. A row without a value keeps the place for it.
 - A row has a title, at most two supporting facts that help to choose it, and a status only when there is something to say.
