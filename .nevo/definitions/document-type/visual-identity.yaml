@@ -1,0 +1,8 @@
+kind: document-type
+schemaVersion: 1
+id: visual-identity
+title: Visual identity
+description: "The look of one product: its direction in one sentence, the rules that follow, patterns of screens, reference screens and rejected directions."
+useWhen: The look of a product is decided and its later screens have to follow it.
+instructions: "Start with the direction in one sentence. Write the rules as decisions that exclude something: type with sizes, colours with their values and meaning, spacing, controls and their states, pictures or density, tone of the texts. Describe the pattern of each kind of screen, name the mockups that are its reference, and give the reason for every rejected direction. Somebody who has only this document and the mockups must be able to design the next screen."
+defaultFilename: visual-identity.md

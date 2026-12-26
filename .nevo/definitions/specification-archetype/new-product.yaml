@@ -1,0 +1,134 @@
+kind: specification-archetype
+schemaVersion: 1
+id: new-product
+version: 1
+title: New product
+description: "A whole new product or application: its look and screens are designed and accepted first, then its behaviour is described, and the solution is designed and built in Tasks."
+useWhen: "The product does not exist yet: its look, screens, behaviour and solution are all decided here, then built."
+instructions: overview.md says who the product is for, the goal and the scope. research.md holds the measured references, visual-identity.md the decisions about the look, ux.md the ways through and every screen, and the mockups it names show them. behaviour.md holds the rules, permissions, background processes and edge cases that the screens do not show. architecture.md starts from what the accepted screens and the behaviour need. The identity belongs to this Specification and is not a rule of the repository.
+requirements:
+  - documentType: overview
+    minCount: 1
+  - documentType: research
+    minCount: 1
+  - documentType: visual-identity
+    minCount: 1
+  - documentType: ux
+    minCount: 1
+  - documentType: behaviour
+    minCount: 1
+  - documentType: architecture
+    minCount: 1
+templates:
+  - id: overview
+    documentType: overview
+    filename: overview.md
+    include: always
+    instructions: Fill Context and Goal first; leave a section empty rather than inventing content.
+    contentFile: templates/overview.md
+  - id: research
+    documentType: research
+    filename: research.md
+    include: always
+    instructions: List the questions first; every finding cites a source.
+    content: |
+      # Research
+
+      ## Questions
+
+      ## Sources
+
+      ## Findings
+  - id: visual-identity
+    documentType: visual-identity
+    filename: visual-identity.md
+    include: always
+    instructions: Write only what was decided. Add the sections "Rules", "Screen patterns" and "Reference screens" with the representative screens.
+    content: |
+      # Visual identity
+
+      ## Direction
+
+      ## Rejected directions
+  - id: ux
+    documentType: ux
+    filename: ux.md
+    include: always
+    instructions: Cover every state of every screen, including empty and error.
+    content: |
+      # UX
+
+      ## Flows
+
+      ## Screens and states
+
+      ## Copy
+
+      ## Responsive behaviour
+
+      ## Accessibility
+  - id: behaviour
+    documentType: behaviour
+    filename: behaviour.md
+    include: always
+    instructions: Write scenarios before rules; each acceptance scenario must be independently checkable.
+    content: |
+      # Behaviour
+
+      ## Scenarios
+
+      ## Rules
+
+      ## Edge cases
+
+      ## Acceptance scenarios
+  - id: architecture
+    documentType: architecture
+    filename: architecture.md
+    include: always
+    instructions: Give at least two options with trade-offs before the chosen structure.
+    content: |
+      # Architecture
+
+      ## Context
+
+      ## Options considered
+
+      ## Chosen structure
+
+      ## Constraints
+  - id: backend
+    documentType: backend
+    filename: backend.md
+    include: optional
+    preselected: true
+    instructions: Name the owner of each contract and mark every test as unit or integration.
+    content: |
+      # Backend
+
+      ## Contracts
+
+      ## Data and ownership
+
+      ## Invariants
+
+      ## Errors and recovery
+
+      ## Verification
+  - id: decisions
+    documentType: decisions
+    filename: decisions.md
+    include: optional
+    instructions: Add one section block per decision; do not rewrite earlier decisions, supersede them.
+    content: |
+      # Decisions
+
+      ## Context
+
+      ## Options
+
+      ## Decision
+
+      ## Consequences
+execution:
+  workflow: specification-new-product
