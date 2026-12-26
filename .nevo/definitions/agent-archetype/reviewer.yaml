@@ -2,16 +2,11 @@ kind: agent-archetype
 schemaVersion: 1
 id: reviewer
 title: Reviewer
-description: Independent, evidence-based review of a scoped change, preferably by another provider than the author.
+description: Independent, evidence-based review of a scoped change.
 profile: .agents/skills/nevo-agents-reviewer/SKILL.md
 sessionPolicy: own
-preferredProvider: codex
+preferredProvider: claude
 providers:
-  - provider: codex
-    model: gpt-6.3-astra
-    effort: high
   - provider: claude
     model: opus
     effort: high
-  - provider: antigravity
-    model: gemini-4-neon-high

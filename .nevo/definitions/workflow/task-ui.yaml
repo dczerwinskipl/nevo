@@ -1,0 +1,55 @@
+kind: workflow
+schemaVersion: 1
+id: task-ui
+version: 1
+title: UI Task
+description: Implement the decided screens, then an independent review; a rejected review goes back to implementation with its feedback.
+subject: task
+entryStep: implement
+steps:
+  - id: implement
+    kind: work
+    title: Implement
+    executors: [agent, human]
+    archetype: implementer-ui
+    sessionGroup: implement
+    purpose: The screens work as decided and were checked in the running application.
+    transitions:
+      - id: implemented
+        label: Implemented
+        result: done
+        to: { step: review }
+        continuation: auto
+      - id: blocked-by-specification
+        result: needs-spec-change
+        label: The Specification needs a change
+        to: { step: implement }
+        feedback: required
+        escalate: true
+  - id: review
+    kind: work
+    title: Review
+    executors: [agent, human]
+    archetype: reviewer
+    sessionGroup: review
+    purpose: The screens are confirmed to serve the user, match what was decided and follow the design rules.
+    transitions:
+      - id: approved
+        label: Approved
+        result: pass
+        to: { terminal: completed }
+      - id: changes-requested
+        label: Changes requested
+        result: fail
+        to: { step: implement }
+        feedback: required
+        continuation: auto
+      - id: escalated
+        result: needs-spec-change
+        label: The Specification needs a change
+        to: { step: implement }
+        feedback: required
+        escalate: true
+returns:
+  - step: implement
+    label: Back to implementation

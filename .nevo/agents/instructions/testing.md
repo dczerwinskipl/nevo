@@ -1,8 +1,8 @@
 ### Verification by Task type
 
-Match verification to what the Task actually changes:
+Match verification to what the Task actually changes. The implementer runs it; a reviewer runs only what has no usable evidence:
 - **`implementation` Tasks (production or test .NET code)**: run `dotnet build` and `dotnet test` synchronously and confirm a clean pass. If durable `docs/` were also updated, run `nevo-specflow docs check`.
-- **Tasks that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
+- **`ui-screens` and `ui-implementation` Tasks and others that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
 - **`documentation` Tasks (docs-only, no `.cs`/`.csproj` changes)**: run `nevo-specflow docs check` (and `--write` if indexes need updating). Full `dotnet build` / `dotnet test` is not required unless code examples or projects changed.
 
 ### Testing discipline

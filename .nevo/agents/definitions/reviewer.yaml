@@ -32,11 +32,19 @@ instructions:
     delivery: auto
   - id: web-conventions
     title: NEvo front-end rules (source of truth)
-    description: Structure, dependency directions, state ownership and verification of the React code in web/iam.
+    description: Feature slices, cohesion of hooks and components, dependency directions, state ownership and verification of React code.
     source: ../instructions/web-conventions.md
     required: true
     applies:
-      when: reviewing front-end designs, Tasks or code of web/iam or src/NEvo.Iam.AdminUi
+      when: reviewing front-end designs, Tasks or code of any front end, or src/NEvo.Iam.AdminUi
+    delivery: auto
+  - id: ux-review
+    title: Review of screens
+    description: First look without the author's reasons, then the design rules, the use of Nevo UI and the measured layout.
+    source: ../instructions/ux-review.md
+    required: true
+    applies:
+      when: reviewing a mock, a screenshot, a screen or any change of what the user sees
     delivery: auto
   - id: testing
     title: Verification by Task type

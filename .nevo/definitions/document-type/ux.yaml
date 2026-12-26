@@ -1,0 +1,9 @@
+kind: document-type
+schemaVersion: 1
+id: ux
+title: UX
+icon: panels-top-left
+description: "The decided user experience: the user and the task, screens and their states, texts, and what was left out on purpose."
+useWhen: The change adds or alters something the user sees.
+instructions: "Describe the user's task and way through the screens, each screen with its states (empty, loading, refused, failed, very long values), the exact texts in English and Polish, the Nevo UI components used and their gaps, and what was left out on purpose. Refer to the mockup for the look; do not describe the layout twice. Do not design the API here."
+defaultFilename: ux.md
