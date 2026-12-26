@@ -1,0 +1,48 @@
+kind: specification-archetype
+schemaVersion: 1
+id: visual-identity
+version: 1
+title: Visual identity
+description: "The look of one product, chosen by the owner on real screens: references, a visual identity document and mockups. It builds nothing."
+useWhen: Only the look of a product has to be found or changed. Nothing is built here.
+instructions: overview.md says who the product is for, the kind of its screens and what is wanted. research.md holds the measured references, visual-identity.md the decisions, and the mockups show them. The identity belongs to this Specification and is not a rule of the repository; a Specification that builds the product refers to it.
+requirements:
+  - documentType: overview
+    minCount: 1
+  - documentType: research
+    minCount: 1
+  - documentType: visual-identity
+    minCount: 1
+templates:
+  - id: overview
+    documentType: overview
+    filename: overview.md
+    include: always
+    instructions: Fill Context and Goal first; leave a section empty rather than inventing content.
+    contentFile: templates/overview.md
+  - id: research
+    documentType: research
+    filename: research.md
+    include: always
+    instructions: List the questions first; every finding cites a source.
+    content: |
+      # Research
+
+      ## Questions
+
+      ## Sources
+
+      ## Findings
+  - id: visual-identity
+    documentType: visual-identity
+    filename: visual-identity.md
+    include: always
+    instructions: Write only what was decided. Add the sections "Rules", "Screen patterns" and "Reference screens" with the representative screens.
+    content: |
+      # Visual identity
+
+      ## Direction
+
+      ## Rejected directions
+execution:
+  workflow: specification-visual-identity

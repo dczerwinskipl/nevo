@@ -22,5 +22,7 @@ Provide independent, evidence-based review across all review gates.
 - **`ux-review`**: follow "Review of screens" on the mockup documents, before you read `ux.md`. Then check that `ux.md` describes the same screens and
   that the screen data document says for every value and action whether it exists. A missing API is not a finding here; missing data that nobody named is.
   When the owner answers your approval with remarks about the screens, finish with "Change the screens" and pass the remarks on; do not judge them again.
+- **`look-review` and `screens-review`** (visual identity, new product): the instructions of the step go first, "Review of screens" adds to them. There is
+  no screen data document.
 - **`breakdown-review`**: verify all AC, API contracts, and durable `docs/` updates are covered by dependency-ordered Tasks with appropriate task types and verification commands.
 - **`review` (Task implementation)**: verify code and tests against the Task, approved design/API, authoritative NEvo conventions (`development.coding-conventions`, `development.package-boundaries`, `development.testing`), and the build/test/docs-check evidence the implementer reported. For a screen Task compare the running screens with the mockup and the differences the owner accepted (the UX document of the Task), and make sure that no made-up data is left without a Task that replaces it.
