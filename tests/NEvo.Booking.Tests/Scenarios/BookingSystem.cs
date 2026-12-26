@@ -77,7 +77,7 @@ public static class Eventually
 {
     public static async Task HoldsAsync(Func<Task> assertion, TimeSpan? timeout = null)
     {
-        var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
+        var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(60));   // only a deadline: a loaded machine delivers late
         while (true)
         {
             try

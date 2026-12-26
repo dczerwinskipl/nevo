@@ -232,8 +232,9 @@ Further levels (an extensible IAM model, remote and standalone IAM) are designed
 ## Verification
 
 Call the endpoint as a principal with and without the grant: success, then `403`. Read a row outside the scope by id:
-the same `404` as an unknown id. The scenario tests of the [booking system](example-app-walkthrough.md) check both
-(`tests/NEvo.Booking.Tests`).
+the same `404` as an unknown id (`GetInvoiceHandler` in the samples). The scenario tests of the
+[booking system](example-app-walkthrough.md) check success, `403`, and the same `404` for changing an object by id outside the
+scope and an unknown one (`tests/NEvo.Booking.Tests`).
 
 ## Next steps
 

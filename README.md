@@ -330,7 +330,7 @@ See [Audit](docs/usage/audit.md) and [`NEvo.Audit`](docs/reference/packages/NEvo
 
 ## Packages
 
-All 19 packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
+All 21 packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
 
 <details>
   <summary><strong>Core &amp; Transactions</strong> (2 packages)</summary>
@@ -357,7 +357,7 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 </details>
 
 <details>
-  <summary><strong>Authorization &amp; IAM</strong> (4 packages)</summary>
+  <summary><strong>Authorization &amp; IAM</strong> (6 packages)</summary>
 
 | Package | Responsibility | Reference |
 | --- | --- | --- |
@@ -365,6 +365,8 @@ All 19 packages live under `src/` and target `net10.0`. See [Package classificat
 | [`NEvo.Authorization.EntityFramework`](src/NEvo.Authorization.EntityFramework) | Server-side EF Core query executor and static disjointness proofs for `ExecuteUpdateAsync`. | [Docs](docs/reference/packages/NEvo.Authorization.EntityFramework.md) |
 | [`NEvo.Web.Authorization`](src/NEvo.Web.Authorization) | Claims adapter bridging ASP.NET Core `ClaimsPrincipal` identities into `NEvo.Authorization`. | [Docs](docs/reference/packages/NEvo.Web.Authorization.md) |
 | [`NEvo.Iam`](src/NEvo.Iam) | Composable IAM module: `IamDbContext` persistence boundary, permission catalog, role templates, management commands/queries, and bootstrap/recovery. | [Docs](docs/reference/packages/NEvo.Iam.md) |
+| [`NEvo.Iam.Web`](src/NEvo.Iam.Web) | HTTP endpoints of IAM management. | [Docs](docs/reference/packages/NEvo.Iam.Web.md) |
+| [`NEvo.Iam.Identity`](src/NEvo.Iam.Identity) | Sign-in with ASP.NET Core Identity and OpenIddict, MFA and the login pages. | [Docs](docs/reference/packages/NEvo.Iam.Identity.md) |
 
 </details>
 

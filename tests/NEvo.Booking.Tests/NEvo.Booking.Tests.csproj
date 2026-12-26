@@ -1,6 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Many hosts start side by side here and their SQLite calls block threads; the pool adds threads too slowly for the time
+         limits between services, so it starts with enough of them. xunit.runner.json limits how many start side by side. -->
+    <ThreadPoolMinThreads>128</ThreadPoolMinThreads>
+  </PropertyGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

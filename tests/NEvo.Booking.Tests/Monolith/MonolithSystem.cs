@@ -94,8 +94,11 @@ internal sealed class MonolithSystem : WebApplicationFactory<Monolith::Program>,
 
     public HttpClient Client(Module module, string? token) => ClientWith(token);
 
-    public string Token(Module module, User user) =>
-        UserJwts.Sign(_signingKey, ExampleIdentityHost.Issuer, user.Name, [], ExampleIdentityHost.Audience);
+    public string Token(Module module, User user) => TokenWithClaimedRoles(user.Name);
+
+    /// <summary>As <see cref="Token"/>, with role claims, which embedded IAM does not read.</summary>
+    public string TokenWithClaimedRoles(string subject, params string[] roles) =>
+        UserJwts.Sign(_signingKey, ExampleIdentityHost.Issuer, subject, roles, ExampleIdentityHost.Audience);
 
     public (string Issuer, string Audience) Trusted(Module module) => (ExampleIdentityHost.Issuer, ExampleIdentityHost.Audience);
 

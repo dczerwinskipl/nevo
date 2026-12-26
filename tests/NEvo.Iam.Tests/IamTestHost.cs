@@ -127,6 +127,9 @@ public sealed class IamTestHost : IAsyncDisposable
     public IamTestHost Build()
     {
         Provider = Services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        // A failure is audited best-effort, within a time limit that a loaded machine can pass. The tests read those records.
+        if (Provider.GetService<IOptions<AuditOptions>>() is { } audit)
+            audit.Value.FailureWriteTimeout = TimeSpan.FromSeconds(60);
         using var db = Provider.GetRequiredService<IDbContextFactory<IamDbContext>>().CreateDbContext();
         db.Database.EnsureCreated();
         return this;

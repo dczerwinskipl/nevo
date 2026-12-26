@@ -57,8 +57,13 @@ public sealed class OutboxDeliveryWorkerTests
 
         await app.StartAsync();
 
-        await Eventually(async () => network.Arrived.Count == keys * eventsPerKey
-            && (await app.RowsAsync()).Count(r => r.Status == Status.Failed) == notAccepted.Length);
+        await Eventually(async () =>
+        {
+            var current = await app.RowsAsync();
+            return network.Arrived.Count == keys * eventsPerKey
+                && current.Count(r => r.Status == Status.Failed) == notAccepted.Length
+                && deferred.All(answer => current.Single(r => r.Payload.StartsWith(answer + ":")).Deferrals > 0);
+        });
         InOrderPerKey(network.Arrived).Should().BeTrue();
         network.Arrived.Should().OnlyContain(a => a.Payload.StartsWith("ok:healthy-"), "the events behind a bad one wait");
 
@@ -117,6 +122,7 @@ public sealed class OutboxDeliveryWorkerTests
         watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(20));
         InOrderPerKey(arrived).Should().BeTrue();
         arrived.Select(a => a.Payload).Should().OnlyHaveUniqueItems();
+        await AllStored(second);
         (await second.RowsAsync()).Should().OnlyContain(r => r.Status == Status.Published && r.Attempts == 0 && r.Deferrals == 0);
     }
 
@@ -141,6 +147,7 @@ public sealed class OutboxDeliveryWorkerTests
         network.Down = false;
         await Eventually(() => Task.FromResult(network.Arrived.Count == 40));
         InOrderPerKey(network.Arrived).Should().BeTrue();
+        await AllStored(app);
         (await app.RowsAsync()).Should().OnlyContain(r => r.Status == Status.Published && r.Attempts == 0);
     }
 
@@ -347,6 +354,12 @@ public sealed class OutboxDeliveryWorkerTests
             await Task.Delay(10);
         }
     }
+
+    /// <summary>
+    /// The worker stores that an event is published only after the transport has returned, so the rows follow the arrivals.
+    /// </summary>
+    private static Task AllStored(App app) =>
+        Eventually(async () => (await app.RowsAsync()).All(r => r.Status == Status.Published));
 
     private static bool InOrderPerKey(IEnumerable<Sent> arrived) =>
         arrived.Where(a => a.Key is not null)

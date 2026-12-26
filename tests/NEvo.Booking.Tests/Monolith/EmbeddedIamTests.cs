@@ -20,9 +20,9 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
     [Fact]
     public async Task ARoleClaim_GrantsNothing()
     {
+        // A correctly signed token of a user without a role, which claims one.
         var monolith = (MonolithSystem)System;
-        var client = monolith.ClientOf(Users.Nobody);
-        client.DefaultRequestHeaders.Add("role", "hotel-manager");
+        var client = monolith.ClientWith(monolith.TokenWithClaimedRoles(Users.Nobody.Name, $"hotel-manager;hotel={Hotels.A}"));
 
         (await client.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }

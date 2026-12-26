@@ -119,6 +119,10 @@ host's. `EmbeddedIamTests` and `EmbeddedIamProductionTests` use the tokens of th
 waits for an event polls for a short time. `ModuleReferenceTests` reads the project files and checks that no module project
 reaches a host or a transport package, and that a service hosts one module.
 
+Many hosts run in these tests, so `NEvo.Booking.Tests` runs at most four collections at once (`xunit.runner.json`) and starts
+with a larger thread pool (`ThreadPoolMinThreads`): SQLite calls block threads, and a pool that grows too slowly makes calls
+miss the time limits between services.
+
 What a failure does is tested per setup, in `MonolithFailureTests` and `ServicesFailureTests`, and what a message that arrives
 twice does in `ServicesRepeatedMessageTests`, which counts the rows of the inbox. A `DispatchProbe` makes a module fail after
 another one has done its work; a crash is that failure with the cleanup skipped. Between services, a handler in the HTTP client
