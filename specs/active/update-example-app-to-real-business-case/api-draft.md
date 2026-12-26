@@ -1,6 +1,6 @@
 # Public API draft
 
-Additions to the framework for Model E. **Approved by the owner on 2026-12-25** (C1, [decisions](decisions.md)). Nothing existing is removed; two attributes move to a correctly spelled namespace (D15). Changes for existing applications are under
+Additions to the framework for Model E. **Approved by the owner on 2026-12-25** (C1, [decisions](decisions.md)), except number 5, which was added on 2026-12-26 and **waits for the owner's approval**. Nothing existing is removed; two attributes move to a correctly spelled namespace (D15). Changes for existing applications are under
 [Compatibility](#compatibility--migration-notes).
 
 | # | Capability | Solves |
@@ -9,6 +9,7 @@ Additions to the framework for Model E. **Approved by the owner on 2026-12-25** 
 | 2 | Queries over REST | F9, F10, R7 |
 | 3 | Delivery of the outbox | F1 to F8, R6 |
 | 4 | Migration of the outbox table | D8 |
+| 5 | The application says which database errors are transient | Decision of the owner on the note about `SqlException` and `SqliteException` |
 
 ## Package placement & dependencies
 
@@ -19,6 +20,7 @@ Additions to the framework for Model E. **Approved by the owner on 2026-12-25** 
 | `NEvo.Messaging.Web` | `MessagesEndpointOptions`, `AddRestEventReceiver`; an overload of `MapMessagesEndpoints` |
 | `NEvo.Web` | `HttpResponseException`; overloads with a `CancellationToken` |
 | `NEvo.Messaging.EntityFramework` | `AddEntityFrameworkOutboxDelivery`, `UpgradeNevoOutbox`; new properties of `OutboxMessage` |
+| `NEvo.EntityFramework` | `EfTransactionBuilder.TreatAsTransient` (number 5) |
 
 **No new project, package or project reference.** The hosted worker is internal in `NEvo.Messaging.EntityFramework`, which already has the hosting abstractions through
 `NEvo.EntityFramework` (read). The delivery logic itself is internal in `NEvo.Messaging` and knows neither hosting nor EF; `NEvo.Messaging` gives the EF package access with
@@ -105,7 +107,7 @@ public interface IOutboxDeliveryStore
     /// <summary>Stores one row per receiver in the active transaction.</summary>
     Task<Either<Exception, Unit>> SaveAsync(MessageEnvelopeDto message, IReadOnlyCollection<string> receivers, CancellationToken cancellationToken = default);
 
-    /// <summary>Takes the first undelivered event of each key and receiver, those with the fewest deferrals first, then in order. A row that cannot be read is set aside and does not stop the others.</summary>
+    /// <summary>Takes the first undelivered event of each key and receiver, those with the fewest deferrals first, then in order. A row that cannot be read is set aside and does not stop the others. Outside a transaction, a failure after the first taken row returns the rows taken so far, so that no lease is lost.</summary>
     Task<Either<Exception, IReadOnlyList<OutboxDelivery>>> LeaseAsync(IReadOnlyCollection<string> receivers, int count, TimeSpan duration, CancellationToken cancellationToken = default);
 
     // Right(false): the lease has ended and the row belongs to another worker.
@@ -161,6 +163,38 @@ public class EventWithoutReceiverException(Type eventType) : InvalidOperationExc
 | `LeaseId`, `LeasedUntil` | Who has taken the row and until when, in UTC |
 | `Status` | New values `Failed` (set aside) and `Discarded` after `Created` and `Published` |
 
+### 5. Which database errors are transient
+
+```csharp
+namespace NEvo.EntityFramework.Transactions;
+
+public sealed class EfTransactionBuilder   // existing
+{
+    /// <summary>Also calls a database error transient when the rule says so. Several rules can be added; one yes is enough.</summary>
+    public EfTransactionBuilder TreatAsTransient(Func<DbException, bool> rule);
+}
+
+// In the application, which knows its provider
+services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(e => e is SqlException { Number: 1205 or 4060 or -2 } or SqlException { Class: >= 20 }));
+services.AddEntityFrameworkTransactions(b => b.TreatAsTransient(e => e is SqliteException { SqliteErrorCode: 5 or 6 }));
+```
+
+- `SqlException` and `SqliteException` never set `IsTransient`, so without a rule nearly every error of the two databases counts as permanent. The framework gets no reference to a provider.
+- **One rule covers both places** that ask the `ITransactionProvider`: the answer of `/dispatch` and the retry of transactions, which stays off by default.
+- **EF Core hides these errors on SQL Server.** For an error that it calls transient itself, it throws a plain `InvalidOperationException` with the `SqlException` inside. NEvo never treats an
+  `InvalidOperationException` as transient, neither in `EfTransactionProvider` nor in the engine of `NEvo.Transactions`. So a rule alone would change nothing. Run on LocalDB:
+
+  | Error | What arrives |
+  |---|---|
+  | Database missing (4060) | `InvalidOperationException` -> `SqlException` |
+  | Deadlock (1205) with `SaveChanges` | `InvalidOperationException` -> `DbUpdateException` -> `SqlException` |
+  | Deadlock (1205) with `ExecuteUpdate` | `InvalidOperationException` -> `SqlException` |
+  | SQLite database locked (5) | `SqliteException`, or inside a `DbUpdateException` |
+
+  Therefore both places look through an exception that is **exactly** `InvalidOperationException` when a `DbException` is among its causes, and the rule decides. Every type derived from it, a cancellation, an uncertain
+  commit and a `DbUpdateConcurrencyException` decide as before.
+- **Without a rule nothing changes.**
+
 ## DI registration & configuration
 
 ```csharp
@@ -212,7 +246,7 @@ match. `/dispatch` reads such an error like this:
 
 An error is **transient** when it or one of its causes is a `TimeoutException` or a `DbException` with `IsTransient`, or when the `ITransactionProvider` of the request says so. The provider may be
 missing. It is asked with the state `RolledBack`, because processing has ended before the endpoint looks at the error. An error with a cancellation or an uncertain commit among its causes is not
-transient.
+transient. With [rules of the application](#5-which-database-errors-are-transient) the provider also knows the errors of SQL Server and SQLite.
 
 **`MessageReceiverUnavailableException` is always transient.** It is checked before its causes, which can be a cancellation or a connection error. So when a handler calls a third host that is down, the event waits
 instead of being set aside.
@@ -248,13 +282,14 @@ status, with the former error inside. A cancellation by the caller stays as it i
 
 - **Counted:** next attempt after a growing pause. After `MaxAttempts` the row is set aside and logged as an error.
 - **Deferred:** only this event, and later ones with its key, wait for a growing pause. There is no limit, but every deferral is stored with its error, and `GetUndeliveredAsync` shows it.
+- **The stored error says why:** when the answer has a problem `detail`, `LastError` contains it, cut to 1,000 characters. This is only for the outbox. The error that a caller of a command or query gets stays the same.
 - **A receiver is paused** only after **three different events** in a row were not reached, without a success between them. The pause grows until an event arrives. The rows that the worker
   still holds are released.
 - **Rows with the fewest deferrals come first.** Without this, a few bad events would take every try after a pause.
 - Each receiver has its own loop, so a slow one does not delay the others.
 
 Pauses start at one second and double up to `MaxPause`, so with the defaults an event is set aside after about eight and a half minutes (calculated). A receiver whose database is down is
-recognized only if the error is transient by the rule above. Otherwise the attempts count.
+recognized only if the error is transient by the rule above, which for SQL Server and SQLite needs a rule of the application. Otherwise the attempts count.
 
 **Run on SQLite and SQL Server LocalDB**, two workers, one receiver. Six bad events came first: four not reached, one `unavailable`, one 413. Behind them were 40 healthy events with other keys.
 
@@ -280,7 +315,7 @@ After an operator discarded a deferred event and the one that was set aside, the
 
 - Publishing, dispatching and queries pass the token on. A cancelled call returns `Left(OperationCanceledException)`. Today the REST client ignores the token (read).
 - **Getting a token cannot be cancelled.** `IAuthenticationStrategy` and `IHttpClientServiceFactory` take no `CancellationToken`, and this draft does not change them. The token client therefore needs a time limit of its
-  own (`HttpClient.Timeout`), because the limit of the client for the message does not cover it.
+  own (`HttpClient.Timeout`), because the limit of the client for the message does not cover it. Callers that need a token at the same moment share one request and its result.
 - A time limit of the HTTP client is not a cancellation: it returns `Left(MessageReceiverUnavailableException)`. The `TaskCanceledException` is inside.
 - When the host stops, the worker cancels the running call and releases its rows without the cancelled token. If that fails, the lease ends by itself.
 - A call is cancelled when its lease ends. The receiver may still have handled the event, so **delivery is at least once** and the receiver needs the inbox.
@@ -381,6 +416,9 @@ modelBuilder.Entity<OutboxMessage>(builder =>
 | `/dispatch` answers a thrown exception itself, with 500 and problem details, and logs it | An application whose own exception handler formats errors of `/dispatch` |
 | `PartitionKeyAttribute` and `PartitionKeyTypeAttribute` move from `NEvo.Messaging.Attribues` to `NEvo.Messaging.Attributes` (D15) | An application that uses them: change one `using`. Nothing in this repository does |
 | `AddRestMessageDispatcher` with a query type | Until now this had no effect |
+| The HTTP client of `AddRestMessageDispatcher` no longer follows redirects | A host that reached its receiver through a redirect, for example from `http` to `https`: it now gets `MessageReceiverUnavailableException` with `Reached` = false. Configure the final address |
+| The endpoints cut a `detail` that takes more than 24 KB of JSON to its first 4,096 characters, so that `nevoOutcome` stays inside the 32 KB that a caller reads. Also `MapCommandEndpoint`, `MapQueryEndpoint` and `NEvo.Iam.Web` | A client that reads very long error texts |
+| An instance of `OAuthAuthenticationStrategy` keeps its token until shortly before it expires | An application that uses one instance for several calls: it no longer asks for a token before every message. Permissions or a client that were withdrawn have an effect only with the next token |
 
 **What does not change**
 
@@ -395,5 +433,6 @@ modelBuilder.Entity<OutboxMessage>(builder =>
 - The order has limits, see [Architecture](architecture.md#the-outbox-between-services).
 - An event that was set aside holds back later events with the same key until `RetryAsync` or `DiscardAsync` is called.
 - A receiver with an older NEvo sends no `nevoOutcome`, so its failures are deferred and never counted. Update receivers first.
-- `OAuthAuthenticationStrategy` gets a new token for every message, as today. It does not keep one.
+- `OAuthAuthenticationStrategy` keeps a token in its instance until shortly before it expires. A token that the receiver rejects earlier, for example after the signing key was replaced, is still used until then. An answer without `expires_in` is not kept.
+- A caller whose instance is created for every call gets a new token every time.
 - Any 2xx answer counts as delivered, also one that a proxy sends.

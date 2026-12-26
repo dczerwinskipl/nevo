@@ -23,3 +23,7 @@ tasks:
   - id: booking-apphost
   - id: booking-walkthrough
   - id: remove-example-app
+  - id: outbox-failure-handling
+  - id: service-tokens
+  - id: monolith-event-conflicts
+  - id: tests-under-load

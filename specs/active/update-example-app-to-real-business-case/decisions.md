@@ -66,6 +66,16 @@ Quotes of the owner are translated from Polish where needed.
 **Approved by the owner on 2026-12-25 (C1):** the public API in `api-draft.md`, with the outbox worker in `NEvo.Messaging.EntityFramework` (Q8), the changes for existing applications and the
 stricter AC3. The answer to the decision request was "Its ok". The request said that the findings F32 to F35 are corrected in the draft or in the Tasks; they are in the draft. F36 added later how an error of the token endpoint is told apart, without a new public type.
 
+**Decided by the owner on 2026-12-26**, after all 23 Tasks were finished: the open notes become about four new Tasks, and finished Tasks stay closed.
+
+| Topic | Decision | Task |
+|---|---|---|
+| Transient database errors | The application or the registration for its database says which errors of SQL Server and SQLite are transient. No reference to a provider in the framework. The form of the API is number 5 of the API draft and waits for approval | `outbox-failure-handling` |
+| Lost leases, reason in `LastError` | Corrected with it | `outbox-failure-handling` |
+| Tokens between services | A token is kept until shortly before it expires. A token without an issuer gives 401 | `service-tokens` |
+| A version conflict of an event in the monolith | A refusal, not a 500 | `monolith-event-conflicts` |
+| Tests that fail under load, missing entries in the API draft | Tests: shown and corrected where needed. The entries are in the draft; the Task compares the list with the code | `tests-under-load` |
+
 ## Consequences
 
 **For `architecture.md`:** hold ids, `PeriodGivenUp`, the second try and the list for reception; one host per module; where permissions are checked (F13).

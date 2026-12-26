@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: e0a6c4d2-e712-8c06-a67e-0ad9a9d55720
+noteId: 20d78e06-63cd-8bb7-a023-7c4c5c35f56e
+previous: null
+at: 2026-12-26T08:26:00.147Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Both entries are now in the API draft, written in this step. The Task compares the whole list with the code.
+  taskId: tests-under-load
+  taskTitle: Check the test run under load and the list of changes in the API draft

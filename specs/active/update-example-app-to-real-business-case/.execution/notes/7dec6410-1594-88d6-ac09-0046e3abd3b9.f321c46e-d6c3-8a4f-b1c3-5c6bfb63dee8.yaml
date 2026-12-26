@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: f321c46e-d6c3-8a4f-b1c3-5c6bfb63dee8
+noteId: 7dec6410-1594-88d6-ac09-0046e3abd3b9
+previous: null
+at: 2026-12-26T08:25:59.477Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: f2d76cbe-bcd3-43ed-8d93-84ee215fc7b2
+  sessionId: ddf25be4-4d94-43a2-8c98-5dbfed058f82
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Three causes were corrected in attempts 2 and 3 of remove-example-app. The Task shows repeated runs, one under load, and corrects what is left.
+  taskId: tests-under-load
+  taskTitle: Check the test run under load and the list of changes in the API draft

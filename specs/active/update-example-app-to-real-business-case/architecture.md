@@ -229,7 +229,7 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 | Error after the hold | Everything rolled back | The handler releases the hold; otherwise it ends after 15 minutes |
 | Crash after the hold | Everything rolled back | The hold ends after 15 minutes |
 | Availability is down | Cannot happen | Reserving, changing and confirming fail with 500 and store nothing. Cancelling and withdrawing a change work, the room is freed later |
-| The identity host is slow or down | Users cannot sign in; nothing else changes | A service gets no token for others. Reserving, changing and confirming fail with 500, after at most 2 seconds per message, and store nothing. Cancelling and withdrawing work for users who are signed in. Lists show rooms without names. Events wait and are not counted |
+| The identity host is slow or down | Users cannot sign in; nothing else changes | Nothing changes for others while a service still has a token, up to 30 minutes. After that, or after a restart of the service, it gets none. Reserving, changing and confirming then fail with 500, after at most 2 seconds per message, and store nothing. Cancelling and withdrawing work for users who are signed in. Lists show rooms without names. Events wait and are not counted |
 | One answer to a confirmation lost | Cannot happen | The second try succeeds |
 | Database or outbox table of a service missing or down | The host does not start, or requests fail | The worker logs the error, pauses and goes on. The host keeps running, and events arrive later |
 | Both lost, or a crash while confirming | Cannot happen, or everything rolled back | A firm claim that Reservations does not know. Reception finds it in the overdue list (R15) |
@@ -247,8 +247,11 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
   |---|---|
   | Holding a room, `ConfirmClaim`, every operation on maintenance, changing a room in RoomManagement | `room.changed-meanwhile` |
   | Every operation on a reservation | `reservation.changed-meanwhile` |
+  | Publishing an event whose handler in the same host meets a conflict: deactivating a room / cancelling, withdrawing, changing or confirming a reservation | `room.changed-meanwhile` / `reservation.changed-meanwhile` |
 
-  When an event meets a conflict, it stays an error: between services it counts as an attempt and is sent again, in the monolith the operation is rolled back.
+  **A version conflict of an event is a refusal for the user too.** The handler of the event does not change: it returns the conflict as an error, so between services the event counts an attempt and is sent again. The module that
+  **publishes** turns this error into its own `...changed-meanwhile`, but only when every error of the event is a version conflict. This can happen only in the monolith, where everything is rolled back and the
+  second try succeeds. Between services the operation succeeds at once. Before, the monolith answered 500 with the text of EF Core (run: deactivating a room while somebody holds it).
 - **Losing a race is a refusal.** The handler of `HoldRoom` saves by itself and turns a version conflict of the room into `room.changed-meanwhile`. Without this the loser gets a technical
   error on SQL Server; with it, every loser in 15 rounds got a refusal, in both setups and on both databases (run, with the code `room.not-available` at that time).
   The version belongs to the whole room, so two guests who reserve the same room for **different** days at the same moment can conflict too. `room.not-available` would be wrong for the loser, whose days are free:
@@ -257,7 +260,7 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
   `ServiceDefaults` adds. These repetitions send the same message id, which the inbox ignores. The limit is `HttpClient.Timeout` of that named client, set in the host with
   `services.AddHttpClient("availability", c => c.Timeout = TimeSpan.FromSeconds(5))`. This works because `ServiceDefaults` adds the resilience handler with `ConfigureHttpClientDefaults`. A handler added
   to the client itself would silently replace the limit with none (run), so the test of the limit measures the real duration.
-- **The token has a limit of its own: 2 seconds.** `OAuthAuthenticationStrategy` asks for a new token before every message, with a client of its own, so the 5 seconds above do not cover it. The host sets
+- **The token has a limit of its own: 2 seconds.** `OAuthAuthenticationStrategy` gets the token with a client of its own, so the 5 seconds above do not cover it. It keeps the token until shortly before it expires; the identity host allows only 60 token requests a minute from one address, and one before every message used them up (run). The host sets
   `HttpClient.Timeout` of the token client in the same way. One try then takes at most 7 seconds, and a confirmation with its second try at most 14, below the 30 seconds that a waiting SQL command has by
   default.
 
@@ -296,7 +299,10 @@ sends: delivery stays "at least once", but the order of a key can be lost. Every
 | Failures | Separate tests per setup: stopped service, lost answer, crash after the hold | AC12, AC13, AC17 |
 | Simultaneous reservations | SQL Server, both setups | AC10 |
 | Overlapping operations on one reservation | **SQL Server**, both setups: a slow confirmation, and meanwhile withdraw, change or cancel. The second gets 409 with `reservation.changed-meanwhile`, and the confirmed period keeps its claim | AC16 |
-| Identity host is slow or down | Operations that ask another module fail within the limits and store nothing; events wait without a counted attempt and arrive later | AC12 |
+| Identity host is slow or down | **With a token:** everything works. **Without one:** operations that ask another module fail within the limits and store nothing; events wait without a counted attempt and arrive later | AC12 |
+| Number of token requests | More than 60 messages in a minute with the default limit of the identity host: all succeed | AC12 |
+| An event loses a race in the monolith | SQL Server: a user's operation gets 409 with the code of the publishing module, nothing is stored, and the second try succeeds | AC6, AC10 |
+| Database of the receiver offline, locked or in a deadlock | With the rules of the application the event waits and no attempt is counted | AC3 |
 | Roles, scopes, audit | The scenarios of today's `NEvo.ExampleApp.Tests`, in the three modes | AC7, AC14, AC15 |
 | Outbox, migration, lease, F6, refusals, queries | Tests of the framework packages, on SQLite and SQL Server | AC3 to AC6, AC18 |
 | Bad events | For each group of answers one bad event and healthy ones with other keys; several bad ones at once; a receiver that is really down | AC3 |
