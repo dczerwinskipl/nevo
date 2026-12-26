@@ -53,7 +53,8 @@ Start the monolith and wait until every resource in the dashboard is **Running**
 dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile monolith
 ```
 
-In a second terminal, create the users and a few rooms:
+In a second terminal, create the [demo data](../development/local-setup.md#demo-data): the users, the hotels with a few
+rooms and some reservations, which the lists below show too:
 
 ```bash
 node examples/BookingSystem/demo/demo-data.mjs monolith
@@ -381,6 +382,13 @@ and your operation must succeed also while others are down. See
 
 The roles are `hotel-manager`, `reception`, `maintenance-planner` and `iam-administrator`, each scoped to hotels
 ([demo users](../development/local-setup.md#demo-data)).
+
+| User | Role and hotel |
+|---|---|
+| `maria`, `ewa` | `hotel-manager` of A, of B |
+| `rafal` | `reception` of A |
+| `piotr` | `maintenance-planner` of A |
+| `anna` | `reception` in A, `hotel-manager` in B and in a third hotel without a name and rooms |
 
 - **Monolith:** roles are assigned in embedded IAM over `/iam`. The first administrator (`user:admin`) has business access in
   every hotel from the bootstrap grants of the `embedded-iam` launch profile, not from the role `iam-administrator`. A second
