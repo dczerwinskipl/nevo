@@ -1,0 +1,148 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: remove-example-app
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-26T04:40:57.776Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8ba050d4-e421-4efc-82b7-ca32aa6a7f2c
+hostData:
+  kind: agent-attempt
+  attemptId: 6035beb4-ce01-4740-bbc6-62844566a97e
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: e00c3e28230ddd5686797c0de69f463733b860e758ef7db4f6fd2fc147977499
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T04:56:16.067Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8ba050d4-e421-4efc-82b7-ca32aa6a7f2c
+requestDigest: e253087105eb061c437dc284218774b719417ff90b9f7df09ba7155e8216adb4
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Changes requested.** Three of the four findings are solved. The blocking one is not: the plain root test run failed again.
+
+    **Reviewed:** the whole correction e43d2175 and what it could affect. It changes tests, test settings and documentation only; no product limit and no pipeline. I found no new problem in it. My review of attempt 1 covers the rest.
+
+    **Checks I ran** (Windows, 16 cores, LocalDB)
+
+    | Check | Result |
+    |---|---|
+    | `dotnet build NEvo.sln --no-incremental` | 0 errors, 3 known warnings |
+    | `dotnet test --no-build` from the root, plain, once, 7.5 minutes | **exit 1**: 2108 passed, 3 failed, 0 skipped |
+    | `ClaimsRolesReservationScenarios` and `ARoleClaim_GrantsNothing` alone | 26 of 26 passed |
+    | `nevo-specflow docs check`; `git diff --check` | OK, 66 documents; clean |
+
+    The new settings are in effect: `xunit.runner.json` and `ThreadPool.MinThreads` 128 are in the build output.
+
+    **Limits of this result**
+    - Test processes of other sessions (vitest) ran on the machine during my root run, so it was loaded. The implementer's three passing runs were on a loaded machine too. That makes the failure intermittent; it does not make it solved.
+    - The cause of the three failures is a suspicion, not proven; the finding says what speaks for it.
+
+    **Not run:** CI, the AppHost, and the package list, `web/iam` and IamConsole builds. Nothing they cover changed since they passed in attempt 1.
+
+    **Notes:** 7dec6410 and 896b0905 stay open; both are about the whole Specification.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: still-open
+        text: |-
+          The plain `dotnet test --no-build` from the root failed again in my run: exit 1, 2108 of 2111 passed, 0 skipped. So AC9 is still not shown to hold: 3 runs of the implementer passed, 1 of mine failed. The outbox race and the IAM audit limit are repaired, and those projects passed. What remains is in the split services of `NEvo.Booking.Tests`, all with status 500 and "Receiver 'availability' gave no usable answer.":
+          - `ClaimsRolesReservationScenarios.AChangedPeriod_IsOnlyAProposal_UntilItIsConfirmed(confirmed: True)`, 7 s, ReservationScenarios.cs:160
+          - `ClaimsRolesReservationScenarios.AWithdrawnChange_FreesItsDays_AndKeepsStatusAndPeriod(confirmed: False)`, 4 s, ReservationScenarios.cs:267
+          - `ServicesSqlServerTests.OfTwoSimultaneousReservations_ExactlyOneIsConfirmed`, round 9
+
+          The thread pool is thus not the whole cause. The second test took 4 s altogether, so the 5 s limit of a call cannot have ended its call. The next suspect is the 2 s limit for a token (`ServiceCalls.cs:24`): `ReceiverAnswers.Read` reports a token that could not be obtained with the same message, and a comment in `ServiceHostTests.cs:115` says that a token can take longer than that. I did not prove it. In the first two tests the failing call was not the first one between the services, so warming up the identity host is not enough by itself.
+
+          Expected fix:
+          1. Make the inner exception visible in a failing test. The test hosts clear all log providers (`ServiceHost.cs`), so the cause is lost today.
+          2. If a time limit is the cause, raise the limits of the token client and of the "availability" client in the test hosts only (`ConfigureTestServices`), except in the tests that check these limits. The limits of the product stay.
+          3. Show again several plain root runs in a row that pass.
+          If this cannot be made reliable, limiting the parallel test projects or accepting the risk is the owner's choice: raise a decision request.
+      - id: F2
+        change: verified
+        text: Read and run. The test sends a token signed with the key that all scenario users have, with the claim hotel-manager;hotel=<A> for nobody, and expects 403. It passed alone and in the root run, and no header is sent any more.
+      - id: F3
+        change: verified
+        text: The README, the text and summary of the classification and the index all say 21, and the README tables have 21 rows. The reason for not counting NEvo.Iam.AdminUi agrees with its project file and NEvo.sln. The docs check is OK.
+      - id: F4
+        change: verified
+        text: The guide names GetInvoiceHandler for reading by id, which exists in samples/NEvo.Documentation.Samples/InvoiceQueries.cs, and says that the booking tests show the same 404 for changing an object by id, which they do.
