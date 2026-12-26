@@ -1,0 +1,34 @@
+id: handle-409-errors-inside-aggregate-exceptio-s
+key: nevo-5
+title: Handle 409 errors inside aggregate exceptio s
+priority: 10
+created: 2026-12-26
+spec_id: 749b0e33-aef5-4688-a168-3df75f98c294
+archetype:
+  id: feature
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: e472329b74bb3ea6e987f3fc16b4be2b5aab7def7047b68b60d11a9757246eaf
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: 5bfd686e07c04342a45a5ff0b1cc6aac79d55fb62259b69f8daafceb5fcb2c42
+  - authoring:
+      state: draft
+      generation: 20a6cb31689c5c869673651e7e7ea0279c0e88b892c668db72c3c083c7497eed
+    id: behaviour
+    path: behaviour.md
+    type: behaviour
+    baselineRevision: c851ff15a8802871ccd50f662f7a20e8afd47e58d95686c18d422545ba645377
+  - authoring:
+      state: draft
+      generation: 486bf995e4c9577ea9c632948a1e181649003a6298fa777d8b1e290c93757087
+    id: backend
+    path: backend.md
+    type: backend
+    baselineRevision: 2fcdc05a77a44500e0d327e06651ebb6f4e108dfa4a8a56a1f8f0330983a1130
