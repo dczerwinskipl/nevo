@@ -127,4 +127,11 @@ outcome:
     **Not tried:** a UI in a browser, sign-in with the new client, health checks of the containers, other operating systems.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-26T14:39:47.515Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 6cd145fcabf536b452d9e021c76f36b33f8934d935fe4d1f3a0012ee5cd677c4
