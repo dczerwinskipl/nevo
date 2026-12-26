@@ -1,0 +1,135 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: ui-frame
+kind: attempt
+step: screens
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T16:53:07.557Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+hostData:
+  kind: agent-attempt
+  attemptId: 7030cb70-d436-44be-ad30-e15114d262d5
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 612fc859d05784ffd9a8f64e7a8e0a98a0444e22e0cd538cbc0d1b3d61488383
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: bbfdb7875b2d5dd0f1bc13b828ec97e590265906e5dcf71afb31717866471b48
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T17:15:52.943Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+requestDigest: 0f2bdc7213a6ae139e2f4d93c22a9eec7b650389175db7a46a211a5d47f2ffc3
+outcome:
+  kind: transition
+  transition: accepted
+  result: done
+  feedback: |-
+    **What the owner approves with this result:** the screens of `ux.md` of the Task ("Screens to accept", pictures `s0` to `s9` of the Task) with its "Differences from the mockup", and:
+    - `react-aria-components` 1.23.0 and `@internationalized/date` 3.12.4 are declared (approved earlier), not used yet;
+    - the CI job `web` now also installs, checks, tests and builds `examples/BookingSystem/web` (approved with the project);
+    - a new client `booking` and port 7209 in the settings of the identity host.
+
+    **Done:** the project `examples/BookingSystem/web` (frame, sign-in, navigation, hotel choice, pages of "no access", unknown rights and no hotel, four places with a heading), `made-up.ts`, its own direction test, `docs/development/booking-frontend.md`, the docs index, CI, identity settings. `web/iam` is unchanged.
+
+    **Checks (after the last change unless said):**
+    - `npm ci`, `npm run typecheck`, `npm test` (5 files, 57 passed, 0 failed, 0 skipped), `npm run build` (ok; Vite warns that the one chunk is above 500 kB) in `examples/BookingSystem/web`.
+    - `dotnet build`: 0 errors. `dotnet test tests/NEvo.Booking.Tests --no-build`: 401 passed, 0 failed, 0 skipped. Other test projects not run.
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - Browser (Edge) with Aspire `microservices` and the demo script: real sign-in, address with parameters kept through sign-in and reload, language and theme changed, sign-out, sign-in again; `/api/availability/free-rooms` answered 200 through the development proxy.
+    - Looked at 1440, 1024, 375 and 320 px, English and Polish, light and dark, not every state in every combination. No sideways scroll; the only console errors are the two missing favicons. Found and fixed: a long hotel name was cut in the navigation and in its menu; the hotel icon lacked the tile of the mockup. Focus order and keyboard were not checked by hand.
+    - Not tried: a real service stopped (the states come from `?state=`), GitHub CI.
+
+    **Assumptions:**
+    - `made-up.ts` has rights, hotels (R4) and reservations (R6) with every state, and `changeMadeUp` that keeps changes. A1 to A3 and the actions on reservations are not written: the Tasks of their screens add them (`booking-frontend.md` says so). The test "kept after a reload, seen by a second window" uses `changeMadeUp`.
+    - Made-up rights go by user name, as the settings of the services give them.
+    - Own rights are read by `app/api.ts`; features ask `useHotel().may(…)`.
+    - An address of a place the user may not see leads to the start page, also while the rights to rooms are unknown.
+    - "Reservation" / "Rezerwacja" as the heading of one reservation is my text.
+
+    **For later Tasks:** notes to `compose-setup` (config.json and the fallback to index.html) and an idea with three gaps of Nevo UI. The free-rooms read model (`features/rooms/read-model`) has no screen yet: `find-free-room` adds its hook.
+  artifacts:
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s1-manager.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s2-reception.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s3-several.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s4-long.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s5-noaccess.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s6-partly.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s7-unchecked.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s8-nohotel.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s9-dark.png
+    - specs/active/ui-for-booking-system-example/tasks/ui-frame/s0-addresses.png
+confirmation:
+  state: pending

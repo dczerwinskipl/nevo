@@ -1,0 +1,14 @@
+@import '@nevo/ui/styles.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
+@reference '@nevo/ui/theme.css';
+/* The package's own classes too: otherwise a plain class generated here lands after the package's
+   responsive variants and wins over them. */
+@source '../node_modules/@nevo/ui/dist';
+@source '../app';
+@source '../features';
+@source './';
+
+/* One frame for every screen, as in the console: from this width on the sheet stays centred. */
+:root {
+  --spacing-workspace-focused: 60rem;
+}

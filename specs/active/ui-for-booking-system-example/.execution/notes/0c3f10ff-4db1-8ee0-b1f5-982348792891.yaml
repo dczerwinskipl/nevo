@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 0c3f10ff-4db1-8ee0-b1f5-982348792891
+kind: idea
+title: Three gaps of Nevo UI found in the frame of the booking UI
+body: |-
+  Found while building the frame of the booking UI:
+
+  - `AppShell` does not tell a page whether the navigation is a drawer. `shared/page/useNavigationInDrawer.ts` repeats its width (1108 px) in a media query; it breaks silently if Nevo UI changes it. Proposal: export that state.
+  - The brand slot of `AppNavigationFrame` is made for a one-line logo: with a name and a line under it the close button of the drawer is not in the middle of them.
+  - `MenuRadioItem` cuts a long label, so two long names that start the same look the same. The UI wraps them with a span of its own (`app/HotelSwitch.tsx`).
+source:
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: 7030cb70-d436-44be-ad30-e15114d262d5
+  sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+  taskId: ui-frame
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/page/useNavigationInDrawer.ts
+  - path: examples/BookingSystem/web/app/HotelSwitch.tsx
+createdAt: 2026-12-26T17:15:24.038Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

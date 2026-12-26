@@ -257,6 +257,26 @@
       "related": []
     },
     {
+      "id": "development.booking-frontend",
+      "type": "engineering",
+      "title": "Booking example front end",
+      "status": "current",
+      "file": "docs/development/booking-frontend.md",
+      "read_when": [
+        "changing the screens of the booking system example",
+        "adding a feature, a screen or an operation to examples/BookingSystem/web",
+        "running the booking UI or opening one of its states"
+      ],
+      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, and the made-up data the screens show until the API is connected.",
+      "related": [
+        "development.react-code",
+        "development.ui-design",
+        "development.nevo-ui",
+        "development.iam-frontend"
+      ],
+      "scope": "web"
+    },
+    {
       "id": "development.coding-conventions",
       "type": "engineering",
       "title": "Coding conventions",

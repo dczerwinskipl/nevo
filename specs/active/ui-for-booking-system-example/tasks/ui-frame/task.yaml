@@ -12,6 +12,79 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: s1-manager.png
+    type: mockup
+    origin:
+      ref: artifact:717c11e4-6674-4635-a1a6-29620a40cb47@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: 7f2f89ff67bf44df56357fedaad99b0b9cfdc0274bd97cda6b974ca89acbe9bf
+  - id: mockup-za2nrt
+    path: s2-reception.png
+    type: mockup
+    origin:
+      ref: artifact:a4b37785-9153-4493-847e-a545b4bf6d2a@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: b03a41c31bfbd73650f44e52dff01ea88e3e96760c0b3ae46bb5d5da9bdc0943
+  - id: mockup-rqfmcj
+    path: s3-several.png
+    type: mockup
+    origin:
+      ref: artifact:93149a7c-9c55-4f84-bb20-2790ef1787fb@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: 1aadc7510139dcd4daeea2c5bf072a437dab8819efbe659551453c0b2e4a20e4
+  - id: mockup-jwblky
+    path: s4-long.png
+    type: mockup
+    origin:
+      ref: artifact:596936a9-3659-473f-b717-11e0a6089260@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: 79e74e1122545ddb4c7b565d36a368bbc7e1d89c803581f53f2b68123a3610a0
+  - id: mockup-fwynec
+    path: s5-noaccess.png
+    type: mockup
+    origin:
+      ref: artifact:1f44607d-d402-4da6-958d-5fa7617b30eb@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: 9b1f4c907008f4b6288ba276ab646e94a46d98fdf217026b7143944a89e1b066
+  - id: mockup-ltma5n
+    path: s6-partly.png
+    type: mockup
+    origin:
+      ref: artifact:ed35f317-74df-41df-9426-e103f4604cb3@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: 90aebb9dc32b6d39620b6d431f1d27a2df292c097e5861cb4023a3efd790b165
+  - id: mockup-mrmd32
+    path: s7-unchecked.png
+    type: mockup
+    origin:
+      ref: artifact:1c4cf75d-a946-437e-9813-321fa1f46529@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: e341acecbf6ba3646e19cd65fbb230b7f1e6af3d86f654934aef3c0dd367181f
+  - id: mockup-j3ohxc
+    path: s8-nohotel.png
+    type: mockup
+    origin:
+      ref: artifact:4c8e659a-53b1-4bef-a349-1d4a9a233e01@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: f9cad9586df5cfe9178d8563a610c8e030ea025d4da64911fa250aa146995801
+  - id: mockup-elur4b
+    path: s9-dark.png
+    type: mockup
+    origin:
+      ref: artifact:ccb33d0e-7208-4196-b092-2d14f4453260@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: 82b3ab86fcab1faf19daecc3c1c3332f6441075e0934f8db08dca4b337ef9a36
+  - id: mockup-xxakem
+    path: s0-addresses.png
+    type: mockup
+    origin:
+      ref: artifact:5ae6dcff-0924-4f84-bfef-18571d91fee4@1
+      sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+      revision: b32c617735810a04f0f6df5ed0cdfe716c11dfe3a7c5445184541d7dcf88e9fb
 context:
   - kind: specification-document
     id: mockup
