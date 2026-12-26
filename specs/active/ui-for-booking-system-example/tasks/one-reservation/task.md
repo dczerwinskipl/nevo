@@ -15,7 +15,8 @@ The page of a reservation with its state, and the final step of cancelling (AC7,
 **What must be right**
 
 - Every action reads the present state first. When it differs from the screen, nothing is sent and the present state is shown.
-- The heading leads back to Reservations with the filters the user had.
+- The heading leads back to the address of Reservations from which the user came, with its parameters; without one, to Reservations. The list may not exist yet, so a test checks the address here, and
+  `connect-reservations` checks the whole way.
 - With several hotels a narrow window shows the hotel here too, and an address of a reservation in another hotel of the user is shown with that hotel's name.
 
 ## Tests

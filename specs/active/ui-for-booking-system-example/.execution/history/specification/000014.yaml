@@ -1,0 +1,130 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown
+attempt: 2
+sequence: 14
+startedAt: 2026-12-26T14:58:59.120Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+hostData:
+  kind: agent-attempt
+  attemptId: 9334d172-f884-46bb-8f8d-249257593acb
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 24184a13613e6ee941cdd85313ace8817fc50d30faecb299d293dcbda157b5cd
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T15:00:11.441Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+requestDigest: 8310848ce9d93abf8091bef7839a7c088cb4bde06cb42d054a0eca40c93b7771
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    Result: F14 to F17 are addressed in the text of six Tasks. The 16 Tasks, their order and their types are the same as in attempt 1. No document of the Specification changed.
+
+    **What changed**
+    - `ui-frame`: made-up changes are kept in the browser and shared by its windows; free rooms take made-up reservations into account (F16)
+    - `hold-and-confirm`: the room is no longer free, the arrival is no longer possible, the right is missing (F15)
+    - `connect-rights-and-hotels`: without example 10 (F14)
+    - `connect-reservations`: example 10 as `anna`, `piotr` with the service Reservations stopped and started, the way from the list to a reservation and back (F14, F15, F17), and free rooms from the API alone again
+    - `one-reservation`, `reservation-list`: what each checks alone, and what is checked later (F17)
+
+    **Found while correcting:**
+    - Example 12 (a name given by `maria` is seen by `rafal`) also needs made-up data that outlast a change of the user. The rule in `ui-frame` covers it.
+    - The end of example 1 (the row in Reservations) could not be checked in `hold-and-confirm`, because the list may not exist yet. It says so now; `connect-reservations` checks all of example 1.
+
+    **Assumption:** made-up reservations are taken away from the real free rooms in the read model, so no component changes when they are connected.
+
+    F9 to F13 were answered in attempt 1 and nothing about them changed.
+
+    **Checks:** `specs documents validate` was run after the changes; SpecFlow resolved the new context references. No build or test was run, because no project code changed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F14
+        change: addressed
+        text: Example 10 moved to connect-reservations, as anna at 375 px on New stay, Reservations, one reservation and (hotel B) Rooms. connect-rights-and-hotels keeps the name on top and the places that change with the hotel, and says where example 10 is checked. No new dependency.
+      - id: F15
+        change: addressed
+        text: 'hold-and-confirm: the three states are in the scope, with their codes, so its verification covers them, and in its tests. The section "Rights that cannot be read" is in its context. connect-reservations checks piotr with the real service Reservations stopped and started again.'
+      - id: F16
+        change: addressed
+        text: "ui-frame, Made-up data: changes are kept in the browser across a reload and a new sign-in, all its windows see them, and they can be reset. The read model of free rooms takes away the rooms that made-up reservations hold. Both have a test. connect-reservations removes this."
+      - id: F17
+        change: addressed
+        text: The way from the list to a reservation and back, with view and filters, by the heading and by the browser, is checked in connect-reservations, which has both screens. one-reservation tests only the address it leads back to; reservation-list says where the whole way is checked. No new dependency.

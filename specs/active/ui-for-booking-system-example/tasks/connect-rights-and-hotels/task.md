@@ -22,8 +22,8 @@ Connects the navigation and the place "Hotels" to R1 to R4 and A1 to A3 (AC9, AC
 ## Verification
 
 - In `examples/BookingSystem/web`: `npm run typecheck`, `npm test`, `npm run build`
-- In the running Compose setup, started from an empty volume with the demo script (AC16): examples 8, 10, 12, 13, 14 and 15 of `ux.md`. For example 12 use the hotel without a name of `anna`, because the script names A and B.
-  Also as `anna`: the places change with the hotel, and a name can be given and removed.
+- In the running Compose setup, started from an empty volume with the demo script (AC16): examples 8, 12, 13, 14 and 15 of `ux.md`. For example 12 use the hotel without a name of `anna`, because the script names A and B.
+  Also as `anna`: the name on top and the places change with the hotel, and a name can be given and removed. Example 10 needs all screens and is checked in `connect-reservations`.
 - As `maria`, over HTTP: naming hotel B is refused
-- The refusals of the real API were seen on the screen: `hotel.has-rooms` (a room registered while the dialog is open), `hotel.already-added` (two windows), 404
+- The refusals of the real API were seen on the screen: `hotel.has-rooms` (a room registered in Swagger while the dialog is open), `hotel.already-added` (two windows), 404
 - Screens that look different than at their acceptance: the check of `development.ui-design` again, and tell the owner

@@ -7,7 +7,7 @@ The place "Reservations" (AC3, AC4).
 - Filters by room (found by typing) and dates of stay (the calendar, here with past days too), "Clear".
 - "Current", "Waiting" with its number, "Past and cancelled", with the order and the badges of "Reservations" in `ux.md`.
 - 50 rows, "Show more", "Showing x of y".
-- The whole row opens the reservation. View and filters are in the address and stay when the user comes back.
+- The whole row opens the reservation. View and filters are in the address, so they are there again when the user comes back; the whole way is checked in `connect-reservations`.
 - States: loading, failed, nothing fits, nothing here, names of rooms missing.
 - "All waiting (n)" on New stay opens the view "Waiting".
 - The rows are made up in the shape of R5, several hundred of them, so that filters, order and pages can be judged.

@@ -6,6 +6,7 @@ Connects New stay, Reservations, the page of a reservation and "Take out of use"
 
 - Reads: waiting rows and the number in the navigation, the three views with filters and pages, one reservation, current reservations of a room.
 - Actions: reserve, confirm, cancel, propose, withdraw.
+- Free rooms come from the API alone again.
 - Delete `made-up.ts`, what only it needed, and its rule in `booking-frontend.md`.
 
 **What must be right**
@@ -26,5 +27,8 @@ Connects New stay, Reservations, the page of a reservation and "Take out of use"
   - AC7: "Take out of use" with real reservations
   - AC11, AC12: Availability stopped, then RoomManagement stopped; no second reservation after "Try again" (count them)
   - AC13: two windows with the same room, and with the same reservation
+- AC9: example 10 of `ux.md` as `anna`, at 375 px, on New stay, Reservations, one reservation and, in hotel B, Rooms
+- From the list with a view, a room and dates to a reservation and back, by the heading and by the browser: view and filters are still there
+- `piotr` with the service Reservations stopped: New stay with free rooms, and "Reserve" fails with its message. Start the service: after "Reserve", or after coming back to the window, "You have no access to reservations"
 - AC4: a hotel with several hundred reservations, most of them cancelled. Make them through the API for this check only and say how.
 - Screens that look different than at their acceptance: the check of `development.ui-design` again, and tell the owner

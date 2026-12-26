@@ -27,6 +27,10 @@ The first screens of the UI and the project they live in: sign-in, navigation, t
 - It answers what the API does not have yet: rights (R1 to R3), hotels (R4, A1 to A3), and everything about reservations. Reserving, confirming and the other actions exist, but every one of them has to read the
   reservation before or after (R6), so reads and actions of reservations stay made up together until they are connected.
 - Rooms and free rooms come from the API that exists, from the beginning. Made-up data use the ids of the demo hotels and rooms.
+- What the user changes in made-up data is kept in the browser: it survives a reload and a new sign-in, also of another user, and all windows of this browser see it. There is a way back to the first state. Without this,
+  examples 2, 5 and 12 of `ux.md` cannot be checked.
+- The two kinds of data meet in one place, the read model of free rooms: from the real answer it takes away the rooms that a made-up reservation holds in these days (a hold or proposal whose time runs, or a confirmed
+  stay). So a room is gone from the list after "Reserve", and free again after cancelling. This goes away when reservations are connected.
 - Every state that the owner has to accept can be opened in the development server without stopping a service. How is up to this Task; the document says it.
 
 ## Tests
@@ -34,6 +38,7 @@ The first screens of the UI and the project they live in: sign-in, navigation, t
 - Places and actions by rights as plain functions: one hotel, two hotels with different roles, all hotels, none, unknown in part and in whole, no hotel to choose.
 - The chosen hotel: remembered, no longer allowed, first by name.
 - Sign-in: 401 leads to the identity host and back to the same address.
+- Made-up data: kept after a reload, seen by a second window, and free rooms without the held ones.
 - Directions between features.
 
 ## Verification
