@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 87bec3b5-ef2c-885d-b471-d09324024353
+noteId: aa4cd600-102f-8f86-93d8-febbee06050c
+previous: df2dd9f6-5fd6-8cec-b9a5-1756e9e3a9cb
+at: 2026-12-26T08:38:53.617Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Leave it out of this Specification.
+  route:
+    kind: in-place
+  answer: recommendation
+  escalation: df2dd9f6-5fd6-8cec-b9a5-1756e9e3a9cb
