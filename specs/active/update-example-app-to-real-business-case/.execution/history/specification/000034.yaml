@@ -1,0 +1,153 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: breakdown-review
+attempt: 3
+sequence: 34
+startedAt: 2026-12-26T08:26:55.749Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+hostData:
+  kind: agent-attempt
+  attemptId: 39011352-380b-41d0-849d-d478616df3fd
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 26a17918c06cea400408c8b1693d15b773813085b9958d997b0bd263604414b1
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T08:32:11.102Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 64815bfa-5436-4556-80cb-b9f5e79f10a0
+requestDigest: e33ea2956ab96c03e416dbcd7f2176e05760336e4b17fab675b5bcefe544a713
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    The four new Tasks cover all 8 notes as the owner asked, and the finished Tasks stay closed. Two minor findings; neither stops the work, and a note on each of the two Tasks carries the correction.
+
+    **What the owner approves with this result**
+
+    - The four Tasks and their order. `tests-under-load` comes last, because it checks the code of the other three.
+    - **A change for users of `NEvo.Web`:** `OAuthAuthenticationStrategy` keeps its token, for every application that reuses an instance and not only for the example. No public API changes.
+    - **A new answer in the monolith:** when an operation loses a race through its event, the user gets 409 and repeats, no longer 500.
+    - **More text in the outbox table:** `LastError` contains up to 1,000 characters of the receiver's reason.
+
+    **Not approved with it:** the new method `TreatAsTransient` and looking through the wrapper of EF Core. Decision request 9bc1ccac asks for them, and `outbox-failure-handling` must not start before the answer. The index for SQLite
+    (aa4cd600) is open too; no Task depends on it.
+
+    **What I checked**
+
+    - Every statement of the Tasks about today's code, by reading it: the two places that refuse an `InvalidOperationException`, the leases, the REST transport, the token client, `IssuerOf`, and who publishes which event.
+    - A kept token that a receiver rejects gives 401 without `nevoOutcome`. The event is then deferred and not counted, so nothing is set aside by mistake.
+    - **Run with the real monolith on SQL Server LocalDB**, 6 cases: a user's operation while another guest reserves the same room.
+
+    | Operation | Today | Repeated |
+    |---|---|---|
+    | Deactivate, cancel, withdraw, confirm | 500 with the text of EF Core | 200 |
+    | Change again, two kinds of isolation | 200, the race cannot happen | - |
+
+    - `specs documents validate` and `docs check`: valid.
+
+    **What I did not cover:** the shapes of the EF Core errors (I rely on the author's run), and the root build and tests, because no code changed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F42
+        change: raised
+        place: architecture.md, table of codes for a version conflict; Task monolith-event-conflicts, table and third point of the scope
+        severity: minor
+        text: |-
+          "Changing" a reservation is listed as an operation that can lose a race with its own event. It cannot. `ChangeReservationPeriod` holds the new period first, and `HoldRoom` saves the same room in the same transaction. The row
+          then stays locked until the commit, so nobody can change the room before `PeriodGivenUp` is handled.
+
+          Run with the real monolith on LocalDB, with the save for the event held back: the other guest waited for the lock, and the change answered 200, with `READ_COMMITTED_SNAPSHOT` on and off. Deactivating, cancelling, withdrawing and
+          confirming did lose the race and answered 500.
+
+          Impact: a test that the Task asks for cannot be written, and the architecture describes a case that does not happen. Expected fix: remove "changing" from both tables, and the point about releasing the hold from the Task.
+          Until then note 2b5f29cc on the Task says so.
+      - id: F43
+        change: raised
+        place: api-draft.md, number 5 ("Without a rule nothing changes"); Task outbox-failure-handling, scope 1
+        severity: minor
+        text: |-
+          The promise "without a rule nothing changes" does not follow from the design as written (read in the code, not run). When both places look through the wrapper of EF Core, two answers change without a rule:
+
+          - The engine asks `TransactionRetryOptions.ShouldRetry` also for a wrapped error. Today it never gets there.
+          - The coordinator accepts a `DbException` with `IsTransient`, so with a database provider that sets it a wrapped error is retried.
+
+          Impact: only applications that turned retries on, but the owner is asked to approve exactly this promise. Expected fix: say that for a wrapped error only the rules decide (the engine asks the provider, not `ShouldRetry`; the
+          provider asks the rules, not the coordinator), or name both as changes. Until then note e50576ef on the Task asks for the first.
+confirmation:
+  state: pending
