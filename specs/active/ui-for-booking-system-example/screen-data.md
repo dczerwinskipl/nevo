@@ -201,6 +201,8 @@ One shape for all (`src/NEvo.Messaging.Web/RoutesExtensions.cs:131`): a problem 
 
 ### Where it runs
 
+The UI is started and checked with the services only (U3, U6 in the [overview](overview.md#owner-decisions-2026-12-26)).
+
 | Setup | Booking API for the browser |
 | --- | --- |
 | Monolith | One address, `http://localhost:7210` |
@@ -220,7 +222,6 @@ One shape for all (`src/NEvo.Messaging.Web/RoutesExtensions.cs:131`): a problem 
 ### Not known
 
 - How many rooms, hotels and reservations a screen should be ready for. Nothing in the repository says it.
-- Whether the UI has to work with both setups or only with one.
 - How often the overdue cases happen. The documentation describes them, but there is no real use to learn from.
 
 ### How this was checked
