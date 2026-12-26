@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: b89b464f-3380-8db6-bd5a-3c94bfc616e9
+noteId: 2b5f29cc-fa62-86d7-805f-22bcc65e70d3
+previous: null
+at: 2026-12-26T08:55:49.266Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 88a6f4e2-feff-45c3-a2d0-4fe02a62a8a8
+  sessionId: f2f04db7-1d0f-46f3-8958-3370471af2b6
+  taskId: monolith-event-conflicts
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Followed: no race test expects 409 for a change of period and nothing special releases the hold. The translation is in the publishing call that GiveUpAsync uses, so a change is covered, and HoldAsync releases after any error."
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs

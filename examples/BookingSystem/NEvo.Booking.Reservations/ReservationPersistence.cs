@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NEvo.Authorization;
 using NEvo.Booking.Reservations.Domain;
 using NEvo.Core;
+using NEvo.Messaging.Events;
 using static LanguageExt.Prelude;
 
 namespace NEvo.Booking.Reservations;
@@ -29,4 +30,15 @@ internal static class ReservationPersistence
             return Refusals.ReservationChangedMeanwhile.ToException();
         }
     }
+
+    /// <summary>
+    /// Publishes what happened to a reservation. A handler in the same host runs inside the operation; when it loses a race, the
+    /// operation is refused as for a lost race of its own. Every other error stays as it is.
+    /// </summary>
+    public static async Task<Either<Exception, Unit>> PublishChangeAsync(
+        this IEventPublisher events, Event change, CancellationToken cancellationToken) =>
+        (await events.PublishAsync(change, cancellationToken)).MapLeft(error =>
+            error is AggregateException failures && failures.InnerExceptions.All(failure => failure is DbUpdateConcurrencyException)
+                ? Refusals.ReservationChangedMeanwhile.ToException()
+                : error);
 }

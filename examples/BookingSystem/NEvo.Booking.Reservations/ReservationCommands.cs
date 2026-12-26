@@ -132,7 +132,7 @@ public sealed class CancelReservationHandler(IAuthorizer authorizer, Reservation
             .BindAsync(reservation => reservation.Cancel()
                 .MapLeft(RefusalTranslation.ToException)
                 .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
-                .BindAsync(_ => events.PublishAsync(new ReservationCancelled(reservation.Id), cancellationToken)));
+                .BindAsync(_ => events.PublishChangeAsync(new ReservationCancelled(reservation.Id), cancellationToken)));
 }
 
 internal static class HoldingARoom
@@ -160,6 +160,6 @@ internal static class HoldingARoom
     public static Task<Either<Exception, Unit>> GiveUpAsync(
         this IEventPublisher events, Guid reservationId, Option<Guid> holdId, CancellationToken cancellationToken) =>
         holdId.Match(
-            Some: id => events.PublishAsync(new PeriodGivenUp(reservationId, id), cancellationToken),
+            Some: id => events.PublishChangeAsync(new PeriodGivenUp(reservationId, id), cancellationToken),
             None: () => UnitExt.DefaultEitherTask);
 }

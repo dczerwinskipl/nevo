@@ -9,7 +9,8 @@ using static LanguageExt.Prelude;
 namespace NEvo.Booking.Availability;
 
 // The module keeps its own list of rooms from the events of RoomManagement. A version conflict stays an error here, so that the
-// event is sent again (between services) or the change of RoomManagement is rolled back (in one host).
+// event is sent again (between services). In one host the change of RoomManagement is rolled back; RoomManagement turns the
+// error into its own refusal.
 
 public sealed class RoomRegisteredHandler(AvailabilityDbContext db) : IEventHandler<RoomRegistered>
 {

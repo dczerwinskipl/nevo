@@ -7,8 +7,9 @@ using static LanguageExt.Prelude;
 
 namespace NEvo.Booking.Availability;
 
-// What reservations no longer need. A version conflict stays an error here, so that the event is sent again (between services) or
-// the change of the reservation is rolled back (in one host). Nothing there is success, so an event can be repeated.
+// What reservations no longer need. A version conflict stays an error here, so that the event is sent again (between services).
+// In one host the change of the reservation is rolled back; Reservations turns the error into its own refusal. Nothing there is
+// success, so an event can be repeated.
 
 public sealed class ReservationCancelledHandler(AvailabilityDbContext db) : IEventHandler<ReservationCancelled>
 {

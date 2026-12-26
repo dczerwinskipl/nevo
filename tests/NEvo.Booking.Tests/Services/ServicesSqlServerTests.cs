@@ -82,6 +82,24 @@ public sealed class ServicesSqlServerTests
         await OverlappingReservationScenarios.DuringASlowConfirmationAsync(system, secondOperation);
     }
 
+    [SqlServerTheory]
+    [Trait("Category", "SqlServer")]
+    [InlineData("deactivate")]
+    [InlineData("cancel")]
+    [InlineData("withdraw")]
+    [InlineData("confirm")]
+    public async Task AnOperation_WhoseEventLosesARace_Succeeds_AndTheEventArrives(string operation)
+    {
+        // Only Availability has two writers here.
+        await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
+        await using var system = await ServicesSystem.StartAsync(new(Users.All) { SqlServerForAvailability = availability.ConnectionString });
+        var race = await EventRaceScenario.PrepareAsync(system, operation);
+
+        await (await race.RunAsync()).ShouldBeOkAsync();
+
+        await Eventually.HoldsAsync(race.ShouldBeDoneAsync);
+    }
+
     private static async Task ShouldBeMigratedAsync(IServiceProvider services, Type module, bool audited = true)
     {
         await using var scope = services.CreateAsyncScope();

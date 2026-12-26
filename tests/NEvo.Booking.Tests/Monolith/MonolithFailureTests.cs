@@ -90,6 +90,24 @@ public sealed class MonolithFailureTests
         await system.ShouldBeFreeAsync(roomId, Later); // and the new one is still a hold
     }
 
+    /// <summary>Only a lost race of an event is a refusal. Availability fails here while it handles the event.</summary>
+    [Theory]
+    [InlineData("deactivate")]
+    [InlineData("cancel")]
+    [InlineData("withdraw")]
+    [InlineData("confirm")]
+    public async Task AnEventThatFailsForAnotherReason_IsStillAnError_AndNothingIsStored(string operation)
+    {
+        await using var system = Start();
+        var scenario = await EventRaceScenario.PrepareAsync(system, operation);
+        system.Saves.FailClaims = true;
+
+        (await scenario.OperateAsync()).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+
+        system.Saves.FailClaims = false;
+        await scenario.ShouldBeUnchangedAsync();
+    }
+
     /// <summary>The identity host is stopped after the user has signed in there. Nobody can sign in then; that is not tested.</summary>
     [Fact]
     public async Task WithoutTheIdentityHost_ASignedInUserGoesOnWorking()

@@ -10,6 +10,7 @@ namespace NEvo.Booking.Tests;
 public sealed class SaveProbe : SaveChangesInterceptor
 {
     private Pause? _confirmation;
+    private Pause? _eventSave;
     private TaskCompletionSource? _reservationSave;
 
     /// <summary>Every save of Availability fails while this is set.</summary>
@@ -17,6 +18,12 @@ public sealed class SaveProbe : SaveChangesInterceptor
 
     /// <summary>Holds back the next confirmation of a claim, until it is released.</summary>
     public Pause PauseNextConfirmation() => _confirmation = new Pause();
+
+    /// <summary>
+    /// Holds back the next save that an event leads to in Availability (a claim is removed or a room deactivated), until it is
+    /// released.
+    /// </summary>
+    public Pause PauseNextEventSave() => _eventSave = new Pause();
 
     /// <summary>Completes when Reservations saves the next time: the operation has read its state by then.</summary>
     public Task NextReservationSave() => (_reservationSave = Signal()).Task;
@@ -35,6 +42,13 @@ public sealed class SaveProbe : SaveChangesInterceptor
             if (confirms && Interlocked.Exchange(ref _confirmation, null) is { } pause)
             {
                 await pause.HoldAsync(cancellationToken);
+            }
+
+            var ofAnEvent = availability.ChangeTracker.Entries<Claim>().Any(claim => claim.State == EntityState.Deleted)
+                || availability.ChangeTracker.Entries<Room>().Any(room => room.Property(x => x.IsActive).IsModified);
+            if (ofAnEvent && Interlocked.Exchange(ref _eventSave, null) is { } eventPause)
+            {
+                await eventPause.HoldAsync(cancellationToken);
             }
         }
         else if (eventData.Context is ReservationsDbContext)

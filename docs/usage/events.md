@@ -89,6 +89,10 @@ failure marks the transaction rollback-only and stops later handlers. An isolate
 isolated handlers fail, a publishing command can handle that result and commit.
 A root event returning `Left` rolls back its own transaction.
 
+The handlers of an event in the publisher's host run inside the publisher's operation, so their errors are its result,
+inside an `AggregateException`, also a single one. A publisher that answers one kind of error differently, for example
+a version conflict as a refusal, checks **every** inner exception. Receivers in other hosts cannot fail the publisher.
+
 Parallel handlers cannot share a transaction. They default to `Suppress`.
 Use `[Transactional(TransactionPropagation.RequiresNew)]` on a handler for an
 independent commit. A sibling failure cannot undo that commit. The default

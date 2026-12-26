@@ -1,0 +1,117 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+taskId: monolith-event-conflicts
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T08:39:16.135Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f2f04db7-1d0f-46f3-8958-3370471af2b6
+hostData:
+  kind: agent-attempt
+  attemptId: 88a6f4e2-feff-45c3-a2d0-4fe02a62a8a8
+  workspaceId: ff4f522a-71ed-4df3-afe2-305e1894586d
+  contextDigest: ef8cb2df351ab6cc5405ae6dbf64bc0a8680613d2dab642359a32a52181b519e
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T08:55:54.480Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f2f04db7-1d0f-46f3-8958-3370471af2b6
+requestDigest: 3430116509a3ade7506d9189496ccf01f486646ec4faf783094456a04bfdb9f3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - Reservations (`PublishChangeAsync` in `ReservationPersistence.cs`) and RoomManagement (in `RoomCommands.cs`) turn an event error into their own `reservation.changed-meanwhile` / `room.changed-meanwhile`, only when every inner exception of the `AggregateException` is a `DbUpdateConcurrencyException`. Used for `ReservationCancelled`, `PeriodGivenUp` and `RoomDeactivated`. `RoomRegistered` is not in the Task's table and publishes as before.
+    - Availability handlers: comments corrected only.
+    - Tests: `Scenarios/EventRaceScenario.cs`, used by a SQL Server theory in the monolith (409, nothing stored, repeat succeeds) and between services (200, event arrives); an SQLite theory that another error of the event is still 500; `SaveProbe.PauseNextEventSave`.
+    - Docs: `guides.example-app-walkthrough` (two people at once) and `guides.events` (a sentence was needed: errors of a same-host handler reach the publisher inside an `AggregateException`).
+
+    ## Checks
+    - Red first, the new tests before the production change: 4 monolith SQL Server cases failed with 500 and EF Core's text; the other 8 passed. (A first run also failed on invalid dates in the new test, fixed before this one.)
+    - `dotnet test tests/NEvo.Booking.Tests` after the change: 338 passed, 0 failed, 0 skipped.
+    - `dotnet build`: succeeded, 1 warning (CS8767 in `tests/NEvo.Authorization.Tests/Fixtures.cs`, a file this Task does not change).
+    - `dotnet test --no-build` from the root, 23 test projects: 1 failed, 0 skipped. `NEvo.Booking.Tests` 338/338. The failure is `OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` in `NEvo.Messaging.EntityFramework.Tests` (a step took 1m 0.008s, limit 1m). That project alone right after: 210 passed, 0 failed. Recorded as a note.
+    - `nevo-specflow docs check --write`: OK, 69 documents, index current.
+    - `Category=SqlServer` tests really ran (LocalDB).
+
+    ## Assumptions and limits
+    - No race test for changing a period: per note 2b5f29cc its own `HoldRoom` locks the room first, so it cannot lose this race (I did not re-run that observation). Its conflict path is the same `GiveUpAsync` call as withdraw and confirm; the release of its new hold on such a conflict is therefore not exercised by a test.
+    - No test for an event with mixed errors: each of these events has one handler, so the host cannot produce one.
+    - The two translations are the same few lines in two modules, as the Task asks each module to translate for itself.
+  artifacts: []

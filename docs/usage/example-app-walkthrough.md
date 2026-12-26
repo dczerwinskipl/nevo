@@ -298,6 +298,14 @@ other gets `409 reservation.changed-meanwhile`, looks again and repeats. Two gue
 get `409 room.changed-meanwhile`, also for different days. This is the same in both setups: it is not a cost of the split.
 It is hard to produce by hand; the tests do it.
 
+Cancelling a reservation, withdrawing or confirming a changed period and deactivating a room also free or close something
+in Availability, with an event. Another guest can take the same room at that moment:
+
+- **Monolith:** the event is handled inside your operation. You get `409 reservation.changed-meanwhile`, or
+  `409 room.changed-meanwhile` for a deactivation; nothing is stored, and you repeat.
+- **Services:** your operation succeeds. Availability handles the event later, and the event is sent again until it
+  succeeds or runs out of attempts ([outbox delivery](inbox-outbox.md#deliver-events-to-other-hosts)).
+
 ## Command or event
 
 | In this system | Kind | Why |
