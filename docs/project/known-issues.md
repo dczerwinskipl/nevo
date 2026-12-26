@@ -148,6 +148,22 @@ code-fix backlog.
 - **Severity / usage recommendation:** Follow the example's shape.
 - **Source:** `NEvo.Web`.
 
+## `MapQueryEndpoint` cannot take a query without parameters
+
+- **Affected feature:** `NEvo.Messaging.Web`'s `MapQueryEndpoint<TQuery, TResult>`.
+- **Current behavior:** The query is bound with `[AsParameters]`. For a query record without parameters, ASP.NET binds the
+  id and the creation time of the message from the address, so a request without them is answered with `400`.
+  `ToHttpResult`, which turns a failure into `403`, `404` or `409`, is internal.
+- **Practical consequence:** Such a query needs a route of its own that dispatches the message, and that route cannot
+  translate errors in the same way. Two places work around it: `src/NEvo.Iam.Web/IamEndpointRouteBuilderExtensions.cs`
+  (inside the repository it can use `ToHttpResult`), and the `my-rights` routes of the booking system
+  (`examples/BookingSystem`), where a failure is thrown and becomes `500`.
+- **Intended behavior:** Not decided. Both creating a query without parameters in `MapQueryEndpoint` and making the
+  translation public change the public API of the package.
+- **Severity / usage recommendation:** Map such a query with `MapGet` and `IQueryDispatcher`.
+- **Source:** `NEvo.Messaging.Web` (`RoutesExtensions.cs`).
+- **Related spec/task:** Found during the `ui-for-booking-system-example` specification, which does not repair it.
+
 ## An `[Audited]` handler without a default store key fails with an unclear error
 
 - **Affected feature:** `NEvo.Messaging.Audit`'s audited message handlers.

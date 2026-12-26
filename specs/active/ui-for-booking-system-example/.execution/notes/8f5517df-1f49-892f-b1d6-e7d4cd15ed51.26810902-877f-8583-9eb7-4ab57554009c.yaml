@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 26810902-877f-8583-9eb7-4ab57554009c
+noteId: 8f5517df-1f49-892f-b1d6-e7d4cd15ed51
+previous: 2e58ce17-a547-8214-b51b-c778f6191ef3
+at: 2026-12-26T15:24:30.448Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 21258a70-a2cf-4314-a4c0-a8d81b793cc0
+  sessionId: 6c5b4487-f991-4043-819b-7a3703f67d60
+  taskId: own-rights-api
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Added the limit of MapQueryEndpoint and its two workarounds to docs/project/known-issues.md, and mapped the three my-rights routes with MapGet. The package is unchanged, as the Task says: the idea of changing its public API is recorded in that entry as not decided."
+  refs:
+    - path: docs/project/known-issues.md
+    - path: examples/BookingSystem/NEvo.Booking.Reservations.Api/ReservationRoutes.cs

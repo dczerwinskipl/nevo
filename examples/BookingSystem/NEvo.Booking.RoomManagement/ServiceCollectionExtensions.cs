@@ -18,6 +18,7 @@ public static class RoomManagementServiceCollectionExtensions
             options.Handlers.Add(typeof(DeactivateRoomHandler));
             options.Handlers.Add(typeof(GetRoomsHandler));
             options.Handlers.Add(typeof(GetRoomNamesHandler));
+            options.Handlers.Add(typeof(GetMyRoomRightsHandler));
         });
 
     /// <summary>The permissions of the module. The host composes its roles from them.</summary>

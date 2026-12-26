@@ -1,0 +1,117 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: own-rights-api
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T15:08:29.720Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6c5b4487-f991-4043-819b-7a3703f67d60
+hostData:
+  kind: agent-attempt
+  attemptId: 21258a70-a2cf-4314-a4c0-a8d81b793cc0
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 5cc178e24579d770863e06ac39d0261a2d3773b13e15440241645e1fc62a5a28
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T15:24:34.725Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6c5b4487-f991-4043-819b-7a3703f67d60
+requestDigest: 99c2716a7085693ba5c78fced4f8cce23a644e9fc1011b2a13a2849652d2e119
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## What was done
+
+    - R1 `GET /api/rooms/my-rights`, R2 `GET /api/availability/my-rights`, R3 `GET /api/reservations/my-rights`. Each module has its own message, types and handler (`MyRoomRights.cs`, `MyAvailabilityRights.cs`, `MyReservationRights.cs`), registered in the module, and a `MapGet` that dispatches the message and requires a sign-in. A failure is thrown and becomes 500. Nothing changed in `src/`, no new reference or package.
+    - `docs/project/known-issues.md`: entry about `MapQueryEndpoint` and a query without parameters, with both workarounds.
+    - Tests: in `AuthorizationScenarios` (monolith, `local-roles`, `claims-roles`) one role, two roles in two hotels, the same hotel from two roles listed once, no rights gives `{"rights":[]}`, no token gives 401; all hotels with `admin` in `EmbeddedIamAuthorizationTests`; a service that holds `rooms.call` / `availability.call` gets an empty answer (`ServiceAuthorizationTests`).
+
+    ## Checks
+
+    - `dotnet build`: 0 errors.
+    - `dotnet test` from the root, after the last change: exit 0, 24 test projects, 2311 tests, 0 failed, 0 skipped (`NEvo.Booking.Tests`: 356 passed).
+    - `nevo-specflow docs check`: OK, 69 documents, index current.
+    - Not run: the hosts by hand or in Docker; the routes are covered over HTTP by the scenarios. `NEvo.Iam.AdminUi.Tests` is not in the solution and nothing it covers changed.
+
+    ## Assumptions
+
+    - Inside an answer the permissions come in the order read, then manage, and hotel ids are sorted. The contract fixes no order.
+    - The answer names an explicit list of the module's permissions, so `rooms.call` and `availability.call` cannot appear. A new user permission has to be added to that list; for `hotels.manage` the `hotels-api` Task already asks for it in R1 (`GetMyRoomRightsHandler`).
+  artifacts: []

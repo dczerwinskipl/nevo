@@ -28,6 +28,7 @@ public static class AvailabilityServiceCollectionExtensions
             options.Handlers.Add(typeof(CompleteMaintenanceHandler));
             options.Handlers.Add(typeof(CancelMaintenanceHandler));
             options.Handlers.Add(typeof(GetFreeRoomsHandler));
+            options.Handlers.Add(typeof(GetMyAvailabilityRightsHandler));
         });
     }
 

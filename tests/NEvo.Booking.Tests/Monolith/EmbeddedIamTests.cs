@@ -18,6 +18,26 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
         Task.FromResult<IBookingSystem>(new MonolithSystem(users));
 
     [Fact]
+    public async Task MyRights_OfTheAdministrator_AreForAllHotels()
+    {
+        var admin = new User("admin", null);
+        string[][] permissions =
+        [
+            ["rooms.read", "rooms.manage"],
+            ["availability.read", "maintenance.manage"],
+            ["reservations.read", "reservations.manage"]
+        ];
+
+        foreach (var ((module, path), expected) in MyRights.Zip(permissions))
+        {
+            var rights = await RightsAsync(System.Client(module, System.Token(module, admin)), path);
+
+            rights.Select(right => right.Permission).Should().Equal(expected);
+            rights.Should().OnlyContain(right => right.AllHotels && right.Hotels.Length == 0);
+        }
+    }
+
+    [Fact]
     public async Task ARoleClaim_GrantsNothing()
     {
         // A correctly signed token of a user without a role, which claims one.
