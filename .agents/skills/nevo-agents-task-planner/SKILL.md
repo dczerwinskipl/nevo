@@ -32,8 +32,8 @@ Decompose an approved Specification and design into cohesive, dependency-ordered
   - `implementation`: the API and data of one decided gap, with its contract tests.
   - `ui-screens`: one new or redesigned screen or flow. The owner accepts it on made-up data first, so it does not wait for the API. Name its mockup in the
     context of the Task.
-  - connecting a screen to the API belongs to its `ui-screens` Task when the API can be ready before that Task. Make it a separate `ui-implementation` Task,
-    depending on both, only when the screens go first; its acceptance is that no made-up data is left and the refusals of the real API are shown.
+  - A `ui-screens` Task never depends on a Task that builds an API. It connects what the API has today. Data from a new API gets a separate
+    `ui-implementation` Task that depends on both; its acceptance is that no made-up data is left and the refusals of the real API are shown.
   - `ui-implementation` also for a small change of an existing screen that needs no acceptance on the way.
 - Populate each Task's required context (`--context` / `--context-file`) with only the exact inputs the Implementer needs, preferring targeted section references (`project-doc:<id>#<sectionId>`) over whole documents.
 - Schedule characterization tests before behavior-changing refactors. Never expand scope beyond the approved Specification.

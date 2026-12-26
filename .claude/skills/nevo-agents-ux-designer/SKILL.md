@@ -89,7 +89,7 @@ the screens. After each answer say what follows from it and go on by yourself; d
 5. **Limits.** Rights, amounts from none to very many, slow or partial data, phone, both languages.
 6. **Scope.** What this work does not solve, and how success will be checked.
 
-Write the result into the UX document as you go. Mark an assumption as one, with what would confirm it. Leave the step when no open answer could
+Write the goal, what is out of scope, the limits and the acceptance criteria into `overview.md`, and the rest into the UX document, as you go. Mark an assumption as one, with what would confirm it. Leave the step when no open answer could
 change which screens there are and what they are for.
 
 ## Mocks and their handover
@@ -107,6 +107,7 @@ A mock is a question to the owner: is this the right screen? It is not the imple
 - **Data are invented but true to life**: the names, lengths and amounts this feature really has, with one very long and one missing value. Never the data
   of real people. Mark on the mock, or in the sentence beside it, what the API does not have.
 - **Variants only for an open choice**, two or three, each as its own mock with one sentence on what it is good for, and your recommendation.
+- **One language is enough** in the mock; the texts of the other one are in the UX document.
 - **A correction is the next version of the same mock.** Say what changed. Do not bring back what the owner rejected.
 - Before the owner sees it, look at the rendered mock wide and at 375 px, in the light and the dark theme, with the check of
   `development.ui-design`.
@@ -114,9 +115,9 @@ A mock is a question to the owner: is this the right screen? It is not the imple
 **Hand over**, when the owner has chosen:
 
 - the chosen version of every screen as a mockup document, nothing rejected
-- the UX document: for each screen its purpose and what is seen first, its parts with the question each one answers, its states, actions and refusals, the
+- the UX document, with the sections "Screens and states", "Texts", "Components and gaps in Nevo UI" and "Left out on purpose": for each screen its purpose and what is seen first, its parts with the question each one answers, its states, actions and refusals, the
   texts in both languages, the components of Nevo UI and gaps in it, and what was left out on purpose
-- the screen data document: for every value and action on the screens whether it exists (with the source), exists in another form, or is missing (with what
+- the screen data document, with the sections "Data on the screens" and "Missing data": for every value and action on the screens whether it exists (with the source), exists in another form, or is missing (with what
   the user loses without it). Do not design the API for it.
 
 The next person has only these documents. If they would have to ask you, it is not finished.
@@ -142,6 +143,13 @@ can still be a bad screen.
 5. **Use of Nevo UI.** No copy or override of a component, no value in place of a token, no class of a token that does not exist, no unasked
    change of the look. Workarounds are in one place and say what they wait for.
 6. **Layout.** Repeat the measurements of "Check the rendered screen" at the widths, in the languages and themes it names.
+
+**For a mock** the rendered page is the mock itself, and it is not built from the real components:
+
+- Look at it at about 1440 and 375 px in both themes, in the one language it has. Read the texts of the other language in the UX document.
+- Check the use of Nevo UI in the UX document: does the named component exist and can it do this, and is every gap named? A difference in pixels from
+  the real component is not a finding.
+- States that only the UX document describes are enough, unless the owner cannot decide without seeing one.
 
 For every finding give the place, what the user loses, and the expected result, with the severity from the reviewer role. Say whether the
 decision itself is wrong, its implementation is wrong, or a decision is missing; only the owner can give the last one. Do not propose

@@ -33,7 +33,7 @@ steps:
     archetype: ux-designer
     sessionGroup: ux
     interaction: interactive
-    purpose: Agree with the owner who the user is, their goal, the way through, the decisions they take and the information each one needs, usability and scope. The result is in overview.md and in the first sections of ux.md. No layout yet.
+    purpose: Agree with the owner who the user is, their goal, the way through, the decisions they take and the information each one needs, usability and scope. Goal, scope, limits and acceptance criteria are in overview.md, the rest in the first sections of ux.md. No layout yet.
     exitGates:
       - id: need-agreed
         type: document
@@ -129,11 +129,19 @@ steps:
     executors: [agent, human]
     archetype: solution-designer
     sessionGroup: solution
-    purpose: Design only the decided gaps - contracts, permissions, errors, persistence and verification in backend.md, public .NET APIs in api-draft.md. Name for each contract the screens that use it, so that screens and API can be built at the same time. The mockup, ux.md and backend.md must not contradict each other.
+    purpose: Design only the decided gaps - contracts, permissions, errors, persistence and verification in backend.md, public .NET APIs in api-draft.md. Name for each contract the screens that use it, so that screens and API can be built at the same time. The mockup, ux.md and backend.md must not contradict each other; when a screen cannot stay as accepted, send it back instead of changing it here. Finishing asks the owner to accept the contracts.
     transitions:
       - id: designed
         label: Solution designed
+        result: pass
         to: { step: breakdown }
+        continuation: auto
+        confirmation: owner
+      - id: screens-change
+        label: The screens have to change
+        result: fail
+        to: { step: screens }
+        feedback: required
         continuation: auto
   - id: breakdown
     kind: work
@@ -141,7 +149,7 @@ steps:
     executors: [agent, human]
     archetype: task-planner
     sessionGroup: breakdown
-    purpose: Draft Tasks that together cover the screens and the decided gaps, each one verifiable. Screens are ui-screens Tasks that name their mockup and need not wait for the API; what connects them to it has its own acceptance.
+    purpose: Draft Tasks that together cover the screens and the decided gaps, each one verifiable. Screens are ui-screens Tasks that name their mockup and never depend on a Task that builds an API; connecting them to a new API is a separate Task.
     produces: tasks
     exitGates:
       - id: specification-notes
@@ -171,6 +179,12 @@ steps:
         to: { step: solution }
         feedback: required
         continuation: auto
+      - id: screens-change
+        label: The screens have to change
+        result: screens-change
+        to: { step: screens }
+        feedback: required
+        continuation: auto
       - id: changes-requested
         label: Change the Tasks
         result: fail
@@ -180,7 +194,7 @@ steps:
   - id: implementation
     kind: wait-for-tasks
     title: Waiting for Tasks
-    purpose: The Specification is built, Task by Task.
+    purpose: The Specification is built, Task by Task. When a Task escalates because a screen is wrong, choose "Back to the screens" instead of the solution.
     transitions:
       - id: tasks-finished
         label: All Tasks finished

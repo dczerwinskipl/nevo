@@ -14,12 +14,15 @@ them before the code around them is finished, so a correction is still cheap.
 - Check the screens with "Check the rendered screen". Then show pictures of the running application in your answer: every screen at 1440 and 375 px, the states that
   matter, and one in the dark theme. Use `publish_artifact` when it is there. Under each picture one sentence: what to look at, or what differs from the
   mock and why. Never a picture with the data of real people.
-- Say how the owner can open the screens themselves, then finish the step. The owner accepts or sends it back with remarks.
+- Write down what you ask the owner to accept, in a UX document of the Task (`specs documents add … --task <task-id> --type ux --path ux.md`), with the
+  sections "Screens to accept" (each screen and how to open it) and "Differences from the mockup" (what and why, or "None"). When you published the
+  pictures, hand them over as mockup documents of the Task too. The reviewer has only this, not the conversation.
+- Then finish the step. The owner accepts or sends it back with remarks.
 
 **2. The full implementation.** The accepted screens are now the contract; a visible change needs the owner again.
 
-- Replace the made-up data with the API when it exists, and delete what you replaced. When the API comes with a later Task, leave the data in their one
-  file and name that Task in the report. Never let invented data reach a user as real.
+- Replace the made-up data with the API that exists today, and delete what you replaced. What waits for a new API stays in its one
+  file; name the Task that connects it in the report. Never let invented data reach a user as real.
 - Finish the behaviour: saves, refusals, rights, loading, what happens to a draft when the page changes.
 - Then go through "Review of the structure" of `development.react-code` as if the code was somebody else's, and correct it. Code from the first step
   that was only good enough for a picture does not stay.

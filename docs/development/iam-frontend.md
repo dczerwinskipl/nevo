@@ -131,6 +131,7 @@ throw when something asks for them earlier.
 it and what to do when one is missing. Every text is in `messages.ts` in both languages; the type checker finds a missing one.
 
 `admin/made-up.ts` has everything the screens show and the API does not return. Nothing else may invent data.
+Some older components import it directly; new code gets it through the read model, as [React code](react-code.md#made-up-data) says.
 
 ## Tests
 

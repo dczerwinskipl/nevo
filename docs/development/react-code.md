@@ -108,7 +108,7 @@ reason to look for such a part.
 A screen may be built before its data exists. Then:
 
 - everything invented is in one file, `made-up.ts`, and nothing else may invent data
-- it has the shape the screen will get and comes in through the read model or `api.ts`, so connecting the API changes these files and no
+- in new code it has the shape the screen will get and comes in through the read model or `api.ts`, so connecting the API changes these files and no
   component
 - it covers the states of the screen too: none, many, very long, refused, failed
 - it is easy to find what is still made up. When the API is connected, the entry is deleted in the same change

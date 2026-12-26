@@ -13,5 +13,5 @@ the screens. After each answer say what follows from it and go on by yourself; d
 5. **Limits.** Rights, amounts from none to very many, slow or partial data, phone, both languages.
 6. **Scope.** What this work does not solve, and how success will be checked.
 
-Write the result into the UX document as you go. Mark an assumption as one, with what would confirm it. Leave the step when no open answer could
+Write the goal, what is out of scope, the limits and the acceptance criteria into `overview.md`, and the rest into the UX document, as you go. Mark an assumption as one, with what would confirm it. Leave the step when no open answer could
 change which screens there are and what they are for.

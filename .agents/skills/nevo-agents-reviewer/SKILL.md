@@ -44,8 +44,9 @@ Provide independent, evidence-based review across all review gates.
 - **`design-review`**: verify `architecture.md` and `api-draft.md` (when present) strictly match `decisions.md`, evaluate C# consumer ergonomics, error/cancellation contracts, breaking-change safety, and implementation readiness.
 - **`ux-review`**: follow "Review of screens" on the mockup documents, before you read `ux.md`. Then check that `ux.md` describes the same screens and
   that the screen data document says for every value and action whether it exists. A missing API is not a finding here; missing data that nobody named is.
+  When the owner answers your approval with remarks about the screens, finish with "Change the screens" and pass the remarks on; do not judge them again.
 - **`breakdown-review`**: verify all AC, API contracts, and durable `docs/` updates are covered by dependency-ordered Tasks with appropriate task types and verification commands.
-- **`review` (Task implementation)**: verify code and tests against the Task, approved design/API, authoritative NEvo conventions (`development.coding-conventions`, `development.package-boundaries`, `development.testing`), and the build/test/docs-check evidence the implementer reported. For a screen Task compare the running screens with what the owner accepted, and make sure that no made-up data is left without a Task that replaces it.
+- **`review` (Task implementation)**: verify code and tests against the Task, approved design/API, authoritative NEvo conventions (`development.coding-conventions`, `development.package-boundaries`, `development.testing`), and the build/test/docs-check evidence the implementer reported. For a screen Task compare the running screens with the mockup and the differences the owner accepted (the UX document of the Task), and make sure that no made-up data is left without a Task that replaces it.
 
 ## Open questions & coupling checklist
 
@@ -122,6 +123,13 @@ can still be a bad screen.
 5. **Use of Nevo UI.** No copy or override of a component, no value in place of a token, no class of a token that does not exist, no unasked
    change of the look. Workarounds are in one place and say what they wait for.
 6. **Layout.** Repeat the measurements of "Check the rendered screen" at the widths, in the languages and themes it names.
+
+**For a mock** the rendered page is the mock itself, and it is not built from the real components:
+
+- Look at it at about 1440 and 375 px in both themes, in the one language it has. Read the texts of the other language in the UX document.
+- Check the use of Nevo UI in the UX document: does the named component exist and can it do this, and is every gap named? A difference in pixels from
+  the real component is not a finding.
+- States that only the UX document describes are enough, unless the owner cannot decide without seeing one.
 
 For every finding give the place, what the user loses, and the expected result, with the severity from the reviewer role. Say whether the
 decision itself is wrong, its implementation is wrong, or a decision is missing; only the owner can give the last one. Do not propose

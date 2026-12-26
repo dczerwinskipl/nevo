@@ -26,20 +26,16 @@ templates:
     documentType: screen-data
     filename: screen-data.md
     include: always
-    instructions: Fill "Available data" before any mock, with sources in the code. Fill the other two sections from the accepted screens.
+    instructions: Fill "Available data" before any mock, with sources in the code. Add the sections "Data on the screens" and "Missing data" from the accepted screens.
     content: |
       # Screen data
 
       ## Available data
-
-      ## Data on the screens
-
-      ## Missing data
   - id: ux
     documentType: ux
     filename: ux.md
     include: always
-    instructions: Fill the need before the screens. Write a decision once and do not leave rejected variants as options.
+    instructions: Fill the need before the screens. Add the sections "Screens and states", "Texts", "Components and gaps in Nevo UI" and "Left out on purpose" when the screens are chosen. Write a decision once and do not leave rejected variants as options.
     content: |
       # UX
 
@@ -48,14 +44,6 @@ templates:
       ## Way through
 
       ## Decisions and information
-
-      ## Screens and states
-
-      ## Texts
-
-      ## Components and gaps in Nevo UI
-
-      ## Left out on purpose
   - id: backend
     documentType: backend
     filename: backend.md
