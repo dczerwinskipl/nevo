@@ -1,0 +1,130 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: hotels-api
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T15:42:54.197Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d0af5075-cc36-4d4b-82d3-6cae1ff61526
+hostData:
+  kind: agent-attempt
+  attemptId: 0e9545ac-0a52-40ae-b98d-f19c551ab5b3
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: b9d1870871ddd99dcd8a8a205ca83c302c4d548e16dd5e53e7a1d5cd1cdf1025
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T15:45:00.084Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d0af5075-cc36-4d4b-82d3-6cae1ff61526
+requestDigest: 4f0889dbe72d9891d0a450ddb3231d7e49867eff6ba3b806884fee8e05be97e3
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+
+    Approved. R4 and A1 to A3 follow the contract and the Task. One minor finding about a missing test; it does not hold the work back.
+
+    ## What I checked in the code
+
+    - `Hotel`, the table and the migration: only `rooms.Hotels` is added, no reference to `Rooms`; designer and snapshot agree with the model.
+    - Refusals and their order: `hotel.already-added` is checked before the name; rooms out of use count, because the check does not look at the status; registering a room is unchanged.
+    - Rights: `AddHotel` is bound to the hotel of the command (403), rename and delete load through the authorized query (the same 404 for foreign and absent). `GET /api/hotels` filters items and `total` by `rooms.read`.
+    - `hotels.manage` is in the service, the role template, the answer of R1 and the launch profile. The tests start the monolith from that launch profile, and there `admin` assigns `hotel-manager`, so `Grants__6` is really exercised.
+    - Audit names and targets, and the text in `development.local-setup`. Nothing changed in `src/`, no new package or reference.
+    - Accepted deviation: `AuthorizationScenarios` and `EmbeddedIamTests` changed although `task.md` says no other existing test does. The same Task requires `hotels.manage` in the answer of R1, which these tests compare exactly; only the new right was added.
+
+    ## Checks
+
+    - Run by me, because the implementer named it as untested: a temporary SQL Server test in `NEvo.Booking.Tests` of a rename and a delete, each overlapped by a rename and by a delete. 4 passed, 0 skipped: always 409 `concurrency-conflict`, the first change stays, one `Failed` audit record. The probe is removed.
+    - Accepted from the implementer, not repeated: `dotnet build` with 0 errors; `dotnet test` with 2342 tests, 0 failed, 0 skipped, so the SQL Server tests ran; `nevo-specflow docs check` OK. The 31 more tests than after `own-rights-api` match the new ones, and no file outside SpecFlow's records changed since that commit.
+    - Checked by nobody: the hosts started by hand, in Aspire or in Docker; an old `booking-iam.db` with the new code; two simultaneous adds of one hotel (the design allows a 500 there).
+
+    ## Note
+
+    One note for `document-the-ui`: two sentences of the walkthrough that do not mention hotels yet.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/MonolithSqlServerTests.cs:49
+        severity: minor
+        text: 'No test covers the answer 409 concurrency-conflict for a hotel that is renamed or deleted at the same moment, although the contract ("What a screen gets") names it and the screen Hotels relies on it. Rooms have such a test here. The behaviour is right today: a temporary probe on SQL Server (rename and delete, each overlapped by a rename and by a delete) got the 409 four times. But if the version of Hotel stopped being raised or checked together with the model, a lost rename would not be noticed by a scenario. Expected: when this file is changed next, one SQL Server test like AChange_ThatOverlapsADeactivation_IsRefused_AndTheInactiveRoomIsNotEdited, for a rename that overlaps a delete.'
