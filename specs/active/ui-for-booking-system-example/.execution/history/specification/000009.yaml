@@ -158,4 +158,11 @@ outcome:
           "Try again" is an action. `development.nevo-ui` has `Link` for navigation only and says "never a `Button` that looks like a link". `InlineNote` of the packed version has no action and no live region, while this line has to be noticed when it appears.
           Expected: name a component that fits: `Alert` with a small button as for the other failures, or `InlineNote` with a `ghost` `Button` beside it and a live region around it.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-26T14:16:31.500Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 0454b7104976998f74924a09f9fd2bbdd95342b7a46ad9ffe834c30abb065a26
