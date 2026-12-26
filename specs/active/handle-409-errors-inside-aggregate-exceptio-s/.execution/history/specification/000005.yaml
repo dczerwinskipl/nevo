@@ -1,0 +1,142 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+kind: attempt
+step: breakdown-review
+attempt: 1
+sequence: 5
+startedAt: 2026-12-26T10:07:27.372Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: bdf3f74f-1058-4b23-82a9-a1b2e2f8b41f
+hostData:
+  kind: agent-attempt
+  attemptId: 053be3e4-fa21-4401-81ba-f838e1bffdda
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T10:10:06.527Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: bdf3f74f-1058-4b23-82a9-a1b2e2f8b41f
+requestDigest: 91b6d7c3b7193c9105ace2d3f7fe7be1fd96a506e0143fd468bcfd3831a74122
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict:** pass. The three Tasks cover the Specification and the design, without a conflict between them. Two minor findings, none blocking.
+
+    **What the owner approves with this result**
+    - The three Tasks, their order (`translate-conflicts` first, then the other two in any order) and their status `ready`, which this finish proposes.
+    - The Tasks take the design as written: the public type and its new base types, the new member of `ITransactionProvider`, 409 instead of 500 for existing clients, and assumptions A1-A6. If one of these is not accepted, return to the design before a Task starts.
+
+    **Checked, by reading**
+    - Every AC has a Task: AC1-AC5, AC10, AC11, AC13-AC15 on the returned error in Task 1; AC1-AC10 and AC12-AC15 at the endpoints in Task 2. D4 is Task 3.
+    - Every package and every document in the lists of `backend.md` is in a Task. No package gets a new reference; the project files confirm that the references needed exist.
+    - The places the design names exist and behave as described: `MessageHandlerAdapter`, `EfTransactionProvider`, `EfTransactionExceptionMapper`, `EfTransactionParticipation.Fail`, both retry rules, `RoutesExtensions`, `IamIdentityManagementEndpoints.Result`, `AuditOutcomeClassifier`.
+    - The admin console in `web/iam` treats only 401 and 403 specially and shows the `detail` otherwise, so 409 needs no Task there.
+    - Task types and verification commands fit. `specs documents validate`: valid. No open notes.
+
+    **Accepted from the earlier steps, not repeated:** the trial of the design (existing tests and 13 cases on SQLite), reported in `backend.md`.
+
+    **Not checked by anybody:** the HTTP answers, the event rule of `/dispatch` and the audit reason have not been tried in code. No build or tests were run in this review, because no code changed.
+
+    **Risk:** between Task 1 and Task 3 the audit detail `error` names `ConcurrencyConflictException` instead of `DbUpdateConcurrencyException`. Do not release Task 1 without Task 3.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tasks/answer-conflicts-with-409/task.md, Scope ("NEvo.Iam.Web ... needs no change of its own")
+        severity: minor
+        text: 'The behaviour of NEvo.Iam.Web needs no change, but its public XML comment does. MapNevoIam says "Statuses are those of NEvo.Messaging.Web: 403, 404, otherwise 500" (src/NEvo.Iam.Web/IamEndpointRouteBuilderExtensions.cs:18), which is false after this Task, and the Scope tells the implementer to leave the package alone. Consumers read that comment in their editor. Expected: the Task asks to correct this comment. The same sentence in src/NEvo.Iam.Identity/Features/IamIdentityManagementEndpoints.cs:16 is in a file the Task changes anyway.'
+      - id: F2
+        change: raised
+        place: tasks/translate-conflicts/task.md, Acceptance AC5, and the Task context (task.yaml)
+        severity: minor
+        text: 'AC5 needs two handlers that really fail. In a shared transaction the first conflict makes a sequential event skip the other handlers (SequentialEventProcessingStrategy), so there is one error and Find returns the conflict. The specification says so under "Edge cases" of behaviour.md, but this Task gets only the section "Rules". An implementer can take the obvious test with two sequential handlers for a defect of Find. Expected: add behaviour "Edge cases" to the context, or say in AC5 that the event is parallel or the handlers have their own transactions.'
+confirmation:
+  state: pending
+  hostData:
+    kind: owner-decisions
+    taskDecisions:
+      - taskId: translate-conflicts
+        status: ready
+        reason: Covers its part of the design; no blocking finding.
+      - taskId: answer-conflicts-with-409
+        status: ready
+        reason: Covers its part of the design; no blocking finding. Starts after translate-conflicts.
+      - taskId: audit-conflict-reason
+        status: ready
+        reason: Covers D4; no blocking finding. Starts after translate-conflicts.
