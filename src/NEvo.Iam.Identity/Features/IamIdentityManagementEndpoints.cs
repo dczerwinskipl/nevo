@@ -8,12 +8,13 @@ using NEvo.Iam.Identity.Accounts;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Transactions;
 
 namespace NEvo.Iam.Identity.Features;
 
 /// <summary>
 /// The HTTP form of the management commands and queries. Every endpoint requires authentication and dispatches through NEvo
-/// messaging, so a denial reaches the pipeline and is audited. Statuses follow <c>NEvo.Messaging.Web</c>: 403, 404, otherwise 500.
+/// messaging, so a denial reaches the pipeline and is audited. Statuses follow <c>NEvo.Messaging.Web</c>: 409 for a concurrency conflict, 403, 404, otherwise 500.
 /// </summary>
 internal static class IamIdentityManagementEndpoints
 {
@@ -87,12 +88,21 @@ internal static class IamIdentityManagementEndpoints
     private static IResult Result<T>(Either<Exception, T> result, Func<T, IResult> success)
         => result.Match(
             Right: success,
-            Left: exception => Results.Problem(detail: exception.Message, statusCode: exception switch
-            {
-                UnauthorizedAccessException => StatusCodes.Status403Forbidden,
-                ResourceNotFoundException => StatusCodes.Status404NotFound,
-                _ => StatusCodes.Status500InternalServerError
-            }));
+            Left: exception => ConcurrencyConflictException.Find(exception) is { } conflict
+                ? Results.Problem(
+                    detail: conflict.Message,
+                    statusCode: StatusCodes.Status409Conflict,
+                    extensions: new Dictionary<string, object?>
+                    {
+                        ["nevoOutcome"] = "refused",
+                        ["nevoCode"] = ConcurrencyConflictException.Code
+                    })
+                : Results.Problem(detail: exception.Message, statusCode: exception switch
+                {
+                    UnauthorizedAccessException => StatusCodes.Status403Forbidden,
+                    ResourceNotFoundException => StatusCodes.Status404NotFound,
+                    _ => StatusCodes.Status500InternalServerError
+                }));
 
     private static string NewSecret()
         => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');

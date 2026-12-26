@@ -383,7 +383,9 @@ run read the role first, validate, and then advance its revision before they wri
 revision changed fails:
 
 - `Left(IamConcurrencyConflictException)` (`RoleId`; an `InvalidOperationException`; audit reason
-  `concurrency-conflict`; HTTP `500` like other errors);
+  `concurrency-conflict`; HTTP `409` with the code `concurrency-conflict`, see
+  [`NEvo.Messaging.Web`](NEvo.Messaging.Web.md#concurrency-conflicts). It was `500`, so a client that
+  repeats every 5xx no longer repeats it);
 - the whole operation rolls back: no change, no success record, exactly one `Failed` record;
 - it is never retried inside the operation, whatever `RetryMode`, `RetryOnConcurrencyConflict` or `ShouldRetry` say,
   because a retry would keep the message's authorization frame.

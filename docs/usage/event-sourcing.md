@@ -301,6 +301,7 @@ logical operation — declare the requirement once, at the message level.
 |---|---|
 | Unauthenticated request to an endpoint requiring authorization | `401` — the existing ASP.NET authentication/authorization gate rejects it before any NEvo check runs |
 | Authenticated, but a message-level/handler-level permission check fails | `403` — a `PermissionDeniedException` (`UnauthorizedAccessException`-derived) is returned via `Either.Left`, and `NEvo.Messaging.Web`'s HTTP mapping recognizes the BCL base type |
+| Somebody else appended to the stream first (`AggregateConcurrencyException`) | `409` — see § 7 |
 | Any other failure (e.g. the target document doesn't exist) | `500` — unchanged, unrelated to authorization |
 
 **`ICurrentIdentity`** (`NEvo.Authorization`) is an identity-only,
@@ -338,7 +339,9 @@ hand.
 
 **Concurrency conflicts** surface as `AggregateConcurrencyException`, always
 **returned** via `Either<Exception, Unit>.Left` — never thrown. Handle it the same way
-you handle any other `Left`, not with a `try`/`catch` around dispatch.
+you handle any other `Left`, not with a `try`/`catch` around dispatch. Over HTTP you do nothing:
+`NEvo.Messaging.Web` answers it with `409` and the code `concurrency-conflict`, and the user looks
+again and repeats. It was `500` before, so a client that repeats every 5xx no longer repeats it.
 
 **Create-vs-update mental model:** creating a new aggregate expects no existing stream
 and fails if one is already there; updating an existing aggregate expects it to be at

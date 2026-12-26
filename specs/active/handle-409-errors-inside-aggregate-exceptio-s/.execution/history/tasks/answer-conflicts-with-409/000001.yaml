@@ -1,0 +1,119 @@
+version: 4
+specId: 749b0e33-aef5-4688-a168-3df75f98c294
+taskId: answer-conflicts-with-409
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T10:23:04.419Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 0af57512-2b3c-408c-8bf6-e0cdf3da3b7f
+hostData:
+  kind: agent-attempt
+  attemptId: a1696718-ebb7-4773-bf65-1d1008214d0b
+  workspaceId: 35d3411f-d40b-4752-9d5d-34cdf2d9075a
+  contextDigest: f4d7dc1fb8ac55d5849e3c48119b076e441b423fea357a358352ed51dc10ac36
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T10:32:27.197Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 0af57512-2b3c-408c-8bf6-e0cdf3da3b7f
+requestDigest: f40c1ac394eb65c7fc1e42b252e51ec9c4335accdb87c6d8a9817ab01eb7c6e3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `NEvo.Messaging.Web` (`RoutesExtensions`): `ToHttpResult` asks `ConcurrencyConflictException.Find` first and answers 409 with `nevoOutcome: refused`, `nevoCode: concurrency-conflict` and the conflict's message as `detail`. `/dispatch` does not ask when the message is an `Event` (new internal parameter `findConflict`).
+    - `NEvo.Iam.Identity` (`IamIdentityManagementEndpoints.Result`): the same answer, its own copy, no reference to `NEvo.Messaging.Web`. No public API change and no new reference in `src`.
+    - Docs: package references of `NEvo.Messaging.Web`, `NEvo.Iam`, `NEvo.Iam.Web`, `NEvo.Iam.Identity`, `NEvo.Transactions` (one sentence); `development.messaging-pipeline`, `development.event-sourcing`; guides events, event sourcing, authorization, troubleshooting. Each place where clients read it says a conflict was 500 and is now 409. `docs/index.generated.json` regenerated.
+
+    ## Tests
+    - Messaging.Web: every row of the answer table for command, query and dispatched command; the same errors as a dispatched event; the exact member set of the 409; no EF Core reference.
+    - Messaging.EntityFramework (`ConcurrencyConflictTests.Http.cs`): AC1-AC5, AC8-AC10, AC13-AC15 over HTTP with a real version check on SQLite. AC11 stays covered at the result level. The existing class only got its registration split into `Register` so a web host can share it.
+    - Iam.Web, Iam.Identity: an IAM role conflict at `/iam/assignments` and `/iam/accounts/delete` with the same member set. The conflict is real: the new `tests/NEvo.Iam.Tests/StaleRoleInterceptor.cs` (linked into both) advances the revision on the same connection just before EF saves the role. It writes with ADO.NET because the IAM audit log rejects raw SQL of the context.
+    - Ddd.EventSourcing: a command endpoint over a `FakeEventStore` that is overtaken between load and append. The test project got references to `NEvo.Messaging.Web` and `Microsoft.AspNetCore.App`.
+    - The HTTP tests were written after the mapping change, so there was no separate characterization run first; the existing status mapping tests pass unchanged.
+
+    ## Checks (after the last change)
+    - `dotnet build`: 0 errors, 5 warnings (those in the output tail are EF1001 in `NEvo.ExampleApp.Tests`, which I did not touch).
+    - `dotnet test`: 23 test projects, 1663 passed, 0 failed, 0 skipped.
+    - `nevo-specflow docs check`: OK, 69 documents (after `--write`).
+
+    ## Assumptions and notes
+    - PR #73 is not on `main` (latest `origin/main` here is #72; not fetched again), so "Joining with PR #73" was not applied.
+    - The audit reason and the audit guide are left to `audit-conflict-reason`.
+  artifacts: []

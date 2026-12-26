@@ -198,7 +198,8 @@ Details: [Bootstrap and recovery](../reference/packages/NEvo.Iam.md#bootstrap-an
 `AssignRole`, `UpdateRolePermissions` and `ApplyRoleTemplateProposal` can return
 `Left(IamConcurrencyConflictException)`: another operation changed the same role. Nothing was saved and NEvo does not
 retry. Send the command again in a new DI scope under the actor's identity (over HTTP, send the request again). It is
-authorized against the current state and can now be denied. A bounded loop is in
+authorized against the current state and can now be denied. The HTTP endpoints answer this conflict with `409` and the
+code `concurrency-conflict` (it was `500`, so a client that repeats every 5xx no longer repeats it). A bounded loop is in
 [Management commands and queries](../reference/packages/NEvo.Iam.md#management-commands-and-queries). The guarantee
 needs `READ COMMITTED` or stronger, and the conflict result is verified under `READ COMMITTED` only.
 

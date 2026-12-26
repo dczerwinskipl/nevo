@@ -44,6 +44,13 @@ public sealed partial class ConcurrencyConflictTests : IDisposable
 
     private IServiceProvider Start(Action<TransactionalMessagingOptions>? configure = null, bool inbox = false)
     {
+        Register(_services, configure, inbox);
+        return _provider = _services.BuildServiceProvider();
+    }
+
+    private void Register(IServiceCollection _services, Action<TransactionalMessagingOptions>? configure, bool inbox = false)
+    {
+        _services.AddSingleton(_scenario);
         _services.AddSingleton<ILogger<MessageHandlerAdapter>>(NullLogger<MessageHandlerAdapter>.Instance);
         _services.AddMessages();
         _services.AddCommands();
@@ -61,8 +68,6 @@ public sealed partial class ConcurrencyConflictTests : IDisposable
             _services.AddEntityFrameworkInbox<RoomsDb>();
             _services.AddInbox();
         }
-
-        return _provider = _services.BuildServiceProvider();
     }
 
     /// <summary>Changes the room as somebody who read an older version: saving it is a version conflict.</summary>

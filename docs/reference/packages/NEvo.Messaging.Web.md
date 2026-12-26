@@ -96,11 +96,42 @@ dispatching context's headers minus reserved ones.
 
 Every endpoint (command, query, `/dispatch`) maps a `Left` as follows:
 
-| `Left` type | Status |
+| `Left` | Status |
 |---|---|
-| `UnauthorizedAccessException` and subclasses | 403 |
-| `ResourceNotFoundException` and subclasses | 404 |
+| `UnauthorizedAccessException` and subclasses, as the outermost error | 403 |
+| `ResourceNotFoundException` and subclasses, as the outermost error | 404 |
+| a concurrency conflict | 409 |
 | anything else, including `KeyNotFoundException` | 500 |
+
+An event received at `/dispatch` is the exception: its conflict is 500, so the sender can
+send the event again.
+
+### Concurrency conflicts
+
+A conflict is [`ConcurrencyConflictException`](NEvo.Transactions.md#concurrency-conflicts)
+or a type derived from it, found by `ConcurrencyConflictException.Find`: also as the cause of
+another exception, or as the only error of an `AggregateException`. So a conflict of an event
+handled in the publisher's host answers the publishing command with 409. An
+`AggregateException` with several errors and an uncertain commit stay 500, and so does a 403
+or 404 inside another error. A module writes no code for this and cannot replace the code.
+
+The problem details carry two more members, and `detail` is the message of the conflict:
+
+```json
+{
+  "status": 409,
+  "detail": "The data was changed meanwhile. Look again and repeat.",
+  "nevoOutcome": "refused",
+  "nevoCode": "concurrency-conflict"
+}
+```
+
+409 means that somebody else changed the data first. It does not always mean that nothing was
+stored; see [Events](../../usage/events.md#concurrency-conflicts).
+
+**Changed for existing clients:** a conflict was 500 and is now 409. A client or resilience
+handler that repeats every 5xx no longer repeats it. This includes a caller of `/dispatch` in
+another host that sends a command: its HTTP request fails with 409 and is not repeated.
 
 ## Configuration
 
@@ -132,8 +163,10 @@ See `docs/usage/cross-service-messaging.md` for the full end-to-end walkthrough.
   shape in a future revision (currently a delegate, may move to a builder pattern).
 - `MapCommandEndpoint`'s success/failure branches currently write to `Console.WriteLine`
   — no structured logging.
-- Only `UnauthorizedAccessException` (403) and `ResourceNotFoundException` (404) have a
-  dedicated status; every other `Left` is a generic 500.
+- Only `UnauthorizedAccessException` (403), `ResourceNotFoundException` (404) and a
+  concurrency conflict (409) have a dedicated status; every other `Left` is a generic 500.
+- A host that uses EF Core without NEvo's EF integration, or a handler that wraps the EF Core
+  exception in its own type, gets 500: NEvo does not know that conflict.
 
 ## Related packages
 

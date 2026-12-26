@@ -103,7 +103,8 @@ return it for a store that NEvo does not know, and may derive from it.
 an error, or `null`. It looks through inner exceptions and through an `AggregateException` with
 exactly one error. It returns `null` for several errors, and stops at
 `UnauthorizedAccessException` and `TransactionCommitOutcomeUncertainException`.
-`ConcurrencyConflictException.Code` is `concurrency-conflict`.
+`ConcurrencyConflictException.Code` is `concurrency-conflict`. The HTTP endpoints of NEvo answer a
+conflict with [409 and this code](NEvo.Messaging.Web.md#concurrency-conflicts).
 
 ```csharp
 var published = await events.PublishAsync(new RoomDeactivated(id), cancellationToken);
