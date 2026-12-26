@@ -10,12 +10,6 @@ run:
     version: 1
     revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
   position:
-    state: active
-    step: implementation
-    attempt: 3
-  lastEntry: 34
-  active:
-    step: implementation
-    attempt: 3
-    sequence: 35
-    startedAt: 2026-12-26T08:32:28.964Z
+    state: ready
+    step: acceptance
+  lastEntry: 35
