@@ -1,0 +1,23 @@
+version: 4
+specId: 8abfe747-6c89-4a4d-bfdc-2dfb6003c4ec
+kind: attempt
+step: acceptance
+attempt: 1
+sequence: 36
+startedAt: 2026-12-26T11:19:19.689Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-26T11:20:03.144Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 42e2d80b1a4f684f0c31f031b36f0146d899f22eca6ad663abc6499c280a13d4
+outcome:
+  kind: transition
+  transition: accepted
+  artifacts: []
