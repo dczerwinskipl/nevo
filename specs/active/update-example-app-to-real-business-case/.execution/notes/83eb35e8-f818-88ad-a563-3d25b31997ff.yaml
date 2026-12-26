@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: 83eb35e8-f818-88ad-a563-3d25b31997ff
+kind: issue
+title: "Services get 500 above 60 messages a minute: the token limit of the identity host"
+body: |-
+  Seen while reviewing the walkthrough (attempt 2), with the three services started by the AppHost.
+
+  The identity host allows 60 token requests per minute and remote address (`Iam:Identity:TokenRequestLimit`, the default). A service
+  asks for a new token before every message (`OAuthAuthenticationStrategy`), and all services call from one address. So the whole
+  example sends at most about 60 messages between services per minute: commands, queries for room names and events together.
+
+  **What happens above it:** the token endpoint answers 429 and the service has no token. Reserving, changing and confirming then fail
+  with `500` "Receiver 'availability' gave no usable answer", as if the identity host were down, and lists come without room names.
+
+  **Run:**
+  - With the limit used up by 70 token requests, `reserve` answered 500. A minute later the same command answered 200.
+  - Five copies of the scenario side by side: every copy got some 500 answers.
+  - The scenario run alone, or twice in a row, stays below the limit.
+
+  The tests do not show it, because `ExampleIdentityHost` sets the limit to 1000.
+
+  **To decide:** keep a token until shortly before it expires (this also removes the token request before every message, which the known
+  issue about client credentials names), or give the example's identity host a higher limit. If neither is done, the walkthrough should
+  name the limit.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 3bd4b0ae-392a-42b2-b2c4-b75b7c3857dc
+  sessionId: 2f545a56-01a7-498e-8c26-a2ab69f3e886
+  taskId: booking-walkthrough
+target: {}
+refs:
+  - path: src/NEvo.Iam.Identity/IamIdentityOptions.cs
+    line: 50
+  - path: src/NEvo.Web/Client/OAuthAuthenticationStrategy.cs
+  - path: examples/BookingSystem/NEvo.Booking.ServiceHosting/ServiceCalls.cs
+createdAt: 2026-12-26T02:11:26.431Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
