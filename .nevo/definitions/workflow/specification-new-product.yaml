@@ -16,7 +16,7 @@ steps:
     interaction: interactive
     purpose: An agreed goal and scope in overview.md, and measured references in research.md.
     instructions: |
-      Agree with the owner who uses the product, in what situation and on what device, the kind of its screens (presentation or work), the questions the most important screen answers, its main action, the scope and the acceptance criteria. Ask whether it has a look it must keep. Write this into overview.md.
+      Agree with the owner who uses the product, in what situation and on what device, the kind of its screens (presentation or work), the questions the most important screen answers, its main action, the scope and the acceptance criteria. Ask whether it has a look it must keep, and which languages and themes it needs. Write this into overview.md.
       Then look at real products of the category as pictures. Write into research.md, with their addresses, what you looked at, what you measured, what you take from whom and which one is the anchor. If you could not look at them, say so there and to the owner.
       No designs yet.
     exitGates:
@@ -247,6 +247,7 @@ steps:
     instructions: |
       Start from the rules of behaviour.md and from the data and actions of ux.md. Choose the technology and the structure in architecture.md. Say there how the type, colours, spacing and controls of visual-identity.md become the common base of the user interface. When the product has a server side, put its contracts, permissions, errors and verification into backend.md.
       The mockups that ux.md names, ux.md and behaviour.md are accepted. When a screen or a rule cannot stay as it is, ask the owner; do not change it here.
+      Finishing asks the owner to accept the structure, the contracts, and new projects and packages. Name them in the summary.
     exitGates:
       - id: structure-chosen
         label: The structure is chosen
@@ -260,6 +261,7 @@ steps:
         label: Solution designed
         to: { step: breakdown }
         continuation: auto
+        confirmation: owner
   - id: breakdown
     kind: work
     title: Break the solution down
@@ -268,7 +270,7 @@ steps:
     purpose: Draft Tasks that together cover the screens, the behaviour and the solution, each one verifiable.
     instructions: |
       Every way of "Flows" in ux.md and every rule and acceptance scenario of behaviour.md belongs to a Task.
-      A Task that changes screens, components or styles has the type `ui-implementation`, which gives it to the role `implementer-ui`; other code has the type `implementation`. Make the common base of the user interface an early Task, and let the Tasks of screens depend on it.
+      A Task that adds screens has the type `ui-screens`: the owner accepts them in the running application on made-up data first. Another change of screens, components or styles, and connecting screens to an API, has the type `ui-implementation`. Both go to the role `implementer-ui`; other code has the type `implementation`. Make the common base of the user interface an early Task, and let the Tasks of screens depend on it.
       Give a Task of a screen these required context entries: the mockups that "Flows" names for its way, ux.md, behaviour.md, visual-identity.md, architecture.md and overview.md, and backend.md when the screen uses its contracts. Create the Task with `tasks create` and a `--context spec-doc:<document-id>` for each, because the list you finish with has no context; then put the Task on that list too, where it keeps its context. `specs documents list <spec-id>` shows the id of each path. A mockup that neither "Flows" nor "Reference screens" names is not a contract: leave it out.
     produces: tasks
     exitGates:
@@ -294,7 +296,7 @@ steps:
     purpose: No gaps or conflicts between the mockups, ux.md, behaviour.md, the solution and the Tasks.
     instructions: |
       Check that every way of "Flows" in ux.md and every rule and acceptance scenario of behaviour.md belongs to a Task, and that the Tasks follow architecture.md.
-      Check every Task that changes screens: its type is `ui-implementation`, and its required context holds each mockup that "Flows" names for its way, ux.md, behaviour.md, visual-identity.md, architecture.md and overview.md, and backend.md when the screen uses its contracts (`tasks inspect <spec-id> <task-id> --json`). Return the breakdown when one is missing, or when a Task follows a mockup that neither "Flows" nor "Reference screens" names: that is not a contract.
+      Check every Task that changes screens: its type is `ui-screens` for new ones and `ui-implementation` for the rest, and its required context holds each mockup that "Flows" names for its way, ux.md, behaviour.md, visual-identity.md, architecture.md and overview.md, and backend.md when the screen uses its contracts (`tasks inspect <spec-id> <task-id> --json`). Return the breakdown when one is missing, or when a Task follows a mockup that neither "Flows" nor "Reference screens" names: that is not a contract.
     transitions:
       - id: approved
         label: Breakdown approved

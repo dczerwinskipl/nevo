@@ -16,7 +16,7 @@ steps:
     interaction: interactive
     purpose: An agreed goal and scope in overview.md, and measured references in research.md.
     instructions: |
-      Agree with the owner who uses the product, in what situation and on what device, the kind of its screens (presentation or work), the questions the most important screen answers, its main action, the scope and the acceptance criteria. Ask whether it has a look it must keep. Write this into overview.md.
+      Agree with the owner who uses the product, in what situation and on what device, the kind of its screens (presentation or work), the questions the most important screen answers, its main action, the scope and the acceptance criteria. Ask whether it has a look it must keep, and which languages and themes it needs. Write this into overview.md.
       Then look at real products of the category as pictures. Write into research.md, with their addresses, what you looked at, what you measured, what you take from whom and which one is the anchor. If you could not look at them, say so there and to the owner.
       No designs yet.
     exitGates:

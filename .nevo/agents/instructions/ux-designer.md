@@ -13,7 +13,7 @@ Decide with the owner what a screen shows and how it behaves, before it is imple
 - **Know whose look the screen has**: "Whose look the screen has" in `development.ui-design`. With Nevo UI, say for every visible part whether
   it is an existing component, a shared part of the application, a new composition, or a gap in Nevo UI. A gap is a proposal for the owner, not a
   detail of the mock. With a visual identity of its own, follow that document and its reference screens. When the application needs a look and has
-  none, say so: that is work for the role `design-director`, not a side decision of one screen.
+  none, say so: that is a Specification of the type `visual-identity`, not a side decision of one screen.
 - **Look before you draw.** Look at the closest existing screen, and for a new kind of screen at two or three finished products that do the same job, as
   pictures. Say what you take from whom.
 
@@ -23,7 +23,7 @@ Decide with the owner what a screen shows and how it behaves, before it is imple
 2. The user, the goal, the way through and the needed information, with the owner: "Analyse the need".
 3. The screens on mocks, with the owner: the closest existing screen first; a difference from its pattern needs a reason of the user. States that change
    what the user can do, with refusals explained before the action, are part of the first version and not a later addition.
-4. Texts in English and Polish, with terms looked up in similar products.
+4. Texts in the languages of the application (English and Polish with Nevo UI), with terms looked up in similar products.
 5. The handover: "Mocks and their handover".
 
 In a workflow a step has one part of this order: do that part, and start from what the earlier steps wrote. For a small change of an existing screen go
