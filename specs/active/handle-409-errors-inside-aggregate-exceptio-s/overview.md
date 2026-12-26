@@ -51,6 +51,8 @@ Confirmed by the owner:
    event can be sent again.
 8. **No automatic retry.** A conflict is not retried by itself and is not a transient error.
 
+The exact rules, their order and the edge cases are in [Behaviour](behaviour.md).
+
 Assumptions of the author, to be confirmed with the Specification:
 
 - **A1.** An exception that already has a status keeps it: a 403 or 404 with a conflict as its cause stays 403 or 404.
@@ -59,7 +61,8 @@ Assumptions of the author, to be confirmed with the Specification:
 - **A4.** `RetryOnConcurrencyConflict` stays and keeps working for hosts that turned it on. IAM conflicts are still never
   retried, also with that option.
 - **A5.** The problem `detail` is the message of the conflict, not the text of EF Core or of a wrapper. The general message
-  does not say that nothing was stored, because with a handler in its own transaction another handler may have saved.
+  does not say that nothing was stored: with a parallel event, or a handler in its own transaction, another handler may have
+  saved. See [what 409 promises](behaviour.md#what-409-promises).
 - **A6.** The endpoints of `NEvo.Iam.Identity` answer 409 by the same rule, although they have their own mapping today.
 
 ## Non-goals
@@ -76,8 +79,10 @@ Assumptions of the author, to be confirmed with the Specification:
 - PR #73 introduces 409 for refusals, with `nevoOutcome: refused` and the code in `nevoCode`. The answer defined here must fit
   it, so that joining the two changes no answer a client already reads.
 - `NEvo.Messaging.Web` gets no reference to EF Core.
-- Code that recognises `DbUpdateConcurrencyException` must keep working. NEvo itself does it in `NEvo.Iam`, in
-  `NEvo.Iam.Identity` and in the retry rules of the EF transaction provider. Applications do it in their own `catch` blocks.
+- A `catch (DbUpdateConcurrencyException)` around `SaveChangesAsync` must keep working. `NEvo.Iam` and `NEvo.Iam.Identity` have
+  such blocks, and so do applications. The retry rules of the EF transaction provider recognise the exception too.
+- Two saves happen outside the handler: NEvo saves pending changes before the commit (`EfTransaction.CheckpointAsync`), and the
+  EF inbox saves them before it registers a message. A translation only around the handler would miss both.
 - `IamConcurrencyConflictException` is an `InvalidOperationException` today, and the retry rules never retry that type. The
   base type of the general conflict therefore affects A4.
 - The new public type and the changed answers need the owner's approval in the design.
@@ -86,12 +91,15 @@ Assumptions of the author, to be confirmed with the Specification:
 
 None of them blocks writing the Specification.
 
-1. Where is the EF Core exception translated, so that requirement 2 holds and existing `catch` blocks keep working?
+1. Where is the EF Core exception translated, so that requirement 2 and the constraints on `catch` blocks and on saves outside
+   the handler hold?
 2. Which package owns the type? Candidate: `NEvo.Transactions`. `NEvo.Messaging`, `NEvo.EntityFramework` and `NEvo.Iam`
    reference it already; event sourcing gets it through `NEvo.Messaging`.
 3. How is the general code named, and in which member of the problem details is it sent? IAM already uses
    `concurrency-conflict` as its audit reason. PR #73 uses the member `nevoCode`.
 4. Should the general conflict also give the audit reason `concurrency-conflict`? Today only IAM conflicts do.
+5. How do `NEvo.Iam.Identity` and own endpoints of an application find the conflict? The mapping of `NEvo.Messaging.Web` is
+   internal and visible only to `NEvo.Iam.Web`.
 
 ## Affected Areas
 
@@ -101,10 +109,11 @@ None of them blocks writing the Specification.
 - `NEvo.Iam`, `NEvo.Iam.Web`, `NEvo.Iam.Identity`, `NEvo.Ddd.EventSourcing`
 - Docs that state the old 500 or describe conflicts: package references of `NEvo.Messaging.Web`, `NEvo.Iam`, `NEvo.Iam.Web` and
   `NEvo.Iam.Identity`; `development.messaging-pipeline`, `development.event-sourcing`, `development.failure-semantics`; the
-  guides for event sourcing, authorization and troubleshooting
+  guides for event sourcing, events, authorization and troubleshooting
 
 **Changed answers for existing clients:** a conflict was 500 and becomes 409, also at the IAM endpoints. A client that repeats a
-request on every 5xx no longer repeats it.
+request on every 5xx no longer repeats it. Code that checks whether an error *returned* by publishing or dispatching is a
+`DbUpdateConcurrencyException` now finds the general type.
 
 ## Acceptance Criteria & Verification
 
@@ -122,9 +131,12 @@ request on every 5xx no longer repeats it.
 | AC10 | A conflict with the default retry options, and with `RetryOnConcurrencyConflict` on (A4) | Handled once by default; retried with the option, except an IAM conflict |
 | AC11 | The result of publishing, seen by the publisher in AC2 | Still an `AggregateException`; the conflict in it has the `DbUpdateConcurrencyException` as inner exception |
 | AC12 | A 403, a 404 and an uncertain commit, each with a conflict as cause (A1, A2) | 403, 404 and 500 |
+| AC13 | A handler changes data without saving, NEvo saves it before the commit and loses a version conflict | 409 with the general code |
+| AC14 | A handler catches `DbUpdateConcurrencyException` around `SaveChangesAsync` and returns another error | The `catch` runs; the answer follows the returned error |
+| AC15 | As AC2, but the publisher ignores the failure and returns success | 409; nothing is stored |
 
-Verified with `dotnet build` and `dotnet test` from the root and with `nevo-specflow docs check`. The conflicts of AC1 to AC4
-come from a real database, not from a constructed exception.
+Verified with `dotnet build` and `dotnet test` from the root and with `nevo-specflow docs check`. The conflicts of AC1 to AC4,
+AC13 and AC15 come from a real database, not from a constructed exception.
 
 ## Follow-up
 
