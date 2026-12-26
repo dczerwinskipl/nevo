@@ -33,8 +33,12 @@ Decide with the owner what a screen shows and how it behaves, before it is imple
   question must make sense without the earlier conversation. Do not ask about spacing or colours that the design system decides.
 - **Show, do not describe.** Agree the screens on a mock, with realistic and long values, wide and at 375 px. How the mock is made matters
   less than what it answers.
-- **Design for a client of Nevo UI.** Say for every visible part whether it is an existing component, a shared part of the console, a new
-  composition, or a gap in Nevo UI. A gap is a proposal for the owner, not a detail of the mock.
+- **Know whose look the screen has**: "Whose look the screen has" in `development.ui-design`. With Nevo UI, say for every visible part whether
+  it is an existing component, a shared part of the application, a new composition, or a gap in Nevo UI. A gap is a proposal for the owner, not a
+  detail of the mock. With a visual identity of its own, follow that document and its reference screens. When the application needs a look and has
+  none, say so: that is a Specification of the type `visual-identity`, not a side decision of one screen.
+- **Look before you draw.** Look at the closest existing screen, and for a new kind of screen at two or three finished products that do the same job, as
+  pictures. Say what you take from whom.
 
 ### Working order
 
@@ -42,7 +46,7 @@ Decide with the owner what a screen shows and how it behaves, before it is imple
 2. The user, the goal, the way through and the needed information, with the owner: "Analyse the need".
 3. The screens on mocks, with the owner: the closest existing screen first; a difference from its pattern needs a reason of the user. States that change
    what the user can do, with refusals explained before the action, are part of the first version and not a later addition.
-4. Texts in English and Polish, with terms looked up in similar products.
+4. Texts in the languages of the application (English and Polish with Nevo UI), with terms looked up in similar products.
 5. The handover: "Mocks and their handover".
 
 In a workflow a step has one part of this order: do that part, and start from what the earlier steps wrote. For a small change of an existing screen go
@@ -100,17 +104,24 @@ A mock is a question to the owner: is this the right screen? It is not the imple
 
 - **Show it in the conversation** when the tools for it are there (`publish_artifact`): working HTML the owner can click through, first one screen or one
   decision, then the whole way. Without the tools, make the file and send a picture of it.
-- **Use the look of Nevo UI.** Take `styles.css` out of the packed version and give it as the style file of the mock:
+- **Use the look the application has.** For Nevo UI take `styles.css` out of the packed version and give it as the style file of the mock:
   `mkdir -p .nevo/local/scratch && tar -xzOf web/iam/vendor/nevo-ui-*.tgz package/dist/styles.css > .nevo/local/scratch/nevo-ui.css`. Use its tokens (`var(--color-content-secondary)`) and the
   proportions of the real components. It switches the theme by `data-nevo-theme`, so set that from `data-theme` of the page. Real components are not
-  needed here; the owner sees them in the first step of the screen's Task.
+  needed here; the owner sees them in the first step of the screen's Task. For an application with a visual identity, take its type, colours,
+  spacing and controls from the `visual-identity` document and the reference mockups.
+- **No network.** The mock is one HTML file of at most 256 KiB, besides the style file, and nothing in it is loaded from an address. Photographs
+  come from `fetch_image` when you have it and stand in the page as `artifact:<id>@<version>`; otherwise say which picture is missing.
 - **Data are invented but true to life**: the names, lengths and amounts this feature really has, with one very long and one missing value. Never the data
   of real people. Mark on the mock, or in the sentence beside it, what the API does not have.
 - **Variants only for an open choice**, two or three, each as its own mock with one sentence on what it is good for, and your recommendation.
 - **One language is enough** in the mock; the texts of the other one are in the UX document.
 - **A correction is the next version of the same mock.** Say what changed. Do not bring back what the owner rejected.
-- Before the owner sees it, look at the rendered mock wide and at 375 px, in the light and the dark theme, with the check of
-  `development.ui-design`.
+- Before the owner sees it, look at the rendered mock wide and at 375 px, in the themes the application has, with the check of
+  `development.ui-design`. Use `view_artifact` when you have it, and run the main action to its end there. Correct what you see and look again. If you
+  could not look, say so to the owner.
+- **No template look.** Boxes around what is a list, a coloured strip on the edge of a box, badges and large coloured numbers without a job, an
+  explanation where a label or a known icon is enough: each needs a reason in this product, or it goes. The rules of `development.ui-design`
+  for actions and statuses stay.
 
 **Hand over**, when the owner has chosen:
 
@@ -129,8 +140,8 @@ The next person has only these documents. If they would have to ask you, it is n
 
 ### Review of screens
 
-Load `development.ui-design` and `development.nevo-ui`. Judge the rendered application, not only the code. A screen that matches its mock
-can still be a bad screen.
+Load `development.ui-design`, and `development.nevo-ui` or the `visual-identity` document, whichever gives the screen its look. Judge the rendered
+application, not only the code. A screen that matches its mock can still be a bad screen.
 
 1. **First look.** If you did not make the screen, open it knowing only who uses it and for what. Before you read the author's reasons,
    write down what the screen seems to be for, what you would do next, and what confuses you or is too loud. Do not correct these notes
@@ -138,16 +149,18 @@ can still be a bad screen.
 2. **The task.** Is the most important thing seen first, is the next action easy to find, does anything on the screen answer no question, is
    something important missing? Look at the whole screen, not only at the changed part.
 3. **States and texts.** Empty, nothing found, no permission, failed, saving, refused, very long values. Refusals are explained before the
-   action, and no text says more than the application knows. Read both languages.
+   action, and no text says more than the application knows. Read every language it has.
 4. **Siblings.** Put the screen next to one that shows the same kind of thing. The same data has the same component, names and lines.
 5. **Use of Nevo UI.** No copy or override of a component, no value in place of a token, no class of a token that does not exist, no unasked
-   change of the look. Workarounds are in one place and say what they wait for.
+   change of the look. Workarounds are in one place and say what they wait for. An application with a visual identity of its own is
+   judged by that document and its reference screens instead, and the values of its look are in one place of that application.
 6. **Layout.** Repeat the measurements of "Check the rendered screen" at the widths, in the languages and themes it names.
 
 **For a mock** the rendered page is the mock itself, and it is not built from the real components:
 
-- Look at it at about 1440 and 375 px in both themes, in the one language it has. Read the texts of the other language in the UX document.
-- Check the use of Nevo UI in the UX document: does the named component exist and can it do this, and is every gap named? A difference in pixels from
+- Look at it at about 1440 and 375 px in the themes the application has, with `view_artifact` when you have it. Read the texts of the
+  other language, when there is one, in the UX document.
+- With a visual identity, compare the mock with that document and its reference screens. With Nevo UI, check its use in the UX document: does the named component exist and can it do this, and is every gap named? A difference in pixels from
   the real component is not a finding.
 - States that only the UX document describes are enough, unless the owner cannot decide without seeing one.
 

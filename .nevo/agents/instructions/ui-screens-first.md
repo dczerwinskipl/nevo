@@ -2,17 +2,17 @@
 
 A screen Task has two steps with the owner's acceptance between them.
 
-**1. The screens.** Build the target screens in the real application, with its routes, navigation and Nevo UI components, on made-up data. The owner judges
+**1. The screens.** Build the target screens in the real application, with its routes, navigation and components, on made-up data. The owner judges
 them before the code around them is finished, so a correction is still cheap.
 
 - Follow the accepted mockup for content, order and behaviour, and the real components for the look. Where the two disagree, take the component and
-  say so.
+  say so. With a visual identity of its own, the mockup and that document decide the look too.
 - Put the made-up data where `development.react-code` says ("Made-up data"), in the shape the screen will get. Cover the usual case, none, many, very
   long, refused and failed.
 - The way through the screens works: the user can open, choose, fill in, see a refusal and come back. Nothing is sent.
 - Put the files in their final slices from the start, but write no saves, caches or tests yet for something that may change.
 - Check the screens with "Check the rendered screen". Then show pictures of the running application in your answer: every screen at 1440 and 375 px, the states that
-  matter, and one in the dark theme. Use `publish_artifact` when it is there. Under each picture one sentence: what to look at, or what differs from the
+  matter, and one in the dark theme when there is one. Use `publish_artifact` when it is there. Under each picture one sentence: what to look at, or what differs from the
   mock and why. Never a picture with the data of real people.
 - Write down what you ask the owner to accept, in a UX document of the Task (`specs documents add … --task <task-id> --type ux --path ux.md`), with the
   sections "Screens to accept" (each screen and how to open it) and "Differences from the mockup" (what and why, or "None"). When you published the

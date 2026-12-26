@@ -65,7 +65,8 @@ architecture test of `web/iam`.
   and an edit during the save.
 - **Verify**: run the commands of the front end you changed. In `web/iam` they are `npm run typecheck`, `npm test` and `npm run build`. After a change of `login` or `shared` also run
   `npm run build:login` and commit its output. After a change of `src/NEvo.Iam.AdminUi` run `dotnet test tests/NEvo.Iam.AdminUi.Tests`.
-- **Screens**: before you change what the user sees, load `development.ui-design` and `development.nevo-ui`. Tests do not check the look, so check the
+- **Screens**: before you change what the user sees, load `development.ui-design`, and `development.nevo-ui` or the `visual-identity`
+  document of the application. Tests do not check the look, so check the
   rendered screens as the first one says.
 - New npm packages, visual changes nobody asked for and new projects need the owner's approval.
 
@@ -75,7 +76,7 @@ architecture test of `web/iam`.
 
 Match verification to what the Task actually changes. The implementer runs it; a reviewer runs only what has no usable evidence:
 - **`implementation` Tasks (production or test .NET code)**: run `dotnet build` and `dotnet test` synchronously and confirm a clean pass. If durable `docs/` were also updated, run `nevo-specflow docs check`.
-- **`ui-screens` and `ui-implementation` Tasks and others that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the front-end commands of `development.iam-frontend`. `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
+- **`ui-screens` and `ui-implementation` Tasks and others that change `web/iam` or `src/NEvo.Iam.AdminUi`**: run the commands of the front end you changed (`development.iam-frontend` for `web/iam`). `dotnet build` and `dotnet test` at the root cover neither. Without a change of .NET code the root commands are not required.
 - **`documentation` Tasks (docs-only, no `.cs`/`.csproj` changes)**: run `nevo-specflow docs check` (and `--write` if indexes need updating). Full `dotnet build` / `dotnet test` is not required unless code examples or projects changed.
 
 ### Checks that depend on time

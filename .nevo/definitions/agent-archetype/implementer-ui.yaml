@@ -2,7 +2,7 @@ kind: agent-archetype
 schemaVersion: 1
 id: implementer-ui
 title: UI implementer
-description: Implements decided screens and visual changes with Nevo UI and checks the rendered result.
+description: Implements decided screens and visual changes with the look the application has and checks the rendered result.
 profile: .agents/skills/nevo-agents-implementer-ui/SKILL.md
 preferredProvider: claude
 providers:

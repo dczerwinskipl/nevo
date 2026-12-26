@@ -15,6 +15,7 @@ architecture test of `web/iam`.
   and an edit during the save.
 - **Verify**: run the commands of the front end you changed. In `web/iam` they are `npm run typecheck`, `npm test` and `npm run build`. After a change of `login` or `shared` also run
   `npm run build:login` and commit its output. After a change of `src/NEvo.Iam.AdminUi` run `dotnet test tests/NEvo.Iam.AdminUi.Tests`.
-- **Screens**: before you change what the user sees, load `development.ui-design` and `development.nevo-ui`. Tests do not check the look, so check the
+- **Screens**: before you change what the user sees, load `development.ui-design`, and `development.nevo-ui` or the `visual-identity`
+  document of the application. Tests do not check the look, so check the
   rendered screens as the first one says.
 - New npm packages, visual changes nobody asked for and new projects need the owner's approval.

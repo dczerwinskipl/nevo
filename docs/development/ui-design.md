@@ -20,12 +20,28 @@ related:
 
 # Designing a screen
 
-These rules apply to every screen in this repository, today the IAM admin console and login pages. They say what a screen shows and how it
-is arranged. [Using Nevo UI](nevo-ui.md) says which component to use, and [React code](react-code.md) how the code is divided.
+These rules apply to every screen in this repository. They say what a screen shows and how it is arranged. [Using Nevo UI](nevo-ui.md) says
+which component to use, and [React code](react-code.md) how the code is divided.
 
 They are the principles of the Nevo design system, chosen and adapted for an application that uses it. A new kind of screen or a visible
 change of an existing one is the owner's decision. It is made on a mock, which may be plain HTML with the styles of Nevo UI, and again on the real
 screen with made-up data, before the code behind it is finished.
+
+## Whose look the screen has
+
+Settle this before anything else:
+
+- **Nevo UI** is the look of NEvo itself, today the IAM admin console and its login pages, and of every application that has not decided
+  otherwise.
+- **An example or a client application can have a look of its own.** It is decided in the `visual-identity` document of a Specification and
+  belongs to that application only. One front end is one application: the panel and the guest site of an example are two. Its README names
+  the Specification with the document, so that a later change finds it.
+- There the document replaces what this page and [Using Nevo UI](nevo-ui.md) say about typography roles, tokens, tones, spacing and
+  components. The Specification also says which languages and themes the application has; when it does not, ask the owner before the first mock.
+  The rest stays: the user's question, rows and actions, refusals, states, texts, narrow windows and the check of the rendered screen.
+- A public page that has to interest a visitor is another kind of screen than a console. Pictures, voice and rhythm carry it. The rules for
+  lists, rows and containment apply only where the visitor compares or fills in something, and the one main action may be repeated down
+  the page.
 
 ## Start with the question
 
