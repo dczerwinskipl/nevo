@@ -1,0 +1,158 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown-review
+attempt: 1
+sequence: 13
+startedAt: 2026-12-26T14:54:20.364Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+hostData:
+  kind: agent-attempt
+  attemptId: a4f2bd6e-6098-46c2-a7c4-94aacd895d53
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T14:57:33.055Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+requestDigest: 52830c283bc4904e378a62ec88fd8e77dd4f515f53d79867325cd848d33bc0a5
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Result:** the breakdown is close. Two corrections in the text of Tasks are needed before approval, and two small ones should go with them. The screens and the solution do not have to change.
+
+    **What was checked**
+
+    - All 16 Tasks against `overview.md`, `ux.md`, `screen-data.md`, `backend.md` and the states of the mock.
+    - AC1 to AC19: each has a Task that checks it. The exceptions are in the findings (AC9, the first half of AC13).
+    - Every value in `screen-data.md` has a present source or a Task that adds it. R1 to R6 and A1 to A3 each have a Task that builds them and one that connects them.
+    - Dependencies: no cycle, and no screen Task waits for an API Task, as the workflow asks. Rooms and free rooms may use the present API in a `ui-screens` Task.
+    - Task types, the commands in "Verification", and the context lists of the Tasks.
+    - Facts in the code: `Iam__Bootstrap__Grants__6` is the next free number; the settings of the identity host have a place for the client `booking`; the four tests that compare tables or migrations are the ones hotels-api names; the CI job `web` exists.
+    - `nevo-specflow specs documents validate`: valid.
+    - The corrections in `ux.md` for F9 to F13 were read and are right.
+
+    **Not checked**
+
+    - No build and no test was run: no code has changed. The trial described in "What was tried" of `backend.md` was read, not repeated.
+    - Signing in with the client `booking` and the health checks in Compose are still untried; ui-frame and compose-setup check them.
+
+    **Risks that can stay**
+
+    - ui-frame is large. It is the smallest part the owner can accept, so it was not raised as a finding.
+    - compose-setup promises that `examples/IamConsole` works as before, but has no step that starts it. By its compose file it does not use the settings of the booking identity host, and CI builds it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F14
+        change: raised
+        place: "Tasks connect-rights-and-hotels and connect-reservations, Verification: example 10 of ux.md (AC9)"
+        severity: blocking
+        text: |-
+          connect-rights-and-hotels has to check example 10 in the running Compose setup: at 375 px the name of the hotel stands on New stay, Reservations, one reservation and Rooms. This Task depends on hotels-screen, own-rights-api, hotels-api, demo-data and compose-setup, and not on find-free-room, one-reservation, reservation-list or rooms-screen. In an order the dependencies allow, these places are still only headings (ui-frame says so) and the page of one reservation does not exist. The check then cannot be done, and nobody repeats it: connect-reservations lists examples 1 to 7, 9 and 11. AC9 could be finished without ever being seen with the real rights and hotels of `anna`.
+          Expected: example 10 moves to connect-reservations, which depends on all these screens, with `anna` as the user. connect-rights-and-hotels keeps what it can see: the name on top and the places that change with the hotel. No new dependency is needed.
+      - id: F15
+        change: raised
+        place: "Task hold-and-confirm, Scope and Verification: states of New stay in ux.md"
+        severity: blocking
+        text: |-
+          The Task is checked and accepted for "every state named above". Three states of the table in "New stay" of ux.md are named in no screen Task:
+          1. The room is no longer free after "Reserve" (`room.not-available`, `room.unknown`, `room.inactive`): a message with the name of the room, and the list is read again. This is the first half of AC13.
+          2. The chosen arrival is no longer possible (`reservation.period-not-in-future`): an error at the field with the first possible day.
+          3. The right was taken away (403). For `piotr` with the service Reservations down, "Rights that cannot be read" also asks that the rights are read again and "You have no access" appears.
+          The Tasks name 403 only for the page of one reservation. The owner would accept the screen without these states, and connect-reservations would meet them only when it connects the API, where components should no longer change.
+          Expected: the three states are in the scope of hold-and-confirm, so its verification covers them. The case of `piotr` is also checked in connect-reservations with the real service stopped and started again.
+      - id: F16
+        change: raised
+        place: Task ui-frame, Made-up data; used by hold-and-confirm and change-dates
+        severity: minor
+        text: |-
+          Free rooms are real and reservations are made up, but the rules do not say how the two meet, nor how long made-up reservations live.
+          - A made-up hold does not change the real `free-rooms`. After "Reserve" the same room is still offered as free, and "time ran out, the room is taken" can never come from the API.
+          - Example 2 (close the browser, sign in again) needs made-up reservations that survive a new page load; every sign-in is one. Example 5 needs two windows that see the same reservations. Both are to be checked on made-up data.
+          Without a rule each later Task finds this out and changes the mechanism of ui-frame, or reports an example it could not check.
+          Expected: ui-frame says that made-up reservations are kept across a reload and shared by the windows of one browser, and that the answer about free rooms takes them into account, or that these states are only opened by hand.
+      - id: F17
+        change: raised
+        place: "Tasks one-reservation and reservation-list: the way back to the list"
+        severity: minor
+        text: |-
+          one-reservation must be right about "The heading leads back to Reservations with the filters the user had". It depends only on hold-and-confirm, as reservation-list does, so the list and its filters may not exist yet. reservation-list says that filters stay when the user comes back, but not that this is checked from the page of a reservation, which may not exist yet either.
+          Expected: the way from the list to a reservation and back, with view and filters, is checked in a Task that has both, for example connect-reservations, or one of the two depends on the other.
