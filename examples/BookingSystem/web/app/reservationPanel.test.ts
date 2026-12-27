@@ -288,6 +288,66 @@ describe('confirming', () => {
     expect(focusedState()).toBe(true);
   });
 
+  it('says that it is done, also when the reservation was read again while it was under way', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    let answer!: () => void;
+    instead.set(
+      'POST /reservations/confirm',
+      () => new Promise((done) => (answer = () => done({ body: {} }))),
+    );
+    await press('Confirm reservation');
+    asked = [];
+    await pause();
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await settle();
+    expect(asked).toContain('GET /reservations/{id}');
+
+    instead.set('GET /reservations/{id}', () => failure(500));
+    await act(async () => answer());
+
+    await seesState('Done, but the present state could not be read');
+    expect(button('Confirm reservation')).toBeNull();
+  });
+
+  it('takes its own confirming as done when the answer was lost and it is pressed again', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/confirm', () => {
+      write('/reservations/confirm', { reservationId: ID });
+      return failure(0);
+    });
+    await pause();
+    await press('Confirm reservation');
+    await sees(() => expect(panel()).toContain('Could not confirm the reservation'));
+    await pause();
+
+    await press('Confirm reservation');
+
+    await seesState('Confirmed');
+    expect(panel()).not.toContain('Somebody has just changed');
+    expect(document.body.textContent).toContain('The room is reserved');
+    expect(posts()).toEqual(['/reservations/confirm']);
+  });
+
+  it('counts from the answer that the time is over, when the clock here is far behind', async () => {
+    server(row());
+    free = [];
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/confirm', () => refused('hold.expired'));
+    await pause();
+
+    await press('Confirm reservation');
+
+    await seesState('Time ran out');
+    await vi.waitFor(() => expect(state()).toContain('no longer free'), { timeout: 6000 });
+    expect(button('Try to confirm')).toBeTruthy();
+  });
+
   it('changes nothing elsewhere with an answer that comes after the panel is closed', async () => {
     const { router } = await application();
     await seesState('Unconfirmed');
@@ -347,6 +407,50 @@ describe('cancelling', () => {
 
     await sees(() => expect(panel()).toContain('Could not cancel the reservation'));
     expect(state()).toContain('Unconfirmed');
+  });
+
+  it('does not call a done cancel failed when the reading fails, and "Try again" only reads', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/cancel', () => {
+      instead.set('GET /reservations/{id}', () => failure(500));
+      write('/reservations/cancel', { reservationId: ID });
+      return { body: {} };
+    });
+
+    await cancel();
+
+    await seesState('Done, but the present state could not be read');
+    expect(panel()).not.toContain('Could not cancel');
+    expect(button('Cancel reservation')).toBeNull();
+    await sees(() => expect(focusedState()).toBe(true));
+
+    instead.delete('GET /reservations/{id}');
+    await press('Try again');
+
+    await seesState('Cancelled');
+    expect(posts()).toEqual(['/reservations/cancel']);
+    expect(focusedState()).toBe(true);
+  });
+
+  it('takes its own cancel as done when the answer was lost and it is pressed again', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/cancel', () => {
+      write('/reservations/cancel', { reservationId: ID });
+      return failure(0);
+    });
+    await cancel();
+    await sees(() => expect(panel()).toContain('Could not cancel the reservation'));
+    await pause();
+
+    // The question stays open after a failure.
+    await press('Cancel reservation');
+
+    await seesState('Cancelled');
+    expect(panel()).not.toContain('Somebody has just changed');
+    expect(document.body.textContent).toContain('Reservation cancelled');
+    expect(posts()).toEqual(['/reservations/cancel']);
   });
 
   it('says that the reservation is not here when it is gone at the reading', async () => {
@@ -435,6 +539,66 @@ describe('reserving again', () => {
 
     await seesState('Unconfirmed');
     expect(made().reservationId).toBe(first);
+    expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
+  });
+
+  it('makes another one when the one of a lost answer was cancelled meanwhile', async () => {
+    await again();
+    instead.set('POST /reservations', () => {
+      write('/reservations', made());
+      return failure(0);
+    });
+    await press('Reserve again');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    const first = made().reservationId!;
+    rows.set(first, { ...rows.get(first)!, status: 'Cancelled', confirmBy: null });
+    instead.set('POST /reservations', () =>
+      sent.at(-1)!.body.reservationId === first ? refused('reservation.already-made') : undefined,
+    );
+    sent = [];
+    await pause();
+
+    await press('Reserve again');
+
+    await seesState('Unconfirmed');
+    const second = sent[1]!.body.reservationId!;
+    expect(posts()).toEqual(['/reservations', '/reservations', '/reservations/cancel']);
+    expect(second).not.toBe(first);
+    expect(window.location.pathname).toBe(`/reservations/${second}`);
+  });
+
+  it.each([
+    ['the old one is cancelled', false],
+    ['the old one stays', true],
+  ])('says that it is done when the new reservation cannot be read and %s', async (_, stays) => {
+    await again();
+    // The reading of the old one comes before its cancelling; the one that fails is that of the new one, after it.
+    instead.set('POST /reservations/cancel', () => {
+      instead.set('GET /reservations/{id}', () => failure(500));
+      return stays ? failure(500) : undefined;
+    });
+    const oldKept = 'The previous reservation could not be cancelled';
+
+    await press('Reserve again');
+
+    await seesState('Done, but the present state could not be read');
+    expect(panel()).not.toContain('Could not load');
+    expect(panel().includes(oldKept)).toBe(stays);
+    await sees(() => expect(focusedState()).toBe(true));
+    asked = [];
+    await pause();
+
+    await press('Try again');
+
+    // It failed again: the focus stays where the user can try once more.
+    await seesState('Done, but the present state could not be read');
+    await sees(() => expect(focusedState() || document.activeElement?.textContent === 'Try again').toBe(true));
+    instead.delete('GET /reservations/{id}');
+    await press('Try again');
+
+    await seesState('Unconfirmed');
+    expect(panel().includes(oldKept)).toBe(stays);
+    await sees(() => expect(focusedState()).toBe(true));
     expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
   });
 

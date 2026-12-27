@@ -3,7 +3,8 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { withoutSlash } from '../../../shared/panel/panel';
-import { firstArrival, stayOf, type Stay } from './stayDays';
+import { firstArrival } from '../arrivalDays';
+import { stayOf, type Stay } from './stayDays';
 
 export const CHOOSE = '/reservations/new';
 export const SUMMARY = '/reservations/new/summary';

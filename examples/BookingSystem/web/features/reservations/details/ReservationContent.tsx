@@ -1,9 +1,8 @@
 import { getLocalTimeZone, parseDate, today as todayIn } from '@internationalized/date';
-import { Alert, Button, Icon, Typography } from '@nevo/ui';
-import { useQueryClient } from '@tanstack/react-query';
+import { Alert, Icon, Typography } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { User } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { localeOf } from '../../../shared/i18n';
@@ -11,41 +10,31 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { mayReserve } from '../../../shared/rights';
-import { freeRoomsKey, useFreeRooms, useRooms } from '../../rooms/read-model';
+import { useRooms } from '../../rooms/read-model';
 import { StayView } from '../calendar/StayView';
-import {
-  confirmByOf,
-  stateOf,
-  useClock,
-  useReadAgainWhenTimeRunsOut,
-  useRoomReservations,
-  type Reservation,
-} from '../read-model';
-import { firstArrival } from '../reserve/stayDays';
+import { firstArrival } from '../arrivalDays';
+import { confirmByOf, stateOf, useClock, useRoomReservations, type Reservation } from '../read-model';
 import { barActionsOf } from './barActions';
-import { needsFreeRoom, panelStateOf, type PanelAction, type RoomFree } from './panelState';
+import { OldKeptAlert } from './OldKeptAlert';
+import { panelStateOf, type PanelAction } from './panelState';
 import { ReservationFacts } from './ReservationFacts';
 import { StateBlock } from './StateBlock';
 import { takenNights } from './takenNights';
+import { UnreadState } from './UnreadState';
 import { useArrivalAfterReservingAgain } from './useArrivalAfterReservingAgain';
 import { useReservationActions } from './useReservationActions';
-
-/** How long after the end of a countdown Availability may still keep its hold. */
-const HOLD_ENDS_WITHIN = 1500;
+import { useRoomStillFree } from './useRoomStillFree';
 
 /** A reservation of the chosen hotel: what it is, and what can be done for the guest. */
 export function ReservationContent({ reservation, readAt }: { reservation: Reservation; readAt: number }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { hotelId, may } = useHotel();
-  const action = useReservationActions(reservation, readAt);
+  const stateBlock = useRef<HTMLDivElement>(null);
+  const action = useReservationActions(reservation, readAt, stateBlock);
   const clock = useClock(confirmByOf(reservation));
   // A countdown that the server says is over is over, also when the clock here is behind.
-  const now = action.expired === confirmByOf(reservation) ? Math.max(clock, action.expired ?? 0) : clock;
-  const queries = useQueryClient();
-  useReadAgainWhenTimeRunsOut(hotelId, [confirmByOf(reservation)], () => {
-    void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
-  });
+  const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
   const localToday = todayIn(getLocalTimeZone());
   const utcToday = todayIn('UTC');
   const today = action.late ? reservation.start : utcToday.toString();
@@ -55,27 +44,13 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
   const rooms = useRooms(may('rooms.read') !== false ? hotelId : undefined);
   const room = rooms.data?.find((one) => one.roomId === reservation.roomId);
   const outOfUse = room?.status === 'Inactive';
-
-  const asksFree = needsFreeRoom(reservation, { now, today });
-  const mayCheck = may('availability.read') !== false;
-  const freeRooms = useFreeRooms(asksFree && mayCheck ? hotelId : undefined, {
-    start: reservation.start,
-    end: reservation.end,
+  const { free, checkAgain } = useRoomStillFree(reservation, {
+    now,
+    today,
+    outOfUse,
+    refused: action.notice === 'refused',
+    expiredAt: action.expiredAt,
   });
-  const listed = !outOfUse && freeRooms.data?.some((one) => one.roomId === reservation.roomId);
-  // Availability ends its hold a moment after the time here: an answer of before that can still have the room as taken.
-  const tooEarly = !listed && !outOfUse && freeRooms.dataUpdatedAt < (confirmByOf(reservation) ?? 0) + HOLD_ENDS_WITHIN;
-  // Somebody was faster: until the reading says so, the room is not the free one it was.
-  const free: RoomFree =
-    action.notice === 'refused'
-      ? 'no'
-      : !mayCheck || freeRooms.isError
-      ? 'unknown'
-      : !freeRooms.data || tooEarly
-        ? 'checking'
-        : listed
-          ? 'yes'
-          : 'no';
 
   const others = useRoomReservations(hotelId, reservation.roomId);
   const taken = takenNights(others ?? [], reservation.reservationId, now);
@@ -104,7 +79,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
     onConfirm: (button) => void action.run(button, 'confirm'),
     onReserveAgain: () => void action.run('reserveAgain', 'reserveAgain'),
     onCancel: () => void action.run('cancel', 'cancel'),
-    onCheck: () => void freeRooms.refetch(),
+    onCheck: checkAgain,
     onNewInDates: () =>
       void navigate({
         to: '/reservations/new',
@@ -112,16 +87,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
         resetScroll: false,
       }),
   });
-  const stateBlock = useRef<HTMLDivElement>(null);
   const { oldKept } = useArrivalAfterReservingAgain(reservation.reservationId, stateBlock);
-  // "Try again" after an unread action goes away: the state that takes its place gets the focus.
-  const readingAfterAll = useRef(false);
-  useEffect(() => {
-    if (!unread && readingAfterAll.current) {
-      readingAfterAll.current = false;
-      stateBlock.current?.focus();
-    }
-  }, [unread]);
   const failure = {
     confirm: ['reservation.confirmFailed', 'reservation.repeatSafe'],
     tryConfirm: ['reservation.confirmFailed', 'reservation.repeatSafe'],
@@ -166,9 +132,9 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
             {t('noLongerAllowed.hint')}
           </Alert>
         ) : null}
-        {oldKept ? <Alert role="alert" title={t('reservation.oldKept')} tone="attention" /> : null}
+        {oldKept ? <OldKeptAlert /> : null}
 
-        <div className="grid gap-1">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <div className="flex items-start justify-between gap-3">
             <Typography as="h3" className="m-0 min-w-0 break-words text-content-primary" variant="title-lg">
               {roomName}
@@ -184,25 +150,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
             ) : null}
           </div>
           {unread ? (
-            <div data-panel-state>
-              <Alert
-                actions={
-                  <Button
-                    onClick={() => {
-                      readingAfterAll.current = true;
-                      action.readAfterAll();
-                    }}
-                    size="sm"
-                    variant="secondary"
-                  >
-                    {t('retry')}
-                  </Button>
-                }
-                role="alert"
-                title={t('done.unread')}
-                tone="attention"
-              />
-            </div>
+            <UnreadState onRetry={action.readAfterAll} />
           ) : (
             <StateBlock kind={kind} outOfUse={outOfUse} ranOutAt={ranOutAt} ref={stateBlock} />
           )}

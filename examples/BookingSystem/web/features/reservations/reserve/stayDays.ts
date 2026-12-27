@@ -12,11 +12,6 @@ export interface Stay {
 export const DEFAULT_PEOPLE = 2;
 export const MOST_PEOPLE = 99;
 
-/** The later "tomorrow" of the local calendar and of UTC, so that the server does not refuse it. */
-export function firstArrival(localToday: CalendarDate, utcToday: CalendarDate) {
-  return (localToday.compare(utcToday) > 0 ? localToday : utcToday).add({ days: 1 });
-}
-
 function dayOf(value: unknown) {
   try {
     return typeof value === 'string' ? parseDate(value) : undefined;

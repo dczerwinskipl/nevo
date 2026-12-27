@@ -76,8 +76,10 @@ how: `useHotelChange` has what is under way, the message and the reading afterwa
 
 **An action on a reservation** reads it first (`reservations/details/performAction.ts`): when it is not what is on the
 screen, nothing is sent. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after
-a done action is not a failed action. Availability ends a hold a moment after `confirmBy`, so free rooms are read again
-together with the reservations when a countdown ends.
+a done action is not a failed action, and a press after a lost answer that finds the action done takes it as done.
+`useRoomStillFree.ts` tells whether the room of a hold that ran out can be had again. Availability ends a hold a moment
+after `confirmBy`, so free rooms are read again when a countdown ends, and "taken" is believed only a moment later
+(`roomFree.ts`).
 
 A page asks `useHotel()` of `shared/hotel.ts` for the chosen hotel and for what the user may do in it. `may` is
 `undefined` when the service that knows did not answer: that is not the same as a missing right.

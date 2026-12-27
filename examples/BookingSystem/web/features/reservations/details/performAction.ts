@@ -4,19 +4,22 @@ import { cancelReservation, confirmReservation, makeReservation } from '../api';
 export type ReservationAction = 'confirm' | 'reserveAgain' | 'cancel';
 
 export type ActionOutcome =
-  | { kind: 'done'; newReservationId?: string; oldKept?: boolean }
+  /** `present`: what was read and shows that an earlier press did it. */
+  | { kind: 'done'; newReservationId?: string; oldKept?: boolean; present?: Reservation }
   /** Somebody was there first. `present`: what was read instead of sending anything. */
   | { kind: 'changed'; present?: Reservation }
+  /** No answer, or one that says nothing the user can act on. `unanswered`: it was sent, and may have been done. */
+  | { kind: 'failed'; unanswered?: boolean }
   /**
    * `expired`: the time to confirm is over. `late`: the day of arrival is no longer in the future. `refused`: the room
-   * is not free for a new reservation. `failed`: no answer, or one that says nothing the user can act on.
+   * is not free for a new reservation.
    */
-  | { kind: 'expired' | 'late' | 'refused' | 'forbidden' | 'failed' };
+  | { kind: 'expired' | 'late' | 'refused' | 'forbidden' };
 
 /** As the HTTP client has it: the status of the answer, and the code in its problem document. */
 const answerOf = (error: unknown) => (error ?? {}) as { status?: number; data?: { nevoCode?: string } };
 
-const BY_CODE: Partial<Record<string, Exclude<ActionOutcome['kind'], 'done'>>> = {
+const BY_CODE: Partial<Record<string, Exclude<ActionOutcome['kind'], 'done' | 'failed'>>> = {
   'hold.expired': 'expired',
   'reservation.cancelled': 'changed',
   'concurrency-conflict': 'changed',
@@ -46,18 +49,30 @@ const contentOf = ({ status, roomId, start, end, confirmBy, proposal }: Reservat
  */
 const askedFor = new Map<string, string>();
 
-async function reserveAgain(shown: Reservation): Promise<ActionOutcome> {
+/** Makes the new reservation for "Reserve again", and answers its id. */
+async function makeNew(shown: Reservation): Promise<string> {
   const { reservationId, hotelId, roomId, start, end } = shown;
   const newReservationId = askedFor.get(reservationId) ?? crypto.randomUUID();
   askedFor.set(reservationId, newReservationId);
   try {
     await makeReservation({ reservationId: newReservationId, hotelId, roomId, start, end });
   } catch (error) {
-    // Made by an earlier press whose answer was lost.
     if (answerOf(error).data?.nevoCode !== 'reservation.already-made') {
-      return outcomeOf(error);
+      throw error;
+    }
+    // Made by an earlier press whose answer was lost. When it was cancelled since, it holds nothing: a new one is made.
+    if ((await getReservation(newReservationId, hotelId)).status === 'Cancelled') {
+      askedFor.delete(reservationId);
+      return makeNew(shown);
     }
   }
+
+  return newReservationId;
+}
+
+async function reserveAgain(shown: Reservation): Promise<ActionOutcome> {
+  const { reservationId, hotelId } = shown;
+  const newReservationId = await makeNew(shown);
 
   // The former one goes only now that the new one exists, and only when nobody has touched it meanwhile.
   let oldKept = false;
@@ -78,23 +93,37 @@ async function reserveAgain(shown: Reservation): Promise<ActionOutcome> {
   return { kind: 'done', newReservationId, oldKept };
 }
 
+/** The status an action leads to, when it changes the reservation itself. */
+const LEADS_TO: Partial<Record<ReservationAction, Reservation['status']>> = { confirm: 'Confirmed', cancel: 'Cancelled' };
+
 /**
  * One action on a reservation as it is on the screen: the present state is read first, and when it is another one,
- * nothing is sent.
+ * nothing is sent. `unanswered`: the action that was sent from here before and got no answer.
  */
-export async function performAction(action: ReservationAction, shown: Reservation): Promise<ActionOutcome> {
+export async function performAction(
+  action: ReservationAction,
+  shown: Reservation,
+  unanswered?: ReservationAction,
+): Promise<ActionOutcome> {
+  let sending = false;
   try {
     const present = await getReservation(shown.reservationId, shown.hotelId);
     if (contentOf(present) !== contentOf(shown)) {
-      return { kind: 'changed', present };
+      // Not a change by somebody else when it is what the user's own press was to do.
+      return action === unanswered && present.status === LEADS_TO[action]
+        ? { kind: 'done', present }
+        : { kind: 'changed', present };
     }
     if (action === 'reserveAgain') {
       return await reserveAgain(shown);
     }
+    sending = true;
     await (action === 'confirm' ? confirmReservation : cancelReservation)(shown.reservationId);
 
     return { kind: 'done' };
   } catch (error) {
-    return outcomeOf(error);
+    const outcome = outcomeOf(error);
+
+    return outcome.kind === 'failed' ? { ...outcome, unanswered: sending } : outcome;
   }
 }
