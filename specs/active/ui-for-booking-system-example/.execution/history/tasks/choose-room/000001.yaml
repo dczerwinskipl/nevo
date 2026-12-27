@@ -1,0 +1,137 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: choose-room
+kind: attempt
+step: screens
+attempt: 1
+sequence: 1
+startedAt: 2026-12-27T08:08:03.557Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+hostData:
+  kind: agent-attempt
+  attemptId: b5837a78-e1ee-4ea3-8756-8c895a5cdd21
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 74cff4a760111fc5a7a39b27d9dc1d8eed728c1d9e1c402caef3f928628e0ad1
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-27T08:28:44.843Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+requestDigest: 7033e57adefa6f4f4bf747ac20559e94ab82bee1ad692bde42ed55fcca75daff
+outcome:
+  kind: transition
+  transition: accepted
+  result: done
+  feedback: |-
+    Both steps of "New reservation" are built up to "Reserve room". What the owner accepts, how to open each state and the differences from the mockup are in the UX document of the Task (`ux.md`).
+
+    **Built**
+    - `features/reservations/calendar/StayCalendar.tsx`: five weeks, `RangeCalendar` of `react-aria-components`, knows nothing about rooms.
+    - `features/reservations/reserve/`: step 1, summary, the stay in the address (`useStay`), rules as plain functions (`stayDays`, `offeredRooms`).
+    - `features/rooms/read-model`: `useFreeRooms`, `roomsInUse` (moved here from `list`), both reads answer the made-up states. New states in `made-up.ts`, listed in `development.booking-frontend`.
+    - `shared`: `useSlow` (taken out of the bar of actions), `trailing` on `PanelRow`.
+    - "Add reservation" cannot be used in a hotel without a room in use.
+
+    **"Check first" of the calendar:** the grid and the names of the days are right across December 2026 and January 2027.
+
+    **Found and fixed on the way:** choosing the arrival made the content above the calendar shorter, the calendar moved under the pressed pointer and one click chose a whole week. The row above now has a fixed minimum height, and the list keeps its space (hidden) while the departure is chosen. Implement should not undo this; a test in jsdom would not see it.
+
+    **Assumptions**
+    - Without `?state=…` the rooms and free rooms are the real ones, as `development.booking-frontend` says. So the reads are already connected; Implement still has to finish their behaviour and tests.
+    - Days in the address that cannot be reserved (past, departure not after arrival) are replaced by the first night. "The earliest possible arrival is {day}." is not shown yet: its case is a refused reservation (`reserve-room`).
+    - After "Choose another room" the address of step 1 keeps `stayRoom`; step 1 ignores it.
+    - Week starts on Monday in both languages; rooms too small come largest first.
+
+    **Checks** (`examples/BookingSystem/web`, after the last code change)
+    - `npm run typecheck`: passed. `npm test`: 13 files, 180 passed, 0 failed, 0 skipped. `npm run build`: passed (the chunk warning above 500 kB remains); the build has no made-up rooms.
+    - `nevo-specflow docs check --write`: OK, 70 documents. `git diff --check`: clean.
+    - Edge against the running Compose services, dev server: the states of `ux.md` at 1440, 1024, 390 and 320 px (375 for the phone pictures), Polish and English, light and dark (not every width in every combination). No script errors and no sideways scrolling; the panel ends 1 px past a 1440 window, as the panel of a room does. The only failed requests seen are 404s that were there before the screens were opened.
+    - By mouse and keyboard: arrival, departure, an earlier day, the same day, other weeks. As `anna`: summary in Hotel A, change to Hotel B, "Back": Hotel B stays, step 1 has the same days and its rooms.
+    - The last change (the line for a hotel without rooms) was looked at in Polish at 1440 and 375 px and in English dark at 1440 px.
+
+    **Not done:** no new tests (they belong to Implement; two existing test files were adjusted, because the calendar adds a hidden heading of level 2 and a summary with an unknown room now leads to step 1). No screen reader, no real phone, no GitHub CI. No .NET file changed, so no .NET build or tests.
+
+    Note 91ca6f9e: `NumberInput` of Nevo UI does not shrink in a narrow column.
+  artifacts:
+    - specs/active/ui-for-booking-system-example/tasks/choose-room/step-1-1440.png
+    - specs/active/ui-for-booking-system-example/tasks/choose-room/summary-1440.png
+    - specs/active/ui-for-booking-system-example/tasks/choose-room/phone-375.png
+    - specs/active/ui-for-booking-system-example/tasks/choose-room/states-empty.png
+    - specs/active/ui-for-booking-system-example/tasks/choose-room/states-failed-slow-long.png
+    - specs/active/ui-for-booking-system-example/tasks/choose-room/step-1-en-dark.png
+confirmation:
+  state: pending

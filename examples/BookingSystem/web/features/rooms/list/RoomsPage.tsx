@@ -5,9 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { useHotel } from '../../../shared/hotel';
 import { ListWithPanel } from '../../../shared/panel/ListWithPanel';
 import { PanelRow } from '../../../shared/panel/PanelRow';
-import { useRooms } from '../read-model';
+import { roomsInUse, useRooms } from '../read-model';
 import { roomPanelAt } from './roomPanels';
-import { roomsInUse } from './roomsInUse';
 
 export function RoomsPage() {
   const { t } = useTranslation();

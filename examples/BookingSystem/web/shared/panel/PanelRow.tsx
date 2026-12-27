@@ -1,5 +1,6 @@
 import { Icon, InformationList, Typography, useWorkspaceCapabilities } from '@nevo/ui';
 import { ChevronRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 /** A row that opens its panel: the whole of it is the button. On a phone an arrow at the end says so. */
 export function PanelRow({
@@ -7,11 +8,14 @@ export function PanelRow({
   name,
   selected,
   onOpen,
+  trailing,
 }: {
   id: string;
   name: string;
   selected: boolean;
   onOpen: () => void;
+  /** A short value at the end of the row. */
+  trailing?: ReactNode;
 }) {
   const { supportsSplit } = useWorkspaceCapabilities();
 
@@ -29,9 +33,10 @@ export function PanelRow({
           </Typography>
         </button>
       </InformationList.Content>
-      {supportsSplit ? null : (
-        <InformationList.Trailing className="pointer-events-none self-center">
-          <Icon className="text-content-muted" decorative name={ChevronRight} />
+      {supportsSplit && !trailing ? null : (
+        <InformationList.Trailing className="pointer-events-none flex items-center gap-2 self-center">
+          {trailing}
+          {supportsSplit ? null : <Icon className="text-content-muted" decorative name={ChevronRight} />}
         </InformationList.Trailing>
       )}
     </InformationList.Item>

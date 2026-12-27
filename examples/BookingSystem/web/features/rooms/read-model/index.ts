@@ -1,3 +1,4 @@
 export { readFreeRooms, readRooms } from './api';
-export { useRooms } from './queries';
+export { useFreeRooms, useRooms } from './queries';
+export { roomsInUse } from './roomsInUse';
 export type { FreeRoom, Period, Room } from './types';

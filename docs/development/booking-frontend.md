@@ -58,7 +58,7 @@ test-support/   the whole application for tests; the application does not import
 
 | Feature | Operations |
 | --- | --- |
-| `reservations` | `list`, `reserve` (choose a room, summary), `details`, `change-dates` |
+| `reservations` | `list`, `reserve` (choose a room, summary), `details`, `change-dates`, `calendar` (the days of a stay; knows nothing about rooms or reservations) |
 | `rooms` | `list`, `edit` |
 | `hotels` | `list`, `edit` |
 
@@ -142,10 +142,16 @@ once it is applied.
 | `state` | What is seen |
 | --- | --- |
 | `rooms-rights-unknown` | without Rooms and Hotels, with the line about the rights; names of hotels are missing |
-| `availability-rights-unknown`, `reservations-rights-unknown` | all places, nothing else changes yet |
+| `availability-rights-unknown`, `reservations-rights-unknown` | all places; the lists do not change yet |
 | `rights-unknown` | "Your rights could not be checked" |
 | `names-unreadable` | hotels by the end of their id |
-| `long-names` | the real hotels with very long names |
+| `long-names` | the real hotels with very long names; in a new reservation rooms with names of 100 characters and two with the same name |
+| `availability-rights-unknown` (in a new reservation) | "Free rooms cannot be checked now" |
+| `usual-rooms`, `many-rooms` | ten rooms of the mockup, or 120, all free |
+| `no-free-rooms` | no room is free |
+| `no-rooms-in-use` | the hotel has no room: "Add reservation" cannot be used |
+| `rooms-loading`, `rooms-slow` | free rooms that never answer, or answer after 8 seconds |
+| `free-rooms-unreadable` | "Free rooms cannot be checked now" |
 | `no-hotels`, `no-hotels-reception` | a right for all hotels and no hotel, with and without the right to name one |
 | `hotels-unreadable` | "Could not load the hotels" |
 | `loading` | before the rights are read |

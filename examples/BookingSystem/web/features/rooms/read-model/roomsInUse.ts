@@ -1,4 +1,4 @@
-import type { Room } from '../read-model';
+import type { Room } from './types';
 
 /** The rooms that can be reserved, in the order people count: A 101 before A 1000. */
 export const roomsInUse = (rooms: readonly Room[]) =>

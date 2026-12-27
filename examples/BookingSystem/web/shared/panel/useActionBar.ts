@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 
+import { useSlow } from '../useSlow';
 import { HELD_BACK, repeatsPlace } from './presses';
-
-/** How long an action may take before the bar says that it is slow. */
-const SLOW = 2000;
 
 /**
  * Holds back the second click of a double click: one in the same place as the click before it, while the buttons have
@@ -22,23 +20,6 @@ function useDoubleClickGuard(meaning: string) {
       event.stopPropagation();
     }
   };
-}
-
-function useSlow(busy: boolean) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    if (!busy) {
-      return;
-    }
-    const timer = setTimeout(() => setSlow(true), SLOW);
-
-    return () => {
-      clearTimeout(timer);
-      setSlow(false);
-    };
-  }, [busy]);
-
-  return slow;
 }
 
 const panelOf = (element: Element | null) => element?.closest('[data-panel]') ?? undefined;

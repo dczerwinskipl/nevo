@@ -25,7 +25,9 @@ afterEach(() => {
 });
 
 const application = (address: string) => open(address, createBookingRouter);
-const heading = () => screen.queryByRole('heading', { level: 2 })?.textContent ?? null;
+// The heading of the panel: the calendar of a stay has a hidden one of its own.
+const heading = () =>
+  document.querySelector('[data-workspace-surface="secondary"]:not([inert]) h2[data-workspace-header-title]')?.textContent ?? null;
 const press = async (name: string) => {
   fireEvent.click(screen.getByRole('button', { name }), { detail: 1 });
   await settle();
@@ -120,7 +122,7 @@ it.each([
   ['/reservations/abc', 'Reservation'],
   ['/reservations/abc/dates', 'Change dates'],
   ['/reservations/new', 'New reservation'],
-  ['/reservations/new/summary?stayRoom=r', 'Summary'],
+  [`/reservations/new/summary?stayRoom=${ROOM_1}`, 'Summary'],
   ['/rooms/new', 'New room'],
   [`/hotels/${A}`, 'Hotel A'],
 ])('opens %s directly', async (address, title) => {
@@ -131,7 +133,7 @@ it.each([
 });
 
 it('goes back from a step that was opened directly to the first one', async () => {
-  await application('/reservations/new/summary?stayRoom=r&people=3');
+  await application(`/reservations/new/summary?stayRoom=${ROOM_1}&people=3`);
 
   await press('Back: New reservation');
   await settle();
@@ -143,7 +145,7 @@ it('goes back from a step that was opened directly to the first one', async () =
 });
 
 it('drops the parameters of a new reservation when its panel is closed', async () => {
-  await application('/reservations/new/summary?stayRoom=r&people=3&view=kept');
+  await application(`/reservations/new/summary?stayRoom=${ROOM_1}&people=3&view=kept`);
 
   await press('Close');
 
@@ -154,7 +156,7 @@ it('drops the parameters of a new reservation when its panel is closed', async (
 it('goes from one panel to another, also in place of the address it leaves', async () => {
   const { router } = await application('/reservations');
   await press('Add reservation');
-  await go(router, '/reservations/new/summary?stayRoom=r');
+  await go(router, `/reservations/new/summary?stayRoom=${ROOM_1}`);
   expect(heading()).toBe('Summary');
 
   // After "Reserve room": the reservation in place of the summary.

@@ -13,6 +13,51 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: step-1-1440.png
+    type: mockup
+    origin:
+      ref: artifact:8f0c49c8-ba4d-4fc1-b496-a9e9618b5487@1
+      sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+      revision: 8f38702c3027949aa434160da204c103f5569e5425599321bf6ab4f9d9a90154
+  - id: mockup-za2nrt
+    path: summary-1440.png
+    type: mockup
+    origin:
+      ref: artifact:6d99e8bf-e8a5-4aa2-ad6f-d28737e89971@1
+      sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+      revision: 54f03459fcbf822a23d8d485896072bcccd830d87e77a85800da6f589b214ea9
+  - id: mockup-rqfmcj
+    path: phone-375.png
+    type: mockup
+    origin:
+      ref: artifact:cb135c13-ce30-44c7-a2b7-3a3586b94af4@1
+      sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+      revision: adbc66b5a3f24205b644321b93ad066aa03952b18c760f14533409f51aac3ae5
+  - id: mockup-jwblky
+    path: states-empty.png
+    type: mockup
+    origin:
+      ref: artifact:2d90031d-bc32-4810-b0fb-e5c70f144712@1
+      sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+      revision: c6430a0e31ae18deccbf3d0a10ee34f012e076b7243fc36feade620bc0eb79c6
+  - id: mockup-fwynec
+    path: states-failed-slow-long.png
+    type: mockup
+    origin:
+      ref: artifact:782d60ba-fe6b-45d8-bb2f-83886c0b0a80@1
+      sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+      revision: 28004983fdd5c05bce48a26aee715f1ead1e73dd909f5c735881fcdad5f04e1e
+  - id: mockup-ltma5n
+    path: step-1-en-dark.png
+    type: mockup
+    origin:
+      ref: artifact:8c40af99-aa4e-4f35-a166-7ec45d4fb138@1
+      sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+      revision: f82d850d89ad26f4b261615c6906a702fb7a760d47c7238a0af43ad651ecfffb
 context:
   - kind: specification-document
     id: mockup

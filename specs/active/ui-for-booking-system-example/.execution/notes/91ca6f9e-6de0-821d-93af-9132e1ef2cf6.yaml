@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 91ca6f9e-6de0-821d-93af-9132e1ef2cf6
+kind: idea
+title: NumberInput of Nevo UI does not shrink in a narrow column
+body: |-
+  `NumberInput` with `showSteppers` overflows a `Field` in a narrow column: its input keeps its own width, so the field
+  drew about 265 px wide inside 128 px and the plus button left the panel.
+
+  Where: step 1 of a new reservation (`features/reservations/reserve/ChooseRoom.tsx`), seen at 1440 px.
+
+  Workaround in place: `grid-cols-[minmax(0,1fr)]` on the `Field`, with a comment.
+
+  Proposal for Nevo UI: let the input of `NumberInput` shrink (`size={1}` or `w-0` with `flex-1`).
+source:
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: b5837a78-e1ee-4ea3-8756-8c895a5cdd21
+  sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+  taskId: choose-room
+target:
+  taskId: describe-the-ui
+refs:
+  - path: examples/BookingSystem/web/features/reservations/reserve/ChooseRoom.tsx
+createdAt: 2026-12-27T08:28:18.111Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

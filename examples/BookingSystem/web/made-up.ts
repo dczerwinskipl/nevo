@@ -1,4 +1,5 @@
 import type { Hotel } from './features/hotels/read-model/types';
+import type { FreeRoom, Room } from './features/rooms/read-model/types';
 import type { Module, ModuleRights, Right } from './shared/rights';
 
 /**
@@ -20,6 +21,13 @@ export const madeUpStates = [
   'no-hotels-reception',
   'hotels-unreadable',
   'loading',
+  'usual-rooms',
+  'many-rooms',
+  'no-free-rooms',
+  'no-rooms-in-use',
+  'rooms-loading',
+  'rooms-slow',
+  'free-rooms-unreadable',
 ] as const;
 
 export type MadeUpState = (typeof madeUpStates)[number];
@@ -111,4 +119,94 @@ export async function madeUpHotels(real: () => Promise<readonly Hotel[]>): Promi
         name: `Ośrodek Wypoczynkowy i Konferencyjny Nad Jeziorem Wielkim Szczytnickim, ${hotel.name}`,
       }))
     : hotels;
+}
+
+// --- Rooms and free rooms of a hotel --------------------------------------------------------------
+
+const VERY_LONG =
+  'Apartament rodzinny z widokiem na jezioro, tarasem, kominkiem i osobnym wejściem od strony ogrodu';
+
+/** As in the mockup: name and for how many people. */
+const USUAL: readonly (readonly [string, number])[] = [
+  ['A 102', 2],
+  ['A 106', 2],
+  ['A 202', 2],
+  ['A 301', 2],
+  ['A 302', 2],
+  ['A 204', 3],
+  ['A 205', 3],
+  ['A 206', 4],
+  ['A 303', 4],
+  ['Domek w ogrodzie', 6],
+];
+
+const inventedRooms: Partial<Record<MadeUpState, readonly (readonly [string, number])[]>> = {
+  'usual-rooms': USUAL,
+  'many-rooms': Array.from({ length: 120 }, (_, index) => [`A ${101 + index}`, 1 + (index % 4)] as const),
+  // Names of 100 characters, and two rooms with the same name.
+  'long-names': [
+    [`${VERY_LONG} 1`.slice(0, 100), 4],
+    ['X'.repeat(100), 2],
+    ['A 101', 2],
+    ['A 101', 3],
+  ],
+};
+
+const invented = (hotelId: string, rooms: readonly (readonly [string, number])[]): Room[] =>
+  rooms.map(([name, capacity], index) => ({
+    roomId: `30000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
+    hotelId,
+    name,
+    capacity,
+    status: 'Active',
+  }));
+
+const never = () => new Promise<never>(() => undefined);
+
+const later = () => new Promise((done) => setTimeout(done, 8000));
+
+/** The rooms of a hotel: those of `real`, unless the chosen state says otherwise. */
+export async function madeUpRooms(
+  hotelId: string,
+  real: () => Promise<readonly Room[]>,
+): Promise<readonly Room[]> {
+  if (!import.meta.env.DEV) {
+    return real();
+  }
+  const chosen = state();
+  if (chosen === 'rooms-rights-unknown') {
+    throw new Error('The rooms cannot be read.');
+  }
+  if (chosen === 'no-rooms-in-use') {
+    return [];
+  }
+  const rooms = chosen ? inventedRooms[chosen] : undefined;
+
+  return rooms ? invented(hotelId, rooms) : real();
+}
+
+/** The rooms free in a period: those of `real`, unless the chosen state says otherwise. */
+export async function madeUpFreeRooms(
+  hotelId: string,
+  real: () => Promise<readonly FreeRoom[]>,
+): Promise<readonly FreeRoom[]> {
+  if (!import.meta.env.DEV) {
+    return real();
+  }
+  const chosen = state();
+  if (chosen === 'free-rooms-unreadable' || chosen === 'availability-rights-unknown') {
+    throw new Error('The free rooms cannot be read.');
+  }
+  if (chosen === 'rooms-loading') {
+    return never();
+  }
+  if (chosen === 'no-free-rooms') {
+    return [];
+  }
+  if (chosen === 'rooms-slow') {
+    await later();
+  }
+  const rooms = chosen ? inventedRooms[chosen] : undefined;
+
+  return rooms ? invented(hotelId, rooms).map(({ roomId }) => ({ roomId, hotelId })) : real();
 }

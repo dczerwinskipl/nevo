@@ -89,7 +89,9 @@ const choose = async (name: string) => {
 };
 const application = (address: string) => open(address, testRouter);
 const at = () => window.location.pathname;
-const heading = () => screen.queryByRole('heading', { level: 2 })?.textContent ?? null;
+// The heading of the panel: the calendar of a stay has a hidden one of its own.
+const heading = () =>
+  document.querySelector('[data-workspace-surface="secondary"]:not([inert]) h2[data-workspace-header-title]')?.textContent ?? null;
 
 it('changes to the hotel of the content, shows nothing of it before, and keeps the panel', async () => {
   await application('/reservations/of-b');
