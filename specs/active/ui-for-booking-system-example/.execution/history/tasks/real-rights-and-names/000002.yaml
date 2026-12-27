@@ -1,0 +1,126 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: real-rights-and-names
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-27T07:20:20.337Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2a242da6-4314-461f-835b-1483372fd2fd
+hostData:
+  kind: agent-attempt
+  attemptId: fae38b08-88c5-48a0-811d-43555ecc1875
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: aba83b76d9e86f4825dda3f0e77cc11d68af25deb029e2bd533ea48997c6ad75
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T07:26:11.528Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2a242da6-4314-461f-835b-1483372fd2fd
+requestDigest: eb45d28f4b796c53ac9f2f542d0e04b766b62763b306516b7ce80ce4a98dead2
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** Rights, names of hotels and free rooms are real, and the frame shows them as `ux.md` says. One minor finding, about a comment. No made-up data is left except the chosen states, which `whole-application-check` deletes.
+
+    **Read in the code:** the whole change. Requests changed only in `app/api.ts` and the read models, no component. A missing answer stays "unknown". All pages of R4 are read, and the loop also ends when hotels are deleted meanwhile. `made-up.ts` passes the real answer through without a state. The rule in `development.booking-frontend` matches `task.md`, and the resolution of note 7fba6304 is right.
+
+    **Checks I ran** (Edge, real sign-in, the running Compose setup; its served files have the same names as the build in `web/dist`)
+    - `maria`, `rafal`, `piotr`, `admin`, `anna`: places and names as in example 9. `anna` has no Rooms in A, has them in B, and the third hotel is "Hotel …00000c".
+    - Failures, answered in the browser with 502 or 504 and HTML, no container was stopped: example 15 (`rafal`, and `maria` at `/rooms`), example 16, only the names missing, only Availability missing, and "Try again" after them. All requests failing after `maria` was in: her places and the name stayed.
+    - 401 at the start and later: sign-in and back to `/reservations/new?people=2`.
+    - A right for all hotels with 230 hotels: all are in the picker.
+    - The built UI ignores `?state=rights-unknown`, also one kept in the browser, and its script contains none of the three state names I searched for.
+    - Development server: all ten states and `normal`, as `anna`.
+    - Layout: 5 pages and states in 6 combinations of 1440, 1024, 375 and 320 px, language and theme (30 pages): no sideways scroll, one `h1` each, no script errors. I looked at the pictures of 26 of them.
+
+    I knew the reasons for the screens before I looked, so this was no fresh first look.
+
+    **Accepted from the implementer, not repeated:** typecheck, 112 tests, build, `docs check`, and the run with really stopped services. The code did not change since.
+
+    **Not checked by anybody:** a screen reader, GitHub CI. `dotnet build` and `dotnet test` were not run, because no .NET file changed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/app/start.ts:9
+        severity: minor
+        text: 'The comment "a reload of a page that was reset would delete what was changed since" gives a reason that this change removed: there is no `reset` and no changed made-up data any more. Whoever reads it looks for something that is not there. Expected: say the present reason, that the choice is kept in the browser and `state` must not stay in the address the user copies or comes back to after signing in; or delete the comment. It needs no attempt of its own: `whole-application-check` deletes these lines together with `made-up.ts`.'
