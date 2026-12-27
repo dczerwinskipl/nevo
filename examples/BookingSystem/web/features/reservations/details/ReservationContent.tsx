@@ -18,12 +18,11 @@ import { barActionsOf } from './barActions';
 import { OldKeptAlert } from './OldKeptAlert';
 import { panelStateOf, type PanelAction } from './panelState';
 import { ProposalFacts } from './ProposalFacts';
-import { useProposal } from './useProposal';
 import { ReservationFacts } from './ReservationFacts';
 import { StateBlock } from './StateBlock';
 import { takenNights } from './takenNights';
 import { UnreadState } from './UnreadState';
-import { useArrivalAfterReservingAgain } from './useArrivalAfterReservingAgain';
+import { useArrivalAfterHold } from './useArrivalAfterHold';
 import { useReservationActions } from './useReservationActions';
 import { useRoomStillFree } from './useRoomStillFree';
 
@@ -34,6 +33,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
   const { hotelId, may } = useHotel();
   const stateBlock = useRef<HTMLDivElement>(null);
   const action = useReservationActions(reservation, readAt, stateBlock);
+  const arrived = useArrivalAfterHold(reservation.reservationId, stateBlock);
   const clock = useClock(confirmByOf(reservation));
   // A countdown that the server says is over is over, also when the clock here is behind.
   const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
@@ -64,7 +64,6 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
     free,
   });
   const state = stateOf(reservation, now);
-  const proposal = useProposal(reservation, kind === 'newDatesRanOut', outOfUse);
   const proposed = reservation.proposal;
   const ranOutAt =
     'left' in state && !state.left
@@ -72,7 +71,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
       : undefined;
 
   const manages = may('reservations.manage') !== false;
-  const { unread } = action;
+  const unread = action.unread || (arrived.unreadSince !== undefined && arrived.unreadSince === readAt);
   const offered: PanelAction[] =
     !manages || unread || action.notice === 'forbidden'
       ? []
@@ -80,9 +79,17 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
   const bar = barActionsOf(offered, {
     t,
     outOfUse,
+    checking: kind === 'newDatesRanOutChecking',
     onConfirm: (button) => void action.run(button, 'confirm'),
     onReserveAgain: () => void action.run('reserveAgain', 'reserveAgain'),
-    onDates: proposal.open,
+    onDates: () =>
+      void navigate({
+        to: '/reservations/$reservationId/dates',
+        params: { reservationId: reservation.reservationId },
+        search: true,
+        resetScroll: false,
+      }),
+    onKeepPresent: () => void action.run('keepPresent', 'withdraw'),
     onCancel: () => void action.run('cancel', 'cancel'),
     onCheck: checkAgain,
     onNewInDates: () =>
@@ -92,10 +99,11 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
         resetScroll: false,
       }),
   });
-  const { oldKept } = useArrivalAfterReservingAgain(reservation.reservationId, stateBlock);
   const failure = {
     confirm: ['reservation.confirmFailed', 'reservation.repeatSafe'],
+    confirmNew: ['reservation.confirmFailed', 'reservation.repeatSafe'],
     tryConfirm: ['reservation.confirmFailed', 'reservation.repeatSafe'],
+    keepPresent: ['dates.changeFailed', 'reservation.repeatSafe'],
     reserveAgain: ['reservation.reserveFailed', 'reservation.reserveSafe'],
     cancel: ['reservation.cancelFailed', 'reservation.repeatSafe'],
   }[action.failed as 'confirm'];
@@ -105,7 +113,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
     <PanelBody
       bar={
         <ActionBar
-          actions={proposed && manages && !unread ? proposal.actions : bar}
+          actions={bar}
           busy={action.busy}
           message={
             failure && {
@@ -122,15 +130,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        {proposal.notice === 'kept' || proposal.notice === 'confirmed' ? (
-          <Alert tone="success" title={t(proposal.notice === 'kept' ? 'dates.kept' : 'dates.confirmed')} />
-        ) : null}
-        {proposal.notice === 'failed' && (
-          <Alert role="alert" title={t('dates.changeFailed')} tone="danger">
-            {t('reservation.repeatSafe')}
-          </Alert>
-        )}
-        {action.notice === 'changed' || proposal.notice === 'changed' ? (
+        {action.notice === 'changed' || arrived.changed ? (
           <Alert role="alert" title={t('reservation.changed')} tone="attention">
             {t('reservation.changedHint')}
           </Alert>
@@ -145,7 +145,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
             {t('noLongerAllowed.hint')}
           </Alert>
         ) : null}
-        {oldKept ? <OldKeptAlert /> : null}
+        {arrived.oldKept ? <OldKeptAlert /> : null}
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <div className="flex items-start justify-between gap-3">
@@ -169,16 +169,6 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
           )}
         </div>
 
-        {proposal.taken && (
-          <Typography as="p" variant="body-md" className="m-0 text-content-secondary">
-            {t('reservation.notFree')} {t('reservation.maybeOwn')}
-          </Typography>
-        )}
-        {proposal.unchecked && (
-          <Typography as="p" variant="body-md">
-            {t('reservation.freeUnknown')}
-          </Typography>
-        )}
         {proposed && state.kind === 'newDates' ? (
           <ProposalFacts row={reservation} state={state} today={localToday} />
         ) : (

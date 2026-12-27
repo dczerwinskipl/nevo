@@ -720,7 +720,8 @@ export async function madeUpReservation(
 }
 
 export type ReservationWrite =
-  | { kind: 'confirm' | 'cancel'; reservationId: string }
+  | { kind: 'confirm' | 'cancel' | 'withdrawChange'; reservationId: string }
+  | { kind: 'changePeriod'; reservationId: string; start: string; end: string }
   | ({ kind: 'reserve'; roomName?: string } & Pick<Reservation, 'reservationId' | 'hotelId' | 'roomId' | 'start' | 'end'>);
 
 const refusal = (nevoCode: string) => Promise.reject({ status: 409, data: { nevoCode } });
@@ -747,9 +748,10 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
   }
   const id = write.reservationId;
   const change = (changes: Partial<Reservation>) => acted.set(id, { ...acted.get(id), ...changes });
+  const current = inventedRows(chosen, '').find((row) => row.reservationId === id);
   const cancelled = { status: 'Cancelled', confirmBy: null, proposal: null } as const;
 
-  if (chosen === 'reservation-action-failed') {
+  if (chosen === 'reservation-action-failed' || chosen === 'dates-failed') {
     return Promise.reject({ status: 500 });
   }
   if (chosen === 'reservation-action-forbidden') {
@@ -761,8 +763,26 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
     return refusal('concurrency-conflict');
   }
   if (chosen === 'reservation-expired' && write.kind === 'confirm') {
-    change({ confirmBy: new Date(Date.now() - 1000).toISOString() });
+    const past = new Date(Date.now() - 1000).toISOString();
+    change(current?.proposal ? { proposal: { ...current.proposal, confirmBy: past } } : { confirmBy: past });
     return refusal('hold.expired');
+  }
+  if (write.kind === 'changePeriod') {
+    if (chosen === 'dates-refused') {
+      return refusal('room.not-available');
+    }
+    change({ proposal: { start: write.start, end: write.end, confirmBy: held() } });
+    if (chosen === 'reservation-unread') {
+      unreadOnce.add(id);
+    }
+    return {};
+  }
+  if (write.kind === 'withdrawChange') {
+    change({ proposal: null });
+    if (chosen === 'reservation-unread') {
+      unreadOnce.add(id);
+    }
+    return {};
   }
   if (write.kind === 'reserve') {
     if (chosen === 'reservation-taken') {
@@ -778,7 +798,19 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
   if (chosen === 'reservation-old-not-cancelled' && write.kind === 'cancel') {
     return Promise.reject({ status: 500 });
   }
-  change(write.kind === 'cancel' ? cancelled : { status: 'Confirmed', confirmBy: null });
+  if (write.kind === 'cancel') {
+    change(cancelled);
+  } else if (current?.proposal) {
+    change({
+      start: current.proposal.start,
+      end: current.proposal.end,
+      status: 'Confirmed',
+      confirmBy: null,
+      proposal: null,
+    });
+  } else {
+    change({ status: 'Confirmed', confirmBy: null });
+  }
   if (chosen === 'reservation-unread') {
     unreadOnce.add(id);
   }
@@ -815,23 +847,3 @@ function madeUpHold(
 }
 let reserveRetried = false;
 let retried = false;
-
-/** Only the preview changes. No date action sends a request. */
-export function previewDates(row: Reservation, choice: 'keep' | 'confirm' | { start: string; end: string }) {
-  const chosen = import.meta.env.DEV && state();
-  if (!chosen || !invents(chosen)) return 'failed';
-  if (chosen === 'dates-failed' || chosen === 'reservation-action-failed') return 'failed';
-  if (chosen === 'dates-refused') return 'refused';
-  if (chosen === 'reservation-changed') {
-    acted.set(row.reservationId, { proposal: null, status: 'Cancelled' });
-    return 'changed';
-  }
-  const proposal = typeof choice === 'object' ? { ...choice, confirmBy: held() } : null;
-  acted.set(row.reservationId, {
-    proposal,
-    ...(choice === 'confirm' && row.proposal
-      ? { start: row.proposal.start, end: row.proposal.end, status: 'Confirmed' as const, confirmBy: null }
-      : {}),
-  });
-  return 'done';
-}

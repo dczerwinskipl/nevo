@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { Room } from '../../rooms/read-model';
-import { offeredRooms } from './offeredRooms';
+import { offeredRooms, withSameRoom } from './offeredRooms';
 
 const room = (roomId: string, name: string, capacity: number, status: Room['status'] = 'Active'): Room => ({
   roomId,
@@ -41,4 +41,24 @@ it('keeps both of two rooms with the same name', () => {
   const rooms = [room('1', 'A 1', 2), room('2', 'A 1', 2)];
 
   expect(offeredRooms(rooms, free('1', '2'), 2).fitting.map((one) => one.roomId)).toEqual(['1', '2']);
+});
+
+it('separates the same room when free, marks it unavailable when taken, and omits a room of another hotel', () => {
+  const rooms = [room('1', 'A 101', 2), room('2', 'A 102', 4)];
+
+  const whenFree = withSameRoom(rooms, offeredRooms(rooms, free('1', '2'), 2), '1');
+  expect(whenFree.same?.roomId).toBe('1');
+  expect(whenFree.available?.roomId).toBe('1');
+  expect(names(whenFree.others.fitting)).toEqual(['A 102']);
+  expect(whenFree.others.total).toBe(1);
+
+  const whenTaken = withSameRoom(rooms, offeredRooms(rooms, free('2'), 2), '1');
+  expect(whenTaken.same?.roomId).toBe('1');
+  expect(whenTaken.available).toBeUndefined();
+  expect(names(whenTaken.others.fitting)).toEqual(['A 102']);
+
+  const ofOtherHotel = withSameRoom(rooms, offeredRooms(rooms, free('1', '2'), 2), 'other-hotel-room');
+  expect(ofOtherHotel.same).toBeUndefined();
+  expect(ofOtherHotel.available).toBeUndefined();
+  expect(ofOtherHotel.others.total).toBe(2);
 });

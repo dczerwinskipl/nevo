@@ -31,9 +31,10 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     pending,
     setPending,
     check,
+    checkForbidden,
     inactive,
-    failed,
-    refused,
+    holding,
+    ending,
     free,
     disabled,
     change,
@@ -45,23 +46,25 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     disabled,
     onPress: submit,
   };
+  const barMessage =
+    ending === 'failed' ? (
+      <Alert role="alert" tone="danger" title={t('dates.failed')}>
+        {t('dates.unchanged')}
+      </Alert>
+    ) : ending === 'late' ? (
+      <Alert role="alert" tone="danger" title={t('reservations.earliestArrival', { day: day.short(first) })} />
+    ) : ending === 'forbidden' ? (
+      <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
+        {t('noLongerAllowed.hint')}
+      </Alert>
+    ) : undefined;
   return (
     <PanelBody
       bar={
         <ActionBar
           actions={[hold]}
-          message={
-            failed
-              ? {
-                  action: 'hold',
-                  content: (
-                    <Alert role="alert" tone="danger" title={t('dates.failed')}>
-                      {t('dates.unchanged')}
-                    </Alert>
-                  ),
-                }
-              : undefined
-          }
+          busy={holding ? 'hold' : undefined}
+          message={barMessage ? { action: 'hold', content: barMessage } : undefined}
         />
       }
     >
@@ -98,12 +101,16 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
             <InlineNote>{t('reservation.outOfUseNoDates')}</InlineNote>
           ) : pending || !days ? (
             <InlineNote>{t(pending ? 'reservations.chooseDeparture' : 'dates.choose')}</InlineNote>
-          ) : refused ? (
+          ) : ending === 'refused' ? (
             <InlineNote tone="attention">
               {t('dates.unavailable', { period: describe(days.arrival, days.departure) })}
             </InlineNote>
           ) : check.isFetching ? (
             <InlineNote>{t('dates.checking')}</InlineNote>
+          ) : checkForbidden ? (
+            <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
+              {t('noLongerAllowed.hint')}
+            </Alert>
           ) : check.isError ? (
             <Alert
               tone="danger"

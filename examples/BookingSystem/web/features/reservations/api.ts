@@ -19,6 +19,16 @@ export const cancelReservation = (reservationId: string) =>
     http.post('/reservations/cancel', { reservationId }),
   );
 
+export const proposeReservationDates = (reservationId: string, start: string, end: string) =>
+  madeUpReservationWrite({ kind: 'changePeriod', reservationId, start, end }, () =>
+    http.post('/reservations/change-period', { reservationId, start, end }),
+  );
+
+export const withdrawReservationChange = (reservationId: string) =>
+  madeUpReservationWrite({ kind: 'withdrawChange', reservationId }, () =>
+    http.post('/reservations/withdraw-change', { reservationId }),
+  );
+
 /** The caller chooses the id, so that sending the same one again makes no second reservation. */
 export const makeReservation = (reservation: NewReservation, roomName?: string) =>
   madeUpReservationWrite({ kind: 'reserve', ...reservation, roomName }, () => http.post('/reservations', reservation));

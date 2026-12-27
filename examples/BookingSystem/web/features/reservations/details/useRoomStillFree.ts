@@ -28,20 +28,28 @@ export function useRoomStillFree(
   });
 
   const mayCheck = may('availability.read') !== false;
-  const asks = needsFreeRoom(reservation, { now, today }) && mayCheck;
-  const freeRooms = useFreeRooms(asks ? hotelId : undefined, { start: reservation.start, end: reservation.end });
+  const proposed = reservation.proposal;
+  // For an expired proposal on a room out of use, "Choose new dates" cannot be used anyway; no check is needed.
+  const asks = needsFreeRoom(reservation, { now, today }) && mayCheck && !(proposed && outOfUse);
+  const period = proposed
+    ? { start: proposed.start, end: proposed.end }
+    : { start: reservation.start, end: reservation.end };
+  const freeRooms = useFreeRooms(asks ? hotelId : undefined, period);
 
   return {
-    free: roomFreeOf({
-      refused,
-      mayCheck,
-      failed: freeRooms.isError,
-      outOfUse,
-      listed: freeRooms.data?.some((one) => one.roomId === reservation.roomId),
-      readAt: freeRooms.dataUpdatedAt,
-      // The server may end a hold before our clock does. A later refusal never restarts the grace period.
-      holdEndedAt: expiredAt === undefined ? confirmBy ?? 0 : Math.min(expiredAt, confirmBy ?? expiredAt),
-    }),
+    free:
+      proposed && outOfUse
+        ? 'yes'
+        : roomFreeOf({
+            refused,
+            mayCheck,
+            failed: freeRooms.isError,
+            outOfUse: !proposed && outOfUse,
+            listed: freeRooms.data?.some((one) => one.roomId === reservation.roomId),
+            readAt: freeRooms.dataUpdatedAt,
+            // The server may end a hold before our clock does. A later refusal never restarts the grace period.
+            holdEndedAt: expiredAt === undefined ? confirmBy ?? 0 : Math.min(expiredAt, confirmBy ?? expiredAt),
+          }),
     checkAgain: () => void freeRooms.refetch(),
   };
 }

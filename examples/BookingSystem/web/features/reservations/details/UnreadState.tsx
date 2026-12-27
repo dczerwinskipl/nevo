@@ -28,7 +28,9 @@ export function UnreadState({ onRetry, room }: { onRetry: () => void; room?: str
         className="break-words"
         title={room ? t('reservations.held', { room }) : t('done.unread')}
         tone="attention"
-      />
+      >
+        {room ? t('reservations.heldHint') : null}
+      </Alert>
     </div>
   );
 }

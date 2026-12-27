@@ -12,7 +12,7 @@ import { ChangeDates } from '../change-dates/ChangeDates';
 import { OldKeptAlert } from './OldKeptAlert';
 import { ReservationContent } from './ReservationContent';
 import { UnreadState } from './UnreadState';
-import { useReservedAgain } from './useArrivalAfterReservingAgain';
+import { useJustHeld } from './useArrivalAfterHold';
 
 /** The panel of one reservation. Nothing of it is shown before its hotel is the chosen one. */
 export function ReservationDetails({ params, dates }: { params: PanelParams; dates?: boolean }) {
@@ -21,7 +21,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   const { hotelId } = useHotel();
   const { reservation, error, readAt, retry } = useReservation(params.id!, hotelId);
   const hotel = useContentHotel(reservation?.hotelId);
-  const reservedAgain = useReservedAgain(params.id!);
+  const justHeld = useJustHeld(params.id!);
 
   if (isNotFound(error) || hotel === 'not-here') {
     return (
@@ -52,13 +52,13 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
     return <ReservationContent key={reservation.reservationId} readAt={readAt} reservation={reservation} />;
   }
 
-  // "Reserve again" is done, although the new reservation cannot be shown: that is said, and not only that loading failed.
-  if (reservedAgain && error && !reservation && !isForbidden(error)) {
+  // A first hold or "Reserve again" is done, although the new reservation cannot be shown: say that, not only that loading failed.
+  if (justHeld && error && !reservation && !isForbidden(error)) {
     return (
       <PanelBody>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          {reservedAgain.oldKept ? <OldKeptAlert /> : null}
-          <UnreadState onRetry={retry} room={reservedAgain.room} />
+          {justHeld.oldKept ? <OldKeptAlert /> : null}
+          <UnreadState onRetry={retry} room={justHeld.room} />
         </div>
       </PanelBody>
     );

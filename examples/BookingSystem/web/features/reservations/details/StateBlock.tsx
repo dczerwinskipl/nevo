@@ -15,6 +15,9 @@ const TITLES: Record<PanelKind, string> = {
   ended: 'reservation.ended',
   newDates: 'reservation.newDates',
   newDatesRanOut: 'reservation.newDatesRanOut',
+  newDatesRanOutTaken: 'reservation.newDatesRanOut',
+  newDatesRanOutUnchecked: 'reservation.newDatesRanOut',
+  newDatesRanOutChecking: 'reservation.newDatesRanOut',
   cancelled: 'reservation.cancelled',
 };
 
@@ -22,6 +25,8 @@ const HINTS: Partial<Record<PanelKind, readonly string[]>> = {
   ranOut: ['reservation.stillFree'],
   ranOutTaken: ['reservation.notFree', 'reservation.maybeOwn'],
   ranOutUnchecked: ['reservation.freeUnknown'],
+  newDatesRanOutTaken: ['reservation.notFree', 'reservation.maybeOwn'],
+  newDatesRanOutUnchecked: ['reservation.freeUnknown'],
   tooLate: ['reservation.arrivalPassed'],
 };
 

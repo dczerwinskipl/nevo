@@ -159,7 +159,9 @@ On a phone every row that opens (`PanelRow`) has an arrow at its end. This is an
 - The Task `whole-application-check` deletes the file.
 
 **Actions on a reservation** stay in the browser in the states with invented reservations, until the page is loaded
-again; in every other state they go to the service. The chosen state can have them refused. Every state of the panel has a reservation with
+again; in every other state they go to the service, except that "Reserve room" is not sent in states with invented rooms
+or hotels (`usual-rooms`, `many-rooms`, `all-hotels`, `many-hotels`, `hotel-has-rooms`, `hotel-add-failed`) and answers
+`room.unknown` instead. The chosen state can have them refused. Every state of the panel has a reservation with
 an address of its own, `/reservations/51000000-0000-0000-0000-00000000000N?state=reservations`, N from 1: unconfirmed;
 time ran out with the room free; new dates unconfirmed; time ran out with the room taken; too late; time ran out in a
 room out of use; confirmed; ended; cancelled; (10, written `…000000000010`) confirmed in a room out of use.
@@ -208,5 +210,6 @@ once it is applied.
 | `reservation-changed`, `reservation-unread`, `reservation-expired` | somebody has just changed it; done but not read afterwards; confirming is refused because the time ran out |
 | `reservation-taken`, `reservation-old-not-cancelled` | "Reserve again": somebody was faster, or the former reservation cannot be cancelled |
 | `reservation-room-unchecked`, `reservation-nights-unreadable` | whether the room is free cannot be checked; the taken nights cannot be read |
+| `dates`, `dates-over`, `dates-inactive`, `dates-taken`, `dates-pending`, `dates-slow`, `dates-unchecked`, `dates-unavailable`, `dates-failed`, `dates-refused` | changing stay dates and its proposal, expiry, availability-check and refusal states |
 | `loading` | before the rights are read |
 | `normal` | the real answers again |

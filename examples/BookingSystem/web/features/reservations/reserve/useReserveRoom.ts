@@ -67,6 +67,11 @@ export function useReservationRequest() {
       void queries.resetQueries({ queryKey: freeRoomsKey(hotelId) });
     }
     if (result === 'held') void readListsAgain(queries, hotelId);
+    if (result === 'failed') {
+      // The hold may have been stored although the answer was lost: refresh lists and free rooms so it is visible.
+      void readListsAgain(queries, hotelId);
+      void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
+    }
     if (attemptRef.current !== attempt) {
       if (result === 'held') notify(t('reservations.waitingDone'));
       return;
@@ -92,7 +97,7 @@ export function useReservationRequest() {
       replace: true,
       resetScroll: false,
       search: ((search: object) => searchWithout(search, NEW_RESERVATION_SEARCH)) as never,
-      state: { reservedAgain: { id: request.reservationId, room: room.name } } as never,
+      state: { justHeld: { id: request.reservationId, room: room.name } } as never,
     });
   }
 

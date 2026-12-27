@@ -90,7 +90,7 @@ export function useReservationActions(reservation: Reservation, readAt: number, 
         search: true,
         replace: true,
         resetScroll: false,
-        state: { reservedAgain: { id: newReservationId, oldKept } } as never,
+        state: { justHeld: { id: newReservationId, oldKept } } as never,
       });
       return;
     }
@@ -108,7 +108,15 @@ export function useReservationActions(reservation: Reservation, readAt: number, 
     if (outcome.kind === 'done') {
       // Done, whatever the reading says.
       if (read) {
-        notify(t(action === 'cancel' ? 'reservation.cancelledDone' : 'reservation.confirmedDone'));
+        const message =
+          action === 'cancel'
+            ? 'reservation.cancelledDone'
+            : action === 'withdraw'
+              ? 'dates.kept'
+              : reservation.proposal
+                ? 'dates.confirmed'
+                : 'reservation.confirmedDone';
+        notify(t(message));
       } else {
         // Also the readings made while the action was under way are older than it.
         setEnding({ kind: 'unread', since: queries.getQueryState(reservationKey(reservationId))?.dataUpdatedAt ?? 0 });

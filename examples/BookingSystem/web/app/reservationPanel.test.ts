@@ -214,14 +214,25 @@ describe('reserving from the summary', () => {
     expect(location.pathname).toBe('/reservations/' + sent[0]!.body.reservationId);
   });
 
-  it('makes a fresh id when another room is chosen', async () => {
-    free = [ROOM_2];
+  it('makes a fresh id when another room is chosen, and refreshes lists and free rooms after a lost answer', async () => {
+    free = [ROOM_1, ROOM_2];
     await start();
-    instead.set('POST /reservations', () => failure(500));
+    asked = [];
+    // Simulate a hold stored on the server whose answer was lost.
+    instead.set('POST /reservations', () => {
+      write('/reservations', sent[sent.length - 1]!.body);
+      free = [ROOM_2];
+      return failure(500);
+    });
     await press('Reserve room');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    expect(asked.some((request) => request.includes('view=Waiting'))).toBe(true);
+    instead.delete('POST /reservations');
     await pause();
     await press('Choose another room');
     await sees(() => expect(panel()).toContain('A 102'));
+    expect(asked.some((request) => request.includes('/availability/free-rooms'))).toBe(true);
+    expect(panel()).not.toContain('A 101');
     await press('A 102');
     await pause();
     await press('Reserve room');
@@ -229,11 +240,29 @@ describe('reserving from the summary', () => {
     expect(sent[1]!.body.roomId).toBe(ROOM_2);
   });
 
+  it('clears the lost-room message when another room is chosen and held', async () => {
+    const { router } = await start();
+    free = [ROOM_2];
+    instead.set('POST /reservations', () => refused('room.not-available'));
+    await press('Reserve room');
+    await sees(() => expect(panel()).toContain('Room A 101 is no longer free'));
+    await sees(() => expect(button('A 102')).toBeTruthy());
+    instead.delete('POST /reservations');
+    await press('A 102');
+    await pause();
+    await press('Reserve room');
+    await seesState('Unconfirmed');
+    router.history.back();
+    await sees(() => expect(location.pathname).toBe('/reservations/new'));
+    expect(panel()).not.toContain('Room A 101 is no longer free');
+  });
+
   it('tries only the read again when the hold succeeded', async () => {
     await start();
     instead.set('GET /reservations/{id}', () => failure(500));
     await press('Reserve room');
     await seesState('Room A 101 is held');
+    expect(panel()).toContain('Until when could not be read. The reservation is waiting for confirmation.');
     expect(panel()).not.toContain('Time to confirm');
     instead.delete('GET /reservations/{id}');
     await press('Try again');

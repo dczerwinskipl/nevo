@@ -7,9 +7,12 @@ export interface BarContext {
   t: TFunction;
   /** Why no new dates can be chosen. */
   outOfUse: boolean;
+  /** Whether the room of an expired proposal is still being checked. */
+  checking?: boolean;
   onConfirm: (button: PanelAction) => void;
   onReserveAgain: () => void;
   onDates: () => void;
+  onKeepPresent: () => void;
   onCancel: () => void;
   onCheck: () => void;
   onNewInDates: () => void;
@@ -24,6 +27,12 @@ export function barActionsOf(actions: readonly PanelAction[], context: BarContex
       label: t('reservation.confirm'),
       busyLabel: t('reservation.confirming'),
       onPress: () => context.onConfirm('confirm'),
+    }),
+    confirmNew: () => ({
+      id: 'confirmNew',
+      label: t('dates.confirmNew'),
+      busyLabel: t('reservation.confirming'),
+      onPress: () => context.onConfirm('confirmNew'),
     }),
     tryConfirm: () => ({
       id: 'tryConfirm',
@@ -46,6 +55,19 @@ export function barActionsOf(actions: readonly PanelAction[], context: BarContex
       disabled: outOfUse,
       reason: outOfUse ? t('reservation.outOfUseNoDates') : undefined,
       onPress: context.onDates,
+    }),
+    chooseNewDates: () => ({
+      id: 'chooseNewDates',
+      label: t('dates.chooseNew'),
+      disabled: outOfUse || context.checking === true,
+      reason: outOfUse ? t('reservation.outOfUseNoDates') : undefined,
+      onPress: context.onDates,
+    }),
+    keepPresent: () => ({
+      id: 'keepPresent',
+      label: t('dates.keepPresent'),
+      variant: 'secondary',
+      onPress: context.onKeepPresent,
     }),
     cancel: () => ({
       id: 'cancel',

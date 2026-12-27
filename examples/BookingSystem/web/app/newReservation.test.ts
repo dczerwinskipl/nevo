@@ -173,3 +173,29 @@ it('does not let a reservation be added in a hotel without a room in use', async
 
   expect(screen.getByRole('button', { name: 'Add reservation' })).toHaveProperty('disabled', true);
 });
+
+describe('the same room', () => {
+  it('shows the room first when free, says when taken, updates on changed days, and omits a room of another hotel', async () => {
+    freeRooms((start) => (start === '2099-01-05' ? free(ROOM_1, ROOM_2) : free(ROOM_2)));
+    const { router } = await application(`/reservations/new?${DAYS}&sameRoom=${ROOM_1}`);
+
+    await sees(() => expect(shown()).toContain('The same room'));
+    expect(shown()).toContain('Other free rooms');
+    expect(rooms()).toEqual(['A 101', 'A 102']);
+
+    // Changing days to a period where A 101 is not free shows the taken line and keeps other free rooms.
+    router.history.push(`/reservations/new?${LATER}&sameRoom=${ROOM_1}`);
+    await settle();
+    await sees(() =>
+      expect(shown()).toContain('Room A 101 is not free in these days. Choose other days or another room.'),
+    );
+    expect(rooms()).toEqual(['A 102']);
+
+    // A room of another hotel is left out.
+    router.history.push(`/reservations/new?${DAYS}&sameRoom=${ROOM_OF_B}`);
+    await settle();
+    await sees(() => expect(rooms()).toEqual(['A 101', 'A 102']));
+    expect(shown()).not.toContain('The same room');
+    expect(shown()).not.toContain('B 201');
+  });
+});

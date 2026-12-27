@@ -3,6 +3,7 @@ import { InlineNote, Skeleton, Typography } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
+import { withSameRoom } from './offeredRooms';
 import { RoomRows } from './RoomRows';
 import { RoomsUnreadable } from './RoomsUnreadable';
 import type { Stay } from './stayDays';
@@ -35,14 +36,10 @@ export function FreeRooms({ stay, onChoose }: { stay: Stay; onChoose: (roomId: s
   const { hotelId } = useHotel();
   const rooms = useOfferedRooms(hotelId, stay);
   const sameId = useRouterState({ select: (router) => (router.location.search as { sameRoom?: string }).sameRoom });
-  const same = rooms.known?.find((room) => room.roomId === sameId);
-  const all = rooms.offered;
-  const available = all && [...all.fitting, ...all.tooSmall].find((room) => room.roomId === sameId);
-  const offered = all && {
-    fitting: all.fitting.filter((room) => room !== available),
-    tooSmall: all.tooSmall.filter((room) => room !== available),
-    total: all.total - Number(!!available),
-  };
+  const split = rooms.known && rooms.offered ? withSameRoom(rooms.known, rooms.offered, sameId) : undefined;
+  const same = split?.same;
+  const available = split?.available;
+  const offered = split?.others;
 
   if (rooms.failed) {
     return <RoomsUnreadable forbidden={rooms.forbidden} onRetry={rooms.retry} />;

@@ -49,7 +49,7 @@ function open(today = day(1, 5), arrival = today.add({ days: 1 })) {
 
 const cell = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('[role=gridcell] [role=button]')].find((one) =>
-    new RegExp(`(^|, )\\w+day, ${label} 2099($| selected)`).test(one.getAttribute('aria-label')!),
+    new RegExp(`(^|, )\\w+day, ${label} 2099($| selected|,)`).test(one.getAttribute('aria-label')!),
   )!;
 const click = (label: string) => act(async () => void fireEvent.click(cell(label)));
 const key = (name: string) =>
@@ -215,4 +215,90 @@ it('keeps the date of the first day while a departure is being chosen', async ()
   await click('12 January');
 
   expect(first()).toBe('Monday, 5 January 2099');
+});
+
+function openBlocked(blocked: ReadonlySet<string>, today = day(1, 5)) {
+  const chosen: string[] = [];
+  let waiting: string | null = null;
+
+  function Holder() {
+    const [value, setValue] = useState<StayDays | null>(null);
+
+    return h(StayCalendar, {
+      value,
+      blocked,
+      present: { arrival: day(1, 10), departure: day(1, 13) },
+      today,
+      firstDay: today.add({ days: 1 }),
+      locale: 'en-GB',
+      labels: {
+        calendar: 'Days',
+        earlier: 'Earlier',
+        later: 'Later',
+        today: 'today',
+        presentKey: 'present dates',
+        newKey: 'new dates',
+        takenKey: 'taken nights',
+      },
+      onChange: (next) => {
+        chosen.push(text(next));
+        setValue(next);
+      },
+      onPending: (next) => {
+        waiting = next?.toString() ?? null;
+      },
+    });
+  }
+
+  render(h(StrictMode, null, h(Holder)));
+
+  return { chosen, waiting: () => waiting };
+}
+
+it('forbids blocked nights as arrival, allows starting on departure and ending on a blocked arrival by mouse', async () => {
+  // Present stay 10–13 January -> nights 10, 11, 12 blocked.
+  const calendar = openBlocked(new Set(['2099-01-10', '2099-01-11', '2099-01-12']));
+
+  // Blocked night cannot be chosen as arrival.
+  await click('10 January');
+  await click('11 January');
+  expect([calendar.chosen, calendar.waiting()]).toEqual([[], null]);
+
+  // Arrival before blocked nights can end on the first blocked day (7 -> 10), cannot cross into 11.
+  await click('7 January');
+  expect(calendar.waiting()).toBe('2099-01-07');
+  expect(cell('11 January').getAttribute('aria-disabled')).toBe('true');
+  expect(cell('10 January').getAttribute('aria-disabled')).toBeNull();
+  await click('10 January');
+  expect(calendar.chosen).toEqual(['2099-01-07 2099-01-10']);
+
+  // Departure of present stay (13 January) can be chosen as arrival.
+  await click('13 January');
+  expect(calendar.waiting()).toBe('2099-01-13');
+  await click('16 January');
+  expect(calendar.chosen).toEqual(['2099-01-07 2099-01-10', '2099-01-13 2099-01-16']);
+});
+
+it('handles blocked nights by keyboard', async () => {
+  // Present stay 10–13 January -> nights 10, 11, 12 blocked; initial focus is on 10 January (present arrival).
+  const calendar = openBlocked(new Set(['2099-01-10', '2099-01-11', '2099-01-12']));
+  await focusChosen();
+
+  // Pressing Enter on blocked 10 January does nothing.
+  await key('Enter');
+  expect(calendar.waiting()).toBeNull();
+
+  // Move left to 8 January (free), press Enter -> arrival 8 January.
+  await key('ArrowLeft');
+  await key('ArrowLeft');
+  await key('Enter');
+  expect(calendar.waiting()).toBe('2099-01-08');
+
+  // Move right to 10 January (first blocked day, valid departure!) and press Enter.
+  // Note: after choosing arrival 8 January, focus stays on 8 or moves to 9; navigate explicitly to 10 January.
+  while (!document.activeElement?.getAttribute('aria-label')?.includes('10 January')) {
+    await key('ArrowRight');
+  }
+  await key('Enter');
+  expect(calendar.chosen).toEqual(['2099-01-08 2099-01-10']);
 });

@@ -38,8 +38,17 @@ describe('the state of the panel and what it offers', () => {
     ['ran out, arrival today', reservation({ confirmBy: over, start: '2026-03-10' }), 'yes', 'tooLate', ['cancel']],
     ['confirmed', confirmed(), 'yes', 'confirmed', ['changeDates', 'cancel']],
     ['ended today', confirmed({ start: '2026-03-07', end: '2026-03-10' }), 'yes', 'ended', []],
-    ['new dates', proposed(running), 'yes', 'newDates', []],
-    ['new dates ran out', proposed(over), 'yes', 'newDatesRanOut', []],
+    ['new dates', proposed(running), 'yes', 'newDates', ['confirmNew', 'keepPresent']],
+    ['new dates ran out, free', proposed(over), 'yes', 'newDatesRanOut', ['chooseNewDates', 'keepPresent']],
+    ['new dates ran out, taken', proposed(over), 'no', 'newDatesRanOutTaken', ['tryConfirm', 'keepPresent']],
+    ['new dates ran out, unknown', proposed(over), 'unknown', 'newDatesRanOutUnchecked', ['check', 'keepPresent']],
+    [
+      'new dates ran out, checking',
+      proposed(over),
+      'checking',
+      'newDatesRanOutChecking',
+      ['chooseNewDates', 'keepPresent'],
+    ],
     ['cancelled', reservation({ status: 'Cancelled', confirmBy: null }), 'yes', 'cancelled', ['newInDates']],
     [
       'cancelled, arrival passed',
@@ -52,13 +61,15 @@ describe('the state of the panel and what it offers', () => {
     expect(state(row, free)).toEqual({ kind, actions });
   });
 
-  it('asks who has the room only for a hold that ran out and can still be acted on', () => {
+  it('asks who has the room only for a hold or proposal that ran out and can still be acted on', () => {
     const facts = { now: NOW, today: '2026-03-10' };
 
     expect(needsFreeRoom(reservation({ confirmBy: over }), facts)).toBe(true);
     expect(needsFreeRoom(reservation(), facts)).toBe(false);
     expect(needsFreeRoom(reservation({ confirmBy: over, start: '2026-03-10' }), facts)).toBe(false);
     expect(needsFreeRoom(confirmed(), facts)).toBe(false);
+    expect(needsFreeRoom(proposed(over), facts)).toBe(true);
+    expect(needsFreeRoom(proposed(running), facts)).toBe(false);
   });
 });
 

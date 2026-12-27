@@ -1,7 +1,7 @@
 import { getReservation, type Reservation } from '../read-model';
-import { cancelReservation, confirmReservation, makeReservation } from '../api';
+import { cancelReservation, confirmReservation, makeReservation, withdrawReservationChange } from '../api';
 
-export type ReservationAction = 'confirm' | 'reserveAgain' | 'cancel';
+export type ReservationAction = 'confirm' | 'reserveAgain' | 'cancel' | 'withdraw';
 
 export type ActionOutcome =
   /** `present`: what was read and shows that an earlier press did it. */
@@ -28,7 +28,7 @@ const BY_CODE: Partial<Record<string, Exclude<ActionOutcome['kind'], 'done' | 'f
   'reservation.period-not-in-future': 'late',
 };
 
-function outcomeOf(error: unknown): ActionOutcome {
+export function outcomeOf(error: unknown): ActionOutcome {
   const { status, data } = answerOf(error);
   // An ended sign-in is not an answer about the reservation: it goes to who signs in again.
   if (status === 401) {
@@ -40,7 +40,7 @@ function outcomeOf(error: unknown): ActionOutcome {
 }
 
 /** Everything an action depends on. The name of the room is not among it. */
-const contentOf = ({ status, roomId, start, end, confirmBy, proposal }: Reservation) =>
+export const contentOf = ({ status, roomId, start, end, confirmBy, proposal }: Reservation) =>
   JSON.stringify([status, roomId, start, end, confirmBy, proposal?.start, proposal?.end, proposal?.confirmBy]);
 
 /**
@@ -93,8 +93,32 @@ async function reserveAgain(shown: Reservation): Promise<ActionOutcome> {
   return { kind: 'done', newReservationId, oldKept };
 }
 
-/** The status an action leads to, when it changes the reservation itself. */
-const LEADS_TO: Partial<Record<ReservationAction, Reservation['status']>> = { confirm: 'Confirmed', cancel: 'Cancelled' };
+/** Whether the reservation read from the server is what the user's own earlier unanswered press was to do. */
+function matchesUnanswered(action: ReservationAction, shown: Reservation, present: Reservation) {
+  if (action === 'cancel') {
+    return present.status === 'Cancelled';
+  }
+  if (action === 'withdraw') {
+    return (
+      present.proposal === null &&
+      present.status === shown.status &&
+      present.start === shown.start &&
+      present.end === shown.end &&
+      present.confirmBy === shown.confirmBy
+    );
+  }
+  if (action === 'confirm') {
+    return (
+      present.status === 'Confirmed' &&
+      present.proposal === null &&
+      (shown.proposal
+        ? present.start === shown.proposal.start && present.end === shown.proposal.end
+        : present.start === shown.start && present.end === shown.end)
+    );
+  }
+
+  return false;
+}
 
 /**
  * One action on a reservation as it is on the screen: the present state is read first, and when it is another one,
@@ -110,7 +134,7 @@ export async function performAction(
     const present = await getReservation(shown.reservationId, shown.hotelId);
     if (contentOf(present) !== contentOf(shown)) {
       // Not a change by somebody else when it is what the user's own press was to do.
-      return action === unanswered && present.status === LEADS_TO[action]
+      return action === unanswered && matchesUnanswered(action, shown, present)
         ? { kind: 'done', present }
         : { kind: 'changed', present };
     }
@@ -118,7 +142,13 @@ export async function performAction(
       return await reserveAgain(shown);
     }
     sending = true;
-    await (action === 'confirm' ? confirmReservation : cancelReservation)(shown.reservationId);
+    if (action === 'confirm') {
+      await confirmReservation(shown.reservationId);
+    } else if (action === 'withdraw') {
+      await withdrawReservationChange(shown.reservationId);
+    } else {
+      await cancelReservation(shown.reservationId);
+    }
 
     return { kind: 'done' };
   } catch (error) {

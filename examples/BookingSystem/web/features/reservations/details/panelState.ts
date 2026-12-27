@@ -14,10 +14,23 @@ export type PanelKind =
   | 'ended'
   | 'newDates'
   | 'newDatesRanOut'
+  | 'newDatesRanOutTaken'
+  | 'newDatesRanOutUnchecked'
+  | 'newDatesRanOutChecking'
   | 'cancelled';
 
 /** What the panel offers, the first one first. */
-export type PanelAction = 'confirm' | 'tryConfirm' | 'reserveAgain' | 'check' | 'changeDates' | 'cancel' | 'newInDates';
+export type PanelAction =
+  | 'confirm'
+  | 'confirmNew'
+  | 'tryConfirm'
+  | 'reserveAgain'
+  | 'check'
+  | 'changeDates'
+  | 'chooseNewDates'
+  | 'keepPresent'
+  | 'cancel'
+  | 'newInDates';
 
 const ACTIONS: Record<PanelKind, readonly PanelAction[]> = {
   unconfirmed: ['confirm', 'changeDates', 'cancel'],
@@ -28,9 +41,11 @@ const ACTIONS: Record<PanelKind, readonly PanelAction[]> = {
   tooLate: ['cancel'],
   confirmed: ['changeDates', 'cancel'],
   ended: [],
-  // Their actions are those of a change of dates.
-  newDates: [],
-  newDatesRanOut: [],
+  newDates: ['confirmNew', 'keepPresent'],
+  newDatesRanOut: ['chooseNewDates', 'keepPresent'],
+  newDatesRanOutTaken: ['tryConfirm', 'keepPresent'],
+  newDatesRanOutUnchecked: ['check', 'keepPresent'],
+  newDatesRanOutChecking: ['chooseNewDates', 'keepPresent'],
   cancelled: ['newInDates'],
 };
 
@@ -43,11 +58,14 @@ export interface PanelFacts {
   free: RoomFree;
 }
 
-/** The hold ran out, and the day of arrival still allows to do something about it: then it matters who has the room. */
+/** The hold or proposal ran out, and it still matters who has the room. */
 export function needsFreeRoom(reservation: Reservation, { now, today }: Pick<PanelFacts, 'now' | 'today'>) {
   const state = stateOf(reservation, now);
 
-  return state.kind === 'unconfirmed' && state.left === 0 && reservation.start > today;
+  return (
+    (state.kind === 'unconfirmed' && state.left === 0 && reservation.start > today) ||
+    (state.kind === 'newDates' && state.left === 0)
+  );
 }
 
 function kindOf(reservation: Reservation, { now, today, free }: PanelFacts): PanelKind {
@@ -59,7 +77,15 @@ function kindOf(reservation: Reservation, { now, today, free }: PanelFacts): Pan
     return reservation.end <= today ? 'ended' : 'confirmed';
   }
   if (state.kind === 'newDates') {
-    return state.left ? 'newDates' : 'newDatesRanOut';
+    if (state.left) {
+      return 'newDates';
+    }
+    return {
+      yes: 'newDatesRanOut',
+      no: 'newDatesRanOutTaken',
+      unknown: 'newDatesRanOutUnchecked',
+      checking: 'newDatesRanOutChecking',
+    }[free] as PanelKind;
   }
   if (state.left) {
     return 'unconfirmed';

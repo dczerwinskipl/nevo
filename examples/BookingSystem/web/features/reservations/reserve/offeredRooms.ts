@@ -14,3 +14,29 @@ export function offeredRooms(rooms: readonly Room[], free: readonly FreeRoom[], 
     tooSmall: offered.filter((room) => room.capacity < people).sort((one, other) => other.capacity - one.capacity),
   };
 }
+
+/**
+ * Separates the requested "same room" (when it belongs to this hotel) from the rest of the offered rooms.
+ * Left out when the chosen hotel does not have that room.
+ */
+export function withSameRoom(
+  known: readonly Room[],
+  offered: ReturnType<typeof offeredRooms>,
+  sameRoomId: string | undefined,
+) {
+  const same = sameRoomId ? known.find((room) => room.roomId === sameRoomId) : undefined;
+  if (!same) {
+    return { same: undefined, available: undefined, others: offered };
+  }
+  const available = [...offered.fitting, ...offered.tooSmall].find((room) => room.roomId === same.roomId);
+
+  return {
+    same,
+    available,
+    others: {
+      fitting: offered.fitting.filter((room) => room !== available),
+      tooSmall: offered.tooSmall.filter((room) => room !== available),
+      total: offered.total - Number(!!available),
+    },
+  };
+}

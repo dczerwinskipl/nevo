@@ -1,0 +1,504 @@
+// @vitest-environment jsdom
+/** Changing stay dates, confirming or keeping them, and cross-hotel rights in the whole application. */
+import { focusManager } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  A,
+  B,
+  open,
+  replyWith,
+  ROOM_1,
+  ROOM_OF_B,
+  settle,
+  wideWindow,
+  type Reply,
+} from '../test-support/application';
+import { createBookingRouter } from './router';
+
+vi.mock('../shared/session', () => ({
+  currentToken: () => 'token',
+  currentUserName: () => 'anna',
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  signOutEverywhere: vi.fn(),
+}));
+
+beforeEach(() => {
+  localStorage.clear();
+  wideWindow();
+  Element.prototype.scrollIntoView = () => {};
+  server();
+});
+afterEach(() => {
+  cleanup();
+  focusManager.setFocused(undefined);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const ID = 'e0000000-0000-0000-0000-000000000007';
+const ID_B = 'e0000000-0000-0000-0000-00000000000b';
+const soon = () => new Date(Date.now() + 10 * 60_000).toISOString();
+const past = () => new Date(Date.now() - 60_000).toISOString();
+
+interface Proposal {
+  start: string;
+  end: string;
+  confirmBy: string;
+}
+
+interface Row {
+  reservationId: string;
+  hotelId: string;
+  roomId: string;
+  roomName: string;
+  start: string;
+  end: string;
+  status: 'Pending' | 'Confirmed' | 'Cancelled';
+  confirmBy: string | null;
+  proposal: Proposal | null;
+}
+
+const confirmed = (changes: Partial<Row> = {}): Row => ({
+  reservationId: ID,
+  hotelId: A,
+  roomId: ROOM_1,
+  roomName: 'A 101',
+  start: '2099-01-10',
+  end: '2099-01-13',
+  status: 'Confirmed',
+  confirmBy: null,
+  proposal: null,
+  ...changes,
+});
+
+const withProposal = (confirmBy = soon(), changes: Partial<Row> = {}) =>
+  confirmed({ proposal: { start: '2099-01-13', end: '2099-01-16', confirmBy }, ...changes });
+
+let rows: Map<string, Row>;
+let sent: { path: string; body: Record<string, string> }[];
+let asked: string[];
+let freeFor: (start: string, end: string) => string[];
+let instead: Map<string, (url: URL, body?: Record<string, string>) => Reply | undefined>;
+
+const refused = (nevoCode: string): Reply => ({ status: 409, body: { nevoCode } });
+const failure = (status: number): Reply => ({ status, body: {} });
+
+function applyWrite(path: string, body: Record<string, string>) {
+  const id = body.reservationId!;
+  const current = rows.get(id);
+  if (!current) return;
+  if (path === '/reservations/change-period') {
+    rows.set(id, { ...current, proposal: { start: body.start!, end: body.end!, confirmBy: soon() } });
+  } else if (path === '/reservations/withdraw-change') {
+    rows.set(id, { ...current, proposal: null });
+  } else if (path === '/reservations/confirm') {
+    rows.set(
+      id,
+      current.proposal
+        ? { ...current, start: current.proposal.start, end: current.proposal.end, status: 'Confirmed', confirmBy: null, proposal: null }
+        : { ...current, status: 'Confirmed', confirmBy: null },
+    );
+  } else if (path === '/reservations/cancel') {
+    rows.set(id, { ...current, status: 'Cancelled', confirmBy: null, proposal: null });
+  }
+}
+
+function server(...held: Row[]) {
+  rows = new Map((held.length ? held : [confirmed()]).map((one) => [one.reservationId, one]));
+  sent = [];
+  asked = [];
+  freeFor = () => [ROOM_1, ROOM_OF_B];
+  instead = new Map();
+  replyWith((url, request) => {
+    const path = url.pathname.replace('/api', '');
+    const one = /^\/reservations\/([0-9a-f-]{36})$/.exec(path)?.[1];
+    const key = `${request.method} ${one ? '/reservations/{id}' : path}`;
+    asked.push(`${key}${url.search}`);
+    if (request.method === 'POST') {
+      sent.push({ path, body: request.body as Record<string, string> });
+    }
+    const other = instead.get(key)?.(url, request.body as Record<string, string> | undefined);
+    if (other) {
+      return other;
+    }
+    if (request.method === 'POST') {
+      applyWrite(path, request.body as Record<string, string>);
+      return { body: {} };
+    }
+    if (one) {
+      const found = rows.get(one);
+      return found ? { body: { ...found } } : failure(404);
+    }
+    if (path === '/reservations/find') {
+      const query = url.searchParams;
+      const items = [...rows.values()].filter(
+        (each) =>
+          each.hotelId === query.get('hotelId') &&
+          each.status !== 'Cancelled' &&
+          (query.get('view') !== 'Waiting' || each.status === 'Pending' || each.proposal !== null) &&
+          (!query.get('roomId') || each.roomId === query.get('roomId')),
+      );
+      return { body: { items, total: items.length } };
+    }
+    if (path === '/availability/free-rooms') {
+      const items = freeFor(url.searchParams.get('start') ?? '', url.searchParams.get('end') ?? '').map((roomId) => ({
+        roomId,
+        hotelId: url.searchParams.get('hotelId'),
+      }));
+      return { body: { items, total: items.length } };
+    }
+    return undefined;
+  });
+}
+
+const application = (address = `/reservations/${ID}`) => open(address, createBookingRouter);
+const sees = (check: () => void) => vi.waitFor(check, { timeout: 3000 });
+const press = async (name: string) => {
+  const pressed = screen.getByRole('button', { name });
+  act(() => pressed.focus());
+  fireEvent.click(pressed, { detail: 1 });
+  await settle();
+};
+const button = (name: string) => screen.queryByRole('button', { name });
+const panel = () => document.querySelector('[data-panel]')?.textContent ?? '';
+const state = () => document.querySelector('[data-panel-state]')?.textContent ?? '';
+const focusedState = () => document.activeElement?.hasAttribute('data-panel-state');
+const posts = () => sent.map(({ path }) => path);
+const seesState = (words: string) => sees(() => expect(state()).toContain(words));
+const pause = () => act(() => new Promise((done) => setTimeout(done, 800)));
+
+const calendarCell = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role=gridcell] [role=button]')].find((one) =>
+    new RegExp(`(^|, )\\w+day, ${label} 2099($| selected)`).test(one.getAttribute('aria-label')!),
+  )!;
+
+const pickDays = async (arrival: string, departure: string) => {
+  await act(async () => void fireEvent.click(calendarCell(arrival)));
+  await settle();
+  await act(async () => void fireEvent.click(calendarCell(departure)));
+  await settle();
+};
+
+describe('proposing new dates', () => {
+  it('checks chosen days, holds new dates, and returns to the reservation panel with both periods', async () => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    expect(button('Hold new dates')).toHaveProperty('disabled', true);
+
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(panel()).toContain('the room is free'));
+    expect(button('Hold new dates')).toHaveProperty('disabled', false);
+
+    asked = [];
+    await press('Hold new dates');
+
+    await seesState('New dates unconfirmed');
+    expect(location.pathname).toBe(`/reservations/${ID}`);
+    expect(asked[0]).toBe('GET /reservations/{id}');
+    expect(sent).toEqual([
+      { path: '/reservations/change-period', body: { reservationId: ID, start: '2099-01-13', end: '2099-01-16' } },
+    ]);
+    expect(panel()).toContain('After the confirmation these days will be free again.');
+    expect(button('Confirm new dates')).toBeTruthy();
+    expect(button('Keep present dates')).toBeTruthy();
+  });
+
+  it('ignores a late availability check when other days are chosen while it runs', async () => {
+    let resolveFirst!: (reply: { status?: number; body: unknown }) => void;
+    instead.set('GET /availability/free-rooms', (url) => {
+      if (url.searchParams.get('start') === '2099-01-13') {
+        return new Promise((done) => {
+          resolveFirst = done;
+        });
+      }
+      return { body: { items: [], total: 0 } };
+    });
+
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(panel()).toContain('Checking whether the room is free.'));
+
+    // Choose other days before the first answer arrives.
+    await pickDays('17 January', '19 January');
+    await sees(() => expect(panel()).toContain('the room is not available'));
+    expect(button('Hold new dates')).toHaveProperty('disabled', true);
+
+    // Late "free" answer for 13-16 January must not override the present choice (17-19 January).
+    await act(async () => resolveFirst({ body: { items: [{ roomId: ROOM_1, hotelId: A }], total: 1 } }));
+    await settle();
+    expect(panel()).toContain('the room is not available');
+    expect(button('Hold new dates')).toHaveProperty('disabled', true);
+  });
+
+  it('retries a failed availability check with chosen days intact', async () => {
+    let fail = true;
+    instead.set('GET /availability/free-rooms', () => (fail ? failure(500) : undefined));
+
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(panel()).toContain('It cannot be checked now whether the room is free'));
+    expect(button('Hold new dates')).toHaveProperty('disabled', true);
+
+    fail = false;
+    await press('Try again');
+    await sees(() => expect(panel()).toContain('the room is free'));
+    expect(button('Hold new dates')).toHaveProperty('disabled', false);
+  });
+
+  it.each([
+    ['room.not-available', 'the room is not available'],
+    ['reservation.period-not-in-future', 'The earliest possible arrival'],
+  ])('stays on Change dates with days kept after %s', async (code, expectedText) => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+
+    instead.set('POST /reservations/change-period', () => refused(code));
+    await press('Hold new dates');
+
+    await sees(() => expect(panel()).toContain(expectedText));
+    expect(location.pathname).toBe(`/reservations/${ID}/dates`);
+    expect(button('Hold new dates')).toHaveProperty('disabled', true);
+  });
+
+  it('shows access lost on 403 when holding new dates', async () => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+
+    instead.set('POST /reservations/change-period', () => failure(403));
+    await press('Hold new dates');
+
+    await sees(() => expect(panel()).toContain('You no longer have access to this'));
+    expect(location.pathname).toBe(`/reservations/${ID}/dates`);
+  });
+
+  it('recognizes a lost answer on retry without sending a second proposal', async () => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+
+    instead.set('POST /reservations/change-period', (_url, body) => {
+      applyWrite('/reservations/change-period', body!);
+      return failure(500);
+    });
+    await press('Hold new dates');
+    await sees(() => expect(panel()).toContain('Could not hold the new dates'));
+    expect(location.pathname).toBe(`/reservations/${ID}/dates`);
+
+    instead.delete('POST /reservations/change-period');
+    await pause();
+    await press('Hold new dates');
+
+    await seesState('New dates unconfirmed');
+    expect(posts()).toEqual(['/reservations/change-period']);
+  });
+
+  it.each(['preliminary', 'concurrency-conflict', 'reservation.cancelled'] as const)(
+    'returns to the reservation panel showing the present state when changed (%s)',
+    async (mode) => {
+      await application(`/reservations/${ID}/dates`);
+      await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+      await pickDays('13 January', '16 January');
+      await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+
+      if (mode === 'preliminary') {
+        rows.set(ID, confirmed({ status: 'Cancelled' }));
+      } else {
+        instead.set('POST /reservations/change-period', () => {
+          rows.set(ID, confirmed({ status: 'Cancelled' }));
+          return refused(mode);
+        });
+      }
+
+      await press('Hold new dates');
+
+      await seesState('Cancelled');
+      expect(location.pathname).toBe(`/reservations/${ID}`);
+      expect(panel()).toContain('Somebody has just changed this reservation');
+      if (mode === 'preliminary') {
+        expect(posts()).toEqual([]);
+      }
+    },
+  );
+
+  it('opens a new reservation for the next nights with the same room', async () => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(button('Reserve the next nights')).toBeTruthy());
+
+    await press('Reserve the next nights');
+
+    await sees(() => expect(location.pathname).toBe('/reservations/new'));
+    expect(location.search).toContain('arrival=2099-01-13');
+    expect(location.search).toContain('departure=2099-01-14');
+    expect(location.search).toContain(`sameRoom=${ROOM_1}`);
+  });
+});
+
+describe('confirming and withdrawing new dates', () => {
+  it('confirms new dates, updates the stay, notifies, and moves focus to state', async () => {
+    server(withProposal());
+    await application();
+    await seesState('New dates unconfirmed');
+    await pause();
+    asked = [];
+
+    await press('Confirm new dates');
+
+    await seesState('Confirmed');
+    expect(asked[0]).toBe('GET /reservations/{id}');
+    expect(posts()).toEqual(['/reservations/confirm']);
+    expect(focusedState()).toBe(true);
+    expect(document.body.textContent).toContain('New dates confirmed');
+    expect(panel()).toContain('13 January');
+  });
+
+  it('keeps present dates by withdrawing the proposal, notifies, and moves focus to state', async () => {
+    server(withProposal());
+    await application();
+    await seesState('New dates unconfirmed');
+    await pause();
+    asked = [];
+
+    await press('Keep present dates');
+
+    await seesState('Confirmed');
+    expect(asked[0]).toBe('GET /reservations/{id}');
+    expect(posts()).toEqual(['/reservations/withdraw-change']);
+    expect(focusedState()).toBe(true);
+    expect(document.body.textContent).toContain('The present dates stay');
+    expect(panel()).toContain('10 January');
+  });
+
+  it('says that present dates are not confirmed either for an unconfirmed reservation with a proposal', async () => {
+    server(withProposal(soon(), { status: 'Pending', confirmBy: soon() }));
+    await application();
+    await seesState('New dates unconfirmed');
+
+    expect(panel()).toContain('The present dates are not confirmed either.');
+  });
+
+  it('never confirms new dates the user has not seen (example 6 / 19)', async () => {
+    server(withProposal());
+    await application();
+    await seesState('New dates unconfirmed');
+
+    // Colleague changed the proposal to different dates.
+    rows.set(ID, confirmed({ proposal: { start: '2099-01-20', end: '2099-01-22', confirmBy: soon() } }));
+
+    await press('Confirm new dates');
+
+    await sees(() => expect(panel()).toContain('Somebody has just changed this reservation'));
+    expect(posts()).toEqual([]);
+    expect(panel()).toContain('20\u2009–\u200922 Jan 2099');
+  });
+
+  it('transitions to expired proposal when hold.expired is returned on Confirm new dates', async () => {
+    server(withProposal());
+    await application();
+    await seesState('New dates unconfirmed');
+    instead.set('POST /reservations/confirm', () => refused('hold.expired'));
+    await pause();
+
+    await press('Confirm new dates');
+
+    await seesState('Time for the new dates ran out');
+    expect(button('Choose new dates')).toBeTruthy();
+    expect(button('Keep present dates')).toBeTruthy();
+  });
+
+  it('handles lost answers on Confirm new dates and Keep present dates without repeating the write', async () => {
+    server(withProposal());
+    await application();
+    await seesState('New dates unconfirmed');
+    instead.set('POST /reservations/withdraw-change', (_url, body) => {
+      applyWrite('/reservations/withdraw-change', body!);
+      return failure(500);
+    });
+
+    await press('Keep present dates');
+    await sees(() => expect(panel()).toContain('Could not change the reservation'));
+
+    instead.delete('POST /reservations/withdraw-change');
+    await pause();
+    await press('Keep present dates');
+
+    await seesState('Confirmed');
+    expect(posts()).toEqual(['/reservations/withdraw-change']);
+  });
+
+  it('offers Try to confirm when an expired proposal is not free, and Try again when unchecked', async () => {
+    server(withProposal(past()));
+    freeFor = () => [];
+    await application();
+    await seesState('Time for the new dates ran out');
+    expect(panel()).toContain('The room is no longer free in these dates.');
+    expect(button('Try to confirm')).toBeTruthy();
+    expect(button('Keep present dates')).toBeTruthy();
+
+    cleanup();
+    server(withProposal(past()));
+    instead.set('GET /availability/free-rooms', () => failure(500));
+    await application();
+    await seesState('Time for the new dates ran out');
+    expect(panel()).toContain('Whether the room is still free cannot be checked now.');
+    expect(button('Try again')).toBeTruthy();
+    expect(button('Keep present dates')).toBeTruthy();
+  });
+
+  it('disables Change dates and Choose new dates when the room is out of use', async () => {
+    const inactiveRoom = () => ({
+      body: { items: [{ roomId: ROOM_1, hotelId: A, name: 'A 101', capacity: 2, status: 'Inactive' }], total: 1 },
+    });
+    server(withProposal(past()));
+    instead.set('GET /rooms', inactiveRoom);
+    await application();
+    await seesState('Time for the new dates ran out');
+    expect(button('Choose new dates')).toHaveProperty('disabled', true);
+    expect(panel()).toContain('The room is out of use.');
+    expect(button('Keep present dates')).toHaveProperty('disabled', false);
+  });
+});
+
+describe('cross-hotel address for Change dates', () => {
+  const chosenHotel = () =>
+    screen.getByRole('combobox', { name: /Change hotel/ }).getAttribute('aria-label')!.replace('Change hotel: ', '');
+
+  it('switches to the hotel of the reservation and opens Change dates when the user has the right there', async () => {
+    server(confirmed({ reservationId: ID_B, hotelId: B, roomId: ROOM_OF_B, roomName: 'B 201' }));
+
+    await application(`/reservations/${ID_B}/dates`);
+
+    await sees(() => expect(chosenHotel()).toBe('Hotel B'));
+    await sees(() => expect(panel()).toContain('B 201'));
+    expect(panel()).toContain('Choose the day of arrival.');
+    expect(location.pathname).toBe(`/reservations/${ID_B}/dates`);
+  });
+
+  it('switches to the hotel of the reservation and redirects away when reservations.manage is missing there', async () => {
+    server(confirmed({ reservationId: ID_B, hotelId: B, roomId: ROOM_OF_B, roomName: 'B 201' }));
+    instead.set('GET /reservations/my-rights', () => ({
+      body: {
+        rights: [
+          { permission: 'reservations.read', allHotels: false, hotels: [A, B] },
+          { permission: 'reservations.manage', allHotels: false, hotels: [A] },
+        ],
+      },
+    }));
+
+    await application(`/reservations/${ID_B}/dates`);
+
+    await sees(() => expect(chosenHotel()).toBe('Hotel B'));
+    await sees(() => expect(location.pathname).toBe('/reservations'));
+  });
+});

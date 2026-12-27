@@ -16,7 +16,7 @@ export const NEW_RESERVATION_SEARCH = ['arrival', 'departure', 'people', 'stayRo
  */
 export function useStay() {
   const navigate = useNavigate();
-  const location = useRouterState({ select: (router) => router.location });
+  const location = useRouterState({ select: (state) => state.location });
   const pathname = withoutSlash(location.pathname);
   const here = pathname === CHOOSE || pathname === SUMMARY;
   const [kept, setKept] = useState(location.search);
@@ -52,9 +52,15 @@ export function useStay() {
     change: (changes: Partial<Stay>) => go(CHOOSE, inAddress(changes), true),
     /**
      * The days go into the address with the room: after midnight the summary then still knows which days were meant,
-     * and leads back to choose others when they have passed.
+     * and leads back to choose others when they have passed. Any earlier refusal on this entry ends when going on.
      */
-    chooseRoom: (roomId: string) => go(SUMMARY, { ...inAddress(stay), stayRoom: roomId }),
+    chooseRoom: (roomId: string) => {
+      if ((location.state as { refusal?: unknown }).refusal && typeof window !== 'undefined') {
+        const { refusal: _, room: __, ...rest } = (window.history.state ?? {}) as Record<string, unknown>;
+        window.history.replaceState(rest, '', location.href);
+      }
+      go(SUMMARY, { ...inAddress(stay), stayRoom: roomId });
+    },
     chooseAnother: () => go(CHOOSE, {}),
   };
 }
