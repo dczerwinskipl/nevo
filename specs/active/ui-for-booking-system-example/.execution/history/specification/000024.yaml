@@ -1,0 +1,154 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown-review
+attempt: 3
+sequence: 24
+startedAt: 2026-12-27T06:40:29.708Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+hostData:
+  kind: agent-attempt
+  attemptId: 4f2c8011-14fa-4397-8b87-c916e3b98146
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T06:42:30.984Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+requestDigest: 8191673ddac8b04c1f8b4207e4d44982b769759c4fca900fe55d6e7742c897a9
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Result:** a good breakdown that follows the new screens, with one rule missing. It was in a Task that is now cancelled and has to come back before approval. The other three points are one sentence each. The order, the types and the number of Tasks can stay.
+
+    **The whole breakdown was reviewed again,** because eleven Tasks are new and ten are cancelled.
+
+    **Checked**
+
+    - All eleven new Tasks against `ux.md`, `backend.md`, `screen-data.md` and the states of the prototype; every rule under "What must be right" of the ten cancelled Tasks against the new ones.
+    - AC1 to AC19: each has a Task or belongs to a finished one; AC9 has the gap of the finding. The 21 examples: each is checked with the Task that builds it, except example 11, which is in `whole-application-check`, and all are repeated there.
+    - Every value and action has a source: the nine endpoints are built, and each has a Task that uses it. The new uses of R5 (taken nights, the first waiting row) are in `backend.md` and in Tasks.
+    - Dependencies: no cycle. No screen Task waits for an API.
+    - `nevo-specflow tasks inspect` for all eleven: draft, nothing blocked by a missing reference. `specs documents validate`: valid.
+    - Facts in the code: `Reservations:TimeToConfirm` is a setting of the service ("00:15:00"), so a shorter hold works by an environment variable as the Tasks say; reading again when the user comes back to the window is already switched on in `app/queries.ts`.
+
+    **Decisions of the author I agree with**
+
+    - Choosing a room comes before the list: both need the calendar, and choosing holds nothing.
+    - No separate connecting Tasks: the API exists, and the workflow of a screen Task connects it after the acceptance.
+    - Made-up data only behind `?state=…`, deleted by `whole-application-check`.
+    - `list-with-panel` is large, but its parts cannot be checked without each other.
+
+    **Not checked:** no build and no test, because no code has changed. The trial of panels and addresses in `backend.md` was read, not repeated.
+
+    **Risk:** `reserve-room`, `change-stay-dates` and `rooms-place` do not depend on each other but change the same feature or its read model. Built at the same time they would get in each other's way; one after the other is safer.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F22
+        change: raised
+        place: "Tasks list-with-panel, reservation-panel, reserve-room, change-stay-dates and rooms-place: an address that belongs to another hotel of the user (AC9)"
+        severity: blocking
+        text: |-
+          No Task says what happens when the address of a panel belongs to another hotel than the chosen one. The cancelled Task one-reservation had this rule ("an address of a reservation in another hotel of the user is shown with that hotel's name"), and nothing replaces it. ux.md and backend.md do not have it either.
+          It is an ordinary case for `anna`: open a reservation in hotel A, change to hotel B, press Back in the browser. The hotel is not in the address; `useChosenHotel` keeps it apart. R6 answers, because the user has rights in A. The panel then shows a stay of hotel A under the name of hotel B, beside the list of B, and it can be confirmed or cancelled there. Rights and taken nights would be asked for the wrong hotel too. The same with a second window, with an address opened directly, with a room (`/rooms/{id}`), and with `/reservations/new/summary` and the room of the former hotel.
+          AC9 asks that a user with several hotels always sees by name in which one they work. whole-application-check lists "change of the hotel with an open panel", but without saying what is right.
+          Expected: one rule in list-with-panel or reservation-panel. For a reservation the answer has `hotelId`: the application shows it as in its own hotel, for example by choosing that hotel, so that name, list and rights agree. For a room or a summary whose room is not in the chosen hotel: say what the user sees, for example the first step or "There is no such room". Name the Back case for `anna` in the tests and in whole-application-check.
+      - id: F23
+        change: raised
+        place: "Tasks list-with-panel, choose-room and hotels-place: arrows of rows on a phone (S11)"
+        severity: minor
+        text: |-
+          Only reservations-place says that the arrow at the end of a row on a phone is an exception the owner decided and not a mistake. choose-room and hotels-place are built before it, have such rows, and have to pass the check of `development.ui-design`, whose rule still says that there is no arrow. An implementer or a reviewer can take the arrows out or report them, and the owner is asked again.
+          Expected: the sentence stands where the first rows are built, list-with-panel, and the other Tasks with rows point to it or repeat it.
+      - id: F24
+        change: raised
+        place: "Task list-with-panel, What must be right: focus"
+        severity: minor
+        text: |-
+          Three of the four cases of ux.md are named: a panel or step opens, it closes, a question opens. The fourth is in no Task: when the pressed button is gone after an action, for example after "Confirm reservation" or a cancelling, the focus goes to the new state in the panel. Without it the keyboard starts again at the top of the page, which was the reason for finding F20.
+          Expected: the case is named in list-with-panel for the bar, and tested in reservation-panel with a real action.
+      - id: F25
+        change: raised
+        place: "Task reservation-panel, Verification: example 4 of ux.md"
+        severity: minor
+        text: |-
+          Example 4 begins with reserving on the screen, which comes only with reserve-room, a Task that depends on this one. The step cannot be done as written, and reserve-room does not list example 4.
+          Expected: say that the reservation is made in another way here, for example by the demo script or over HTTP, or move the whole example to reserve-room.
