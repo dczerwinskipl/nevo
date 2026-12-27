@@ -115,4 +115,11 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/checks.png
     - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/expired.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T13:54:01.270Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: f4d3f286741d2e20b4c47d517583d25ac041a0cf1f3484583c5d056eb0be4635
