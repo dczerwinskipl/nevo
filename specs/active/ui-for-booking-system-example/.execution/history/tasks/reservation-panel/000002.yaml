@@ -164,4 +164,12 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/reservation-panel/phone-375.png
     - specs/active/ui-for-booking-system-example/tasks/reservation-panel/en-light-1440.png
 confirmation:
-  state: pending
+  state: rejected
+  at: 2026-12-27T11:33:57.377Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 9b2f8c9319272a1a5654ef2b8c438a82c3f499186db7375860971ea53c4ddf7c
+  feedback: Stripped pattern is still not one continuation, but each slot start it from scrach. Whole booked time should continue same pattern
