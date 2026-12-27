@@ -74,6 +74,11 @@ how: `useHotelChange` has what is under way, the message and the reading afterwa
 `useAddHotel` say what each answer means; `hotelRefusal.ts` turns an error of the client into that answer, by the
 `nevoCode` of the problem document and then by the status.
 
+**An action on a reservation** reads it first (`reservations/details/performAction.ts`): when it is not what is on the
+screen, nothing is sent. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after
+a done action is not a failed action. Availability ends a hold a moment after `confirmBy`, so free rooms are read again
+together with the reservations when a countdown ends.
+
 A page asks `useHotel()` of `shared/hotel.ts` for the chosen hotel and for what the user may do in it. `may` is
 `undefined` when the service that knows did not answer: that is not the same as a missing right.
 
@@ -147,8 +152,8 @@ On a phone every row that opens (`PanelRow`) has an arrow at its end. This is an
   read model or `api.ts`, so that connecting the API changes no component. When it is finished, only its states are left.
 - The Task `whole-application-check` deletes the file.
 
-**Actions on a reservation** are not sent yet: in the states with invented reservations they are played in the browser
-until the page is loaded again, and without a state they cannot be used. Every state of the panel has a reservation with
+**Actions on a reservation** stay in the browser in the states with invented reservations, until the page is loaded
+again; in every other state they go to the service. The chosen state can have them refused. Every state of the panel has a reservation with
 an address of its own, `/reservations/51000000-0000-0000-0000-00000000000N?state=reservations`, N from 1: unconfirmed;
 time ran out with the room free; new dates unconfirmed; time ran out with the room taken; too late; time ran out in a
 room out of use; confirmed; ended; cancelled; (10, written `…000000000010`) confirmed in a room out of use.

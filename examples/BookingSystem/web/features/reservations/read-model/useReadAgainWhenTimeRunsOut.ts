@@ -9,8 +9,15 @@ import { readAgain } from './queries';
  */
 const AFTER_THE_END = [0, 2_000, 10_000, 60_000];
 
-/** Reads the reservations of the hotel again when one of these countdowns reaches zero. */
-export function useReadAgainWhenTimeRunsOut(hotelId: string | undefined, deadlines: readonly (number | undefined)[]) {
+/**
+ * Reads the reservations of the hotel again when one of these countdowns reaches zero. `alsoRead`: what else depends on
+ * the countdown and is read at the same moments.
+ */
+export function useReadAgainWhenTimeRunsOut(
+  hotelId: string | undefined,
+  deadlines: readonly (number | undefined)[],
+  alsoRead?: () => void,
+) {
   const queries = useQueryClient();
   // The last moment that was read at. It only moves on, whatever the answers are, so the next one is always planned.
   const [done, setDone] = useState(Date.now);
@@ -29,6 +36,7 @@ export function useReadAgainWhenTimeRunsOut(hotelId: string | undefined, deadlin
         // Also what was missed while nobody looked: one reading answers all of it.
         setDone(Math.max(next, Date.now()));
         void readAgain(queries, hotelId);
+        alsoRead?.();
       },
       Math.max(next - Date.now(), 0),
     );

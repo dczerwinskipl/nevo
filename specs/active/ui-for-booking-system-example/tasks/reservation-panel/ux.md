@@ -3,9 +3,8 @@
 ## Screens to accept
 
 Run `npm run dev` in `examples/BookingSystem/web` with the booking system running, and sign in as `maria` or `anna`. A state
-stays chosen until another one; `?state=normal` goes back. **In this step nothing is sent**: the actions are played in the
-browser on invented reservations, and on real reservations they cannot be used (only "New reservation in these dates" and
-"Try again" work there).
+stays chosen until another one; `?state=normal` goes back. Without a state everything is real. In the states with
+invented reservations the actions stay in the browser and are never sent.
 
 Every row of the table below is `/reservations/51000000-0000-0000-0000-0000000000NN?state=reservations`.
 

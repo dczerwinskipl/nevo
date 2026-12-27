@@ -543,9 +543,10 @@ const invents = (chosen: MadeUpState | null): chosen is MadeUpState =>
   chosen !== null &&
   (INVENTED_RESERVATIONS.includes(chosen) || chosen === 'room-names-unreadable' || chosen === 'long-names');
 
-/** What the played actions did, until the page is loaded again. */
+/** What the writes that stayed in the browser did, until the page is loaded again. */
 const acted = new Map<string, Partial<Reservation>>();
 const added: Reservation[] = [];
+const unreadOnce = new Set<string>();
 
 function inventedRows(chosen: MadeUpState, hotelId: string): Reservation[] {
   const rooms = chosen === 'long-names' ? inventedRooms['long-names']! : RESERVED;
@@ -630,65 +631,79 @@ export async function madeUpReservation(
   if (!invents(chosen)) {
     return real();
   }
+  // Done, but the reading after it fails; the next one succeeds.
+  if (unreadOnce.delete(reservationId)) {
+    throw new Error('The reservation cannot be read.');
+  }
   const found = inventedRows(chosen, hotelId).find((row) => row.reservationId === reservationId);
 
   return found ?? Promise.reject({ status: 404 });
 }
 
-export type ReservationAction = 'confirm' | 'reserveAgain' | 'cancel';
+export interface NewReservation {
+  reservationId: string;
+  hotelId: string;
+  roomId: string;
+  start: string;
+  end: string;
+}
 
-export type ActionOutcome =
-  | { kind: 'done'; newReservationId?: string; oldKept?: boolean }
-  | { kind: 'failed' | 'forbidden' | 'changed' | 'expired' | 'refused' | 'unread' };
+export type ReservationWrite =
+  | { kind: 'confirm' | 'cancel'; reservationId: string }
+  | ({ kind: 'reserve' } & NewReservation);
 
-/** Whether actions on a reservation are played: only on invented ones. Nothing is ever sent from here. */
-export const madeUpActs = () => import.meta.env.DEV && invents(state());
+const refusal = (nevoCode: string) => Promise.reject({ status: 409, data: { nevoCode } });
 
-export async function madeUpReservationAction(
-  action: ReservationAction,
-  reservation: Reservation,
-): Promise<ActionOutcome> {
-  // Written out and not through `madeUpActs`: so the build drops everything below.
-  if (!import.meta.env.DEV || !madeUpActs()) {
-    return { kind: 'failed' };
+/**
+ * A write on a reservation: that of `real`, unless the reservations are invented. Then it stays in the browser, until
+ * the page is loaded again, and the chosen state can have it refused.
+ */
+export async function madeUpReservationWrite(write: ReservationWrite, real: () => Promise<unknown>): Promise<unknown> {
+  if (!import.meta.env.DEV) {
+    return real();
   }
   const chosen = state();
+  if (!invents(chosen)) {
+    return real();
+  }
   await later(chosen === 'reservation-action-slow' ? 8000 : 600);
-  const id = reservation.reservationId;
+  const id = write.reservationId;
   const change = (changes: Partial<Reservation>) => acted.set(id, { ...acted.get(id), ...changes });
   const cancelled = { status: 'Cancelled', confirmBy: null, proposal: null } as const;
-  switch (chosen) {
-    case 'reservation-action-failed':
-      return { kind: 'failed' };
-    case 'reservation-action-forbidden':
-      return { kind: 'forbidden' };
-    case 'reservation-changed':
-      // A colleague cancelled it, or confirmed it when it was about to be cancelled.
-      change(action === 'cancel' ? { status: 'Confirmed', confirmBy: null, proposal: null } : cancelled);
-      return { kind: 'changed' };
-    case 'reservation-expired':
-      if (action === 'confirm') {
-        change({ confirmBy: new Date(Date.now() - 1000).toISOString() });
-        return { kind: 'expired' };
-      }
-      break;
-    case 'reservation-taken':
-      if (action === 'reserveAgain') {
-        takenMeanwhile.add(reservation.roomId);
-        return { kind: 'refused' };
-      }
-      break;
+  const held = () => new Date(Date.now() + 15 * 60_000).toISOString();
+  if (chosen === 'reservation-action-failed') {
+    return Promise.reject({ status: 500 });
   }
-  if (action === 'reserveAgain') {
-    const newId = `52000000-0000-0000-0000-${String(added.length + 1).padStart(12, '0')}`;
-    added.push({ ...reservation, reservationId: newId, confirmBy: new Date(Date.now() + 15 * 60_000).toISOString() });
-    const oldKept = chosen === 'reservation-old-not-cancelled';
-    if (!oldKept) {
-      change(cancelled);
+  if (chosen === 'reservation-action-forbidden') {
+    return Promise.reject({ status: 403 });
+  }
+  if (chosen === 'reservation-changed') {
+    // A colleague cancelled it, or confirmed it when it was about to be cancelled.
+    change(write.kind === 'cancel' ? { status: 'Confirmed', confirmBy: null, proposal: null } : cancelled);
+    return refusal('concurrency-conflict');
+  }
+  if (chosen === 'reservation-expired' && write.kind === 'confirm') {
+    change({ confirmBy: new Date(Date.now() - 1000).toISOString() });
+    return refusal('hold.expired');
+  }
+  if (write.kind === 'reserve') {
+    if (chosen === 'reservation-taken') {
+      takenMeanwhile.add(write.roomId);
+      return refusal('room.not-available');
     }
-    return { kind: 'done', newReservationId: newId, oldKept };
+    const { reservationId, hotelId, roomId, start, end } = write;
+    const roomName = inventedRows(chosen, hotelId).find((row) => row.roomId === roomId)?.roomName ?? null;
+    const room = { reservationId, hotelId, roomId, roomName, start, end };
+    added.push({ ...room, status: 'Pending', confirmBy: held(), proposal: null });
+    return {};
   }
-  change(action === 'cancel' ? cancelled : { status: 'Confirmed', confirmBy: null });
+  if (chosen === 'reservation-old-not-cancelled' && write.kind === 'cancel') {
+    return Promise.reject({ status: 500 });
+  }
+  change(write.kind === 'cancel' ? cancelled : { status: 'Confirmed', confirmBy: null });
+  if (chosen === 'reservation-unread') {
+    unreadOnce.add(id);
+  }
 
-  return { kind: chosen === 'reservation-unread' ? 'unread' : 'done' };
+  return {};
 }

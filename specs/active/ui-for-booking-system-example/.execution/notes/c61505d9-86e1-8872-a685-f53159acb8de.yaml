@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: c61505d9-86e1-8872-a685-f53159acb8de
+kind: idea
+title: "'Try to confirm' on a hold that is really over shows nothing new"
+body: |-
+  "Time ran out, room not free" offers "Try to confirm". When the hold really is over, the service refuses with `hold.expired`,
+  and `ux.md` says the answer is the state "Time ran out", which is the state already shown. So the button spins and nothing
+  on the panel changes; no words say that the confirmation was tried and refused. Seen against the running services.
+
+  A line such as "Could not confirm: the time is over" would need a text and the owner's approval.
+source:
+  step: implement
+  stepTitle: Implement in full
+  attempt: 1
+  attemptId: ddd3a08c-e58a-4c71-ab71-47f11799f2ee
+  sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
+  taskId: reservation-panel
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/reservations/details/useReservationActions.ts
+createdAt: 2026-12-27T12:37:07.786Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

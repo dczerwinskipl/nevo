@@ -1,5 +1,6 @@
 import { getLocalTimeZone, parseDate, today as todayIn } from '@internationalized/date';
 import { Alert, Button, Icon, Typography } from '@nevo/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { User } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -10,7 +11,7 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { mayReserve } from '../../../shared/rights';
-import { useFreeRooms, useRooms } from '../../rooms/read-model';
+import { freeRoomsKey, useFreeRooms, useRooms } from '../../rooms/read-model';
 import { StayView } from '../calendar/StayView';
 import {
   confirmByOf,
@@ -21,7 +22,6 @@ import {
   type Reservation,
 } from '../read-model';
 import { firstArrival } from '../reserve/stayDays';
-import { actionsAreOffered } from './api';
 import { barActionsOf } from './barActions';
 import { needsFreeRoom, panelStateOf, type PanelAction, type RoomFree } from './panelState';
 import { ReservationFacts } from './ReservationFacts';
@@ -30,15 +30,25 @@ import { takenNights } from './takenNights';
 import { useArrivalAfterReservingAgain } from './useArrivalAfterReservingAgain';
 import { useReservationActions } from './useReservationActions';
 
+/** How long after the end of a countdown Availability may still keep its hold. */
+const HOLD_ENDS_WITHIN = 1500;
+
 /** A reservation of the chosen hotel: what it is, and what can be done for the guest. */
-export function ReservationContent({ reservation }: { reservation: Reservation }) {
+export function ReservationContent({ reservation, readAt }: { reservation: Reservation; readAt: number }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { hotelId, may } = useHotel();
-  const now = useClock(confirmByOf(reservation));
-  useReadAgainWhenTimeRunsOut(hotelId, [confirmByOf(reservation)]);
+  const action = useReservationActions(reservation, readAt);
+  const clock = useClock(confirmByOf(reservation));
+  // A countdown that the server says is over is over, also when the clock here is behind.
+  const now = action.expired === confirmByOf(reservation) ? Math.max(clock, action.expired ?? 0) : clock;
+  const queries = useQueryClient();
+  useReadAgainWhenTimeRunsOut(hotelId, [confirmByOf(reservation)], () => {
+    void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
+  });
   const localToday = todayIn(getLocalTimeZone());
   const utcToday = todayIn('UTC');
+  const today = action.late ? reservation.start : utcToday.toString();
   const arrival = parseDate(reservation.start);
   const departure = parseDate(reservation.end);
 
@@ -46,18 +56,24 @@ export function ReservationContent({ reservation }: { reservation: Reservation }
   const room = rooms.data?.find((one) => one.roomId === reservation.roomId);
   const outOfUse = room?.status === 'Inactive';
 
-  const asksFree = needsFreeRoom(reservation, { now, today: utcToday.toString() });
+  const asksFree = needsFreeRoom(reservation, { now, today });
   const mayCheck = may('availability.read') !== false;
   const freeRooms = useFreeRooms(asksFree && mayCheck ? hotelId : undefined, {
     start: reservation.start,
     end: reservation.end,
   });
+  const listed = !outOfUse && freeRooms.data?.some((one) => one.roomId === reservation.roomId);
+  // Availability ends its hold a moment after the time here: an answer of before that can still have the room as taken.
+  const tooEarly = !listed && !outOfUse && freeRooms.dataUpdatedAt < (confirmByOf(reservation) ?? 0) + HOLD_ENDS_WITHIN;
+  // Somebody was faster: until the reading says so, the room is not the free one it was.
   const free: RoomFree =
-    !mayCheck || freeRooms.isError
+    action.notice === 'refused'
+      ? 'no'
+      : !mayCheck || freeRooms.isError
       ? 'unknown'
-      : !freeRooms.data
+      : !freeRooms.data || tooEarly
         ? 'checking'
-        : !outOfUse && freeRooms.data.some((one) => one.roomId === reservation.roomId)
+        : listed
           ? 'yes'
           : 'no';
 
@@ -66,7 +82,7 @@ export function ReservationContent({ reservation }: { reservation: Reservation }
 
   const { kind, actions } = panelStateOf(reservation, {
     now,
-    today: utcToday.toString(),
+    today,
     firstArrival: firstArrival(localToday, utcToday).toString(),
     free,
   });
@@ -76,20 +92,18 @@ export function ReservationContent({ reservation }: { reservation: Reservation }
       ? new Intl.DateTimeFormat(localeOf(i18n.language), { timeStyle: 'short' }).format(state.confirmBy)
       : undefined;
 
-  const action = useReservationActions();
   const manages = may('reservations.manage') !== false;
-  const unread = action.notice === 'unread';
+  const { unread } = action;
   const offered: PanelAction[] =
     !manages || unread || action.notice === 'forbidden'
       ? []
       : actions.filter((one) => one !== 'newInDates' || mayReserve(may));
   const bar = barActionsOf(offered, {
     t,
-    offered: actionsAreOffered(),
     outOfUse,
-    onConfirm: (button) => void action.run(button, 'confirm', reservation),
-    onReserveAgain: () => void action.run('reserveAgain', 'reserveAgain', reservation),
-    onCancel: () => void action.run('cancel', 'cancel', reservation),
+    onConfirm: (button) => void action.run(button, 'confirm'),
+    onReserveAgain: () => void action.run('reserveAgain', 'reserveAgain'),
+    onCancel: () => void action.run('cancel', 'cancel'),
     onCheck: () => void freeRooms.refetch(),
     onNewInDates: () =>
       void navigate({
@@ -176,7 +190,7 @@ export function ReservationContent({ reservation }: { reservation: Reservation }
                   <Button
                     onClick={() => {
                       readingAfterAll.current = true;
-                      action.readAfterAll(reservation.hotelId);
+                      action.readAfterAll();
                     }}
                     size="sm"
                     variant="secondary"

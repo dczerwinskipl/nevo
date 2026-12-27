@@ -21,10 +21,23 @@ export const readAgain = (queries: QueryClient, hotelId: string | undefined) =>
     predicate: ({ queryKey: [what, of] }) => what === ONE || (what === 'reservations' && of === hotelId),
   });
 
+export const reservationKey = (reservationId: string) => [ONE, reservationId] as const;
+
+/** Reads the open reservation again. Whether it could be read. */
+export const readOne = (queries: QueryClient, reservationId: string) =>
+  queries.refetchQueries({ queryKey: reservationKey(reservationId), exact: true }, { throwOnError: true }).then(
+    () => true,
+    () => false,
+  );
+
+/** Reads again the lists of a hotel: the views, the number at "Waiting" and the reservations of its rooms. */
+export const readListsAgain = (queries: QueryClient, hotelId: string) =>
+  queries.invalidateQueries({ queryKey: reservationsKey(hotelId) });
+
 /** One reservation by its id. `chosenHotelId`: nothing is asked before there is a hotel. */
 export function useReservation(reservationId: string, chosenHotelId: string | undefined) {
   const query = useQuery({
-    queryKey: [ONE, reservationId],
+    queryKey: reservationKey(reservationId),
     queryFn: () => getReservation(reservationId, chosenHotelId!),
     enabled: chosenHotelId !== undefined,
   });
@@ -32,6 +45,7 @@ export function useReservation(reservationId: string, chosenHotelId: string | un
   return {
     reservation: isForbidden(query.error) ? undefined : query.data,
     error: query.error,
+    readAt: query.dataUpdatedAt,
     retry: () => void query.refetch(),
   };
 }

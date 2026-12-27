@@ -15,7 +15,7 @@ export function ReservationDetails({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { hotelId } = useHotel();
-  const { reservation, error, retry } = useReservation(params.id!, hotelId);
+  const { reservation, error, readAt, retry } = useReservation(params.id!, hotelId);
   const hotel = useContentHotel(reservation?.hotelId);
 
   if (isNotFound(error) || hotel === 'not-here') {
@@ -43,7 +43,7 @@ export function ReservationDetails({ params }: { params: PanelParams }) {
     );
   }
   if (reservation && hotel === 'shown') {
-    return <ReservationContent key={reservation.reservationId} reservation={reservation} />;
+    return <ReservationContent key={reservation.reservationId} readAt={readAt} reservation={reservation} />;
   }
 
   return (

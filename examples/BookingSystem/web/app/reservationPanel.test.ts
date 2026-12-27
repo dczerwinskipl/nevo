@@ -1,0 +1,527 @@
+// @vitest-environment jsdom
+/** The panel of a reservation in the whole application, with the network replaced by a small booking system. */
+import { focusManager } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { A, B, open, replyWith, ROOM_1, ROOM_2, settle, wideWindow, type Reply } from '../test-support/application';
+import { createBookingRouter } from './router';
+
+vi.mock('../shared/session', () => ({
+  currentToken: () => 'token',
+  currentUserName: () => 'anna',
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  signOutEverywhere: vi.fn(),
+}));
+
+beforeEach(() => {
+  localStorage.clear();
+  wideWindow();
+  Element.prototype.scrollIntoView = () => {};
+  server();
+});
+afterEach(() => {
+  cleanup();
+  focusManager.setFocused(undefined);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const ID = 'e0000000-0000-0000-0000-000000000001';
+const soon = () => new Date(Date.now() + 10 * 60_000).toISOString();
+const past = () => new Date(Date.now() - 60_000).toISOString();
+
+interface Row {
+  reservationId: string;
+  hotelId: string;
+  roomId: string;
+  roomName: string;
+  start: string;
+  end: string;
+  status: string;
+  confirmBy: string | null;
+  proposal: null;
+}
+
+const row = (changes: Partial<Row> = {}): Row => ({
+  reservationId: ID,
+  hotelId: A,
+  roomId: ROOM_1,
+  roomName: 'A 101',
+  start: '2099-01-05',
+  end: '2099-01-08',
+  status: 'Pending',
+  confirmBy: soon(),
+  proposal: null,
+  ...changes,
+});
+const ranOut = (changes: Partial<Row> = {}) => row({ confirmBy: past(), ...changes });
+
+/** What the services hold, and what the panel sends to them. */
+let rows: Map<string, Row>;
+let sent: { path: string; body: Record<string, string> }[];
+let asked: string[];
+/** Which rooms are free for any days. */
+let free: string[];
+/** Answers in place of the usual ones, by "METHOD path"; each is used while it is there. */
+let instead: Map<string, () => Reply | undefined>;
+
+const refused = (nevoCode: string): Reply => ({ status: 409, body: { nevoCode } });
+const failure = (status: number): Reply => ({ status, body: {} });
+
+function write(path: string, body: Record<string, string>) {
+  const id = body.reservationId!;
+  if (path === '/reservations') {
+    rows.set(id, row({ ...(body as unknown as Row), roomName: 'A 101' }));
+    return;
+  }
+  const changed = path.endsWith('/confirm') ? 'Confirmed' : 'Cancelled';
+  rows.set(id, { ...rows.get(id)!, status: changed, confirmBy: null });
+}
+
+function server(...held: Row[]) {
+  rows = new Map((held.length ? held : [row()]).map((one) => [one.reservationId, one]));
+  sent = [];
+  asked = [];
+  free = [ROOM_1];
+  instead = new Map();
+  replyWith((url, request) => {
+    const path = url.pathname.replace('/api', '');
+    const one = /^\/reservations\/([0-9a-f-]{36})$/.exec(path)?.[1];
+    const key = `${request.method} ${one ? '/reservations/{id}' : path}`;
+    asked.push(`${key}${url.search}`);
+    if (request.method === 'POST') {
+      sent.push({ path, body: request.body as Record<string, string> });
+    }
+    const other = instead.get(key)?.();
+    if (other) {
+      return other;
+    }
+    if (request.method === 'POST') {
+      write(path, request.body as Record<string, string>);
+      return { body: {} };
+    }
+    if (one) {
+      const found = rows.get(one);
+      return found ? { body: { ...found } } : failure(404);
+    }
+    if (path === '/reservations/find') {
+      const query = url.searchParams;
+      const items = [...rows.values()].filter(
+        (each) =>
+          each.hotelId === query.get('hotelId') &&
+          each.status !== 'Cancelled' &&
+          (query.get('view') !== 'Waiting' || each.status === 'Pending') &&
+          (!query.get('roomId') || each.roomId === query.get('roomId')),
+      );
+      return { body: { items, total: items.length } };
+    }
+    if (path === '/availability/free-rooms') {
+      const items = free.map((roomId) => ({ roomId, name: 'A 101', capacity: 2 }));
+      return { body: { items, total: items.length } };
+    }
+    return undefined;
+  });
+}
+
+const application = (address = `/reservations/${ID}`) => open(address, createBookingRouter);
+const sees = (check: () => void) => vi.waitFor(check, { timeout: 3000 });
+/** As a browser does it: the pressed button has the focus. */
+const press = async (name: string) => {
+  const pressed = screen.getByRole('button', { name });
+  act(() => pressed.focus());
+  fireEvent.click(pressed, { detail: 1 });
+  await settle();
+};
+const button = (name: string) => screen.queryByRole('button', { name });
+const panel = () => document.querySelector('[data-panel]')?.textContent ?? '';
+const state = () => document.querySelector('[data-panel-state]')?.textContent ?? '';
+const focusedState = () => document.activeElement?.hasAttribute('data-panel-state');
+const posts = () => sent.map(({ path }) => path);
+const seesState = (words: string) => sees(() => expect(state()).toContain(words));
+/** Longer than the bar holds back the second click of a double click. */
+const pause = () => act(() => new Promise((done) => setTimeout(done, 800)));
+const cancel = async () => {
+  await press('Cancel reservation');
+  expect(document.activeElement?.textContent).toBe('Keep reservation');
+  await pause();
+  await press('Cancel reservation');
+};
+
+describe('confirming', () => {
+  it('reads first, sends, shows the new state with the focus on it, and counts anew', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    expect(panel()).toContain('A 101');
+    // The panel has opened and taken the focus before anybody can press.
+    await pause();
+    asked = [];
+
+    await press('Confirm reservation');
+
+    await seesState('Confirmed');
+    expect(sent).toEqual([{ path: '/reservations/confirm', body: { reservationId: ID } }]);
+    expect(asked[0]).toBe('GET /reservations/{id}');
+    expect(asked.some((request) => request.includes('view=Waiting'))).toBe(true);
+    expect(focusedState()).toBe(true);
+    expect(document.body.textContent).toContain('The room is reserved');
+    expect(button('Confirm reservation')).toBeNull();
+  });
+
+  it('sends nothing when somebody has changed it meanwhile, and shows the present state', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    rows.set(ID, row({ status: 'Cancelled', confirmBy: null }));
+
+    await press('Confirm reservation');
+
+    await seesState('Cancelled');
+    expect(panel()).toContain('Somebody has just changed this reservation');
+    expect(posts()).toEqual([]);
+  });
+
+  it.each(['reservation.cancelled', 'concurrency-conflict'])('takes %s as a change by somebody', async (code) => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/confirm', () => {
+      rows.set(ID, row({ status: 'Cancelled', confirmBy: null }));
+      return refused(code);
+    });
+
+    await press('Confirm reservation');
+
+    await seesState('Cancelled');
+    expect(panel()).toContain('Somebody has just changed this reservation');
+  });
+
+  it('shows that the time ran out when the hold has ended, also before the clock here says so', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/confirm', () => refused('hold.expired'));
+    await pause();
+
+    await press('Confirm reservation');
+
+    await seesState('Time ran out');
+    expect(button('Reserve again')).toBeTruthy();
+    expect(focusedState()).toBe(true);
+  });
+
+  it.each([
+    ['a failure of a service', failure(500)],
+    ['a lost answer', failure(0)],
+  ])('says at the button that confirming failed, after %s', async (_, reply) => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/confirm', () => reply);
+
+    await press('Confirm reservation');
+
+    await sees(() => expect(panel()).toContain('Could not confirm the reservation'));
+    expect(state()).toContain('Unconfirmed');
+    expect(button('Confirm reservation')).toBeTruthy();
+  });
+
+  it('changes the state by itself when the time is over', async () => {
+    server(row({ confirmBy: new Date(Date.now() + 1500).toISOString() }));
+
+    await application();
+    await seesState('Unconfirmed');
+
+    await seesState('Time ran out');
+    expect(sent).toEqual([]);
+  });
+
+  it('does not believe that the room is taken while its own hold is just ending', async () => {
+    const until = Date.now() + 1500;
+    server(row({ confirmBy: new Date(until).toISOString() }));
+    // Availability keeps the hold half a second longer than the time of the reservation.
+    instead.set('GET /availability/free-rooms', () =>
+      Date.now() < until + 500 ? { body: { items: [], total: 0 } } : undefined,
+    );
+
+    await application();
+    await seesState('Unconfirmed');
+    await seesState('Time ran out');
+    expect(state()).not.toContain('no longer free');
+
+    await vi.waitFor(() => expect(state()).toContain('still free'), { timeout: 6000 });
+    expect(button('Reserve again')).toBeTruthy();
+  });
+
+  it('takes the actions away when the right is gone', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/confirm', () => failure(403));
+
+    await press('Confirm reservation');
+
+    await sees(() => expect(panel()).toContain('You no longer have access to this'));
+    expect(button('Confirm reservation')).toBeNull();
+    expect(button('Cancel reservation')).toBeNull();
+  });
+
+  it('does not call a done action failed when the reading fails, and "Try again" only reads', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/confirm', () => {
+      instead.set('GET /reservations/{id}', () => failure(500));
+      write('/reservations/confirm', { reservationId: ID });
+      return { body: {} };
+    });
+
+    await press('Confirm reservation');
+
+    await seesState('Done, but the present state could not be read');
+    expect(panel()).not.toContain('Could not confirm');
+    expect(button('Confirm reservation')).toBeNull();
+
+    await press('Try again');
+    expect(state()).toContain('Done, but the present state could not be read');
+
+    instead.delete('GET /reservations/{id}');
+    await press('Try again');
+
+    await seesState('Confirmed');
+    expect(posts()).toEqual(['/reservations/confirm']);
+    expect(focusedState()).toBe(true);
+  });
+
+  it('changes nothing elsewhere with an answer that comes after the panel is closed', async () => {
+    const { router } = await application();
+    await seesState('Unconfirmed');
+    let answer!: () => void;
+    instead.set(
+      'POST /reservations/confirm',
+      () => new Promise((done) => (answer = () => done({ status: 500, body: {} }))),
+    );
+    await press('Confirm reservation');
+    await act(() => router.navigate({ to: '/reservations' }));
+    await settle();
+    asked = [];
+
+    await act(async () => answer());
+    await settle();
+
+    expect(window.location.pathname).toBe('/reservations');
+    expect(document.body.textContent).not.toContain('Could not confirm');
+    expect(asked.some((request) => request.startsWith('GET /reservations/find'))).toBe(true);
+  });
+});
+
+describe('cancelling', () => {
+  it('asks, reads, sends, and puts the focus on the new state', async () => {
+    await application();
+    await seesState('Unconfirmed');
+
+    await cancel();
+
+    await seesState('Cancelled');
+    expect(sent).toEqual([{ path: '/reservations/cancel', body: { reservationId: ID } }]);
+    expect(focusedState()).toBe(true);
+    expect(document.body.textContent).toContain('Reservation cancelled');
+    expect(button('New reservation in these dates')).toBeTruthy();
+  });
+
+  it.each(['reservation.cancelled', 'concurrency-conflict'])('takes %s as a change by somebody', async (code) => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/cancel', () => {
+      rows.set(ID, row({ status: 'Confirmed', confirmBy: null }));
+      return refused(code);
+    });
+
+    await cancel();
+
+    await seesState('Confirmed');
+    expect(panel()).toContain('Somebody has just changed this reservation');
+  });
+
+  it('says that it failed, after a lost answer', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    instead.set('POST /reservations/cancel', () => failure(0));
+
+    await cancel();
+
+    await sees(() => expect(panel()).toContain('Could not cancel the reservation'));
+    expect(state()).toContain('Unconfirmed');
+  });
+
+  it('says that the reservation is not here when it is gone at the reading', async () => {
+    await application();
+    await seesState('Unconfirmed');
+    rows.delete(ID);
+
+    await cancel();
+
+    await sees(() => expect(panel()).toContain('This reservation is not here'));
+    expect(posts()).toEqual([]);
+  });
+});
+
+describe('reserving again', () => {
+  const again = async () => {
+    server(ranOut());
+    const opened = await application();
+    await seesState('Time ran out');
+    return opened;
+  };
+  const made = () => sent.find(({ path }) => path === '/reservations')!.body;
+
+  it('makes the new reservation, then cancels the old one, and shows the new one', async () => {
+    await again();
+
+    await press('Reserve again');
+
+    await seesState('Unconfirmed');
+    expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
+    expect(made()).toMatchObject({ hotelId: A, roomId: ROOM_1, start: '2099-01-05', end: '2099-01-08' });
+    expect(made().reservationId).not.toBe(ID);
+    expect(sent[1]!.body).toEqual({ reservationId: ID });
+    expect(window.location.pathname).toBe(`/reservations/${made().reservationId}`);
+    await sees(() => expect(focusedState()).toBe(true));
+  });
+
+  it.each(['room.not-available', 'room.unknown'])('keeps the old one on %s', async (code) => {
+    await again();
+    instead.set('POST /reservations', () => {
+      free = [ROOM_2];
+      return refused(code);
+    });
+
+    await press('Reserve again');
+
+    await sees(() => expect(panel()).toContain('The room could not be reserved again'));
+    expect(state()).toContain('The room is no longer free');
+    expect(button('Try to confirm')).toBeTruthy();
+    expect(posts()).toEqual(['/reservations']);
+  });
+
+  it('says that the day of arrival has passed when the service says so', async () => {
+    await again();
+    instead.set('POST /reservations', () => refused('reservation.period-not-in-future'));
+
+    await press('Reserve again');
+
+    await seesState('The day of arrival has passed');
+    expect(button('Reserve again')).toBeNull();
+  });
+
+  it('says that it failed for a refusal it cannot explain', async () => {
+    await again();
+    instead.set('POST /reservations', () => refused('period.invalid'));
+
+    await press('Reserve again');
+
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+  });
+
+  it('sends the same id after a lost answer, and goes on when it is made already', async () => {
+    await again();
+    instead.set('POST /reservations', () => failure(0));
+    await press('Reserve again');
+    await sees(() => expect(panel()).toContain('Could not reserve room A 101'));
+    const first = made().reservationId!;
+    instead.set('POST /reservations', () => {
+      write('/reservations', made());
+      return refused('reservation.already-made');
+    });
+    sent = [];
+    await pause();
+
+    await press('Reserve again');
+
+    await seesState('Unconfirmed');
+    expect(made().reservationId).toBe(first);
+    expect(posts()).toEqual(['/reservations', '/reservations/cancel']);
+  });
+
+  it('says that the old one stays when only the cancelling fails', async () => {
+    await again();
+    instead.set('POST /reservations/cancel', () => failure(500));
+
+    await press('Reserve again');
+
+    await seesState('Unconfirmed');
+    expect(panel()).toContain('The previous reservation could not be cancelled');
+  });
+
+  it('does not cancel an old one that somebody has confirmed meanwhile', async () => {
+    await again();
+    instead.set('POST /reservations', () => {
+      rows.set(ID, row({ status: 'Confirmed', confirmBy: null }));
+      return undefined;
+    });
+
+    await press('Reserve again');
+
+    await sees(() => expect(panel()).toContain('The previous reservation could not be cancelled'));
+    expect(posts()).toEqual(['/reservations']);
+  });
+});
+
+describe('rights and hotels', () => {
+  const chosen = () =>
+    screen.getByRole('combobox', { name: /Change hotel/ }).getAttribute('aria-label')!.replace('Change hotel: ', '');
+  const choose = async (name: string) => {
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /Change hotel/ }), { key: 'Enter' });
+    await settle();
+    fireEvent.keyDown(screen.getByRole('option', { name }), { key: 'Enter' });
+    await settle();
+  };
+  /** As `anna` has them: what she may do differs between the hotels. */
+  const managesOnlyIn = (hotelId: string) =>
+    instead.set('GET /reservations/my-rights', () => ({
+      body: {
+        rights: [
+          { permission: 'reservations.read', allHotels: false, hotels: [A, B] },
+          { permission: 'reservations.manage', allHotels: false, hotels: [hotelId] },
+        ],
+      },
+    }));
+
+  it('has no actions without the right to manage reservations', async () => {
+    managesOnlyIn(B);
+
+    await application();
+
+    await seesState('Unconfirmed');
+    expect(button('Confirm reservation')).toBeNull();
+    expect(button('Cancel reservation')).toBeNull();
+  });
+
+  it('opens a reservation of A while B is chosen: changes to A, and asks for A', async () => {
+    localStorage.setItem('nevo-booking.hotel', B);
+    managesOnlyIn(A);
+    server(row(), row({ reservationId: 'e0000000-0000-0000-0000-000000000002', start: '2099-01-10', end: '2099-01-12' }));
+    managesOnlyIn(A);
+
+    await application();
+
+    await seesState('Unconfirmed');
+    expect(chosen()).toBe('Hotel A');
+    expect(button('Confirm reservation')).toBeTruthy();
+    const ofTheRoom = asked.filter((request) => request.includes(`roomId=${ROOM_1}`));
+    expect(ofTheRoom.length).toBeGreaterThan(0);
+    expect(ofTheRoom.every((request) => request.includes(`hotelId=${A}`))).toBe(true);
+  });
+
+  it('closes the panel on a change to B, and changes back to A after "Back"', async () => {
+    await application();
+    await seesState('Unconfirmed');
+
+    await choose('Hotel B');
+
+    expect([window.location.pathname, chosen()]).toEqual(['/reservations', 'Hotel B']);
+    expect(document.body.textContent).not.toContain('A 101');
+
+    window.history.back();
+    await settle();
+    await settle();
+
+    await seesState('Unconfirmed');
+    expect([window.location.pathname, chosen()]).toEqual([`/reservations/${ID}`, 'Hotel A']);
+  });
+});

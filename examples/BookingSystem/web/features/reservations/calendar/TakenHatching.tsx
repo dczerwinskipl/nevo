@@ -21,6 +21,25 @@ function useHatch() {
   return { fill: `url(#${id})`, pattern };
 }
 
+/**
+ * The taken nights of the shown weeks. Neighbouring nights of a week are one rectangle, so that no seam shows between
+ * them.
+ */
+export function hatchRuns(taken: ReadonlySet<string>, first: CalendarDate, weeks: number) {
+  const runs: { row: number; column: number; length: number }[] = [];
+  for (let index = 0; index < weeks * 7; index++) {
+    if (!taken.has(first.add({ days: index }).toString())) continue;
+
+    const row = Math.floor(index / 7);
+    const column = index % 7;
+    const last = runs.at(-1);
+    if (last && last.row === row && last.column + last.length === column) last.length++;
+    else runs.push({ row, column, length: 1 });
+  }
+
+  return runs;
+}
+
 interface TakenHatchingProps {
   /** Nights that others have, `yyyy-MM-dd`. */
   taken: ReadonlySet<string>;
@@ -40,21 +59,9 @@ export function TakenHatching({ taken, weeks, rowHeight, rowGap }: TakenHatching
 
   if (!state || !taken.size) return null;
 
-  const first: CalendarDate = startOfWeek(state.visibleRange.start, 'en-GB', 'mon');
+  const first = startOfWeek(state.visibleRange.start, 'en-GB', 'mon');
   const pitch = rowHeight + rowGap;
-  // Neighbouring nights of a week are one rectangle, so that no seam shows between them.
-  const runs: { row: number; column: number; length: number }[] = [];
-
-  for (let index = 0; index < weeks * 7; index++) {
-    if (!taken.has(first.add({ days: index }).toString())) continue;
-
-    const row = Math.floor(index / 7);
-    const column = index % 7;
-    const last = runs.at(-1);
-
-    if (last && last.row === row && last.column + last.length === column) last.length++;
-    else runs.push({ row, column, length: 1 });
-  }
+  const runs = hatchRuns(taken, first, weeks);
 
   return (
     <svg
