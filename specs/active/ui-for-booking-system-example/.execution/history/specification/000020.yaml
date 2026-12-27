@@ -139,4 +139,11 @@ outcome:
         change: verified
         text: 'A 202, "Change dates", "Reserve the next nights": A 202 stands alone under "Ten sam pokój", the others under "Inne wolne pokoje". With 15 and 16 January, when it is taken, a line in the same place says so. Texts are in both languages, and example 21 checks it.'
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T06:18:38.438Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 9a94731f73d4de3a471128817050cf6da57f290a023abc99b5a3d5b014017c97
