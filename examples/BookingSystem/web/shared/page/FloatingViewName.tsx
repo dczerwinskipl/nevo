@@ -57,10 +57,13 @@ export function FloatingViewName<Id extends string>({
           onValueChange={(next) => {
             element?.scrollTo({ top: 0 });
             onChange(next as Id);
+            // This name goes away with the scroll; the keyboard goes on from the chosen tab, once the list has closed.
+            const chosen = views.findIndex((view) => view.id === next);
+            setTimeout(() => tabs.current?.querySelectorAll<HTMLElement>('[role=tab]')[chosen]?.focus(), 50);
           }}
           value={value}
         >
-          <SelectTrigger aria-label={label} className="min-h-9 gap-2 rounded-full bg-surface-raised px-4 shadow-lg">
+          <SelectTrigger aria-label={label} className="min-h-9 gap-2 rounded-full bg-surface-raised px-4 shadow-(--shadow-floating-nav)">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

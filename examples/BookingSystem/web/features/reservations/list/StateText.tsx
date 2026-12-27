@@ -1,12 +1,33 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { localeOf } from '../../../shared/i18n';
 import type { ReservationState } from '../read-model';
 import { rowWords } from './rowState';
 import { WithTime } from './WithTime';
 
+/** A moment as a time of day, which does not change while a countdown to it runs. */
+export function useTimeOfDay() {
+  const { i18n } = useTranslation();
+  const format = new Intl.DateTimeFormat(localeOf(i18n.language), { timeStyle: 'short' });
+
+  return (moment: number) => format.format(moment);
+}
+
+/** What runs is seen and not heard: a screen reader gets until when there is time, which stays the same. */
+function Running({ seen, heard }: { seen: ReactNode; heard: string }) {
+  return (
+    <>
+      <span aria-hidden>{seen}</span>
+      <span className="sr-only">{heard}</span>
+    </>
+  );
+}
+
 /** The state beside the room. In "Waiting" the time has a column of its own, and only new dates are said here. */
 export function StateLine({ state, waiting }: { state: ReservationState; waiting: boolean }) {
   const { t } = useTranslation();
+  const timeOfDay = useTimeOfDay();
   if (waiting) {
     return state.kind === 'newDates' ? (
       <span className="block text-content-secondary">{t('reservations.state.newDates')}</span>
@@ -16,25 +37,37 @@ export function StateLine({ state, waiting }: { state: ReservationState; waiting
 
   return (
     <span className={state.kind === 'confirmed' ? 'sr-only' : 'block text-content-secondary'}>
-      <WithTime textKey={words.key} time={words.time} />
+      {'left' in state && state.left ? (
+        <Running
+          heard={t(`reservations.state.${state.kind}Until`, { time: timeOfDay(state.confirmBy) })}
+          seen={<WithTime textKey={words.key} time={words.time} />}
+        />
+      ) : (
+        <WithTime textKey={words.key} time={words.time} />
+      )}
     </span>
   );
 }
 
 /** The column of "Waiting": how long there is left, or when the time ran out. */
 export function WaitingTime({ state }: { state: ReservationState }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const timeOfDay = useTimeOfDay();
   if (state.kind === 'confirmed' || state.kind === 'cancelled') {
     return null;
   }
   if (state.left) {
-    return <WithTime textKey="reservations.left" time={rowWords(state).time} />;
+    return (
+      <Running
+        heard={t('reservations.timeUntil', { time: timeOfDay(state.confirmBy) })}
+        seen={<WithTime textKey="reservations.left" time={rowWords(state).time} />}
+      />
+    );
   }
-  const clock = new Intl.DateTimeFormat(i18n.language === 'pl' ? 'pl' : 'en-GB', { timeStyle: 'short' });
 
   return (
     <span className="text-content-secondary">
-      {t('reservations.ranOutAt', { time: clock.format(state.confirmBy) })}
+      {t('reservations.ranOutAt', { time: timeOfDay(state.confirmBy) })}
     </span>
   );
 }

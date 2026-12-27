@@ -3,6 +3,7 @@ import { Typography } from '@nevo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { localeOf } from '../../../shared/i18n';
 import { StayCalendar } from '../calendar/StayCalendar';
 import type { ListAddress } from './listAddress';
 
@@ -26,7 +27,7 @@ export function DaysFilter({
           later: t('reservations.laterWeeks'),
           today: t('days.today'),
         }}
-        locale={i18n.language === 'pl' ? 'pl-PL' : 'en-GB'}
+        locale={localeOf(i18n.language)}
         onChange={({ arrival, departure }) => onChange({ first: arrival, last: departure })}
         onPending={setPending}
         today={todayIn(getLocalTimeZone())}

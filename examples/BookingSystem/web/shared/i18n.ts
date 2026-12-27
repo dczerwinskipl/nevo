@@ -6,6 +6,9 @@ export type AppLocale = (typeof supportedLocales)[number];
 export const isAppLocale = (value: string | null): value is AppLocale =>
   supportedLocales.some((locale) => locale === value);
 
+/** The language of the application as dates, times and the parts of react-aria need it. */
+export const localeOf = (language: string) => (language === 'pl' ? 'pl-PL' : 'en-GB');
+
 /** English sets the keys. Polish has the same ones and two more forms of every count. */
 type Polish<Texts> = {
   [Key in keyof Texts]: Texts[Key] extends string ? string : Polish<Texts[Key]>;

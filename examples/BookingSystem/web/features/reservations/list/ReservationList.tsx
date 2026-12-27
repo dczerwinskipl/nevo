@@ -1,4 +1,5 @@
 import { InlineNote } from '@nevo/ui';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
@@ -29,10 +30,12 @@ export function ReservationList({
   onAdd: () => void;
 }) {
   const { t } = useTranslation();
-  const { hotelId } = useHotel();
+  const { hotelId, may } = useHotel();
   const { address, change } = useListAddress();
   const { view, days } = address;
-  const rooms = useRoomFilter(hotelId, address.roomId);
+  // Without the right to the rooms of the hotel nothing is asked about them; unknown rights do not rule it out.
+  const mayReadRooms = may('rooms.read') !== false;
+  const rooms = useRoomFilter(mayReadRooms ? hotelId : undefined, address.roomId, mayReadRooms);
   const list = useReservations(
     hotelId,
     view,
@@ -42,8 +45,24 @@ export function ReservationList({
   const waiting = useWaiting(hotelId);
   useReadAgainWhenTimeRunsOut(hotelId, [waiting.confirmBy, ...(list.rows ?? []).map(confirmByOf)]);
   const filtered = rooms.roomId !== undefined || days !== undefined;
-  const clear = () => change({ roomId: undefined, days: undefined });
-  const namesMissing = rooms.unreadable || list.rows?.some((row) => row.roomName === null);
+  // The control that stays when the ones that clear the filters are gone.
+  const afterClear = useRef<HTMLButtonElement>(null);
+  const clear = () => {
+    change({ roomId: undefined, days: undefined });
+    afterClear.current?.focus();
+  };
+  const namesMissing = list.rows?.some((row) => row.roomName === null);
+  // When the rooms cannot be read, the chosen one is still named: by the rows, when they know it.
+  const options =
+    rooms.unreadable && rooms.roomId
+      ? [
+          {
+            roomId: rooms.roomId,
+            name: list.rows?.find((row) => row.roomId === rooms.roomId)?.roomName ?? t('reservations.noName'),
+            status: 'Active' as const,
+          },
+        ]
+      : rooms.rooms;
 
   return (
     <ViewTabs<ReservationView>
@@ -68,11 +87,13 @@ export function ReservationList({
     >
       <div className="@container/list grid grid-cols-[minmax(0,1fr)] gap-3">
         <ListFilters
+          afterClear={afterClear}
           days={days}
           onChange={change}
           onClear={clear}
           roomId={rooms.roomId}
-          rooms={rooms.rooms}
+          roomOffered={mayReadRooms}
+          rooms={options}
           roomsUnreadable={rooms.unreadable}
           total={list.total}
         />

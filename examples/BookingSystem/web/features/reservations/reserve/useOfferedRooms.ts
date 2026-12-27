@@ -1,5 +1,6 @@
 import { useSlow } from '../../../shared/useSlow';
-import { isForbidden, roomsInUse, useFreeRooms, useRooms } from '../../rooms/read-model';
+import { isForbidden } from '../../../shared/api/refusal';
+import { roomsInUse, useFreeRooms, useRooms } from '../../rooms/read-model';
 import { offeredRooms } from './offeredRooms';
 import type { Stay } from './stayDays';
 

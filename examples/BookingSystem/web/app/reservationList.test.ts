@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** The list of reservations in the whole application, with the network replaced. */
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { A, open, replyWith, ROOM_1, ROOM_OF_B, settle, wideWindow, type Reply } from '../test-support/application';
@@ -21,6 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  focusManager.setFocused(undefined);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -214,6 +216,24 @@ describe('the list', () => {
     await sees(() => expect(text()).toContain('time ran out'));
   });
 
+  it('reads at the second time too, although the reading at the first one failed', async () => {
+    const ends = [1200, 3600].map((after) => new Date(Date.now() + after).toISOString());
+    let status = 200;
+    found(() => ({
+      status,
+      body: { items: ends.map((confirmBy, n) => reservation(`r${n}`, { status: 'Pending', confirmBy })), total: 2 },
+    }));
+    await application('/reservations');
+    await sees(() => expect(rows()).toEqual(['r0', 'r1']));
+    status = 500;
+    await sees(() => expect(screen.queryByRole('alert')).not.toBeNull());
+
+    // Past the second end, and the reading that follows it.
+    await act(() => new Promise((done) => setTimeout(done, Date.parse(ends[1]!) - Date.now() - 300)));
+    const before = listed().length;
+    await sees(() => expect(listed().length).toBeGreaterThan(before));
+  });
+
   it('keeps the list and its filters while a panel is opened and closed', async () => {
     found(() => page(['one', 'two']));
     await application('/reservations?view=past');
@@ -264,5 +284,141 @@ describe('the list', () => {
 
     await sees(() => expect(text()).toContain('No current reservations'));
     expect(screen.queryByRole('button', { name: 'Add reservation' })).toBeNull();
+  });
+});
+
+/** The user comes back to the window, which reads what is on the screen again. */
+const comeBack = async () => {
+  await act(async () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await settle();
+};
+const rowButton = (id: string) => document.querySelector<HTMLElement>(`[data-focus-key="${id}"] button`)!;
+
+describe('a list that is shown', () => {
+  it('keeps its rows and says so when reading it again fails, and reads on "Try again"', async () => {
+    let status = 200;
+    found(() => (status === 200 ? page(['one']) : { status, body: {} }));
+    await application('/reservations');
+    await sees(() => expect(rows()).toEqual(['one']));
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    status = 500;
+    await comeBack();
+    await sees(() => expect(screen.getByRole('alert').textContent).toContain('Could not load the reservations'));
+    expect(rows()).toEqual(['one']);
+
+    status = 200;
+    await press('Try again');
+    await sees(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(rows()).toEqual(['one']);
+  });
+
+  it('is replaced by the refusal when the right is taken away meanwhile', async () => {
+    let status = 200;
+    found(() => (status === 200 ? page(['one']) : { status, body: {} }));
+    await application('/reservations');
+    await sees(() => expect(rows()).toEqual(['one']));
+
+    status = 403;
+    await comeBack();
+
+    await sees(() => expect(text()).toContain('You no longer have access to this'));
+    expect(rows()).toEqual([]);
+  });
+
+  it('moves the keyboard to the first new row after "Show more"', async () => {
+    found((query) => (query.get('skip') === '0' ? page(['one'], 2) : page(['two'], 2)));
+    await application('/reservations');
+    await sees(() => expect(rows()).toEqual(['one']));
+    screen.getByRole('button', { name: 'Show more' }).focus();
+
+    await press('Show more');
+
+    await sees(() => expect(document.activeElement).toBe(rowButton('two')));
+  });
+
+  it('keeps the keyboard at the filters when they are cleared', async () => {
+    found(() => page(['one']));
+    await application('/reservations?from=2099-01-01&to=2099-01-09');
+    await sees(() => expect(rows()).toEqual(['one']));
+    screen.getByRole('button', { name: 'Clear filters' }).focus();
+
+    await press('Clear filters');
+
+    expect(document.activeElement?.textContent).toBe('Days of stay');
+  });
+
+  it('keeps the names of a running countdown the same while the seconds pass', async () => {
+    const confirmBy = new Date(Date.now() + 300_000).toISOString();
+    found(() => ({ body: { items: [reservation('one', { status: 'Pending', confirmBy })], total: 1 } }));
+    await application('/reservations');
+    await sees(() => expect(rows()).toEqual(['one']));
+    // The whole name of the tab, and nothing in the name of the row that runs.
+    const tabName = { name: /^Waiting 1, time until \d\d:\d\d$/ };
+    const rowName = { name: /unconfirmed, time until \d\d:\d\d$/ };
+    const named = () => [screen.getByRole('tab', tabName), screen.getByRole('button', rowName)];
+    const before = named();
+    const seen = rowButton('one').textContent;
+
+    await act(() => new Promise((done) => setTimeout(done, 1100)));
+
+    expect(rowButton('one').textContent).not.toBe(seen);
+    expect(named()).toEqual(before);
+    expect(screen.queryByRole('button', { name: /\d:\d\d left/ })).toBeNull();
+  });
+
+  it('does not take the days of a new reservation along when a row is opened', async () => {
+    found(() => page(['one']));
+    await application('/reservations/new?arrival=2099-01-05&departure=2099-01-08&people=2&view=past');
+    await sees(() => expect(rows()).toContain('one'));
+
+    fireEvent.click(rowButton('one'), { detail: 1 });
+    await settle();
+
+    expect(address()).toBe('/reservations/one?view=past');
+  });
+});
+
+describe('the rooms', () => {
+  it('are not asked for without the right to them, and nothing is said about them', async () => {
+    const paths: string[] = [];
+    replyWith((url) => {
+      paths.push(url.pathname);
+      if (url.pathname === '/api/rooms/my-rights') {
+        return { body: { rights: [] } };
+      }
+      if (url.pathname === '/api/rooms') {
+        return { status: 403, body: {} };
+      }
+
+      return url.pathname === '/api/reservations/find' ? page(['one']) : undefined;
+    });
+
+    await application(`/reservations?room=${ROOM_1}`);
+
+    await sees(() => expect(rows()).toEqual(['one']));
+    expect(paths).not.toContain('/api/rooms');
+    expect(text()).not.toContain('Names of rooms are not available');
+    expect(screen.queryByRole('combobox', { name: /Room/ })).toBeNull();
+  });
+
+  it('that cannot be read are not said to have no names when the rows have them', async () => {
+    replyWith((url) => {
+      if (url.pathname === '/api/rooms') {
+        return { status: 502, body: {} };
+      }
+
+      return url.pathname === '/api/reservations/find' ? page(['one']) : undefined;
+    });
+
+    await application(`/reservations?room=${ROOM_1}`);
+
+    await sees(() => expect(rows()).toEqual(['one']));
+    expect(text()).not.toContain('Names of rooms are not available');
+    // The chosen room is still named, by the rows.
+    await sees(() => expect(screen.getByRole<HTMLInputElement>('combobox', { name: /Room/ }).value).toBe('A 101'));
   });
 });

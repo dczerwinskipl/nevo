@@ -181,7 +181,7 @@ once it is applied.
 | `reservations-many`, `reservations-more-unreadable` | several hundred, most of them cancelled; in the second one "Show more" fails |
 | `no-reservations` | every view is empty |
 | `reservations-loading`, `reservations-unreadable`, `reservations-forbidden` | the list never answers, fails, or the right to read was taken away |
-| `reservations-only-read` | the real reservations without the right to manage them |
+| `reservations-only-read` | the real reservations without the right to manage them and without any right to rooms |
 | `room-names-unreadable` | invented reservations without names of rooms; the rooms cannot be read |
 | `long-names` (in the reservations) | invented reservations with very long names of rooms |
 | `loading` | before the rights are read |

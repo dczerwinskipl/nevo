@@ -28,7 +28,14 @@ export function useDayText(today: CalendarDate) {
       return `${word}, ${format(day, { day: 'numeric', month: 'long' })}`;
     },
     date: (day: CalendarDate) => format(day, { day: 'numeric', month: 'short' }),
-    range: (first: CalendarDate, last: CalendarDate) =>
-      formatter({ day: 'numeric', month: 'short' }).formatRange(first.toDate('UTC'), last.toDate('UTC')),
+    /** With the year when a day is not of this one or the next. */
+    range: (first: CalendarDate, last: CalendarDate) => {
+      const far = [first, last].some((day) => day.year < today.year || day.year > today.year + 1);
+
+      return formatter({ day: 'numeric', month: 'short', year: far ? 'numeric' : undefined }).formatRange(
+        first.toDate('UTC'),
+        last.toDate('UTC'),
+      );
+    },
   };
 }

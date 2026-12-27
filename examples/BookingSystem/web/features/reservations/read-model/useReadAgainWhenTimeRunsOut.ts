@@ -1,20 +1,35 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { reservationsKey } from './queries';
 
-/** Reads the reservations of the hotel again at the moment the first of these countdowns reaches zero. */
+/**
+ * When to read, counted from the end of a countdown: at once, and a few times more, because the clock of this computer can
+ * be ahead of the server's, which then still counts the time as running. After the last one a countdown is given up.
+ */
+const AFTER_THE_END = [0, 2_000, 10_000, 60_000];
+
+/** Reads the reservations of the hotel again when one of these countdowns reaches zero. */
 export function useReadAgainWhenTimeRunsOut(hotelId: string | undefined, deadlines: readonly (number | undefined)[]) {
   const queries = useQueryClient();
-  const next = Math.min(...deadlines.filter((one): one is number => one !== undefined && one > Date.now()));
+  // The last moment that was read at. It only moves on, whatever the answers are, so the next one is always planned.
+  const [done, setDone] = useState(Date.now);
+  const next = Math.min(
+    ...deadlines
+      .flatMap((end) => (end === undefined ? [] : AFTER_THE_END.map((after) => end + after)))
+      .filter((moment) => moment > done),
+  );
 
   useEffect(() => {
     if (!Number.isFinite(next)) {
       return;
     }
     const timer = setTimeout(
-      () => void queries.invalidateQueries({ queryKey: reservationsKey(hotelId) }),
-      next - Date.now(),
+      () => {
+        setDone(next);
+        void queries.invalidateQueries({ queryKey: reservationsKey(hotelId) });
+      },
+      Math.max(next - Date.now(), 0),
     );
 
     return () => clearTimeout(timer);

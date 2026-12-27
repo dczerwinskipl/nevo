@@ -119,6 +119,9 @@ export async function madeUpRights(module: Module, real: () => Promise<ModuleRig
   }
   const role = chosen ? forAllHotels[chosen] : undefined;
 
+  if (chosen === 'reservations-only-read' && module === 'rooms') {
+    return { rights: [] };
+  }
   if (chosen === 'reservations-only-read' && module === 'reservations') {
     const { rights } = await real();
 

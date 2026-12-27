@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
 import { ListWithPanel } from '../../../shared/panel/ListWithPanel';
+import { searchWithout } from '../../../shared/panel/panel';
 import { mayReserve } from '../../../shared/rights';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
+import { NEW_RESERVATION_SEARCH } from '../reserve/newReservationPanel';
 import { ReservationList } from './ReservationList';
 import { reservationPanelAt } from './reservationPanels';
 
@@ -23,7 +25,8 @@ export function ReservationsPage() {
     void navigate({
       to: '/reservations/$reservationId',
       params: { reservationId },
-      search: true,
+      // The days of a reservation that was being made are not taken along.
+      search: ((search: object) => searchWithout(search, NEW_RESERVATION_SEARCH)) as never,
       resetScroll: false,
     });
   const panel = reservationPanelAt(pathname);

@@ -15,17 +15,18 @@ import {
   useWorkspaceCapabilities,
 } from '@nevo/ui';
 import { CalendarDays, ListFilter, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Room } from '../../rooms/read-model';
 import { useDayText } from '../dayText';
 import { DaysFilter } from './DaysFilter';
 import type { ListAddress } from './listAddress';
-import { RoomFilter } from './RoomFilter';
+import { RoomFilter, type RoomOption } from './RoomFilter';
 
 export interface ListFiltersProps {
-  rooms: readonly Room[];
+  /** Off for a user who may not read the rooms of the hotel. */
+  roomOffered: boolean;
+  rooms: readonly RoomOption[];
   roomsUnreadable: boolean;
   roomId?: string;
   days: ListAddress['days'];
@@ -33,6 +34,8 @@ export interface ListFiltersProps {
   total?: number;
   onChange: (changes: Partial<ListAddress>) => void;
   onClear: () => void;
+  /** Set on a button that is there with and without filters. */
+  afterClear: RefObject<HTMLButtonElement | null>;
 }
 
 const Count = ({ children }: { children: string }) => (
@@ -42,24 +45,27 @@ const Count = ({ children }: { children: string }) => (
 );
 
 /** The filters above the list, in a wide window. */
-function FilterBar({ rooms, roomsUnreadable, roomId, days, total, onChange, onClear }: ListFiltersProps) {
+function FilterBar(props: ListFiltersProps) {
+  const { roomOffered, rooms, roomsUnreadable, roomId, days, total, onChange, onClear, afterClear } = props;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const dayText = useDayText(todayIn(getLocalTimeZone()));
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="w-48">
-        <RoomFilter
-          disabled={roomsUnreadable}
-          onChange={(next) => onChange({ roomId: next })}
-          rooms={rooms}
-          value={roomId}
-        />
-      </div>
+      {roomOffered ? (
+        <div className="w-48">
+          <RoomFilter
+            disabled={roomsUnreadable}
+            onChange={(next) => onChange({ roomId: next })}
+            rooms={rooms}
+            value={roomId}
+          />
+        </div>
+      ) : null}
       <Popover onOpenChange={setOpen} open={open}>
         <PopoverTrigger asChild>
-          <Button leadingIcon={CalendarDays} variant="secondary">
+          <Button leadingIcon={CalendarDays} ref={afterClear} variant="secondary">
             {days ? dayText.range(days.first, days.last) : t('reservations.days')}
           </Button>
         </PopoverTrigger>
@@ -84,7 +90,8 @@ function FilterBar({ rooms, roomsUnreadable, roomId, days, total, onChange, onCl
 }
 
 /** On a phone: a line that says what is filtered, and a sheet with the filters. */
-function FilterSheet({ rooms, roomsUnreadable, roomId, days, total, onChange, onClear }: ListFiltersProps) {
+function FilterSheet(props: ListFiltersProps) {
+  const { roomOffered, rooms, roomsUnreadable, roomId, days, total, onChange, onClear, afterClear } = props;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const dayText = useDayText(todayIn(getLocalTimeZone()));
@@ -103,7 +110,7 @@ function FilterSheet({ rooms, roomsUnreadable, roomId, days, total, onChange, on
           </Button>
         ) : null}
       </div>
-      <Button leadingIcon={ListFilter} onClick={() => setOpen(true)} variant="secondary">
+      <Button leadingIcon={ListFilter} onClick={() => setOpen(true)} ref={afterClear} variant="secondary">
         {t('reservations.filters')}
       </Button>
       <Drawer onOpenChange={setOpen} open={open}>
@@ -113,12 +120,14 @@ function FilterSheet({ rooms, roomsUnreadable, roomId, days, total, onChange, on
           </DrawerHeader>
           <DrawerBody>
             <div className="grid gap-4">
-              <RoomFilter
-                disabled={roomsUnreadable}
-                onChange={(next) => onChange({ roomId: next })}
-                rooms={rooms}
-                value={roomId}
-              />
+              {roomOffered ? (
+                <RoomFilter
+                  disabled={roomsUnreadable}
+                  onChange={(next) => onChange({ roomId: next })}
+                  rooms={rooms}
+                  value={roomId}
+                />
+              ) : null}
               <DaysFilter onChange={(next) => onChange({ days: next })} value={days} />
             </div>
           </DrawerBody>

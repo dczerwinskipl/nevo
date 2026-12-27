@@ -17,7 +17,8 @@ Run `npm run dev` in `examples/BookingSystem/web` with the booking system runnin
 | Loading and slow, failed, right taken away | `?state=reservations-loading`, `reservations-unreadable`, `reservations-forbidden` |
 | Names of rooms missing | `?state=room-names-unreadable` |
 | Very long names of rooms | `?state=long-names` |
-| User with only `reservations.read` | `?state=reservations-only-read` |
+| User with only `reservations.read`: no "Add reservation", no room filter | `?state=reservations-only-read` |
+| Reading a shown list again fails: "Could not load the reservations" and "Try again" above the rows; after "right taken away" the rows go | no state: stop the Reservations service with the list open, then leave the window and come back |
 | The number at "Reservations" in the navigation | open Rooms |
 | A reservation is opened | click a row; the panel is empty until the Task `reservation-panel` |
 | Phone (below 730 px): lines with an arrow, short third tab, "Filters" sheet, the name of the view between the floating buttons | the same addresses in a narrow window; scroll the list down |
@@ -35,3 +36,8 @@ Run `npm run dev` in `examples/BookingSystem/web` with the booking system runnin
 | Right taken away: "You no longer have access to this" in place of the list, with "Try again" | Not drawn for the list; the texts of `ux.md` |
 | On a phone, "unconfirmed, … left" breaks before the time when the line is full | The column is narrower than in the mockup |
 | The reservation that is opened shows only the heading | Its content is the Task `reservation-panel` |
+| A shown list that cannot be read again says so above its rows, with "Try again" | Not drawn in the mockup; the texts of `ux.md` |
+| A screen reader hears "time until 14:35" where the screen counts down. New words: "time until {time}", "unconfirmed, time until {time}", "new dates, time until {time}" (Polish "czas do") | A countdown that is read aloud every second cannot be used; nothing changes on the screen |
+| Without the right to the rooms of the hotel there is no room filter | It could not work: the rooms cannot be read |
+| When the rooms cannot be read, the room of the address is named in the grey field and on a phone | So that a part of the list is not taken for all of it |
+| The days of the filter carry their year when it is not this one or the next | So that days of another year are told apart |

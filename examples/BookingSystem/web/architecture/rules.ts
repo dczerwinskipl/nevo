@@ -25,6 +25,7 @@ const readModelNeeds = [
   'made-up.ts',
   'shared/api/http.ts',
   'shared/api/pages.ts',
+  'shared/api/refusal.ts',
   'shared/rights.ts',
 ];
 
