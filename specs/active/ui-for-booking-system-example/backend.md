@@ -118,19 +118,19 @@ The owner left the choice to the design. **Left out, and no longer needed:** the
 
 ## Contracts
 
-Nine new endpoints. Their code belongs to the example; `src/` stays as it is, so there is no public NEvo API and no `api-draft.md`. The reads and the hotel actions were tried in a throwaway copy of the
-repository ([What was tried](#what-was-tried)).
+Nine new endpoints, **built and tested** in the Tasks `own-rights-api`, `hotels-api` and `reservation-reads-api`. The screens that were designed again change none of them, only who uses them. Their code belongs to
+the example; `src/` stays as it is, so there is no public NEvo API and no `api-draft.md`.
 
 | # | Request | Message | Right | Screens |
 | --- | --- | --- | --- | --- |
-| R1 | `GET /api/rooms/my-rights` | `GetMyRoomRights` | signed in | All: navigation, hotel menu, actions, "no access"; rows of Hotels |
+| R1 | `GET /api/rooms/my-rights` | `GetMyRoomRights` | signed in | All: navigation, choice of the hotel, actions, "no access"; rows of Hotels |
 | R2 | `GET /api/availability/my-rights` | `GetMyAvailabilityRights` | signed in | All |
 | R3 | `GET /api/reservations/my-rights` | `GetMyReservationRights` | signed in | All |
 | R4 | `GET /api/hotels` | `GetHotels` | `rooms.read` | All: name of the hotel; Hotels |
-| R5 | `GET /api/reservations/find` | `FindReservations` | `reservations.read` | New stay: waiting rows; the number in the navigation; Reservations; Rooms: "Take out of use" |
-| R6 | `GET /api/reservations/{reservationId}` | `GetReservation` | `reservations.read` | One reservation; New stay: "held"; before and after every action on a reservation |
-| A1 | `POST /api/hotels` | `AddHotel` | `hotels.manage` | Hotels: "Give a name", "Add hotel" |
-| A2 | `POST /api/hotels/rename` | `RenameHotel` | `hotels.manage` | Hotels: "Change name" |
+| R5 | `GET /api/reservations/find` | `FindReservations` | `reservations.read` | Reservations: the three tabs, number and time at "Waiting"; the number in the navigation; one reservation and "Change dates": taken nights; panel of a room |
+| R6 | `GET /api/reservations/{reservationId}` | `GetReservation` | `reservations.read` | One reservation, also right after "Reserve room"; before and after every action on a reservation |
+| A1 | `POST /api/hotels` | `AddHotel` | `hotels.manage` | Hotels: "Save name" of a hotel without a name, "Add hotel" |
+| A2 | `POST /api/hotels/rename` | `RenameHotel` | `hotels.manage` | Hotels: "Save name" of a hotel with a name |
 | A3 | `POST /api/hotels/delete` | `DeleteHotel` | `hotels.manage` | Hotels: "Delete hotel" |
 
 The rest of the screens uses endpoints that exist ([Data on the screens](screen-data.md#data-on-the-screens)). The addresses and answers are the same in the monolith and in the services (C4). Days are
@@ -181,8 +181,14 @@ The rest of the screens uses endpoints that exist ([Data on the screens](screen-
 - The time that counts in `Waiting` is `proposal.confirmBy` when there is a proposal, otherwise `confirmBy`.
 - "Today" is the day in UTC, and `today` and `now` are read once for a request.
 - A past reservation nobody confirmed is in `Past` and in `Waiting`; ux.md wants it so.
-- **Uses:** waiting rows and number: `view=Waiting&take=100`. "Take out of use": `view=Current&roomId=…&take=100`, `total` and the rows with `status` `Pending`. Reservations: `take=50`, "Show more" with
-  `skip`; the screen drops a row it already has, because the list can move between two pages.
+- The three uses:
+
+| For | Request | The screen takes |
+| --- | --- | --- |
+| The tabs of Reservations | `take=50`, with the filters; "Show more" with `skip` | The rows and `total`. It drops a row it already has, because the list can move between two pages |
+| "Waiting 3 · 4:12" and the number in the navigation | `view=Waiting&take=1`, never with filters | `total`, and the time of the first row when it still runs |
+| Panel of a room, taken nights | `view=Current&roomId=…&take=100`, all pages | The rows, `total` and the rows with `status` `Pending`; for the calendar the nights of [Gaps and decisions](#m3-m4-and-m5-reservations) |
+
 - The two present lists stay. The documentation says what each is for: this one for screens, the plain list and the overdue one for the walkthrough.
 
 ### R6: one reservation
@@ -218,6 +224,7 @@ The rest of the screens uses endpoints that exist ([Data on the screens](screen-
 | Answer | When | Screen |
 | --- | --- | --- |
 | 200 | | |
+| Any failure of R5 for the taken nights or in the panel of a room | | Only this part is missing: no hatched nights, or "It is not known whether the room has reservations". Everything else can be used |
 | 400, without `nevoCode` | A missing or malformed parameter, also an unknown `view` | An error of the screen; as "failed" |
 | 401 | Not signed in, or the token ended | Signs in again and comes back to the address |
 | 403 | R4 to R6: the right is missing in every hotel. A1: missing in this hotel. A2, A3: missing everywhere | "You no longer have access to this" |
@@ -241,7 +248,7 @@ The rest of the screens uses endpoints that exist ([Data on the screens](screen-
 - R1 to R3 need a sign-in and no permission. They tell only about the caller; nobody can ask about somebody else.
 - Every list and every single row is limited to the hotels of the caller by the authorized query (C2), as today.
 - A1 is checked against the hotel in the command, before the handler, as `RegisterRoom` is.
-- **For findings F11 and F12 of the review:** while the rights to reservations are unknown, `piotr` sees free rooms, and "Reserve" answers 502 when the service is down and 403 when it is back. A user with
+- **For findings F11 and F12 of the review:** while the rights to reservations are unknown, `piotr` sees free rooms, and "Reserve room" answers 502 when the service is down and 403 when it is back. A user with
   `allHotels` and an empty or missing answer of R4 has no chosen hotel, so R5 cannot be asked. [UX](ux.md#the-whole-application) says what the screens show then.
 
 ## Persistence
@@ -263,12 +270,39 @@ The rest of the screens uses endpoints that exist ([Data on the screens](screen-
 
 - An own project in `examples/BookingSystem/web` (owner's decision): React, the same package versions as `web/iam`, Nevo UI and the HTTP client from `web/iam/vendor`, and in addition `react-aria-components`
   1.23.0 and `@internationalized/date` 3.12.4, both in the version Nevo UI has.
-- Structure of `development.react-code`: features `new-stay`, `reservations`, `rooms`, `hotels`, with an own copy of the test for the directions between them. Sign-in, configuration, languages, theme and page
-  frame are copied from `web/iam` and adapted; `web/iam` itself does not change.
+- Structure of `development.react-code`, with an own copy of the test for the directions between the features. Sign-in, configuration, languages, theme and page frame are copied from `web/iam` and adapted;
+  `web/iam` itself does not change. The look is that of Nevo UI (C5).
 - `config.json` next to the page gives the address of the identity host and the client id, as in the console. All requests to the booking system go to the own address, `/api/…`.
-- Until an endpoint exists, the data of a screen come from `made-up.ts` in the shape of the contracts above, so that screens and API can be built at the same time.
+- Until a screen is connected, its data come from `made-up.ts` in the shape of the contracts above. The endpoints exist, so nothing has to wait for them.
 - A new client `booking` in the settings of the identity host, with `/callback` and `/signed-out` under `http://localhost:7209`, and this address in `TrustedRedirectUris` and `AllowedOrigins`.
 - CI (approved with the project): types, tests and build of the UI, and its image with `nginx -t`, in the job `web`.
+
+### Panels and addresses
+
+New since the screens were designed again. The frame that is built has pages in place of panels, so it changes first.
+
+| Feature | Operations |
+| --- | --- |
+| `reservations` | `list`, `reserve` (choose a room, summary), `details` (state, confirm, cancel, reserve again), `change-dates`, `calendar` (knows nothing about rooms or reservations) |
+| `rooms` | `list`, `edit` (add, change, take out of use) |
+| `hotels` | `list`, `edit` (name, add, delete) |
+| `shared` | The page with a list and a panel; the actions at the bottom of a panel with their question and the double click; the panel by its address |
+
+- **The feature `new-stay` goes**, with its page and the page of a reservation. Reserving is an operation of `reservations`: it ends in the panel of a reservation and changes the same list.
+- The panel of a room takes its reservations from the read model of `reservations` and opens one by its address, so there is no new direction between features.
+
+| Address | Shows |
+| --- | --- |
+| `/reservations`, `/rooms`, `/hotels` | The list. Tab, filters and search are parameters and stay when a panel opens |
+| `/reservations/new`, `/reservations/new/summary` | The two steps. Days, people and the chosen room are parameters, so "Choose another room" finds the same days |
+| `/reservations/{id}`, `/reservations/{id}/dates` | One reservation, "Change dates" |
+| `/rooms/new`, `/rooms/{id}`, `/hotels/new`, `/hotels/{id}` | The panel of a room, of a hotel |
+
+- **The address decides which panel is open.** The list is one route, a panel is a route inside it, so the list keeps its rows and its position. A click changes the address, and the panel of Nevo UI follows it.
+- Back and Close of Nevo UI change the address afterwards. Nevo UI does not say from outside which step is shown. So every step has a small wrapper: it goes on or back when the address does, and a
+  `useSecondaryLeaveGuard` notes that the user is leaving. That a step appears is no sign for it, because on a phone the former step is still there for the time of the transition.
+- After "Reserve room" the address of the reservation **replaces** that of the summary, so the browser does not go back to a summary that is already reserved. It goes to the choice of a room.
+- `browserHistory` of `AppWorkspaceProvider` stays off: it adds entries of its own with the same address.
 
 ### Docker Compose
 
@@ -303,8 +337,8 @@ flowchart LR
 
 ### Documentation
 
-`README.md` of the example, `development.local-setup` (Compose, `anna`, hotels, deleting `booking-iam.db`), `guides.example-app-walkthrough` (screens, hotels, what each list is for), `development.testing`, and a
-short document for the new front end in the manner of `development.iam-frontend`.
+`development.booking-frontend` (features, addresses, panels), `README.md` of the example, `development.local-setup` (Compose, `anna`, hotels, deleting `booking-iam.db`), `guides.example-app-walkthrough` (screens, hotels, what each list is for) and
+`development.testing`.
 
 ## Verification
 
@@ -317,7 +351,8 @@ short document for the new front end in the manner of `development.iam-frontend`
 | Domain | Unit tests of `Hotel` |
 | SQL Server | R5 and the migration (`Category=SqlServer`) |
 | Existing tests | Four compare the exact list of tables or migrations and get the new one: `MonolithHostTests`, `ServiceHostTests`, `MonolithSqlServerTests`, `ServicesSqlServerTests`. All others stay as they are (AC17) |
-| UI | Unit tests of the rules (states of a reservation, places by rights, days that cannot be chosen) and of the hooks with refusals and lost answers; the examples of [UX](ux.md#examples-to-check-the-result) in the running Compose setup; the check of `development.ui-design` for AC14 |
+| Panels | Tests of the address and the panel: open, another row, next step, Back and Close of the panel, back and forward of the browser, an address opened directly at both steps, from one panel to another ("Reserve the next nights", after "Reserve room"); in a browser at 1280 and 390 px |
+| UI | Unit tests of the rules (states of a reservation, places by rights, nights that are taken) and of the hooks with refusals and lost answers; the examples of [UX](ux.md#examples-to-check-the-result) in the running Compose setup; the check of `development.ui-design` for AC14 |
 | Compose | From an empty volume: all containers healthy, the demo script twice, one service stopped and started again (AC11, AC15, AC16) |
 
 ### What was tried
@@ -330,4 +365,9 @@ On 2026-12-26 in a throwaway copy of commit `0b0d3e70`, which is not part of the
 - Docker Compose with the four hosts, SQL Server, the mailbox and nginx, without a UI: the present demo script ran unchanged; reserving, stopping and starting a service, and a restart with the data kept worked. The
   times in this document were measured there.
 - The packages of the UI install from `examples/BookingSystem/web`, with one version of `react-aria-components`.
-- **Not tried:** a UI in a browser, signing in with the client `booking`, the health checks, another operating system than Windows with Docker Desktop.
+- **Not tried there:** a UI in a browser, signing in with the client `booking`, the health checks, another operating system than Windows with Docker Desktop.
+
+On 2026-12-27:
+
+- Panels and addresses as described above, in a small page with the packed Nevo UI and the router of the UI, in Edge at 1280 and 390 px: every case of the row "Panels" worked, and the list was never built again.
+- 224 tests of the built endpoints passed (reservations, hotels, authorization, services).
