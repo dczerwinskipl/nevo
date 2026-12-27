@@ -1,0 +1,163 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservation-panel
+kind: attempt
+step: review
+attempt: 2
+sequence: 7
+startedAt: 2026-12-27T12:56:17.145Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2677f7da-8e0f-4679-8128-80a5ed11b32b
+hostData:
+  kind: agent-attempt
+  attemptId: df969c4e-e16f-489c-972e-59c3da5b9939
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 5b3490a709ce47384b663909edd32b8ff1485ebdae49fb1ca3edaea1798f4941
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T13:00:04.504Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2677f7da-8e0f-4679-8128-80a5ed11b32b
+requestDigest: 00d450e28859cdedd1a8d5e6e1b7da38df1ea8a36e941857e91945de5111e0ae
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** All nine findings of attempt 1 are solved, both blocking ones among them. Two new minor findings stay open; the note "Two minor findings of the review of reservation-panel" gives them to `reserve-room`.
+
+    I looked at the corrections and at what they could have broken, not at the whole Task again.
+
+    **Checks I ran**
+    - Edge, real sign-in as `anna`, **with a build of the present code** (its script is the same file as in `web/dist`). Reservations and their actions were invented in the browser, so nothing was written to the demo data. "Reserve again" with a failed reading, a window focus during a slow confirmation, failures in a row, "Try to confirm" on a hold that is over, and a name of 99 characters at 1440, 1024, 375 and 320 px in both languages and themes.
+    - `npm test` twice, because the implementer reported an unstable test: 29 files, 418 passed, both times. The test belongs to an earlier Task; see the note "Test of the rooms list fails now and then in a full run".
+
+    **Accepted from the implementer, not repeated:** typecheck, build, `docs check`.
+
+    **To know:** the `ui` container of Compose still serves the build from before this correction (`index-B6ph7Ra9.js`; the present one is `index-CQZMizGu.js`). Rebuild `ui` before looking at the result there.
+
+    **Made-up data:** only the states chosen with `?state=...`; the Task `whole-application-check` deletes the file.
+
+    **Not checked by anybody:** these corrections against the real services, a screen reader, a real phone, RoomManagement really stopped, GitHub CI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "Seen in Edge with the present build: reserve 200, cancel 500, reading 500 shows both messages and 'Try again' with the focus on 'Done, but ...'; after 'Try again' the state is shown and has the focus, and nothing was sent again. Tests for both cases and for cancelling read."
+      - id: F2
+        change: verified
+        text: "Read the code: useRoomStillFree has the requests and the reading at the end of a countdown, roomFreeOf is a plain function with tests, and the focus after 'Try again' is with the unread state. ReservationContent has no request, effect or timing rule of this kind any more."
+      - id: F3
+        change: verified
+        text: "Repeated in Edge with the present build: window focus during a slow confirmation, then a failed reading, now says 'Done, but the present state could not be read' and has no 'Confirm reservation'."
+      - id: F4
+        change: verified
+        text: "Read the code: one Ending with a kind beside busy. The second value, what the server said about the time and the day, is accepted: it has to outlast the next action."
+      - id: F5
+        change: verified
+        text: "Seen in Edge at 1440, 1024, 375 and 320 px with a name of 99 characters without spaces: it wraps, the number of people is in sight, nothing is outside."
+      - id: F6
+        change: verified
+        text: "Read the code and the two tests: the second press after a lost answer takes the action as done. A further case is a new finding."
+      - id: F7
+        change: verified
+        text: "Read the code and the test: a cancelled reservation behind reservation.already-made is forgotten and another one is made; the old one is cancelled only after that."
+      - id: F8
+        change: verified
+        text: "Read the code and the test with a clock that is behind: after hold.expired the time counts from that answer. A side effect is a new finding."
+      - id: F9
+        change: verified
+        text: firstArrival and its test are in features/reservations/arrivalDays; no operation imports from another one for it.
+      - id: F10
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/useReservationActions.ts:83
+        severity: minor
+        text: |-
+          `unanswered` is cleared by the next press, also when that press fails at the reading and sends nothing. Confirming is done but its answer is
+          lost, the service is still away at the second press, and the third one says "Somebody has just changed this reservation". Seen in Edge.
+          Impact: the wrong text of F6 comes back when a service is away for more than one press, which is the usual kind of failure.
+          Expected: keep the remembered action when a press failed before it sent anything; clear it only after an answer. Test with two failures.
+      - id: F11
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/useRoomStillFree.ts:49
+        severity: minor
+        text: |-
+          `holdEndedAt` is the moment of the answer `hold.expired` also when the countdown ended long ago. After "Try to confirm" on such a
+          reservation, the explanation and the button "Try to confirm" disappear and come back 2 seconds later. Seen in Edge; new with this correction.
+          Impact: the panel jumps, and for 2 seconds it offers only "Cancel reservation".
+          Expected: count from the earlier of the two moments, the end of the countdown and the answer. Test with a countdown that ended before.

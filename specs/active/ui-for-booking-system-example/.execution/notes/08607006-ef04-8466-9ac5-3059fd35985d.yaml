@@ -1,0 +1,32 @@
+schemaVersion: 1
+id: 08607006-ef04-8466-9ac5-3059fd35985d
+kind: issue
+title: Two minor findings of the review of reservation-panel
+body: |-
+  The review of `reservation-panel` (attempt 2) approved the Task with two minor findings. Nobody works on that Task any more, and
+  `reserve-room` is next in the same feature. Text and expected fix:
+  `nevo-specflow workflow findings list 88563820-f50e-4365-923b-3301b11cee96 --task reservation-panel`. In short:
+
+  - After a lost answer and a second press that also fails, the third one says "Somebody has just changed this reservation", although the user
+    confirmed it (`unanswered` in `useReservationActions.ts`).
+  - After "Try to confirm" on a hold that ended long ago, the explanation and the button go away for 2 seconds (`holdEndedAt` in
+    `useRoomStillFree.ts`).
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: df969c4e-e16f-489c-972e-59c3da5b9939
+  sessionId: 2677f7da-8e0f-4679-8128-80a5ed11b32b
+  taskId: reservation-panel
+target:
+  taskId: reserve-room
+refs:
+  - path: examples/BookingSystem/web/features/reservations/details/useReservationActions.ts
+    line: 83
+  - path: examples/BookingSystem/web/features/reservations/details/useRoomStillFree.ts
+    line: 49
+createdAt: 2026-12-27T12:59:58.127Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 5e367703-062c-83f2-8dfa-4eb4da14c069
+kind: issue
+title: Test of the rooms list fails now and then in a full run
+body: |-
+  The first test of `app/panels.test.ts` ("opens the panel of a row, changes it with another row ...") sometimes does not find the button
+  "A 101". The implementer of `reservation-panel` saw it in 1 of 7 and in 2 of 5 full runs; it passes alone, and in 2 of 2 full runs of the review.
+  GitHub CI runs these tests, so it can fail there without a reason.
+
+  Probable cause, not proven: `open` and `settle` in `test-support/application.ts` wait a fixed 150 ms, and the first test of a file also pays for
+  loading the application. Expected: wait for what the test needs (`findByRole` or `vi.waitFor`) in place of a fixed time.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: df969c4e-e16f-489c-972e-59c3da5b9939
+  sessionId: 2677f7da-8e0f-4679-8128-80a5ed11b32b
+  taskId: reservation-panel
+target:
+  taskId: reserve-room
+refs:
+  - path: examples/BookingSystem/web/app/panels.test.ts
+    line: 45
+  - path: examples/BookingSystem/web/test-support/application.ts
+createdAt: 2026-12-27T12:59:59.119Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
