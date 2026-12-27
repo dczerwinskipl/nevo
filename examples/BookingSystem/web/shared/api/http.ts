@@ -19,6 +19,7 @@ const booking = () =>
 
 export const http = {
   get: <Data>(url: string, options?: HttpRequestOptions) => booking().get<Data>(url, options),
+  post: <Data>(url: string, body: unknown) => booking().post<Data>(url, body),
 };
 
 export const statusOf = (error: unknown) => (isHttpClientError(error) ? error.status : undefined);

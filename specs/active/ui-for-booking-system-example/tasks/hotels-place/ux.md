@@ -7,8 +7,9 @@ Then run `npm run dev` in `examples/BookingSystem/web` with the rest of the book
 (manager of Hotel B and of a third hotel without a name) or `maria` (Hotel A). `?state=…` chooses a state;
 `?state=normal` goes back.
 
-**Nothing is sent yet.** The development server pretends that an action was done and keeps the change until the page is
-loaded again. The hotels and the numbers of rooms are the real ones unless a state says otherwise.
+Without a state everything is real, saving and deleting too. In `all-hotels`, `many-hotels`, `no-hotels` and the `hotel-…`
+states except `hotel-rooms-unknown`, an action is not sent: the development server pretends it and keeps the change until
+the page is loaded again.
 
 | Screen or state | How to open it |
 | --- | --- |

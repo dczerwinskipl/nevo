@@ -1,0 +1,47 @@
+import { useTranslation } from 'react-i18next';
+
+import type { ManagedHotel } from '../../../shared/hotel';
+import { useNotify } from '../../../shared/notify';
+import { addHotel, renameHotel } from '../api';
+import type { HotelChange } from './useHotelChange';
+import type { NameDraft } from './useNameDraft';
+
+/** "Save name" of a hotel of the list. One without a name is added to the list of hotels, with the id it has. */
+export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: HotelChange) {
+  const { t } = useTranslation();
+  const notify = useNotify();
+  const { hotelId } = hotel;
+
+  return async () => {
+    const name = draft.checked();
+    if (name === undefined || name === hotel.name) {
+      return;
+    }
+    const write = hotel.name ? renameHotel : addHotel;
+    let answer = await change.send('save', () => write({ hotelId, name }));
+    // Somebody has given it this very name: that is what was wanted.
+    if (answer === 'named' && (await change.hasName(hotelId, name))) {
+      answer = 'done';
+    }
+    if (answer === undefined) {
+      return;
+    }
+    if (answer === 'empty' || answer === 'long') {
+      draft.refuse(answer);
+      change.answered();
+      return;
+    }
+    if (answer !== 'done') {
+      if (answer === 'gone' || answer === 'changed') {
+        void change.readAgain();
+      }
+      change.answered({ action: 'save', kind: answer });
+      return;
+    }
+    change.show((hotels) => [...hotels.filter((one) => one.hotelId !== hotelId), { hotelId, name }]);
+    draft.clear();
+    change.answered();
+    notify(t('hotels.saved', { name }));
+    await change.read('save');
+  };
+}

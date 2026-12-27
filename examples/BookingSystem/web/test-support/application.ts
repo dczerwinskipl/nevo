@@ -60,7 +60,13 @@ function answer(url: URL): unknown {
 /** What a test says about a request: an answer, one that comes later, or none ever. Status 0 is a lost connection. */
 export type Reply = { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }> | 'never';
 
-let replies: ((url: URL) => Reply | undefined) | undefined;
+export interface Sent {
+  method: string;
+  /** The parsed body of a write. */
+  body: unknown;
+}
+
+let replies: ((url: URL, sent: Sent) => Reply | undefined) | undefined;
 
 /** Answers some requests in place of the usual ones; `undefined` leaves a request to them. */
 export const replyWith = (handler: typeof replies) => {
@@ -73,15 +79,18 @@ class Network {
   responseText = '';
   onloadend: (() => void) | null = null;
   private url!: URL;
-  open(_: string, url: string) {
+  private method!: string;
+  open(method: string, url: string) {
+    this.method = method.toUpperCase();
     this.url = new URL(url, location.href);
   }
   setRequestHeader() {}
   getAllResponseHeaders = () => '';
   addEventListener() {}
   abort() {}
-  send() {
-    const reply = replies?.(this.url) ?? { body: answer(this.url) };
+  send(body?: string) {
+    const sent = { method: this.method, body: body ? (JSON.parse(body) as unknown) : undefined };
+    const reply = replies?.(this.url, sent) ?? { body: sent.method === 'GET' ? answer(this.url) : {} };
     if (reply === 'never') {
       return;
     }

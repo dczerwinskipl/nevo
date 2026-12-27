@@ -136,7 +136,7 @@ const inventedHotels: Partial<Record<MadeUpState, readonly (readonly [string, nu
 
 const hotelIdAt = (index: number) => `40000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`;
 
-/** What was done with the pretended actions, until the page is loaded again. `null`: deleted. */
+/** What was done with actions that were not sent, until the page is loaded again. `null`: deleted. */
 const changed = new Map<string, string | null>();
 
 let failNextReading = false;
@@ -145,17 +145,26 @@ export type HotelChange =
   | { kind: 'add' | 'rename'; hotelId: string; name: string }
   | { kind: 'delete'; hotelId: string };
 
-/**
- * A1 to A3 are not sent yet. The development server pretends that they were done, or refuses them as the chosen state
- * says; the built application says that they failed.
- */
-export async function madeUpHotelChange(change: HotelChange): Promise<void> {
+/** The states in which an action on a hotel is not sent: the hotels are invented, or the answer is. */
+const pretendsChanges = (chosen: MadeUpState) =>
+  chosen === 'no-hotels' ||
+  chosen in inventedHotels ||
+  (chosen.startsWith('hotel-') && chosen !== 'hotel-rooms-unknown');
+
+/** A1 to A3: those of `real`, unless the chosen state says otherwise. */
+export async function madeUpHotelChange(change: HotelChange, real: () => Promise<unknown>): Promise<void> {
   if (!import.meta.env.DEV) {
-    throw new Error('Hotels cannot be changed yet.');
+    await real();
+    return;
   }
   const chosen = state();
+  if (!chosen || !pretendsChanges(chosen)) {
+    await real();
+    return;
+  }
   await later(chosen === 'hotel-save-slow' ? 8000 : 500);
-  const refuse = (status: number, code?: string) => Promise.reject({ status, code });
+  // As the HTTP client has a refusal.
+  const refuse = (status: number, nevoCode?: string) => Promise.reject({ status, data: { nevoCode } });
   if (chosen === 'hotel-save-failed' || chosen === 'hotel-add-failed') {
     return refuse(500);
   }

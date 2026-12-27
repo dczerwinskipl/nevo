@@ -1,0 +1,129 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: hotels-place
+kind: attempt
+step: implement
+attempt: 1
+sequence: 2
+startedAt: 2026-12-27T09:30:41.631Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f8b83bda-92a7-422e-8797-ebc92c13bf4c
+hostData:
+  kind: agent-attempt
+  attemptId: 704ceb1b-6d73-41b8-a1fd-5b587615cd7d
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 1126cdd15256c2cf17a440b45158d34f9beb0ff1df6ca641097e8e075c38ba3a
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-27T09:41:03.408Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f8b83bda-92a7-422e-8797-ebc92c13bf4c
+requestDigest: 9802433836e48242772e742599a74b22d7a090a41244273f66748c30d6c5fe4f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The accepted screens of Hotels work with the real API (A1 to A3, number of rooms). The look did not change.
+
+    **What changed**
+    - `features/hotels/api.ts` posts to `/hotels`, `/hotels/rename`, `/hotels/delete` (`http.post` is new in `shared/api/http.ts`). `made-up.ts` answers instead only in the states `all-hotels`, `many-hotels`, `no-hotels` and `hotel-*` except `hotel-rooms-unknown`; the built application always sends.
+    - One hook for each action in `edit`: `useSaveName`, `useDeleteHotel`, `useAddHotel`, over `useHotelChange`. `hotelRefusal.ts` maps `nevoCode`, then the status. Actions go through `useMutation`, so a 401 signs in again.
+    - `concurrency-conflict` shows "Could not save/delete" and reads the list again; `hotel.invalid-name` and `hotel.name-too-long` stand at the field.
+    - `managedHotels` is now a function in `app/hotelChoice.ts`. `roomsKey` is exported by the rooms read model. The test network in `test-support` also takes writes.
+    - `booking-frontend.md` and the Task's `ux.md` (how to open the states) say this.
+
+    **Checks** (`examples/BookingSystem/web`, after the last code change)
+    - `npm run typecheck`: passed. `npm test`: 19 files, 285 passed, 0 failed, 0 skipped. New: `hotelRows.test.ts`, `hotelActions.test.ts` (each action against every refusal code, 403, 404, lost answer, change by somebody, failed reading, leaving before the answer), and cases in `ActionBar.test.ts`, `made-up.test.ts`, `hotelChoice.test.ts`.
+    - `npm run build`: passed; the bundle has no invented data. `nevo-specflow docs check --write`: OK, 70 documents. `git diff --check`: clean.
+    - No .NET file changed, so no .NET build or tests.
+
+    **In the running Compose setup** (only `ui` rebuilt and recreated, with both compose files; Edge)
+    - Example 13 with the unnamed hotel of `anna`: name on top and in the list at once, still there after loading again; no "Add hotel". 14 as `anna` (Hotel B) and `maria` (Hotel A). 18 for "Delete hotel": a double click leaves the question open, nothing sent.
+    - Real refusals on the screen: `hotel.already-added` with two windows (other name: message, typed stays; same name: done), `hotel.has-rooms` with a room registered over HTTP (as in Swagger) while the panel was open.
+    - AC19 over HTTP as `maria`: renaming B is 404, adding B is 403.
+    - List, hotel with rooms and hotel without a name at 1440, 1024, 375 and 320 px, pl and en, light and dark: no sideways scroll, no script error. I looked at a selection of these pictures and did not measure distances.
+
+    **Demo data.** A room cannot be removed through the API, so after the `hotel.has-rooms` check I deleted by id, in SQL, the three rows it made: the room and the name of hotel `…00000c` in `RoomManagementSql`, the room in `availability.KnownRooms`. The third hotel has no name and no rooms again. Audit and message records of the check remain.
+
+    **Not checked:** screen reader, real phone, GitHub CI, a user with the right for all hotels against the real API (the microservices have none; "Add hotel" and the other delete are covered by tests and the pretended states), a service stopped during an action (502 and a lost answer are covered by tests).
+
+    **Assumptions**
+    - A change at the same moment has no text of its own; it uses the "could not" message of the action.
+    - After a 403 the rights are not read again at once, so the message stays on the screen.
+
+    Note 4944980c (reservation-panel) is still open; the change in `useActionBar` does not settle it.
+  artifacts: []

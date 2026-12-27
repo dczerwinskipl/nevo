@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { chooseMadeUpState, madeUpFreeRooms, madeUpHotels, madeUpRights, madeUpRooms, madeUpStates } from './made-up';
+import {
+  chooseMadeUpState,
+  madeUpFreeRooms,
+  madeUpHotelChange,
+  madeUpHotels,
+  madeUpRights,
+  madeUpRooms,
+  madeUpStates,
+} from './made-up';
 
 const HOTELS = [{ hotelId: '00000000-0000-0000-0000-00000000000a', name: 'Hotel A' }];
 const RIGHTS = { rights: [{ permission: 'rooms.read', allHotels: false, hotels: [HOTELS[0]!.hotelId] }] };
@@ -67,5 +75,38 @@ describe('the built application', () => {
 
     expect(await rights()).toEqual(RIGHTS);
     expect(await hotels()).toEqual(HOTELS);
+  });
+});
+
+describe('an action on a hotel', () => {
+  const rename = { kind: 'rename' as const, hotelId: HOTELS[0]!.hotelId, name: 'Hotel Z' };
+
+  it.each([undefined, 'long-names', 'hotel-rooms-unknown'])('is sent in the state %s', async (state) => {
+    if (state) {
+      chooseMadeUpState(`?state=${state}`);
+    }
+    const real = vi.fn(() => Promise.resolve());
+
+    await madeUpHotelChange(rename, real);
+
+    expect(real).toHaveBeenCalledOnce();
+  });
+
+  it('is not sent in a state that refuses it, and is refused as the HTTP client says it', async () => {
+    chooseMadeUpState('?state=hotel-forbidden');
+    const real = vi.fn(() => Promise.resolve());
+
+    await expect(madeUpHotelChange(rename, real)).rejects.toMatchObject({ status: 403 });
+    expect(real).not.toHaveBeenCalled();
+  });
+
+  it('is always sent by the built application', async () => {
+    chooseMadeUpState('?state=hotel-forbidden');
+    vi.stubEnv('DEV', false);
+    const real = vi.fn(() => Promise.resolve());
+
+    await madeUpHotelChange(rename, real);
+
+    expect(real).toHaveBeenCalledOnce();
   });
 });

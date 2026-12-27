@@ -1,7 +1,7 @@
 import { Field, InlineNote, TextInput, Typography } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
-import type { useNameDraft } from './useNameDraft';
+import type { NameDraft } from './useNameDraft';
 
 /** The one field of a hotel, with what has to be known before saving. */
 export function NameField({
@@ -11,7 +11,7 @@ export function NameField({
   busy,
   onSubmit,
 }: {
-  draft: ReturnType<typeof useNameDraft>;
+  draft: NameDraft;
   taken: boolean;
   note: string;
   busy: boolean;

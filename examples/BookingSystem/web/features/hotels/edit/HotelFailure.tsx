@@ -13,8 +13,16 @@ export function HotelFailure({
   onRead: () => void;
 }) {
   const { t } = useTranslation();
+  const failed = {
+    title: t(failure.action === 'delete' ? 'hotels.deleteFailed' : 'hotels.saveFailed'),
+    hint: t('hotels.tryAgain'),
+  };
   const texts: Record<Failure['kind'], { title: string; hint?: string }> = {
-    failed: { title: t(failure.action === 'delete' ? 'hotels.deleteFailed' : 'hotels.saveFailed'), hint: t('hotels.tryAgain') },
+    failed,
+    changed: failed,
+    // These two stand at the field.
+    empty: failed,
+    long: failed,
     named: { title: t('hotels.alreadyNamed') },
     'has-rooms': { title: t('hotels.hasRooms.title'), hint: t('hotels.hasRooms.hint') },
     gone: { title: t('hotels.gone') },

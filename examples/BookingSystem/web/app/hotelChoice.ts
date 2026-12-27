@@ -1,5 +1,6 @@
 import type { Hotel } from '../features/hotels/read-model';
-import type { Rights } from '../shared/rights';
+import type { ManagedHotel } from '../shared/hotel';
+import { may, type Rights } from '../shared/rights';
 import { placesFor } from './places';
 
 export interface Choice {
@@ -38,6 +39,12 @@ export function hotelsToChoose(rights: Rights, listed: readonly Hotel[]): Choice
         : Number(!one.name) - Number(!other.name) || one.hotelId.localeCompare(other.hotelId),
     );
 }
+
+/** The hotels of Hotels, among those that can be chosen: the user may name and delete them. */
+export const managedHotels = (rights: Rights, hotels: readonly Choice[]): ManagedHotel[] =>
+  hotels
+    .filter((hotel) => may(rights, 'hotels.manage', hotel.hotelId))
+    .map((hotel) => ({ ...hotel, readsRooms: may(rights, 'rooms.read', hotel.hotelId) === true }));
 
 /** The first of the preferred ones that the user may still choose, otherwise the first of all. */
 export const chosenHotel = (

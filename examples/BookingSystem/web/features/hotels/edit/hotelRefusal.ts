@@ -1,16 +1,19 @@
-export type Refusal = 'named' | 'has-rooms' | 'gone' | 'forbidden' | 'failed';
+/** `changed`: somebody else renamed or deleted the hotel at the same moment. */
+export type Refusal = 'named' | 'has-rooms' | 'empty' | 'long' | 'changed' | 'gone' | 'forbidden' | 'failed';
 
-/** Why an action on a hotel did not happen. */
+const BY_CODE: Partial<Record<string, Refusal>> = {
+  'hotel.already-added': 'named',
+  'hotel.has-rooms': 'has-rooms',
+  'hotel.invalid-name': 'empty',
+  'hotel.name-too-long': 'long',
+  'concurrency-conflict': 'changed',
+};
+
+/** Why an action on a hotel did not happen. A lost answer and a service that is down are `failed`. */
 export function refusalOf(error: unknown): Refusal {
-  const { status, code } = (error ?? {}) as { status?: number; code?: string };
+  // As the HTTP client has it: the status of the answer, and the code in its problem document.
+  const { status, data } = (error ?? {}) as { status?: number; data?: { nevoCode?: string } };
+  const byCode = data?.nevoCode ? BY_CODE[data.nevoCode] : undefined;
 
-  return code === 'hotel.already-added'
-    ? 'named'
-    : code === 'hotel.has-rooms'
-      ? 'has-rooms'
-      : status === 404
-        ? 'gone'
-        : status === 403
-          ? 'forbidden'
-          : 'failed';
+  return byCode ?? (status === 404 ? 'gone' : status === 403 ? 'forbidden' : 'failed');
 }

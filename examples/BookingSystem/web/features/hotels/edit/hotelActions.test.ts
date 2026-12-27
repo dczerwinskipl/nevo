@@ -1,0 +1,424 @@
+// @vitest-environment jsdom
+/** The actions on a hotel, on the pages of the application, with a network that answers as the services do. */
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createBookingRouter } from '../../../app/router';
+import { A, B, open, replyWith, settle, wideWindow, type Reply } from '../../../test-support/application';
+
+vi.mock('../../../shared/session', () => ({
+  currentToken: () => 'token',
+  currentUserName: () => 'maria',
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  signOutEverywhere: vi.fn(),
+}));
+
+const C = '00000000-0000-0000-0000-00000000000c';
+
+/** What the services know: hotel C has no name and no rooms, B has none either, A has two. */
+let names: Map<string, string>;
+let rooms: Record<string, number>;
+let forAll: boolean;
+/** The hotels whose rooms the user may read. */
+let readable: string[];
+let listFails: boolean;
+let writes: { path: string; body: { hotelId: string; name?: string } }[];
+/** What the next writes are answered with; nothing more: done. */
+let answers: (Reply | ((body: { hotelId: string; name?: string }) => Reply))[];
+
+const refusal = (status: number, nevoCode?: string): Reply => ({ status, body: { nevoOutcome: 'failed', nevoCode } });
+const items = (list: unknown[]) => ({ body: { items: list, total: list.length } });
+
+function server() {
+  replyWith((url, { method, body }) => {
+    const path = url.pathname.replace('/api', '');
+    if (path.endsWith('/my-rights')) {
+      const permissions = {
+        rooms: ['hotels.manage', 'rooms.manage', 'rooms.read'],
+        availability: ['availability.read'],
+        reservations: ['reservations.read', 'reservations.manage'],
+      }[path.split('/')[1] as 'rooms' | 'availability' | 'reservations'];
+
+      return {
+        body: {
+          rights: permissions.map((permission) => ({
+            permission,
+            allHotels: forAll,
+            hotels: forAll ? [] : permission === 'rooms.read' ? readable : [A, B, C],
+          })),
+        },
+      };
+    }
+    if (method === 'POST') {
+      const sent = body as { hotelId: string; name?: string };
+      writes.push({ path, body: sent });
+      const answer = answers.shift();
+      if (answer) {
+        return typeof answer === 'function' ? answer(sent) : answer;
+      }
+      if (path === '/hotels/delete') {
+        names.delete(sent.hotelId);
+      } else {
+        names.set(sent.hotelId, sent.name!);
+      }
+      return { body: {} };
+    }
+    if (path === '/hotels') {
+      return listFails ? refusal(500) : items([...names].map(([hotelId, name]) => ({ hotelId, name })));
+    }
+    if (path === '/rooms') {
+      const hotelId = url.searchParams.get('hotelId')!;
+      return items(Array.from({ length: rooms[hotelId] ?? 0 }, (_, index) => ({ roomId: `${index}`, hotelId, name: `${index}` })));
+    }
+
+    return undefined;
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  wideWindow();
+  names = new Map([
+    [A, 'Hotel A'],
+    [B, 'Hotel B'],
+  ]);
+  rooms = { [A]: 2 };
+  forAll = false;
+  readable = [A, B, C];
+  listFails = false;
+  writes = [];
+  answers = [];
+  server();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const application = (address: string) => open(address, createBookingRouter);
+const panel = () => within(document.querySelector<HTMLElement>('[data-workspace-surface="secondary"]:not([inert])')!);
+const field = () => panel().getByLabelText<HTMLInputElement>('Name of the hotel');
+const type = (name: string) => fireEvent.change(field(), { target: { value: name } });
+// Each click somewhere else than the one before: not the second click of a double click.
+let height = 0;
+const press = async (name: string) => {
+  fireEvent.click(panel().getByRole('button', { name }), { detail: 1, clientY: (height += 100) });
+  await settle();
+};
+const remove = async () => {
+  await press('Delete hotel');
+  await press('Delete hotel');
+};
+const shows = (text: string) => screen.queryAllByText(text).length > 0;
+const disabled = (name: string) => panel().getByRole<HTMLButtonElement>('button', { name }).disabled;
+const at = () => window.location.pathname;
+const sent = () => writes.map(({ path, body }) => [path, body.name]);
+/** An answer that comes when the test says so. */
+function later() {
+  let answer!: (reply: { status?: number; body: unknown }) => void;
+  answers.push(new Promise((done) => (answer = done)));
+
+  return async (reply: { status?: number; body: unknown }) => {
+    answer(reply);
+    await settle();
+  };
+}
+
+describe('saving a name', () => {
+  it('adds a hotel without one, with its id, and the name is at once in the list', async () => {
+    await application(`/hotels/${C}`);
+    type('  Under the Limes ');
+    await press('Save name');
+
+    expect(writes).toEqual([{ path: '/hotels', body: { hotelId: C, name: 'Under the Limes' } }]);
+    expect(screen.getByRole('button', { name: 'Under the Limes' })).toBeTruthy();
+    expect(field().value).toBe('Under the Limes');
+    expect(shows('Name saved: Under the Limes')).toBe(true);
+  });
+
+  it('renames a hotel that has one, only after a change, and the name is on top at once', async () => {
+    await application(`/hotels/${A}`);
+    expect(disabled('Save name')).toBe(true);
+
+    type('Baltic');
+    await press('Save name');
+
+    expect(sent()).toEqual([['/hotels/rename', 'Baltic']]);
+    expect(screen.getByRole('combobox').textContent).toContain('Baltic');
+  });
+
+  it.each([
+    ['', 'Enter the name of the hotel.'],
+    ['x'.repeat(101), 'The name can have at most 100 characters.'],
+  ])('sends nothing for the name "%s"', async (name, error) => {
+    await application(`/hotels/${C}`);
+    type(name);
+    await press('Save name');
+
+    expect(shows(error)).toBe(true);
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    ['hotel.invalid-name', refusal(409, 'hotel.invalid-name'), 'Enter the name of the hotel.'],
+    ['hotel.name-too-long', refusal(409, 'hotel.name-too-long'), 'The name can have at most 100 characters.'],
+    ['a change at the same moment', refusal(409, 'concurrency-conflict'), 'Could not save the name'],
+    ['403', refusal(403), 'You no longer have access to this'],
+    ['404', refusal(404), 'This hotel is no longer in the list'],
+    ['500', refusal(500), 'Could not save the name'],
+    ['a service that is down', { status: 502, body: '<html>' }, 'Could not save the name'],
+    ['a lost answer', { status: 0, body: '' }, 'Could not save the name'],
+  ])('keeps what was typed and says why after %s', async (_, reply, message) => {
+    answers.push(reply);
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows(message)).toBe(true);
+    expect(field().value).toBe('Baltic');
+    expect(disabled('Save name')).toBe(false);
+
+    await press('Save name');
+    expect(shows(message)).toBe(false);
+    expect(sent()).toHaveLength(2);
+  });
+
+  it('reads the list again when somebody else has changed the hotel at the same moment', async () => {
+    answers.push(() => {
+      names.set(A, 'Theirs');
+      return refusal(409, 'concurrency-conflict');
+    });
+    await application(`/hotels/${A}`);
+    type('Mine');
+    await press('Save name');
+
+    expect(screen.getByRole('button', { name: 'Theirs' })).toBeTruthy();
+    expect(field().value).toBe('Mine');
+  });
+
+  it.each([
+    ['Mine', false],
+    ['Theirs', true],
+  ])('after "already added" counts the hotel as named when it is "%s"', async (theirs, told) => {
+    answers.push(() => {
+      names.set(C, theirs);
+      return refusal(409, 'hotel.already-added');
+    });
+    await application(`/hotels/${C}`);
+    type('Mine');
+    await press('Save name');
+
+    expect(shows('This hotel already has a name')).toBe(told);
+    expect(shows('Name saved: Mine')).toBe(!told);
+    expect(screen.getByRole('button', { name: theirs })).toBeTruthy();
+    expect(field().value).toBe('Mine');
+  });
+
+  it('says that it is done when only the reading afterwards fails, and then only reads', async () => {
+    answers.push(() => {
+      names.set(A, 'Baltic');
+      listFails = true;
+      return { body: {} };
+    });
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows('Done, but the present state could not be read')).toBe(true);
+    listFails = false;
+    fireEvent.click(panel().getByRole('button', { name: 'Try again' }), { detail: 1, clientY: (height += 100) });
+    await settle();
+
+    expect(shows('Done, but the present state could not be read')).toBe(false);
+    expect(writes).toHaveLength(1);
+  });
+
+  it('is sent once while its answer is on the way', async () => {
+    const answer = later();
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    fireEvent.submit(field().closest('form')!);
+    await press('Saving');
+    await answer({ body: {} });
+
+    expect(writes).toHaveLength(1);
+  });
+});
+
+describe('adding a hotel', () => {
+  beforeEach(() => {
+    forAll = true;
+  });
+
+  it('adds it and opens its panel', async () => {
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+
+    const { hotelId } = writes[0]!.body;
+    expect(at()).toBe(`/hotels/${hotelId}`);
+    expect(field().value).toBe('Chestnuts');
+    expect(shows('Hotel added: Chestnuts')).toBe(true);
+  });
+
+  it.each([
+    ['403', refusal(403), 'You no longer have access to this'],
+    ['500', refusal(500), 'Could not save the name'],
+    ['a lost answer', { status: 0, body: '' }, 'Could not save the name'],
+    ['hotel.name-too-long', refusal(409, 'hotel.name-too-long'), 'The name can have at most 100 characters.'],
+  ])('repeats with the same id after %s', async (_, reply, message) => {
+    answers.push(reply);
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+    expect(shows(message)).toBe(true);
+    expect(field().value).toBe('Chestnuts');
+
+    await press('Add hotel');
+
+    expect(writes[1]!.body.hotelId).toBe(writes[0]!.body.hotelId);
+    expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
+  });
+
+  it('counts "already added" with the same name as done', async () => {
+    answers.push(({ hotelId, name }) => {
+      names.set(hotelId, name!);
+      return refusal(409, 'hotel.already-added');
+    });
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+
+    expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
+  });
+
+  it('does not take the user back when they have gone somewhere else', async () => {
+    const answer = later();
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+    fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: (height += 100) });
+    await settle();
+
+    await answer({ body: {} });
+
+    expect(at()).toBe(`/hotels/${A}`);
+  });
+
+  it('after a failed reading opens the new hotel once the list is read, without adding again', async () => {
+    answers.push(({ hotelId, name }) => {
+      names.set(hotelId, name!);
+      listFails = true;
+      return { body: {} };
+    });
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+    expect(at()).toBe('/hotels/new');
+
+    listFails = false;
+    fireEvent.click(panel().getByRole('button', { name: 'Try again' }), { detail: 1, clientY: (height += 100) });
+    await settle();
+
+    expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
+    expect(writes).toHaveLength(1);
+  });
+});
+
+describe('deleting a hotel', () => {
+  it('takes the name from a hotel of a manager, which stays', async () => {
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(sent()).toEqual([['/hotels/delete', undefined]]);
+    expect(at()).toBe(`/hotels/${B}`);
+    expect(field().value).toBe('');
+    expect(panel().queryByRole('button', { name: 'Delete hotel' })).toBeNull();
+    expect(shows('Name of the hotel removed: Hotel B')).toBe(true);
+  });
+
+  it('takes it from the list with the right for all hotels, and closes its panel', async () => {
+    forAll = true;
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(at()).toBe('/hotels');
+    expect(screen.queryByRole('button', { name: 'Hotel B' })).toBeNull();
+    expect(shows('Hotel deleted: Hotel B')).toBe(true);
+  });
+
+  it('leaves another panel open that the user has gone to before the answer', async () => {
+    forAll = true;
+    const answer = later();
+    await application(`/hotels/${B}`);
+    await remove();
+    fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: (height += 100) });
+    await settle();
+
+    await answer({ body: {} });
+
+    expect(at()).toBe(`/hotels/${A}`);
+  });
+
+  it('cannot be used for a hotel with rooms, and says why', async () => {
+    await application(`/hotels/${A}`);
+
+    expect(disabled('Delete hotel')).toBe(true);
+    expect(shows('A hotel with rooms cannot be deleted, also when they are out of use.')).toBe(true);
+  });
+
+  it('can be tried when the number of rooms is not known', async () => {
+    readable = [B, C];
+    await application(`/hotels/${A}`);
+
+    expect(shows('Not known')).toBe(true);
+    expect(disabled('Delete hotel')).toBe(false);
+  });
+
+  it('after "it has rooms" cannot be tried again, and the number is read again', async () => {
+    answers.push(() => {
+      rooms[B] = 1;
+      return refusal(409, 'hotel.has-rooms');
+    });
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(shows('This hotel cannot be deleted')).toBe(true);
+    expect(disabled('Delete hotel')).toBe(true);
+    expect(panel().queryByRole('button', { name: 'Keep hotel' })).toBeNull();
+    expect(shows('1 room')).toBe(true);
+  });
+
+  it('counts a hotel that is not there any more as deleted', async () => {
+    answers.push(({ hotelId }) => {
+      names.delete(hotelId);
+      return refusal(404);
+    });
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(shows('Name of the hotel removed: Hotel B')).toBe(true);
+    expect(field().value).toBe('');
+  });
+
+  it.each([
+    ['a change at the same moment', refusal(409, 'concurrency-conflict'), 'Could not delete the hotel'],
+    ['403', refusal(403), 'You no longer have access to this'],
+    ['500', refusal(500), 'Could not delete the hotel'],
+    ['a lost answer', { status: 0, body: '' }, 'Could not delete the hotel'],
+  ])('keeps the question with its message after %s, and the button tries again', async (_, reply, message) => {
+    answers.push(reply);
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(shows(message)).toBe(true);
+    await press('Delete hotel');
+
+    expect(writes).toHaveLength(2);
+    expect(shows('Name of the hotel removed: Hotel B')).toBe(true);
+  });
+});

@@ -390,3 +390,14 @@ it('holds itself at the lower edge of a phone and leaves as much room under the 
   const fixed = button('Confirm').closest('.fixed') as HTMLElement;
   expect((fixed.previousElementSibling as HTMLElement).style.height).toBe('96px');
 });
+
+it('ends a question about an action that cannot be used any more, and sends the focus to the state', () => {
+  const view = show({ actions: [cancel()], shownState: 'Unconfirmed' });
+  click('Cancel reservation');
+
+  view.change({ actions: [{ ...cancel(), disabled: true, reason: 'Too late' }], shownState: 'Unconfirmed' });
+
+  expect(screen.queryByRole('group')).toBeNull();
+  expect(focused()).toBe('Unconfirmed');
+  expect(button('Cancel reservation').getAttribute('aria-describedby')).toBe(screen.getByText('Too late').closest('p')!.id);
+});

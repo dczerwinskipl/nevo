@@ -19,6 +19,11 @@ export function useNameDraft(present: string) {
       setError(undefined);
     },
     clear: () => setDraft(undefined),
+    /** The server does not take the name: the error stands at the field. */
+    refuse: (wrong: 'empty' | 'long') => {
+      setError(wrong);
+      field.current?.focus();
+    },
     /** The name to save, or `undefined` with the error at the field. */
     checked: () => {
       const wrong = nameError(value.trim());
@@ -31,3 +36,5 @@ export function useNameDraft(present: string) {
     },
   };
 }
+
+export type NameDraft = ReturnType<typeof useNameDraft>;

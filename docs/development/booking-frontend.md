@@ -69,6 +69,11 @@ checks them.
 
 A short message after a done action is `useNotify()` of `shared/notify.tsx`; never for a failure.
 
+**An action** has its request in the feature's `api.ts` and its sequence in a hook of the operation. `hotels/edit` shows
+how: `useHotelChange` has what is under way, the message and the reading afterwards; `useSaveName`, `useDeleteHotel` and
+`useAddHotel` say what each answer means; `hotelRefusal.ts` turns an error of the client into that answer, by the
+`nevoCode` of the problem document and then by the status.
+
 A page asks `useHotel()` of `shared/hotel.ts` for the chosen hotel and for what the user may do in it. `may` is
 `undefined` when the service that knows did not answer: that is not the same as a missing right.
 
@@ -138,9 +143,9 @@ On a phone every row that opens (`PanelRow`) has an arrow at its end. This is an
   read model or `api.ts`, so that connecting the API changes no component. When it is finished, only its states are left.
 - The Task `whole-application-check` deletes the file.
 
-**Actions on hotels are pretended for now.** Until the Task `hotels-place` connects them, the development server sends
-nothing: it changes the list in memory until the page is loaded again. The built application says that the action
-failed.
+**States in which an action is not sent.** In `all-hotels`, `many-hotels`, `no-hotels` and the `hotel-…` states except
+`hotel-rooms-unknown`, an action on a hotel stays in the browser, because the hotels or the answer are invented: the list
+changes in memory until the page is loaded again. In every other state it goes to the service.
 
 ### States to look at
 

@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 import { HotelContext } from '../shared/hotel';
 import { NotifyProvider } from '../shared/notify';
-import { may, mayForAll } from '../shared/rights';
+import { mayForAll } from '../shared/rights';
 import { mayIn } from './applicationState';
 import { FullPage, LoadingPage } from './FullPage';
+import { managedHotels } from './hotelChoice';
 import { Navigation } from './Navigation';
 import { redirectFor } from './paths';
 import { useApplication } from './useApplication';
@@ -85,9 +86,7 @@ export function AppLayout() {
                 name: state.hotel?.name,
                 several: state.hotels.length > 1,
                 hotels: state.hotels,
-                managed: state.hotels
-                  .filter((hotel) => may(rights, 'hotels.manage', hotel.hotelId))
-                  .map((hotel) => ({ ...hotel, readsRooms: may(rights, 'rooms.read', hotel.hotelId) === true })),
+                managed: managedHotels(rights, state.hotels),
                 managesAll: mayForAll(rights, 'hotels.manage') === true,
                 showHotel: shown.showHotel,
                 may: mayIn(rights, state.hotel),
