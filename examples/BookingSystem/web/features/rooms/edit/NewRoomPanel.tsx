@@ -1,5 +1,5 @@
-import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RoomForm } from './RoomForm';
 
 export function NewRoomPanel() {
-  return <PanelBody />;
+  return <RoomForm />;
 }

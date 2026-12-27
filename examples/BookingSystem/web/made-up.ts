@@ -12,6 +12,12 @@ import type { Module, ModuleRights, Right } from './shared/rights';
 const STATE = 'nevo-booking.made-up-state';
 
 export const madeUpStates = [
+  'room-list',
+  'room-refused',
+  'room-capacity',
+  'room-gone',
+  'room-failed',
+  'room-loading',
   'rooms-rights-unknown',
   'availability-rights-unknown',
   'reservations-rights-unknown',
@@ -268,6 +274,23 @@ export async function madeUpHotels(real: () => Promise<readonly Hotel[]>): Promi
 
 // --- Rooms and free rooms of a hotel --------------------------------------------------------------
 
+export function roomPreview() {
+  if (!import.meta.env.DEV) return undefined;
+  switch (state()) {
+    case 'room-refused': return 'long';
+    case 'room-capacity': return 'invalid';
+    case 'room-gone': return 'gone';
+    case 'room-failed': return 'failed';
+    case 'room-list':
+    case 'long-names':
+    case 'reservation-nights-unreadable':
+    case 'many-rooms':
+    case 'no-rooms-in-use':
+    case 'reservations-many':
+      return 'ok';
+  }
+}
+
 const VERY_LONG =
   'Apartament rodzinny z widokiem na jezioro, tarasem, kominkiem i osobnym wejściem od strony ogrodu';
 
@@ -323,6 +346,11 @@ const OUT_OF_USE = 'A 001';
 
 /** The states with invented reservations; their rooms are invented with them. */
 const INVENTED_RESERVATIONS: readonly string[] = [
+  'room-list',
+  'room-refused',
+  'room-capacity',
+  'room-gone',
+  'room-failed',
   'reservations',
   'reservations-running-out',
   'reservations-many',
@@ -395,6 +423,7 @@ export async function madeUpRooms(
       Array.from({ length: count }, (_, index) => [`A ${101 + index}`, 2] as const),
     );
   }
+  if (chosen === 'room-loading') return never();
   if (chosen === 'no-rooms-in-use') {
     return [];
   }
@@ -542,6 +571,9 @@ const past = (count: number): Invented[] => [
 function inventedReservations(chosen: MadeUpState): Invented[] {
   const shortest = chosen === 'reservations-running-out' ? 0.34 : 4.2;
   const many = chosen === 'reservations-many' || chosen === 'reservations-more-unreadable';
+  if (chosen.startsWith('room-') && chosen !== 'room-names-unreadable') {
+    return [stay(0, -1, 3), { ...stay(0, 5, 2, 'Pending'), confirmBy: minutesAfter(12) }, stay(1, 3, 5)];
+  }
   const current = CURRENT.map(([arrival, nights, room]) => stay(room, arrival, nights));
 
   return [

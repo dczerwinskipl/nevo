@@ -13,6 +13,65 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: list1440.png
+    type: mockup
+    origin:
+      ref: artifact:1708c23e-d5b2-4aac-bd36-9688f8b61f13@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: c9eb85d814b70038009c623b69927cc26c6abb49db56249a22101eda5b1ecbc7
+  - id: mockup-za2nrt
+    path: edit1440.png
+    type: mockup
+    origin:
+      ref: artifact:fbe215de-1357-4ed6-ac66-fcfa0ee4d424@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: 8e55b9e58625f7a0f4e5617569cd4bf380c82dd89db7b1a2391baae5ee3b91b2
+  - id: mockup-rqfmcj
+    path: new1440.png
+    type: mockup
+    origin:
+      ref: artifact:84fdd6e9-1aea-4045-8889-271c763a5fde@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: 18aac38ba2b531e4d43023e61822a946a3437362a01aff7c612178f96b29226e
+  - id: mockup-jwblky
+    path: ask1440.png
+    type: mockup
+    origin:
+      ref: artifact:40a49c0d-ce16-4025-b0b1-246211e90b2a@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: 7d8133c5f6ddb67cfdafdcd5db4abba10258148f62d7b2cd818d3541b7b42ddc
+  - id: mockup-fwynec
+    path: phoneRooms.png
+    type: mockup
+    origin:
+      ref: artifact:bb345bd8-2182-4a67-b928-e4d1180fce0d@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: b6ba747ed74a828a6ab49f5825f121a8a45045815692c1556ba4c88c88cf1d0c
+  - id: mockup-ltma5n
+    path: statesRooms.png
+    type: mockup
+    origin:
+      ref: artifact:d3a9decc-8e66-403d-8e91-08f3a4085ac9@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: c1552b4234bbc63e8a3fff67afd03d080d49fff1a3728b0fc75d73a0d8ff58f7
+  - id: mockup-mrmd32
+    path: emptyRooms.png
+    type: mockup
+    origin:
+      ref: artifact:ee12c5b2-e124-4716-a8d7-01f358a8fe82@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: f87ab45078695cbcbfe7541cec56f490c61535d5a00c0b17bf80031efacfbe63
+  - id: mockup-j3ohxc
+    path: moreRooms.png
+    type: mockup
+    origin:
+      ref: artifact:dd99ffe0-b570-4545-9ba3-5df8321d2d1c@1
+      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
+      revision: c76ea2a41b8d5f9fe816eddd930649abb38bc1ca9f393727e788725f4256d4e8
 context:
   - kind: specification-document
     id: mockup
