@@ -2,9 +2,9 @@
 
 ## Gaps and decisions
 
-Decided with the owner on 2026-12-26. The gaps M1 to M6 come from [Missing data](screen-data.md#missing-data) and were confirmed in the code at commit `460bce78`; the code of the
-example has not changed since. The place "Hotels" and the unknown rights were compared again after the screens had been accepted: they need no API beyond the one decided here. Names of routes, fields and
-codes are not decided here; they follow in [Contracts](#contracts). Paths are relative to `examples/BookingSystem`, without `NEvo.Booking.`.
+Decided with the owner on 2026-12-26. The gaps M1 to M6 come from [Missing data](screen-data.md#missing-data) and were confirmed in the code at commit `460bce78`. **The API decided for M1 to M5 has been built
+since.** The screens were then designed again, and every value and action on them was compared with that code on 2026-12-27: **they need no new or changed API.** "Found" below is what was there before.
+Names of routes, fields and codes are not decided here; they follow in [Contracts](#contracts). Paths are relative to `examples/BookingSystem`, without `NEvo.Booking.`.
 
 ### In short
 
@@ -12,10 +12,10 @@ codes are not decided here; they follow in [Contracts](#contracts). Paths are re
 | --- | --- | --- | --- |
 | M1 | Rights and hotels of the user | **Build now:** each module answers for its own rights | New: 3 reads |
 | M2 | Names of hotels | **Build now, larger than asked:** hotels become data of RoomManagement, with a screen | New: 1 read, 3 actions, 1 right |
-| M3 | Reservations by state, room and days | **Build now** as a new read | New: 1 read |
+| M3 | Reservations by state, room and days, also for the taken nights in the calendar | **Build now** as a new read | New: 1 read |
 | M4 | One reservation by its id | **Build now** as a new read | New: 1 read |
-| M5 | Reservations of a room, for "Take out of use" | **No read of its own**, M3 answers it | None |
-| M6 | How long a hold lasts | **Leave it out** | None |
+| M5 | Reservations of a room, for its panel and "Take out of use" | **No read of its own**, M3 answers it | None |
+| M6 | How long a hold lasts | **Not needed any more** | None |
 
 - Nothing existing changes: the lists, the actions, their input, refusals and results stay as they are (C1).
 - Nothing changes in `src/`. No new NuGet package.
@@ -62,7 +62,7 @@ administrator. The data is there: `IAuthorizer.For(...).GetAccessAsync()` and `G
 - **A new hotel gives nobody rights.** Roles are assigned in the settings of the three services, in the monolith in IAM. This stays so.
 - *Assumption:* rooms out of use count as rooms. A room is never removed, so a hotel that ever had one cannot be deleted.
 - **The number of rooms** on the screen needs no new API: it is `total` of `GET /api/rooms` for one hotel, one request for each row. That is enough for the few hotels of a manager.
-- *Assumption:* whoever has `hotels.manage` in a hotel also has `rooms.read` there, as every role of the example does. With a role in IAM that breaks this, a hotel would look unnamed, and "Give a name"
+- *Assumption:* whoever has `hotels.manage` in a hotel also has `rooms.read` there, as every role of the example does. With a role in IAM that breaks this, a hotel would look unnamed, and "Save name"
   would answer that it exists already.
 - The right for all hotels exists only in the monolith, for `admin`, whose start settings name every right one by one ([Demo data and settings](#demo-data-and-settings)).
 - A deleted hotel that is still in somebody's rights has no name again. Without a name, or when RoomManagement does not answer, the screens show a shortened id.
@@ -77,14 +77,32 @@ administrator. The data is there: `IAuthorizer.For(...).GetAccessAsync()` and `G
 2. **One reservation** by its id. Unknown and "in a hotel without the right" are the same 404, as for the actions.
 
 - The two present lists stay untouched, also for the walkthrough and Swagger. Cost of that: three lists of reservations, whose purposes the documentation has to tell apart.
-- **M5:** the dialog reads the current reservations of the room with the first read. `total` is their number. The unconfirmed ones are counted from the rows, because "waiting" also has past
+- **M5:** the panel of a room reads the current reservations of the room with the first read. `total` is their number. The unconfirmed ones are counted from the rows, because "waiting" also has past
   reservations and confirmed ones with a proposal.
-- "Today" is the day in UTC, as in the domain (`Reservations.Domain/Period.cs`).
+- **The tab "Waiting"** takes its number from `total` and the shortest time from the first row of the first read, without filters. The number in the navigation is the same one.
+- **The same room for the next nights** needs nothing: the reservation has the id of its room, and the free rooms have it or not.
+
+**Taken nights in the calendar** (one reservation, "Change dates") are new since the screens were designed again. The first read answers them too: the current reservations of the same room.
+
+| | Rule for the screen |
+| --- | --- |
+| Taken | The nights of confirmed reservations, of unconfirmed ones whose time still runs, and of proposals whose time still runs |
+| Not taken | What ran out. The clock of the computer decides here, so it is an estimate |
+| The reservation in the panel | Is among the rows and is told apart by its id |
+| More than 100 rows | All pages are read. A room rarely has a second page |
+
+- Cost: one more read when a reservation is opened. It needs the id of the room, so it runs beside the reading of the reservation when that was opened from a list, and after it when it was opened by its address.
+  The panel does not wait for it. With RoomManagement down it takes about 2 seconds, like every read of reservations.
+- **Not among them:** maintenance (U1), a stay that has ended, and the proposal of a reservation whose own stay has ended meanwhile. *Assumption:* this is good enough, because the calendar only helps to choose. The
+  check of the chosen days in `free-rooms` stays and decides, and "Hold new dates" can still be refused.
+- Rejected: a read of the taken nights in Availability. It would also know maintenance and the exact state of the holds, but it is new public API, and the owner left maintenance out (U1).
+
+"Today" is the day in UTC, as in the domain (`Reservations.Domain/Period.cs`).
 
 ### M6: length of a hold
 
-The owner left the choice to the design. **Left out:** the bar assumes 15 minutes, the default of `Reservations:TimeToConfirm`. With another setting only the length of the bar is wrong, never the time
-shown. The length is not stored with a reservation: the API could give the present setting, but not the one with which an older hold was made.
+The owner left the choice to the design. **Left out, and no longer needed:** there is no bar any more, and the summary names no number of minutes. Until when a room is held is `confirmBy` of the reservation, after
+"Reserve room". The length is not stored with a reservation: the API could give the present setting, but not the one with which an older hold was made.
 
 ### Beyond the API
 
