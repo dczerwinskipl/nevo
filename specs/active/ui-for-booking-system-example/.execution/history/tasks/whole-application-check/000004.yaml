@@ -1,0 +1,127 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: whole-application-check
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-27T19:33:19.061Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 4cc9ddcd-8b75-4ab1-826e-6832c2f26f53
+hostData:
+  kind: agent-attempt
+  attemptId: 51880fc4-8edd-4afa-9294-6df49deb39c3
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7424cc4d0ba5e4b8d3f89210603a596272217620f3f812a4a2b190d5290b8bc3
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-27T19:38:05.271Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 4cc9ddcd-8b75-4ab1-826e-6832c2f26f53
+requestDigest: d4fa31838da8ca52d2c2ab1c0a4c109a3dabfc2eff0c0ddeb03b7b4be31669a0
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** Both findings from attempt 1 (F1 blocking, F2 minor) are verified solved, with no regressions found.
+
+    I focused on the corrections of commit `1411b863636850e52c5500243c4104a6a858f51e` and what they could have broken, not the whole Task again.
+
+    ## Checks I ran myself
+
+    - **Code & bundle:** read the full diff of commit `1411b863636850e52c5500243c4104a6a858f51e` (`shared/session.ts`, `app/signIn.test.ts`, `features/hotels/edit/HotelForm.tsx`, `features/hotels/edit/hotelActions.test.ts`) and confirmed the running Compose `ui` container (`http://localhost:7209/index.html`) serves the exact same rebuilt bundle as `examples/BookingSystem/web/dist` (`index-CToUSLtR.js`, `index-nMGVLrV8.css`).
+    - **Live Edge against Compose (`maria`):** verified at both 1440 px and 375 px that `/rooms/10000000-0000-0000-0000-000000000101` -> clicking a current reservation -> waiting for the reservation panel to finish rendering -> `history.back()` returns cleanly to `/rooms/10000000-0000-0000-0000-000000000101` with the room panel open, and a second `history.back()` returns to `/rooms` (`hist: 4 -> 5 -> 5`, 0 console errors). Also verified fresh direct sign-in at `/reservations/{id}` (0 console errors).
+
+    ## Accepted from the implementer (not repeated)
+
+    - `examples/BookingSystem/web`: `npm run typecheck`, `npm test` (34 files, 445 passed, 0 failed, 0 skipped), `npm run build`.
+    - All checks verified in review attempt 1 (made-up data removal, `docs check`, resolved notes `4c433fe7`/`9b710327`/`cfed6d74`, AC11, AC13, AC14, AC16, and cross-place flows).
+
+    ## Not checked by anybody
+
+    - A real screen reader (NVDA/JAWS/VoiceOver).
+    - A physical mobile device (checked via Edge mobile emulation at 375 and 320 px).
+    - GitHub CI (`dotnet.yml`).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "Read `shared/session.ts` (`location.replace`) and `app/signIn.test.ts`, confirmed Compose `ui` serves the rebuilt bundle (`index-CToUSLtR.js`), and verified live in Edge at both 1440 px and 375 px (`maria`): `/rooms/10000000-0000-0000-0000-000000000101` -> click a current reservation -> wait for the reservation panel to finish rendering -> first `history.back()` returns cleanly to `/rooms/10000000-0000-0000-0000-000000000101` with the room panel open, and a second `history.back()` returns to `/rooms` (`hist: 4 -> 5 -> 5`, 0 console errors). Direct sign-in at `/reservations/{id}` also succeeded with 0 errors."
+      - id: F2
+        change: verified
+        text: "Read `features/hotels/edit/HotelForm.tsx` (`useEffect` clearing `draftName` via `navigate(..., replace: true, state: {})` while `useNameDraft` keeps the initial draft in state) and the extended regression test in `features/hotels/edit/hotelActions.test.ts` (rename to a third name, switch to Hotel A, `window.history.back()`, saved name kept)."
