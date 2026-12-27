@@ -28,7 +28,8 @@ export function ViewTabs<Id extends string>({
   const tabs = useRef<HTMLDivElement>(null);
 
   return (
-    <Tabs onValueChange={(next) => onChange(next as Id)} value={value}>
+    // At the top of the page the tabs touch its heading; under a message of the page they keep their distance.
+    <Tabs className="first:-mt-4" onValueChange={(next) => onChange(next as Id)} value={value}>
       {/* Numbers that grow move the row sideways, never the page. */}
       <div className={supportsSplit ? 'overflow-x-auto' : '-mx-2 overflow-x-auto'} ref={tabs}>
         <Tabs.List aria-label={label}>
