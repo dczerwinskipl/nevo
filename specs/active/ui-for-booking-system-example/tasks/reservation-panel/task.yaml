@@ -1,0 +1,94 @@
+schemaVersion: 1
+id: reservation-panel
+title: See one reservation, confirm it or cancel it
+type: ui-screens
+status: draft
+dependsOn:
+  - reservations-place
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: mockup
+    required: true
+  - kind: specification-document
+    id: ux
+    section: way-through
+    required: true
+  - kind: specification-document
+    id: ux
+    section: usability
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: one-reservation
+    required: true
+  - kind: specification-document
+    id: ux
+    section: narrow-window
+    required: true
+  - kind: specification-document
+    id: ux
+    section: not-in-the-mock
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: what-a-user-can-do
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: data-on-the-screens
+    required: true
+  - kind: specification-document
+    id: backend
+    section: m3-m4-and-m5-reservations
+    required: true
+  - kind: specification-document
+    id: backend
+    section: contracts
+    required: true
+  - kind: specification-document
+    id: backend
+    section: panels-and-addresses
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

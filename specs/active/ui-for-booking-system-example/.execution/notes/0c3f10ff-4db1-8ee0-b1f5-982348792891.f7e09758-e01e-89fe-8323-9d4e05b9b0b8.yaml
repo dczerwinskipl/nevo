@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: f7e09758-e01e-89fe-8323-9d4e05b9b0b8
+noteId: 0c3f10ff-4db1-8ee0-b1f5-982348792891
+previous: null
+at: 2026-12-27T06:38:39.826Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: describe-the-ui writes one text with all proposals for Nevo UI and names these three; it checks first which still apply after the panels are built. An issue or pull request in nevo-specflow is opened only when the owner says so.
+  taskId: describe-the-ui
+  taskTitle: Describe the UI and how somebody new can try it

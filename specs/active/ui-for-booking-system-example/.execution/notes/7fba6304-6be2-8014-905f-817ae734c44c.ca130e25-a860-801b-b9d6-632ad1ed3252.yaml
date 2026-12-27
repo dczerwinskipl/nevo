@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: ca130e25-a860-801b-b9d6-632ad1ed3252
+noteId: 7fba6304-6be2-8014-905f-817ae734c44c
+previous: null
+at: 2026-12-27T06:38:44.505Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The cause goes: real-rights-and-names removes the rule that made-up reservations take rooms away from the real free rooms. reservations-place checks the several hundred rows with real reservations, most of them cancelled."
+  taskId: real-rights-and-names
+  taskTitle: Show the real rights and names of hotels

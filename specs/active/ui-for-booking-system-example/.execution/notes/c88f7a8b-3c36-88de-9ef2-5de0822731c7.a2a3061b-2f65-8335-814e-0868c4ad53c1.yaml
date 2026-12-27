@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: a2a3061b-2f65-8335-814e-0868c4ad53c1
+noteId: c88f7a8b-3c36-88de-9ef2-5de0822731c7
+previous: null
+at: 2026-12-27T06:38:43.470Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: retarget
+  targetTaskId: describe-the-ui
+  reason: document-the-ui is replaced by describe-the-ui, whose scope names both sentences.

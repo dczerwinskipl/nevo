@@ -1,0 +1,83 @@
+schemaVersion: 1
+id: reserve-room
+title: Reserve a room for the guest
+type: ui-screens
+status: draft
+dependsOn:
+  - choose-room
+  - reservation-panel
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: mockup
+    required: true
+  - kind: specification-document
+    id: ux
+    section: a-new-stay-the-main-way
+    required: true
+  - kind: specification-document
+    id: ux
+    section: usability
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: rights-that-cannot-be-read
+    required: true
+  - kind: specification-document
+    id: ux
+    section: new-reservation
+    required: true
+  - kind: specification-document
+    id: ux
+    section: not-in-the-mock
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: data-on-the-screens
+    required: true
+  - kind: specification-document
+    id: backend
+    section: panels-and-addresses
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

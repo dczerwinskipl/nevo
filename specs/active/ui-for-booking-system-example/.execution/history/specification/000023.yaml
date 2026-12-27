@@ -1,0 +1,189 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown
+attempt: 3
+sequence: 23
+startedAt: 2026-12-27T06:33:57.150Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+hostData:
+  kind: agent-attempt
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T06:39:49.142Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+requestDigest: 72f5aa505671eaef8938c8f386fa27968bd88dc9fc9835865fd91b4c382071f9
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    ## Result
+
+    Eleven new draft Tasks follow the screens as they were designed again (a list with a panel beside it). Ten approved Tasks that were not started describe the earlier pages and dialogs, so their cancelling is proposed; the owner confirms it. The six finished Tasks stay as they are.
+
+    ## Order
+
+    1. `real-rights-and-names`: the frame uses the real rights and hotels.
+    2. `list-with-panel`: the shared list and panel, addresses, the bar of actions; `new-stay` goes.
+    3. `hotels-place` and `choose-room`, independent of each other.
+    4. `reservations-place`, then `reservation-panel`.
+    5. `reserve-room`, `change-stay-dates` and `rooms-place`, independent of each other.
+    6. `whole-application-check`, then `describe-the-ui`.
+
+    ## What replaces what
+
+    | Cancelled | Replaced by |
+    |---|---|
+    | connect-rights-and-hotels | real-rights-and-names, hotels-place |
+    | find-free-room | choose-room |
+    | hold-and-confirm | reserve-room, reservation-panel |
+    | one-reservation | reservation-panel |
+    | reservation-list | reservations-place |
+    | change-dates | change-stay-dates |
+    | rooms-screen | rooms-place |
+    | hotels-screen | hotels-place |
+    | connect-reservations | each screen Task, whole-application-check |
+    | document-the-ui | describe-the-ui |
+
+    ## Acceptance criteria
+
+    - AC1, AC2, AC12: `reserve-room`; AC2, AC3, AC7, AC11, AC13 for confirming and cancelling: `reservation-panel`.
+    - AC3, AC4: `reservations-place`. AC5, AC6: `change-stay-dates`. AC7, AC8: `rooms-place`. AC19: `hotels-place`. AC9, AC10: `real-rights-and-names`.
+    - AC14: every screen Task. AC9, AC11, AC13, AC14, AC16 and all examples of `ux.md` again: `whole-application-check`. AC18: `describe-the-ui`.
+    - AC15 and AC17 belong to finished Tasks.
+
+    ## Decisions to check
+
+    - `choose-room` comes before the list, although the handoff names the list before reserving: the filter of the list uses the same calendar. Choosing holds nothing. Reserving itself comes after the list and the panel of a reservation.
+    - There are no separate Tasks that connect a screen. The API is built, and the workflow of a screen Task connects it in "Implement in full", after the owner accepts the screen.
+    - Made-up data answer only for a `?state=` in the development server. `whole-application-check` deletes them.
+    - "Reserve room" and "Change dates" cannot be used until `reserve-room` and `change-stay-dates` are built.
+
+    ## Risks
+
+    - `list-with-panel` and `reservation-panel` are the largest Tasks.
+    - The checks across services need Docker. A shorter hold is set with `Reservations__TimeToConfirm`; the code reads this setting, but it was not tried in a running system.
+
+    ## Notes
+
+    - Two were answered by the new `ux.md` and are done: S2 (what waits has its own tab) and S6 (no place New stay).
+    - Six are given to Tasks and stay open until those are built: `real-rights-and-names` has one, `describe-the-ui` has five. Four of the five are proposals for Nevo UI; an issue or pull request is opened only when the owner says so.
+
+    ## Checks
+
+    - Run: `specs documents validate` (valid); the context references of all new Tasks resolve; no finding is open.
+    - Not run: build and tests, because no project code changed.
+    - No document of the Specification was changed. `screen-data.md` still calls M1 to M5 missing, as its history; `backend.md` says that they are built.
+  artifacts: []
+confirmation:
+  state: pending
+  hostData:
+    kind: owner-decisions
+    taskDecisions:
+      - taskId: connect-rights-and-hotels
+        status: cancelled
+        reason: Replaced by real-rights-and-names (frame) and hotels-place (actions on hotels).
+      - taskId: find-free-room
+        status: cancelled
+        reason: Describes the earlier page New stay. Replaced by choose-room.
+      - taskId: hold-and-confirm
+        status: cancelled
+        reason: Describes the earlier page New stay. Replaced by reserve-room and reservation-panel.
+      - taskId: one-reservation
+        status: cancelled
+        reason: Describes a page and a dialog. Replaced by reservation-panel.
+      - taskId: change-dates
+        status: cancelled
+        reason: Describes a dialog. Replaced by change-stay-dates.
+      - taskId: reservation-list
+        status: cancelled
+        reason: Describes the earlier list. Replaced by reservations-place.
+      - taskId: rooms-screen
+        status: cancelled
+        reason: Describes dialogs. Replaced by rooms-place.
+      - taskId: hotels-screen
+        status: cancelled
+        reason: Describes dialogs. Replaced by hotels-place.
+      - taskId: connect-reservations
+        status: cancelled
+        reason: The API exists, so each screen is connected in its own Task. The checks across the services are in whole-application-check.
+      - taskId: document-the-ui
+        status: cancelled
+        reason: Depends on a cancelled Task and names the earlier calendar. Replaced by describe-the-ui.

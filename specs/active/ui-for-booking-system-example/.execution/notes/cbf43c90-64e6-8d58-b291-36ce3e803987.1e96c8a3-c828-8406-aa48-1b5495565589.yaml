@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 1e96c8a3-c828-8406-aa48-1b5495565589
+noteId: cbf43c90-64e6-8d58-b291-36ce3e803987
+previous: null
+at: 2026-12-27T06:38:41.603Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "One of the proposals for Nevo UI in the scope of describe-the-ui: which step of a panel is shown. list-with-panel builds the way around it from backend.md."
+  taskId: describe-the-ui
+  taskTitle: Describe the UI and how somebody new can try it

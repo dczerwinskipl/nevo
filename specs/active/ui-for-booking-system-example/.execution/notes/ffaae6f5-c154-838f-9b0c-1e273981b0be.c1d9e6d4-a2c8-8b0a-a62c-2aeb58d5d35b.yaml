@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: c1d9e6d4-a2c8-8b0a-a62c-2aeb58d5d35b
+noteId: ffaae6f5-c154-838f-9b0c-1e273981b0be
+previous: null
+at: 2026-12-27T06:38:45.494Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "The screens were designed again: S6 in ux.md says that there is no place New stay and that Add reservation on Reservations opens the panel. find-free-room is replaced by choose-room, written from that."
+  refs:
+    - path: specs/active/ui-for-booking-system-example/ux.md

@@ -16,3 +16,14 @@ tasks:
   - id: connect-rights-and-hotels
   - id: connect-reservations
   - id: document-the-ui
+  - id: real-rights-and-names
+  - id: list-with-panel
+  - id: hotels-place
+  - id: choose-room
+  - id: reservations-place
+  - id: reservation-panel
+  - id: reserve-room
+  - id: change-stay-dates
+  - id: rooms-place
+  - id: whole-application-check
+  - id: describe-the-ui
