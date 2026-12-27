@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@internationalized/date';
-import { Field, NumberInput, Typography } from '@nevo/ui';
+import { Field, InlineNote, NumberInput, Typography } from '@nevo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,6 +33,8 @@ export function ChooseRoom() {
           <Field className="w-32 grid-cols-[minmax(0,1fr)]">
             <Field.Label>{t('reservations.people')}</Field.Label>
             <NumberInput
+              decrementAriaLabel={t('reservations.fewerPeople')}
+              incrementAriaLabel={t('reservations.morePeople')}
               maxValue={MOST_PEOPLE}
               minValue={1}
               onChange={(people) => Number.isFinite(people) && change({ people })}
@@ -41,6 +43,13 @@ export function ChooseRoom() {
             />
           </Field>
         </div>
+
+        {/* The calendar shows other days than the address names, so it has to be said. */}
+        {stay.unusable ? (
+          <div role="alert">
+            <InlineNote tone="danger">{t('reservations.earliestArrival', { day: dayText.short(first) })}</InlineNote>
+          </div>
+        ) : null}
 
         <StayCalendar
           firstDay={first}

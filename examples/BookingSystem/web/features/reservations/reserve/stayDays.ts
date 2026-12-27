@@ -5,6 +5,8 @@ export interface Stay {
   arrival: CalendarDate;
   departure: CalendarDate;
   people: number;
+  /** The address names days that cannot be reserved; the days here are then not those that somebody chose. */
+  unusable: boolean;
 }
 
 export const DEFAULT_PEOPLE = 2;
@@ -23,7 +25,7 @@ function dayOf(value: unknown) {
   }
 }
 
-/** What the address asks for; anything that cannot be reserved is replaced by the first night from `first`. */
+/** What the address asks for; days that it does not name or that cannot be reserved are the first night from `first`. */
 export function stayOf(search: object, first: CalendarDate): Stay {
   const { arrival, departure, people } = search as Partial<Record<'arrival' | 'departure' | 'people', unknown>>;
   const from = dayOf(arrival);
@@ -33,6 +35,7 @@ export function stayOf(search: object, first: CalendarDate): Stay {
   return {
     arrival: valid ? from : first,
     departure: valid ? to : first.add({ days: 1 }),
+    unusable: !valid && (arrival !== undefined || departure !== undefined),
     people:
       typeof people === 'number' && Number.isInteger(people) && people >= 1
         ? Math.min(people, MOST_PEOPLE)

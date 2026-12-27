@@ -27,10 +27,11 @@ export function useStay() {
   const first = firstArrival(localToday, today('UTC'));
   const stay = stayOf(search, first);
 
-  const inAddress = ({ arrival, departure, people }: Stay) => ({
-    arrival: arrival.toString(),
-    departure: departure.toString(),
-    people,
+  /** Only what is given, so that a change of the people does not replace days that somebody chose. */
+  const inAddress = ({ arrival, departure, people }: Partial<Stay>) => ({
+    ...(arrival && { arrival: arrival.toString() }),
+    ...(departure && { departure: departure.toString() }),
+    ...(people !== undefined && { people }),
   });
   const go = (to: string, changes: object, replace = false) =>
     void navigate({
@@ -46,8 +47,11 @@ export function useStay() {
     today: localToday,
     roomId: typeof search.stayRoom === 'string' ? search.stayRoom : undefined,
     onSummary: pathname === SUMMARY,
-    change: (changes: Partial<Stay>) => go(CHOOSE, inAddress({ ...stay, ...changes }), true),
-    /** The days go into the address with the room, so that they are still the same after midnight. */
+    change: (changes: Partial<Stay>) => go(CHOOSE, inAddress(changes), true),
+    /**
+     * The days go into the address with the room: after midnight the summary then still knows which days were meant,
+     * and leads back to choose others when they have passed.
+     */
     chooseRoom: (roomId: string) => go(SUMMARY, { ...inAddress(stay), stayRoom: roomId }),
     chooseAnother: () => go(CHOOSE, {}),
   };

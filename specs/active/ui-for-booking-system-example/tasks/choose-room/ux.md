@@ -30,7 +30,9 @@ empty until its own Task.
 | Days of the week are "pon, wt, śr, czw, pt, sob, niedz"; a day in words is "wt 5 sty", "pon 28 gru" | The names the browser gives for Polish; the mockup wrote two letters |
 | The week starts on Monday in English too | The mockup is Polish only; one grid for both languages |
 | The arrows of the calendar move five weeks | What the range calendar of `react-aria-components` does with five visible weeks |
-| While the departure is chosen, the days under the pointer are marked up to it, and a day can also be dragged | The same component |
+| While the departure is chosen, the days under the pointer are marked up to it, and a stay can also be dragged out | The same component |
+| Dragging the arrival or the departure of the chosen stay moves that end; the other stays | The same component |
+| Days in the address that can no longer be chosen are said above the calendar, "The earliest possible arrival is {day}.", and the summary leads back to step 1 | The calendar then shows other days than the address names; the sentence is the one of `ux.md` |
 | Leaving the calendar in the middle of a choice (for example to change the number of people) brings the former days back | Otherwise the component would take the day under the pointer as the departure |
 | Rows of rooms are taller | `InformationList` of Nevo UI, as in the other lists |
 | Rooms too small for the guests come largest first, then by name | The nearest to fitting first; `ux.md` does not say the order of this group |

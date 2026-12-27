@@ -60,6 +60,7 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
   const { supportsSplit } = useWorkspaceCapabilities();
   const choice = useArrivalChoice();
   const [focused, setFocused] = useOpenedAt(value.arrival, today, locale);
+  const weekStart = startOfWeek(today, locale, 'mon');
 
   return (
     <I18nProvider locale={locale}>
@@ -71,7 +72,7 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
         firstDayOfWeek="mon"
         focusedValue={focused}
         isDateUnavailable={(day) => day.compare(firstDay) < 0}
-        minValue={startOfWeek(today, locale, 'mon')}
+        minValue={weekStart}
         onChange={(range) => {
           const period = choice.take(range as { start: CalendarDate; end: CalendarDate });
           if (period) {
@@ -85,7 +86,12 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
       >
         <CalendarHeading labels={labels} locale={locale} />
         <FollowArrival choice={choice} onPending={onPending} />
-        <CalendarGrid className="w-full table-fixed border-collapse" weekdayStyle="short">
+        <CalendarGrid
+          className="w-full table-fixed border-collapse"
+          // The grid would add the days of the first month only to its name, and it shows five weeks.
+          render={(props) => <table {...props} aria-label={labels.calendar} />}
+          weekdayStyle="short"
+        >
           <CalendarGridHeader>
             {(weekday) => (
               <CalendarHeaderCell className="pb-1">
@@ -113,6 +119,18 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
                   )
                 }
                 date={day}
+                // The week of today begins the calendar, so its Monday is called the first available date, which a day
+                // before `firstDay` is not. The words come last in the name of the day.
+                render={(props) => (
+                  <div
+                    {...props}
+                    aria-label={
+                      day.compare(weekStart) === 0 && day.compare(firstDay) < 0
+                        ? props['aria-label']?.replace(/, [^,]*$/, '')
+                        : props['aria-label']
+                    }
+                  />
+                )}
               >
                 {({ formattedDate }) => {
                   const note =

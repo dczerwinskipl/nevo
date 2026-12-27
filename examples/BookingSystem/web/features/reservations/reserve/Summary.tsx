@@ -19,9 +19,14 @@ export function Summary() {
   const rooms = useRooms(hotelId);
   const room = rooms.data && roomsInUse(rooms.data).find((one) => one.roomId === roomId);
 
-  // A room of another hotel, or one that is out of use: the same days and people, the rooms of this hotel.
-  if (onSummary && rooms.data && !room) {
+  // Days that can no longer be reserved, a room of another hotel or one that is out of use: back to the first step
+  // with the same address.
+  if (onSummary && (stay.unusable || (rooms.data && !room))) {
     return <Navigate replace resetScroll={false} search to={CHOOSE} />;
+  }
+  // A step that is being left shows no other days than the chosen ones.
+  if (stay.unusable) {
+    return null;
   }
 
   const facts: readonly (readonly [string, string])[] = [
@@ -46,7 +51,8 @@ export function Summary() {
       }
     >
       {room ? (
-        <div className="grid gap-4">
+        // A column that may shrink, so that a long name without spaces breaks.
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <Typography as="h3" className="m-0 break-words text-content-primary" variant="title-lg">
             {room.name}
           </Typography>

@@ -38,8 +38,14 @@ describe('the stay of an address', () => {
     ['the departure is before the arrival', '2027-01-05', '2027-01-04'],
     ['a day does not exist', '2027-02-30', '2027-03-02'],
     ['a day is not a day', 'soon', '2027-03-02'],
-  ])('is the first night when %s', (_, arrival, departure) => {
+  ])('is the first night, and says so, when %s', (_, arrival, departure) => {
     expect(of({ arrival, departure })).toEqual(['2026-12-28', '2026-12-29', 2]);
+    expect(stayOf({ arrival, departure }, FIRST).unusable).toBe(true);
+  });
+
+  it('has nothing to say about an address without days or with days that can be reserved', () => {
+    expect(stayOf({ people: 3 }, FIRST).unusable).toBe(false);
+    expect(stayOf({ arrival: '2026-12-28', departure: '2026-12-29' }, FIRST).unusable).toBe(false);
   });
 
   it.each([

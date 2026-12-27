@@ -134,6 +134,24 @@ describe('the summary', () => {
     expect(shown()).not.toContain('B 201');
   });
 
+  it('leads to the first step, which says why, when the arrival of the address has passed', async () => {
+    const passed = 'arrival=2020-01-05&departure=2020-01-08&people=2';
+
+    await application(`/reservations/new/summary?${passed}&stayRoom=${ROOM_1}`);
+
+    expect(heading()).toBe('New reservation');
+    expect(window.location.pathname).toBe('/reservations/new');
+    expect(address()).toContain(passed);
+    expect(screen.getByRole('alert').textContent).toMatch(/^The earliest possible arrival is tomorrow /);
+
+    // Another number of people does not choose days.
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'More people' })));
+    await settle();
+    expect(address()).toContain('arrival=2020-01-05&departure=2020-01-08&people=3');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Fewer people' })).toBeTruthy();
+  });
+
   it('stays while the rooms cannot be read, and shows the room when they can', async () => {
     roomsOfHotel({ status: 500, body: {} });
     await application(`/reservations/new/summary?${DAYS}&stayRoom=${ROOM_1}`);

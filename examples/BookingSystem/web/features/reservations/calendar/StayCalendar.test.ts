@@ -49,7 +49,7 @@ function open(today = day(1, 5), arrival = today.add({ days: 1 })) {
 
 const cell = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('[role=gridcell] [role=button]')].find((one) =>
-    new RegExp(`(^|, )\\w+day, ${label} 2099($| selected|, First)`).test(one.getAttribute('aria-label')!),
+    new RegExp(`(^|, )\\w+day, ${label} 2099($| selected)`).test(one.getAttribute('aria-label')!),
   )!;
 const click = (label: string) => act(async () => void fireEvent.click(cell(label)));
 const key = (name: string) =>
@@ -57,6 +57,25 @@ const key = (name: string) =>
     fireEvent.keyDown(document.activeElement!, { key: name });
     fireEvent.keyUp(document.activeElement!, { key: name });
   });
+/** A mouse has a size; a press without one is taken for the press of a screen reader. */
+const pointer = (type: 'pointerDown' | 'pointerUp' | 'pointerOver' | 'pointerOut' | 'click', label: string) =>
+  act(async () =>
+    void fireEvent[type](cell(label), {
+      pointerType: 'mouse',
+      pointerId: 1,
+      button: 0,
+      width: 1,
+      height: 1,
+      isPrimary: true,
+      detail: 1,
+    }),
+  );
+const drag = async (from: string, to: string) => {
+  await pointer('pointerDown', from);
+  await pointer('pointerOut', from);
+  await pointer('pointerOver', to);
+  await pointer('pointerUp', to);
+};
 const focusChosen = () => act(async () => document.querySelector<HTMLElement>('[role=gridcell] [tabindex="0"]')!.focus());
 
 it('takes the first click as the arrival and the second as the departure', async () => {
@@ -138,4 +157,51 @@ it('opens at the week of an arrival that is far ahead', () => {
 
   expect(cell('10 June')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Earlier' })).toHaveProperty('disabled', false);
+});
+
+// The calendar opens with 6 to 8 January chosen.
+it.each([
+  ['the arrival to an earlier day, which keeps the departure', '6 January', '5 January', '2099-01-05 2099-01-08', day(1, 2)],
+  ['the arrival to a later day, which keeps the departure', '6 January', '7 January', '2099-01-07 2099-01-08', day(1, 5)],
+  ['the departure, which keeps the arrival', '8 January', '12 January', '2099-01-06 2099-01-12', day(1, 5)],
+  ['new days', '13 January', '15 January', '2099-01-13 2099-01-15', day(1, 5)],
+  ['new days backwards', '15 January', '13 January', '2099-01-13 2099-01-15', day(1, 5)],
+])('takes a drag of %s', async (_, from, to, period, today) => {
+  const calendar = open(today, day(1, 6));
+
+  await drag(from, to);
+
+  expect([calendar.chosen, calendar.waiting()]).toEqual([[period], null]);
+});
+
+it('does not ask for a departure while the arrival is dragged', async () => {
+  const calendar = open(day(1, 4), day(1, 6));
+
+  await pointer('pointerDown', '6 January');
+
+  expect(calendar.waiting()).toBeNull();
+});
+
+it('starts a new choice when the arrival of the chosen days is clicked', async () => {
+  const calendar = open(day(1, 4), day(1, 6));
+
+  await pointer('pointerDown', '6 January');
+  await pointer('pointerUp', '6 January');
+  // The press is finished by the click that follows it.
+  await pointer('click', '6 January');
+  expect([calendar.chosen, calendar.waiting()]).toEqual([[], '2099-01-06']);
+
+  await click('9 January');
+  expect(calendar.chosen).toEqual(['2099-01-06 2099-01-09']);
+});
+
+it('calls no day that cannot be chosen available, and names its table without days', () => {
+  open();
+  const names = [...document.querySelectorAll('[role=gridcell] [role=button]')].map((one) =>
+    one.getAttribute('aria-label')!,
+  );
+
+  expect(names[0]).toBe('Monday, 5 January 2099');
+  expect(names.filter((name) => name.includes('available'))).toEqual([]);
+  expect(screen.getByRole('grid').getAttribute('aria-label')).toBe('Days');
 });
