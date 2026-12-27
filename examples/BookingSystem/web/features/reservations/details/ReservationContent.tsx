@@ -20,7 +20,7 @@ import { panelStateOf, type PanelAction } from './panelState';
 import { ProposalFacts } from './ProposalFacts';
 import { ReservationFacts } from './ReservationFacts';
 import { StateBlock } from './StateBlock';
-import { takenNights } from './takenNights';
+import { takenNights } from '../takenNights';
 import { UnreadState } from './UnreadState';
 import { useArrivalAfterHold } from './useArrivalAfterHold';
 import { useReservationActions } from './useReservationActions';
@@ -32,8 +32,8 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
   const navigate = useNavigate();
   const { hotelId, may } = useHotel();
   const stateBlock = useRef<HTMLDivElement>(null);
-  const action = useReservationActions(reservation, readAt, stateBlock);
   const arrived = useArrivalAfterHold(reservation.reservationId, stateBlock);
+  const action = useReservationActions(reservation, readAt, stateBlock, arrived.arrived);
   const clock = useClock(confirmByOf(reservation));
   // A countdown that the server says is over is over, also when the clock here is behind.
   const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
@@ -71,7 +71,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
       : undefined;
 
   const manages = may('reservations.manage') !== false;
-  const unread = action.unread || (arrived.unreadSince !== undefined && arrived.unreadSince === readAt);
+  const { unread } = action;
   const offered: PanelAction[] =
     !manages || unread || action.notice === 'forbidden'
       ? []
@@ -88,6 +88,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
         params: { reservationId: reservation.reservationId },
         search: true,
         resetScroll: false,
+        state: { fromPanel: reservation.reservationId } as never,
       }),
     onKeepPresent: () => void action.run('keepPresent', 'withdraw'),
     onCancel: () => void action.run('cancel', 'cancel'),
@@ -130,7 +131,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        {action.notice === 'changed' || arrived.changed ? (
+        {action.notice === 'changed' ? (
           <Alert role="alert" title={t('reservation.changed')} tone="attention">
             {t('reservation.changedHint')}
           </Alert>

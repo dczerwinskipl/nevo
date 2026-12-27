@@ -1,4 +1,4 @@
-import { takenNights } from '../details/takenNights';
+import { takenNights } from '../takenNights';
 import type { Reservation } from '../read-model';
 
 /**

@@ -1,10 +1,26 @@
 import { proposeReservationDates } from '../api';
-import { contentOf, outcomeOf, type ActionOutcome } from '../details/performAction';
 import { getReservation, type Reservation } from '../read-model';
+import { contentOf, outcomeOf, type ActionOutcome } from '../writeOutcome';
 
 export interface ProposedPeriod {
   start: string;
   end: string;
+}
+
+/** Whether `present` already carries the user's own unanswered proposal on top of `shown`. */
+export function matchesOwnProposal(
+  unanswered: ProposedPeriod | undefined,
+  shown: Reservation,
+  present: Reservation,
+): boolean {
+  return (
+    unanswered !== undefined &&
+    present.status === shown.status &&
+    present.start === shown.start &&
+    present.end === shown.end &&
+    present.proposal?.start === unanswered.start &&
+    present.proposal?.end === unanswered.end
+  );
 }
 
 /**
@@ -24,11 +40,7 @@ export async function proposeDates(
         unanswered !== undefined &&
         unanswered.start === period.start &&
         unanswered.end === period.end &&
-        present.status === shown.status &&
-        present.start === shown.start &&
-        present.end === shown.end &&
-        present.proposal?.start === period.start &&
-        present.proposal?.end === period.end;
+        matchesOwnProposal(unanswered, shown, present);
 
       return ownSucceeded ? { kind: 'done', present } : { kind: 'changed', present };
     }

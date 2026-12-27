@@ -83,8 +83,8 @@ let asked: string[];
 let freeFor: (start: string, end: string) => string[];
 let instead: Map<string, (url: URL, body?: Record<string, string>) => Reply | undefined>;
 
-const refused = (nevoCode: string): Reply => ({ status: 409, body: { nevoCode } });
-const failure = (status: number): Reply => ({ status, body: {} });
+const refused = (nevoCode: string) => ({ status: 409, body: { nevoCode } });
+const failure = (status: number) => ({ status, body: {} });
 
 function applyWrite(path: string, body: Record<string, string>) {
   const id = body.reservationId!;
@@ -106,11 +106,29 @@ function applyWrite(path: string, body: Record<string, string>) {
   }
 }
 
+function overlaps(start: string, end: string, a: string, b: string) {
+  return start < b && end > a;
+}
+
+function defaultFreeFor(start: string, end: string): string[] {
+  const now = Date.now();
+  const held = new Set<string>();
+  for (const one of rows.values()) {
+    if (one.status === 'Cancelled') continue;
+    const ownActive = one.status === 'Confirmed' || (one.confirmBy !== null && Date.parse(one.confirmBy) > now);
+    if (ownActive && overlaps(start, end, one.start, one.end)) held.add(one.roomId);
+    if (one.proposal && Date.parse(one.proposal.confirmBy) > now && overlaps(start, end, one.proposal.start, one.proposal.end)) {
+      held.add(one.roomId);
+    }
+  }
+  return [ROOM_1, ROOM_OF_B].filter((id) => !held.has(id));
+}
+
 function server(...held: Row[]) {
   rows = new Map((held.length ? held : [confirmed()]).map((one) => [one.reservationId, one]));
   sent = [];
   asked = [];
-  freeFor = () => [ROOM_1, ROOM_OF_B];
+  freeFor = defaultFreeFor;
   instead = new Map();
   replyWith((url, request) => {
     const path = url.pathname.replace('/api', '');
@@ -171,8 +189,8 @@ const seesState = (words: string) => sees(() => expect(state()).toContain(words)
 const pause = () => act(() => new Promise((done) => setTimeout(done, 800)));
 
 const calendarCell = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[role=gridcell] [role=button]')].find((one) =>
-    new RegExp(`(^|, )\\w+day, ${label} 2099($| selected)`).test(one.getAttribute('aria-label')!),
+  [...document.querySelectorAll<HTMLElement>('[data-workspace-surface="secondary"]:not([inert]) [role=gridcell] [role=button]')].find(
+    (one) => new RegExp(`(^|, )\\w+day, ${label} 2099($| selected|,)`).test(one.getAttribute('aria-label')!),
   )!;
 
 const pickDays = async (arrival: string, departure: string) => {
@@ -282,7 +300,7 @@ describe('proposing new dates', () => {
     expect(location.pathname).toBe(`/reservations/${ID}/dates`);
   });
 
-  it('recognizes a lost answer on retry without sending a second proposal', async () => {
+  it('recognizes a lost answer on retry without sending a second proposal, even when Availability shows the room held', async () => {
     await application(`/reservations/${ID}/dates`);
     await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
     await pickDays('13 January', '16 January');
@@ -295,6 +313,8 @@ describe('proposing new dates', () => {
     await press('Hold new dates');
     await sees(() => expect(panel()).toContain('Could not hold the new dates'));
     expect(location.pathname).toBe(`/reservations/${ID}/dates`);
+    expect(panel()).not.toContain('the room is not available');
+    expect(button('Hold new dates')).toHaveProperty('disabled', false);
 
     instead.delete('POST /reservations/change-period');
     await pause();
@@ -303,6 +323,130 @@ describe('proposing new dates', () => {
     await seesState('New dates unconfirmed');
     expect(posts()).toEqual(['/reservations/change-period']);
   });
+
+  it('shows the held dates without a changed alert when a focus refetch finds the user own lost-answer proposal', async () => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+
+    instead.set('POST /reservations/change-period', (_url, body) => {
+      applyWrite('/reservations/change-period', body!);
+      return failure(500);
+    });
+    await press('Hold new dates');
+    await sees(() => expect(panel()).toContain('Could not hold the new dates'));
+
+    instead.delete('POST /reservations/change-period');
+    act(() => focusManager.setFocused(true));
+    await settle();
+
+    await seesState('New dates unconfirmed');
+    expect(panel()).not.toContain('Somebody has just changed this reservation');
+  });
+
+  it('ignores a refusal for earlier sent days when other days were chosen meanwhile', async () => {
+    let resolveHold!: (reply: { status?: number; body: unknown }) => void;
+    instead.set('POST /reservations/change-period', () => new Promise((done) => {
+      resolveHold = done;
+    }));
+
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+    await pause();
+
+    await press('Hold new dates');
+
+    // Choose other days while the first hold is still in flight.
+    await pickDays('17 January', '19 January');
+    await sees(() => expect(panel()).toContain('17\u2009–\u200919 Jan 2099, 2 nights: the room is free'));
+
+    await act(async () => resolveHold(refused('room.not-available')));
+    await settle();
+
+    expect(panel()).toContain('17\u2009–\u200919 Jan 2099, 2 nights: the room is free');
+    expect(panel()).not.toContain('the room is not available');
+    expect(button('Hold new dates')).toHaveProperty('disabled', false);
+  });
+
+  it('returns to the reservation panel with changed alert when a colleague changes it during a focus refetch', async () => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+
+    rows.set(ID, confirmed({ proposal: { start: '2099-01-20', end: '2099-01-22', confirmBy: soon() } }));
+    act(() => focusManager.setFocused(true));
+    await settle();
+
+    await seesState('New dates unconfirmed');
+    expect(location.pathname).toBe(`/reservations/${ID}`);
+    expect(panel()).toContain('Somebody has just changed this reservation');
+    expect(panel()).toContain('20\u2009–\u200922 Jan 2099');
+    expect(posts()).toEqual([]);
+
+    // Next action clears the changed alert.
+    await pause();
+    await press('Keep present dates');
+    await seesState('Confirmed');
+    expect(panel()).not.toContain('Somebody has just changed this reservation');
+  });
+
+  it.each([
+    ['cancelled', confirmed({ status: 'Cancelled' }), 'Cancelled'],
+    ['ended', confirmed({ start: '2020-01-01', end: '2020-01-03' }), 'The stay has ended'],
+    ['expired hold', confirmed({ status: 'Pending', confirmBy: past() }), 'Time ran out'],
+    ['active proposal', withProposal(soon()), 'New dates unconfirmed'],
+  ])('redirects /dates to the reservation panel for an ineligible state (%s)', async (_, initial, expectedState) => {
+    server(initial);
+
+    await application(`/reservations/${ID}/dates`);
+
+    await seesState(expectedState);
+    expect(location.pathname).toBe(`/reservations/${ID}`);
+    expect(panel()).not.toContain('Somebody has just changed this reservation');
+    expect(panel()).not.toContain('Choose the day of arrival.');
+  });
+
+  it('focuses the state block when Try again succeeds after an unread hold', async () => {
+    await application(`/reservations/${ID}/dates`);
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+
+    let reads = 0;
+    instead.set('GET /reservations/{id}', () => (++reads >= 2 ? failure(500) : undefined));
+    await press('Hold new dates');
+
+    await sees(() => expect(panel()).toContain('Done, but the present state could not be read'));
+    instead.delete('GET /reservations/{id}');
+    await press('Try again');
+
+    await seesState('New dates unconfirmed');
+    expect(focusedState()).toBe(true);
+  });
+
+  it('returns to the list on a single browser Back after Hold new dates opened from the panel', async () => {
+    const { router } = await application('/reservations');
+    await sees(() => expect(screen.getByRole('button', { name: /A 101/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /A 101/ }), { detail: 1 });
+    await settle();
+    await seesState('Confirmed');
+    await pause();
+
+    await press('Change dates');
+    await sees(() => expect(location.pathname).toBe(`/reservations/${ID}/dates`));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+    await pause();
+
+    await press('Hold new dates');
+    await seesState('New dates unconfirmed');
+    expect(location.pathname).toBe(`/reservations/${ID}`);
+
+    router.history.back();
+    await sees(() => expect(location.pathname).toBe('/reservations'));
+  }, 15000);
 
   it.each(['preliminary', 'concurrency-conflict', 'reservation.cancelled'] as const)(
     'returns to the reservation panel showing the present state when changed (%s)',

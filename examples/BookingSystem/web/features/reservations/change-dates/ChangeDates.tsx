@@ -1,6 +1,7 @@
 import { getLocalTimeZone, parseDate, today, type CalendarDate } from '@internationalized/date';
 import { Alert, Button, InlineNote, Typography } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
@@ -9,10 +10,13 @@ import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { mayReserve } from '../../../shared/rights';
 import { firstArrival } from '../arrivalDays';
+import type { StayDays } from '../calendar/choiceOf';
 import { StayCalendar } from '../calendar/StayCalendar';
 import { useDayText } from '../dayText';
 import type { Reservation } from '../read-model';
-import { useNewDates } from './useNewDates';
+import { useBlockedNights } from './useBlockedNights';
+import { useHoldNewDates } from './useHoldNewDates';
+import { useRoomFreeInDays } from './useRoomFreeInDays';
 
 export function ChangeDates({ reservation: row }: { reservation: Reservation }) {
   const { t, i18n } = useTranslation();
@@ -25,26 +29,36 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
     day.range(start, end) + ', ' + t('reservations.nights', { count: end.compare(start) });
   const start = parseDate(row.start);
   const end = parseDate(row.end);
-  const {
-    blocked,
-    days,
-    pending,
-    setPending,
-    check,
-    checkForbidden,
-    inactive,
-    holding,
-    ending,
-    free,
-    disabled,
-    change,
-    hold: submit,
-  } = useNewDates(row);
+
+  const [days, choose] = useState<StayDays | null>(null);
+  const [pending, setPending] = useState<CalendarDate | null>(null);
+  const blocked = useBlockedNights(row);
+  const { inactive, check, checkForbidden, free } = useRoomFreeInDays(row, days, pending);
+  const { eligible, busy, endingFor, isUnanswered, clear, hold: submit } = useHoldNewDates(row);
+
+  if (!eligible) {
+    return null;
+  }
+
+  const period = days ? { start: days.arrival.toString(), end: days.departure.toString() } : undefined;
+  const ending = endingFor(period);
+  const retryingUnanswered = isUnanswered(period);
+  const available = free || retryingUnanswered;
+  const disabled =
+    !period ||
+    !!pending ||
+    !available ||
+    (!retryingUnanswered && (check.isFetching || check.isError)) ||
+    checkForbidden ||
+    ending === 'refused' ||
+    ending === 'late' ||
+    ending === 'forbidden';
+
   const hold = {
     id: 'hold',
     label: t('dates.hold'),
     disabled,
-    onPress: submit,
+    onPress: () => period && submit(period),
   };
   const barMessage =
     ending === 'failed' ? (
@@ -58,12 +72,13 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
         {t('noLongerAllowed.hint')}
       </Alert>
     ) : undefined;
+
   return (
     <PanelBody
       bar={
         <ActionBar
           actions={[hold]}
-          busy={holding ? 'hold' : undefined}
+          busy={busy ? 'hold' : undefined}
           message={barMessage ? { action: 'hold', content: barMessage } : undefined}
         />
       }
@@ -94,7 +109,10 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
             takenKey: t('reservation.takenKey'),
           }}
           onPending={setPending}
-          onChange={change}
+          onChange={(value) => {
+            clear();
+            choose(value);
+          }}
         />
         <div aria-live="polite">
           {inactive ? (
@@ -105,13 +123,13 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
             <InlineNote tone="attention">
               {t('dates.unavailable', { period: describe(days.arrival, days.departure) })}
             </InlineNote>
-          ) : check.isFetching ? (
+          ) : !retryingUnanswered && check.isFetching ? (
             <InlineNote>{t('dates.checking')}</InlineNote>
           ) : checkForbidden ? (
             <Alert role="alert" tone="danger" title={t('noLongerAllowed.title')}>
               {t('noLongerAllowed.hint')}
             </Alert>
-          ) : check.isError ? (
+          ) : !retryingUnanswered && check.isError ? (
             <Alert
               tone="danger"
               title={t('dates.unknown')}
@@ -124,8 +142,8 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
               {t('dates.notHeld', { dates: day.range(days.arrival, days.departure) })}
             </Alert>
           ) : (
-            <InlineNote icon={free ? 'circle-check' : undefined} tone={free ? 'info' : 'attention'}>
-              {t(free ? 'dates.free' : 'dates.unavailable', { period: describe(days.arrival, days.departure) })}
+            <InlineNote icon={available ? 'circle-check' : undefined} tone={available ? 'info' : 'attention'}>
+              {t(available ? 'dates.free' : 'dates.unavailable', { period: describe(days.arrival, days.departure) })}
             </InlineNote>
           )}
         </div>

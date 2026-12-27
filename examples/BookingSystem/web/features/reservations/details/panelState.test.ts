@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Reservation } from '../read-model';
 import { needsFreeRoom, panelStateOf, type PanelFacts, type RoomFree } from './panelState';
-import { takenNights } from './takenNights';
+import { takenNights } from '../takenNights';
 
 const NOW = Date.parse('2026-03-10T12:00:00Z');
 const running = '2026-03-10T12:10:00Z';

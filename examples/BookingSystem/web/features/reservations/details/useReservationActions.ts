@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
 import { freeRoomsKey } from '../../rooms/read-model';
+import type { JustHeld } from '../arrivalHandoff';
 import { confirmByOf, readAgain, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
-import { performAction, type ActionOutcome, type ReservationAction } from './performAction';
+import type { ActionOutcome } from '../writeOutcome';
+import { performAction, type ReservationAction } from './performAction';
 
 /** What the last action ended with, where the panel has something to say about it. */
 type Ending =
@@ -24,11 +26,23 @@ interface Said {
   late?: boolean;
 }
 
+const endingOfArrival = (arrived?: JustHeld): Ending | undefined =>
+  arrived?.changed
+    ? { kind: 'changed' }
+    : arrived?.unreadSince !== undefined
+      ? { kind: 'unread', since: arrived.unreadSince }
+      : undefined;
+
 /**
  * The action of a reservation that is under way, and what its answer means for the panel. `readAt`: when the shown
  * reservation was read. `state`: the block that says the state, for the focus.
  */
-export function useReservationActions(reservation: Reservation, readAt: number, state: RefObject<HTMLElement | null>) {
+export function useReservationActions(
+  reservation: Reservation,
+  readAt: number,
+  state: RefObject<HTMLElement | null>,
+  arrived?: JustHeld,
+) {
   const { t } = useTranslation();
   const notify = useNotify();
   const navigate = useNavigate();
@@ -39,7 +53,15 @@ export function useReservationActions(reservation: Reservation, readAt: number, 
     networkMode: 'always',
   });
   const [busy, setBusy] = useState<string>();
-  const [ending, setEnding] = useState<Ending>();
+  const [ending, setEnding] = useState<Ending | undefined>(() => endingOfArrival(arrived));
+  const [seenArrival, setSeenArrival] = useState(arrived);
+  if (arrived !== seenArrival) {
+    setSeenArrival(arrived);
+    const next = endingOfArrival(arrived);
+    if (next) {
+      setEnding(next);
+    }
+  }
   const [said, setSaid] = useState<Said>({});
   // Also for a second press before the next rendering.
   const sending = useRef(false);

@@ -1,29 +1,35 @@
 import { useRouterState } from '@tanstack/react-router';
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 
-/**
- * State carried into the panel of a reservation after holding it from the summary, from "Reserve again", or from
- * "Change dates". Only "Reserve again" has a former reservation (`oldKept`); only a first hold has `room`.
- */
-export interface JustHeld {
-  id: string;
-  oldKept?: boolean;
-  room?: string;
-  /** Somebody changed the reservation while proposing new dates. */
-  changed?: boolean;
-  /** New dates were held, but the reading after it failed. */
-  unreadSince?: number;
-}
+import { withoutSlash } from '../../../shared/panel/panel';
+import { takeArrivalHandoff, type JustHeld } from '../arrivalHandoff';
 
 /** Missing when this reservation was not reached from a hold or date change. */
 export function useJustHeld(reservationId: string) {
-  return useRouterState({
+  const { fromRoute, onDetails } = useRouterState({
     select: (router) => {
       const { justHeld } = router.location.state as { justHeld?: JustHeld };
 
-      return justHeld?.id === reservationId ? justHeld : undefined;
+      return {
+        fromRoute: justHeld?.id === reservationId ? justHeld : undefined,
+        onDetails: withoutSlash(router.location.pathname) === `/reservations/${reservationId}`,
+      };
     },
   });
+  const [fromBack, setFromBack] = useState<JustHeld | undefined>(() =>
+    onDetails ? takeArrivalHandoff(reservationId) : undefined,
+  );
+  useEffect(() => {
+    if (!onDetails) {
+      return;
+    }
+    const next = takeArrivalHandoff(reservationId);
+    if (next) {
+      setFromBack(next);
+    }
+  }, [onDetails, reservationId]);
+
+  return fromRoute ?? (fromBack?.id === reservationId ? fromBack : undefined);
 }
 
 /**
@@ -32,18 +38,19 @@ export function useJustHeld(reservationId: string) {
  */
 export function useArrivalAfterHold(reservationId: string, state: RefObject<HTMLElement | null>) {
   const arrived = useJustHeld(reservationId);
-  const here = arrived !== undefined;
+  const focusState = arrived !== undefined && arrived.unreadSince === undefined;
   useEffect(() => {
-    if (!here) {
+    if (!focusState) {
       return;
     }
     // After the panel has opened and Nevo UI has tried its own focus.
     const timer = setTimeout(() => state.current?.focus(), 300);
 
     return () => clearTimeout(timer);
-  }, [here, state]);
+  }, [arrived, focusState, state]);
 
   return {
+    arrived,
     oldKept: arrived?.oldKept === true,
     changed: arrived?.changed === true,
     unreadSince: arrived?.unreadSince,

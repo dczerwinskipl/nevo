@@ -1,6 +1,6 @@
 import { parseDate } from '@internationalized/date';
 
-import type { Reservation } from '../read-model';
+import type { Reservation } from './read-model';
 
 /** The nights of a period, `yyyy-MM-dd`, the end not included. */
 function nightsBetween(start: string, end: string) {
