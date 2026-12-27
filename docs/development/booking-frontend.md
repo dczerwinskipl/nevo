@@ -160,6 +160,7 @@ once it is applied.
 | `no-rooms-in-use` | the hotel has no room: "Add reservation" cannot be used |
 | `rooms-loading`, `rooms-slow` | free rooms that never answer, or answer after 8 seconds |
 | `free-rooms-unreadable` | "Free rooms cannot be checked now" |
+| `free-rooms-forbidden` | "You no longer have access to this": the right to read was taken away |
 | `no-hotels`, `no-hotels-reception` | a right for all hotels and no hotel, with and without the right to name one |
 | `hotels-unreadable` | "Could not load the hotels" |
 | `all-hotels`, `many-hotels` | a right for all hotels, with three invented hotels or 32 with long names: "Add hotel" |

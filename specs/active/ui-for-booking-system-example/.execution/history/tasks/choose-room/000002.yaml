@@ -1,0 +1,125 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: choose-room
+kind: attempt
+step: implement
+attempt: 1
+sequence: 2
+startedAt: 2026-12-27T08:42:13.669Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+hostData:
+  kind: agent-attempt
+  attemptId: 60e26b09-d47f-483b-8725-673790d86d71
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: b243ab096f984d3bcb201047dbb8ec9e6ea1bfe174a2afa83a7126356c40810c
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-27T08:58:19.065Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a1246b81-05d4-4169-8d46-6ee91afe558f
+requestDigest: 7ffd37efae0df70d7c906d8d0ff8340652c45c9598fd3b1258f3cfc539b5a7c0
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The accepted screens of both steps work with the real API, up to "Reserve room". The reads were already connected in the screens step; this step finished the behaviour, split the structure and added the tests.
+
+    **Changed since the accepted screens**
+    - One new state: a 403 on a read shows "You no longer have access to this" (the text `hotels-place` added to `shared`) in place of "Free rooms cannot be checked now". It is in the approved design (`backend.md`, "What a screen gets"), but **the owner has not seen it** on these screens. To look at it: `?state=free-rooms-forbidden`.
+    - The number of people from the address is at most 99, as the field allows.
+    - Structure, same look: `calendar/` now has `choiceOf` (the rule for the second press), `useArrivalChoice` and `CalendarHeading`; step 1's list is `reserve/FreeRooms.tsx`.
+    - `test-support/application.ts`: `replyWith` lets a test refuse, delay, lose or never answer a request.
+
+    **Tests** (the four of `task.md`)
+    - Rules: `stayDays.test.ts`, `offeredRooms.test.ts`.
+    - Calendar by mouse and keyboard: `StayCalendar.test.ts`.
+    - List with a refused, lost, late and missing answer; summary with a room of another hotel and while the rooms cannot be read; "Add reservation" without a room: `app/newReservation.test.ts`.
+
+    **Checks** (`examples/BookingSystem/web`, after the last code change)
+    - `npm run typecheck`: passed. `npm test`: 17 files, 229 passed, 0 failed, 0 skipped. `npm run build`: passed; the build has no made-up rooms.
+    - `nevo-specflow docs check --write`: OK, 70 documents. `git diff --check`: clean.
+    - One run of an earlier version of `newReservation.test.ts` had one failure that did not come back; the assertions that wait for a request now retry. Nine full runs since then passed.
+    - Running Compose setup, `ui` rebuilt (both compose files, only `ui` recreated), Edge, real data: 1440 pl light, 1024 en dark, 375 pl dark, 320 en light: choose days, summary, "Choose another room" (focus returns to the row), nobody large enough. No script errors, no sideways scrolling.
+    - As `anna`: summary in Hotel A, change to Hotel B, "Back": Hotel B stays, step 1 has the same days and B 201.
+    - Availability stopped: "cannot be checked"; after its start "Try again" shows the rooms. RoomManagement stopped with the panel open: other days still list the rooms (read before), the summary shows; after a reload it says "cannot be checked" and keeps its address; after the start "Try again" shows the room. Both services are running again.
+    - Dev server: the made-up states at 1440 and 375 pl light, 1024 and 320 en dark, and the 403 state at 1440, 375 and 320. Not every state in every language and theme combination.
+
+    **Not checked:** a screen reader, a real phone, GitHub CI. No .NET file changed, so no .NET build or tests.
+
+    **For the review:** `hotels-place` committed on this branch between the two steps of this Task and also changed `made-up.ts`, `PanelRow` and the bar of actions; review this Task by its own two commits, not by the range between them.
+  artifacts: []

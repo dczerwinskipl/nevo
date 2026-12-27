@@ -1,7 +1,8 @@
 import { Alert, Button } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
-export function RoomsUnreadable({ onRetry }: { onRetry: () => void }) {
+/** Why no free room is shown: the rooms cannot be read now, or the right to read them was taken away. */
+export function RoomsUnreadable({ forbidden, onRetry }: { forbidden: boolean; onRetry: () => void }) {
   const { t } = useTranslation();
 
   return (
@@ -12,10 +13,10 @@ export function RoomsUnreadable({ onRetry }: { onRetry: () => void }) {
         </Button>
       }
       role="alert"
-      title={t('reservations.cannotCheck')}
+      title={t(forbidden ? 'noLongerAllowed.title' : 'reservations.cannotCheck')}
       tone="danger"
     >
-      {t('reservations.stillAvailable')}
+      {t(forbidden ? 'noLongerAllowed.hint' : 'reservations.stillAvailable')}
     </Alert>
   );
 }

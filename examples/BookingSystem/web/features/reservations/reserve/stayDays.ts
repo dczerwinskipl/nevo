@@ -8,6 +8,7 @@ export interface Stay {
 }
 
 export const DEFAULT_PEOPLE = 2;
+export const MOST_PEOPLE = 99;
 
 /** The later "tomorrow" of the local calendar and of UTC, so that the server does not refuse it. */
 export function firstArrival(localToday: CalendarDate, utcToday: CalendarDate) {
@@ -32,7 +33,10 @@ export function stayOf(search: object, first: CalendarDate): Stay {
   return {
     arrival: valid ? from : first,
     departure: valid ? to : first.add({ days: 1 }),
-    people: typeof people === 'number' && Number.isInteger(people) && people >= 1 ? people : DEFAULT_PEOPLE,
+    people:
+      typeof people === 'number' && Number.isInteger(people) && people >= 1
+        ? Math.min(people, MOST_PEOPLE)
+        : DEFAULT_PEOPLE,
   };
 }
 

@@ -14,3 +14,6 @@ export const readFreeRooms = (hotelId: string, period: Period): Promise<readonly
 /** All rooms of a hotel, those out of use included. */
 export const readRooms = (hotelId: string): Promise<readonly Room[]> =>
   madeUpRooms(hotelId, () => readAll<Room>(`/rooms?${new URLSearchParams({ hotelId })}`));
+
+/** The right to read was taken away meanwhile. */
+export const isForbidden = (error: unknown) => (error as { status?: number } | null)?.status === 403;

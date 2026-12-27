@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { chooseMadeUpState, madeUpHotels, madeUpRights, madeUpStates } from './made-up';
+import { chooseMadeUpState, madeUpFreeRooms, madeUpHotels, madeUpRights, madeUpRooms, madeUpStates } from './made-up';
 
 const HOTELS = [{ hotelId: '00000000-0000-0000-0000-00000000000a', name: 'Hotel A' }];
 const RIGHTS = { rights: [{ permission: 'rooms.read', allHotels: false, hotels: [HOTELS[0]!.hotelId] }] };
 
+const ROOMS = [{ roomId: 'room', hotelId: HOTELS[0]!.hotelId, name: 'A 1', capacity: 2, status: 'Active' as const }];
+const FREE = [{ roomId: 'room', hotelId: HOTELS[0]!.hotelId }];
+
+const rooms = () => madeUpRooms(HOTELS[0]!.hotelId, () => Promise.resolve(ROOMS));
+const freeRooms = () => madeUpFreeRooms(HOTELS[0]!.hotelId, () => Promise.resolve(FREE));
 const rights = () => madeUpRights('rooms', () => Promise.resolve(RIGHTS));
 const hotels = () => madeUpHotels(() => Promise.resolve(HOTELS));
 
@@ -15,6 +20,15 @@ afterEach(() => vi.unstubAllEnvs());
 it('gives the real answers while nobody chose a state', async () => {
   expect(await rights()).toEqual(RIGHTS);
   expect(await hotels()).toEqual(HOTELS);
+  expect(await rooms()).toEqual(ROOMS);
+  expect(await freeRooms()).toEqual(FREE);
+});
+
+it('offers made-up rooms that are all free in a state of them', async () => {
+  chooseMadeUpState('?state=many-rooms');
+
+  expect(await rooms()).toHaveLength(120);
+  expect((await freeRooms()).map((room) => room.roomId)).toEqual((await rooms()).map((room) => room.roomId));
 });
 
 it('answers for a chosen state until normal is chosen', async () => {

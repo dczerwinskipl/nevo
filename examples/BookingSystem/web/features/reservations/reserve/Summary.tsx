@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
-import { roomsInUse, useRooms } from '../../rooms/read-model';
+import { isForbidden, roomsInUse, useRooms } from '../../rooms/read-model';
 import { useDayText } from './dayText';
 import { RoomsUnreadable } from './RoomsUnreadable';
 import { nightsOf } from './stayDays';
@@ -61,7 +61,7 @@ export function Summary() {
           <InlineNote>{t('reservations.notReserved')}</InlineNote>
         </div>
       ) : rooms.isError ? (
-        <RoomsUnreadable onRetry={() => void rooms.refetch()} />
+        <RoomsUnreadable forbidden={isForbidden(rooms.error)} onRetry={() => void rooms.refetch()} />
       ) : (
         <Skeleton className="h-24" />
       )}

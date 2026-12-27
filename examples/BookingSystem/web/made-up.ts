@@ -28,6 +28,7 @@ export const madeUpStates = [
   'rooms-loading',
   'rooms-slow',
   'free-rooms-unreadable',
+  'free-rooms-forbidden',
   'all-hotels',
   'many-hotels',
   'hotel-rooms-unknown',
@@ -293,6 +294,9 @@ export async function madeUpFreeRooms(
   const chosen = state();
   if (chosen === 'free-rooms-unreadable' || chosen === 'availability-rights-unknown') {
     throw new Error('The free rooms cannot be read.');
+  }
+  if (chosen === 'free-rooms-forbidden') {
+    return Promise.reject({ status: 403 });
   }
   if (chosen === 'rooms-loading') {
     return never();

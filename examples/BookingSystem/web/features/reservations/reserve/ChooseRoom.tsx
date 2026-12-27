@@ -1,42 +1,20 @@
 import type { CalendarDate } from '@internationalized/date';
-import { Field, InlineNote, NumberInput, Skeleton, Typography } from '@nevo/ui';
+import { Field, NumberInput, Typography } from '@nevo/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useHotel } from '../../../shared/hotel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { StayCalendar } from '../calendar/StayCalendar';
 import { useDayText } from './dayText';
-import { RoomRows } from './RoomRows';
-import { RoomsUnreadable } from './RoomsUnreadable';
-import { nightsOf } from './stayDays';
-import { useOfferedRooms } from './useOfferedRooms';
+import { FreeRooms } from './FreeRooms';
+import { MOST_PEOPLE, nightsOf } from './stayDays';
 import { useStay } from './useStay';
 
 export function ChooseRoom() {
   const { t, i18n } = useTranslation();
-  const { hotelId } = useHotel();
   const { stay, first, today, change, chooseRoom } = useStay();
   const [pending, setPending] = useState<CalendarDate | null>(null);
   const dayText = useDayText(today);
-  const rooms = useOfferedRooms(hotelId, stay);
-  const { offered } = rooms;
-
-  const section = (title: string, count?: number) => (
-    <Typography as="h3" className="m-0 text-content-primary" variant="title-md">
-      {title}
-      {count === undefined ? null : (
-        <Typography as="span" className="ml-2 text-content-secondary tabular-nums" variant="body-sm">
-          {count}
-        </Typography>
-      )}
-    </Typography>
-  );
-  const line = (text: string) => (
-    <Typography as="p" className="m-0 text-content-secondary" variant="body-md">
-      {text}
-    </Typography>
-  );
 
   return (
     <PanelBody>
@@ -55,7 +33,7 @@ export function ChooseRoom() {
           <Field className="w-32 grid-cols-[minmax(0,1fr)]">
             <Field.Label>{t('reservations.people')}</Field.Label>
             <NumberInput
-              maxValue={99}
+              maxValue={MOST_PEOPLE}
               minValue={1}
               onChange={(people) => Number.isFinite(people) && change({ people })}
               showSteppers
@@ -81,40 +59,7 @@ export function ChooseRoom() {
 
         {/* Not shown while a departure is being chosen, but still as high: nothing above it may scroll away. */}
         <div className={pending ? 'invisible grid gap-4' : 'grid gap-4'}>
-          {rooms.failed ? (
-            <RoomsUnreadable onRetry={rooms.retry} />
-          ) : rooms.loading ? (
-            <div className="grid gap-2">
-              {section(t('reservations.freeRooms'))}
-              <Skeleton className="h-11" />
-              <Skeleton className="h-11" />
-              <Skeleton className="h-11" />
-              {rooms.slow ? (
-                <div role="status">
-                  <InlineNote>{t('panel.slow')}</InlineNote>
-                </div>
-              ) : null}
-            </div>
-          ) : !offered?.total ? (
-            line(t(rooms.noRoom ? 'reservations.noRooms' : 'reservations.noFreeRooms'))
-          ) : (
-            <>
-              <div className="grid gap-2">
-                {section(t('reservations.freeRooms'), offered.total)}
-                {offered.fitting.length ? (
-                  <RoomRows onChoose={chooseRoom} rooms={offered.fitting} />
-                ) : (
-                  line(t('reservations.noneLarge', { count: stay.people }))
-                )}
-              </div>
-              {offered.tooSmall.length ? (
-                <div className="grid gap-2">
-                  {section(t('reservations.tooSmall', { count: stay.people }))}
-                  <RoomRows onChoose={chooseRoom} rooms={offered.tooSmall} />
-                </div>
-              ) : null}
-            </>
-          )}
+          <FreeRooms onChoose={chooseRoom} stay={stay} />
         </div>
       </div>
     </PanelBody>

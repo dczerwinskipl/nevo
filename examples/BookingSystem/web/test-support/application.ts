@@ -57,6 +57,16 @@ function answer(url: URL): unknown {
   return { items, total: items.length };
 }
 
+/** What a test says about a request: an answer, one that comes later, or none ever. Status 0 is a lost connection. */
+export type Reply = { status?: number; body: unknown } | Promise<{ status?: number; body: unknown }> | 'never';
+
+let replies: ((url: URL) => Reply | undefined) | undefined;
+
+/** Answers some requests in place of the usual ones; `undefined` leaves a request to them. */
+export const replyWith = (handler: typeof replies) => {
+  replies = handler;
+};
+
 class Network {
   status = 200;
   readyState = 0;
@@ -71,14 +81,22 @@ class Network {
   addEventListener() {}
   abort() {}
   send() {
-    this.readyState = 4;
-    this.responseText = JSON.stringify(answer(this.url));
-    queueMicrotask(() => this.onloadend?.());
+    const reply = replies?.(this.url) ?? { body: answer(this.url) };
+    if (reply === 'never') {
+      return;
+    }
+    void Promise.resolve(reply).then(({ status = 200, body }) => {
+      this.status = status;
+      this.readyState = 4;
+      this.responseText = JSON.stringify(body);
+      this.onloadend?.();
+    });
   }
 }
 
 /** jsdom lays nothing out: every element is as wide as a window in which the panel stands beside the list. */
 export function wideWindow(width = 1440) {
+  replies = undefined;
   vi.stubGlobal('XMLHttpRequest', Network);
   vi.stubGlobal('scrollTo', () => {});
   vi.stubGlobal('CSS', { escape: (value: string) => value });

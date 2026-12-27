@@ -1,7 +1,6 @@
 import { startOfWeek, type CalendarDate } from '@internationalized/date';
-import { cn, IconButton, Typography, useWorkspaceCapabilities } from '@nevo/ui';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { cn, Typography, useWorkspaceCapabilities } from '@nevo/ui';
+import { useLayoutEffect, useState } from 'react';
 import {
   CalendarCell,
   CalendarGrid,
@@ -10,13 +9,11 @@ import {
   CalendarHeaderCell,
   I18nProvider,
   RangeCalendar,
-  RangeCalendarStateContext,
 } from 'react-aria-components';
 
-export interface StayDays {
-  arrival: CalendarDate;
-  departure: CalendarDate;
-}
+import { CalendarHeading } from './CalendarHeading';
+import type { StayDays } from './choiceOf';
+import { useArrivalChoice, useFollowedArrival } from './useArrivalChoice';
 
 export interface StayCalendarProps {
   value: StayDays;
@@ -45,60 +42,14 @@ function useOpenedAt(arrival: CalendarDate, today: CalendarDate, locale: string)
   return [focused, setFocused] as const;
 }
 
-/** The heading with the months and the way to other weeks, and what the calendar says about the chosen arrival. */
-function Weeks({
-  locale,
-  labels,
-  anchor,
-  restart,
+/** Inside the calendar, where its state can be seen. */
+function FollowArrival({
+  choice,
   onPending,
-  onRestarted,
-}: Pick<StayCalendarProps, 'locale' | 'labels' | 'onPending'> & {
-  anchor: RefObject<CalendarDate | null>;
-  restart: CalendarDate | null;
-  onRestarted: () => void;
-}) {
-  const state = useContext(RangeCalendarStateContext)!;
-  const pending = state.anchorDate as CalendarDate | null;
+}: Pick<StayCalendarProps, 'onPending'> & { choice: ReturnType<typeof useArrivalChoice> }) {
+  useFollowedArrival(choice, onPending);
 
-  useEffect(() => {
-    anchor.current = pending;
-    onPending(pending ?? restart);
-  }, [pending?.toString(), restart?.toString()]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (restart) {
-      state.setAnchorDate(restart);
-      onRestarted();
-    }
-  }, [restart]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const month = (day: CalendarDate) =>
-    new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day.toDate('UTC'));
-  const { start, end } = state.visibleRange;
-  const title = month(start) === month(end) ? month(start) : `${month(start)} – ${month(end)}`;
-
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <Typography as="span" className="text-content-primary" variant="title-sm">
-        {title}
-      </Typography>
-      <span className="flex gap-1">
-        <IconButton
-          aria-label={labels.earlier}
-          disabled={state.isPreviousVisibleRangeInvalid()}
-          icon={ChevronLeft}
-          onClick={() => state.focusPreviousPage()}
-          type="button"
-        />
-        <IconButton
-          aria-label={labels.later}
-          icon={ChevronRight}
-          onClick={() => state.focusNextPage()}
-          type="button"
-        />
-      </span>
-    </div>
-  );
+  return null;
 }
 
 /**
@@ -107,8 +58,7 @@ function Weeks({
  */
 export function StayCalendar({ value, today, firstDay, locale, labels, onChange, onPending }: StayCalendarProps) {
   const { supportsSplit } = useWorkspaceCapabilities();
-  const anchor = useRef<CalendarDate | null>(null);
-  const [restart, setRestart] = useState<CalendarDate | null>(null);
+  const choice = useArrivalChoice();
   const [focused, setFocused] = useOpenedAt(value.arrival, today, locale);
 
   return (
@@ -123,12 +73,9 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
         isDateUnavailable={(day) => day.compare(firstDay) < 0}
         minValue={startOfWeek(today, locale, 'mon')}
         onChange={(range) => {
-          const { start, end } = range as { start: CalendarDate; end: CalendarDate };
-          // A second click on the arrival, or before it, chooses the arrival again.
-          if (start.compare(end) === 0 || anchor.current?.compare(end) === 0) {
-            setRestart(start);
-          } else {
-            onChange({ arrival: start, departure: end });
+          const period = choice.take(range as { start: CalendarDate; end: CalendarDate });
+          if (period) {
+            onChange(period);
           }
         }}
         onFocusChange={(day) => setFocused(day as CalendarDate)}
@@ -136,14 +83,8 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
         value={{ start: value.arrival, end: value.departure }}
         visibleDuration={{ weeks: WEEKS }}
       >
-        <Weeks
-          anchor={anchor}
-          labels={labels}
-          locale={locale}
-          onPending={onPending}
-          onRestarted={() => setRestart(null)}
-          restart={restart}
-        />
+        <CalendarHeading labels={labels} locale={locale} />
+        <FollowArrival choice={choice} onPending={onPending} />
         <CalendarGrid className="w-full table-fixed border-collapse" weekdayStyle="short">
           <CalendarGridHeader>
             {(weekday) => (
