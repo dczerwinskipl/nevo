@@ -87,7 +87,9 @@ export function RoomForm({ room }: { room?: Room }) {
         </Field>
         <Field invalid={error === 'invalid'} className="grid-cols-[minmax(0,1fr)_8rem] items-center">
           <Field.Label>{t('rooms.capacity')}</Field.Label>
+          {/* Workaround until Nevo UI centres the value of NumberInput when showSteppers is set. */}
           <NumberInput
+            className="[&_input]:text-center"
             minValue={1}
             value={draft.capacity}
             onChange={draft.resize}

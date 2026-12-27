@@ -27,37 +27,37 @@ documents:
     path: edit1440.png
     type: mockup
     origin:
-      ref: artifact:fbe215de-1357-4ed6-ac66-fcfa0ee4d424@1
-      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
-      revision: 8e55b9e58625f7a0f4e5617569cd4bf380c82dd89db7b1a2391baae5ee3b91b2
+      ref: artifact:fbe215de-1357-4ed6-ac66-fcfa0ee4d424@2
+      sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+      revision: fcf31bf268ddb6c8498292f67b4b8aa3aadeebf0c7e65468bdac76ae475fd7c6
   - id: mockup-rqfmcj
     path: new1440.png
     type: mockup
     origin:
-      ref: artifact:84fdd6e9-1aea-4045-8889-271c763a5fde@1
-      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
-      revision: 18aac38ba2b531e4d43023e61822a946a3437362a01aff7c612178f96b29226e
+      ref: artifact:84fdd6e9-1aea-4045-8889-271c763a5fde@2
+      sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+      revision: fd3148591eacbbc4d26cdfbb7f2d99c0683ffc57c17198baa2c89d36f1feac77
   - id: mockup-jwblky
     path: ask1440.png
     type: mockup
     origin:
-      ref: artifact:40a49c0d-ce16-4025-b0b1-246211e90b2a@1
-      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
-      revision: 7d8133c5f6ddb67cfdafdcd5db4abba10258148f62d7b2cd818d3541b7b42ddc
+      ref: artifact:40a49c0d-ce16-4025-b0b1-246211e90b2a@2
+      sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+      revision: e35455c7ecd01310d43d31ca9d111465a348fc6720368c8d8b118fbadeefac63
   - id: mockup-fwynec
     path: phoneRooms.png
     type: mockup
     origin:
-      ref: artifact:bb345bd8-2182-4a67-b928-e4d1180fce0d@1
-      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
-      revision: b6ba747ed74a828a6ab49f5825f121a8a45045815692c1556ba4c88c88cf1d0c
+      ref: artifact:bb345bd8-2182-4a67-b928-e4d1180fce0d@2
+      sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+      revision: 1894b499c3f1551e83779c1f56ed74ae4b0d7354bb0396f89b5a400e97df6bb3
   - id: mockup-ltma5n
     path: statesRooms.png
     type: mockup
     origin:
-      ref: artifact:d3a9decc-8e66-403d-8e91-08f3a4085ac9@1
-      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
-      revision: c1552b4234bbc63e8a3fff67afd03d080d49fff1a3728b0fc75d73a0d8ff58f7
+      ref: artifact:d3a9decc-8e66-403d-8e91-08f3a4085ac9@2
+      sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+      revision: e61a907590eabde9d16914c76f979efe62e3663f24af8195d3dd68e02f127f4d
   - id: mockup-mrmd32
     path: emptyRooms.png
     type: mockup
@@ -69,9 +69,9 @@ documents:
     path: moreRooms.png
     type: mockup
     origin:
-      ref: artifact:dd99ffe0-b570-4545-9ba3-5df8321d2d1c@1
-      sessionId: aeb4d054-90c8-4236-8d92-694a8df064d2
-      revision: c76ea2a41b8d5f9fe816eddd930649abb38bc1ca9f393727e788725f4256d4e8
+      ref: artifact:dd99ffe0-b570-4545-9ba3-5df8321d2d1c@2
+      sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+      revision: 3d030112d3297557e66c1f43109f89207e5e211b8e052a27cbffad4b6f844614
 context:
   - kind: specification-document
     id: mockup

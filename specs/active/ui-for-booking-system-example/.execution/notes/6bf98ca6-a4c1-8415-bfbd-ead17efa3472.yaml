@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 6bf98ca6-a4c1-8415-bfbd-ead17efa3472
+kind: idea
+title: NumberInput of Nevo UI right-aligns its value between steppers
+body: |-
+  `NumberInput` with `showSteppers` right-aligns its value next to the `+` button, leaving a wide gap after `−`.
+
+  Where: "For how many people" on the room panel (`features/rooms/edit/RoomForm.tsx`), and the same control is also used for people count in `features/reservations/reserve/ChooseRoom.tsx`.
+
+  Workaround in place: `[&_input]:text-center` on `NumberInput` in `RoomForm.tsx`, with a comment.
+
+  Proposal for Nevo UI: centre-align the input (`text-center`) when `showSteppers` is true, keeping `text-right` only when steppers are hidden.
+source:
+  step: screens
+  stepTitle: Build the screens
+  attempt: 2
+  attemptId: 5295f4fc-e813-4ccd-8cb1-e88d08c8e72a
+  sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+  taskId: rooms-place
+target:
+  taskId: describe-the-ui
+refs:
+  - path: examples/BookingSystem/web/features/rooms/edit/RoomForm.tsx
+  - path: examples/BookingSystem/web/features/reservations/reserve/ChooseRoom.tsx
+createdAt: 2026-12-27T15:23:18.593Z
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
