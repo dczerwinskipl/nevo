@@ -13,5 +13,5 @@ run:
     revision: 9540b7bc13c0d7b69a6c5644795462cdf6b0fcb34f55a6c9abaa57269fbae1a2
   position:
     state: ready
-    step: breakdown
-  lastEntry: 24
+    step: breakdown-review
+  lastEntry: 25

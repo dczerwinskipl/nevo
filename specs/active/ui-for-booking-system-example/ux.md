@@ -177,6 +177,12 @@ The owner also decided on the mocks. S2 and S4 were replaced when the screens we
 - **Rights that cannot be read are not missing rights** ([below](#rights-that-cannot-be-read)).
 - **Every place has an address**, also the tab, the filters, the open panel, and in a new reservation the chosen days, the number of people and the room. After signing in again the user is back at that address (30
   minutes, see [When it does not go straight](#when-it-does-not-go-straight)). "Back" of the browser goes one step back in the panel, then closes it.
+- **An address from another hotel.** The hotel is not in the address. So "Back" after a change of the hotel, a second window or an address opened directly can lead to something in another hotel of the user than the chosen
+  one. The name on the screen is always the hotel of what is shown (AC9). *Assumption,* for both parts:
+  - **A reservation**, also in "Change dates": the application changes to its hotel, as if it had been chosen in the navigation, but the panel stays open. Name, list, number, rights and taken nights are then those of that
+    hotel. Until its hotel is known, nothing of the reservation is shown. A hotel that cannot be chosen (possible only with a right for all hotels, when it is not in the list): "This reservation is not here".
+  - **A room that the chosen hotel does not have** counts as not there, and the hotel stays. The panel of a room says "This room is not here", with "Back to rooms". The summary of a new reservation leads to step 1 with
+    the same days and people, and the free rooms of the chosen hotel. "The same room" and a filter by this room are left out. When the rooms cannot be read, this is not known, and the messages for that case stand.
 - **Read again:** after every action, when a countdown reaches zero, and when the user comes back to the window. Countdowns count by themselves.
 - **Done, but the reading after it failed:** every action answers nothing, so the new state is read afterwards. When only this reading fails, the screen says that the action **was done** and that the
   present state could not be read, with "Try again", which reads and does not repeat the action.
@@ -435,6 +441,8 @@ Small decisions of the designer, made when the screens were described. None chan
 19. Double-click "Reserve room", also when the answer is fast: the reservation is unconfirmed. Double-click "Confirm new dates" while a colleague has changed them: the message is there and nothing is confirmed.
 20. With the keyboard only: "Cancel reservation" → the focus is on "Keep reservation" and the question is read. Enter → the focus is on "Cancel reservation" again.
 21. A stay in A 104, "Change dates", "Reserve the next nights": A 104 stands first as "The same room". Choose days in which it is taken: the panel says so and shows the others.
+22. `anna` opens a reservation in hotel A, changes to hotel B, presses "Back" of the browser: "Hotel A" is on top of the navigation again, and the reservation stands beside the list of hotel A. The same from the summary
+    of a new reservation in hotel A: "Hotel B" stays, and step 1 shows the same days with the rooms of hotel B.
 
 ## Texts
 
@@ -619,6 +627,7 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | Keep room · Take room out of use | Zostaw pokój · Wyłącz pokój |
 | Could not take the room out of use | Nie udało się wyłączyć pokoju |
 | This room was just taken out of use | Ten pokój został przed chwilą wyłączony |
+| This room is not here · Back to rooms | Nie ma tu takiego pokoju · Wróć do pokoi |
 | There is no such room · Nothing fits "{text}". | Nie ma takiego pokoju · Nic nie pasuje do „{text}”. |
 | There are no rooms here · Add the first room, so that it can be reserved. | Nie ma tu pokoi · Dodaj pierwszy pokój, aby można go było rezerwować. |
 | No room is out of use. | Żaden pokój nie jest wyłączony z użytku. |

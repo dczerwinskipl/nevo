@@ -18,11 +18,12 @@ The button "Reserve room": the main way from "Add reservation" to a confirmed st
 - Pressing the button again after a failure uses the same id, and `reservation.already-made` counts as success. A new choice of room or days gets a new id.
 - The reservation stands in the list, in "Waiting" and in the navigation at once.
 - Leaving step 1 or 2 leaves nothing behind.
+- A change of the hotel before the answer came counts as going to another place: the reservation belongs to the former hotel, the chosen one stays, and only the short message says that the room is held.
 - After reserving, the browser goes back to the choice of a room, never to the summary.
 
 ## Tests
 
-- The hook: each refusal code, 403 with known and with unknown rights, a lost answer, already made, reading failed, the user went elsewhere.
+- The hook: each refusal code, 403 with known and with unknown rights, a lost answer, already made, reading failed, the user went elsewhere, also to another hotel.
 
 ## Verification
 
@@ -30,6 +31,6 @@ The button "Reserve room": the main way from "Add reservation" to a confirmed st
 - In a browser: every state named above, next to the prototype, with the check of `development.ui-design` at 1440, 1024, 375 and 320 px, in English and Polish and in both themes (AC14)
 - The owner accepts the screens in the step "Build the screens". Then the finished screens work with the real API in the running Compose setup, and only states chosen with `?state=…` are made up
 - To see a time run out, shorten the hold for that run (`Reservations__TimeToConfirm` of the service Reservations, some seconds) and put it back. Do not wait 15 minutes
-- Examples 1, 2, 3, 7 and 19 (first sentence) of `ux.md`. For 7 count the reservations afterwards
+- Examples 1, 2, 3, 4, 7 and 19 (first sentence) of `ux.md`. For 7 count the reservations afterwards
 - `piotr` with the service Reservations stopped, then started: "You have no access to reservations"
 - AC13, first half: two windows reserve the same room

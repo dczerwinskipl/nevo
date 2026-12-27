@@ -12,12 +12,13 @@ The list on the start page (AC3, AC4).
 - The read model of reservations: the row, its state from status, times and clock, the countdown. R5 with the three uses in `backend.md`, here the first two.
 - A click opens the address of the reservation; what the panel shows comes with `reservation-panel`.
 
-S11 is an exception the owner decided. It differs from the present rule in `development.ui-design` and is not a mistake.
+The arrow at the end of a row on a phone is decided (S11), see `list-with-panel`.
 
 **What must be right**
 
 - The order comes from the answer; the screen does not sort again. A row that comes twice because the list moved is shown once.
 - Tab and filters are in the address. Changing the tab keeps the filters; opening and closing a panel keeps tab, filters, rows and position.
+- A room in the address that the chosen hotel does not have is no filter; tab and days stay.
 - The number and the time at "Waiting" never follow the filters.
 - Without the names of rooms everything except the room filter works.
 - When a filter changes quickly, only the answer for the present one is shown. A failed next page keeps the rows that are there.
@@ -25,7 +26,7 @@ S11 is an exception the owner decided. It differs from the present rule in `deve
 
 ## Tests
 
-- State and its words as a plain function, also at the second when the time ends; filters to and from the address.
+- State and its words as a plain function, also at the second when the time ends; filters to and from the address, also with a room of another hotel.
 - "Show more" with a moved list and with a failed page.
 
 ## Verification

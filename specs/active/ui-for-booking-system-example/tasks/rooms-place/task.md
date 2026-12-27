@@ -6,7 +6,9 @@ The place "Rooms" for the manager (AC7, AC8).
 
 - The list with "In use" and "Out of use", search, number, one to three columns, in the order people count. On a phone the name of the view between the floating buttons, as on Reservations.
 - The panel of a room and of a new one: name, number of people, current reservations of the room, "Take out of use" with its question.
-- States: loading, failed, no rooms, nothing found, none out of use, just taken out of use, reservations not known.
+- States: loading, failed, no rooms, nothing found, none out of use, just taken out of use, reservations not known, a room that is not in the chosen hotel.
+
+The arrow at the end of a row on a phone is decided (S11), see `list-with-panel`.
 
 **What must be right**
 

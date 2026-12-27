@@ -17,10 +17,13 @@ Proposing another period, confirming it or keeping the present one (AC5, AC6).
 - New dates the user has not seen are never confirmed.
 - The panel says which days are taken over and which are given up (AC5).
 - The calendar still knows nothing about reservations.
+- `/reservations/{id}/dates` of another hotel changes the hotel as the panel of the reservation does, and the right is checked in that hotel. "The same room" is left out when the chosen hotel does
+  not have it ("An address from another hotel" in `ux.md`).
 
 ## Tests
 
-- Nights that cannot be chosen as a plain function (example 5); "the same room" for free, taken and changed days.
+- Nights that cannot be chosen as a plain function (example 5); "the same room" for free, taken and changed days, and for a room of another hotel.
+- The address of "Change dates" of another hotel, with and without the right there.
 - The calendar with blocked nights by mouse and keyboard.
 - Holding, confirming and withdrawing: each refusal code, a lost answer, changed by somebody, other days chosen while the check runs.
 

@@ -9,6 +9,8 @@ The place "Hotels" (AC19, U7, U8).
 - Every state of the table in "Hotels" of `ux.md`.
 - Actions A1 to A3 and the number of rooms from `/api/rooms`.
 
+The arrow at the end of a row on a phone is decided (S11), see `list-with-panel`.
+
 **What must be right**
 
 - A new name is at once everywhere, also on top of the navigation.
