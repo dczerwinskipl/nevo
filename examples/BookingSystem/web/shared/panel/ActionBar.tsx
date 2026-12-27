@@ -1,4 +1,4 @@
-import { Button, InlineNote, Spinner, useWorkspaceCapabilities, type ButtonVariant } from '@nevo/ui';
+import { Button, InlineNote, Spinner, Typography, useWorkspaceCapabilities, type ButtonVariant } from '@nevo/ui';
 import { Fragment, useId, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -91,7 +91,8 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
     >
       {busy === id ? (
         <span className="inline-flex items-center gap-2">
-          <Spinner aria-hidden size="sm" />
+          {/* The colour of the label: the Spinner's own grey can hardly be seen on a primary button. */}
+          <Spinner aria-hidden className="text-current" size="sm" />
           {busyLabel ?? label}
         </span>
       ) : (
@@ -113,9 +114,9 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
 
   const content = asked?.question ? (
     <div aria-labelledby={questionId} className="grid gap-2" role="group">
-      <p className="text-content-primary" id={questionId}>
+      <Typography as="p" className="m-0 text-content-primary" id={questionId} variant="body-md">
         {asked.question.text}
-      </p>
+      </Typography>
       {above(asked.id)}
       {button({
         id: asked.id,

@@ -107,7 +107,9 @@ hotel does not have is not there, and the hotel stays.
 
 `ActionBar` is the only place for the actions at the bottom of a panel. It takes the actions, the id of the one under
 way (`busy`) and the message of a failure with the action it belongs to. It stays in the panel also without actions,
-because it sends the focus on when the pressed button has gone:
+because it sends the focus on when the pressed button has gone, also when the new state is read after the answer:
+`busy` ends with the answer, not with the reading. Until then the focus stays on the button (after a question, on the
+one that opened it), unless the user has pressed or focused something else. The focus goes:
 
 - to the element with `data-panel-state` in the panel, or to its heading. Mark the state with it.
 - A `question` of an action replaces the actions, with the safe button at the lower edge; `onPress` waits for the

@@ -1,7 +1,6 @@
 import { AppShell, AppWorkspaceProvider } from '@nevo/ui';
 import { defaultNevoBrand } from '@nevo/ui/brand';
-import { Navigate, Outlet, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { HotelContext } from '../shared/hotel';

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ActionBar, type ActionBarProps } from './ActionBar';
+import { ActionBar, type ActionBarProps, type BarAction } from './ActionBar';
 import { watchPresses } from './presses';
 
 const layout = vi.hoisted(() => ({ split: true }));
@@ -305,6 +305,80 @@ describe('the focus when the pressed button is gone', () => {
 
     expect(focused()).toBe('Confirm');
   });
+});
+
+describe('the focus after an answer whose new state is read later', () => {
+  const run = (action: () => BarAction) => {
+    const view = show({ actions: [action()], shownState: 'Unconfirmed' });
+    const name = action().label;
+    button(name).focus();
+    click(name);
+    if (screen.queryByRole('group')) {
+      wait(700);
+      button(name).focus();
+      click(name, 50);
+    }
+    view.change({ actions: [action()], busy: action().id, shownState: 'Unconfirmed' });
+    view.change({ actions: [action()], shownState: 'Unconfirmed' });
+
+    return view;
+  };
+  const read = (view: ReturnType<typeof show>) => view.change({ actions: [], shownState: 'Done' });
+
+  it.each([
+    ['an action', confirm],
+    ['a question', cancel],
+  ])('stays in the panel and goes on to the state when the button goes: %s', (_, action) => {
+    const view = run(action);
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(focused()).toBe(action().label);
+
+    read(view);
+
+    expect(focused()).toBe('Done');
+  });
+
+  it.each([
+    ['focused', () => button('Elsewhere').focus()],
+    [
+      'pressed',
+      () => {
+        fireEvent.pointerDown(document.body);
+        (document.activeElement as HTMLElement).blur();
+      },
+    ],
+  ])('is not moved when the user has %s something else meanwhile', (_, leave) => {
+    const view = run(confirm);
+    leave();
+    const left = document.activeElement;
+
+    read(view);
+
+    expect(document.activeElement).toBe(left);
+  });
+
+  it('goes to the state after an answer to a question when the new state was read first', () => {
+    const view = show({ actions: [cancel()], shownState: 'Unconfirmed' });
+    click('Cancel reservation');
+    wait(700);
+    click('Cancel reservation', 50);
+    view.change({ actions: [cancel()], busy: 'cancel', shownState: 'Unconfirmed' });
+    view.change({ actions: [], busy: 'cancel', shownState: 'Done' });
+    view.change({ actions: [], shownState: 'Done' });
+
+    expect(focused()).toBe('Done');
+  });
+});
+
+it('ends a question for good when its action goes, and sends the focus to the state', () => {
+  const view = show({ actions: [cancel()], shownState: 'Unconfirmed' });
+  click('Cancel reservation');
+
+  view.change({ actions: [], shownState: 'Cancelled' });
+  expect(focused()).toBe('Cancelled');
+
+  view.change({ actions: [cancel()], shownState: 'Unconfirmed' });
+  expect(screen.queryByRole('group')).toBeNull();
 });
 
 it('holds itself at the lower edge of a phone and leaves as much room under the content', () => {

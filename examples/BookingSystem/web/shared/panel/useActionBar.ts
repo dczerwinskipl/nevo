@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 
 import { HELD_BACK, repeatsPlace } from './presses';
 
@@ -43,6 +43,34 @@ function useSlow(busy: boolean) {
 
 const panelOf = (element: Element | null) => element?.closest('[data-panel]') ?? undefined;
 
+/** Whether the focus is still in the bar, or nowhere since what had it has gone. */
+const hasFocus = (bar: HTMLElement) =>
+  !document.activeElement || document.activeElement === document.body || bar.contains(document.activeElement);
+
+/**
+ * The action whose button the user pressed, until it goes: also after its answer, because the new state is often read
+ * later. It is forgotten as soon as the user presses or focuses something outside the bar.
+ */
+function usePressed(bar: RefObject<HTMLElement | null>) {
+  const pressed = useRef<string>(undefined);
+  useEffect(() => {
+    const leave = (event: Event) => {
+      if (!bar.current?.contains(event.target as Node)) {
+        pressed.current = undefined;
+      }
+    };
+    document.addEventListener('pointerdown', leave, true);
+    document.addEventListener('focusin', leave, true);
+
+    return () => {
+      document.removeEventListener('pointerdown', leave, true);
+      document.removeEventListener('focusin', leave, true);
+    };
+  }, [bar]);
+
+  return pressed;
+}
+
 /** The state the panel shows, or its heading when it shows none. */
 function focusState(bar: HTMLElement) {
   const panel = panelOf(bar);
@@ -74,7 +102,7 @@ export function useActionBar({
   const bar = useRef<HTMLDivElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const safe = useRef<HTMLButtonElement>(null);
-  const pressed = useRef<string>(undefined);
+  const pressed = usePressed(bar);
   const returnTo = useRef<string>(undefined);
   const wasBusy = useRef(busy);
   const names = actions.map((action) => `${action.id}:${action.label}:${action.disabled ?? false}`).join('|');
@@ -93,23 +121,23 @@ export function useActionBar({
   useEffect(() => {
     const answered = wasBusy.current !== undefined && busy === undefined;
     wasBusy.current = busy;
-    // An answer without a failure ends the question.
-    if (answered && !failed) {
+    const has = (id: string) => actions.some((action) => action.id === id);
+    // A question ends with an answer without a failure, and for good with its action.
+    if (asked !== undefined && (!has(asked) || (answered && !failed))) {
+      // The button that opened it takes the focus of the final one, and passes it on when it goes.
+      if (has(asked) && pressed.current === asked && bar.current && hasFocus(bar.current)) {
+        returnTo.current = asked;
+      }
       setAsked(undefined);
     }
     const id = pressed.current;
-    if (id === undefined || busy !== undefined) {
+    if (id === undefined || busy !== undefined || has(id)) {
       return;
     }
-    if (!actions.some((action) => action.id === id)) {
-      pressed.current = undefined;
-      // Not when the user has gone somewhere else meanwhile.
-      const focused = document.activeElement;
-      if (bar.current && (!focused || focused === document.body || bar.current.contains(focused))) {
-        focusState(bar.current);
-      }
-    } else if (answered) {
-      pressed.current = undefined;
+    pressed.current = undefined;
+    // Not when the user has gone somewhere else meanwhile.
+    if (bar.current && hasFocus(bar.current)) {
+      focusState(bar.current);
     }
   }, [names, busy, failed]);
 
@@ -124,8 +152,13 @@ export function useActionBar({
         buttons.current.set(id, element);
       }
     },
-    ask: (id: string) => setAsked(id),
+    ask: (id: string) => {
+      // The focus goes into the question: if its action goes meanwhile, it is the bar that sends it on.
+      pressed.current = id;
+      setAsked(id);
+    },
     keep: () => {
+      pressed.current = undefined;
       returnTo.current = asking;
       setAsked(undefined);
     },

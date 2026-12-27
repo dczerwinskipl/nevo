@@ -1,4 +1,4 @@
-import { Icon, InformationList, useWorkspaceCapabilities } from '@nevo/ui';
+import { Icon, InformationList, Typography, useWorkspaceCapabilities } from '@nevo/ui';
 import { ChevronRight } from 'lucide-react';
 
 /** A row that opens its panel: the whole of it is the button. On a phone an arrow at the end says so. */
@@ -20,11 +20,13 @@ export function PanelRow({
       <InformationList.Content>
         <button
           aria-current={selected || undefined}
-          className="pointer-events-auto min-h-11 w-full cursor-pointer text-left font-medium break-words text-content-primary after:absolute after:inset-0"
+          className="pointer-events-auto min-h-11 w-full cursor-pointer text-left break-words text-content-primary after:absolute after:inset-0"
           onClick={onOpen}
           type="button"
         >
-          {name}
+          <Typography as="span" variant="title-sm">
+            {name}
+          </Typography>
         </button>
       </InformationList.Content>
       {supportsSplit ? null : (

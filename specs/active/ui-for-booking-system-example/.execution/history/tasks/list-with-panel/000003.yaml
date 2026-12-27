@@ -1,0 +1,132 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: list-with-panel
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-27T08:00:26.632Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 09ff3351-5f0c-4692-88d1-275596456dcb
+hostData:
+  kind: agent-attempt
+  attemptId: bad6f6b7-674c-4856-a32c-3b2c6c38b3a2
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 13fe7f858de8d6f47a4a9ca54839aae8cfd3151a15d619721cb758fb9c78f083
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-27T08:05:39.426Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 09ff3351-5f0c-4692-88d1-275596456dcb
+requestDigest: 7442ac1bae66d4ac1fdeeabd6bcb3c10a0f099383a03d6182f3a482e1ee26e18
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    F1 to F5 are addressed; details are in the findings. `development.booking-frontend` (the bar of actions) now says that `busy` ends with the answer, not with the reading, and where the focus is meanwhile.
+
+    Checks (examples/BookingSystem/web, after the last code change)
+    - `npm run typecheck`: passed. `npm test`: 13 files, 173 passed, 0 failed, 0 skipped. `npm run build`: passed (the chunk warning above 500 kB remains).
+    - The new tests run against the hook of attempt 1 (temporary copy, deleted): 3 failed, 22 passed, as expected.
+    - `nevo-specflow docs check --write`: OK, 70 documents. `git diff --check`: clean.
+    - Temporary page with the bar and two rows, Edge, 1440 and 390, light and dark: question, busy spinner, row text. The page is deleted and its Vite server stopped.
+    - Running Compose UI, rebuilt with both compose files (only `ui` recreated): the maria and anna runs of attempt 1 again. In the output I read (maria 1024, 390, 320; anna 1440, 390) the panels behave as before; the only error is the one 404 at 1440 as anna.
+
+    Assumption: the question is a sentence the user must read, so it has the role `body-md` in primary colour.
+
+    Not checked: screen reader, real phone, GitHub CI. No .NET file changed, so no .NET build or tests. The focus after an answer was checked in tests only, because no screen has a real action yet.
+
+    Note 0206ee46 stays open; the review says it belongs to `reservations-place`, and the owner can move it there.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: The bar remembers the pressed button after the answer, until it goes or the user presses or focuses something outside the bar. When an answer closes a question whose action still exists, the button that opened it gets the focus, and the focus goes to the state when that button goes. Tests cover both orders, for an action and a question, and a user who has gone elsewhere.
+      - id: F2
+        change: addressed
+        text: An action that goes ends its question for good. If the user has not gone elsewhere, the focus goes to the state of the panel. Test added.
+      - id: F3
+        change: addressed
+        text: The Spinner has className text-current, with a comment saying why. On a temporary page it has the same computed colour as the label, at 1440 and 390, light and dark.
+      - id: F4
+        change: addressed
+        text: The row name is Typography title-sm (measured 14px/600), and the text of the question is Typography body-md in primary colour.
+      - id: F5
+        change: addressed
+        text: Removed the unused useRouter and useState imports and the location text in both languages.
