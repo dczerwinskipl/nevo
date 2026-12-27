@@ -249,7 +249,7 @@ describe('an action under way', () => {
   it('puts the message of a failure above its button', () => {
     show({ actions: [confirm(), cancel()], message: { action: 'cancel', content: 'Could not cancel' } });
 
-    expect(button('Confirm').parentElement!.textContent).toBe('ConfirmCould not cancelCancel reservation');
+    expect(button('Confirm').parentElement!.parentElement!.textContent).toBe('ConfirmCould not cancelCancel reservation');
   });
 });
 
@@ -400,4 +400,18 @@ it('ends a question about an action that cannot be used any more, and sends the 
   expect(screen.queryByRole('group')).toBeNull();
   expect(focused()).toBe('Unconfirmed');
   expect(button('Cancel reservation').getAttribute('aria-describedby')).toBe(screen.getByText('Too late').closest('p')!.id);
+});
+
+it('leaves the focus on another button of the bar when only the pressed one goes', () => {
+  const { change } = show({ actions: [confirm(), cancel()], shownState: 'Unconfirmed' });
+  wait(1000);
+  click('Confirm');
+  change({ actions: [confirm(), cancel()], busy: 'confirm', shownState: 'Unconfirmed' });
+  change({ actions: [confirm(), cancel()], shownState: 'Unconfirmed' });
+  // With Tab, before the new state is read.
+  act(() => button('Cancel reservation').focus());
+
+  change({ actions: [cancel()], shownState: 'Confirmed' });
+
+  expect(document.activeElement).toBe(button('Cancel reservation'));
 });

@@ -205,3 +205,14 @@ it('calls no day that cannot be chosen available, and names its table without da
   expect(names.filter((name) => name.includes('available'))).toEqual([]);
   expect(screen.getByRole('grid').getAttribute('aria-label')).toBe('Days');
 });
+
+it('keeps the date of the first day while a departure is being chosen', async () => {
+  // Wednesday: the Monday before it cannot be chosen.
+  open(day(1, 7));
+  const first = () => document.querySelector('[role=gridcell] [role=button]')!.getAttribute('aria-label');
+  expect(first()).toBe('Monday, 5 January 2099');
+
+  await click('12 January');
+
+  expect(first()).toBe('Monday, 5 January 2099');
+});

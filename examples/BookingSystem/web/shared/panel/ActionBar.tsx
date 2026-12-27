@@ -11,6 +11,8 @@ export interface BarAction {
   busyLabel?: string;
   variant?: ButtonVariant;
   disabled?: boolean;
+  /** Shares a row with its neighbour that is `half` too; alone it takes the whole row. */
+  half?: boolean;
   /** Why it cannot be used, under the button. */
   reason?: string;
   onPress: () => void;
@@ -47,6 +49,21 @@ function useHeight(element: HTMLElement | null) {
   }, [element]);
 
   return height;
+}
+
+/** The actions as rows: two neighbours that are `half` share one. */
+function rowsOf(actions: readonly BarAction[]) {
+  const rows: BarAction[][] = [];
+  for (const action of actions) {
+    const last = rows.at(-1);
+    if (action.half && last?.length === 1 && last[0]!.half) {
+      last.push(action);
+    } else {
+      rows.push([action]);
+    }
+  }
+
+  return rows;
 }
 
 /**
@@ -142,26 +159,39 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
       })}
     </div>
   ) : (
-    <div className="grid gap-2">
-      {actions.map((action) => (
-        <Fragment key={action.id}>
-          {above(action.id)}
-          {button({
-            ...action,
-            describedBy: action.reason ? `${questionId}-${action.id}` : undefined,
-            onClick: () => {
-              if (action.question) {
-                bar.ask(action.id);
-              } else {
-                bar.press(action.id);
-                action.onPress();
-              }
-            },
-            buttonRef: bar.button(action.id),
-          })}
-          {action.reason ? (
-            <InlineNote id={`${questionId}-${action.id}`}>{action.reason}</InlineNote>
-          ) : null}
+    // One grid for all of them, so that a button that changes its width is still the same button.
+    <div className="grid grid-cols-2 gap-2">
+      {rowsOf(actions).map((row) => (
+        <Fragment key={row[0]!.id}>
+          {row.map((action) => (
+            <div className="col-span-2 grid gap-2 empty:hidden" key={`above-${action.id}`}>
+              {above(action.id)}
+            </div>
+          ))}
+          {row.map((action) => (
+            <div className={row.length === 1 ? 'col-span-2' : undefined} key={action.id}>
+              {button({
+                ...action,
+                describedBy: action.reason ? `${questionId}-${action.id}` : undefined,
+                onClick: () => {
+                  if (action.question) {
+                    bar.ask(action.id);
+                  } else {
+                    bar.press(action.id);
+                    action.onPress();
+                  }
+                },
+                buttonRef: bar.button(action.id),
+              })}
+            </div>
+          ))}
+          {row.map((action) =>
+            action.reason ? (
+              <div className="col-span-2" key={`reason-${action.id}`}>
+                <InlineNote id={`${questionId}-${action.id}`}>{action.reason}</InlineNote>
+              </div>
+            ) : null,
+          )}
         </Fragment>
       ))}
     </div>

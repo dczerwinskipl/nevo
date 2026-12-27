@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: f16df842-5ee4-853d-9f21-1f7856e12cfc
+noteId: 4944980c-87ff-859e-97b7-4b4b2360f5f4
+previous: null
+at: 2026-12-27T11:08:10.861Z
+author:
+  kind: attempt
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: fdad6e01-db7a-45dd-8cb7-7961ce4abed0
+  sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
+  taskId: reservation-panel
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "useActionBar moves the focus only when what had it has gone: a focus on another button of the bar that stays is left there. Test added in ActionBar.test.ts."
+  refs:
+    - path: examples/BookingSystem/web/shared/panel/useActionBar.ts

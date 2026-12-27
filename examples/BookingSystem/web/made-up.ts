@@ -51,6 +51,18 @@ export const madeUpStates = [
   'reservations-forbidden',
   'reservations-only-read',
   'room-names-unreadable',
+  'reservation-loading',
+  'reservation-unreadable',
+  'reservation-action-slow',
+  'reservation-action-failed',
+  'reservation-action-forbidden',
+  'reservation-changed',
+  'reservation-unread',
+  'reservation-expired',
+  'reservation-taken',
+  'reservation-old-not-cancelled',
+  'reservation-room-unchecked',
+  'reservation-nights-unreadable',
 ] as const;
 
 export type MadeUpState = (typeof madeUpStates)[number];
@@ -300,7 +312,25 @@ const INVENTED_RESERVATIONS: readonly string[] = [
   'reservations-running-out',
   'reservations-many',
   'reservations-more-unreadable',
+  'reservation-loading',
+  'reservation-unreadable',
+  'reservation-action-slow',
+  'reservation-action-failed',
+  'reservation-action-forbidden',
+  'reservation-changed',
+  'reservation-unread',
+  'reservation-expired',
+  'reservation-taken',
+  'reservation-old-not-cancelled',
+  'reservation-room-unchecked',
+  'reservation-nights-unreadable',
 ];
+
+/** A room that somebody else has: it is not among the free ones. */
+const TAKEN_ROOM = 12;
+
+/** Rooms that somebody took while the page was open. */
+const takenMeanwhile = new Set<string>();
 
 const roomIdAt = (index: number) => `30000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`;
 
@@ -358,7 +388,11 @@ export async function madeUpFreeRooms(
     return real();
   }
   const chosen = state();
-  if (chosen === 'free-rooms-unreadable' || chosen === 'availability-rights-unknown') {
+  if (
+    chosen === 'free-rooms-unreadable' ||
+    chosen === 'availability-rights-unknown' ||
+    chosen === 'reservation-room-unchecked'
+  ) {
     throw new Error('The free rooms cannot be read.');
   }
   if (chosen === 'free-rooms-forbidden') {
@@ -372,6 +406,11 @@ export async function madeUpFreeRooms(
   }
   if (chosen === 'rooms-slow') {
     await later();
+  }
+  if (chosen && INVENTED_RESERVATIONS.includes(chosen)) {
+    return invented(hotelId, RESERVED)
+      .filter((room, index) => index !== TAKEN_ROOM && room.status === 'Active' && !takenMeanwhile.has(room.roomId))
+      .map(({ roomId }) => ({ roomId, hotelId }));
   }
   const rooms = chosen ? inventedRooms[chosen] : undefined;
 
@@ -395,7 +434,13 @@ function dayIn(offset: number) {
 
 const minutesAfter = (minutes: number) => new Date(loadedAt + minutes * 60_000).toISOString();
 
-type Invented = Pick<Reservation, 'start' | 'end' | 'status' | 'confirmBy' | 'proposal'> & { room: number };
+type Invented = Pick<Reservation, 'start' | 'end' | 'status' | 'confirmBy' | 'proposal'> & {
+  room: number;
+  /** Only of those that have an address of their own in the documentation. */
+  example?: number;
+};
+
+const exampleId = (number: number) => `51000000-0000-0000-0000-${String(number).padStart(12, '0')}`;
 
 const stay = (
   room: number,
@@ -425,11 +470,26 @@ function waitingOnes(shortest: number): Invented[] {
   const proposed = stay(3, 7, 3);
 
   return [
-    { ...ranOut, confirmBy: minutesAfter(-12) },
-    { ...held, confirmBy: minutesAfter(shortest) },
-    { ...proposed, proposal: { start: dayIn(8), end: dayIn(11), confirmBy: minutesAfter(10.99) } },
+    { ...ranOut, example: 2, confirmBy: minutesAfter(-12) },
+    { ...held, example: 1, confirmBy: minutesAfter(shortest) },
+    { ...proposed, example: 3, proposal: { start: dayIn(8), end: dayIn(11), confirmBy: minutesAfter(10.99) } },
   ];
 }
+
+/** One for every other state of the panel of a reservation. */
+const examples = (): Invented[] => [
+  // The room is not free; too late; the room is out of use.
+  { ...stay(TAKEN_ROOM, 16, 2, 'Pending'), example: 4, confirmBy: minutesAfter(-25) },
+  { ...stay(5, 0, 2, 'Pending'), example: 5, confirmBy: minutesAfter(-40) },
+  { ...stay(16, 20, 2, 'Pending'), example: 6, confirmBy: minutesAfter(-55) },
+  // Confirmed with other nights of its room around it; ended; cancelled; confirmed in a room out of use.
+  { ...stay(3, 15, 3), example: 7 },
+  stay(3, 18, 2),
+  stay(3, 24, 4),
+  { ...stay(4, -5, 3), example: 8 },
+  { ...stay(10, 18, 2, 'Cancelled'), example: 9 },
+  { ...stay(16, 30, 2), example: 10 },
+];
 
 const past = (count: number): Invented[] => [
   stay(4, 12, 2, 'Cancelled'),
@@ -449,6 +509,7 @@ function inventedReservations(chosen: MadeUpState): Invented[] {
     // Several hundred, most of them cancelled.
     ...(many ? Array.from({ length: 180 }, (_, index) => stay(index % 16, 13 + (index >> 3), 1 + (index % 3))) : []),
     ...waitingOnes(shortest),
+    ...examples(),
     ...(many
       ? past(420).map((one, index) => (index % 4 ? { ...one, status: 'Cancelled' as const } : one))
       : past(85)),
@@ -477,6 +538,35 @@ function inView(rows: readonly Reservation[], view: ReservationQuery['view']) {
     });
 }
 
+/** The states in which the reservations are invented, with or without the names of their rooms. */
+const invents = (chosen: MadeUpState | null): chosen is MadeUpState =>
+  chosen !== null &&
+  (INVENTED_RESERVATIONS.includes(chosen) || chosen === 'room-names-unreadable' || chosen === 'long-names');
+
+/** What the played actions did, until the page is loaded again. */
+const acted = new Map<string, Partial<Reservation>>();
+const added: Reservation[] = [];
+
+function inventedRows(chosen: MadeUpState, hotelId: string): Reservation[] {
+  const rooms = chosen === 'long-names' ? inventedRooms['long-names']! : RESERVED;
+  const namesMissing = chosen === 'room-names-unreadable';
+
+  return [
+    ...inventedReservations(chosen).map(({ room, example, ...reservation }, index): Reservation => {
+      const at = room % rooms.length;
+
+      return {
+        ...reservation,
+        reservationId: example ? exampleId(example) : `50000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
+        hotelId,
+        roomId: roomIdAt(at),
+        roomName: namesMissing ? null : rooms[at]![0],
+      };
+    }),
+    ...added,
+  ].map((row) => ({ ...row, ...acted.get(row.reservationId) }));
+}
+
 /** The page that R5 answers: that of `real`, unless the chosen state says otherwise. */
 export async function madeUpReservations(
   query: ReservationQuery,
@@ -498,32 +588,107 @@ export async function madeUpReservations(
   if (chosen === 'no-reservations' || chosen === 'no-rooms-in-use') {
     return { items: [], total: 0 };
   }
-  const namesMissing = chosen === 'room-names-unreadable';
-  if (!chosen || !(INVENTED_RESERVATIONS.includes(chosen) || namesMissing || chosen === 'long-names')) {
+  if (!invents(chosen)) {
     return real();
   }
   if (chosen === 'reservations-more-unreadable' && query.skip > 0) {
     throw new Error('The next page cannot be read.');
   }
-  const rooms = chosen === 'long-names' ? inventedRooms['long-names']! : RESERVED;
-  const rows = inventedReservations(chosen).map(({ room, ...reservation }, index): Reservation => {
-    const at = room % rooms.length;
-
-    return {
-      ...reservation,
-      reservationId: `50000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
-      hotelId: query.hotelId,
-      roomId: roomIdAt(at),
-      roomName: namesMissing ? null : rooms[at]![0],
-    };
-  });
+  // The reservations of one room, for the taken nights.
+  if (chosen === 'reservation-nights-unreadable' && query.roomId && query.take > 50) {
+    throw new Error('The reservations of the room cannot be read.');
+  }
   const { start, end } = query;
   const shares = (period: { start: string; end: string }) => period.start < end! && period.end > start!;
-  const found = inView(rows, query.view).filter(
+  const found = inView(inventedRows(chosen, query.hotelId), query.view).filter(
     (row) =>
       (!query.roomId || row.roomId === query.roomId) &&
       (!start || !end || shares(row) || (row.proposal !== null && shares(row.proposal))),
   );
 
   return { items: found.slice(query.skip, query.skip + query.take), total: found.length };
+}
+
+// --- One reservation (R6) and its actions ----------------------------------------------------------
+
+/** One reservation: that of `real`, unless the chosen state says otherwise. */
+export async function madeUpReservation(
+  reservationId: string,
+  hotelId: string,
+  real: () => Promise<Reservation>,
+): Promise<Reservation> {
+  if (!import.meta.env.DEV) {
+    return real();
+  }
+  const chosen = state();
+  if (chosen === 'reservation-loading') {
+    return never();
+  }
+  if (chosen === 'reservation-unreadable') {
+    throw new Error('The reservation cannot be read.');
+  }
+  if (!invents(chosen)) {
+    return real();
+  }
+  const found = inventedRows(chosen, hotelId).find((row) => row.reservationId === reservationId);
+
+  return found ?? Promise.reject({ status: 404 });
+}
+
+export type ReservationAction = 'confirm' | 'reserveAgain' | 'cancel';
+
+export type ActionOutcome =
+  | { kind: 'done'; newReservationId?: string; oldKept?: boolean }
+  | { kind: 'failed' | 'forbidden' | 'changed' | 'expired' | 'refused' | 'unread' };
+
+/** Whether actions on a reservation are played: only on invented ones. Nothing is ever sent from here. */
+export const madeUpActs = () => import.meta.env.DEV && invents(state());
+
+export async function madeUpReservationAction(
+  action: ReservationAction,
+  reservation: Reservation,
+): Promise<ActionOutcome> {
+  // Written out and not through `madeUpActs`: so the build drops everything below.
+  if (!import.meta.env.DEV || !madeUpActs()) {
+    return { kind: 'failed' };
+  }
+  const chosen = state();
+  await later(chosen === 'reservation-action-slow' ? 8000 : 600);
+  const id = reservation.reservationId;
+  const change = (changes: Partial<Reservation>) => acted.set(id, { ...acted.get(id), ...changes });
+  const cancelled = { status: 'Cancelled', confirmBy: null, proposal: null } as const;
+  switch (chosen) {
+    case 'reservation-action-failed':
+      return { kind: 'failed' };
+    case 'reservation-action-forbidden':
+      return { kind: 'forbidden' };
+    case 'reservation-changed':
+      // A colleague cancelled it, or confirmed it when it was about to be cancelled.
+      change(action === 'cancel' ? { status: 'Confirmed', confirmBy: null, proposal: null } : cancelled);
+      return { kind: 'changed' };
+    case 'reservation-expired':
+      if (action === 'confirm') {
+        change({ confirmBy: new Date(Date.now() - 1000).toISOString() });
+        return { kind: 'expired' };
+      }
+      break;
+    case 'reservation-taken':
+      if (action === 'reserveAgain') {
+        takenMeanwhile.add(reservation.roomId);
+        return { kind: 'refused' };
+      }
+      break;
+  }
+  if (action === 'reserveAgain') {
+    const newId = `52000000-0000-0000-0000-${String(added.length + 1).padStart(12, '0')}`;
+    added.push({ ...reservation, reservationId: newId, confirmBy: new Date(Date.now() + 15 * 60_000).toISOString() });
+    const oldKept = chosen === 'reservation-old-not-cancelled';
+    if (!oldKept) {
+      change(cancelled);
+    }
+    return { kind: 'done', newReservationId: newId, oldKept };
+  }
+  change(action === 'cancel' ? cancelled : { status: 'Confirmed', confirmBy: null });
+
+  return { kind: chosen === 'reservation-unread' ? 'unread' : 'done' };
 }

@@ -117,8 +117,11 @@ export function useActionBar({
       return;
     }
     pressed.current = undefined;
-    // Not when the user has gone somewhere else meanwhile.
-    if (bar.current && hasFocus(bar.current)) {
+    // Not when the user has gone somewhere else meanwhile, also not to another button of the bar.
+    const onAnother = actions.some(
+      (action) => action.id !== id && !action.disabled && buttons.current.get(action.id) === document.activeElement,
+    );
+    if (bar.current && hasFocus(bar.current) && !onAnother) {
       focusState(bar.current);
     }
   }, [names, busy, failed]);

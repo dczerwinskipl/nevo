@@ -25,7 +25,9 @@ export function useDayText(today: CalendarDate) {
     long: (day: CalendarDate) => {
       const word = near(day) ?? format(day, { weekday: 'long' });
 
-      return `${word}, ${format(day, { day: 'numeric', month: 'long' })}`;
+      const far = day.year < today.year || day.year > today.year + 1;
+
+      return `${word}, ${format(day, { day: 'numeric', month: 'long', year: far ? 'numeric' : undefined })}`;
     },
     date: (day: CalendarDate) => format(day, { day: 'numeric', month: 'short' }),
     /** With the year when a day is not of this one or the next. */

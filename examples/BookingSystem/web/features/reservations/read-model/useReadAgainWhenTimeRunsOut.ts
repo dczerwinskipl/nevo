@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { reservationsKey } from './queries';
+import { readAgain } from './queries';
 
 /**
  * When to read, counted from the end of a countdown: at once, and a few times more, because the clock of this computer can
@@ -26,8 +26,9 @@ export function useReadAgainWhenTimeRunsOut(hotelId: string | undefined, deadlin
     }
     const timer = setTimeout(
       () => {
-        setDone(next);
-        void queries.invalidateQueries({ queryKey: reservationsKey(hotelId) });
+        // Also what was missed while nobody looked: one reading answers all of it.
+        setDone(Math.max(next, Date.now()));
+        void readAgain(queries, hotelId);
       },
       Math.max(next - Date.now(), 0),
     );

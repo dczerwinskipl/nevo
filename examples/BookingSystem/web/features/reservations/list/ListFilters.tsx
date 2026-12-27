@@ -114,7 +114,16 @@ function FilterSheet(props: ListFiltersProps) {
         {t('reservations.filters')}
       </Button>
       <Drawer onOpenChange={setOpen} open={open}>
-        <DrawerContent aria-describedby={undefined} closeLabel={t('dismiss')} side="bottom">
+        <DrawerContent
+          aria-describedby={undefined}
+          closeLabel={t('dismiss')}
+          // The button that opened the sheet is no trigger of it, so nothing else gives the focus back.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            afterClear.current?.focus();
+          }}
+          side="bottom"
+        >
           <DrawerHeader>
             <DrawerTitle>{t('reservations.filters')}</DrawerTitle>
           </DrawerHeader>

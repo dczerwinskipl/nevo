@@ -65,7 +65,7 @@ export function NothingToShow({
   return (
     <EmptyState
       actions={mayReserve(may) ? <Button onClick={onAdd}>{t('reservations.add')}</Button> : undefined}
-      description={t('reservations.startWith')}
+      description={mayReserve(may) ? t('reservations.startWith') : undefined}
       title={t('reservations.noCurrent')}
       variant="pane"
     />

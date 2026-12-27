@@ -1,15 +1,61 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
 
 import { isForbidden } from '../../../shared/api/refusal';
-import { findReservations } from './api';
+import { findReservations, getReservation } from './api';
 import { rowsOnce } from './rows';
 import { confirmByOf } from './state';
-import type { ReservationFilter, ReservationView } from './types';
+import type { Reservation, ReservationFilter, ReservationView } from './types';
 
 const PAGE = 50;
+/** The most the service gives at once. */
+const WHOLE_PAGE = 100;
+/** Not under a hotel: which hotel a reservation is in is known only after it was read. */
+const ONE = 'reservation';
 
 /** Everything read about the reservations of a hotel. */
 export const reservationsKey = (hotelId: string | undefined) => ['reservations', hotelId] as const;
+
+/** Reads again what is shown of the reservations of a hotel, and the reservation that is open. */
+export const readAgain = (queries: QueryClient, hotelId: string | undefined) =>
+  queries.invalidateQueries({
+    predicate: ({ queryKey: [what, of] }) => what === ONE || (what === 'reservations' && of === hotelId),
+  });
+
+/** One reservation by its id. `chosenHotelId`: nothing is asked before there is a hotel. */
+export function useReservation(reservationId: string, chosenHotelId: string | undefined) {
+  const query = useQuery({
+    queryKey: [ONE, reservationId],
+    queryFn: () => getReservation(reservationId, chosenHotelId!),
+    enabled: chosenHotelId !== undefined,
+  });
+
+  return {
+    reservation: isForbidden(query.error) ? undefined : query.data,
+    error: query.error,
+    retry: () => void query.refetch(),
+  };
+}
+
+/** The current reservations of one room, all of them. Missing while they are not known. */
+export function useRoomReservations(hotelId: string | undefined, roomId: string | undefined) {
+  const { data } = useQuery({
+    queryKey: [...reservationsKey(hotelId), 'room', roomId],
+    queryFn: async () => {
+      const rows: Reservation[] = [];
+      for (;;) {
+        const query = { hotelId: hotelId!, view: 'Current' as const, roomId, skip: rows.length, take: WHOLE_PAGE };
+        const page = await findReservations(query);
+        rows.push(...page.items);
+        if (rows.length >= page.total || page.items.length === 0) {
+          return rows;
+        }
+      }
+    },
+    enabled: hotelId !== undefined && roomId !== undefined,
+  });
+
+  return data;
+}
 
 /** A view of the reservations of a hotel, page by page. */
 export function useReservations(

@@ -122,6 +122,7 @@ because it sends the focus on when the pressed button has gone, also when the ne
 one that opened it), unless the user has pressed or focused something else. The focus goes:
 
 - to the element with `data-panel-state` in the panel, or to its heading. Mark the state with it.
+- Two neighbouring actions with `half` share a row; one that is alone takes the whole row.
 - A `reason` of an action stands under its button and says why it cannot be used. A button that becomes disabled
   counts as gone: the question about it closes, and the focus goes on as above.
 - A `question` of an action replaces the actions, with the safe button at the lower edge; `onPress` waits for the
@@ -145,6 +146,12 @@ On a phone every row that opens (`PanelRow`) has an arrow at its end. This is an
 - A later Task may invent data while its screens wait for acceptance, in the shapes of the contracts and reached through a
   read model or `api.ts`, so that connecting the API changes no component. When it is finished, only its states are left.
 - The Task `whole-application-check` deletes the file.
+
+**Actions on a reservation** are not sent yet: in the states with invented reservations they are played in the browser
+until the page is loaded again, and without a state they cannot be used. Every state of the panel has a reservation with
+an address of its own, `/reservations/51000000-0000-0000-0000-00000000000N?state=reservations`, N from 1: unconfirmed;
+time ran out with the room free; new dates unconfirmed; time ran out with the room taken; too late; time ran out in a
+room out of use; confirmed; ended; cancelled; (10, written `…000000000010`) confirmed in a room out of use.
 
 **States in which an action is not sent.** In `all-hotels`, `many-hotels`, `no-hotels` and the `hotel-…` states except
 `hotel-rooms-unknown`, an action on a hotel stays in the browser, because the hotels or the answer are invented: the list
@@ -184,5 +191,10 @@ once it is applied.
 | `reservations-only-read` | the real reservations without the right to manage them and without any right to rooms |
 | `room-names-unreadable` | invented reservations without names of rooms; the rooms cannot be read |
 | `long-names` (in the reservations) | invented reservations with very long names of rooms |
+| `reservation-loading`, `reservation-unreadable` | the panel of a reservation never loads, or cannot be read |
+| `reservation-action-slow`, `reservation-action-failed`, `reservation-action-forbidden` | an action on a reservation answers after 8 seconds, fails, or the right was taken away |
+| `reservation-changed`, `reservation-unread`, `reservation-expired` | somebody has just changed it; done but not read afterwards; confirming is refused because the time ran out |
+| `reservation-taken`, `reservation-old-not-cancelled` | "Reserve again": somebody was faster, or the former reservation cannot be cancelled |
+| `reservation-room-unchecked`, `reservation-nights-unreadable` | whether the room is free cannot be checked; the taken nights cannot be read |
 | `loading` | before the rights are read |
 | `normal` | the real answers again |

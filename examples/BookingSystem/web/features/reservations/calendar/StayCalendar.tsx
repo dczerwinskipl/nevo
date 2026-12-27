@@ -127,7 +127,8 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
                     {...props}
                     aria-label={
                       firstDay && day.compare(weekStart) === 0 && day.compare(firstDay) < 0
-                        ? props['aria-label']?.replace(/, [^,]*$/, '')
+                        ? // Only the words: while a departure is chosen they are not there, and the date, with its year, is last.
+                          props['aria-label']?.replace(/, [^,\d]*$/, '')
                         : props['aria-label']
                     }
                   />
