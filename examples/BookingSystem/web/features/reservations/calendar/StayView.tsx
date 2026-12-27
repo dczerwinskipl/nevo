@@ -12,11 +12,13 @@ import {
 
 import { CalendarHeading } from './CalendarHeading';
 import type { StayDays } from './choiceOf';
-import { HatchingKey, TakenHatching } from './TakenHatching';
+import { StayKey } from './StayKey';
+import { TakenHatching } from './TakenHatching';
 
 export interface StayViewProps {
   /** The stay that is shown in a frame. */
   stay: StayDays;
+  proposed?: StayDays;
   /** Nights that others have, `yyyy-MM-dd`. */
   taken: ReadonlySet<string>;
   today: CalendarDate;
@@ -27,6 +29,8 @@ export interface StayViewProps {
     later: string;
     today: string;
     /** The key of the hatched nights. */
+    presentKey?: string;
+    newKey?: string;
     takenKey: string;
     presentDay: (day: string) => string;
     takenDay: (day: string) => string;
@@ -37,7 +41,7 @@ const WEEKS = 5;
 const ROW_GAP = 2;
 
 /** The same five weeks as for choosing a stay, only for looking: they begin with the week of the arrival. */
-export function StayView({ stay, taken, today, locale, labels }: StayViewProps) {
+export function StayView({ stay, proposed, taken, today, locale, labels }: StayViewProps) {
   const { supportsSplit } = useWorkspaceCapabilities();
   const rowHeight = supportsSplit ? 36 : 44;
 
@@ -46,7 +50,7 @@ export function StayView({ stay, taken, today, locale, labels }: StayViewProps) 
       <RangeCalendar
         aria-label={labels.calendar}
         className="grid gap-1"
-        defaultFocusedValue={stay.arrival}
+        defaultFocusedValue={proposed && proposed.arrival.compare(stay.arrival) < 0 ? proposed.arrival : stay.arrival}
         firstDayOfWeek="mon"
         isReadOnly
         selectionAlignment="start"
@@ -74,6 +78,7 @@ export function StayView({ stay, taken, today, locale, labels }: StayViewProps) 
                 const first = day.compare(stay.arrival) === 0;
                 const last = day.compare(stay.departure) === 0;
                 const present = day.compare(stay.arrival) >= 0 && day.compare(stay.departure) <= 0;
+                const blue = proposed && day.compare(proposed.arrival) >= 0 && day.compare(proposed.departure) <= 0;
                 const isTaken = taken.has(day.toString());
 
                 return (
@@ -87,13 +92,16 @@ export function StayView({ stay, taken, today, locale, labels }: StayViewProps) 
                         present && 'bg-surface-selected text-content-primary',
                         first && 'rounded-l-control shadow-[inset_2px_0_0_var(--color-content-primary)]',
                         last && 'rounded-r-control shadow-[inset_-2px_0_0_var(--color-content-primary)]',
+                        blue && 'bg-action-primary text-content-on-primary',
+                        blue && day.compare(proposed.arrival) === 0 && 'rounded-l-control',
+                        blue && day.compare(proposed.departure) === 0 && 'rounded-r-control',
                         isFocusVisible && 'ring-2 ring-focus-ring ring-inset',
                       )
                     }
                     date={day}
                     render={(props) => {
                       const name = props['aria-label'] ?? '';
-                      const named = present ? labels.presentDay(name) : name;
+                      const named = present ? labels.presentDay(name) : blue ? name + ', ' + labels.newKey : name;
 
                       return <div {...props} aria-label={isTaken ? labels.takenDay(named) : named} />;
                     }}
@@ -133,14 +141,7 @@ export function StayView({ stay, taken, today, locale, labels }: StayViewProps) 
           <TakenHatching rowGap={ROW_GAP} rowHeight={rowHeight} taken={taken} weeks={WEEKS} />
         </div>
       </RangeCalendar>
-      {taken.size ? (
-        <div className="mt-2 flex items-center gap-2">
-          <HatchingKey />
-          <Typography as="span" className="text-content-secondary" variant="body-sm">
-            {labels.takenKey}
-          </Typography>
-        </div>
-      ) : null}
+      <StayKey labels={labels} both={!!proposed} taken={!!taken.size} />
     </I18nProvider>
   );
 }

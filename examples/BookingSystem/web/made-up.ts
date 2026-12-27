@@ -60,6 +60,16 @@ export const madeUpStates = [
   'reservation-unread',
   'reservation-expired',
   'reservation-taken',
+  'dates',
+  'dates-over',
+  'dates-inactive',
+  'dates-taken',
+  'dates-pending',
+  'dates-slow',
+  'dates-unchecked',
+  'dates-unavailable',
+  'dates-failed',
+  'dates-refused',
   'reservation-old-not-cancelled',
   'reservation-room-unchecked',
   'reservation-nights-unreadable',
@@ -321,6 +331,16 @@ const INVENTED_RESERVATIONS: readonly string[] = [
   'reservation-unread',
   'reservation-expired',
   'reservation-taken',
+  'dates',
+  'dates-over',
+  'dates-inactive',
+  'dates-taken',
+  'dates-pending',
+  'dates-slow',
+  'dates-unchecked',
+  'dates-unavailable',
+  'dates-failed',
+  'dates-refused',
   'reservation-old-not-cancelled',
   'reservation-room-unchecked',
   'reservation-nights-unreadable',
@@ -383,6 +403,7 @@ export async function madeUpRooms(
 export async function madeUpFreeRooms(
   hotelId: string,
   real: () => Promise<readonly FreeRoom[]>,
+  period?: { start: string; end: string },
 ): Promise<readonly FreeRoom[]> {
   if (!import.meta.env.DEV) {
     return real();
@@ -394,6 +415,11 @@ export async function madeUpFreeRooms(
     chosen === 'reservation-room-unchecked'
   ) {
     throw new Error('The free rooms cannot be read.');
+  }
+  if (chosen === 'dates-slow') await later();
+  if (chosen === 'dates-unchecked' && !retried) {
+    retried = true;
+    throw new Error('Unavailable');
   }
   if (chosen === 'free-rooms-forbidden') {
     return Promise.reject({ status: 403 });
@@ -408,7 +434,10 @@ export async function madeUpFreeRooms(
     await later();
   }
   if (chosen && INVENTED_RESERVATIONS.includes(chosen)) {
+    const unavailable = chosen === 'dates-taken' || chosen === 'dates-unavailable' ||
+      (chosen.startsWith('dates') && period && period.start < dayIn(28) && period.end > dayIn(24));
     return invented(hotelId, RESERVED)
+      .filter((_, index) => !unavailable || index !== 3)
       .filter((room, index) => index !== TAKEN_ROOM && room.status === 'Active' && !takenMeanwhile.has(room.roomId))
       .map(({ roomId }) => ({ roomId, hotelId }));
   }
@@ -472,7 +501,7 @@ function waitingOnes(shortest: number): Invented[] {
   return [
     { ...ranOut, example: 2, confirmBy: minutesAfter(-12) },
     { ...held, example: 1, confirmBy: minutesAfter(shortest) },
-    { ...proposed, example: 3, proposal: { start: dayIn(8), end: dayIn(11), confirmBy: minutesAfter(10.99) } },
+    { ...proposed, example: 3, proposal: { start: dayIn(11), end: dayIn(14), confirmBy: minutesAfter(10.99) } },
   ];
 }
 
@@ -509,7 +538,7 @@ function inventedReservations(chosen: MadeUpState): Invented[] {
     // Several hundred, most of them cancelled.
     ...(many ? Array.from({ length: 180 }, (_, index) => stay(index % 16, 13 + (index >> 3), 1 + (index % 3))) : []),
     ...waitingOnes(shortest),
-    ...examples(),
+    ...examples().filter(row => !chosen.startsWith('dates') || row.start !== dayIn(18) || row.room !== 3),
     ...(many
       ? past(420).map((one, index) => (index % 4 ? { ...one, status: 'Cancelled' as const } : one))
       : past(85)),
@@ -558,6 +587,13 @@ function inventedRows(chosen: MadeUpState, hotelId: string): Reservation[] {
 
       return {
         ...reservation,
+        ...(example === 10 && chosen === 'dates-inactive' ? {
+          proposal: { start: dayIn(20), end: dayIn(23), confirmBy: minutesAfter(-2) },
+        } : {}),
+        ...(example === 7 && ['dates-over', 'dates-taken', 'dates-pending'].includes(chosen) ? {
+          proposal: { start: dayIn(20), end: dayIn(23), confirmBy: minutesAfter(chosen === 'dates-pending' ? 8 : -2) },
+          ...(chosen === 'dates-pending' ? { status: 'Pending' as const, confirmBy: minutesAfter(12) } : {}),
+        } : {}),
         reservationId: example ? exampleId(example) : `50000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
         hotelId,
         roomId: roomIdAt(at),
@@ -670,7 +706,7 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
   const id = write.reservationId;
   const change = (changes: Partial<Reservation>) => acted.set(id, { ...acted.get(id), ...changes });
   const cancelled = { status: 'Cancelled', confirmBy: null, proposal: null } as const;
-  const held = () => new Date(Date.now() + 15 * 60_000).toISOString();
+
   if (chosen === 'reservation-action-failed') {
     return Promise.reject({ status: 500 });
   }
@@ -706,4 +742,27 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
   }
 
   return {};
+}
+
+const held = () => new Date(Date.now() + 15 * 60_000).toISOString();
+let retried = false;
+
+/** Only the preview changes. No date action sends a request. */
+export function previewDates(row: Reservation, choice: 'keep' | 'confirm' | { start: string; end: string }) {
+  const chosen = import.meta.env.DEV && state();
+  if (!chosen || !invents(chosen)) return 'failed';
+  if (chosen === 'dates-failed' || chosen === 'reservation-action-failed') return 'failed';
+  if (chosen === 'dates-refused') return 'refused';
+  if (chosen === 'reservation-changed') {
+    acted.set(row.reservationId, { proposal: null, status: 'Cancelled' });
+    return 'changed';
+  }
+  const proposal = typeof choice === 'object' ? { ...choice, confirmBy: held() } : null;
+  acted.set(row.reservationId, {
+    proposal,
+    ...(choice === 'confirm' && row.proposal
+      ? { start: row.proposal.start, end: row.proposal.end, status: 'Confirmed' as const, confirmBy: null }
+      : {}),
+  });
+  return 'done';
 }

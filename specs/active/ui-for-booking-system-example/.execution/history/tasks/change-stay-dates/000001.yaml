@@ -1,0 +1,118 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: change-stay-dates
+kind: attempt
+step: screens
+attempt: 1
+sequence: 1
+startedAt: 2026-12-27T13:00:13.877Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 57a48525-1399-4e09-8192-352de717f36a
+hostData:
+  kind: agent-attempt
+  attemptId: df7544e2-d0a3-452b-a4b2-f2a625482a42
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: be4a43fee0b14869827c12ae5c849006aad753434085af9b93b566fecf0ab70b
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-27T13:11:22.642Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 57a48525-1399-4e09-8192-352de717f36a
+requestDigest: e7a0a33c545755c28c14e5bc0236df18586a6d6e897a5bb843c1598b6c0c4410
+outcome:
+  kind: transition
+  transition: accepted
+  result: done
+  feedback: |-
+    Accept the three screens and preview states in task ux.md and six attached pictures. Check the shared boundary on 14 January, the wording about releasing the present nights, the two expired actions and the same room after changing days.
+
+    Built the second step of the real reservation stack using its hotel guard, StayCalendar, StayView, continuous hatching, shared key, facts and ActionBar. The room suggestion follows the sameRoom search parameter and the selected hotel's room list. Reused the free-room read keyed by period. Preview writes only in made-up.ts via change-dates/api.ts. Assumptions are the opening week and key described in ux.md, in-panel success feedback, and a one-time failed availability check for retry. Moved a sample proposal off its own stay and left the departure night free for A 104 in dates previews.
+
+    Verification in examples/BookingSystem/web
+    - npm run typecheck passed. npm test -- --reporter=dot originally failed the architecture rule on a direct fixture import. Fixed through api.ts. Final run passed all 428 tests in 29 files, 0 failed or skipped. jsdom warns about scrollTo.
+    - npm run build passed with existing Vite config and chunk size warnings. Select-String found no dates-unchecked or dates-inactive in dist JS. git diff --check clean. nevo-specflow specs documents validate passed.
+    - Edge via node .nevo/local/scratch/dmock.mjs, dshots.mjs, dm2.mjs, dlast.mjs and dkeys.mjs, Vite 7219 through the registered 7209 origin, real anna sign-in with Compose services. Compared the packed mock structure with the rendered app. Checked main panels at 1440, 1024, 375 and 320 in both languages and themes across runs. Checked widths, wrapping and button overflow, including long names. Early clicks during phone navigation produced incomplete pictures. Repeated after navigation settled. dm2 stopped before the final refusal during edits, repeated in dlast. Mouse and keyboard can end on a blocked arrival, mouse can start at departure. Held, confirmed, kept, tried confirmation, chose again, retried a check, changed extension days. Failure states mainly checked at 375. No real device or screen reader.
+
+    Implement still needs real writes, rechecking state and rights including cross-hotel navigation, concurrency, refusal mapping, expiry during use, focus and tests in task.md. The preview does not save to real services. No backend changes, real writes, shortened service clock, .NET tests or CI.
+  artifacts:
+    - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/phone.png
+    - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/change1440.png
+    - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/proposal1440.png
+    - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/same1440.png
+    - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/checks.png
+    - specs/active/ui-for-booking-system-example/tasks/change-stay-dates/expired.png
+confirmation:
+  state: pending

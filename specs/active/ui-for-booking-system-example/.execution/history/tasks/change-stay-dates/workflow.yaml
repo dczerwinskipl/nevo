@@ -1,0 +1,145 @@
+version: 1
+definition:
+  id: task-ui-screens
+  version: 1
+  title: Screen Task
+  description: Build the target screens in the application on made-up data, the owner accepts them, then the full implementation and an independent review of the code and the screens.
+  entryStep: screens
+  steps:
+    - id: screens
+      title: Build the screens
+      purpose: The target screens run in the real application with its components and made-up data, and their pictures (wide, phone, important states) are in the answer for the owner to accept. The UX document of the Task says what is accepted and how it differs from the mockup. No finished code behind them yet.
+      transitions:
+        - id: accepted
+          result: done
+          label: Screens accepted
+          target:
+            kind: step
+            step: implement
+          continuation: auto
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+            confirmation: owner
+        - id: blocked-by-specification
+          result: needs-spec-change
+          label: The Specification needs a change
+          target:
+            kind: step
+            step: screens
+          continuation: owner-action
+          feedback: required
+          annotations:
+            effects: []
+            escalate: true
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: implementer-ui
+        interaction: autonomous
+        sessionGroup: implement
+        exitGates:
+          - id: screens-recorded
+            type: document
+            documentType: ux
+            scope: subject
+            requiredSections:
+              - Screens to accept
+              - Differences from the mockup
+            when:
+              - done
+    - id: implement
+      title: Implement in full
+      purpose: The accepted screens work with real data where the API exists, with saves, refusals, rights and tests, in feature slices with cohesive hooks. The accepted look does not change.
+      transitions:
+        - id: implemented
+          result: done
+          label: Implemented
+          target:
+            kind: step
+            step: review
+          continuation: auto
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+        - id: blocked-by-specification
+          result: needs-spec-change
+          label: The Specification needs a change
+          target:
+            kind: step
+            step: implement
+          continuation: owner-action
+          feedback: required
+          annotations:
+            effects: []
+            escalate: true
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: implementer-ui
+        interaction: autonomous
+        sessionGroup: implement
+    - id: review
+      title: Review
+      purpose: The screens are what the owner accepted (the UX document of the Task says how they differ from the mockup), the structure of the code follows the rules for React code, and no made-up data is left without a Task that replaces it.
+      transitions:
+        - id: approved
+          result: pass
+          label: Approved
+          target:
+            kind: terminal
+            outcome: completed
+          continuation: owner-action
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+        - id: changes-requested
+          result: fail
+          label: Changes requested
+          target:
+            kind: step
+            step: implement
+          continuation: auto
+          feedback: required
+          annotations:
+            effects: []
+            escalate: false
+        - id: escalated
+          result: needs-spec-change
+          label: The Specification needs a change
+          target:
+            kind: step
+            step: implement
+          continuation: owner-action
+          feedback: required
+          annotations:
+            effects: []
+            escalate: true
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: reviewer
+        interaction: autonomous
+        sessionGroup: review
+  returns:
+    - step: screens
+      label: Back to the screens
+      feedback: required
+      annotations:
+        effects: []
+    - step: implement
+      label: Back to implementation
+      feedback: required
+      annotations:
+        effects: []
+  annotations:
+    subject: task

@@ -8,13 +8,14 @@ import { searchWithout, type PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { useContentHotel } from '../../../shared/panel/useContentHotel';
 import { useReservation } from '../read-model';
+import { ChangeDates } from '../change-dates/ChangeDates';
 import { OldKeptAlert } from './OldKeptAlert';
 import { ReservationContent } from './ReservationContent';
 import { UnreadState } from './UnreadState';
 import { useReservedAgain } from './useArrivalAfterReservingAgain';
 
 /** The panel of one reservation. Nothing of it is shown before its hotel is the chosen one. */
-export function ReservationDetails({ params }: { params: PanelParams }) {
+export function ReservationDetails({ params, dates }: { params: PanelParams; dates?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { hotelId } = useHotel();
@@ -47,6 +48,7 @@ export function ReservationDetails({ params }: { params: PanelParams }) {
     );
   }
   if (reservation && hotel === 'shown') {
+    if (dates) return <ChangeDates key={reservation.reservationId} reservation={reservation} />;
     return <ReservationContent key={reservation.reservationId} readAt={readAt} reservation={reservation} />;
   }
 

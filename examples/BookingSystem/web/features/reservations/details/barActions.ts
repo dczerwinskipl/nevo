@@ -9,6 +9,7 @@ export interface BarContext {
   outOfUse: boolean;
   onConfirm: (button: PanelAction) => void;
   onReserveAgain: () => void;
+  onDates: () => void;
   onCancel: () => void;
   onCheck: () => void;
   onNewInDates: () => void;
@@ -42,10 +43,9 @@ export function barActionsOf(actions: readonly PanelAction[], context: BarContex
       label: t('reservation.changeDates'),
       variant: 'secondary',
       half: true,
-      // Until a change of dates is built.
-      disabled: true,
+      disabled: outOfUse,
       reason: outOfUse ? t('reservation.outOfUseNoDates') : undefined,
-      onPress: () => undefined,
+      onPress: context.onDates,
     }),
     cancel: () => ({
       id: 'cancel',

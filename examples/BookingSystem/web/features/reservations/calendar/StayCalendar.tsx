@@ -11,6 +11,8 @@ import {
   RangeCalendar,
 } from 'react-aria-components';
 
+import { StayKey } from './StayKey';
+import { TakenHatching } from './TakenHatching';
 import { CalendarHeading } from './CalendarHeading';
 import type { StayDays } from './choiceOf';
 import { useArrivalChoice, useFollowedArrival } from './useArrivalChoice';
@@ -18,11 +20,21 @@ import { useArrivalChoice, useFollowedArrival } from './useArrivalChoice';
 export interface StayCalendarProps {
   /** `null`: nothing is chosen yet. */
   value: StayDays | null;
+  blocked?: ReadonlySet<string>;
+  present?: StayDays;
   today: CalendarDate;
   /** Earlier days cannot be chosen. Without it any day can, past ones too. */
   firstDay?: CalendarDate;
   locale: string;
-  labels: { calendar: string; earlier: string; later: string; today: string };
+  labels: {
+    calendar: string;
+    earlier: string;
+    later: string;
+    today: string;
+    takenKey?: string;
+    presentKey?: string;
+    newKey?: string;
+  };
   onChange: (value: StayDays) => void;
   /** The arrival that waits for its departure; `null` when nothing waits. */
   onPending: (arrival: CalendarDate | null) => void;
@@ -57,10 +69,27 @@ function FollowArrival({
  * The days of a stay: five weeks that are always open, first the arrival and then the departure, at least one night.
  * It knows nothing about rooms or reservations.
  */
-export function StayCalendar({ value, today, firstDay, locale, labels, onChange, onPending }: StayCalendarProps) {
+export function StayCalendar({
+  value,
+  blocked,
+  present,
+  today,
+  firstDay,
+  locale,
+  labels,
+  onChange,
+  onPending,
+}: StayCalendarProps) {
   const { supportsSplit } = useWorkspaceCapabilities();
   const choice = useArrivalChoice();
-  const [focused, setFocused] = useOpenedAt(value?.arrival ?? today, today, locale);
+  const [focused, setFocused] = useOpenedAt(value?.arrival ?? present?.arrival ?? today, today, locale);
+  const [anchor, setAnchor] = useState<CalendarDate | null>(null);
+  const unavailable = (day: CalendarDate) => {
+    if (firstDay && day.compare(firstDay) < 0) return true;
+    if (!blocked) return false;
+    if (!anchor || day.compare(anchor) <= 0) return blocked.has(day.toString());
+    return [...blocked].some((night) => night >= anchor.toString() && night < day.toString());
+  };
   const weekStart = startOfWeek(today, locale, 'mon');
 
   return (
@@ -72,11 +101,16 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
         commitBehavior="reset"
         firstDayOfWeek="mon"
         focusedValue={focused}
-        isDateUnavailable={firstDay && ((day) => day.compare(firstDay) < 0)}
+        isDateUnavailable={firstDay && ((day) => unavailable(day as CalendarDate))}
         minValue={firstDay && weekStart}
         onChange={(range) => {
           const period = choice.take(range as { start: CalendarDate; end: CalendarDate });
-          if (period) {
+          if (
+            period &&
+            ![...(blocked ?? [])].some(
+              (night) => night >= period.arrival.toString() && night < period.departure.toString(),
+            )
+          ) {
             onChange(period);
           }
         }}
@@ -86,82 +120,114 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
         visibleDuration={{ weeks: WEEKS }}
       >
         <CalendarHeading labels={labels} locale={locale} />
-        <FollowArrival choice={choice} onPending={onPending} />
-        <CalendarGrid
-          className="w-full table-fixed border-collapse"
-          // The grid would add the days of the first month only to its name, and it shows five weeks.
-          render={(props) => <table {...props} aria-label={labels.calendar} />}
-          weekdayStyle="short"
-        >
-          <CalendarGridHeader>
-            {(weekday) => (
-              <CalendarHeaderCell className="pb-1">
-                <Typography as="span" className="text-content-secondary" variant="label-sm">
-                  {weekday.replace('.', '')}
-                </Typography>
-              </CalendarHeaderCell>
-            )}
-          </CalendarGridHeader>
-          <CalendarGridBody>
-            {(day) => (
-              <CalendarCell
-                className={({ isSelected, isSelectionStart, isSelectionEnd, isDisabled, isUnavailable, isFocusVisible, isHovered }) =>
-                  cn(
-                    'relative flex cursor-pointer flex-col items-center justify-center outline-none',
-                    supportsSplit ? 'h-9' : 'h-11',
-                    'text-content-primary',
-                    isHovered && !isSelected && 'rounded-control bg-surface-hover',
-                    (isDisabled || isUnavailable) && 'cursor-default text-content-muted',
-                    isSelected && 'bg-surface-selected',
-                    (isSelectionStart || isSelectionEnd) && 'bg-action-primary text-content-on-primary',
-                    isSelectionStart && 'rounded-l-control',
-                    isSelectionEnd && 'rounded-r-control',
-                    isFocusVisible && 'ring-2 ring-focus-ring ring-inset',
-                  )
-                }
-                date={day}
-                // The week of today begins the calendar, so its Monday is called the first available date, which a day
-                // before `firstDay` is not. The words come last in the name of the day.
-                render={(props) => (
-                  <div
-                    {...props}
-                    aria-label={
-                      firstDay && day.compare(weekStart) === 0 && day.compare(firstDay) < 0
-                        ? // Only the words: while a departure is chosen they are not there, and the date, with its year, is last.
-                          props['aria-label']?.replace(/, [^,\d]*$/, '')
-                        : props['aria-label']
-                    }
-                  />
-                )}
-              >
-                {({ formattedDate }) => {
-                  const note =
-                    day.compare(today) === 0
-                      ? labels.today
-                      : day.day === 1
-                        ? new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' })
-                            .format(day.toDate('UTC'))
-                            .replace('.', '')
-                        : undefined;
+        <FollowArrival
+          choice={choice}
+          onPending={(day) => {
+            setAnchor(day);
+            onPending(day);
+          }}
+        />
+        <div className="relative">
+          <CalendarGrid
+            className="w-full table-fixed border-collapse"
+            // The grid would add the days of the first month only to its name, and it shows five weeks.
+            render={(props) => <table {...props} aria-label={labels.calendar} />}
+            weekdayStyle="short"
+          >
+            <CalendarGridHeader>
+              {(weekday) => (
+                <CalendarHeaderCell className="pb-1">
+                  <Typography as="span" className="text-content-secondary" variant="label-sm">
+                    {weekday.replace('.', '')}
+                  </Typography>
+                </CalendarHeaderCell>
+              )}
+            </CalendarGridHeader>
+            <CalendarGridBody>
+              {(day) => (
+                <CalendarCell
+                  className={({
+                    isSelected,
+                    isSelectionStart,
+                    isSelectionEnd,
+                    isDisabled,
+                    isUnavailable,
+                    isFocusVisible,
+                    isHovered,
+                  }) =>
+                    cn(
+                      'relative flex cursor-pointer flex-col items-center justify-center outline-none',
+                      supportsSplit ? 'h-9' : 'h-11',
+                      'text-content-primary',
+                      isHovered && !isSelected && 'rounded-control bg-surface-hover',
+                      (isDisabled || isUnavailable) && 'cursor-default text-content-muted',
+                      present &&
+                        day.compare(present.arrival) >= 0 &&
+                        day.compare(present.departure) <= 0 &&
+                        'bg-surface-selected',
+                      present &&
+                        day.compare(present.arrival) === 0 &&
+                        'rounded-l-control shadow-[inset_2px_0_0_var(--color-content-primary)]',
+                      present &&
+                        day.compare(present.departure) === 0 &&
+                        'rounded-r-control shadow-[inset_-2px_0_0_var(--color-content-primary)]',
+                      isSelected && (blocked ? 'bg-action-primary text-content-on-primary' : 'bg-surface-selected'),
+                      (isSelectionStart || isSelectionEnd) && 'bg-action-primary text-content-on-primary',
+                      isSelectionStart && 'rounded-l-control',
+                      isSelectionEnd && 'rounded-r-control',
+                      isFocusVisible && 'ring-2 ring-focus-ring ring-inset',
+                    )
+                  }
+                  date={day}
+                  // The week of today begins the calendar, so its Monday is called the first available date, which a day
+                  // before `firstDay` is not. The words come last in the name of the day.
+                  render={(props) => (
+                    <div
+                      {...props}
+                      aria-label={
+                        firstDay && day.compare(weekStart) === 0 && day.compare(firstDay) < 0
+                          ? // Only the words: while a departure is chosen they are not there, and the date, with its year, is last.
+                            props['aria-label']?.replace(/, [^,\d]*$/, '')
+                          : props['aria-label']
+                      }
+                    />
+                  )}
+                >
+                  {({ formattedDate }) => {
+                    const note =
+                      day.compare(today) === 0
+                        ? labels.today
+                        : day.day === 1
+                          ? new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' })
+                              .format(day.toDate('UTC'))
+                              .replace('.', '')
+                          : undefined;
 
-                  return (
-                    <>
-                      {note ? (
-                        <Typography aria-hidden as="span" className="absolute top-0" variant="label-sm">
-                          {note}
+                    return (
+                      <>
+                        {note ? (
+                          <Typography aria-hidden as="span" className="absolute top-0 z-[2]" variant="label-sm">
+                            {note}
+                          </Typography>
+                        ) : null}
+                        <Typography
+                          as="span"
+                          className={cn('relative z-[2] tabular-nums', note && 'mt-2')}
+                          variant="body-sm"
+                        >
+                          {formattedDate}
                         </Typography>
-                      ) : null}
-                      <Typography as="span" className={cn('tabular-nums', note && 'mt-2')} variant="body-sm">
-                        {formattedDate}
-                      </Typography>
-                    </>
-                  );
-                }}
-              </CalendarCell>
-            )}
-          </CalendarGridBody>
-        </CalendarGrid>
+                      </>
+                    );
+                  }}
+                </CalendarCell>
+              )}
+            </CalendarGridBody>
+          </CalendarGrid>
+          {blocked && <TakenHatching rowGap={0} rowHeight={supportsSplit ? 36 : 44} taken={blocked} weeks={WEEKS} />}
+        </div>
       </RangeCalendar>
+      {blocked && <StayKey labels={labels} both taken={!!blocked.size} />}
     </I18nProvider>
   );
 }

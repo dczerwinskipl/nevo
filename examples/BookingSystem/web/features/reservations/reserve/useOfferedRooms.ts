@@ -12,6 +12,7 @@ export function useOfferedRooms(hotelId: string | undefined, stay: Stay) {
   const loading = !failed && !(rooms.data && free.data);
 
   return {
+    known: rooms.data,
     failed,
     forbidden: isForbidden(free.error) || (!rooms.data && isForbidden(rooms.error)),
     loading,

@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router';
 import { InlineNote, Skeleton, Typography } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
@@ -33,7 +34,15 @@ export function FreeRooms({ stay, onChoose }: { stay: Stay; onChoose: (roomId: s
   const { t } = useTranslation();
   const { hotelId } = useHotel();
   const rooms = useOfferedRooms(hotelId, stay);
-  const { offered } = rooms;
+  const sameId = useRouterState({ select: (router) => (router.location.search as { sameRoom?: string }).sameRoom });
+  const same = rooms.known?.find((room) => room.roomId === sameId);
+  const all = rooms.offered;
+  const available = all && [...all.fitting, ...all.tooSmall].find((room) => room.roomId === sameId);
+  const offered = all && {
+    fitting: all.fitting.filter((room) => room !== available),
+    tooSmall: all.tooSmall.filter((room) => room !== available),
+    total: all.total - Number(!!available),
+  };
 
   if (rooms.failed) {
     return <RoomsUnreadable forbidden={rooms.forbidden} onRetry={rooms.retry} />;
@@ -53,20 +62,34 @@ export function FreeRooms({ stay, onChoose }: { stay: Stay; onChoose: (roomId: s
       </div>
     );
   }
-  if (!offered?.total) {
+  if (!offered || (!same && !offered.total)) {
     return <Line>{t(rooms.noRoom ? 'reservations.noRooms' : 'reservations.noFreeRooms')}</Line>;
   }
 
   return (
     <>
-      <div className="grid gap-2">
-        <Heading count={offered.total} title={t('reservations.freeRooms')} />
-        {offered.fitting.length ? (
-          <RoomRows onChoose={onChoose} rooms={offered.fitting} />
-        ) : (
-          <Line>{t('reservations.noneLarge', { count: stay.people })}</Line>
-        )}
-      </div>
+      {same && (
+        <div className="grid min-w-0 gap-2 break-words">
+          <Heading title={t('dates.same')} />
+          {available ? (
+            <RoomRows rooms={[available]} onChoose={onChoose} />
+          ) : (
+            <Line>{t('dates.taken', { room: same.name })}</Line>
+          )}
+        </div>
+      )}
+      {offered.total ? (
+        <div className="grid gap-2">
+          <Heading count={offered.total} title={t(same ? 'dates.other' : 'reservations.freeRooms')} />
+          {offered.fitting.length ? (
+            <RoomRows onChoose={onChoose} rooms={offered.fitting} />
+          ) : (
+            <Line>{t('reservations.noneLarge', { count: stay.people })}</Line>
+          )}
+        </div>
+      ) : (
+        !available && <Line>{t('reservations.noFreeRooms')}</Line>
+      )}
       {offered.tooSmall.length ? (
         <div className="grid gap-2">
           <Heading title={t('reservations.tooSmall', { count: stay.people })} />

@@ -17,6 +17,8 @@ import { confirmByOf, stateOf, useClock, useRoomReservations, type Reservation }
 import { barActionsOf } from './barActions';
 import { OldKeptAlert } from './OldKeptAlert';
 import { panelStateOf, type PanelAction } from './panelState';
+import { ProposalFacts } from './ProposalFacts';
+import { useProposal } from './useProposal';
 import { ReservationFacts } from './ReservationFacts';
 import { StateBlock } from './StateBlock';
 import { takenNights } from './takenNights';
@@ -62,6 +64,8 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
     free,
   });
   const state = stateOf(reservation, now);
+  const proposal = useProposal(reservation, kind === 'newDatesRanOut', outOfUse);
+  const proposed = reservation.proposal;
   const ranOutAt =
     'left' in state && !state.left
       ? new Intl.DateTimeFormat(localeOf(i18n.language), { timeStyle: 'short' }).format(state.confirmBy)
@@ -78,6 +82,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
     outOfUse,
     onConfirm: (button) => void action.run(button, 'confirm'),
     onReserveAgain: () => void action.run('reserveAgain', 'reserveAgain'),
+    onDates: proposal.open,
     onCancel: () => void action.run('cancel', 'cancel'),
     onCheck: checkAgain,
     onNewInDates: () =>
@@ -100,7 +105,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
     <PanelBody
       bar={
         <ActionBar
-          actions={bar}
+          actions={proposed && manages && !unread ? proposal.actions : bar}
           busy={action.busy}
           message={
             failure && {
@@ -117,7 +122,15 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
       }
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-        {action.notice === 'changed' ? (
+        {proposal.notice === 'kept' || proposal.notice === 'confirmed' ? (
+          <Alert tone="success" title={t(proposal.notice === 'kept' ? 'dates.kept' : 'dates.confirmed')} />
+        ) : null}
+        {proposal.notice === 'failed' && (
+          <Alert role="alert" title={t('dates.changeFailed')} tone="danger">
+            {t('reservation.repeatSafe')}
+          </Alert>
+        )}
+        {action.notice === 'changed' || proposal.notice === 'changed' ? (
           <Alert role="alert" title={t('reservation.changed')} tone="attention">
             {t('reservation.changedHint')}
           </Alert>
@@ -156,19 +169,36 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
           )}
         </div>
 
-        <ReservationFacts
-          arrival={arrival}
-          deadline={!unread && 'left' in state && state.left && kind === 'unconfirmed' ? state : undefined}
-          departure={departure}
-          today={localToday}
-        />
+        {proposal.taken && (
+          <Typography as="p" variant="body-md" className="m-0 text-content-secondary">
+            {t('reservation.notFree')} {t('reservation.maybeOwn')}
+          </Typography>
+        )}
+        {proposal.unchecked && (
+          <Typography as="p" variant="body-md">
+            {t('reservation.freeUnknown')}
+          </Typography>
+        )}
+        {proposed && state.kind === 'newDates' ? (
+          <ProposalFacts row={reservation} state={state} today={localToday} />
+        ) : (
+          <ReservationFacts
+            arrival={arrival}
+            deadline={!unread && 'left' in state && state.left && kind === 'unconfirmed' ? state : undefined}
+            departure={departure}
+            today={localToday}
+          />
+        )}
 
         <StayView
+          proposed={proposed ? { arrival: parseDate(proposed.start), departure: parseDate(proposed.end) } : undefined}
           labels={{
             calendar: t('reservations.calendar'),
             earlier: t('reservations.earlierWeeks'),
             later: t('reservations.laterWeeks'),
             today: t('days.today'),
+            presentKey: t('dates.present'),
+            newKey: t('dates.new'),
             takenKey: t('reservation.takenKey'),
             presentDay: (day) => t('reservation.presentDay', { day }),
             takenDay: (day) => t('reservation.takenDay', { day }),
