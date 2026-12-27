@@ -4,7 +4,8 @@ import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-r
 import { useTranslation } from 'react-i18next';
 
 import { HotelContext } from '../shared/hotel';
-import { may } from '../shared/rights';
+import { NotifyProvider } from '../shared/notify';
+import { may, mayForAll } from '../shared/rights';
 import { mayIn } from './applicationState';
 import { FullPage, LoadingPage } from './FullPage';
 import { Navigation } from './Navigation';
@@ -41,58 +42,63 @@ export function AppLayout() {
 
   return (
     <AppWorkspaceProvider>
-      <AppShell
-        brandPrimary={defaultNevoBrand.coreColor}
-        labels={{ closeNavigation: t('navigation.close'), navigationTitle: t('navigation.title') }}
-        navigation={
-          <Navigation
-            hotel={open?.hotel}
-            hotels={open?.hotels ?? []}
-            places={open?.places ?? []}
-            onChooseHotel={(hotelId) => {
-              // The start page of the other hotel. The address moves first: a panel that is still there must not choose
-              // its own hotel again.
-              void navigate({ to: '/' });
-              shown.forget();
-              choose(hotelId);
-            }}
-          />
-        }
-      >
-        <NavigationFocus
-          view={
-            state.kind === 'loading'
-              ? undefined
-              : {
-                  hotelId: open?.hotel?.hotelId,
-                  screen: `${state.kind} ${rights.rooms ? '' : 'partly'}`,
-                  byPanel: shown.byPanel,
-                }
+      <NotifyProvider>
+        <AppShell
+          brandPrimary={defaultNevoBrand.coreColor}
+          labels={{ closeNavigation: t('navigation.close'), navigationTitle: t('navigation.title') }}
+          navigation={
+            <Navigation
+              hotel={open?.hotel}
+              hotels={open?.hotels ?? []}
+              places={open?.places ?? []}
+              onChooseHotel={(hotelId) => {
+                // The start page of the other hotel. The address moves first: a panel that is still there must not choose
+                // its own hotel again.
+                void navigate({ to: '/' });
+                shown.forget();
+                choose(hotelId);
+              }}
+            />
           }
-        />
-        {state.kind === 'loading' ? (
-          <LoadingPage />
-        ) : state.kind !== 'open' ? (
-          <FullPage kind={state.kind} onRetry={retry} />
-        ) : redirect ? (
-          <Navigate replace search={(redirect.keepSearch ? search : {}) as never} to={redirect.to} />
-        ) : (
-          <HotelContext.Provider
-            value={{
-              hotelId: state.hotel?.hotelId,
-              name: state.hotel?.name,
-              several: state.hotels.length > 1,
-              hotels: state.hotels,
-              managed: state.hotels.filter((hotel) => may(rights, 'hotels.manage', hotel.hotelId)),
-              showHotel: shown.showHotel,
-              may: mayIn(rights, state.hotel),
-              retryRights: rights.rooms ? undefined : retry,
-            }}
-          >
-            <Outlet />
-          </HotelContext.Provider>
-        )}
-      </AppShell>
+        >
+          <NavigationFocus
+            view={
+              state.kind === 'loading'
+                ? undefined
+                : {
+                    hotelId: open?.hotel?.hotelId,
+                    screen: `${state.kind} ${rights.rooms ? '' : 'partly'}`,
+                    byPanel: shown.byPanel,
+                  }
+            }
+          />
+          {state.kind === 'loading' ? (
+            <LoadingPage />
+          ) : state.kind !== 'open' ? (
+            <FullPage kind={state.kind} onRetry={retry} />
+          ) : redirect ? (
+            <Navigate replace search={(redirect.keepSearch ? search : {}) as never} to={redirect.to} />
+          ) : (
+            <HotelContext.Provider
+              value={{
+                hotelId: state.hotel?.hotelId,
+                name: state.hotel?.name,
+                several: state.hotels.length > 1,
+                hotels: state.hotels,
+                managed: state.hotels
+                  .filter((hotel) => may(rights, 'hotels.manage', hotel.hotelId))
+                  .map((hotel) => ({ ...hotel, readsRooms: may(rights, 'rooms.read', hotel.hotelId) === true })),
+                managesAll: mayForAll(rights, 'hotels.manage') === true,
+                showHotel: shown.showHotel,
+                may: mayIn(rights, state.hotel),
+                retryRights: rights.rooms ? undefined : retry,
+              }}
+            >
+              <Outlet />
+            </HotelContext.Provider>
+          )}
+        </AppShell>
+      </NotifyProvider>
     </AppWorkspaceProvider>
   );
 }

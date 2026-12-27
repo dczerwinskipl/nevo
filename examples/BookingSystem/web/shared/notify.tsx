@@ -1,0 +1,32 @@
+import { Toast, ToastClose, ToastIcon, ToastProvider, ToastTitle, ToastViewport } from '@nevo/ui';
+import { createContext, type ReactNode, useContext, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const Notify = createContext<(message: string) => void>(() => undefined);
+
+export const useNotify = () => useContext(Notify);
+
+/** One short message at a time, the newest. Every message says that something was done, never that it failed. */
+export function NotifyProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const [current, setCurrent] = useState<{ id: number; message: string }>();
+  const [notify] = useState(
+    () => (message: string) => setCurrent((last) => ({ id: (last?.id ?? 0) + 1, message })),
+  );
+
+  return (
+    <Notify value={notify}>
+      <ToastProvider label={t('notification')}>
+        {children}
+        {current ? (
+          <Toast key={current.id} type="background">
+            <ToastIcon name="circle-check" tone="success" />
+            <ToastTitle>{current.message}</ToastTitle>
+            <ToastClose dismissLabel={t('dismiss')} />
+          </Toast>
+        ) : null}
+        <ToastViewport />
+      </ToastProvider>
+    </Notify>
+  );
+}

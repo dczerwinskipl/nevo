@@ -8,12 +8,15 @@ export function PanelRow({
   name,
   selected,
   onOpen,
+  details,
   trailing,
 }: {
   id: string;
   name: string;
   selected: boolean;
   onOpen: () => void;
+  /** A quiet line under the name. */
+  details?: ReactNode;
   /** A short value at the end of the row. */
   trailing?: ReactNode;
 }) {
@@ -24,7 +27,7 @@ export function PanelRow({
       <InformationList.Content>
         <button
           aria-current={selected || undefined}
-          className="pointer-events-auto min-h-11 w-full cursor-pointer text-left break-words text-content-primary after:absolute after:inset-0"
+          className={`pointer-events-auto ${details ? '' : 'min-h-11'} w-full cursor-pointer text-left break-words text-content-primary after:absolute after:inset-0`}
           onClick={onOpen}
           type="button"
         >
@@ -32,6 +35,11 @@ export function PanelRow({
             {name}
           </Typography>
         </button>
+        {details ? (
+          <Typography as="p" className="pointer-events-none m-0 text-content-secondary" variant="body-sm">
+            {details}
+          </Typography>
+        ) : null}
       </InformationList.Content>
       {supportsSplit && !trailing ? null : (
         <InformationList.Trailing className="pointer-events-none flex items-center gap-2 self-center">

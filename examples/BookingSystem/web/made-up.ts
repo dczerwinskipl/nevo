@@ -28,6 +28,17 @@ export const madeUpStates = [
   'rooms-loading',
   'rooms-slow',
   'free-rooms-unreadable',
+  'all-hotels',
+  'many-hotels',
+  'hotel-rooms-unknown',
+  'hotel-save-failed',
+  'hotel-save-slow',
+  'hotel-save-unread',
+  'hotel-already-named',
+  'hotel-has-rooms',
+  'hotel-gone',
+  'hotel-forbidden',
+  'hotel-add-failed',
 ] as const;
 
 export type MadeUpState = (typeof madeUpStates)[number];
@@ -62,6 +73,10 @@ const forAllHotels: Partial<Record<MadeUpState, 'reception' | 'hotel-manager'>> 
   'no-hotels': 'hotel-manager',
   'no-hotels-reception': 'reception',
   'hotels-unreadable': 'hotel-manager',
+  'all-hotels': 'hotel-manager',
+  'many-hotels': 'hotel-manager',
+  'hotel-has-rooms': 'hotel-manager',
+  'hotel-add-failed': 'hotel-manager',
 };
 
 const permissions: Record<'reception' | 'hotel-manager', Record<Module, readonly string[]>> = {
@@ -99,26 +114,99 @@ export async function madeUpRights(module: Module, real: () => Promise<ModuleRig
 
 // --- Hotels (R4) ----------------------------------------------------------------------------------
 
+/** For a user with a right for all hotels: name and number of rooms. */
+const FEW_HOTELS: readonly (readonly [string, number])[] = [
+  ['Modrzewiowy Dwór', 19],
+  ['Pod Kasztanami', 7],
+  ['Zajazd nad Potokiem', 0],
+];
+
+const inventedHotels: Partial<Record<MadeUpState, readonly (readonly [string, number])[]>> = {
+  'all-hotels': FEW_HOTELS,
+  // The refusal needs a hotel that looks as if it could be deleted.
+  'hotel-has-rooms': FEW_HOTELS,
+  'hotel-add-failed': FEW_HOTELS,
+  'many-hotels': [
+    ['Ośrodek Wypoczynkowy i Konferencyjny Nad Jeziorem Wielkim Szczytnickim w Dolinie Trzech Młynów', 120],
+    ['X'.repeat(100), 1],
+    ...Array.from({ length: 30 }, (_, index) => [`Pensjonat ${index + 1}`, index % 6] as const),
+  ],
+};
+
+const hotelIdAt = (index: number) => `40000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`;
+
+/** What was done with the pretended actions, until the page is loaded again. `null`: deleted. */
+const changed = new Map<string, string | null>();
+
+let failNextReading = false;
+
+export type HotelChange =
+  | { kind: 'add' | 'rename'; hotelId: string; name: string }
+  | { kind: 'delete'; hotelId: string };
+
+/**
+ * A1 to A3 are not sent yet. The development server pretends that they were done, or refuses them as the chosen state
+ * says; the built application says that they failed.
+ */
+export async function madeUpHotelChange(change: HotelChange): Promise<void> {
+  if (!import.meta.env.DEV) {
+    throw new Error('Hotels cannot be changed yet.');
+  }
+  const chosen = state();
+  await later(chosen === 'hotel-save-slow' ? 8000 : 500);
+  const refuse = (status: number, code?: string) => Promise.reject({ status, code });
+  if (chosen === 'hotel-save-failed' || chosen === 'hotel-add-failed') {
+    return refuse(500);
+  }
+  if (chosen === 'hotel-forbidden') {
+    return refuse(403);
+  }
+  if (chosen === 'hotel-already-named' && change.kind !== 'delete') {
+    changed.set(change.hotelId, 'Hotel Bałtyk');
+    return refuse(409, 'hotel.already-added');
+  }
+  if (chosen === 'hotel-gone' && change.kind !== 'add') {
+    changed.set(change.hotelId, null);
+    return refuse(404);
+  }
+  if (chosen === 'hotel-has-rooms' && change.kind === 'delete') {
+    return refuse(409, 'hotel.has-rooms');
+  }
+  changed.set(change.hotelId, change.kind === 'delete' ? null : change.name);
+  failNextReading = chosen === 'hotel-save-unread';
+}
+
 /** The list of hotels: that of `real`, unless the chosen state says otherwise. */
 export async function madeUpHotels(real: () => Promise<readonly Hotel[]>): Promise<readonly Hotel[]> {
   if (!import.meta.env.DEV) {
     return real();
   }
   const chosen = state();
+  if (failNextReading) {
+    failNextReading = false;
+    throw new Error('The names of the hotels cannot be read.');
+  }
   if (chosen === 'hotels-unreadable' || chosen === 'names-unreadable' || chosen === 'rooms-rights-unknown') {
     throw new Error('The names of the hotels cannot be read.');
   }
-  if (chosen === 'no-hotels' || chosen === 'no-hotels-reception') {
-    return [];
-  }
-  const hotels = await real();
+  const invented = chosen ? inventedHotels[chosen] : undefined;
+  const none = chosen === 'no-hotels' || chosen === 'no-hotels-reception';
+  const hotels = none
+    ? []
+    : invented
+      ? invented.map(([name], index) => ({ hotelId: hotelIdAt(index), name }))
+      : await real();
+  const present = [
+    ...hotels.filter((hotel) => !changed.has(hotel.hotelId)),
+    ...[...changed].flatMap(([hotelId, name]) => (name === null ? [] : [{ hotelId, name }])),
+  ];
 
   return chosen === 'long-names'
-    ? hotels.map((hotel) => ({
+    ? present.map((hotel) => ({
         ...hotel,
         name: `Ośrodek Wypoczynkowy i Konferencyjny Nad Jeziorem Wielkim Szczytnickim, ${hotel.name}`,
       }))
-    : hotels;
+    : present;
 }
 
 // --- Rooms and free rooms of a hotel --------------------------------------------------------------
@@ -163,7 +251,7 @@ const invented = (hotelId: string, rooms: readonly (readonly [string, number])[]
 
 const never = () => new Promise<never>(() => undefined);
 
-const later = () => new Promise((done) => setTimeout(done, 8000));
+const later = (time = 8000) => new Promise((done) => setTimeout(done, time));
 
 /** The rooms of a hotel: those of `real`, unless the chosen state says otherwise. */
 export async function madeUpRooms(
@@ -174,8 +262,17 @@ export async function madeUpRooms(
     return real();
   }
   const chosen = state();
-  if (chosen === 'rooms-rights-unknown') {
+  if (chosen === 'rooms-rights-unknown' || chosen === 'hotel-rooms-unknown') {
     throw new Error('The rooms cannot be read.');
+  }
+  const hotels = chosen ? inventedHotels[chosen] : undefined;
+  if (hotels) {
+    const count = hotels.find((_, index) => hotelIdAt(index) === hotelId)?.[1] ?? 0;
+
+    return invented(
+      hotelId,
+      Array.from({ length: count }, (_, index) => [`A ${101 + index}`, 2] as const),
+    );
   }
   if (chosen === 'no-rooms-in-use') {
     return [];

@@ -102,7 +102,8 @@ export function useActionBar({
   useEffect(() => {
     const answered = wasBusy.current !== undefined && busy === undefined;
     wasBusy.current = busy;
-    const has = (id: string) => actions.some((action) => action.id === id);
+    // A button that cannot be used has lost the focus, and there is nothing left to ask about it.
+    const has = (id: string) => actions.some((action) => action.id === id && !action.disabled);
     // A question ends with an answer without a failure, and for good with its action.
     if (asked !== undefined && (!has(asked) || (answered && !failed))) {
       // The button that opened it takes the focus of the final one, and passes it on when it goes.

@@ -67,6 +67,8 @@ feature takes another one's data from its `read-model`; no direction between fea
 feature. [`architecture/rules.ts`](../../examples/BookingSystem/web/architecture/rules.ts) has the lists, and `npm test`
 checks them.
 
+A short message after a done action is `useNotify()` of `shared/notify.tsx`; never for a failure.
+
 A page asks `useHotel()` of `shared/hotel.ts` for the chosen hotel and for what the user may do in it. `may` is
 `undefined` when the service that knows did not answer: that is not the same as a missing right.
 
@@ -112,6 +114,8 @@ because it sends the focus on when the pressed button has gone, also when the ne
 one that opened it), unless the user has pressed or focused something else. The focus goes:
 
 - to the element with `data-panel-state` in the panel, or to its heading. Mark the state with it.
+- A `reason` of an action stands under its button and says why it cannot be used. A button that becomes disabled
+  counts as gone: the question about it closes, and the focus goes on as above.
 - A `question` of an action replaces the actions, with the safe button at the lower edge; `onPress` waits for the
   answer.
 - A second click of a double click does nothing: one in the same place as the click before it, while the buttons have
@@ -134,6 +138,10 @@ On a phone every row that opens (`PanelRow`) has an arrow at its end. This is an
   read model or `api.ts`, so that connecting the API changes no component. When it is finished, only its states are left.
 - The Task `whole-application-check` deletes the file.
 
+**Actions on hotels are pretended for now.** Until the Task `hotels-place` connects them, the development server sends
+nothing: it changes the list in memory until the page is loaded again. The built application says that the action
+failed.
+
 ### States to look at
 
 Open any address with `?state=…`. The choice is kept in the browser until another one, and `state` leaves the address
@@ -154,5 +162,10 @@ once it is applied.
 | `free-rooms-unreadable` | "Free rooms cannot be checked now" |
 | `no-hotels`, `no-hotels-reception` | a right for all hotels and no hotel, with and without the right to name one |
 | `hotels-unreadable` | "Could not load the hotels" |
+| `all-hotels`, `many-hotels` | a right for all hotels, with three invented hotels or 32 with long names: "Add hotel" |
+| `hotel-rooms-unknown` | the number of rooms is "Not known" |
+| `hotel-save-failed`, `hotel-add-failed`, `hotel-forbidden`, `hotel-gone`, `hotel-already-named` | an action on a hotel is refused in that way; `hotel-add-failed` has a right for all hotels |
+| `hotel-has-rooms` | invented hotels; deleting the one without rooms is refused because of rooms |
+| `hotel-save-slow`, `hotel-save-unread` | the answer comes after 8 seconds, or the reading after it fails |
 | `loading` | before the rights are read |
 | `normal` | the real answers again |

@@ -11,6 +11,8 @@ export interface BarAction {
   busyLabel?: string;
   variant?: ButtonVariant;
   disabled?: boolean;
+  /** Why it cannot be used, under the button. */
+  reason?: string;
   onPress: () => void;
   /** Something final: the question replaces the actions, and `onPress` waits for its answer. */
   question?: { text: string; confirm: string; keep: string };
@@ -146,6 +148,7 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
           {above(action.id)}
           {button({
             ...action,
+            describedBy: action.reason ? `${questionId}-${action.id}` : undefined,
             onClick: () => {
               if (action.question) {
                 bar.ask(action.id);
@@ -156,6 +159,9 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
             },
             buttonRef: bar.button(action.id),
           })}
+          {action.reason ? (
+            <InlineNote id={`${questionId}-${action.id}`}>{action.reason}</InlineNote>
+          ) : null}
         </Fragment>
       ))}
     </div>

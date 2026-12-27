@@ -29,7 +29,7 @@ function show(several: boolean, allHotels = false) {
     name: 'Hotel A',
     several,
     hotels: [],
-    managed: [],
+    managed: [], managesAll: false,
     showHotel: () => {},
     may: () => true,
   };

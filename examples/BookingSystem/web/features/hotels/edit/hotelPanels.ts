@@ -4,6 +4,7 @@ import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { definePanel } from '../../../shared/panel/definePanel';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { HotelPanel } from './HotelPanel';
+import { NewHotelPanel } from './NewHotelPanel';
 
 function useHotelTitle({ id }: PanelParams) {
   const { managed } = useHotel();
@@ -24,5 +25,5 @@ export const newHotelPanel = definePanel({
   id: 'new-hotel',
   first: 'hotel',
   hotelLine: false,
-  steps: { hotel: { useTitle: () => useTranslation().t('hotels.new'), content: HotelPanel } },
+  steps: { hotel: { useTitle: () => useTranslation().t('hotels.new'), content: NewHotelPanel } },
 });

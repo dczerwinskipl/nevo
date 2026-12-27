@@ -9,6 +9,12 @@ export interface HotelName {
   name?: string;
 }
 
+/** A hotel the user may name and delete. */
+export interface ManagedHotel extends HotelName {
+  /** The user may read its rooms, so their number can be asked. */
+  readsRooms: boolean;
+}
+
 /** The hotel the user works in, as every page sees it. The application provides it. */
 export interface CurrentHotel {
   /** Missing when there is no hotel to choose. */
@@ -19,7 +25,9 @@ export interface CurrentHotel {
   /** The hotels that can be chosen. */
   hotels: readonly HotelName[];
   /** The hotels the user may name and delete, whichever is chosen. */
-  managed: readonly HotelName[];
+  managed: readonly ManagedHotel[];
+  /** A right for all hotels: a new one can be added, and a deleted one leaves the list. */
+  managesAll: boolean;
   /** Changes the hotel for the content of an open panel, which stays open. Use `useContentHotel`. */
   showHotel: (hotelId: string) => void;
   /** `undefined`: the rights of that module could not be read. */

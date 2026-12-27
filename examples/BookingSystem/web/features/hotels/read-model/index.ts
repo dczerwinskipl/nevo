@@ -1,2 +1,2 @@
-export { useHotels } from './queries';
+export { HOTELS_KEY, useHotels } from './queries';
 export type { Hotel } from './types';
