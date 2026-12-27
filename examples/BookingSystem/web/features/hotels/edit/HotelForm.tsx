@@ -1,4 +1,5 @@
-import { useRouterState } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel, type ManagedHotel } from '../../../shared/hotel';
@@ -16,10 +17,23 @@ import { useSaveName } from './useSaveName';
 /** A hotel of the list: its name, and deleting it when it has one. */
 export function HotelForm({ hotel }: { hotel: ManagedHotel }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { managed, managesAll } = useHotel();
   const initialDraft = useRouterState({
     select: ({ location }) => (location.state as { draftName?: string } | undefined)?.draftName,
   });
+  useEffect(() => {
+    if (initialDraft !== undefined) {
+      void navigate({
+        to: '/hotels/$hotelId',
+        params: { hotelId: hotel.hotelId },
+        search: true,
+        replace: true,
+        resetScroll: false,
+        state: {} as never,
+      });
+    }
+  }, [hotel.hotelId, initialDraft, navigate]);
   const rooms = useRoomCount(hotel);
   const draft = useNameDraft(hotel.name ?? '', initialDraft);
   const change = useHotelChange();

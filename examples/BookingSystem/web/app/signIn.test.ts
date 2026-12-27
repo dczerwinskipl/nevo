@@ -7,8 +7,8 @@ import { ensureSession } from '../shared/session';
 import { createQueries } from './queries';
 
 const address = `${location.origin}/reservations?view=waiting&room=101`;
-const assign = vi.fn<(url: string) => void>();
-const at = (href: string) => vi.stubGlobal('location', { href, search: new URL(href).search, assign });
+const replaceLocation = vi.fn<(url: string) => void>();
+const at = (href: string) => vi.stubGlobal('location', { href, search: new URL(href).search, replace: replaceLocation });
 
 /** The HTTP client asks through XMLHttpRequest; this one answers that the token is not accepted. */
 class Unauthorized {
@@ -29,7 +29,7 @@ class Unauthorized {
 
 beforeEach(() => {
   sessionStorage.clear();
-  assign.mockClear();
+  replaceLocation.mockClear();
 });
 
 it('goes to the identity host after a 401 and comes back to the same address', async () => {
@@ -44,9 +44,9 @@ it('goes to the identity host after a 401 and comes back to the same address', a
   await createQueries()
     .fetchQuery({ queryKey: ['rooms'], queryFn: () => http.get('/rooms') })
     .catch(() => undefined);
-  await vi.waitFor(() => expect(assign).toHaveBeenCalled());
+  await vi.waitFor(() => expect(replaceLocation).toHaveBeenCalled());
 
-  const signIn = new URL(assign.mock.calls[0]![0]);
+  const signIn = new URL(replaceLocation.mock.calls[0]![0]);
   expect(signIn.origin + signIn.pathname).toBe('https://id.example/connect/authorize');
   expect(signIn.searchParams.get('redirect_uri')).toBe(new URL('callback', document.baseURI).href);
 

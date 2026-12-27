@@ -316,8 +316,19 @@ describe('adding a hotel', () => {
     expect(field().value).toBe('Maples');
     expect(disabled('Save name')).toBe(false);
 
+    // Renaming to a third name and returning via browser Back must not restore the stale draftName.
+    type('Oaks');
     await press('Save name');
-    expect(writes[2]).toEqual({ path: '/hotels/rename', body: { hotelId: writes[0]!.body.hotelId, name: 'Maples' } });
+    expect(writes[2]).toEqual({ path: '/hotels/rename', body: { hotelId: writes[0]!.body.hotelId, name: 'Oaks' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: (height += 100) });
+    await settle();
+    expect(at()).toBe(`/hotels/${A}`);
+
+    window.history.back();
+    await settle();
+    expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
+    expect(field().value).toBe('Oaks');
   });
 
   it('does not take the user back when they have gone somewhere else', async () => {

@@ -49,8 +49,9 @@ export async function signIn(returnTo = location.href, prefix = ''): Promise<nev
     code_challenge_method: 'S256',
   });
   // Together with leaving, so of several calls the last one is both remembered and followed.
+  // Replace the entry so a silent re-sign-in after a reload or 401 does not duplicate the current page in browser history.
   sessionStorage.setItem(PENDING, JSON.stringify({ verifier, state, returnTo }));
-  location.assign(`${authority}/connect/authorize?${query}`);
+  location.replace(`${authority}/connect/authorize?${query}`);
 
   return new Promise(() => undefined);
 }
