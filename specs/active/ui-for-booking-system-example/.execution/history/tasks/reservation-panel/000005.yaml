@@ -1,0 +1,214 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservation-panel
+kind: attempt
+step: review
+attempt: 1
+sequence: 5
+startedAt: 2026-12-27T12:37:19.643Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2677f7da-8e0f-4679-8128-80a5ed11b32b
+hostData:
+  kind: agent-attempt
+  attemptId: 9181b821-f303-483d-b69f-bfe7469fda90
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 5e179c784dc5943b8cbd5683c27f3b5dccc86e764528caf6803ed8f8bc06ed73
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T12:44:21.055Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 2677f7da-8e0f-4679-8128-80a5ed11b32b
+requestDigest: 7b0e0fec7ec4249c16c041dd566e1c766a8893aa905ebad089287fbf63c0762a
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** Two blocking and seven minor findings. The screens are those the owner accepted, and the main ways work: reading before every action, "Reserve again" with a new id, the hotel of the reservation, the focus on the new state. What is missing is the word that "Reserve again" was done when the reading after it fails, and the structure of `ReservationContent.tsx`. No layout has to change, except that a long name must wrap.
+
+    **Checks I ran**
+    - Seven temporary probe tests in the application's test setup, deleted afterwards. Five of them led to findings. Leaving during "Reserve again" finishes both parts, as intended.
+    - Edge, the built UI of Compose (same file names as `web/dist`), real sign-in as `anna`, real rights and hotels. **The reservations, their actions and the free rooms were invented in the browser, so I wrote nothing to the demo data.** I had read the code and the documents before I looked at the screens.
+      - Twelve states at 1440 English light, 1024 Polish dark, 375 Polish light and 320 English dark, against the accepted pictures. No sideways scrolling; only the long name is cut.
+      - Taken nights that never answer, rooms answering 502, a hotel that cannot be chosen, "Keep reservation" with the keyboard.
+      - Example 22 with a second window, which the implementer had not checked: the first window stays in Hotel A, asks only for A and confirms there; loaded again, it goes back to A.
+    - `restored.json` lists 32 reservations made again and no failure. The `reservations` container has no shortened hold and runs with the Tailscale override. I read the file and the settings, not every reservation.
+
+    **Accepted from the implementer, not repeated:** typecheck, 401 tests, build, `docs check`, the runs against the real services (confirm, cancel, double click, changed by a colleague, Availability stopped, the 30 s hold), the `?state=...` pages. The one failure of `app/panels.test.ts` in seven full runs was not looked into.
+
+    **Made-up data:** only states chosen with `?state=...` in the development server; the Task `whole-application-check` deletes the file.
+
+    **The assumptions:** no state while "Done, but ..." is shown (accepted by the owner), `room.unknown` like "not free", and the failed action when the present state cannot be read after a refusal: accepted.
+
+    **Notes:** 6821cafb, c802789d and c61505d9 stay open for the owner; none belongs to this correction.
+
+    **Not checked by anybody:** a screen reader, a real phone, RoomManagement really stopped, the waiting reservation of the demo script (example 4 was done with another one), GitHub CI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationDetails.tsx:46 (after "Reserve again")
+        severity: blocking
+        text: |-
+          "Reserve again" succeeds, but the reading of the new reservation fails: the panel says only "Could not load the reservation. Check the
+          connection and try again." Nothing says that the reservation was made. When the old one could not be cancelled either, that message is
+          missing too, until a later reading succeeds. The focus is on the heading of the panel. Seen in the built UI: `POST /reservations` 200,
+          `/cancel` 500, `GET /reservations/{id}` 500.
+          Impact: with a guest waiting, the user does not know whether the room is held. The Task ("a failed reading after an action") and `ux.md`
+          ("Done, but the reading after it failed", for every action) want it said that the action was done.
+          Expected: when the address brings `reservedAgain` for this reservation and it cannot be read, show "Done, but the present state could not be
+          read" with "Try again", which only reads, and the message about the old reservation when it stayed. The focus goes there, and to the state
+          after a successful reading. Add tests for a failed reading after "Reserve again" and after "Cancel reservation"; the Task asks for both, and
+          today only confirming has one.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx:46-95, 135-145
+        severity: blocking
+        text: |-
+          The component contains behaviour with requests, which `development.react-code` puts in a hook of the operation, and the reviewer rules make
+          such a mix in new code blocking. Two parts:
+          1. Whether the room is still free: `useFreeRooms`, the invalidation when the countdown ends, `HOLD_ENDS_WITHIN`, `tooEarly`, the refusal and
+             the nested choice of `free`. This changes when Availability changes, not when the screen does. Move it to a hook such as
+             `useRoomStillFree`, which answers `RoomFree` and a way to check again. Make the choice itself a plain function with a test, the case of
+             the hold that is just ending included.
+          2. The focus after "Try again" of an unread action (`readingAfterAll` and its effect). It belongs with the unread state, or with
+             `useArrivalAfterReservingAgain`, which does the same for the other way.
+          Afterwards the component takes answers and says what is shown. No change of the look or of the behaviour.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/useReservationActions.ts:104, 137
+        severity: minor
+        text: |-
+          `unread` is `unreadSince === readAt`, with the `readAt` of the moment of the press. When the reservation is read again while the action is
+          under way (the user comes back to the window, or a countdown ends) and the reading after the action fails, the two differ and nothing is
+          said. Seen in the built UI: confirmed on the server, the panel still says "Unconfirmed" with "Confirm reservation", with no message at all.
+          Expected: compare with the time of the last reading when the action was answered (from the query cache), not with that of the press.
+          Test it with a window focus during a slow answer.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/useReservationActions.ts:32-37
+        severity: minor
+        text: |-
+          Six `useState` describe one thing, the last action and its answer: `busy`, `failed`, `notice`, `unreadSince`, `expired`, `late`. The rules
+          ask for one state object or a reducer for what changes together, and one value with a `kind` for what excludes each other. Today every new
+          answer has to be cleared by hand in `run`, and combinations that make no sense are possible.
+          Expected: one value for what the last action ended with, beside `busy`.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx:171
+        severity: minor
+        text: |-
+          A long room name without spaces is cut off at the edge of the panel, and the number of people is pushed out of sight, at 1440, 1024, 375 and
+          320 px. At 320 px the heading is 762 px wide. `break-words` has no effect, because the inner `grid gap-1` has a column that grows with its
+          content. A name may have 100 characters, and `development.ui-design` asks for long names without spaces.
+          Expected: `grid-cols-[minmax(0,1fr)]` on this grid too, as on the one around it. Look at it with `?state=long-names`.
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/performAction.ts:91
+        severity: minor
+        text: |-
+          Confirming (or cancelling) is done but its answer is lost; the panel says "Could not confirm the reservation. Try again." The second press
+          reads "Confirmed" and says "Somebody has just changed this reservation". It was the user, so the text says more than the application knows,
+          and the user may look for a colleague who does not exist.
+          Expected: when this panel sent the same action before without an answer and the present state is what it leads to, treat it as done.
+      - id: F7
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/performAction.ts:53-81
+        severity: minor
+        text: |-
+          The id kept for a repeated "Reserve again" is used without looking at what became of it. Case: the answer was lost, but the reservation was
+          made; the user finds it in the list and cancels it; later "Reserve again" on the old one gets `reservation.already-made`. The old one is
+          then cancelled as well, and the panel shows a cancelled reservation. Seen in a test: both are cancelled and nothing is held.
+          Expected: after `reservation.already-made`, read that reservation. When it is cancelled, forget the id and reserve with a new one.
+      - id: F8
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx:80
+        severity: minor
+        text: |-
+          `tooEarly` compares the clock of this computer with the end of the hold also when the server has already said `hold.expired`. With a clock
+          that is behind and a room that is not free, the panel shows only "Time ran out at ..." and "Cancel reservation", without an explanation and
+          without "Try to confirm", until the clock here passes that time. Seen in a test with a clock 10 minutes behind.
+          Expected: after `hold.expired`, count the 1.5 s from that answer.
+      - id: F9
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx:24
+        severity: minor
+        text: |-
+          `details` takes `firstArrival` from the folder of another operation, `reserve/stayDays`. `development.react-code`: code moves up to the
+          feature when a second operation needs it, and `change-dates` will be the third.
+          Expected: move `firstArrival` with its test to the feature, as was done with `dayText`.
