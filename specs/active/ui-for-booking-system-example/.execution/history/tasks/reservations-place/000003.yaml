@@ -1,0 +1,242 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservations-place
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-27T10:25:06.163Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: bb7dc2d7-655a-4081-8d1a-9423e1857b79
+hostData:
+  kind: agent-attempt
+  attemptId: 11449928-be54-4599-85ec-dfa7335a13db
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 76a2189a8577d494debdfbb927facf9246fed3050318b0822b8e5689deee5cb8
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T10:32:08.955Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: bb7dc2d7-655a-4081-8d1a-9423e1857b79
+requestDigest: 659059da6d1887df969d9dea71696dd9a98f9565bcb7dd0d6fcff82134122c01
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** The look is what the owner accepted, the structure is clear and nothing made up is left without a Task. Four blocking findings are about what the list says when something is not ideal: a clock that is a little ahead, a user without rights to rooms, a screen reader, and a re-reading that fails. Seven are minor.
+
+    **For the implementer:** none of the four needs another layout. The message above the rows after a failed re-reading is new on the screen, with texts that exist; name it for the owner in the UX document of the Task.
+
+    **Checks I ran** (Edge, real sign-in, the running Compose UI, whose files have the same names as `web/dist`)
+    - Real data as `anna`: the three tabs at 1440 Polish light, 1024 English dark, 375 Polish light, 320 English dark. Nothing is wider than the page. I looked at three of these twelve pictures, and at eight from the other checks, next to three of the accepted ones.
+    - Room filter by typing, with the keyboard and with nothing found; days in the past; clearing; the sheet and the floating name of the view on a phone, to the top of the list.
+    - With answers invented in the browser for the built application: three countdowns with equal clocks (right) and with one 0.5 s ahead; "Show more"; re-reading with 500 and 403; only `reservations.read`; rooms that fail with a room in the address.
+    - The names a screen reader gets, read from the browser.
+    - `/api/rooms` on the running service without the right to rooms: 403.
+
+    **Accepted from the implementer, not repeated:** typecheck, 328 tests, build, `docs check`, AC4 with 330 reservations, example 8 with `rooms` stopped, the way to a reservation and back, the `?state=...` pages.
+
+    **The assumptions to check**
+    - The second chosen day of the filter is not a night: accepted. The owner saw it in the UX document.
+    - A failed next page with "Could not load the reservations" above "Show more": accepted.
+    - A room of the address stays applied when the rooms cannot be read: accepted, but the screen has to say so (minor finding).
+
+    **Made-up data:** `made-up.ts` answers only for a chosen state; `whole-application-check` deletes it.
+
+    **Not covered by anybody:** a screen reader (only the names in the page), a real phone, a countdown of real data to zero, a real account with only `reservations.read`, GitHub CI. I did not compare with the prototype again. No .NET file changed, so no .NET build or tests.
+
+    **Notes:** a new idea, c802789d, about a time that ran out on another day. The open note 0206ee46 (the list behind a panel whose hotel is not known yet) matters more now that the list reads data; it still needs a Task. I did not test it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/read-model/useReadAgainWhenTimeRunsOut.ts:9
+        severity: blocking
+        text: |-
+          When the clock of the computer is a little ahead of the server's, the first countdown that ends stops all the others.
+          Seen in Edge with the built UI, R5 answered in the browser, a clock 0.5 s ahead and three waiting reservations (9 s, 17 s, 5 min):
+          at zero the list is read once, the server still counts the first one as running and gives the same answer. After that the tab says
+          only "Waiting 3" although two times still run, the row that ran out stays on top, and when the second countdown ends nothing is read
+          (4 requests in all; 6 with equal clocks). It lasts until something else reads the list, such as coming back to the window.
+          Reason: `next` is computed while rendering, and an answer without a change renders nothing, so no timer is set for the next
+          deadline. A failed reading of `useWaiting` ends the same way, because only its `data` is watched.
+          It breaks "When a countdown reaches zero the list is read again" and "the shortest time at Waiting".
+          Expected: the next deadline is planned after every one that passed, whatever the answer was; and when the answer still has the
+          passed one as running, the list is read once more shortly after, with a limit, so that a very wrong clock does not make a loop.
+          Tests: two deadlines with an unchanged first answer, and with a failed one.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/ReservationList.tsx:46
+        severity: blocking
+        text: |-
+          A user with only `reservations.read` reads "Names of rooms are not available at the moment", permanently, above rows that have
+          their names. The note follows `rooms.unreadable`, and `/api/rooms` answers 403 to somebody without `rooms.read` (checked on the
+          running service as `admin`), while the names come with the reservations and need no right to rooms. The same false sentence comes
+          whenever only the reading of the rooms fails.
+          With a right to rooms in another hotel only, the answer should be an empty list instead (the query filters by hotel). For an empty
+          list of rooms the screen says "This hotel has no rooms yet.", which nobody knows then. I saw that text with an invented answer.
+          `?state=reservations-only-read` hides both, because it takes away only `reservations.manage` and leaves `rooms.read`.
+          Expected: the note depends only on rows without a name; without `rooms.read` in this hotel the rooms are not asked for, nothing is
+          said about the hotel's rooms, and the room filter is not offered (it could never work). The made-up state takes the rights to rooms
+          away too. A test with rooms refused and names present.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/WaitingLabel.tsx:20
+        severity: blocking
+        text: |-
+          "A screen reader does not hear every second" is not met as far as the page can show it. The accessible name of the tab changes every
+          second while the tab has the focus ("Waiting4 · 4:59", "Waiting4 · 4:58", ...), and after a click on "Waiting" it does have it. The
+          name of a focused row changes the same way ("4:55 left Arrival ..."), and so does the name of the tab panel. As far as I know, NVDA
+          reads a changed name of the focused element aloud. I did not run a screen reader.
+          The name also has no space between the word and the number: "Waiting4".
+          Expected: the running time is hidden from the names (`aria-hidden`), and a screen reader gets words that do not change every second,
+          for example until when there is time or whole minutes; with a space before the number. The same in the rows (`StateText.tsx`).
+          A test that the name is the same one second later.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/ListContent.tsx:26
+        severity: blocking
+        text: |-
+          A list that is already shown says nothing when reading it again fails. With 70 rows on the screen, coming back to the window with
+          the answer 500, and then with 403, left all rows without any message. The receptionist then answers a guest from old rows and cannot
+          know it. After 403 the user keeps the list they may no longer read: "You no longer have access to this" is shown only when the list
+          never loaded, which is not what "taken away meanwhile" means.
+          `ux.md`: "Failed to load says what, with Try again; what did load stays", and the list is read again when a countdown ends and when
+          the user comes back.
+          Expected: after a failed re-reading the rows stay, with "Could not load the reservations" and "Try again" above them; after 403 the
+          refusal replaces the rows. Keep it apart from the failure of "Show more". Tests for both.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/ListFilters.tsx:52
+        severity: minor
+        text: |-
+          When the rooms cannot be read, a room of the address still filters the list (a sound choice), but the field says "All rooms"
+          (`?room=<A 101>` with `/api/rooms` failing: 19 of 35 rows, field "All rooms"). On a phone the line says "19 reservations" and "Clear"
+          without what is filtered. The user takes a part of the list for all of it.
+          Expected: the field and the line say that one room is chosen, by the name from the rows when they have it, otherwise "No name".
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/ListContent.tsx:70
+        severity: minor
+        text: |-
+          The keyboard focus falls to the page (`body`) when the pressed control goes away: after "Show more" that brought the last rows,
+          after "Clear filters" (FilterBar), and after a choice in the floating name of the view on a phone (FloatingViewName).
+          Who works with the keyboard starts again from the top of the page.
+          Expected: the first new row after "Show more"; the room field or "Days of stay" after clearing; the chosen tab after the floating name.
+      - id: F7
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/ReservationsPage.tsx:22
+        severity: minor
+        text: |-
+          A row clicked while "New reservation" is open takes `arrival`, `departure`, `people` and `stayRoom` along. They stay in the address
+          after the panel is closed, and the next "Add reservation" starts with the days of the former guest.
+          `development.booking-frontend` says that they go when the panel of a new reservation is closed.
+          Expected: opening a reservation leaves out `NEW_RESERVATION_SEARCH` (`searchWithout` exists) and keeps the tab and the filters.
+      - id: F8
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/dayText.ts:31
+        severity: minor
+        text: |-
+          `range` never has a year inside one year, although the filter takes any day, past ones too: `from=2025-01-05&to=2025-01-08` is
+          "5 – 8 Jan" on the button and in the line of the phone, the same as for 2027. The narrow row of "Waiting" uses it too, so new dates
+          later than next year have no year there, against `ux.md`; the wide row has it.
+          Expected: the year whenever it is not this or the next one, in the filter and in the narrow row of "Waiting".
+      - id: F9
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/RoomFilter.tsx:23
+        severity: minor
+        text: |-
+          The room field speaks the language of the browser, not the chosen one: with English chosen in a Polish browser its live region says
+          "dostępna/dostępne(-nych) 2 opcje(-i)". A screen reader hears that at every typed letter.
+          Expected: the field gets the language of the application, as `StayCalendar` does with `I18nProvider`.
+      - id: F10
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/read-model/api.ts:20
+        severity: minor
+        text: |-
+          `isForbidden` is now written twice, word for word, here and in `features/rooms/read-model/api.ts`. It says nothing about rooms or
+          reservations and has its second feature, so by `development.react-code` it belongs in `shared` (next to the requests), once.
+      - id: F11
+        change: raised
+        place: examples/BookingSystem/web/shared/page/FloatingViewName.tsx:63
+        severity: minor
+        text: |-
+          `shadow-lg` is a value of Tailwind, not a token of Nevo UI, and it is the same in both themes. In the dark theme the name of the view
+          has a shadow of 0.1 beside two floating buttons with 0.85 / 0.65.
+          Expected: `shadow-(--shadow-floating-nav)`, the token those buttons use.
