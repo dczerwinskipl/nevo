@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 4944980c-87ff-859e-97b7-4b4b2360f5f4
+kind: issue
+title: The bar of actions takes the focus from a button that is still there
+body: 'Found in the review of `list-with-panel` (attempt 2, minor finding at `useActionBar.ts:47`, with the details and the expected fix). `reservation-panel` is the first Task with real actions in the bar: "Confirm reservation" goes and "Cancel reservation" stays, which is the case where the focus jumps although its button is still there. Correct it there with a test.'
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 631690ad-ad49-45fa-8acc-b33f10976be6
+  sessionId: 489f7daf-4f7a-463c-81db-3448f490c5a4
+  taskId: list-with-panel
+target:
+  taskId: reservation-panel
+refs:
+  - path: examples/BookingSystem/web/shared/panel/useActionBar.ts
+    line: 47
+createdAt: 2026-12-27T08:07:51.987Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
