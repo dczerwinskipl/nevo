@@ -1,0 +1,137 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: change-stay-dates
+kind: attempt
+step: review
+attempt: 3
+sequence: 9
+startedAt: 2026-12-27T14:50:17.391Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b58bd6a1-31db-48b2-8e56-8a9c1afc80c8
+hostData:
+  kind: agent-attempt
+  attemptId: 5109e2f0-4eaa-403a-af85-07ab1c8f0cea
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7013fb7f41444ad1b6806fc128e2e8ea45e9081a9737aa158fc811fecc618a15
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T14:53:08.805Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b58bd6a1-31db-48b2-8e56-8a9c1afc80c8
+requestDigest: 72a7f2792294ce4692885b8a7151416ce00350b4635187967cf1474bad5a3ae8
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** All five open findings are solved, both blocking ones among them, and I found no new one in this work.
+
+    I looked at the corrections and at what they could have broken, not at the whole Task again.
+
+    **Checks I ran**
+    - The UI of Compose now serves the present build: `index-CWDQzUp0.js`, the same name as my own build of the code and `web/dist`.
+    - Edge, real sign-in as `anna`, with that build. Reservations and free rooms were answered by a small server that holds nights as Availability does; nothing was written to the demo data. All scenarios of attempts 1 and 2 again, with "Change dates" opened from the panel at 1440 and 375 and by its address. New: the number at "Waiting" after a lost answer, other days after a lost answer, a hold that ends during the choice, and "Reserve room" and "Reserve again", because they use the same arrival. No script error.
+
+    **Accepted from the implementer, not repeated:** typecheck, 498 tests, `docs check`.
+
+    **Look:** these corrections change no style or text. Widths, languages and themes were checked in attempt 1.
+
+    **Notes added**
+    - The short message after an action covers the actions of a panel for about 5 seconds. It comes from an earlier Task and concerns every panel.
+    - The documentation of the front end does not describe "Hold new dates" yet.
+
+    **Made-up data:** only states chosen with `?state=...`; the Task `whole-application-check` deletes the file.
+
+    **Not checked by anybody:** the corrections of attempts 4 and 5 against the real services, a time that runs out in the real service, Availability really stopped (example 12), a screen reader, a real phone, GitHub CI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F3
+        change: verified
+        text: Edge, present build, "Change dates" opened from the panel and by its address, at 1440 and 375. A colleague's change leads to the panel with "Somebody has just changed this reservation", noticed at the hold and on coming back to the window; nothing is sent. The address leads to the panel in the four states without "Change dates". There are tests.
+      - id: F9
+        change: verified
+        text: Edge at 1440 and 375, opened from the panel. The message about a change, "Done, but the present state could not be read" and the focus on the new state are there, also after "Try again". The message is gone after the next action. In the code one component reads the handoff and passes it down, and nothing is emptied while rendering. Holding a room from the summary and "Reserve again" still arrive with the focus on the state.
+      - id: F10
+        change: verified
+        text: Edge. After a lost answer and a choice of other days, the next press and coming back to the window both show the user's own dates without the message about somebody else, with one `change-period` sent. There is a test.
+      - id: F11
+        change: verified
+        text: Edge. After a lost answer "Waiting" shows 1 with the time left while the step is still open, and "Hold new dates" stays usable. There is a test.
+      - id: F12
+        change: verified
+        text: Edge, opened from the panel and by its address. When the hold ends while days are chosen, the panel shows "Time ran out". There is a test.

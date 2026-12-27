@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 9b710327-e42b-8994-a808-ad4c73eaf537
+kind: issue
+title: The short message after an action covers the actions of a panel
+body: |-
+  After an action with a short message ("The present dates stay", "Room will be free in a moment" and others) the message lies over the bar of actions at the bottom of the panel, for about 5 seconds, unless it is closed.
+
+  Seen in Edge at 1440 and 375 px in the panel of a reservation, after "Keep present dates": "Change dates" and "Cancel reservation" cannot be pressed, the click lands on the message. `ux.md` says that the main actions are always visible.
+
+  The message comes from `shared/notify.tsx` (built with the Hotels place), so it concerns every panel, not only this one. Found in the review of `change-stay-dates`; not caused by it.
+
+  Expected: the message stands where it covers no action, for example above the bar or at the top on a phone. A place that Nevo UI does not offer is a gap to report there.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 5109e2f0-4eaa-403a-af85-07ab1c8f0cea
+  sessionId: b58bd6a1-31db-48b2-8e56-8a9c1afc80c8
+  taskId: change-stay-dates
+target:
+  taskId: whole-application-check
+refs:
+  - path: examples/BookingSystem/web/shared/notify.tsx
+createdAt: 2026-12-27T14:53:00.034Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
