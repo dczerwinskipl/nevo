@@ -134,4 +134,11 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/choose-room/states-failed-slow-long.png
     - specs/active/ui-for-booking-system-example/tasks/choose-room/step-1-en-dark.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T08:42:07.547Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 7be2962d6f423c2ca0ea9aa2db6dca40b6247a0242176eb1b6411cf4459f022f
