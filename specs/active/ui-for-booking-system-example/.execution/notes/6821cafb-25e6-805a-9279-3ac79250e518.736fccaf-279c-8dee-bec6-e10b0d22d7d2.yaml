@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 736fccaf-279c-8dee-bec6-e10b0d22d7d2
+noteId: 6821cafb-25e6-805a-9279-3ac79250e518
+previous: d17efb09-05a4-4ac3-8e41-09df0cd2ef20
+at: 2026-12-27T19:46:19.509Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: When an action fails after the user has left its panel, a message above the list of the place says what failed and for what, until the user closes it. The same for all panels, built once in shared/panel with the first actions on a reservation.
+  route:
+    kind: in-place
+  answer: recommendation
+  escalation: d17efb09-05a4-4ac3-8e41-09df0cd2ef20
