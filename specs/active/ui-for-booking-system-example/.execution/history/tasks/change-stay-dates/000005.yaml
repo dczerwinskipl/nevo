@@ -1,0 +1,184 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: change-stay-dates
+kind: attempt
+step: review
+attempt: 1
+sequence: 5
+startedAt: 2026-12-27T14:25:28.429Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b58bd6a1-31db-48b2-8e56-8a9c1afc80c8
+hostData:
+  kind: agent-attempt
+  attemptId: ccc7174b-2b28-4055-8fc3-0a5e6cd731ca
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7013fb7f41444ad1b6806fc128e2e8ea45e9081a9737aa158fc811fecc618a15
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T14:32:38.054Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: b58bd6a1-31db-48b2-8e56-8a9c1afc80c8
+requestDigest: b9a172df57a8d7857825277de40329965fff2b2be1227fa4dd1b5b44375653db
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** The accepted screens, the preview states and the normal way (choose, hold, confirm or keep) are right. What fails is around "Hold new dates" when something happens meanwhile: a lost answer, other days chosen, a change by a colleague. The Task names these cases. Four findings are blocking, four are minor; correct them together, because most of them meet in `useNewDates` and the way back to the panel.
+
+    **Checks I ran**
+    - Edge, real sign-in as `anna`, the UI of Compose (`index-BPTxU1cU.js`, the same file as in `web/dist`). Reservations and free rooms were answered by a small server in the browser that holds nights as Availability does, so nothing was written to the demo data.
+      - Not right: see the findings.
+      - Right: hold, confirm and keep; time that runs out while the panel is open, then "Choose new dates"; "Try to confirm" when the days are taken; example 5 (nights of the stay and of another reservation); example 21 (the same room, free and taken); a double click on "Confirm new dates" that a colleague has changed sends nothing (example 19); leaving the step during a slow hold; a room out of use; a hold that could not be read afterwards, except for the focus.
+      - A very long room name with a failed hold and with an expired proposal: 1440 Polish dark, 1024 English dark, 375 Polish light, 320 in both languages. Nothing is wider than the panel.
+    - A development server on 7219 (stopped again): all ten `dates...` states of `made-up.ts` in English at 1440, because the implementer had rewritten their answers and does not say that they were opened again. They show what the UX document of the Task says.
+    - The five findings of `reserve-room`: "Back" after a lost room and the reading of the lists after a failure in Edge, the others in the code. They are done.
+
+    **Accepted from the implementer, not repeated:** typecheck, 486 tests, build, `docs check`, and the run against the real services.
+
+    **Made-up data:** only states chosen with `?state=...`; the Task `whole-application-check` deletes the file.
+
+    **Not checked:** a time that runs out in the real service, Availability really stopped (example 12 only with invented answers), "Change dates" of another hotel in a browser (there are tests), the calendar by keyboard in a browser (there are tests), a screen reader, a real phone, GitHub CI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/useNewDates.ts:88
+        severity: blocking
+        text: |-
+          After a lost answer, "Hold new dates" cannot be pressed again, although the message asks for it.
+          Seen in Edge with a server that stores the proposal and answers 500: the panel says "Could not hold the new dates. Try again." above a disabled button, and "9 - 11 Jan: the room is not available. Choose other days." The list beside it already shows "new dates, 14:58 left".
+          Cause: the failed branch calls `readAround()`, which reads the free rooms again. The room is not free then, because the user's own proposal holds it, and `disabled` follows that check. A user who believes the text chooses other days and is told "somebody has just changed" about their own proposal.
+          The recognition in `proposeDates.ts` is right but cannot be reached. The test "recognizes a lost answer on retry" passes only because its server says that the room is free whatever is held (`changeDates.test.ts:113`).
+          Expected: after a lost answer the user gets to the panel with the held dates, by the retry or by reading the reservation. The user's own proposal is never shown as "not available", also after the reservation was read again on coming back to the window. In the test, free rooms leave out a room that is held in those days.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/ChangeDates.tsx:80
+        severity: blocking
+        text: |-
+          The answer for the sent days is shown for other days. The calendar can be used while "Hold new dates" is under way, and `useNewDates` keeps the ending without the days it belongs to.
+          Seen in Edge: hold 9 - 11 Jan with a slow answer, choose 13 - 15 Jan meanwhile (checked, "the room is free"), then `room.not-available` comes for 9 - 11 Jan. The panel says "13 - 15 Jan, 2 nights: the room is not available" and disables the button. That is false. `late`, `forbidden` and `failed` are assigned the same way.
+          Expected: an answer counts only for the days that were sent (`development.react-code`, "An answer belongs to its request"), or no other days can be chosen while the hold is under way (`ux.md`: "no other action can be used"). With a test for a refusal that comes after other days were chosen.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationDetails.tsx:51
+        severity: blocking
+        text: |-
+          "Change dates" does not notice that the reservation is no longer in a state in which dates can be changed, or that somebody changed it.
+          (a) A colleague proposes 16 - 18 Jan while the step is open. The user comes back to the window, the reservation is read again, and the step quietly takes the new row as "what is on the screen". The panel says nothing about the proposal; at most its nights are hatched. "Hold new dates" then finds no difference and replaces the colleague's proposal. Seen in Edge: `change-period` was sent and no message was shown. `ux.md` says that nothing is sent when the present state is not the one on the screen.
+          (b) The address `/dates` (also "Forward" of the browser) shows the calendar for a cancelled and for an ended stay, for one whose time ran out, and while new dates are waiting. The panel offers "Change dates" in none of these. For a cancelled stay the hold ends in "Somebody has just changed this reservation", which is not true.
+          Expected: when status, dates or proposal change while the step is open, the user gets to the panel of the reservation with "Somebody has just changed this reservation" (or with the held dates, when the proposal is their own unanswered one). An address of "Change dates" for a state that does not offer "Change dates" or "Choose new dates" shows the panel of the reservation. With tests for both.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/useNewDates.ts:27
+        severity: blocking
+        text: |-
+          `useNewDates` has several reasons to change and returns 13 values. The rules for React code call this a hook without cohesion, and the first two findings come from it: the check, the choice and the hold change each other's state. It holds:
+          1. the nights that cannot be chosen (`rows`, `clock`, `blocked`), which nothing else in the hook uses;
+          2. the choice and whether the room is free in it (`days`, `pending`, `check`, `free`, `inactive`, `checkForbidden`);
+          3. holding: request, refusals, lost answer, reading afterwards, navigation (`hold`, about 90 lines that reset `sending` in five places and `holding` in four).
+          Expected: one hook for each in `change-dates`, for example `useBlockedNights`, `useRoomFreeInDays` and `useHoldNewDates(row)`. The last one gets the days when it is called, keeps them with its ending as one state with a `kind`, and resets in one place.
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/proposeDates.ts:2
+        severity: minor
+        text: |-
+          The operations `details` and `change-dates` depend on each other: `details/ReservationDetails.tsx` shows `ChangeDates`, and `change-dates` takes `contentOf`, `outcomeOf`, `ActionOutcome` and `takenNights` from `details`. Neither can be changed or read alone, and the architecture test does not see it, because it looks at features only.
+          Expected: what now has a second user goes up to `features/reservations`, as `arrivalDays.ts` and `dayText.ts` did: the outcome of a write with `contentOf`, and `takenNights`.
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx:133
+        severity: minor
+        text: |-
+          "Somebody has just changed this reservation. Check it and decide again." stays after the user has decided. Seen in Edge: arrive from "Change dates" with `changed`, press "Keep present dates". The state is "Confirmed", the short message says "The present dates stay", and the alert still stands on top, as if somebody had changed it again.
+          Cause: `arrived.changed` comes from the state of the address and nothing ends it; the same notice of `useReservationActions` ends with the next action.
+          Expected: the next action ends it. With a test.
+      - id: F7
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/ReservationContent.tsx:166
+        severity: minor
+        text: |-
+          New dates held, the reading after it failed, "Try again" succeeds: the button goes and the focus falls to the page (`BODY`, seen in Edge). A keyboard or screen reader user loses the place. After Confirm and Cancel the focus goes to the state, because `useReservationActions` watches its own `unread`; it does not know `arrived.unreadSince`.
+          Expected: one owner for "done, but not read", so that the focus goes to "New dates unconfirmed" here too. With a test.
+      - id: F8
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/change-dates/useNewDates.ts:150
+        severity: minor
+        text: |-
+          After "Hold new dates" the first "Back" of the browser does nothing that can be seen. The address of the panel replaces that of "Change dates", but the panel is already the entry before it, so the history has it twice (seen in Edge). `ux.md`: "Back" goes one step back in the panel, then closes it.
+          Expected: go back to the existing entry when "Change dates" was opened from the panel, and replace only when it was opened by its address. The same for the ending "changed".
