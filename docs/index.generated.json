@@ -267,7 +267,7 @@
         "adding a feature, a screen or an operation to examples/BookingSystem/web",
         "running the booking UI or opening one of its states"
       ],
-      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, and the made-up data the screens show until the API is connected.",
+      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, and the made-up data with which states that are hard to reach can be looked at.",
       "related": [
         "development.react-code",
         "development.ui-design",

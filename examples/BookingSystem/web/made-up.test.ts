@@ -1,71 +1,57 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readFreeRooms } from './features/rooms/read-model';
-import { changeMadeUp, chooseMadeUpState, madeUpReservations } from './made-up';
-import { http } from './shared/api/http';
+import { chooseMadeUpState, madeUpHotels, madeUpRights, madeUpStates } from './made-up';
 
-const A = '00000000-0000-0000-0000-00000000000a';
-const A101 = '10000000-0000-0000-0000-000000000101';
-const A102 = '10000000-0000-0000-0000-000000000102';
+const HOTELS = [{ hotelId: '00000000-0000-0000-0000-00000000000a', name: 'Hotel A' }];
+const RIGHTS = { rights: [{ permission: 'rooms.read', allHotels: false, hotels: [HOTELS[0]!.hotelId] }] };
 
-/** The module as a page that was just loaded has it: nothing in memory, the same browser. */
-const loadedAgain = async () => {
-  vi.resetModules();
-
-  return await import('./made-up');
-};
-
-const statusOfFirst = async (from = madeUpReservations) => (await from())[0]!.status;
+const rights = () => madeUpRights('rooms', () => Promise.resolve(RIGHTS));
+const hotels = () => madeUpHotels(() => Promise.resolve(HOTELS));
 
 beforeEach(() => localStorage.clear());
+afterEach(() => vi.unstubAllEnvs());
 
-it('keeps what was changed after a reload, and shows it to a second window', async () => {
-  const otherWindow = await loadedAgain();
-  expect(await statusOfFirst(otherWindow.madeUpReservations)).toBe('Pending');
-
-  changeMadeUp(({ reservations }) => (reservations[0]!.status = 'Cancelled'));
-
-  expect(await statusOfFirst(otherWindow.madeUpReservations)).toBe('Cancelled');
-  expect(await statusOfFirst((await loadedAgain()).madeUpReservations)).toBe('Cancelled');
+it('gives the real answers while nobody chose a state', async () => {
+  expect(await rights()).toEqual(RIGHTS);
+  expect(await hotels()).toEqual(HOTELS);
 });
 
-it('has a way back to the first data', async () => {
-  changeMadeUp(({ reservations }) => (reservations[0]!.status = 'Cancelled'));
-  chooseMadeUpState('?state=reset');
+it('answers for a chosen state until normal is chosen', async () => {
+  expect(chooseMadeUpState('?state=rights-unknown')).toBe(true);
+  await expect(rights()).rejects.toThrow();
 
-  expect(await statusOfFirst()).toBe('Pending');
+  expect(chooseMadeUpState('?state=normal')).toBe(true);
+  expect(await rights()).toEqual(RIGHTS);
 });
 
-describe('the free rooms', () => {
-  /** Of the days of one reservation, what is left of the two rooms that the real answer calls free. */
-  const freeInDaysOf = async (index: number) => {
-    const reservation = (await madeUpReservations())[index]!;
-    const rooms = await readFreeRooms(A, reservation.proposal ?? reservation);
+it('keeps the real hotels in a state that is only about their names', async () => {
+  chooseMadeUpState('?state=long-names');
 
-    return rooms.map((room) => room.roomId);
-  };
+  expect((await hotels())[0]!.name).toContain('Hotel A');
+  expect((await hotels())[0]!.name.length).toBeGreaterThan(60);
+});
 
-  beforeEach(() => {
-    vi.spyOn(http, 'get').mockResolvedValue({
-      items: [A101, A102].map((roomId) => ({ roomId, hotelId: A })),
-    });
+it.each(['no-hotels', 'no-hotels-reception'])('has a right for all hotels and none of them in %s', async (state) => {
+  chooseMadeUpState(`?state=${state}`);
+
+  expect((await rights()).rights).toContainEqual({ permission: 'rooms.read', allHotels: true, hotels: [] });
+  expect(await hotels()).toEqual([]);
+});
+
+describe('the built application', () => {
+  it.each(madeUpStates)('does not know ?state=%s', (state) => {
+    vi.stubEnv('DEV', false);
+
+    expect(chooseMadeUpState(`?state=${state}`)).toBe(false);
+    expect(localStorage.length).toBe(0);
   });
 
-  it.each([
-    ['a hold whose time runs', 0, [A102]],
-    ['a hold whose time ran out', 1, [A101, A102]],
-    ['a confirmed stay', 2, [A102]],
-    ['a proposal whose time runs', 3, [A101]],
-    ['a cancelled stay', 4, [A101, A102]],
-  ])('are without the room of %s', async (_, index, free) => {
-    expect(await freeInDaysOf(index)).toEqual(free);
-  });
+  it('gives the real answers, also with a state the browser kept', async () => {
+    chooseMadeUpState('?state=rights-unknown');
+    vi.stubEnv('DEV', false);
 
-  it('have the room again after cancelling', async () => {
-    await freeInDaysOf(0);
-    changeMadeUp(({ reservations }) => (reservations[0]!.status = 'Cancelled'));
-
-    expect(await freeInDaysOf(0)).toEqual([A101, A102]);
+    expect(await rights()).toEqual(RIGHTS);
+    expect(await hotels()).toEqual(HOTELS);
   });
 });

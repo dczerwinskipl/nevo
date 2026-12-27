@@ -12,7 +12,7 @@ describe('the code of the front end', () => {
   it('has every source file in the graph', () => {
     expect(graph.size).toBeGreaterThan(30);
     expect(graph.get('app/router.tsx')).toContain('features/rooms/list/RoomsPage.tsx');
-    expect(graph.get('features/rooms/read-model/api.ts')).toContain('made-up.ts');
+    expect(graph.get('features/hotels/read-model/api.ts')).toContain('made-up.ts');
   });
 
   it('depends only in the allowed directions', () => {

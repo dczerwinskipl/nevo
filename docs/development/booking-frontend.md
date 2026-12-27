@@ -11,7 +11,7 @@ read_when:
   - running the booking UI or opening one of its states
 summary: >
   Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them,
-  and the made-up data the screens show until the API is connected.
+  and the made-up data with which states that are hard to reach can be looked at.
 related:
   - development.react-code
   - development.ui-design
@@ -50,7 +50,7 @@ Reservations (7213), so the browser asks one address. The identity host is `http
 app/            start, routes, navigation, the chosen hotel and what the user may see
 features/       new-stay, reservations, rooms, hotels
 shared/         sign-in, configuration, requests, languages, theme, page frame, rights as plain functions
-made-up.ts      everything invented
+made-up.ts      states to look at, in the development server only
 ```
 
 `app` may import the features' `index.ts` and read models; only `router.tsx` and `messages.ts` import pages and texts. A
@@ -63,25 +63,21 @@ A page asks `useHotel()` of `shared/hotel.ts` for the chosen hotel and for what 
 
 ## Made-up data
 
-`made-up.ts` is the only file that invents data. It has the shapes of the contracts and is reached through the read models
-and `api.ts`, so that connecting the API changes no component. It answers what the API does not have yet:
+`made-up.ts` is the only file that invents data. The rule:
 
-| What | Contracts | Connected by |
-| --- | --- | --- |
-| rights of the signed-in user, for the demo users | R1 to R3 | `connect-rights-and-hotels` |
-| hotels | R4 | `connect-rights-and-hotels` |
-| reservations | R6 | `connect-reservations` |
-
-The actions (A1 to A3, reserving, confirming and the others) are added here by the Tasks that build their screens. Rooms and
-free rooms come from the API. The two kinds meet in one place, `features/rooms/read-model`: from the real answer it takes
-away the rooms that a made-up reservation holds in these days.
-
-What is changed in made-up data (`changeMadeUp`) is kept in the browser: it survives a reload and a new sign-in, also of
-another user, and all windows of the browser see it.
+- **Without a chosen state everything is real:** the rights of the user (R1 to R3), the hotels (R4) and the free rooms
+  come from the services.
+- `made-up.ts` **only answers for a state that somebody chose** with `?state=…`, so that states which are hard to reach
+  can be looked at and accepted. It works in the development server only (`npm run dev`); the built application ignores
+  `?state=…` and does not contain the made-up answers.
+- A later Task may invent data while its screens wait for acceptance, in the shapes of the contracts and reached through a
+  read model or `api.ts`, so that connecting the API changes no component. When it is finished, only its states are left.
+- The Task `whole-application-check` deletes the file.
 
 ### States to look at
 
-Open any address with `?state=…`. The choice is kept until another one, and `state` leaves the address once it is applied.
+Open any address with `?state=…`. The choice is kept in the browser until another one, and `state` leaves the address
+once it is applied.
 
 | `state` | What is seen |
 | --- | --- |
@@ -89,9 +85,8 @@ Open any address with `?state=…`. The choice is kept until another one, and `s
 | `availability-rights-unknown`, `reservations-rights-unknown` | all places, nothing else changes yet |
 | `rights-unknown` | "Your rights could not be checked" |
 | `names-unreadable` | hotels by the end of their id |
-| `long-names` | very long names of hotels |
+| `long-names` | the real hotels with very long names |
 | `no-hotels`, `no-hotels-reception` | a right for all hotels and no hotel, with and without the right to name one |
 | `hotels-unreadable` | "Could not load the hotels" |
 | `loading` | before the rights are read |
-| `normal` | the usual answers again |
-| `reset` | the usual answers and the first data |
+| `normal` | the real answers again |
