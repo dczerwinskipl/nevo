@@ -15,13 +15,10 @@ export interface RoomUpdate {
 }
 
 /** Registers a room with an id chosen by the screen. */
-export const registerRoom = (room: NewRoom) =>
-  madeUpRoomChange({ kind: 'register', ...room }, () => http.post('/rooms', room));
+export const registerRoom = (room: NewRoom) => madeUpRoomChange(() => http.post('/rooms', room));
 
 /** Changes both the name and capacity of an active room. */
-export const changeRoom = (room: RoomUpdate) =>
-  madeUpRoomChange({ kind: 'change', ...room }, () => http.post('/rooms/change', room));
+export const changeRoom = (room: RoomUpdate) => madeUpRoomChange(() => http.post('/rooms/change', room));
 
 /** Takes a room out of use permanently. */
-export const deactivateRoom = (roomId: string) =>
-  madeUpRoomChange({ kind: 'deactivate', roomId }, () => http.post('/rooms/deactivate', { roomId }));
+export const deactivateRoom = (roomId: string) => madeUpRoomChange(() => http.post('/rooms/deactivate', { roomId }));

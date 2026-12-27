@@ -274,26 +274,16 @@ export async function madeUpHotels(real: () => Promise<readonly Hotel[]>): Promi
 
 // --- Rooms and free rooms of a hotel --------------------------------------------------------------
 
-export type RoomChange =
-  | { kind: 'register'; roomId: string; hotelId: string; name: string; capacity: number }
-  | { kind: 'change'; roomId: string; name: string; capacity: number }
-  | { kind: 'deactivate'; roomId: string };
-
-/** The states in which an action on a room is not sent: the rooms or the answer are invented. */
+/** The states in which an action on a room is not sent: the rooms, hotels, or answer are invented. */
 const pretendsRoomChanges = (chosen: MadeUpState) =>
-  chosen === 'room-list' ||
-  chosen === 'room-refused' ||
-  chosen === 'room-capacity' ||
-  chosen === 'room-gone' ||
-  chosen === 'room-failed' ||
-  chosen === 'long-names' ||
-  chosen === 'reservation-nights-unreadable' ||
-  chosen === 'many-rooms' ||
+  chosen in inventedRooms ||
+  INVENTED_RESERVATIONS.includes(chosen) ||
+  pretendsChanges(chosen) ||
   chosen === 'no-rooms-in-use' ||
-  chosen === 'reservations-many';
+  chosen === 'many-rooms';
 
 /** Actions on rooms: those of `real`, unless the chosen state says otherwise. */
-export async function madeUpRoomChange(_change: RoomChange, real: () => Promise<unknown>): Promise<void> {
+export async function madeUpRoomChange(real: () => Promise<unknown>): Promise<void> {
   if (!import.meta.env.DEV) {
     await real();
     return;

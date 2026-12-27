@@ -168,7 +168,10 @@ room out of use; confirmed; ended; cancelled; (10, written `…000000000010`) co
 
 **States in which an action is not sent.** In `all-hotels`, `many-hotels`, `no-hotels` and the `hotel-…` states except
 `hotel-rooms-unknown`, an action on a hotel stays in the browser, because the hotels or the answer are invented: the list
-changes in memory until the page is loaded again. In every other state it goes to the service.
+changes in memory until the page is loaded again. In every state with invented rooms, reservations or hotels (`usual-rooms`,
+`many-rooms`, `no-rooms-in-use`, `long-names`, `room-list`, the `room-…` refusal states, the `reservation…` and `dates…`
+states, and the hotel states above), an action on a room is not sent to the service either. In every other state it goes to
+the service.
 
 ### States to look at
 

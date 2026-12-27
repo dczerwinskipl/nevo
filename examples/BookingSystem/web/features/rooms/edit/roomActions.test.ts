@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** The actions on a room, on the pages of the application, with a network that answers as the services do. */
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBookingRouter } from '../../../app/router';
@@ -36,6 +36,7 @@ let staysByRoom: Record<string, StayRow[]>;
 let canReadReservations: boolean;
 let roomsReadFails: number | false;
 let staysReadFails: boolean;
+let staysGate: (() => Promise<void>) | undefined;
 let writes: { path: string; body: Record<string, unknown> }[];
 let answers: (Reply | ((body: Record<string, unknown>) => Reply))[];
 
@@ -112,14 +113,20 @@ function server() {
       return { body: { items: roomsList, total: roomsList.length } };
     }
     if (path === '/reservations/find') {
-      if (staysReadFails) {
-        return refusal(500);
+      const respond = () => {
+        if (staysReadFails) {
+          return { status: 500, body: { nevoOutcome: 'failed' } };
+        }
+        const roomId = url.searchParams.get('roomId');
+        const skip = Number(url.searchParams.get('skip') ?? 0);
+        const take = Number(url.searchParams.get('take') ?? 20);
+        const all = roomId ? (staysByRoom[roomId] ?? []) : [];
+        return { body: { items: all.slice(skip, skip + take), total: all.length } };
+      };
+      if (staysGate) {
+        return staysGate().then(respond);
       }
-      const roomId = url.searchParams.get('roomId');
-      const skip = Number(url.searchParams.get('skip') ?? 0);
-      const take = Number(url.searchParams.get('take') ?? 20);
-      const all = roomId ? (staysByRoom[roomId] ?? []) : [];
-      return { body: { items: all.slice(skip, skip + take), total: all.length } };
+      return respond();
     }
     return undefined;
   });
@@ -140,6 +147,7 @@ beforeEach(() => {
   canReadReservations = true;
   roomsReadFails = false;
   staysReadFails = false;
+  staysGate = undefined;
   writes = [];
   answers = [];
   server();
@@ -166,6 +174,19 @@ describe('adding a room', () => {
     const newId = writes[0]!.body.roomId as string;
     expect(router.latestLocation.pathname).toBe(`/rooms/${newId}`);
     expect(screen.getByText('Room added: A 202. It can be reserved in a moment.')).toBeTruthy();
+  });
+
+  it('submits on Enter in the name field', async () => {
+    const { router } = await open('/rooms/new', createBookingRouter);
+
+    const nameInput = within(panel()).getByLabelText('Room name');
+    fireEvent.change(nameInput, { target: { value: 'A 203' } });
+    fireEvent.submit(nameInput.closest('form')!);
+    await settle();
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.body).toMatchObject({ name: 'A 203', capacity: 2 });
+    expect(router.latestLocation.pathname).toBe(`/rooms/${writes[0]!.body.roomId as string}`);
   });
 
   it('shows a duplicate hint for an existing active name and still allows adding', async () => {
@@ -198,7 +219,7 @@ describe('adding a room', () => {
     expect(nameInput.value).toBe('A 303');
   });
 
-  it('retries with the same roomId after a lost answer and treats room.already-registered as success', async () => {
+  it('retries with the same roomId after a lost answer and treats matching room.already-registered as success', async () => {
     answers = [
       () => {
         throw new TypeError('Failed to fetch');
@@ -232,6 +253,41 @@ describe('adding a room', () => {
     expect(writes[0]!.body.roomId).toBe(writes[1]!.body.roomId);
     expect(router.latestLocation.pathname).toBe(`/rooms/${writes[0]!.body.roomId as string}`);
     expect(screen.getByText('Room added: A 404. It can be reserved in a moment.')).toBeTruthy();
+  });
+
+  it('applies changed name or capacity via /rooms/change when room.already-registered has earlier values', async () => {
+    let firstId = '';
+    answers = [
+      (sent) => {
+        firstId = sent.roomId as string;
+        // First request succeeded on the server with B 1 / 2, but the answer was lost.
+        roomsList = [
+          ...roomsList,
+          { roomId: firstId, hotelId: A, name: 'B 1', capacity: 2, status: 'Active' },
+        ];
+        throw new TypeError('Failed to fetch');
+      },
+      () => refusal(409, 'room.already-registered'),
+    ];
+    const { router } = await open('/rooms/new', createBookingRouter);
+
+    const nameInput = within(panel()).getByLabelText<HTMLInputElement>('Room name');
+    fireEvent.change(nameInput, { target: { value: 'B 1' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    // User edits both name and capacity before retrying.
+    fireEvent.change(nameInput, { target: { value: 'B 2' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'More people' }));
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    expect(writes).toHaveLength(3);
+    expect(writes[1]!).toEqual({ path: '/rooms', body: { roomId: firstId, hotelId: A, name: 'B 2', capacity: 3 } });
+    expect(writes[2]!).toEqual({ path: '/rooms/change', body: { roomId: firstId, name: 'B 2', capacity: 3 } });
+    expect(router.latestLocation.pathname).toBe(`/rooms/${firstId}`);
+    expect(screen.getByText('Room added: B 2. It can be reserved in a moment.')).toBeTruthy();
+    expect(roomsList.find((r) => r.roomId === firstId)).toMatchObject({ name: 'B 2', capacity: 3 });
   });
 
   it('says done but unread when the list read fails after adding, and Try again only reads', async () => {
@@ -287,6 +343,73 @@ describe('changing a room', () => {
     expect(save.disabled).toBe(true);
   });
 
+  it('locks both fields readOnly while a save is in flight', async () => {
+    let release!: () => void;
+    answers = [
+      (sent) =>
+        new Promise<{ body: unknown }>((resolve) => {
+          release = () => {
+            roomsList = roomsList.map((room) =>
+              room.roomId === sent.roomId ? { ...room, name: sent.name as string, capacity: sent.capacity as number } : room,
+            );
+            resolve({ body: {} });
+          };
+        }),
+    ];
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    const nameInput = within(panel()).getByLabelText<HTMLInputElement>('Room name');
+    const capacityInput = within(panel()).getByLabelText<HTMLInputElement>('For how many people');
+    fireEvent.change(nameInput, { target: { value: 'A 101 slow' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Save changes' }));
+    await settle();
+
+    expect(nameInput.readOnly).toBe(true);
+    expect(capacityInput.readOnly).toBe(true);
+
+    await act(async () => {
+      release();
+    });
+    await settle();
+
+    expect(nameInput.readOnly).toBe(false);
+    expect(nameInput.value).toBe('A 101 slow');
+  });
+
+  it('enables Save changes when typing a number and saves on the first click, and validates an emptied field', async () => {
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    const capacityInput = within(panel()).getByLabelText<HTMLInputElement>('For how many people');
+    const save = within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Save changes' });
+    expect(save.disabled).toBe(true);
+
+    // Clear the number input -> Save changes becomes enabled and first click shows error.
+    fireEvent.input(capacityInput, { target: { value: '' } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await settle();
+    expect(within(panel()).getByText('The room must be for at least one person.')).toBeTruthy();
+    expect(writes).toHaveLength(0);
+
+    // Type a new number -> Save changes is enabled and first click saves it.
+    fireEvent.input(capacityInput, { target: { value: '5' } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await settle();
+    expect(writes).toEqual([{ path: '/rooms/change', body: { roomId: R1, name: 'A 101', capacity: 5 } }]);
+  });
+
+  it('submits changes on Enter in the name field', async () => {
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    const nameInput = within(panel()).getByLabelText('Room name');
+    fireEvent.change(nameInput, { target: { value: 'A 101 enter' } });
+    fireEvent.submit(nameInput.closest('form')!);
+    await settle();
+
+    expect(writes).toEqual([{ path: '/rooms/change', body: { roomId: R1, name: 'A 101 enter', capacity: 2 } }]);
+  });
+
   it('shows that the room was just taken out of use on room.inactive and refreshes the list', async () => {
     answers = [
       () => {
@@ -331,9 +454,44 @@ describe('changing a room', () => {
     expect(within(panel()).getByText('You no longer have access to this')).toBeTruthy();
     expect(nameInput.value).toBe('A 101 draft');
   });
+
+  it('opens a current reservation in Reservations when clicked', async () => {
+    const { router } = await open(`/rooms/${R1}`, createBookingRouter);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(undefined);
+
+    const stayButton = within(panel()).getAllByRole('button').find((btn) => btn.textContent?.includes('2 nights'))!;
+    fireEvent.click(stayButton);
+
+    expect(navSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: '/reservations/$reservationId',
+        params: { reservationId: 's1' },
+        reloadDocument: true,
+      }),
+    );
+  });
 });
 
 describe('taking a room out of use', () => {
+  it('waits for reservations to load before enabling Take out of use', async () => {
+    let release!: () => void;
+    staysGate = () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    const take = within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Take out of use' });
+    expect(take.disabled).toBe(true);
+
+    await act(async () => {
+      release();
+    });
+    await settle();
+
+    expect(take.disabled).toBe(false);
+  });
+
   it('counts unconfirmed reservations across all pages of the read', async () => {
     staysByRoom[R1] = [
       ...Array.from({ length: 98 }, (_, i) => stayRow(`c${i}`, R1, 'Confirmed')),
@@ -366,6 +524,33 @@ describe('taking a room out of use', () => {
     expect(writes).toEqual([{ path: '/rooms/deactivate', body: { roomId: R1 } }]);
     expect(router.latestLocation.pathname).toBe('/rooms');
     expect(screen.getByText('Room taken out of use: A 101')).toBeTruthy();
+  });
+
+  it('keeps the panel open with done-but-unread when list refetch fails after deactivation, and Try again only reads', async () => {
+    answers = [
+      () => {
+        roomsList = roomsList.map((room) => (room.roomId === R1 ? { ...room, status: 'Inactive' } : room));
+        roomsReadFails = 500;
+        return { body: {} };
+      },
+    ];
+    const { router } = await open(`/rooms/${R1}`, createBookingRouter);
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take out of use' }));
+    await settle();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }));
+    await settle();
+
+    expect(router.latestLocation.pathname).toBe(`/rooms/${R1}`);
+    expect(within(panel()).getByText('Done, but the present state could not be read')).toBeTruthy();
+    expect(writes).toHaveLength(1);
+
+    roomsReadFails = false;
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Try again' }));
+    await settle();
+
+    expect(writes).toHaveLength(1);
+    expect(router.latestLocation.pathname).toBe('/rooms');
   });
 
   it('leaves the question open on double-click without deactivating', async () => {

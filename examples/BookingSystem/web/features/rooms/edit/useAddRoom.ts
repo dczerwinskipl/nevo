@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
-import { registerRoom } from '../api';
+import { changeRoom, registerRoom } from '../api';
 import { roomsKey, type Room } from '../read-model';
-import { fieldOf } from './roomRefusal';
+import { fieldOf, refusalOf } from './roomRefusal';
 import type { RoomChange } from './useRoomChange';
 import type { RoomDraft } from './useRoomDraft';
 
-/** "Add room". Every try of one panel uses the same id, and `room.already-registered` counts as success. */
+/** "Add room". Every try of one panel uses the same id, and `room.already-registered` reconciles with what was typed. */
 export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change: RoomChange) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -23,7 +23,9 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
     if (router.latestLocation.pathname !== '/rooms/new') {
       return;
     }
-    const inList = queries.getQueryData<readonly Room[]>(roomsKey(targetHotelId))?.some((room) => room.roomId === roomId);
+    const inList = queries
+      .getQueryData<readonly Room[]>(roomsKey(targetHotelId))
+      ?.some((room) => room.roomId === roomId);
     if (inList) {
       void navigate({ to: '/rooms/$roomId', params: { roomId }, search: true, replace: true, resetScroll: false });
     } else {
@@ -40,11 +42,33 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
       return;
     }
     const targetHotelId = hotelId;
-    const answer = await change.send('save', () => registerRoom({ roomId, hotelId: targetHotelId, ...values }));
+    let answer = await change.send('save', () => registerRoom({ roomId, hotelId: targetHotelId, ...values }));
     if (answer === undefined) {
       return;
     }
-    if (answer !== 'done' && answer !== 'registered') {
+    let alreadyRead = false;
+    if (answer === 'registered') {
+      const read = await change.readAgain(targetHotelId);
+      const existing = read
+        ? queries.getQueryData<readonly Room[]>(roomsKey(targetHotelId))?.find((room) => room.roomId === roomId)
+        : undefined;
+      if (!existing) {
+        change.answered({ action: 'save', kind: 'failed' });
+        return;
+      }
+      if (existing.name === values.name && existing.capacity === values.capacity) {
+        answer = 'done';
+        alreadyRead = true;
+      } else {
+        try {
+          await changeRoom({ roomId, ...values });
+          answer = 'done';
+        } catch (error) {
+          answer = refusalOf(error);
+        }
+      }
+    }
+    if (answer !== 'done') {
       if (fieldOf(answer)) {
         draft.refuse(answer as 'empty' | 'long' | 'invalid');
         change.answered();
@@ -54,7 +78,7 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
       return;
     }
     notify(t('rooms.added', { room: values.name }));
-    const read = await change.readAgain(targetHotelId);
+    const read = alreadyRead ? true : await change.readAgain(targetHotelId);
     change.answered(read ? undefined : { action: 'save', kind: 'unread' });
     if (read) {
       openAfterAdd(targetHotelId);
@@ -62,7 +86,6 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
   }
 
   return {
-    roomId,
     add,
     /** After "done, but not read": reads only, without registering again. */
     async readOnly() {

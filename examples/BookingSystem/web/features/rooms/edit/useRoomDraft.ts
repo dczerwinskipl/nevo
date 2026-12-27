@@ -56,6 +56,15 @@ export function useRoomDraft(room?: Room) {
         setError(undefined);
       }
     },
+    /** Updates the draft while typing in NumberInput, before it commits on blur. */
+    typeCapacity(raw: string) {
+      const cleaned = raw.trim();
+      const parsed = cleaned === '' ? Number.NaN : Number(cleaned);
+      setCapacityDraft(parsed);
+      if (error === 'invalid') {
+        setError(undefined);
+      }
+    },
     clear() {
       setNameDraft(undefined);
       setCapacityDraft(undefined);

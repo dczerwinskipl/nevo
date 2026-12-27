@@ -7,6 +7,7 @@ import {
   madeUpHotelChange,
   madeUpHotels,
   madeUpRights,
+  madeUpRoomChange,
   madeUpRooms,
   madeUpStates,
 } from './made-up';
@@ -107,6 +108,43 @@ describe('an action on a hotel', () => {
 
     await madeUpHotelChange(rename, real);
 
+    expect(real).toHaveBeenCalledOnce();
+  });
+});
+
+describe('an action on a room', () => {
+  it.each([undefined, 'hotel-rooms-unknown'])('is sent in the state %s', async (state) => {
+    if (state) {
+      chooseMadeUpState(`?state=${state}`);
+    }
+    const real = vi.fn(() => Promise.resolve());
+
+    await madeUpRoomChange(real);
+
+    expect(real).toHaveBeenCalledOnce();
+  });
+
+  it.each(['usual-rooms', 'reservations', 'all-hotels', 'many-hotels', 'room-list', 'many-rooms', 'no-rooms-in-use'])(
+    'is not sent in %s',
+    async (state) => {
+      chooseMadeUpState(`?state=${state}`);
+      const real = vi.fn(() => Promise.resolve());
+
+      await madeUpRoomChange(real);
+
+      expect(real).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects without sending in room-refused and sends in the built application', async () => {
+    chooseMadeUpState('?state=room-refused');
+    const real = vi.fn(() => Promise.resolve());
+
+    await expect(madeUpRoomChange(real)).rejects.toMatchObject({ status: 409, data: { nevoCode: 'room.name-too-long' } });
+    expect(real).not.toHaveBeenCalled();
+
+    vi.stubEnv('DEV', false);
+    await madeUpRoomChange(real);
     expect(real).toHaveBeenCalledOnce();
   });
 });

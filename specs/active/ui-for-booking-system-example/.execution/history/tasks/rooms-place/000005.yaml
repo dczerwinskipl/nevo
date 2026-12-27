@@ -1,0 +1,154 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: rooms-place
+kind: attempt
+step: implement
+attempt: 2
+sequence: 5
+startedAt: 2026-12-27T15:45:13.982Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+hostData:
+  kind: agent-attempt
+  attemptId: 00317414-a9db-47b2-ae64-955053b0c0f1
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 8362b2ae9a07af3525f88946d111408bb07ec108dce289dded2841aa819ee439
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2026-12-27T15:54:57.628Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+requestDigest: bfdc0cc833d313edd2d6ef8c034d94eeeb9edf4be8d454236da5a374cd55a94b
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Addressed all nine review findings (F1–F9) without changing the accepted look.
+
+    **Changes in attempt 2**
+    - **F1**: `RoomFields` passes `readOnly={busy}` to both `TextInput` and `NumberInput` in both `NewRoomPanel` and `RoomEditForm`.
+    - **F2**: `useAddRoom` reconciles `room.already-registered` by reading the room list and comparing `name` and `capacity`; if either differs, it sends `POST /api/rooms/change` to the same `roomId` before reporting success.
+    - **F3**: `RoomFields` + `useRoomDraft.typeCapacity` update the capacity draft on `input`, so typing a number enables Save changes immediately and saves on the first click, and emptying the field validates on the first click.
+    - **F4**: `madeUpRoomChange` derives non-sending states from `inventedRooms`, `INVENTED_RESERVATIONS`, `pretendsChanges`, `no-rooms-in-use`, and `many-rooms`, drops the unused `_change` parameter, and is documented in `docs/development/booking-frontend.md`.
+    - **F5**: `RoomEditForm` disables "Take out of use" while `stays.loading` is true so the question waits for reservations to load (or fail).
+    - **F6**: `RoomFields` wraps the fields in `<form noValidate onSubmit={...}>` so Enter submits Add room or Save changes.
+    - **F7**: Split `RoomForm` into `RoomFields`, `NewRoomPanel`, and `RoomEditForm`; `room` is required in `useSaveRoom` and `useDeactivateRoom`; removed unused `roomId` from `useAddRoom`'s return value.
+    - **F8**: `useDeactivateRoom` keeps the panel open when the list refetch fails after deactivation so "Done, but the present state could not be read" and "Try again" (read-only) are shown, closing once the read succeeds.
+    - **F9**: Added a reservation-click navigation test in `roomActions.test.ts` and ran Example 10 of `ux.md` end-to-end against the live Compose services.
+
+    **Checks run**
+    - `examples/BookingSystem/web`: `npm run typecheck` passed; `npm test` passed (35 test files, 541 tests, 0 failed, 0 skipped; jsdom `scrollTo` warnings only); `npm run build` passed; verified no `room-refused` fixture in `dist/assets/*.js`.
+    - `nevo-specflow docs check`: passed (`OK — 70 documents, corpus valid, index current`).
+    - `git diff --check`: passed.
+    - **Example 10 (`ux.md`) in headless Edge** against live Compose services (`http://localhost:7209` proxied to Vite on 7219, `?state=normal`, signed in as `maria`):
+      1. Added `"A 101"` a second time: duplicate-name hint appeared and the room saved (`1bfbcd5d-e77d-47ab-b748-33b6a93b430b`).
+      2. Created one confirmed stay (`2027-02-10`–`2027-02-12`) and one held/unconfirmed stay (`2027-02-15`–`2027-02-17`) on that room via the UI.
+      3. Opened the room panel: `Current reservations 2` showed both stays (including `Unconfirmed`), took the room out of use (`Room taken out of use: A 101`, panel closed).
+      4. Opened the held stay: `Confirm reservation` enabled and `Change dates` disabled; confirmed it (`Confirmed`, `Change dates` disabled with out-of-use note).
+      5. Opened the confirmed stay: `Confirmed`, `Change dates` disabled with out-of-use note.
+      6. Cancelled the temporary test stays to leave Hotel A's current stays clean. Zero console/page errors.
+    - Not run: physical phone, screen reader, Compose `ui` container rebuild, or GitHub CI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: Passed readOnly={busy} to both TextInput and NumberInput in RoomFields (shared by NewRoomPanel and RoomEditForm) so neither field can be edited while a save, add, or deactivation is in flight; added a test in roomActions.test.ts verifying both inputs are readOnly during a slow save.
+      - id: F2
+        change: addressed
+        text: Updated useAddRoom to refetch the hotel room list on room.already-registered and compare the registered room with the typed name and capacity; matching values count as success, differing values send POST /api/rooms/change to the same roomId before notifying and opening the panel, and a failed read or change keeps the draft without claiming success. Added a test in roomActions.test.ts with changed name and capacity after a lost answer.
+      - id: F3
+        change: addressed
+        text: Added live input handling (draft.typeCapacity via onInput on the capacity field wrapper in RoomFields) so typing a number enables Save changes immediately and saves on the first click, and emptying the field enables Save changes and shows the capacity error on the first click. Added a test in roomActions.test.ts covering both.
+      - id: F4
+        change: addressed
+        text: Derived pretendsRoomChanges in made-up.ts from inventedRooms, INVENTED_RESERVATIONS, pretendsChanges (invented hotels), no-rooms-in-use, and many-rooms; removed the unused _change parameter and RoomChange type from madeUpRoomChange; documented the room non-sending states in docs/development/booking-frontend.md; added unit tests in made-up.test.ts.
+      - id: F5
+        change: addressed
+        text: Disabled Take out of use in RoomEditForm while stays.loading is true so the confirmation question cannot be opened until current reservations finish loading (or fail, in which case the unknown text stays and the action is usable). Added a test in roomActions.test.ts.
+      - id: F6
+        change: addressed
+        text: Wrapped the fields in RoomFields in a <form noValidate onSubmit={...}> so pressing Enter in the form submits Add room or Save changes with the same checks as the button. Added Enter-submit tests for both adding and changing a room in roomActions.test.ts.
+      - id: F7
+        change: addressed
+        text: Replaced the dual-purpose RoomForm with RoomFields (shared two-field form), NewRoomPanel (draft + useAddRoom), and RoomEditForm (required room + useSaveRoom + useDeactivateRoom + CurrentStays). Made room required in useSaveRoom and useDeactivateRoom and removed the unused roomId from useAddRoom's return value.
+      - id: F8
+        change: addressed
+        text: Updated useDeactivateRoom to keep the panel open and display "Done, but the present state could not be read" with Try again when the room list refetch fails after deactivation, closing the panel only once reading succeeds (and Try again reads without repeating /rooms/deactivate). Added a test in roomActions.test.ts.
+      - id: F9
+        change: addressed
+        text: Added a test in roomActions.test.ts verifying that clicking a current reservation row navigates to /reservations/$reservationId, and ran Example 10 of ux.md end-to-end against the live Compose services in headless Edge as maria (duplicate "A 101" hint and add, one confirmed and one held reservation, room taken out of use with both stays shown, held stay confirmed while time runs, and Change dates disabled on both stays).

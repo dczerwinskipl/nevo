@@ -8,14 +8,11 @@ import type { RoomChange } from './useRoomChange';
 import type { RoomDraft } from './useRoomDraft';
 
 /** "Save changes" of an active room: always sends both name and capacity. */
-export function useSaveRoom(room: Room | undefined, draft: RoomDraft, change: RoomChange) {
+export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
   const { t } = useTranslation();
   const notify = useNotify();
 
   return async () => {
-    if (!room) {
-      return;
-    }
     const values = draft.checked();
     if (!values || (values.name === room.name && values.capacity === room.capacity)) {
       return;

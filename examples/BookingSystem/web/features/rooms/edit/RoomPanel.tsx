@@ -8,7 +8,7 @@ import { useHotel } from '../../../shared/hotel';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { useRooms } from '../read-model';
-import { RoomForm } from './RoomForm';
+import { RoomEditForm } from './RoomEditForm';
 
 /** The room of the panel among those of the chosen hotel. */
 function useRoom({ id }: PanelParams) {
@@ -30,7 +30,7 @@ export function RoomPanel({ params }: { params: PanelParams }) {
   const navigate = useNavigate();
   const { rooms, data, room } = useRoom(params);
 
-  if (room?.status === 'Active') return <RoomForm key={room.roomId} room={room} />;
+  if (room?.status === 'Active') return <RoomEditForm key={room.roomId} room={room} />;
 
   return (
     <PanelBody>
