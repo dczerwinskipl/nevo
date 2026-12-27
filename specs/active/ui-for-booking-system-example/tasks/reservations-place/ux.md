@@ -26,7 +26,7 @@ Run `npm run dev` in `examples/BookingSystem/web` with the booking system runnin
 
 | What | Why |
 | --- | --- |
-| The page heading has no icon; the tabs and the filters keep the padding of the page | As the other pages of the application |
+| The page heading has no icon; the tabs touch the heading of the page, and they and the filters keep its side padding | As the other pages of the application |
 | Rows are a little taller, and the line between rows of one day of arrival is left out | `InformationList` of Nevo UI |
 | The room filter is found by typing | `ux.md` ("Not in the mock"): `Combobox` |
 | Days of the week are "pon, czw, sob, niedz" | The names the browser gives, as in the calendar of a new reservation |

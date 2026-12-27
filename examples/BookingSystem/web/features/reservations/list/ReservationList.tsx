@@ -1,21 +1,17 @@
-import { Alert, Button, EmptyState, InlineNote, Skeleton, Typography } from '@nevo/ui';
-import { TriangleAlert } from 'lucide-react';
+import { InlineNote } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../../../shared/hotel';
 import { ViewTabs } from '../../../shared/page/ViewTabs';
-import { useSlow } from '../../../shared/useSlow';
 import {
   confirmByOf,
-  isForbidden,
   useReadAgainWhenTimeRunsOut,
   useReservations,
   useWaiting,
   type ReservationView,
 } from '../read-model';
 import { ListFilters } from './ListFilters';
-import { NothingToShow } from './NothingToShow';
-import { ReservationTable } from './ReservationTable';
+import { ListContent } from './ListContent';
 import { useListAddress } from './useListAddress';
 import { useRoomFilter } from './useRoomFilter';
 import { WaitingLabel } from './WaitingLabel';
@@ -45,7 +41,6 @@ export function ReservationList({
   );
   const waiting = useWaiting(hotelId);
   useReadAgainWhenTimeRunsOut(hotelId, [waiting.confirmBy, ...(list.rows ?? []).map(confirmByOf)]);
-  const slow = useSlow(!list.rows && !list.error);
   const filtered = rooms.roomId !== undefined || days !== undefined;
   const clear = () => change({ roomId: undefined, days: undefined });
   const namesMissing = rooms.unreadable || list.rows?.some((row) => row.roomName === null);
@@ -82,55 +77,16 @@ export function ReservationList({
           total={list.total}
         />
         {namesMissing ? <InlineNote tone="attention">{t('reservations.namesMissing')}</InlineNote> : null}
-        {!list.rows ? (
-          list.error ? (
-            <EmptyState
-              actions={
-                <Button onClick={list.retry} variant="secondary">
-                  {t('retry')}
-                </Button>
-              }
-              description={t(isForbidden(list.error) ? 'noLongerAllowed.hint' : 'reservations.checkConnection')}
-              icon={TriangleAlert}
-              title={t(isForbidden(list.error) ? 'noLongerAllowed.title' : 'reservations.failed')}
-              variant="pane"
-            />
-          ) : (
-            <div className="grid gap-2">
-              {[0, 1, 2, 3, 4].map((row) => (
-                <Skeleton className="h-11" key={row} />
-              ))}
-              {slow ? (
-                <div role="status">
-                  <InlineNote>{t('panel.slow')}</InlineNote>
-                </div>
-              ) : null}
-            </div>
-          )
-        ) : list.rows.length === 0 ? (
-          <NothingToShow
-            filtered={filtered}
-            noRoomInUse={rooms.noRoomInUse}
-            onAdd={onAdd}
-            onClear={clear}
-            view={view}
-          />
-        ) : (
-          <>
-            <ReservationTable onOpen={onOpen} rows={list.rows} selectedId={selectedId} view={view} />
-            {list.moreFailed ? <Alert role="alert" title={t('reservations.failed')} tone="danger" /> : null}
-            {list.hasMore ? (
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Button disabled={list.readingMore} onClick={list.more} variant="secondary">
-                  {t('reservations.showMore')}
-                </Button>
-                <Typography as="p" className="m-0 text-content-secondary tabular-nums" variant="body-sm">
-                  {t('reservations.showing', { shown: list.rows.length, total: list.total })}
-                </Typography>
-              </div>
-            ) : null}
-          </>
-        )}
+        <ListContent
+          filtered={filtered}
+          list={list}
+          noRoomInUse={rooms.noRoomInUse}
+          onAdd={onAdd}
+          onClear={clear}
+          onOpen={onOpen}
+          selectedId={selectedId}
+          view={view}
+        />
       </div>
     </ViewTabs>
   );

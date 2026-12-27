@@ -1,4 +1,4 @@
-import { useRooms } from '../../rooms/read-model';
+import { roomsInUse, useRooms } from '../../rooms/read-model';
 
 /**
  * The rooms of the filter. A room of the address that the hotel does not have is no filter. When the rooms cannot be
@@ -16,6 +16,6 @@ export function useRoomFilter(hotelId: string | undefined, asked: string | undef
     roomId: unreadable || rooms?.some((room) => room.roomId === asked) ? asked : undefined,
     /** Before this is known the list is not asked for, so that it is not shown for a room of another hotel. */
     known: asked === undefined || data !== undefined || isError,
-    noRoomInUse: rooms !== undefined && rooms.every((room) => room.status === 'Inactive'),
+    noRoomInUse: data !== undefined && roomsInUse(data).length === 0,
   };
 }
