@@ -1,0 +1,169 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: rooms-place
+kind: attempt
+step: review
+attempt: 1
+sequence: 4
+startedAt: 2026-12-27T15:38:31.041Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1d4d0d77-5eeb-43e9-8f7a-5dc2568f0871
+hostData:
+  kind: agent-attempt
+  attemptId: bb5e8d55-8f1b-4257-bf81-93d0f8e49865
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 8362b2ae9a07af3525f88946d111408bb07ec108dce289dded2841aa819ee439
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T15:45:04.408Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 1d4d0d77-5eeb-43e9-8f7a-5dc2568f0871
+requestDigest: 8fd3cf53bc85780f5913436fe6f469027653d59d50e1c10e6a0768f3b87fa045
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** The screens are what the owner accepted, and the main paths work. Two blocking findings remain: what is typed during a save is lost, and a repeated "Add room" can report a name the room does not have. The other seven are minor; please correct them in the same attempt.
+
+    **What is right**
+    - Look: the running screens match the accepted pictures and the differences in the Task's `ux.md`. No sideways overflow, long names wrap.
+    - Order, search, the text of the question with its plural forms, refusals at their field with the draft kept, the same id on a repeated "Add room", unknown reservations with everything else usable, a room taken out of use meanwhile, 403.
+    - With several hotels the name of the hotel stands under the title on a phone, on the list, a room and a new room. The name of the view floats between the buttons after scrolling.
+    - Directions between features follow the rules; requests are in `api.ts`.
+
+    **Checks I ran**
+    - Edge against a development server with the present code, real sign-in as `maria` and `anna`. Rooms, their reservations and every answer to a write were invented in front of the services, so nothing was written to the demo data.
+    - Nine views (list, room, question, failed, duplicate name, empty name, name of 100 characters, out of use, reservations unknown) at 1440 English light, 1024 Polish dark, 375 Polish light and 320 English dark.
+    - Behaviour: typing during a save and during adding, a lost answer followed by another name, change of room during a save, Enter, an emptied and a typed number of people, slow and failed reservations, a failed reading after saving and after taking out of use, 403, `room.inactive`, a click on a reservation at 1440 and 375.
+
+    **Accepted from the implementer, not repeated:** typecheck, 523 tests, build, `docs check`, and adding, changing and taking out of use with the real services.
+
+    **Made-up data:** only states chosen with `?state=...`; the Task `whole-application-check` deletes the file.
+
+    **Assumption:** the button of "Take room out of use" keeps its label beside the spinner, because the table of texts has no present form for it. I accept that.
+
+    **Not checked by me:** the other combinations of width, language and theme; the loading, no-rooms and nothing-found states and a room of another hotel in the browser (code read only); writes with the real services; example 10 in full.
+    **Not checked by anybody:** a screen reader, a real phone, the `ui` container of Compose, which still serves an older build (`index-CWDQzUp0.js`; the present one is `index-D67mztzf.js`), GitHub CI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/useSaveRoom.ts:43
+        severity: blocking
+        text: 'What is typed while a save is on its way is lost. The fields stay editable during the request, and after the answer draft.clear() drops everything, not only what was sent. Seen in Edge with an answer after 2.5 seconds: "A 101 b" was sent, " MORE" typed meanwhile, and after the answer the field showed "A 101 b" again without a word. "Add room" loses it too, because the panel of the new room opens (useAddRoom.ts:60). The Hotels place already prevents this: NameField has readOnly while an action is under way. Expected: the name and the number of people cannot be changed while change.busy is set (TextInput and NumberInput both have readOnly), in both panels, with a test that covers an edit during a save.'
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/useAddRoom.ts:47
+        severity: blocking
+        text: 'room.already-registered counts as success also when the room was registered with other values. Seen in Edge: "B 1" was sent, the room was registered and the answer lost; the user changed the name to "B 2" and pressed "Add room" again. The message says "Room added: B 2", but the room is called B 1, the list and the panel show B 1, and the typed name is gone. The same happens with the number of people. The screen reports something that did not happen, and "everything typed stays" is broken. Expected: after room.already-registered read the list and compare the room of this id with what was typed. The same values are success. With other values nothing typed may be lost and no message may name values the room does not have, for example by sending the typed values with /rooms/change to the same id, and counting it as added only when that succeeds. Add a test with a changed name and a changed capacity after a lost answer.'
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/useRoomDraft.ts:46
+        severity: minor
+        text: 'A typed number of people does not enable "Save changes". NumberInput gives its value only when the field loses the focus, so after typing 3 in place of 2 the button still looks unusable, and the first click on it only leaves the field: nothing is sent (seen in Edge, the second click saves). ux.md says the button can be used after a change. The − and + buttons are not affected. Expected: typing a number enables the button and one click saves it; an emptied field shows its error on the first click.'
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/made-up.ts:283
+        severity: minor
+        text: 'States with invented rooms or hotels still send actions on rooms to the service. pretendsRoomChanges is a list of its own and misses usual-rooms, reservations and the other states of INVENTED_RESERVATIONS, all-hotels, many-hotels and the rest with invented hotels. With usual-rooms, reservations and all-hotels "Add room" sent a real POST /api/rooms (seen in Edge, caught before the service). A room added this way cannot be deleted, only taken out of use. Expected: decide it from the lists that already say what is invented (inventedRooms, INVENTED_RESERVATIONS, inventedHotels, no-rooms-in-use) and the forced refusals. Say in docs/development/booking-frontend.md in which states an action on a room is not sent, as it does for hotels and reservations. The parameter _change is not used; remove it with its type, or use it.'
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/RoomForm.tsx:48
+        severity: minor
+        text: 'While the reservations are still being read, the question of "Take out of use" says "It is not known whether the room has reservations", and a moment later it changes to the number of unconfirmed ones. That sentence is for a reading that failed. Somebody who answers quickly decides about something final without the number, although it was on its way. The list above already tells loading from unknown (stays.loading). Expected: the question does too, for example by waiting for the reading before the final button can be used; when the reading fails, the present text stays and the action can be used.'
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/RoomForm.tsx:76
+        severity: minor
+        text: "Enter in the name field does nothing. In the panel of a hotel, the same kind of form, Enter saves (NameField is a form with onSubmit), so the two places behave differently and somebody who adds several rooms has to leave the keyboard. Expected: Enter in the form adds or saves, with the same checks as the button."
+      - id: F7
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/RoomForm.tsx:20
+        severity: minor
+        text: 'One component serves two operations and switches parts of itself off. For a new room it also runs useSaveRoom(undefined) and useDeactivateRoom(undefined), for an existing one useAddRoom with an id nobody needs, and the hooks begin with "if (!room) return". development.react-code names an option that switches off a part as a sign of missing cohesion; NewRoomPanel is only an empty wrapper. Expected, as in hotels/edit: NewRoomPanel uses the draft and useAddRoom, the form of an existing room uses useSaveRoom, useDeactivateRoom and the reservations, both share a component with the two fields, and room is no longer optional in the hooks. The roomId that useAddRoom returns has no reader.'
+      - id: F8
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/useDeactivateRoom.ts:41
+        severity: minor
+        text: 'When the room was taken out of use but the list cannot be read afterwards, the message "Done, but the present state could not be read" is set in the panel that has just closed, so nobody sees it and there is no "Try again" (seen in Edge with a failing GET /api/rooms). The short message and the list from the cache are right, so the user only misses that the list may be old. ux.md asks for this message after every action. Expected: show it where the user is, at the list, or keep the panel open until the reading succeeds.'
+      - id: F9
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/roomActions.test.ts
+        severity: minor
+        text: 'Missing evidence for what the Task asks. No test covers a click on a reservation of the room opening its address. Of example 10 of ux.md only the duplicate name was reported: a room with one confirmed and one held reservation taken out of use with the real services, the held one confirmed afterwards, and "Change dates" unusable at both, was not. Expected: the test, and that run of example 10 with its result in the feedback.'
