@@ -2,7 +2,7 @@ schemaVersion: 1
 id: change-stay-dates
 title: Move a stay to other dates in the panel
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - choose-room
   - reservation-panel

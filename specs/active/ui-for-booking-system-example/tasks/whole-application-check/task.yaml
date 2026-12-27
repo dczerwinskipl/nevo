@@ -2,7 +2,7 @@ schemaVersion: 1
 id: whole-application-check
 title: Check the whole application between the services
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - hotels-place
   - rooms-place

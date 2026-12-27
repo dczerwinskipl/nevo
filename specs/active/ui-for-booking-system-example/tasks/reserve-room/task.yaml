@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reserve-room
 title: Reserve a room for the guest
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - choose-room
   - reservation-panel

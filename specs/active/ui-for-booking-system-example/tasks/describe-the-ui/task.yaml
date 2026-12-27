@@ -2,7 +2,7 @@ schemaVersion: 1
 id: describe-the-ui
 title: Describe the UI and how somebody new can try it
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - whole-application-check
 origin:

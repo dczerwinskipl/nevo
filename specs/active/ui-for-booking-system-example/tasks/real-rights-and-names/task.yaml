@@ -2,7 +2,7 @@ schemaVersion: 1
 id: real-rights-and-names
 title: Show the real rights and names of hotels
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - ui-frame
   - own-rights-api

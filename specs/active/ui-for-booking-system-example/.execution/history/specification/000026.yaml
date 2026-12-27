@@ -139,4 +139,11 @@ outcome:
         change: verified
         text: Example 4 is in reserve-room as a whole. reservation-panel checks "Time ran out" and "Reserve again" with the waiting reservation of the demo script, which that script makes.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T07:11:32.664Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: e19580f2bfc57ed41ad1f649a6c92bd34f810128332f1a5035841b2092431b4c

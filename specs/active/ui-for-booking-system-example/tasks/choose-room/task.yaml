@@ -2,7 +2,7 @@ schemaVersion: 1
 id: choose-room
 title: Choose a free room for a guest
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - list-with-panel
 origin:

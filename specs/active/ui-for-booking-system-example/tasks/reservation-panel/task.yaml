@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reservation-panel
 title: See one reservation, confirm it or cancel it
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - reservations-place
 origin:

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: list-with-panel
 title: Open every detail in a panel beside the list
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - real-rights-and-names
 origin:

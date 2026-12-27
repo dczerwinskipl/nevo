@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reservations-place
 title: Find the reservation a guest asks about in the list
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - choose-room
 origin:

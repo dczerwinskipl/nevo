@@ -2,7 +2,7 @@ schemaVersion: 1
 id: rooms-place
 title: Keep the list of rooms right in the panel
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - reservation-panel
 origin:

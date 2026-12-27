@@ -2,7 +2,7 @@ schemaVersion: 1
 id: hotels-place
 title: Give a hotel its name in the panel
 type: ui-screens
-status: draft
+status: ready
 dependsOn:
   - list-with-panel
 origin:
