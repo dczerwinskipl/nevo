@@ -45,21 +45,22 @@ describe('the rules', () => {
     ['made-up data in the frame', 'app/AppLayout.tsx', 'made-up.ts'],
     ['a feature in made-up data', 'made-up.ts', 'features/rooms/read-model/api.ts'],
     ['the application in made-up data', 'made-up.ts', 'app/api.ts'],
-    ['a new direction', 'features/new-stay/find/NewStayPage.tsx', 'features/rooms/index.ts'],
-    ['the inside of a read model', 'features/new-stay/find/NewStayPage.tsx', 'features/rooms/read-model/api.ts'],
+    ['a new direction', 'features/reservations/list/ReservationsPage.tsx', 'features/rooms/index.ts'],
+    ['the inside of a read model', 'features/reservations/list/ReservationsPage.tsx', 'features/rooms/read-model/api.ts'],
     ['the application', 'features/rooms/list/RoomsPage.tsx', 'app/router.tsx'],
     ['a request from a screen', 'features/rooms/list/RoomsPage.tsx', 'shared/api/http.ts'],
     ['a feature in shared code', 'shared/page/Page.tsx', 'features/hotels/read-model/index.ts'],
     ['the inside of a feature in the application', 'app/AppLayout.tsx', 'features/hotels/list/HotelsPage.tsx'],
     ['a client of its own', 'features/rooms/read-model/api.ts', '@nevo/http-client'],
     ['a tool in the application', 'shared/hotel.ts', 'vite'],
+    ['what is made for tests', 'shared/hotel.ts', 'test-support/application.ts'],
     ['a folder next to the features', 'shared/hotel.ts', 'widgets/x.ts'],
   ])('refuse %s', (_, file, target) => {
     expect(importing(file, target)).toHaveLength(1);
   });
 
   it.each([
-    ['a read model in a screen', 'features/new-stay/find/NewStayPage.tsx', 'features/rooms/read-model/index.ts'],
+    ['a read model in a screen', 'features/reservations/list/ReservationsPage.tsx', 'features/rooms/read-model/index.ts'],
     ['a page in the router', 'app/router.tsx', 'features/rooms/list/RoomsPage.tsx'],
     ['made-up data in a read model', 'features/rooms/read-model/api.ts', 'made-up.ts'],
     ['the shapes of the contracts in made-up data', 'made-up.ts', 'features/rooms/read-model/types.ts'],

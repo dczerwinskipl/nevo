@@ -7,7 +7,6 @@ import type { ImportGraph } from './importGraph';
  */
 const screens: Record<string, readonly string[]> = {
   hotels: [],
-  'new-stay': [],
   reservations: [],
   rooms: [],
 };
@@ -25,6 +24,7 @@ const readModelNeeds = [
   'react',
   'made-up.ts',
   'shared/api/http.ts',
+  'shared/api/pages.ts',
   'shared/rights.ts',
 ];
 
@@ -60,6 +60,7 @@ const places = [
   /^features\/[^/]+\//,
   /^made-up\.ts$/,
   /^architecture\//,
+  /^test-support\//,
   /^(vite\.config|vitest\.config)\.ts$/,
 ];
 
@@ -80,7 +81,7 @@ function refusal(file: string, target: string): string | undefined {
   const from = placeOf(file);
   const to = placeOf(target);
 
-  if (/\.test\.tsx?$/.test(target)) {
+  if (/\.test\.tsx?$|^test-support\//.test(target)) {
     return 'only tests use what is made for them';
   }
   if (from?.readModel) {

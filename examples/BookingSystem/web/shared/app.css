@@ -8,7 +8,7 @@
 @source '../features';
 @source './';
 
-/* One frame for every screen, as in the console: from this width on the sheet stays centred. */
+/* The width at which a page that fills the window stays centred, as in the console. */
 :root {
   --spacing-workspace-focused: 60rem;
 }

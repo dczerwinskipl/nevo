@@ -1,5 +1,4 @@
 import { hotelsMessages } from '../features/hotels/messages';
-import { newStayMessages } from '../features/new-stay/messages';
 import { reservationsMessages } from '../features/reservations/messages';
 import { roomsMessages } from '../features/rooms/messages';
 import { defineMessages } from '../shared/i18n';
@@ -57,7 +56,6 @@ const appMessages = defineMessages({
 export const messages = [
   sharedMessages,
   appMessages,
-  newStayMessages,
   reservationsMessages,
   roomsMessages,
   hotelsMessages,

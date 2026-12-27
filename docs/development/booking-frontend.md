@@ -8,10 +8,12 @@ area: web
 read_when:
   - changing the screens of the booking system example
   - adding a feature, a screen or an operation to examples/BookingSystem/web
+  - adding a panel, a step of a panel or an action at its bottom
   - running the booking UI or opening one of its states
 summary: >
   Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them,
-  and the made-up data with which states that are hard to reach can be looked at.
+  the list with a panel and its addresses, the bar of actions, and the made-up data with which states that are hard
+  to reach can be looked at.
 related:
   - development.react-code
   - development.ui-design
@@ -48,10 +50,17 @@ Reservations (7213), so the browser asks one address. The identity host is `http
 
 ```text
 app/            start, routes, navigation, the chosen hotel and what the user may see
-features/       new-stay, reservations, rooms, hotels
-shared/         sign-in, configuration, requests, languages, theme, page frame, rights as plain functions
+features/       reservations, rooms, hotels
+shared/         sign-in, configuration, requests, languages, theme, page frame, list with panel, rights as plain functions
 made-up.ts      states to look at, in the development server only
+test-support/   the whole application for tests; the application does not import it
 ```
+
+| Feature | Operations |
+| --- | --- |
+| `reservations` | `list`, `reserve` (choose a room, summary), `details`, `change-dates` |
+| `rooms` | `list`, `edit` |
+| `hotels` | `list`, `edit` |
 
 `app` may import the features' `index.ts` and read models; only `router.tsx` and `messages.ts` import pages and texts. A
 feature takes another one's data from its `read-model`; no direction between features exists yet. `shared` knows no
@@ -60,6 +69,55 @@ checks them.
 
 A page asks `useHotel()` of `shared/hotel.ts` for the chosen hotel and for what the user may do in it. `may` is
 `undefined` when the service that knows did not answer: that is not the same as a missing right.
+
+## A list with a panel
+
+Every place is a list, and beside it one panel. `shared/panel` has what all of them share.
+
+| Address | Panel and step | Who may open it |
+| --- | --- | --- |
+| `/reservations`, `/rooms`, `/hotels` | the list alone | who sees the place |
+| `/reservations/new`, `/reservations/new/summary` | new reservation: choose a room, summary | who may reserve. A summary without `stayRoom` leads to the first step |
+| `/reservations/{id}`, `/reservations/{id}/dates` | reservation, change of dates | `reservations.read`, and `reservations.manage` for the dates, in the hotel of the reservation |
+| `/rooms/new`, `/rooms/{id}` | room | who sees Rooms |
+| `/hotels/new`, `/hotels/{id}` | hotel | `hotels.manage` for all hotels, or for this hotel |
+
+`app/paths.ts` decides who may open an address (`redirectFor`); any other leads to the start page. The tab, filters and
+search of a list are parameters and stay when a panel opens. A new reservation has its own: `arrival`, `departure`,
+`people`, `stayRoom`, which go when its panel is closed.
+
+**The address decides which panel is open.** A list is one route and a panel a route inside it that draws nothing, so
+the list is not built again. The page of the list says what the address asks for (`reservationPanelAt` and its
+siblings) and gives it to `ListWithPanel`. To open, change or close a panel, navigate; do not call the panel of Nevo UI.
+
+- A panel is made with `definePanel`: its steps, each with its heading and content. Another panel is another `key`;
+  two addresses with the same key are steps of one panel.
+- Nevo UI does not say from outside which step is shown, so every step is in a `PanelStep`: it goes on or back when the
+  address does, and `useSecondaryLeaveGuard` notices the arrow and the cross, after which the address follows.
+- That a step appears or goes is no sign for anything: on a phone the former step stays for the time of the
+  transition. Send and cancel nothing because of it.
+- The content of a panel is a `PanelBody`, with its `ActionBar` as `bar`.
+
+**A panel of another hotel.** The hotel is not in the address. A panel that learns the hotel of its content asks
+`useContentHotel(hotelId)` and shows nothing of the content until it answers `shown`: the application changes to that
+hotel and leaves the panel open. `not-here` means the hotel cannot be chosen. A room is different: one that the chosen
+hotel does not have is not there, and the hotel stays.
+
+## The bar of actions
+
+`ActionBar` is the only place for the actions at the bottom of a panel. It takes the actions, the id of the one under
+way (`busy`) and the message of a failure with the action it belongs to. It stays in the panel also without actions,
+because it sends the focus on when the pressed button has gone:
+
+- to the element with `data-panel-state` in the panel, or to its heading. Mark the state with it.
+- A `question` of an action replaces the actions, with the safe button at the lower edge; `onPress` waits for the
+  answer.
+- A second click of a double click does nothing: one in the same place as the click before it, while the buttons have
+  changed less than 0.7 seconds ago. Screens need no protection of their own.
+- On a phone it is fixed at the lower edge, because Nevo UI scrolls the whole page there.
+
+On a phone every row that opens (`PanelRow`) has an arrow at its end. This is an exception the owner decided to
+[Designing a screen](ui-design.md#lists-and-rows), for this application.
 
 ## Made-up data
 

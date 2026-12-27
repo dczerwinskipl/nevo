@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { AppShell, AppWorkspaceProvider } from '@nevo/ui';
 import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,12 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HotelContext } from '../hotel';
 import { Page } from './Page';
 
-const layout = vi.hoisted(() => ({ split: true, inDrawer: false }));
+const layout = vi.hoisted(() => ({ inDrawer: false }));
 
-vi.mock('@nevo/ui', async (original) => ({
-  ...(await original<typeof import('@nevo/ui')>()),
-  useWorkspaceCapabilities: () => ({ supportsSplit: layout.split }),
-}));
 vi.mock('./useNavigationInDrawer', () => ({ useNavigationInDrawer: () => layout.inDrawer }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -26,35 +23,45 @@ vi.stubGlobal(
   },
 );
 
-/** A page under another one, as a new stay is under Reservations. */
-function show(several: boolean) {
+function show(several: boolean, allHotels = false) {
+  const hotel = {
+    hotelId: 'a',
+    name: 'Hotel A',
+    several,
+    hotels: [],
+    managed: [],
+    showHotel: () => {},
+    may: () => true,
+  };
   const view = render(
     createElement(
-      HotelContext.Provider,
-      { value: { hotelId: 'a', name: 'Hotel A', several, may: () => true } },
-      createElement(Page, { title: 'New stay', parent: { name: 'Reservations', back: 'Back', onOpen: () => {} } }),
+      AppWorkspaceProvider,
+      null,
+      createElement(
+        AppShell,
+        { labels: { closeNavigation: 'close', navigationTitle: 'navigation' }, navigation: null } as never,
+        createElement(HotelContext.Provider, { value: hotel }, createElement(Page, { allHotels, title: 'Rooms' })),
+      ),
     ),
   );
 
   return view.container.textContent ?? '';
 }
 
-describe('a page under another one', () => {
-  it.each([
-    ['a split layout with the navigation closed', true, true],
-    ['a stacked layout', false, true],
-  ])('names the hotel in %s', (_, split, inDrawer) => {
-    Object.assign(layout, { split, inDrawer });
+describe('the name of the hotel under the title', () => {
+  it('is there when the navigation is closed', () => {
+    layout.inDrawer = true;
 
     expect(show(true)).toContain('Hotel A');
   });
 
   it.each([
-    ['the navigation is open', true, false],
-    ['there is one hotel', false, true],
-  ])('does not name it when %s', (_, several, inDrawer) => {
-    Object.assign(layout, { split: true, inDrawer });
+    ['the navigation is open', true, false, false],
+    ['there is one hotel', false, true, false],
+    ['the page is about all hotels', true, true, true],
+  ])('is not there when %s', (_, several, inDrawer, allHotels) => {
+    layout.inDrawer = inDrawer;
 
-    expect(show(several)).not.toContain('Hotel A');
+    expect(show(several, allHotels)).not.toContain('Hotel A');
   });
 });

@@ -1,14 +1,17 @@
 import { AppShell, AppWorkspaceProvider } from '@nevo/ui';
 import { defaultNevoBrand } from '@nevo/ui/brand';
-import { Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Navigate, Outlet, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { HotelContext } from '../shared/hotel';
+import { may } from '../shared/rights';
 import { mayIn } from './applicationState';
 import { FullPage, LoadingPage } from './FullPage';
 import { Navigation } from './Navigation';
 import { redirectFor } from './paths';
 import { useApplication } from './useApplication';
+import { useShownHotel } from './useShownHotel';
 import { useNavigationFocus, useViewFocus, type View } from './useNavigationFocus';
 
 /** Inside the shell, and there at every width. */
@@ -23,10 +26,19 @@ function NavigationFocus({ view }: { view?: View }) {
 export function AppLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (router) => router.location.pathname });
+  const { pathname, search } = useRouterState({ select: (router) => router.location });
   const { state, rights, choose, retry } = useApplication();
   const open = state.kind === 'open' ? state : undefined;
-  const redirect = open && redirectFor(pathname, open.places, mayIn(rights, open.hotel));
+  const shown = useShownHotel(pathname, open?.hotel?.hotelId, choose);
+  const redirect =
+    open &&
+    redirectFor(pathname, {
+      places: open.places,
+      rights,
+      hotelId: open.hotel?.hotelId,
+      shownReservation: shown.reservation,
+      search,
+    });
 
   return (
     <AppWorkspaceProvider>
@@ -39,9 +51,11 @@ export function AppLayout() {
             hotels={open?.hotels ?? []}
             places={open?.places ?? []}
             onChooseHotel={(hotelId) => {
-              choose(hotelId);
-              // The start page of the other hotel.
+              // The start page of the other hotel. The address moves first: a panel that is still there must not choose
+              // its own hotel again.
               void navigate({ to: '/' });
+              shown.forget();
+              choose(hotelId);
             }}
           />
         }
@@ -50,7 +64,11 @@ export function AppLayout() {
           view={
             state.kind === 'loading'
               ? undefined
-              : { hotelId: open?.hotel?.hotelId, screen: `${state.kind} ${rights.rooms ? '' : 'partly'}` }
+              : {
+                  hotelId: open?.hotel?.hotelId,
+                  screen: `${state.kind} ${rights.rooms ? '' : 'partly'}`,
+                  byPanel: shown.byPanel,
+                }
           }
         />
         {state.kind === 'loading' ? (
@@ -58,13 +76,16 @@ export function AppLayout() {
         ) : state.kind !== 'open' ? (
           <FullPage kind={state.kind} onRetry={retry} />
         ) : redirect ? (
-          <Navigate replace to={redirect} />
+          <Navigate replace search={(redirect.keepSearch ? search : {}) as never} to={redirect.to} />
         ) : (
           <HotelContext.Provider
             value={{
               hotelId: state.hotel?.hotelId,
               name: state.hotel?.name,
               several: state.hotels.length > 1,
+              hotels: state.hotels,
+              managed: state.hotels.filter((hotel) => may(rights, 'hotels.manage', hotel.hotelId)),
+              showHotel: shown.showHotel,
               may: mayIn(rights, state.hotel),
               retryRights: rights.rooms ? undefined : retry,
             }}

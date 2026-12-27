@@ -1,4 +1,5 @@
-import { mayReserve, type Permission } from '../shared/rights';
+import { withoutSlash } from '../shared/panel/panel';
+import { MAY_RESERVE, may, mayAnywhere, mayForAll, type Permission, type Rights } from '../shared/rights';
 import { PLACES, type Place } from './places';
 
 export const PATHS = {
@@ -7,31 +8,72 @@ export const PATHS = {
   hotels: '/hotels',
 } as const satisfies Record<Place, string>;
 
-/** A screen of Reservations, opened by its button; not a place of the navigation. */
-export const NEW_STAY = '/reservations/new';
-
-/** The place an address belongs to; a new stay and the page of one reservation belong to Reservations. */
+/** The place an address belongs to; the address of a panel belongs to its list. */
 export const placeAt = (pathname: string): Place | undefined =>
   PLACES.find((place) => pathname === PATHS[place] || pathname.startsWith(`${PATHS[place]}/`));
 
-/** The pages there are: the places, and under Reservations one more step, a new stay or one reservation. */
-const hasPage = (address: string) =>
-  Object.values<string>(PATHS).includes(address) || /^\/reservations\/[^/]+$/.test(address);
+/** Who may open an address of Reservations, for what is after the list: the rights its panel needs. */
+function reservationRights(rest: string): readonly Permission[] | undefined {
+  if (rest === 'new' || rest === 'new/summary') {
+    return MAY_RESERVE;
+  }
+  // Seeing one reservation; changing its dates is an action.
+  return /^[^/]+$/.test(rest)
+    ? ['reservations.read']
+    : /^(?!new\/)[^/]+\/dates$/.test(rest)
+      ? ['reservations.read', 'reservations.manage']
+      : undefined;
+}
 
-/** Where an address leads instead, when the user does not get its page; `undefined` when they do. */
+export interface Addressed {
+  places: readonly Place[];
+  rights: Rights;
+  /** The chosen hotel. */
+  hotelId?: string;
+  /** The reservation whose hotel is known and chosen. */
+  shownReservation?: string;
+  /** The parameters of the address. */
+  search: object;
+}
+
+/** Where an address leads instead, and whether it keeps its parameters; `undefined` when the user gets it. */
 export function redirectFor(
   pathname: string,
-  places: readonly Place[],
-  may: (permission: Permission) => boolean | undefined,
-): string | undefined {
-  // The router also takes an address with a slash at its end.
-  const address = pathname.replace(/(.)\/$/, '$1');
+  { places, rights, hotelId, shownReservation, search }: Addressed,
+): { to: string; keepSearch?: boolean } | undefined {
+  const address = withoutSlash(pathname);
+  const start = { to: PATHS[places[0]!] };
   const place = placeAt(address);
-  if (!place || !places.includes(place) || !hasPage(address)) {
-    return PATHS[places[0]!];
+  if (!place) {
+    return start;
   }
-  // A new stay needs more rights than the place it is part of.
-  if (address === NEW_STAY && !mayReserve(may)) {
-    return PATHS.reservations;
+  const rest = address.slice(PATHS[place].length + 1);
+  const may_ = (permission: Permission) => (hotelId ? may(rights, permission, hotelId) : false);
+
+  if (place === 'reservations') {
+    const needed = rest ? reservationRights(rest) : [];
+    if (!needed) {
+      return start;
+    }
+    const id = rest.split('/')[0];
+    // Who may open a reservation is decided with the rights in its hotel, so not before that hotel is known.
+    if (rest && id !== 'new' && id !== shownReservation) {
+      return needed.every((permission) => mayAnywhere(rights, permission) !== false) ? undefined : start;
+    }
+    if (!places.includes(place) || !needed.every((permission) => may_(permission) !== false)) {
+      return needed === MAY_RESERVE && places.includes(place) ? { to: PATHS.reservations } : start;
+    }
+    return rest === 'new/summary' && !('stayRoom' in search)
+      ? { to: `${PATHS.reservations}/new`, keepSearch: true }
+      : undefined;
+  }
+
+  if (!places.includes(place) || rest.includes('/')) {
+    return start;
+  }
+  if (place === 'hotels' && rest) {
+    const allowed =
+      rest === 'new' ? mayForAll(rights, 'hotels.manage') : may(rights, 'hotels.manage', rest);
+    return allowed ? undefined : start;
   }
 }

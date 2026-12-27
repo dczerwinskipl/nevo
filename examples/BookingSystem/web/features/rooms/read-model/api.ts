@@ -1,5 +1,6 @@
 import { http } from '../../../shared/api/http';
-import type { FreeRoom, Period } from './types';
+import { readAll } from '../../../shared/api/pages';
+import type { FreeRoom, Period, Room } from './types';
 
 export async function readFreeRooms(hotelId: string, period: Period): Promise<FreeRoom[]> {
   const query = new URLSearchParams({ hotelId, start: period.start, end: period.end });
@@ -7,3 +8,6 @@ export async function readFreeRooms(hotelId: string, period: Period): Promise<Fr
 
   return items;
 }
+
+/** All rooms of a hotel, those out of use included. */
+export const readRooms = (hotelId: string) => readAll<Room>(`/rooms?${new URLSearchParams({ hotelId })}`);

@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 0206ee46-d102-8b56-99f2-ee86f02092d6
+kind: issue
+title: Reservation list can show behind a panel before the panel's hotel is known
+body: "`/reservations/{id}/dates` (and the address of one reservation) may be opened while the hotel of the reservation is not known yet, when the right is not ruled out in some hotel (`examples/BookingSystem/web/app/paths.ts`, `redirectFor`). If the chosen hotel gives no right to reservations, the reservation list page is behind the panel until the panel reports its hotel with `useContentHotel`. The list should not read or show reservations of a hotel where the user has no right to them."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 6fbfdb81-b5c5-4108-bc5b-fb8352f0bb75
+  sessionId: 09ff3351-5f0c-4692-88d1-275596456dcb
+  taskId: list-with-panel
+target: {}
+refs: []
+createdAt: 2026-12-27T07:55:34.994Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

@@ -2,6 +2,8 @@ import { useAppNavigationFocus } from '@nevo/ui';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 
+import { placeAt } from './paths';
+
 /** The heading of the page in front. The shell looks for it the same way. */
 const HEADING = '[data-workspace-active="true"] h1';
 
@@ -23,9 +25,11 @@ export function useNavigationFocus() {
   const focusPage = useAppNavigationFocus();
   useEffect(
     () =>
-      router.subscribe('onRendered', ({ fromLocation, pathChanged }) => {
+      router.subscribe('onRendered', ({ fromLocation, toLocation, pathChanged }) => {
         focusPage({ pathChanged });
-        if (fromLocation && pathChanged) {
+        // A panel that opens or closes over the same list moves the focus itself.
+        const place = (pathname: string) => placeAt(pathname) ?? pathname;
+        if (fromLocation && place(fromLocation.pathname) !== place(toLocation.pathname)) {
           // Once the page has drawn its header.
           requestAnimationFrame(focusHeading);
         }
@@ -39,6 +43,8 @@ export interface View {
   hotelId?: string;
   /** Which page or places are shown, and whether a part of them is missing. */
   screen: string;
+  /** An open panel changed the hotel; the focus is its own. */
+  byPanel?: boolean;
 }
 
 /**
@@ -51,6 +57,7 @@ export function useViewFocus(view: View | undefined) {
   const last = useRef<View>(undefined);
   const hotelId = view?.hotelId;
   const screen = view?.screen;
+  const byPanel = view?.byPanel;
   useEffect(() => {
     // Without a screen nothing is decided yet.
     if (screen === undefined) {
@@ -61,7 +68,7 @@ export function useViewFocus(view: View | undefined) {
     if (!was) {
       return;
     }
-    if (was.hotelId !== hotelId) {
+    if (was.hotelId !== hotelId && !byPanel) {
       // Also closes the drawer, which the hotel was chosen in.
       focusPage({ pathChanged: true });
       requestAnimationFrame(focusHeading);

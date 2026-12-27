@@ -39,12 +39,21 @@ export function may(rights: Rights, permission: Permission, hotelId: string): bo
 }
 
 /** Reserving takes rights in all three modules; an unknown one does not rule it out. */
+export const MAY_RESERVE: readonly Permission[] = [
+  'rooms.read',
+  'availability.read',
+  'reservations.read',
+  'reservations.manage',
+];
+
 export const mayReserve = (may: (permission: Permission) => boolean | undefined) =>
-  (['rooms.read', 'availability.read', 'reservations.read', 'reservations.manage'] as const).every(
-    (permission) => may(permission) !== false,
-  );
+  MAY_RESERVE.every((permission) => may(permission) !== false);
 
 /** Whether the user has the permission in some hotel. */
 export function mayAnywhere(rights: Rights, permission: Permission): boolean | undefined {
   return rights[moduleOf(permission)]?.rights.some((right) => right.permission === permission);
 }
+
+/** Whether the user has the permission in every hotel, also in one that does not exist yet. */
+export const mayForAll = (rights: Rights, permission: Permission) =>
+  rights[moduleOf(permission)]?.rights.some((right) => right.permission === permission && right.allHotels);

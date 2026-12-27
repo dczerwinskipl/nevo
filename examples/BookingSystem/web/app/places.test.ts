@@ -144,27 +144,89 @@ describe('the places by rights', () => {
 });
 
 describe('an address', () => {
-  const places = placesFor(rights(planner(A), ['reservations']), A);
-  const mayNot = mayIn(rights(planner(A)), { hotelId: A });
-  const may = mayIn(rights(reception(A)), { hotelId: A });
+  /** Where the address leads for somebody with these rights while the hotel A is chosen; `'shown'` when it stays. */
+  function at(address: string, given: Given[], more: { unknown?: Module[]; shown?: string; search?: object } = {}) {
+    const known = rights(given, more.unknown);
+    const redirect = redirectFor(address, {
+      places: placesFor(known, A),
+      rights: known,
+      hotelId: A,
+      shownReservation: more.shown,
+      search: more.search ?? {},
+    });
 
-  it.each(['/reservations', '/reservations/abc', '/reservations/new', '/reservations/new/'])('%s is shown', (address) => {
-    expect(redirectFor(address, places, may)).toBeUndefined();
+    return redirect?.to ?? 'shown';
+  }
+
+  const reader: Given[] = [['reservations.read', A]];
+
+  it.each([
+    '/reservations',
+    '/reservations/new',
+    '/reservations/new/',
+    '/reservations/abc',
+    '/reservations/abc/dates',
+  ])('%s is shown to reception', (address) => {
+    expect(at(address, reception(A))).toBe('shown');
   });
 
-  it.each(['/', '/rooms', '/nothing', '/reservations/a/b'])('%s leads to the start page', (address) => {
-    expect(redirectFor(address, places, may)).toBe('/reservations');
+  it.each(['/rooms', '/rooms/new', '/rooms/abc', '/hotels', `/hotels/${A}`])('%s is shown to a manager', (address) => {
+    expect(at(address, manager(A))).toBe('shown');
   });
 
-  it.each(['/reservations/new', '/reservations/new/'])('%s leads to the list without the rights to reserve', (address) => {
-    expect(redirectFor(address, places, mayNot)).toBe('/reservations');
+  it.each([
+    '/',
+    '/nothing',
+    '/rooms',
+    '/rooms/abc',
+    '/hotels',
+    `/hotels/${A}`,
+    '/reservations/a/b',
+    '/reservations/new/dates',
+    '/reservations/abc/summary',
+  ])('%s leads reception to the start page', (address) => {
+    expect(at(address, reception(A))).toBe('/reservations');
   });
 
-  it('under a place without pages of its own leads to the start page', () => {
-    expect(redirectFor('/hotels/x', ['reservations', 'hotels'], may)).toBe('/reservations');
+  it('leads to the first step of a new reservation from a summary without a room', () => {
+    expect(at('/reservations/new/summary', reception(A))).toBe('/reservations/new');
+    expect(at('/reservations/new/summary', reception(A), { search: { stayRoom: 'r' } })).toBe('shown');
+  });
+
+  it.each(['/reservations/new', '/reservations/new/summary'])(
+    '%s leads to the list without the rights to reserve',
+    (address) => {
+      expect(at(address, reader)).toBe('/reservations');
+      const unknown = { unknown: ['reservations'] as Module[], search: { stayRoom: 'r' } };
+      expect(at(address, planner(A), unknown)).toBe('shown');
+    },
+  );
+
+  it('opens one reservation without the right to change it, but not its dates', () => {
+    expect(at('/reservations/abc', reader)).toBe('shown');
+    expect(at('/reservations/abc/dates', reader)).toBe('/reservations');
+    expect(at('/reservations/abc/dates', reader, { shown: 'abc' })).toBe('/reservations');
+  });
+
+  it('waits for the hotel of a reservation before the rights in it decide', () => {
+    const elsewhere: Given[] = [...manager(A), ['reservations.read', B], ['reservations.manage', B]];
+    const onlyElsewhere: Given[] = [['rooms.read', A], ['rooms.manage', A], ['reservations.read', B]];
+
+    expect(at('/reservations/abc', onlyElsewhere)).toBe('shown');
+    // Now known to be of the chosen hotel, where there is no right.
+    expect(at('/reservations/abc', onlyElsewhere, { shown: 'abc' })).toBe('/rooms');
+    expect(at('/reservations/abc/dates', elsewhere, { shown: 'abc' })).toBe('shown');
+    expect(at('/reservations/abc/dates', onlyElsewhere)).toBe('/rooms');
+  });
+
+  it('opens a hotel only to who may name it, and a new one only with the right for all hotels', () => {
+    expect(at(`/hotels/${B}`, both)).toBe('shown');
+    expect(at(`/hotels/${A}`, both)).toBe('/reservations');
+    expect(at('/hotels/new', manager(A))).toBe('/reservations');
+    expect(at('/hotels/new', manager())).toBe('shown');
   });
 
   it('leads to the first place of the user', () => {
-    expect(redirectFor('/reservations', ['hotels'], may)).toBe('/hotels');
+    expect(at('/reservations', [['hotels.manage', B]])).toBe('/hotels');
   });
 });
