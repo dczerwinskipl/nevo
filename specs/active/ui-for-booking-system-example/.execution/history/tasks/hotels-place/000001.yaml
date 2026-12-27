@@ -127,4 +127,11 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/hotels-place/hotels-phone-375.png
     - specs/active/ui-for-booking-system-example/tasks/hotels-place/hotels-dark.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T08:42:16.601Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 6b52b2c8f3e0faa7a0335099a6522721bda77c078ea38b73ceae8ab0f132bd8a
