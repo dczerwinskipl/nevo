@@ -1,0 +1,142 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown-review
+attempt: 4
+sequence: 26
+startedAt: 2026-12-27T07:07:06.660Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+hostData:
+  kind: agent-attempt
+  attemptId: 35bfc82d-351e-423f-b6eb-33666addc3d2
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T07:08:21.427Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+requestDigest: 2687084dd900efd476c0f1ccabea1e8bda1b31a2781e92b9639e957409cac714
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Result:** the breakdown can be approved. F22 to F25 are solved, and there is no new finding.
+
+    **What the owner approves**
+
+    - Eleven Tasks: three that build the common parts and check the whole (`real-rights-and-names`, `list-with-panel`, `whole-application-check`), seven screens, and the description of the UI.
+    - Each of the seven screen Tasks stops for the owner's acceptance of the running screen. Then the same Task connects it to the real API.
+    - Two rules of the author that the owner has not confirmed, marked as *Assumption* in `ux.md`:
+      - A reservation of another hotel of the user, reached by "Back" or by its address, changes the application to its hotel.
+      - A room of another hotel counts as not there, and the hotel stays.
+      Both follow AC9 and are easy to change. I agree with them: name, list and actions always belong to one hotel.
+
+    **Checked in this attempt**
+
+    - The whole difference between `116632cd` and `23cc701e`: `ux.md` and nine Tasks. The records of the Tasks changed only by the attempt and by the cancelling that was decided before.
+    - The new rule against `backend.md` and the code: the answer of R6, the choice of the hotel in the frame, and that choosing another hotel already leads to the start page.
+    - That the corrections do not disagree with each other: a late answer after "Reserve room" does not change the hotel, and an open reservation cannot choose its hotel again.
+    - `specs documents validate`: valid. `tasks inspect` for the nine changed Tasks: draft, no missing reference.
+
+    The rest of the breakdown was reviewed whole in attempt 3 and did not change.
+
+    **Not checked:** no build and no test, because no code has changed.
+
+    **Risks**
+
+    - `reserve-room`, `change-stay-dates` and `rooms-place` can start at the same time but change the same code. Build them one after the other.
+    - `list-with-panel` and `reservation-panel` are the largest Tasks.
+    - The checks in the running Compose setup need Docker.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F22
+        change: verified
+        text: ux.md has one rule, "An address from another hotel", with a text in both languages and example 22. A reservation changes the application to its hotel, a room of another hotel counts as not there. list-with-panel builds and tests the shared part, with the change of the hotel that closes the panel, a late answer and the rights in the hotel of the reservation. choose-room, reservations-place, reservation-panel, reserve-room, change-stay-dates and rooms-place each name their case, and whole-application-check goes through all of them as `anna`. The hotel is in the answer of R6.
+      - id: F23
+        change: verified
+        text: The exception S11 stands in list-with-panel, where the first rows are built, for the rows of every later Task. choose-room, hotels-place, reservations-place and rooms-place point to it.
+      - id: F24
+        change: verified
+        text: list-with-panel names all cases of the focus, also the button that is gone after its action, and tests them. reservation-panel tests and checks it with the keyboard after confirming and after cancelling.
+      - id: F25
+        change: verified
+        text: Example 4 is in reserve-room as a whole. reservation-panel checks "Time ran out" and "Reserve again" with the waiting reservation of the demo script, which that script makes.
+confirmation:
+  state: pending
