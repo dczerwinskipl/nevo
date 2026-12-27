@@ -119,4 +119,11 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/rooms-place/statesRooms.png
     - specs/active/ui-for-booking-system-example/tasks/rooms-place/moreRooms.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T15:25:07.648Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: cb41bc0364d107c95f6849d6ad009130b2d295acc1a44b85ae7d1375c065653b
