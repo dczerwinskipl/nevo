@@ -37,6 +37,9 @@ export function useHotelChange() {
     readAgain,
     /** The number of rooms is not what the screen shows. */
     readRooms: (hotelId: string) => void queries.invalidateQueries({ queryKey: roomsKey(hotelId) }),
+    /** The name of the hotel in the cached list, if it is there. */
+    hotelNamed: (hotelId: string) =>
+      queries.getQueryData<readonly Hotel[]>(HOTELS_KEY)?.find((one) => one.hotelId === hotelId)?.name,
     /** Whether the list, read now, has the hotel with this name. */
     async hasName(hotelId: string, name: string) {
       return (

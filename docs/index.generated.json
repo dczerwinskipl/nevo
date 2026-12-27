@@ -266,9 +266,9 @@
         "changing the screens of the booking system example",
         "adding a feature, a screen or an operation to examples/BookingSystem/web",
         "adding a panel, a step of a panel or an action at its bottom",
-        "running the booking UI or opening one of its states"
+        "running the booking UI"
       ],
-      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, the list with a panel and its addresses, the bar of actions, and the made-up data with which states that are hard to reach can be looked at.",
+      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, the list with a panel and its addresses, and the bar of actions.",
       "related": [
         "development.react-code",
         "development.ui-design",

@@ -22,7 +22,6 @@ const readModels: Record<string, readonly string[]> = {
 const readModelNeeds = [
   '@tanstack/react-query',
   'react',
-  'made-up.ts',
   'shared/api/http.ts',
   'shared/api/pages.ts',
   'shared/api/refusal.ts',
@@ -33,7 +32,6 @@ const readModelNeeds = [
 const composition = ['app/messages.ts', 'app/router.tsx'];
 
 const REQUESTS = 'shared/api/http.ts';
-const MADE_UP = 'made-up.ts';
 
 interface Place {
   feature: string;
@@ -59,20 +57,15 @@ export function partOf(file: string): string | undefined {
 const places = [
   /^(app|shared)\//,
   /^features\/[^/]+\//,
-  /^made-up\.ts$/,
   /^architecture\//,
   /^test-support\//,
   /^(vite\.config|vitest\.config)\.ts$/,
 ];
 
 /** Code that runs in the browser. The rest configures and checks it. */
-const isApplication = (file: string) => /^(app|features|shared)\//.test(file) || file === MADE_UP;
+const isApplication = (file: string) => /^(app|features|shared)\//.test(file);
 
-const isFile = (target: string) => target === MADE_UP || (target.includes('/') && !target.startsWith('@'));
-
-/** Who may ask for made-up data, so that connecting the API changes these files and no component. */
-const mayUseMadeUp = (file: string) =>
-  file === 'app/start.ts' || /(^|\/)api\.ts$/.test(file) || placeOf(file)?.readModel === true;
+const isFile = (target: string) => target.includes('/') && !target.startsWith('@');
 
 /** Why this import is not allowed. */
 function refusal(file: string, target: string): string | undefined {
@@ -102,14 +95,6 @@ function refusal(file: string, target: string): string | undefined {
       : 'it is neither a path nor a dependency in package.json';
   }
 
-  if (target === MADE_UP) {
-    return mayUseMadeUp(file) ? undefined : 'made-up data comes in through a read model or `api.ts`';
-  }
-  if (file === MADE_UP) {
-    return target.startsWith('shared/') || (to?.readModel && to.path === 'types.ts')
-      ? undefined
-      : 'made-up data knows the shapes of the contracts and `shared`, nothing else';
-  }
   if (file.startsWith('shared/') && !target.startsWith('shared/')) {
     return 'shared code does not know what uses it';
   }

@@ -9,11 +9,10 @@ read_when:
   - changing the screens of the booking system example
   - adding a feature, a screen or an operation to examples/BookingSystem/web
   - adding a panel, a step of a panel or an action at its bottom
-  - running the booking UI or opening one of its states
+  - running the booking UI
 summary: >
   Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them,
-  the list with a panel and its addresses, the bar of actions, and the made-up data with which states that are hard
-  to reach can be looked at.
+  the list with a panel and its addresses, and the bar of actions.
 related:
   - development.react-code
   - development.ui-design
@@ -52,7 +51,6 @@ Reservations (7213), so the browser asks one address. The identity host is `http
 app/            start, routes, navigation, the chosen hotel and what the user may see
 features/       reservations, rooms, hotels
 shared/         sign-in, configuration, requests, languages, theme, page frame, list with panel, rights as plain functions
-made-up.ts      states to look at, in the development server only
 test-support/   the whole application for tests; the application does not import it
 ```
 
@@ -144,76 +142,3 @@ one that opened it), unless the user has pressed or focused something else. The 
 
 On a phone every row that opens (`PanelRow`) has an arrow at its end. This is an exception the owner decided to
 [Designing a screen](ui-design.md#lists-and-rows), for this application.
-
-## Made-up data
-
-`made-up.ts` is the only file that invents data. The rule:
-
-- **Without a chosen state everything is real:** the rights of the user (R1 to R3), the hotels (R4) and the free rooms
-  come from the services.
-- `made-up.ts` **only answers for a state that somebody chose** with `?state=…`, so that states which are hard to reach
-  can be looked at and accepted. It works in the development server only (`npm run dev`); the built application ignores
-  `?state=…` and does not contain the made-up answers.
-- A later Task may invent data while its screens wait for acceptance, in the shapes of the contracts and reached through a
-  read model or `api.ts`, so that connecting the API changes no component. When it is finished, only its states are left.
-- The Task `whole-application-check` deletes the file.
-
-**Actions on a reservation** stay in the browser in the states with invented reservations, until the page is loaded
-again; in every other state they go to the service, except that "Reserve room" is not sent in states with invented rooms
-or hotels (`usual-rooms`, `many-rooms`, `all-hotels`, `many-hotels`, `hotel-has-rooms`, `hotel-add-failed`) and answers
-`room.unknown` instead. The chosen state can have them refused. Every state of the panel has a reservation with
-an address of its own, `/reservations/51000000-0000-0000-0000-00000000000N?state=reservations`, N from 1: unconfirmed;
-time ran out with the room free; new dates unconfirmed; time ran out with the room taken; too late; time ran out in a
-room out of use; confirmed; ended; cancelled; (10, written `…000000000010`) confirmed in a room out of use.
-
-**States in which an action is not sent.** In `all-hotels`, `many-hotels`, `no-hotels` and the `hotel-…` states except
-`hotel-rooms-unknown`, an action on a hotel stays in the browser, because the hotels or the answer are invented: the list
-changes in memory until the page is loaded again. In every state with invented rooms, reservations or hotels (`usual-rooms`,
-`many-rooms`, `no-rooms-in-use`, `long-names`, `room-list`, the `room-…` refusal states, the `reservation…` and `dates…`
-states, and the hotel states above), an action on a room is not sent to the service either. In every other state it goes to
-the service.
-
-### States to look at
-
-Open any address with `?state=…`. The choice is kept in the browser until another one, and `state` leaves the address
-once it is applied.
-
-| `state` | What is seen |
-| --- | --- |
-| `rooms-rights-unknown` | without Rooms and Hotels, with the line about the rights; names of hotels are missing |
-| `availability-rights-unknown`, `reservations-rights-unknown` | all places; the lists do not change yet |
-| `rights-unknown` | "Your rights could not be checked" |
-| `names-unreadable` | hotels by the end of their id |
-| `long-names` | the real hotels with very long names; in a new reservation rooms with names of 100 characters and two with the same name |
-| `availability-rights-unknown` (in a new reservation) | "Free rooms cannot be checked now" |
-| `usual-rooms`, `many-rooms` | ten rooms of the mockup, or 120, all free |
-| `no-free-rooms` | no room is free |
-| `no-rooms-in-use` | the hotel has no room: "Add reservation" cannot be used |
-| `rooms-loading`, `rooms-slow` | free rooms that never answer, or answer after 8 seconds |
-| `free-rooms-unreadable` | "Free rooms cannot be checked now" |
-| `free-rooms-forbidden` | "You no longer have access to this": the right to read was taken away |
-| `no-hotels`, `no-hotels-reception` | a right for all hotels and no hotel, with and without the right to name one |
-| `hotels-unreadable` | "Could not load the hotels" |
-| `all-hotels`, `many-hotels` | a right for all hotels, with three invented hotels or 32 with long names: "Add hotel" |
-| `hotel-rooms-unknown` | the number of rooms is "Not known" |
-| `hotel-save-failed`, `hotel-add-failed`, `hotel-forbidden`, `hotel-gone`, `hotel-already-named` | an action on a hotel is refused in that way; `hotel-add-failed` has a right for all hotels |
-| `hotel-has-rooms` | invented hotels; deleting the one without rooms is refused because of rooms |
-| `hotel-save-slow`, `hotel-save-unread` | the answer comes after 8 seconds, or the reading after it fails |
-| `reservations` | invented reservations with their rooms, one out of use: a few waiting, many past and cancelled |
-| `reservations-running-out` | the same, with a hold that ends 20 seconds after the page is loaded |
-| `reservations-many`, `reservations-more-unreadable` | several hundred, most of them cancelled; in the second one "Show more" fails |
-| `no-reservations` | every view is empty |
-| `reservations-loading`, `reservations-unreadable`, `reservations-forbidden` | the list never answers, fails, or the right to read was taken away |
-| `reservations-only-read` | the real reservations without the right to manage them and without any right to rooms |
-| `room-names-unreadable` | invented reservations without names of rooms; the rooms cannot be read |
-| `long-names` (in the reservations) | invented reservations with very long names of rooms |
-| `reservation-loading`, `reservation-unreadable` | the panel of a reservation never loads, or cannot be read |
-| `reservation-action-slow`, `reservation-action-failed`, `reservation-action-forbidden` | an action on a reservation answers after 8 seconds, fails, or the right was taken away |
-| `reserve-arrival`, `reserve-rights` | "Reserve room" returns to the calendar, or reads previously unknown rights again (use piotr). Use `reservations` for success, `reservation-taken` for a lost room, `reservation-unread` for a hold without details, or the three action states above. |
-| `reservation-changed`, `reservation-unread`, `reservation-expired` | somebody has just changed it; done but not read afterwards; confirming is refused because the time ran out |
-| `reservation-taken`, `reservation-old-not-cancelled` | "Reserve again": somebody was faster, or the former reservation cannot be cancelled |
-| `reservation-room-unchecked`, `reservation-nights-unreadable` | whether the room is free cannot be checked; the taken nights cannot be read |
-| `dates`, `dates-over`, `dates-inactive`, `dates-taken`, `dates-pending`, `dates-slow`, `dates-unchecked`, `dates-unavailable`, `dates-failed`, `dates-refused` | changing stay dates and its proposal, expiry, availability-check and refusal states |
-| `room-list`, `room-loading`, `room-refused`, `room-capacity`, `room-gone`, `room-failed` | Rooms list and forced room action refusals (name too long, invalid capacity, taken out of use meanwhile, failed) |
-| `loading` | before the rights are read |
-| `normal` | the real answers again |

@@ -25,7 +25,9 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
             <ToastClose dismissLabel={t('dismiss')} />
           </Toast>
         ) : null}
-        <ToastViewport />
+        {/* Placed below the header so short messages never cover the panel ActionBar at the bottom.
+            Workaround until Nevo UI adds a placement prop to ToastViewport. */}
+        <ToastViewport className="bottom-auto top-14" />
       </ToastProvider>
     </Notify>
   );

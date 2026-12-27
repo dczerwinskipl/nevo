@@ -3,8 +3,8 @@ import { useRef, useState } from 'react';
 import { nameError } from './nameRules';
 
 /** What is typed into the field of a name. It stays after a refusal; `clear` goes back to the present name. */
-export function useNameDraft(present: string) {
-  const [draft, setDraft] = useState<string>();
+export function useNameDraft(present: string, initial?: string) {
+  const [draft, setDraft] = useState<string | undefined>(initial);
   const [error, setError] = useState<'empty' | 'long'>();
   const field = useRef<HTMLInputElement>(null);
   const value = draft ?? present;

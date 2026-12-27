@@ -1,6 +1,7 @@
 import { Alert, Button, EmptyState, Skeleton } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { DoorOpen } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isForbidden } from '../../../shared/api/refusal';
@@ -29,8 +30,11 @@ export function RoomPanel({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { rooms, data, room } = useRoom(params);
+  const [deactivatedId, setDeactivatedId] = useState<string>();
 
-  if (room?.status === 'Active') return <RoomEditForm key={room.roomId} room={room} />;
+  if (room && (room.status === 'Active' || deactivatedId === room.roomId)) {
+    return <RoomEditForm key={room.roomId} room={room} onDeactivated={() => setDeactivatedId(room.roomId)} />;
+  }
 
   return (
     <PanelBody>

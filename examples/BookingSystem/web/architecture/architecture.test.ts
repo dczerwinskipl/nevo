@@ -12,7 +12,7 @@ describe('the code of the front end', () => {
   it('has every source file in the graph', () => {
     expect(graph.size).toBeGreaterThan(30);
     expect(graph.get('app/router.tsx')).toContain('features/rooms/list/RoomsPage.tsx');
-    expect(graph.get('features/hotels/read-model/api.ts')).toContain('made-up.ts');
+    expect(graph.get('features/hotels/read-model/api.ts')).toContain('shared/api/pages.ts');
   });
 
   it('depends only in the allowed directions', () => {
@@ -41,10 +41,6 @@ describe('the rules', () => {
   it.each([
     ['a screen in a read model', 'features/rooms/read-model/api.ts', 'features/rooms/list/RoomsPage.tsx'],
     ['translations in a read model', 'features/rooms/read-model/api.ts', 'react-i18next'],
-    ['made-up data in a component', 'features/rooms/list/RoomsPage.tsx', 'made-up.ts'],
-    ['made-up data in the frame', 'app/AppLayout.tsx', 'made-up.ts'],
-    ['a feature in made-up data', 'made-up.ts', 'features/rooms/read-model/api.ts'],
-    ['the application in made-up data', 'made-up.ts', 'app/api.ts'],
     ['a new direction', 'features/reservations/list/ReservationsPage.tsx', 'features/rooms/index.ts'],
     ['the inside of a read model', 'features/reservations/list/ReservationsPage.tsx', 'features/rooms/read-model/api.ts'],
     ['the application', 'features/rooms/list/RoomsPage.tsx', 'app/router.tsx'],
@@ -62,8 +58,6 @@ describe('the rules', () => {
   it.each([
     ['a read model in a screen', 'features/reservations/list/ReservationsPage.tsx', 'features/rooms/read-model/index.ts'],
     ['a page in the router', 'app/router.tsx', 'features/rooms/list/RoomsPage.tsx'],
-    ['made-up data in a read model', 'features/rooms/read-model/api.ts', 'made-up.ts'],
-    ['the shapes of the contracts in made-up data', 'made-up.ts', 'features/rooms/read-model/types.ts'],
   ])('allow %s', (_, file, target) => {
     expect(importing(file, target)).toEqual([]);
   });

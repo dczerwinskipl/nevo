@@ -26,7 +26,7 @@ export function useReservationRequest() {
   const queries = useQueryClient();
   const navigate = useNavigate();
   const { mutateAsync } = useMutation({
-    mutationFn: ({ request, name }: { request: NewReservation; name: string }) => makeReservation(request, name),
+    mutationFn: (request: NewReservation) => makeReservation(request),
     networkMode: 'always',
   });
   // A list filter can change while the summary stays open. Only leaving or changing the choice ends this attempt.
@@ -58,7 +58,7 @@ export function useReservationRequest() {
     const attempt: Attempt = { request, status: 'busy' };
     attemptRef.current = attempt;
     setStatus('busy');
-    const result = await mutateAsync({ request, name: room.name }).then(() => 'held' as const, holdRefusal);
+    const result = await mutateAsync(request).then(() => 'held' as const, holdRefusal);
     if (result === 'forbidden' && may('reservations.manage') === undefined) {
       void queries.invalidateQueries({ queryKey: ['my-rights', 'reservations'] });
     }

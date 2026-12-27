@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel, type ManagedHotel } from '../../../shared/hotel';
@@ -16,8 +17,11 @@ import { useSaveName } from './useSaveName';
 export function HotelForm({ hotel }: { hotel: ManagedHotel }) {
   const { t } = useTranslation();
   const { managed, managesAll } = useHotel();
+  const initialDraft = useRouterState({
+    select: ({ location }) => (location.state as { draftName?: string } | undefined)?.draftName,
+  });
   const rooms = useRoomCount(hotel);
-  const draft = useNameDraft(hotel.name ?? '');
+  const draft = useNameDraft(hotel.name ?? '', initialDraft);
   const change = useHotelChange();
   const save = useSaveName(hotel, draft, change);
   const { remove, refusedForRooms } = useDeleteHotel(hotel, change, draft.clear);
@@ -39,8 +43,8 @@ export function HotelForm({ hotel }: { hotel: ManagedHotel }) {
             busyLabel: t('hotels.deleting'),
             variant: 'secondary' as const,
             disabled: hasRooms || refusedForRooms,
-            // After a refusal the message says it.
-            reason: hasRooms && !refusedForRooms ? t('hotels.roomsForGood') : undefined,
+            // While the refusal message is on the screen, it says it; once gone, the reason stands under the button.
+            reason: (hasRooms || refusedForRooms) && change.failure?.kind !== 'has-rooms' ? t('hotels.roomsForGood') : undefined,
             question: {
               text: t(managesAll ? 'hotels.disappears' : 'hotels.losesName'),
               confirm: t('hotels.delete'),

@@ -543,6 +543,11 @@ describe('taking a room out of use', () => {
 
     expect(router.latestLocation.pathname).toBe(`/rooms/${R1}`);
     expect(within(panel()).getByText('Done, but the present state could not be read')).toBeTruthy();
+    expect(within(panel()).queryByRole('button', { name: 'Take room out of use' })).toBeNull();
+    expect(within(panel()).queryByRole('button', { name: 'Keep room' })).toBeNull();
+    expect(within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(true);
+    expect(within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Take out of use' }).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /A 101/ })).toBeNull();
     expect(writes).toHaveLength(1);
 
     roomsReadFails = false;

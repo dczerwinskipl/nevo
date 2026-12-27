@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: f5dbef26-445c-89d7-8374-02eb3ba63cd7
+noteId: 4c433fe7-d676-8ad3-9f39-41bbea96d7a1
+previous: null
+at: 2026-12-27T17:48:33.925Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 992f7f99-1197-4bc6-8514-99f07d151560
+  sessionId: 7e9fa653-7b06-428b-8e7a-cd4a80a7858f
+  taskId: whole-application-check
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Fixed all three hotels-place minor findings (F1 reason under disabled Delete hotel after has-rooms refusal and subsequent save; F2 lost-answer Add hotel retried with another name opens the existing hotel panel preserving the typed name; F3 mounted ref in useAddHotel prevents late answers hijacking a second New hotel panel) with regression tests in hotelActions.test.ts.
+  refs:
+    - path: examples/BookingSystem/web/features/hotels/edit/HotelForm.tsx
+    - path: examples/BookingSystem/web/features/hotels/edit/useAddHotel.ts
+    - path: examples/BookingSystem/web/features/hotels/edit/hotelActions.test.ts

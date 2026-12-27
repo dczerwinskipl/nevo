@@ -22,7 +22,7 @@ async function makeNew(shown: Reservation): Promise<string> {
       throw error;
     }
     // Made by an earlier press whose answer was lost. When it was cancelled since, it holds nothing: a new one is made.
-    if ((await getReservation(newReservationId, hotelId)).status === 'Cancelled') {
+    if ((await getReservation(newReservationId)).status === 'Cancelled') {
       askedFor.delete(reservationId);
       return makeNew(shown);
     }
@@ -32,13 +32,13 @@ async function makeNew(shown: Reservation): Promise<string> {
 }
 
 async function reserveAgain(shown: Reservation): Promise<ActionOutcome> {
-  const { reservationId, hotelId } = shown;
+  const { reservationId } = shown;
   const newReservationId = await makeNew(shown);
 
   // The former one goes only now that the new one exists, and only when nobody has touched it meanwhile.
   let oldKept = false;
   try {
-    const present = await getReservation(reservationId, hotelId);
+    const present = await getReservation(reservationId);
     if (present.status !== 'Cancelled') {
       if (contentOf(present) === contentOf(shown)) {
         await cancelReservation(reservationId);
@@ -92,7 +92,7 @@ export async function performAction(
 ): Promise<ActionOutcome> {
   let sending = false;
   try {
-    const present = await getReservation(shown.reservationId, shown.hotelId);
+    const present = await getReservation(shown.reservationId);
     if (contentOf(present) !== contentOf(shown)) {
       // Not a change by somebody else when it is what the user's own press was to do.
       return action === unanswered && matchesUnanswered(action, shown, present)

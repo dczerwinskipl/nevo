@@ -1,4 +1,3 @@
-import { madeUpRoomChange } from '../../made-up';
 import { http } from '../../shared/api/http';
 
 export interface NewRoom {
@@ -15,10 +14,16 @@ export interface RoomUpdate {
 }
 
 /** Registers a room with an id chosen by the screen. */
-export const registerRoom = (room: NewRoom) => madeUpRoomChange(() => http.post('/rooms', room));
+export const registerRoom = async (room: NewRoom): Promise<void> => {
+  await http.post('/rooms', room);
+};
 
 /** Changes both the name and capacity of an active room. */
-export const changeRoom = (room: RoomUpdate) => madeUpRoomChange(() => http.post('/rooms/change', room));
+export const changeRoom = async (room: RoomUpdate): Promise<void> => {
+  await http.post('/rooms/change', room);
+};
 
 /** Takes a room out of use permanently. */
-export const deactivateRoom = (roomId: string) => madeUpRoomChange(() => http.post('/rooms/deactivate', { roomId }));
+export const deactivateRoom = async (roomId: string): Promise<void> => {
+  await http.post('/rooms/deactivate', { roomId });
+};

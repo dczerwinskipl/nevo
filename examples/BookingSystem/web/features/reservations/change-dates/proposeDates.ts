@@ -34,7 +34,7 @@ export async function proposeDates(
 ): Promise<ActionOutcome> {
   let sending = false;
   try {
-    const present = await getReservation(shown.reservationId, shown.hotelId);
+    const present = await getReservation(shown.reservationId);
     if (contentOf(present) !== contentOf(shown)) {
       return matchesOwnProposal(unanswered, shown, present)
         ? { kind: 'done', present }

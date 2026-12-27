@@ -38,7 +38,7 @@ export const readListsAgain = (queries: QueryClient, hotelId: string) =>
 export function useReservation(reservationId: string, chosenHotelId: string | undefined) {
   const query = useQuery({
     queryKey: reservationKey(reservationId),
-    queryFn: () => getReservation(reservationId, chosenHotelId!),
+    queryFn: () => getReservation(reservationId),
     enabled: chosenHotelId !== undefined,
   });
 

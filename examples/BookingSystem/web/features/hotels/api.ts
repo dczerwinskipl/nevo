@@ -1,4 +1,3 @@
-import { madeUpHotelChange } from '../../made-up';
 import { http } from '../../shared/api/http';
 
 export interface NamedHotel {
@@ -7,13 +6,16 @@ export interface NamedHotel {
 }
 
 /** A1: a hotel that is not in the list gets into it, with its name. */
-export const addHotel = (hotel: NamedHotel) =>
-  madeUpHotelChange({ kind: 'add', ...hotel }, () => http.post('/hotels', hotel));
+export const addHotel = async (hotel: NamedHotel): Promise<void> => {
+  await http.post('/hotels', hotel);
+};
 
 /** A2 */
-export const renameHotel = (hotel: NamedHotel) =>
-  madeUpHotelChange({ kind: 'rename', ...hotel }, () => http.post('/hotels/rename', hotel));
+export const renameHotel = async (hotel: NamedHotel): Promise<void> => {
+  await http.post('/hotels/rename', hotel);
+};
 
 /** A3 */
-export const deleteHotel = (hotelId: string) =>
-  madeUpHotelChange({ kind: 'delete', hotelId }, () => http.post('/hotels/delete', { hotelId }));
+export const deleteHotel = async (hotelId: string): Promise<void> => {
+  await http.post('/hotels/delete', { hotelId });
+};

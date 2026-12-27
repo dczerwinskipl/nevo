@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 802d77fc-0dd1-8c69-b6b3-558b22cf8c30
+noteId: cfed6d74-4d42-865e-a9a9-f07aae4c32b3
+previous: null
+at: 2026-12-27T17:48:35.328Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 992f7f99-1197-4bc6-8514-99f07d151560
+  sessionId: 7e9fa653-7b06-428b-8e7a-cd4a80a7858f
+  taskId: whole-application-check
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Fixed both rooms-place minor findings: added an sr-only submit button inside RoomFields form so Enter submits natively (verified with real Enter key in Edge), and updated useDeactivateRoom/RoomEditForm/RoomPanel to mark the room Inactive immediately via change.show while keeping the unread message open with Save and Take out of use disabled so only Try again can be pressed (tested in roomActions.test.ts)."
+  refs:
+    - path: examples/BookingSystem/web/features/rooms/edit/RoomFields.tsx
+    - path: examples/BookingSystem/web/features/rooms/edit/useDeactivateRoom.ts
+    - path: examples/BookingSystem/web/features/rooms/edit/RoomEditForm.tsx
+    - path: examples/BookingSystem/web/features/rooms/edit/RoomPanel.tsx
+    - path: examples/BookingSystem/web/features/rooms/edit/roomActions.test.ts

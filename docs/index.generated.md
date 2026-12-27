@@ -40,7 +40,7 @@ Regenerate with `nevo-specflow docs check --write`. Human-authored navigation li
 
 | ID | Title | Status | Summary |
 |---|---|---|---|
-| `development.booking-frontend` | [Booking example front end](development/booking-frontend.md) | current | Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, the list with a panel and its addresses, the bar of actions, and the made-up data with which states that are hard to reach can be looked at. |
+| `development.booking-frontend` | [Booking example front end](development/booking-frontend.md) | current | Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, the list with a panel and its addresses, and the bar of actions. |
 | `development.coding-conventions` | [Coding conventions](development/coding-conventions.md) | current | Standing rules a contributor follows regardless of what they're building: the Either<Exception, T> error convention, dependency-direction, DI registration shape, and constructor null-checking. Cross-links the extension workflow rather than duplicating it. |
 | `development.commit-conventions` | [Commit conventions](development/commit-conventions.md) | current | Conventional Commits format adopted for this project. PR title is the squash commit message — it must follow this format. |
 | `development.contributing` | [Contributing](development/contributing.md) | current | Thin entry point linking the process documents a contributor needs: coding conventions, commit conventions, git workflow, local setup, pull requests, and testing strategy. |

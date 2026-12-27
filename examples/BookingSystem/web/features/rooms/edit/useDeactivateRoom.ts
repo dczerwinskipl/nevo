@@ -7,7 +7,7 @@ import type { Room } from '../read-model';
 import type { RoomChange } from './useRoomChange';
 
 /** "Take out of use", after its question. Keeps the panel open if the list read after it fails. */
-export function useDeactivateRoom(room: Room, change: RoomChange) {
+export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?: () => void) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const router = useRouter();
@@ -32,6 +32,8 @@ export function useDeactivateRoom(room: Room, change: RoomChange) {
       change.answered({ action: 'take', kind: answer });
       return;
     }
+    onDeactivated?.();
+    change.show(hotelId, (rooms) => rooms.map((one) => (one.roomId === roomId ? { ...one, status: 'Inactive' } : one)));
     notify(t('rooms.taken', { room: name }));
     const read = await change.readAgain(hotelId);
     change.answered(read ? undefined : { action: 'take', kind: 'unread' });

@@ -66,6 +66,8 @@ export function RoomFields({
           {draft.error === 'invalid' ? <Field.Error className="col-span-2">{t('rooms.invalid')}</Field.Error> : null}
         </Field>
       </div>
+      {/* Browsers only submit a multi-input form on Enter when it contains a submit control. */}
+      <button aria-hidden="true" className="sr-only" tabIndex={-1} type="submit" />
     </form>
   );
 }

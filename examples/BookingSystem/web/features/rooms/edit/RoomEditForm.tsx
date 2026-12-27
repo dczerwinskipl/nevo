@@ -14,17 +14,18 @@ import { useRoomChange } from './useRoomChange';
 import { useRoomDraft } from './useRoomDraft';
 import { useSaveRoom } from './useSaveRoom';
 
-export function RoomEditForm({ room }: { room: Room }) {
+export function RoomEditForm({ room, onDeactivated }: { room: Room; onDeactivated?: () => void }) {
   const { t } = useTranslation();
   const { may } = useHotel();
   const draft = useRoomDraft(room);
   const change = useRoomChange();
   const saveRoom = useSaveRoom(room, draft, change);
-  const deactivate = useDeactivateRoom(room, change);
+  const deactivate = useDeactivateRoom(room, change, onDeactivated);
 
   const canReadReservations = may('reservations.read') !== false;
   const stays = useRoomReservationsState(canReadReservations ? room.hotelId : undefined, room.roomId);
-  const locked = change.failure?.kind === 'inactive' || change.failure?.kind === 'gone';
+  const deactivatedUnread = change.failure?.action === 'take' && change.failure.kind === 'unread';
+  const locked = change.failure?.kind === 'inactive' || change.failure?.kind === 'gone' || deactivatedUnread;
   const busy = change.busy !== undefined;
 
   const actions: BarAction[] = [

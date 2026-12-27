@@ -296,6 +296,30 @@ describe('adding a hotel', () => {
     expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
   });
 
+  it('opens the added hotel with the typed name when a lost answer is retried with another name', async () => {
+    answers.push(
+      ({ hotelId }) => {
+        names.set(hotelId, 'Chestnuts');
+        return { status: 0, body: '' };
+      },
+      refusal(409, 'hotel.already-added'),
+    );
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+    expect(shows('Could not save the name')).toBe(true);
+
+    type('Maples');
+    await press('Add hotel');
+
+    expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
+    expect(field().value).toBe('Maples');
+    expect(disabled('Save name')).toBe(false);
+
+    await press('Save name');
+    expect(writes[2]).toEqual({ path: '/hotels/rename', body: { hotelId: writes[0]!.body.hotelId, name: 'Maples' } });
+  });
+
   it('does not take the user back when they have gone somewhere else', async () => {
     const answer = later();
     await application('/hotels/new');
@@ -307,6 +331,24 @@ describe('adding a hotel', () => {
     await answer({ body: {} });
 
     expect(at()).toBe(`/hotels/${A}`);
+  });
+
+  it('does not hijack a second "New hotel" panel when an earlier add answers late', async () => {
+    const answer = later();
+    await application('/hotels/new');
+    type('First');
+    await press('Add hotel');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hotel A' }), { detail: 1, clientY: (height += 100) });
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Add hotel' }), { detail: 1, clientY: (height += 100) });
+    await settle();
+    type('Second');
+
+    await answer({ body: {} });
+
+    expect(at()).toBe('/hotels/new');
+    expect(field().value).toBe('Second');
   });
 
   it('after a failed reading opens the new hotel once the list is read, without adding again', async () => {
@@ -391,6 +433,23 @@ describe('deleting a hotel', () => {
     expect(disabled('Delete hotel')).toBe(true);
     expect(panel().queryByRole('button', { name: 'Keep hotel' })).toBeNull();
     expect(shows('1 room')).toBe(true);
+  });
+
+  it('shows the reason under "Delete hotel" after saving a new name following a has-rooms refusal, even when rooms are unknown', async () => {
+    readable = [C];
+    answers.push(refusal(409, 'hotel.has-rooms'));
+    await application(`/hotels/${B}`);
+    await remove();
+
+    expect(shows('This hotel cannot be deleted')).toBe(true);
+    expect(shows('A hotel with rooms cannot be deleted, also when they are out of use.')).toBe(false);
+
+    type('Hotel B2');
+    await press('Save name');
+
+    expect(shows('This hotel cannot be deleted')).toBe(false);
+    expect(disabled('Delete hotel')).toBe(true);
+    expect(shows('A hotel with rooms cannot be deleted, also when they are out of use.')).toBe(true);
   });
 
   it('counts a hotel that is not there any more as deleted', async () => {

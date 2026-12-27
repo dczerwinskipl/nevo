@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
@@ -14,11 +14,25 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
   const router = useRouter();
   const notify = useNotify();
   const [hotelId] = useState(() => crypto.randomUUID());
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
-  /** To the panel of the new hotel, unless the user has gone somewhere else meanwhile. */
-  const openNew = () => {
-    if (router.latestLocation.pathname === '/hotels/new') {
-      void navigate({ to: '/hotels/$hotelId', params: { hotelId }, search: true, replace: true, resetScroll: false });
+  /** To the panel of the new hotel, unless this panel was left meanwhile. */
+  const openNew = (draftName?: string) => {
+    if (mounted.current && router.latestLocation.pathname === '/hotels/new') {
+      void navigate({
+        to: '/hotels/$hotelId',
+        params: { hotelId },
+        search: true,
+        replace: true,
+        resetScroll: false,
+        state: draftName ? ({ draftName } as never) : undefined,
+      });
     }
   };
 
@@ -28,8 +42,16 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
       return;
     }
     let answer = await change.send('add', () => addHotel({ hotelId, name }));
-    if (answer === 'named' && (await change.hasName(hotelId, name))) {
-      answer = 'done';
+    if (answer === 'named' && (await change.readAgain())) {
+      const existing = change.hotelNamed(hotelId);
+      if (existing === name) {
+        answer = 'done';
+      } else if (existing !== undefined) {
+        // Added by an earlier press whose answer was lost; open its panel so "Save name" can rename it.
+        change.answered();
+        openNew(name);
+        return;
+      }
     }
     if (answer === undefined) {
       return;
