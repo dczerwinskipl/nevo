@@ -1,0 +1,140 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: whole-application-check
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-27T19:01:45.254Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 4cc9ddcd-8b75-4ab1-826e-6832c2f26f53
+hostData:
+  kind: agent-attempt
+  attemptId: 53f12931-4f8f-4d55-853e-7f17e31fc991
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7424cc4d0ba5e4b8d3f89210603a596272217620f3f812a4a2b190d5290b8bc3
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-27T19:15:51.546Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 4cc9ddcd-8b75-4ab1-826e-6832c2f26f53
+requestDigest: ea835dc024f786cd9bb5741a4e9dc7fa2d44576097cf48deddcbb68e65e736ff
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** One blocking defect (browser Back trap after opening a reservation from a room) and one minor finding are reported in `--findings-file`. Made-up data removal, documentation updates, all three resolved notes, AC13 two-window races, AC14 visual layout across all places and widths, and all other cross-place flows pass.
+
+    ## What was read
+
+    - Full diff of commit `1481011d4b4d0e9400d6adf36cf366d6af4a1d0a`, `docs/development/booking-frontend.md`, `features/hotels/edit/{HotelForm,HotelPanel,NewHotelPanel,useAddHotel,useHotelChange,useNameDraft,useSaveName}.ts*`, `features/rooms/{list/RoomsPage,list/roomPanels,edit/RoomPanel,edit/RoomEditForm,edit/RoomFields,edit/CurrentStays,edit/useDeactivateRoom,edit/useSaveRoom}.ts*`, `features/reservations/{read-model/queries,list/ReservationsPage,list/ReservationList,list/ListFilters,list/useRoomFilter,details/ReservationDetails}.ts*`, `shared/{notify.tsx,session.ts,api/http.ts,page/ViewTabs.tsx,page/FloatingViewName.tsx,panel/ListWithPanel.tsx,panel/usePanelByAddress.ts}`, `app/{AppLayout.tsx,paths.ts,start.ts,signIn.test.ts}`, and the three resolved notes (`4c433fe7`, `9b710327`, `cfed6d74`).
+
+    ## Accepted from the implementer (not repeated)
+
+    - `examples/BookingSystem/web`: `npm run typecheck`, `npm test` (34 files, 445 passed), `npm run build`.
+    - `nevo-specflow docs check`.
+    - Clean Docker Compose rebuild from an empty volume (`docker compose down -v`, `prepare-compose.mjs`, `docker compose up --build --wait`), `demo-data.mjs microservices` run twice (AC16), service outages (AC11 / Ex7, Ex8, Ex12, Ex15, Ex16), shortened-hold expiry (Ex4), and Ex1–Ex3, Ex5, Ex9, Ex13, Ex14, Ex18–Ex21.
+
+    ## Checks I ran myself
+
+    - **Bundle & made-up removal:** confirmed running Compose `ui` (`http://localhost:7209/index.html`) serves the exact same bundle as `web/dist` (`index-DhZ3Z2nY.js`, `index-nMGVLrV8.css`), and `git grep` across `examples/BookingSystem` and `docs/development/booking-frontend.md` found zero remaining `made-up` or `?state=` references.
+    - **AC14 Rooms & Room panel (Edge against Compose, `maria`):** the implementer's AC14 script captured Reservations of Hotel A for `rooms` and `room-panel` because `anna` had switched back to Hotel A where she lacks `rooms.manage`. I ran Rooms and Room panel myself as `maria` at `1440 en light`, `1024 pl dark`, `375 en dark`, and `320 pl light` and visually inspected all screenshots alongside the Reservations, New reservation, Change dates, Hotels, and Hotel panel captures: 8/8 passed with `scrollWidth === clientWidth`, aligned sibling rhythm, centered capacity input, and 0 console errors.
+    - **Resolved notes verified live in Edge:**
+      - `9b710327` (`shared/notify.tsx`): measured and visually inspected toasts at 1440 px and 375 px (`top: 72..126 / 72..114`), cleanly below the header with zero overlap on Close/Add buttons or the bottom `ActionBar`.
+      - `cfed6d74` (`rooms-place`): real CDP Enter key added a room in `NewRoomPanel` and saved both capacity and name edits in `RoomEditForm`; blocking `GET /api/rooms?` via XHR after deactivation kept the panel open with "Done, but the present state could not be read", removed the room from "In use" immediately, closed the confirmation question, disabled both action buttons, and closed the panel on "Try again".
+      - `4c433fe7` (`hotels-place`): inspected code, regression tests, and Hotel B disabled-delete reason in Polish dark at 1024 px.
+    - **AC13 two windows (Edge against Compose):** verified both the **same room** (two windows reserving the same free room/dates -> second window returns to step 1 with "is no longer free"; two manager windows editing a room deactivated in the other -> "This room was just taken out of use") and the **same reservation** (confirm in window 1, cancel in window 2 -> "Somebody has just changed this reservation", stays Confirmed).
+    - **Cross-place flows & Ex17 (Edge against Compose):** verified `anna` Back to Change dates (returns to Hotel A), Back to filtered list (`?room=A101` ignored in Hotel B), Back to Hotel B room from Hotel A, foreign room URL in Hotel B ("This room is not here"), second window opening Hotel A Change dates / Summary / Filtered list while on Hotel B, fresh sign-in directly at a Change dates panel URL, and Ex17 phone 375 px floating view switcher (`Current` -> `Waiting`, scrolls to top). Verified Room -> Reservation -> browser Back after full reservation load, which reproduced the blocking finding in `--findings-file`.
+
+    ## Not checked by anybody
+
+    - A real screen reader (NVDA/JAWS/VoiceOver).
+    - A physical mobile device (checked via Edge mobile emulation at 375 and 320 px).
+    - GitHub CI (`dotnet.yml`).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/shared/session.ts:53
+        severity: blocking
+        text: "Browser Back from a reservation opened via a room's \"Current reservations\" list is trapped on `/reservations/{id}` and never returns to `/rooms/{roomId}` (`task.md`: \"from a room to its reservation and back by the browser\"). Because `features/rooms/edit/CurrentStays.tsx:43` navigates with `reloadDocument: true`, the full page load drops the in-memory access token and `signIn()` calls `location.assign(...)`, pushing a duplicate `/reservations/{id}` entry on top of the initial `/reservations/{id}` entry after `/callback` calls `history.replaceState`. Pressing browser Back after the reservation finishes loading goes back to the earlier `/reservations/{id}` entry, which reloads and calls `signIn()` -> `location.assign(...)` again in a loop (observed live in Edge against Compose: `resPath=/reservations/a7e52552-c8f8-41b5-82ed-86b64ab5a166`, after `history.back()` and load `backPath=/reservations/a7e52552-c8f8-41b5-82ed-86b64ab5a166`, `histLen=7->7`). The same duplication affects any silent re-sign-in after a 401 or full-page reload. Expected fix: use `location.replace(...)` instead of `location.assign(...)` in `signIn()` in `examples/BookingSystem/web/shared/session.ts:53`, update `examples/BookingSystem/web/app/signIn.test.ts` to assert `replace`, rebuild `web/dist` and the Compose `ui` container, and verify live in Edge (waiting for the reservation panel to finish rendering before calling `history.back()`) at both 1440 px and 375 px that clicking a room's reservation and pressing browser Back returns to `/rooms/{roomId}` with the room panel open."
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/hotels/edit/HotelForm.tsx:20
+        severity: minor
+        text: "`draftName` passed in `location.state` by `useAddHotel.ts:34` stays on the history entry for `/hotels/{hotelId}` after `HotelForm` mounts and saves. If the user renames the newly added hotel to a third name, opens another hotel, and presses browser Back, `HotelForm` remounts with the stale `draftName` from `location.state`, overwriting the saved name in the input field. Expected fix: consume `draftName` once (for example via a one-shot context handoff or clearing `draftName` from router state after reading it on mount)."
