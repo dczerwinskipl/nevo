@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: cfed6d74-4d42-865e-a9a9-f07aae4c32b3
+kind: issue
+title: Two minor findings of the review of rooms-place
+body: |-
+  Left open by the review of `rooms-place` (attempt 2). Both were seen in Edge.
+
+  1. **Enter saves nothing in the panel of a room** (`features/rooms/edit/RoomFields.tsx:21`). The form has two fields and no submit button inside it, because the buttons are in the `ActionBar`. A browser does not send such a form on Enter. In the panel of a hotel it works, because that form has one field. The two tests "submits on Enter" call `fireEvent.submit` on the form, so they pass without the key working. Expected: Enter in either field adds or saves, for example by a submit button of the form or by handling the key, and a check with the real key in a browser.
+  2. **Room taken out of use, list not read afterwards** (`features/rooms/edit/useDeactivateRoom.ts:35`). "Done, but the present state could not be read" is shown now, but the list still has the room under "In use", and under the message the question still offers "Take room out of use" and "Keep room". After the panel is closed nothing says that the list is old. Expected: the list shows the room as out of use at once, as it does after a save (`change.show`), and with the message only "Try again" can be pressed.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: dcd58e60-a222-48b6-9242-67600a5936c4
+  sessionId: 1d4d0d77-5eeb-43e9-8f7a-5dc2568f0871
+  taskId: rooms-place
+target:
+  taskId: whole-application-check
+refs:
+  - path: examples/BookingSystem/web/features/rooms/edit/RoomFields.tsx
+    line: 21
+  - path: examples/BookingSystem/web/features/rooms/edit/useDeactivateRoom.ts
+    line: 35
+createdAt: 2026-12-27T15:58:37.325Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
