@@ -5,6 +5,7 @@ import { useEffect, type RefObject } from 'react';
 interface ReservedAgain {
   id: string;
   oldKept?: boolean;
+  room?: string;
 }
 
 /** Missing when this reservation was not reached that way. */

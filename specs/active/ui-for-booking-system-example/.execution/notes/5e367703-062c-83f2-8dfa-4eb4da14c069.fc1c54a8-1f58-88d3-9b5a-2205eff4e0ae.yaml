@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: fc1c54a8-1f58-88d3-9b5a-2205eff4e0ae
+noteId: 5e367703-062c-83f2-8dfa-4eb4da14c069
+previous: null
+at: 2026-12-27T13:20:00.647Z
+author:
+  kind: attempt
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: 31cf473b-6b96-4dc7-8188-06ea1ceb1481
+  sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+  taskId: reserve-room
+actor:
+  archetype: implementer-ui
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The first panels test now waits for A 101 with findByRole before focusing it. The full web suite passed all 430 tests.
+  refs:
+    - path: examples/BookingSystem/web/app/panels.test.ts
+      line: 46

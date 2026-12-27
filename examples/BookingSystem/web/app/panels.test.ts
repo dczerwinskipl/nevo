@@ -44,7 +44,7 @@ const go = async (router: ReturnType<typeof createBookingRouter>, to: string, re
 
 it('opens the panel of a row, changes it with another row, and closes it with the cross', async () => {
   await application('/rooms?tab=kept');
-  const row = screen.getByRole('button', { name: 'A 101' });
+  const row = await screen.findByRole('button', { name: 'A 101' });
   row.focus();
 
   await press('A 101');

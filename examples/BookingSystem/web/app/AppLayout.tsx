@@ -42,7 +42,8 @@ export function AppLayout() {
     });
 
   return (
-    <AppWorkspaceProvider>
+    // Drop the outgoing panel with its hotel context when the user loses access.
+    <AppWorkspaceProvider key={state.kind === 'open' ? 'open' : 'closed'}>
       <NotifyProvider>
         <AppShell
           brandPrimary={defaultNevoBrand.coreColor}

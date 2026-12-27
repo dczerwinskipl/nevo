@@ -1,4 +1,4 @@
-import { DescriptionList, InlineNote, Skeleton, Typography } from '@nevo/ui';
+import { Alert, DescriptionList, InlineNote, Skeleton, Typography } from '@nevo/ui';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,7 @@ import { useDayText } from '../dayText';
 import { RoomsUnreadable } from './RoomsUnreadable';
 import { nightsOf } from './stayDays';
 import { CHOOSE, useStay } from './useStay';
+import { useReservePreview } from './useReservePreview';
 
 export function Summary() {
   const { t } = useTranslation();
@@ -18,6 +19,8 @@ export function Summary() {
   const { stay, today, roomId, onSummary, chooseAnother } = useStay();
   const dayText = useDayText(today);
   const rooms = useRooms(hotelId);
+  const preview = useReservePreview(hotelId, stay);
+  const forbidden = preview.status === 'forbidden';
   const room = rooms.data && roomsInUse(rooms.data).find((one) => one.roomId === roomId);
 
   // Days that can no longer be reserved, a room of another hotel or one that is out of use: back to the first step
@@ -43,9 +46,25 @@ export function Summary() {
     <PanelBody
       bar={
         <ActionBar
+          busy={preview.status === 'busy' ? 'reserve' : undefined}
+          message={forbidden || preview.status === 'failed' ? {
+            action: 'reserve',
+            content: (
+              <Alert
+                className="break-words"
+                role="alert"
+                title={forbidden ? t('noLongerAllowed.title') : t('reservation.reserveFailed', { room: room?.name })}
+                tone="danger"
+              >
+                {t(forbidden ? 'noLongerAllowed.hint' : 'reservation.reserveSafe')}
+              </Alert>
+            ),
+          } : undefined}
           actions={[
-            // Cannot be used until a reservation can be made.
-            { id: 'reserve', label: t('reservations.reserve'), disabled: true, onPress: () => undefined },
+            {
+              id: 'reserve', label: t('reservations.reserve'), busyLabel: t('reservation.reserving'),
+              disabled: !room || !preview.enabled, onPress: () => room && void preview.reserve(room),
+            },
             { id: 'other', label: t('reservations.chooseAnother'), variant: 'secondary', onPress: chooseAnother },
           ]}
         />

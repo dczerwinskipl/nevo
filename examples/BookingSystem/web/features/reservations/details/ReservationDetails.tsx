@@ -58,7 +58,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
       <PanelBody>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {reservedAgain.oldKept ? <OldKeptAlert /> : null}
-          <UnreadState onRetry={retry} />
+          <UnreadState onRetry={retry} room={reservedAgain.room} />
         </div>
       </PanelBody>
     );

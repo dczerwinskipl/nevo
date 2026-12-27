@@ -60,6 +60,8 @@ export const madeUpStates = [
   'reservation-unread',
   'reservation-expired',
   'reservation-taken',
+  'reserve-arrival',
+  'reserve-rights',
   'dates',
   'dates-over',
   'dates-inactive',
@@ -135,6 +137,9 @@ export async function madeUpRights(module: Module, real: () => Promise<ModuleRig
   const chosen = state();
   if (chosen === 'loading') {
     return new Promise(() => undefined);
+  }
+  if (chosen === 'reserve-rights' && module === 'reservations' && !reserveRetried) {
+    throw new Error('The rights to reservations are not known.');
   }
   if (chosen === 'rights-unknown' || chosen === `${module}-rights-unknown`) {
     throw new Error(`The rights to ${module} are not known.`);
@@ -331,6 +336,8 @@ const INVENTED_RESERVATIONS: readonly string[] = [
   'reservation-unread',
   'reservation-expired',
   'reservation-taken',
+  'reserve-arrival',
+  'reserve-rights',
   'dates',
   'dates-over',
   'dates-inactive',
@@ -439,6 +446,10 @@ export async function madeUpFreeRooms(
     return invented(hotelId, RESERVED)
       .filter((_, index) => !unavailable || index !== 3)
       .filter((room, index) => index !== TAKEN_ROOM && room.status === 'Active' && !takenMeanwhile.has(room.roomId))
+      .filter((room) => !period || !canPreviewReserve() || !inventedRows(chosen, hotelId).some((row) =>
+        row.roomId === room.roomId && row.start < period.end && row.end > period.start &&
+        (row.status === 'Confirmed' || (row.status === 'Pending' && Date.parse(row.confirmBy!) > Date.now())),
+      ))
       .map(({ roomId }) => ({ roomId, hotelId }));
   }
   const rooms = chosen ? inventedRooms[chosen] : undefined;
@@ -600,7 +611,7 @@ function inventedRows(chosen: MadeUpState, hotelId: string): Reservation[] {
         roomName: namesMissing ? null : rooms[at]![0],
       };
     }),
-    ...added,
+    ...added.filter((row) => row.hotelId === hotelId),
   ].map((row) => ({ ...row, ...acted.get(row.reservationId) }));
 }
 
@@ -616,7 +627,7 @@ export async function madeUpReservations(
   if (chosen === 'reservations-loading') {
     return never();
   }
-  if (chosen === 'reservations-unreadable' || chosen === 'reservations-rights-unknown') {
+  if (chosen === 'reservations-unreadable' || chosen === 'reservations-rights-unknown' || chosen === 'reserve-rights') {
     throw new Error('The reservations cannot be read.');
   }
   if (chosen === 'reservations-forbidden') {
@@ -745,6 +756,33 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
 }
 
 const held = () => new Date(Date.now() + 15 * 60_000).toISOString();
+
+export const canPreviewReserve = () => import.meta.env.DEV && [
+  'reservations', 'reservation-taken', 'reserve-arrival', 'reserve-rights', 'reservation-unread', 'long-names',
+  'reservation-action-slow', 'reservation-action-failed', 'reservation-action-forbidden',
+].includes(state() ?? '');
+
+/** The first press shows the chosen refusal. A second attempt can finish the stay. */
+export async function previewReserve(stay: NewReservation, roomName: string) {
+  if (!canPreviewReserve()) return;
+  const chosen = state();
+  await later(chosen === 'reservation-action-slow' ? 8000 : 600);
+  if (!reserveRetried) {
+    reserveRetried = true;
+    if (chosen === 'reserve-rights') return 'rights';
+    if (chosen === 'reservation-action-failed') return 'failed';
+    if (chosen === 'reservation-action-forbidden') return 'forbidden';
+    if (chosen === 'reserve-arrival') return 'arrival';
+    if (chosen === 'reservation-taken') {
+      takenMeanwhile.add(stay.roomId);
+      return 'taken';
+    }
+  }
+  added.push({ ...stay, roomName, status: 'Pending', confirmBy: held(), proposal: null });
+  if (chosen === 'reservation-unread') unreadOnce.add(stay.reservationId);
+  return 'held';
+}
+let reserveRetried = false;
 let retried = false;
 
 /** Only the preview changes. No date action sends a request. */

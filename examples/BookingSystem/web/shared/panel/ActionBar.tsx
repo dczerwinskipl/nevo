@@ -131,7 +131,7 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
     </>
   );
 
-  const content = asked?.question ? (
+  const content = !actions.length ? message?.content : asked?.question ? (
     <div aria-labelledby={questionId} className="grid gap-2" role="group">
       <Typography as="p" className="m-0 text-content-primary" id={questionId} variant="body-md">
         {asked.question.text}
@@ -201,8 +201,8 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
   return (
     <div onClickCapture={bar.onClickCapture} ref={bar.bar}>
       {supportsSplit ? (
-        actions.length ? <div className="border-t border-border-subtle p-4">{content}</div> : null
-      ) : actions.length ? (
+        actions.length || message ? <div className="border-t border-border-subtle p-4">{content}</div> : null
+      ) : actions.length || message ? (
         <>
           <div aria-hidden style={{ height }} />
           <div

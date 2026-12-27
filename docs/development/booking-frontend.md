@@ -200,6 +200,7 @@ once it is applied.
 | `long-names` (in the reservations) | invented reservations with very long names of rooms |
 | `reservation-loading`, `reservation-unreadable` | the panel of a reservation never loads, or cannot be read |
 | `reservation-action-slow`, `reservation-action-failed`, `reservation-action-forbidden` | an action on a reservation answers after 8 seconds, fails, or the right was taken away |
+| `reserve-arrival`, `reserve-rights` | “Reserve room” returns to the calendar, or reads previously unknown rights again (use piotr). In the screens preview, use `reservations` for success, `reservation-taken` for a lost room, `reservation-unread` for a hold without details, or the three action states above. |
 | `reservation-changed`, `reservation-unread`, `reservation-expired` | somebody has just changed it; done but not read afterwards; confirming is refused because the time ran out |
 | `reservation-taken`, `reservation-old-not-cancelled` | "Reserve again": somebody was faster, or the former reservation cannot be cancelled |
 | `reservation-room-unchecked`, `reservation-nights-unreadable` | whether the room is free cannot be checked; the taken nights cannot be read |

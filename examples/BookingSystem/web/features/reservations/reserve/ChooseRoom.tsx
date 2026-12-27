@@ -1,9 +1,11 @@
 import type { CalendarDate } from '@internationalized/date';
-import { Field, InlineNote, NumberInput, Typography } from '@nevo/ui';
+import { Alert, Field, InlineNote, NumberInput, Typography } from '@nevo/ui';
+import { useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { ActionBar } from '../../../shared/panel/ActionBar';
 import { StayCalendar } from '../calendar/StayCalendar';
 import { useDayText } from '../dayText';
 import { FreeRooms } from './FreeRooms';
@@ -15,9 +17,22 @@ export function ChooseRoom() {
   const { stay, first, today, change, chooseRoom } = useStay();
   const [pending, setPending] = useState<CalendarDate | null>(null);
   const dayText = useDayText(today);
+  const { refusal, room } = useRouterState({ select: (router) => router.location.state }) as {
+    refusal?: 'arrival' | 'taken';
+    room?: string;
+  };
 
   return (
-    <PanelBody>
+    <PanelBody bar={refusal === 'taken' ? (
+      <ActionBar actions={[]} message={{
+        action: 'reserve',
+        content: (
+          <Alert className="break-words" role="alert" title={t('reservations.taken', { room })} tone="attention">
+            {t('reservations.updated')}
+          </Alert>
+        ),
+      }} />
+    ) : null}>
       <div className="grid gap-4">
         {/* The calendar under this row must not move when a day is pressed: it would be released on another day. */}
         <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
@@ -45,7 +60,7 @@ export function ChooseRoom() {
         </div>
 
         {/* The calendar shows other days than the address names, so it has to be said. */}
-        {stay.unusable ? (
+        {stay.unusable || refusal === 'arrival' ? (
           <div role="alert">
             <InlineNote tone="danger">{t('reservations.earliestArrival', { day: dayText.short(first) })}</InlineNote>
           </div>

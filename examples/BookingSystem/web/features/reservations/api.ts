@@ -2,6 +2,7 @@ import { madeUpReservationWrite, type NewReservation } from '../../made-up';
 import { http } from '../../shared/api/http';
 
 export type { NewReservation };
+export { canPreviewReserve, previewReserve } from '../../made-up';
 
 export const confirmReservation = (reservationId: string) =>
   madeUpReservationWrite({ kind: 'confirm', reservationId }, () =>

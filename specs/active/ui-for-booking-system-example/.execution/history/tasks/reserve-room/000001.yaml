@@ -1,0 +1,119 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reserve-room
+kind: attempt
+step: screens
+attempt: 1
+sequence: 1
+startedAt: 2026-12-27T13:11:31.598Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+hostData:
+  kind: agent-attempt
+  attemptId: 31cf473b-6b96-4dc7-8188-06ea1ceb1481
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: adcab344e37724b7f8bd57a0c547f3172afeda5903085882e1e367c1729fde03
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-27T13:20:33.546Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+requestDigest: eb0d11afda2d8a071f90d89f3a02ed18502a9a0c945909d197f35ccd1dab808b
+outcome:
+  kind: transition
+  transition: accepted
+  result: done
+  feedback: |-
+    Accept the summary action, the handoff to Unconfirmed, and the recovery states in Task ux.md and seven pictures. The existing panel, action bar, alerts, calendar and notification are reused. The action bar can show a warning alone. The workspace remounts on loss of access because piotr's outgoing summary otherwise crashed after losing its hotel context. Development scenarios are in made-up.ts and development.booking-frontend.
+
+    Checks in examples/BookingSystem/web after corrections
+    - npm run typecheck passed. npm test passed 430 tests in 29 files, 0 failed or skipped. The initial architecture failure was fixed by routing preview data through api.ts. npm run build passed with Vite config and chunk size warnings. Select-String found no reserve-arrival or reservation-action-failed in built JS.
+    - git diff --check and nevo-specflow specs documents validate passed. docs check is outside the permitted CLI commands.
+    - npm run dev -- --port 7219, Edge with the demo sign-in and localhost:7209 forwarded to Vite. Scratch rr.mjs checked summary to hold, lost room, failure, unread and retry, arrival, forbidden, slow and late answer, long name at 1440/1024/375/320 across English and Polish, light and dark. Separate desktop and phone runs because switching layouts remounts the summary and can clear temporary feedback. The room rows extend 8 px into padding as before. rrmock.mjs checked the packed prototype copy and warning tone. rrrights.mjs verified piotr after the workspace fix. rrcheck.mjs verified retry, normal confirmation and browser Back. No real writes. No real device, screen reader, complete keyboard or every language/theme permutation, real service failures, race, hotel switch or CI check.
+
+    Assumptions and next step
+    - Development only, only selected states. Refusals simulate the first attempt, arrival without a clock change. Outside preview the button remains disabled. Replace useReservePreview with the real operation including stable retry id, already-made, unknown rights refresh, hotel and location changes, history and double-click tests. Keep busy and error feedback through responsive remounts. Verify real Compose examples as in task.md.
+    - Fixed note 5e367703 with findByRole. Note 08607006 stays assigned to Implement in full because it concerns finished action logic. Preserve an unanswered confirmation across a second failure, and keep the ended-hold explanation and Try to confirm visible during a recheck. Add regression tests and resolve the note there.
+  artifacts:
+    - specs/active/ui-for-booking-system-example/tasks/reserve-room/held-1440.png
+    - specs/active/ui-for-booking-system-example/tasks/reserve-room/panels-1440.png
+    - specs/active/ui-for-booking-system-example/tasks/reserve-room/phone-375.png
+    - specs/active/ui-for-booking-system-example/tasks/reserve-room/refusals-375.png
+    - specs/active/ui-for-booking-system-example/tasks/reserve-room/waiting-375.png
+    - specs/active/ui-for-booking-system-example/tasks/reserve-room/late-320.png
+    - specs/active/ui-for-booking-system-example/tasks/reserve-room/access-1440.png
+confirmation:
+  state: pending
