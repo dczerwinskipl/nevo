@@ -7,6 +7,7 @@ import { ListWithPanel } from '../../../shared/panel/ListWithPanel';
 import { searchWithout } from '../../../shared/panel/panel';
 import { mayReserve } from '../../../shared/rights';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
+import { ArrivalHandoff, useArrivalHandoffState } from '../arrivalHandoff';
 import { NEW_RESERVATION_SEARCH } from '../reserve/newReservationPanel';
 import { ReserveRoom, useReservationRequest } from '../reserve/useReserveRoom';
 import { ReservationList } from './ReservationList';
@@ -32,26 +33,29 @@ export function ReservationsPage() {
     });
   const panel = reservationPanelAt(pathname);
   const request = useReservationRequest();
+  const arrival = useArrivalHandoffState();
 
   return (
-    <ReserveRoom value={request}>
-      <ListWithPanel
-        actions={
-          mayReserve(may)
-            ? [{ id: 'add', icon: Plus, label: t('reservations.add'), primary: true, disabled: noRoom, onPress: add }]
-            : undefined
-        }
-        panel={panel}
-        title={t('reservations.title')}
-      >
-        <ReservationList
-          key={hotelId}
-          onAdd={add}
-          onOpen={open}
-          panelOpen={panel !== null}
-          selectedId={panel?.params.id}
-        />
-      </ListWithPanel>
-    </ReserveRoom>
+    <ArrivalHandoff value={arrival}>
+      <ReserveRoom value={request}>
+        <ListWithPanel
+          actions={
+            mayReserve(may)
+              ? [{ id: 'add', icon: Plus, label: t('reservations.add'), primary: true, disabled: noRoom, onPress: add }]
+              : undefined
+          }
+          panel={panel}
+          title={t('reservations.title')}
+        >
+          <ReservationList
+            key={hotelId}
+            onAdd={add}
+            onOpen={open}
+            panelOpen={panel !== null}
+            selectedId={panel?.params.id}
+          />
+        </ListWithPanel>
+      </ReserveRoom>
+    </ArrivalHandoff>
   );
 }

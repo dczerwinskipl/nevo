@@ -4,9 +4,17 @@ import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { freeRoomsKey } from '../../rooms/read-model';
-import { handOffArrival } from '../arrivalHandoff';
+import { useArrivalHandoff } from '../arrivalHandoff';
 import { canChangeDates } from '../canChangeDates';
-import { readAgain, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
+import {
+  confirmByOf,
+  readAgain,
+  readListsAgain,
+  readOne,
+  reservationKey,
+  useClock,
+  type Reservation,
+} from '../read-model';
 import { contentOf, type ActionOutcome } from '../writeOutcome';
 import { matchesOwnProposal, proposeDates, type ProposedPeriod } from './proposeDates';
 
@@ -21,20 +29,22 @@ const samePeriod = (a: ProposedPeriod | undefined, b: ProposedPeriod | undefined
   a !== undefined && b !== undefined && a.start === b.start && a.end === b.end;
 
 /**
- * Holds new dates for a reservation: guards entry eligibility, watches for concurrent changes while the step is open,
- * scopes every ending to the sent days, and returns cleanly to the reservation panel.
+ * Holds new dates for a reservation: guards entry and live countdown eligibility, watches for concurrent changes while
+ * the step is open, scopes every ending to the sent days, and returns cleanly to the reservation panel.
  */
 export function useHoldNewDates(row: Reservation) {
   const navigate = useNavigate();
   const router = useRouter();
   const queries = useQueryClient();
+  const { handOff } = useArrivalHandoff();
   const fromPanel = useRouterState({
     select: (state) => (state.location.state as { fromPanel?: string }).fromPanel === row.reservationId,
   });
 
   // Snapshot of the reservation as the user saw it when opening "Change dates".
   const [shown] = useState(row);
-  const [eligible] = useState(() => canChangeDates(row, Date.now(), today('UTC').toString()));
+  const clock = useClock(confirmByOf(shown));
+  const eligible = canChangeDates(shown, clock, today('UTC').toString());
   const [busy, setBusy] = useState(false);
   const [ending, setEnding] = useState<HoldEnding>();
   const [unansweredPeriod, setUnansweredPeriod] = useState<ProposedPeriod>();
@@ -67,7 +77,7 @@ export function useHoldNewDates(row: Reservation) {
       leaving.current = true;
       if (fromPanel) {
         if (arrival !== undefined) {
-          handOffArrival({ id: row.reservationId, ...arrival });
+          handOff({ id: row.reservationId, ...arrival });
         }
         router.history.back();
         return;
@@ -81,10 +91,10 @@ export function useHoldNewDates(row: Reservation) {
         state: arrival !== undefined ? ({ justHeld: { id: row.reservationId, ...arrival } } as never) : undefined,
       });
     },
-    [fromPanel, navigate, router, row.reservationId],
+    [fromPanel, handOff, navigate, router, row.reservationId],
   );
 
-  // Entry guard: an address for a reservation that does not offer "Change dates" or "Choose new dates" shows its panel.
+  // Entry and live countdown guard: when dates can no longer be changed, return to the reservation panel.
   useEffect(() => {
     if (!eligible) {
       returnToPanel();
@@ -131,8 +141,9 @@ export function useHoldNewDates(row: Reservation) {
         if (outcome.unanswered) {
           unanswered.current = chosen;
           setUnansweredPeriod(chosen);
-          // Do not invalidate free rooms here: the user's own proposal may hold the room and must not look unavailable.
         }
+        // Refresh the lists so a hold whose answer was lost appears in "Waiting", without invalidating free rooms.
+        void readListsAgain(queries, row.hotelId);
         setEnding({ kind: 'failed', period: chosen });
         return;
       }
@@ -193,9 +204,8 @@ export function useHoldNewDates(row: Reservation) {
       samePeriod(ending?.period, period) ? ending?.kind : undefined,
     isUnanswered: (period: ProposedPeriod | undefined) => samePeriod(unansweredPeriod, period),
     clear: () => {
+      // Keep `unanswered` until an answer or reading settles it so a lost-answer proposal is never misread as changed.
       setEnding(undefined);
-      unanswered.current = undefined;
-      setUnansweredPeriod(undefined);
     },
     hold: (period: ProposedPeriod) => void hold(period),
   };

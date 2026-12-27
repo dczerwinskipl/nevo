@@ -36,13 +36,9 @@ export async function proposeDates(
   try {
     const present = await getReservation(shown.reservationId, shown.hotelId);
     if (contentOf(present) !== contentOf(shown)) {
-      const ownSucceeded =
-        unanswered !== undefined &&
-        unanswered.start === period.start &&
-        unanswered.end === period.end &&
-        matchesOwnProposal(unanswered, shown, present);
-
-      return ownSucceeded ? { kind: 'done', present } : { kind: 'changed', present };
+      return matchesOwnProposal(unanswered, shown, present)
+        ? { kind: 'done', present }
+        : { kind: 'changed', present };
     }
     sending = true;
     await proposeReservationDates(shown.reservationId, period.start, period.end);

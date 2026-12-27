@@ -1,3 +1,5 @@
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+
 /**
  * State carried into the panel of a reservation after holding it from the summary, from "Reserve again", or from
  * "Change dates". Only "Reserve again" has a former reservation (`oldKept`); only a first hold has `room`.
@@ -12,22 +14,27 @@ export interface JustHeld {
   unreadSince?: number;
 }
 
-/**
- * One-shot handoff used when returning to an existing reservation panel history entry via `history.back()`,
- * where router location state belongs to the earlier entry and cannot be passed directly.
- */
-let pending: JustHeld | undefined;
-
-export function handOffArrival(arrival: JustHeld) {
-  pending = arrival;
+export interface ArrivalHandoffValue {
+  arrival: JustHeld | undefined;
+  handOff: (next: JustHeld) => void;
+  clear: () => void;
 }
 
-export function takeArrivalHandoff(reservationId: string): JustHeld | undefined {
-  if (pending?.id !== reservationId) {
-    return undefined;
-  }
-  const taken = pending;
-  pending = undefined;
+const noop = () => undefined;
 
-  return taken;
+export const ArrivalHandoff = createContext<ArrivalHandoffValue>({
+  arrival: undefined,
+  handOff: noop,
+  clear: noop,
+});
+
+/** Owned by the reservations page so returning from step 2 via `history.back()` hands its outcome to step 1. */
+export function useArrivalHandoffState(): ArrivalHandoffValue {
+  const [arrival, setArrival] = useState<JustHeld>();
+  const handOff = useCallback((next: JustHeld) => setArrival(next), []);
+  const clear = useCallback(() => setArrival(undefined), []);
+
+  return useMemo(() => ({ arrival, handOff, clear }), [arrival, handOff, clear]);
 }
+
+export const useArrivalHandoff = () => useContext(ArrivalHandoff);

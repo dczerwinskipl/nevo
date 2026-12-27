@@ -21,7 +21,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   const { hotelId } = useHotel();
   const { reservation, error, readAt, retry } = useReservation(params.id!, hotelId);
   const hotel = useContentHotel(reservation?.hotelId);
-  const justHeld = useJustHeld(params.id!);
+  const justHeld = useJustHeld(params.id!, !dates);
 
   if (isNotFound(error) || hotel === 'not-here') {
     return (
@@ -49,7 +49,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   }
   if (reservation && hotel === 'shown') {
     if (dates) return <ChangeDates key={reservation.reservationId} reservation={reservation} />;
-    return <ReservationContent key={reservation.reservationId} readAt={readAt} reservation={reservation} />;
+    return <ReservationContent arrived={justHeld} key={reservation.reservationId} readAt={readAt} reservation={reservation} />;
   }
 
   // A first hold or "Reserve again" is done, although the new reservation cannot be shown: say that, not only that loading failed.

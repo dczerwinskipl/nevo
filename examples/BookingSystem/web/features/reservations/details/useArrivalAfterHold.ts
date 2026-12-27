@@ -2,10 +2,14 @@ import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useState, type RefObject } from 'react';
 
 import { withoutSlash } from '../../../shared/panel/panel';
-import { takeArrivalHandoff, type JustHeld } from '../arrivalHandoff';
+import { useArrivalHandoff, type JustHeld } from '../arrivalHandoff';
 
-/** Missing when this reservation was not reached from a hold or date change. */
-export function useJustHeld(reservationId: string) {
+/**
+ * Single owner of the arrival state for one reservation panel: reads either `location.state.justHeld` (from a direct
+ * navigation) or the context handoff (from `history.back()` out of Change dates), keeping it for the current details
+ * view and clearing the context in an effect once received.
+ */
+export function useJustHeld(reservationId: string, active: boolean): JustHeld | undefined {
   const { fromRoute, onDetails } = useRouterState({
     select: (router) => {
       const { justHeld } = router.location.state as { justHeld?: JustHeld };
@@ -16,28 +20,32 @@ export function useJustHeld(reservationId: string) {
       };
     },
   });
-  const [fromBack, setFromBack] = useState<JustHeld | undefined>(() =>
-    onDetails ? takeArrivalHandoff(reservationId) : undefined,
-  );
-  useEffect(() => {
-    if (!onDetails) {
-      return;
-    }
-    const next = takeArrivalHandoff(reservationId);
-    if (next) {
-      setFromBack(next);
-    }
-  }, [onDetails, reservationId]);
+  const { arrival, clear } = useArrivalHandoff();
+  const [fromBack, setFromBack] = useState<JustHeld>();
+  const shown = active && onDetails;
 
-  return fromRoute ?? (fromBack?.id === reservationId ? fromBack : undefined);
+  if (!shown && fromBack !== undefined) {
+    setFromBack(undefined);
+  }
+  const incoming = shown && arrival?.id === reservationId ? arrival : undefined;
+  if (incoming && incoming !== fromBack) {
+    setFromBack(incoming);
+  }
+
+  useEffect(() => {
+    if (incoming) {
+      clear();
+    }
+  }, [incoming, clear]);
+
+  return fromRoute ?? (shown && fromBack?.id === reservationId ? fromBack : undefined);
 }
 
 /**
  * Arrival at the reservation panel after a first hold, "Reserve again", or holding new dates: moves focus to the state
- * block, as after any action whose button is gone, and exposes any notice carried over.
+ * block, as after any action whose button is gone.
  */
-export function useArrivalAfterHold(reservationId: string, state: RefObject<HTMLElement | null>) {
-  const arrived = useJustHeld(reservationId);
+export function useArrivalFocus(arrived: JustHeld | undefined, state: RefObject<HTMLElement | null>) {
   const focusState = arrived !== undefined && arrived.unreadSince === undefined;
   useEffect(() => {
     if (!focusState) {
@@ -48,11 +56,4 @@ export function useArrivalAfterHold(reservationId: string, state: RefObject<HTML
 
     return () => clearTimeout(timer);
   }, [arrived, focusState, state]);
-
-  return {
-    arrived,
-    oldKept: arrived?.oldKept === true,
-    changed: arrived?.changed === true,
-    unreadSince: arrived?.unreadSince,
-  };
 }

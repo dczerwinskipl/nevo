@@ -19,21 +19,30 @@ import { OldKeptAlert } from './OldKeptAlert';
 import { panelStateOf, type PanelAction } from './panelState';
 import { ProposalFacts } from './ProposalFacts';
 import { ReservationFacts } from './ReservationFacts';
+import type { JustHeld } from '../arrivalHandoff';
 import { StateBlock } from './StateBlock';
 import { takenNights } from '../takenNights';
 import { UnreadState } from './UnreadState';
-import { useArrivalAfterHold } from './useArrivalAfterHold';
+import { useArrivalFocus } from './useArrivalAfterHold';
 import { useReservationActions } from './useReservationActions';
 import { useRoomStillFree } from './useRoomStillFree';
 
 /** A reservation of the chosen hotel: what it is, and what can be done for the guest. */
-export function ReservationContent({ reservation, readAt }: { reservation: Reservation; readAt: number }) {
+export function ReservationContent({
+  reservation,
+  readAt,
+  arrived,
+}: {
+  reservation: Reservation;
+  readAt: number;
+  arrived?: JustHeld;
+}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { hotelId, may } = useHotel();
   const stateBlock = useRef<HTMLDivElement>(null);
-  const arrived = useArrivalAfterHold(reservation.reservationId, stateBlock);
-  const action = useReservationActions(reservation, readAt, stateBlock, arrived.arrived);
+  useArrivalFocus(arrived, stateBlock);
+  const action = useReservationActions(reservation, readAt, stateBlock, arrived);
   const clock = useClock(confirmByOf(reservation));
   // A countdown that the server says is over is over, also when the clock here is behind.
   const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);
@@ -146,7 +155,7 @@ export function ReservationContent({ reservation, readAt }: { reservation: Reser
             {t('noLongerAllowed.hint')}
           </Alert>
         ) : null}
-        {arrived.oldKept ? <OldKeptAlert /> : null}
+        {arrived?.oldKept ? <OldKeptAlert /> : null}
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <div className="flex items-start justify-between gap-3">
