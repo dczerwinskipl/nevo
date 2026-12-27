@@ -1,0 +1,176 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reserve-room
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-27T13:44:33.970Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ac26059c-1c64-42de-84ea-bf89238fa8aa
+hostData:
+  kind: agent-attempt
+  attemptId: 260397a2-3e58-4521-9333-bfc83010f0d4
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: eecff4b17e4c81467876e032a743cf47b034edc202320c4756c68168e3692230
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T13:50:00.447Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ac26059c-1c64-42de-84ea-bf89238fa8aa
+requestDigest: 76b7d30c594fa89a0373362d9fc8115681ce0afd8db350258c784d22b122a5cb
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** "Reserve room" works as the Task asks. The screens are what the owner accepted, the structure follows `development.react-code`, and nothing invented is left except states chosen with `?state=...`. Five minor findings stay open; the note "Five minor findings of the review of reserve-room" gives them to `change-stay-dates`, which works on the same files next.
+
+    **What I read:** the whole change of the steps screens and implement, the service's handler of a reservation (it checks the id first, so a retry with the same id is safe), and the Task's texts and states in `ux.md`.
+
+    **Checks I ran**
+    - Edge, my own development server of this commit, real sign-in as `anna`, light theme, English, 1440 and 375 px: lost room, refused arrival, failure and retry, held but unread, no right, each with the focus and the address; after the lost room also a hold of another room and "Back"; the invented rooms of `usual-rooms`. No script error.
+    - A temporary test with a fake network (removed again): a hold whose answer was lost, after which the user leaves the summary.
+    - The pictures the implementer made shortly before the commit: a sample of 1024, 375 and 320 px, Polish and English, light and dark, long names, slow answer. Nothing is cut or wider than the panel.
+    - Compose serves the same script as `web/dist` (`index-DJXcU4Pi.js`).
+
+    **Accepted from the implementer, not repeated:** typecheck, 453 tests, build without made-up states, and the runs against the real services (examples 1, 2, 3, 4, 7 and 19, `piotr`, two windows, a short time to confirm, the change of the hotel).
+
+    **Both fixes for note 08607006** are right, and each has a test.
+
+    **Made-up data:** only the chosen states; the Task `whole-application-check` deletes the file. The invented change of dates in the same feature belongs to `change-stay-dates`.
+
+    **Not checked by anybody:** `nevo-specflow docs check` after the change of `development.booking-frontend` (not among the allowed operations), a lost answer and `reservation.already-made` with the real services (only with a fake network), a change between wide and phone layout during a request in an automated test (only in the browser), a screen reader, a real phone, GitHub CI.
+
+    **To know:** a refusal that arrives after the user has left the summary is told nowhere. That is the open decision request 6821cafb, so it is not a finding here.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/reserve/useReserveRoom.ts:74
+        severity: minor
+        text: |-
+          After a failure, nothing is read again. The answer can have been lost although the hold was made, and then no part of the screen shows it.
+          Reproduced in the whole application with a fake network: the service stores the hold and the answer is lost; the user presses "Choose another
+          room". The number at "Waiting" stays as it was, and the room is still offered from the cached list. Choosing it again sends a new id and
+          ends in "Room A 101 is no longer free", although this user holds it. Reception then gives the guest another room, and the first one stays
+          blocked for 15 minutes. It corrects itself only when something reads the lists again, for example a return to the window.
+          Expected: after `failed`, also read the lists and the free rooms of that hotel again (invalidate is enough), so that the hold appears in the
+          list and in "Waiting". Extend the test "makes a fresh id when another room is chosen" with a hold whose answer was lost.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/reserve/ChooseRoom.tsx:23
+        severity: minor
+        text: |-
+          The message about a lost room comes back when it no longer applies. It is kept in the state of the history entry, and choosing another room
+          does not clear it. Reproduced in Edge at 1440 and 375 px with `reservation-taken`: A 102 is lost, A 106 is reserved, "Back" of the browser →
+          step 1 says "Room A 102 is no longer free" again, as an alert, right after the successful hold of A 106. The user has to work out whether
+          something has just gone wrong.
+          Expected: the message ends when the user goes on, for example by removing `refusal` from the entry when a room is chosen. A test:
+          refused, another room held, Back → no message.
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/UnreadState.tsx:33
+        severity: minor
+        text: |-
+          "Reserved, but it could not be read" lacks the approved second sentence. The texts of `ux.md` have "Until when could not be read. The
+          reservation is waiting for confirmation." / "Nie udało się odczytać, do kiedy. Rezerwacja czeka na potwierdzenie."; it is not in
+          `messages.ts`. The panel says only "Room A 102 is held" and "Try again". The user does not learn what is tried again, nor that the reservation
+          still has to be confirmed, which `ux.md` names among the things that go wrong most easily. The owner accepted a picture without the
+          sentence, but the UX document of the Task does not name this as a difference.
+          Expected: add the sentence under the title in both languages, where the name of the room is known.
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/details/useArrivalAfterReservingAgain.ts:4
+        severity: minor
+        text: |-
+          The names no longer say what the code does. The state `reservedAgain`, `useReservedAgain` and `useArrivalAfterReservingAgain` now also carry
+          a first hold from the summary (`useReserveRoom.ts:95`), and `room` is set only there. The comments "Missing when this reservation was not
+          reached that way", "The panel of the new reservation ... when the former reservation stayed" and, in `ReservationDetails.tsx:55`, "'Reserve
+          again' is done" describe only the old case. Somebody who changes "Reserve again" will not expect to change the main way too.
+          Expected: a name for both ways, such as `justHeld` and `useArrivalAfterHold`, and comments that name both.
+      - id: F5
+        change: raised
+        place: docs/development/booking-frontend.md:162
+        severity: minor
+        text: |-
+          "In every other state they go to the service" is no longer true for "Reserve room". In the states with invented rooms or hotels and real
+          reservations (`usual-rooms`, `many-rooms`, `all-hotels`, `many-hotels`, `hotel-has-rooms`, `hotel-add-failed`), `made-up.ts:739` sends
+          nothing and answers `room.unknown`. Seen with `usual-rooms`: every room ends in "Room A 102 is no longer free". Not sending is right, because
+          these rooms do not exist, but whoever looks at the state takes the message for an error.
+          Expected: one sentence about it in this paragraph or under "States in which an action is not sent".
