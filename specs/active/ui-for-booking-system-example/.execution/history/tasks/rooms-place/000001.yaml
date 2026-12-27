@@ -113,4 +113,12 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/rooms-place/emptyRooms.png
     - specs/active/ui-for-booking-system-example/tasks/rooms-place/moreRooms.png
 confirmation:
-  state: pending
+  state: rejected
+  at: 2026-12-27T13:31:07.314Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 431afdd19b5578570c374f8cad1c12e89798bb8d8e6d43283f68bfcc5abb969a
+  feedback: For how many people - numeroc field should be probably horizontal aligned to center if we got +/-
