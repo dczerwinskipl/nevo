@@ -16,10 +16,11 @@ import type { StayDays } from './choiceOf';
 import { useArrivalChoice, useFollowedArrival } from './useArrivalChoice';
 
 export interface StayCalendarProps {
-  value: StayDays;
+  /** `null`: nothing is chosen yet. */
+  value: StayDays | null;
   today: CalendarDate;
-  /** Earlier days cannot be chosen. */
-  firstDay: CalendarDate;
+  /** Earlier days cannot be chosen. Without it any day can, past ones too. */
+  firstDay?: CalendarDate;
   locale: string;
   labels: { calendar: string; earlier: string; later: string; today: string };
   onChange: (value: StayDays) => void;
@@ -59,7 +60,7 @@ function FollowArrival({
 export function StayCalendar({ value, today, firstDay, locale, labels, onChange, onPending }: StayCalendarProps) {
   const { supportsSplit } = useWorkspaceCapabilities();
   const choice = useArrivalChoice();
-  const [focused, setFocused] = useOpenedAt(value.arrival, today, locale);
+  const [focused, setFocused] = useOpenedAt(value?.arrival ?? today, today, locale);
   const weekStart = startOfWeek(today, locale, 'mon');
 
   return (
@@ -71,8 +72,8 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
         commitBehavior="reset"
         firstDayOfWeek="mon"
         focusedValue={focused}
-        isDateUnavailable={(day) => day.compare(firstDay) < 0}
-        minValue={weekStart}
+        isDateUnavailable={firstDay && ((day) => day.compare(firstDay) < 0)}
+        minValue={firstDay && weekStart}
         onChange={(range) => {
           const period = choice.take(range as { start: CalendarDate; end: CalendarDate });
           if (period) {
@@ -81,7 +82,7 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
         }}
         onFocusChange={(day) => setFocused(day as CalendarDate)}
         selectionAlignment="start"
-        value={{ start: value.arrival, end: value.departure }}
+        value={value && { start: value.arrival, end: value.departure }}
         visibleDuration={{ weeks: WEEKS }}
       >
         <CalendarHeading labels={labels} locale={locale} />
@@ -125,7 +126,7 @@ export function StayCalendar({ value, today, firstDay, locale, labels, onChange,
                   <div
                     {...props}
                     aria-label={
-                      day.compare(weekStart) === 0 && day.compare(firstDay) < 0
+                      firstDay && day.compare(weekStart) === 0 && day.compare(firstDay) < 0
                         ? props['aria-label']?.replace(/, [^,]*$/, '')
                         : props['aria-label']
                     }

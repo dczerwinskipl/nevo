@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { StayCalendar } from '../calendar/StayCalendar';
-import { useDayText } from './dayText';
+import { useDayText } from '../dayText';
 import { FreeRooms } from './FreeRooms';
 import { MOST_PEOPLE, nightsOf } from './stayDays';
 import { useStay } from './useStay';

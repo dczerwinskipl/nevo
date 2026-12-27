@@ -6,7 +6,7 @@ import { useHotel } from '../../../shared/hotel';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
 import { isForbidden, roomsInUse, useRooms } from '../../rooms/read-model';
-import { useDayText } from './dayText';
+import { useDayText } from '../dayText';
 import { RoomsUnreadable } from './RoomsUnreadable';
 import { nightsOf } from './stayDays';
 import { CHOOSE, useStay } from './useStay';

@@ -155,7 +155,9 @@ it('drops the parameters of a new reservation when its panel is closed', async (
 
 it('goes from one panel to another, also in place of the address it leaves', async () => {
   const { router } = await application('/reservations');
-  await press('Add reservation');
+  // The heading has it, and so has the empty list.
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add reservation' })[0]!, { detail: 1 });
+  await settle();
   await go(router, `/reservations/new/summary?stayRoom=${ROOM_1}`);
   expect(heading()).toBe('Summary');
 

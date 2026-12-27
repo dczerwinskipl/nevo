@@ -44,6 +44,9 @@ function answer(url: URL): unknown {
   if (path.endsWith('/my-rights')) {
     return rights(path.split('/')[1]!);
   }
+  if (path === '/reservations/find') {
+    return { items: [], total: 0 };
+  }
   const items =
     path === '/hotels'
       ? [

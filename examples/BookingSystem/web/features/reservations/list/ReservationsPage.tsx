@@ -6,6 +6,7 @@ import { useHotel } from '../../../shared/hotel';
 import { ListWithPanel } from '../../../shared/panel/ListWithPanel';
 import { mayReserve } from '../../../shared/rights';
 import { roomsInUse, useRooms } from '../../rooms/read-model';
+import { ReservationList } from './ReservationList';
 import { reservationPanelAt } from './reservationPanels';
 
 export function ReservationsPage() {
@@ -18,6 +19,14 @@ export function ReservationsPage() {
   const rooms = useRooms(mayReserve(may) ? hotelId : undefined);
   const noRoom = rooms.data !== undefined && roomsInUse(rooms.data).length === 0;
   const add = () => void navigate({ to: '/reservations/new', search: true, resetScroll: false });
+  const open = (reservationId: string) =>
+    void navigate({
+      to: '/reservations/$reservationId',
+      params: { reservationId },
+      search: true,
+      resetScroll: false,
+    });
+  const panel = reservationPanelAt(pathname);
 
   return (
     <ListWithPanel
@@ -26,8 +35,16 @@ export function ReservationsPage() {
           ? [{ id: 'add', icon: Plus, label: t('reservations.add'), primary: true, disabled: noRoom, onPress: add }]
           : undefined
       }
-      panel={reservationPanelAt(pathname)}
+      panel={panel}
       title={t('reservations.title')}
-    />
+    >
+      <ReservationList
+        key={hotelId}
+        onAdd={add}
+        onOpen={open}
+        panelOpen={panel !== null}
+        selectedId={panel?.params.id}
+      />
+    </ListWithPanel>
   );
 }

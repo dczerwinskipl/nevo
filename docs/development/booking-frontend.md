@@ -110,6 +110,9 @@ siblings) and gives it to `ListWithPanel`. To open, change or close a panel, nav
 hotel and leaves the panel open. `not-here` means the hotel cannot be chosen. A room is different: one that the chosen
 hotel does not have is not there, and the hotel stays.
 
+A list with views has them as tabs made with `ViewTabs` of `shared/page`: on a phone, once the tabs have scrolled
+away, the name of the present view floats between the floating buttons and opens the others.
+
 ## The bar of actions
 
 `ActionBar` is the only place for the actions at the bottom of a panel. It takes the actions, the id of the one under
@@ -173,5 +176,13 @@ once it is applied.
 | `hotel-save-failed`, `hotel-add-failed`, `hotel-forbidden`, `hotel-gone`, `hotel-already-named` | an action on a hotel is refused in that way; `hotel-add-failed` has a right for all hotels |
 | `hotel-has-rooms` | invented hotels; deleting the one without rooms is refused because of rooms |
 | `hotel-save-slow`, `hotel-save-unread` | the answer comes after 8 seconds, or the reading after it fails |
+| `reservations` | invented reservations with their rooms, one out of use: a few waiting, many past and cancelled |
+| `reservations-running-out` | the same, with a hold that ends 20 seconds after the page is loaded |
+| `reservations-many`, `reservations-more-unreadable` | several hundred, most of them cancelled; in the second one "Show more" fails |
+| `no-reservations` | every view is empty |
+| `reservations-loading`, `reservations-unreadable`, `reservations-forbidden` | the list never answers, fails, or the right to read was taken away |
+| `reservations-only-read` | the real reservations without the right to manage them |
+| `room-names-unreadable` | invented reservations without names of rooms; the rooms cannot be read |
+| `long-names` (in the reservations) | invented reservations with very long names of rooms |
 | `loading` | before the rights are read |
 | `normal` | the real answers again |

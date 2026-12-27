@@ -1,0 +1,140 @@
+import { getLocalTimeZone, today as todayIn } from '@internationalized/date';
+import {
+  Button,
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  IconButton,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Typography,
+  useWorkspaceCapabilities,
+} from '@nevo/ui';
+import { CalendarDays, ListFilter, X } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { Room } from '../../rooms/read-model';
+import { useDayText } from '../dayText';
+import { DaysFilter } from './DaysFilter';
+import type { ListAddress } from './listAddress';
+import { RoomFilter } from './RoomFilter';
+
+export interface ListFiltersProps {
+  rooms: readonly Room[];
+  roomsUnreadable: boolean;
+  roomId?: string;
+  days: ListAddress['days'];
+  /** Of the view with its filters; missing while it is not known. */
+  total?: number;
+  onChange: (changes: Partial<ListAddress>) => void;
+  onClear: () => void;
+}
+
+const Count = ({ children }: { children: string }) => (
+  <Typography as="p" className="m-0 text-content-secondary tabular-nums" variant="body-sm">
+    {children}
+  </Typography>
+);
+
+/** The filters above the list, in a wide window. */
+function FilterBar({ rooms, roomsUnreadable, roomId, days, total, onChange, onClear }: ListFiltersProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const dayText = useDayText(todayIn(getLocalTimeZone()));
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="w-48">
+        <RoomFilter
+          disabled={roomsUnreadable}
+          onChange={(next) => onChange({ roomId: next })}
+          rooms={rooms}
+          value={roomId}
+        />
+      </div>
+      <Popover onOpenChange={setOpen} open={open}>
+        <PopoverTrigger asChild>
+          <Button leadingIcon={CalendarDays} variant="secondary">
+            {days ? dayText.range(days.first, days.last) : t('reservations.days')}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" aria-label={t('reservations.days')} className="w-80 p-3">
+          <DaysFilter
+            onChange={(next) => {
+              onChange({ days: next });
+              setOpen(false);
+            }}
+            value={days}
+          />
+        </PopoverContent>
+      </Popover>
+      {roomId || days ? <IconButton aria-label={t('reservations.clearFilters')} icon={X} onClick={onClear} /> : null}
+      {total ? (
+        <div className="ml-auto">
+          <Count>{t('reservations.count', { count: total })}</Count>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** On a phone: a line that says what is filtered, and a sheet with the filters. */
+function FilterSheet({ rooms, roomsUnreadable, roomId, days, total, onChange, onClear }: ListFiltersProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const dayText = useDayText(todayIn(getLocalTimeZone()));
+  const room = rooms.find((one) => one.roomId === roomId);
+  const filtered = [room?.name, days && dayText.range(days.first, days.last)].filter(Boolean).join(', ');
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="min-w-0 break-words">
+          <Count>{filtered || (total ? t('reservations.count', { count: total }) : '')}</Count>
+        </div>
+        {roomId || days ? (
+          <Button onClick={onClear} size="sm" variant="ghost">
+            {t('reservations.clear')}
+          </Button>
+        ) : null}
+      </div>
+      <Button leadingIcon={ListFilter} onClick={() => setOpen(true)} variant="secondary">
+        {t('reservations.filters')}
+      </Button>
+      <Drawer onOpenChange={setOpen} open={open}>
+        <DrawerContent aria-describedby={undefined} closeLabel={t('dismiss')} side="bottom">
+          <DrawerHeader>
+            <DrawerTitle>{t('reservations.filters')}</DrawerTitle>
+          </DrawerHeader>
+          <DrawerBody>
+            <div className="grid gap-4">
+              <RoomFilter
+                disabled={roomsUnreadable}
+                onChange={(next) => onChange({ roomId: next })}
+                rooms={rooms}
+                value={roomId}
+              />
+              <DaysFilter onChange={(next) => onChange({ days: next })} value={days} />
+            </div>
+          </DrawerBody>
+          <DrawerFooter>
+            <Button onClick={() => setOpen(false)} width="full">
+              {total === undefined ? t('reservations.show') : t('reservations.showCount', { count: total })}
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    </div>
+  );
+}
+
+export function ListFilters(props: ListFiltersProps) {
+  const { supportsSplit } = useWorkspaceCapabilities();
+
+  return supportsSplit ? <FilterBar {...props} /> : <FilterSheet {...props} />;
+}
