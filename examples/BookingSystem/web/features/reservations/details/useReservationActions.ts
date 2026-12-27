@@ -70,11 +70,13 @@ export function useReservationActions(reservation: Reservation, readAt: number, 
   };
 
   const answered = async (button: string, action: ReservationAction, outcome: ActionOutcome) => {
-    unanswered.current = outcome.kind === 'failed' && outcome.unanswered ? action : undefined;
     if (outcome.kind === 'failed') {
+      // A failed preliminary read says nothing about an earlier unanswered write.
+      if (outcome.unanswered) unanswered.current = action;
       setEnding({ kind: 'failed', button });
       return;
     }
+    unanswered.current = undefined;
     if (outcome.kind === 'forbidden') {
       setEnding({ kind: 'forbidden' });
       return;
@@ -117,7 +119,11 @@ export function useReservationActions(reservation: Reservation, readAt: number, 
     } else if (outcome.kind === 'refused') {
       setEnding({ kind: 'refused' });
     } else if (outcome.kind === 'expired') {
-      setSaid((known) => ({ ...known, expired: { confirmBy: confirmByOf(reservation), at: Date.now() } }));
+      const confirmBy = confirmByOf(reservation);
+      const at = Date.now();
+      setSaid((known) => known.expired && known.expired.confirmBy === confirmBy
+        ? known
+        : { ...known, expired: { confirmBy, at } });
     } else {
       setSaid((known) => ({ ...known, late: true }));
     }

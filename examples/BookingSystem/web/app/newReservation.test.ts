@@ -116,7 +116,7 @@ describe('the summary', () => {
     expect(address()).toContain(`${DAYS}&stayRoom=${ROOM_2}`);
     expect(shown()).toContain('A 102');
     expect(shown()).toContain('Monday, 5 January');
-    expect(screen.getByRole('button', { name: 'Reserve room' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Reserve room' })).toHaveProperty('disabled', false);
 
     // Elsewhere than the row: the bar holds back a second click in the same place.
     fireEvent.click(screen.getByRole('button', { name: 'Choose another room' }), { detail: 1, clientX: 40, clientY: 700 });

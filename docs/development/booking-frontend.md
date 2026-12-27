@@ -74,6 +74,10 @@ how: `useHotelChange` has what is under way, the message and the reading afterwa
 `useAddHotel` say what each answer means; `hotelRefusal.ts` turns an error of the client into that answer, by the
 `nevoCode` of the problem document and then by the status.
 
+**Reserve room** posts the room, hotel and days with an id chosen on the first press. The reservations page owns
+the request (`reservations/reserve/useReserveRoom.ts`) so a retry keeps the id even across a layout change. Leaving the
+summary or changing the choice ends that attempt. A late success refreshes the original hotel and shows a notification.
+
 **An action on a reservation** reads it first (`reservations/details/performAction.ts`): when it is not what is on the
 screen, nothing is sent. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after
 a done action is not a failed action, and a press after a lost answer that finds the action done takes it as done.
@@ -200,7 +204,7 @@ once it is applied.
 | `long-names` (in the reservations) | invented reservations with very long names of rooms |
 | `reservation-loading`, `reservation-unreadable` | the panel of a reservation never loads, or cannot be read |
 | `reservation-action-slow`, `reservation-action-failed`, `reservation-action-forbidden` | an action on a reservation answers after 8 seconds, fails, or the right was taken away |
-| `reserve-arrival`, `reserve-rights` | “Reserve room” returns to the calendar, or reads previously unknown rights again (use piotr). In the screens preview, use `reservations` for success, `reservation-taken` for a lost room, `reservation-unread` for a hold without details, or the three action states above. |
+| `reserve-arrival`, `reserve-rights` | "Reserve room" returns to the calendar, or reads previously unknown rights again (use piotr). Use `reservations` for success, `reservation-taken` for a lost room, `reservation-unread` for a hold without details, or the three action states above. |
 | `reservation-changed`, `reservation-unread`, `reservation-expired` | somebody has just changed it; done but not read afterwards; confirming is refused because the time ran out |
 | `reservation-taken`, `reservation-old-not-cancelled` | "Reserve again": somebody was faster, or the former reservation cannot be cancelled |
 | `reservation-room-unchecked`, `reservation-nights-unreadable` | whether the room is free cannot be checked; the taken nights cannot be read |

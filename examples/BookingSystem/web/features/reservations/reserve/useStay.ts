@@ -8,6 +8,7 @@ import { stayOf, type Stay } from './stayDays';
 
 export const CHOOSE = '/reservations/new';
 export const SUMMARY = '/reservations/new/summary';
+export const NEW_RESERVATION_SEARCH = ['arrival', 'departure', 'people', 'stayRoom', 'sameRoom'] as const;
 
 /**
  * The stay of the address and the ways to change it. A step that is being left, which a phone still shows for a

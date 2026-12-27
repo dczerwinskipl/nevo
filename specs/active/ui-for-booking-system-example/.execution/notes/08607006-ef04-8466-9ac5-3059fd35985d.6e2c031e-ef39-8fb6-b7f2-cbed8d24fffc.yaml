@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 6e2c031e-ef39-8fb6-b7f2-cbed8d24fffc
+noteId: 08607006-ef04-8466-9ac5-3059fd35985d
+previous: null
+at: 2026-12-27T13:40:46.596Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement in full
+  attempt: 1
+  attemptId: f65b827c-bb2b-48f9-9e42-52af857f5847
+  sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+  taskId: reserve-room
+actor:
+  archetype: implementer-ui
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Both regression cases failed before the fix and passed afterward in app/reservationPanel.test.ts. Failed reads preserve the previous unanswered action. A repeated hold.expired no longer starts a new grace period, and the earlier of the countdown and server expiry sets the end of the hold.
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/details/useReservationActions.ts
+    - path: examples/BookingSystem/web/features/reservations/details/useRoomStillFree.ts
+    - path: examples/BookingSystem/web/app/reservationPanel.test.ts

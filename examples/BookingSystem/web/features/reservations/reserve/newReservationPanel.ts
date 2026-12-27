@@ -4,8 +4,7 @@ import { definePanel } from '../../../shared/panel/definePanel';
 import { ChooseRoom } from './ChooseRoom';
 import { Summary } from './Summary';
 
-/** The parameters of the address that are only of a new reservation. */
-export const NEW_RESERVATION_SEARCH = ['arrival', 'departure', 'people', 'stayRoom', 'sameRoom'] as const;
+export { NEW_RESERVATION_SEARCH } from './useStay';
 
 export const newReservationPanel = definePanel({
   id: 'new-reservation',

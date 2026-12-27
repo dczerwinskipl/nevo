@@ -1,0 +1,108 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useHotel } from '../../../shared/hotel';
+import { useNotify } from '../../../shared/notify';
+import { searchWithout, withoutSlash } from '../../../shared/panel/panel';
+import { freeRoomsKey } from '../../rooms/read-model';
+import { makeReservation, type NewReservation } from '../api';
+import { readListsAgain } from '../read-model';
+import { holdRefusal } from './holdRefusal';
+import type { Stay } from './stayDays';
+import { CHOOSE, NEW_RESERVATION_SEARCH, SUMMARY } from './useStay';
+
+interface Attempt {
+  request: NewReservation;
+  status: 'busy' | 'failed' | 'forbidden';
+}
+
+/** Owned by the page so switching between split and phone layouts keeps the request and its answer. */
+export function useReservationRequest() {
+  const { hotelId, may } = useHotel();
+  const { t } = useTranslation();
+  const notify = useNotify();
+  const queries = useQueryClient();
+  const navigate = useNavigate();
+  const { mutateAsync } = useMutation({
+    mutationFn: ({ request, name }: { request: NewReservation; name: string }) => makeReservation(request, name),
+    networkMode: 'always',
+  });
+  // A list filter can change while the summary stays open. Only leaving or changing the choice ends this attempt.
+  const choice = useRouterState({
+    select: ({ location }) => {
+      if (withoutSlash(location.pathname) !== SUMMARY) return undefined;
+      const { stayRoom, arrival, departure } = location.search as Partial<Record<string, unknown>>;
+      return JSON.stringify([hotelId, stayRoom, arrival, departure]);
+    },
+  });
+  const attemptRef = useRef<Attempt>(undefined);
+  const [status, setStatus] = useState<Attempt['status']>();
+  useLayoutEffect(() => {
+    setStatus(undefined);
+    return () => {
+      attemptRef.current = undefined;
+    };
+  }, [choice]);
+
+  async function reserve(room: { roomId: string; name: string }, stay: Stay) {
+    if (!hotelId || !choice || attemptRef.current?.status === 'busy') return;
+    const request = attemptRef.current?.request ?? {
+      reservationId: crypto.randomUUID(),
+      hotelId,
+      roomId: room.roomId,
+      start: stay.arrival.toString(),
+      end: stay.departure.toString(),
+    };
+    const attempt: Attempt = { request, status: 'busy' };
+    attemptRef.current = attempt;
+    setStatus('busy');
+    const result = await mutateAsync({ request, name: room.name }).then(() => 'held' as const, holdRefusal);
+    if (result === 'forbidden' && may('reservations.manage') === undefined) {
+      void queries.invalidateQueries({ queryKey: ['my-rights', 'reservations'] });
+    }
+    if (result === 'held' || result === 'taken') {
+      // Do not offer the lost room from a cached list while the new answer is on its way.
+      void queries.resetQueries({ queryKey: freeRoomsKey(hotelId) });
+    }
+    if (result === 'held') void readListsAgain(queries, hotelId);
+    if (attemptRef.current !== attempt) {
+      if (result === 'held') notify(t('reservations.waitingDone'));
+      return;
+    }
+    if (result === 'failed' || result === 'forbidden') {
+      attempt.status = result;
+      setStatus(result);
+      return;
+    }
+    if (result !== 'held') {
+      void navigate({
+        to: CHOOSE,
+        replace: true,
+        resetScroll: false,
+        search: true,
+        state: { refusal: result, room: room.name } as never,
+      });
+      return;
+    }
+    void navigate({
+      to: '/reservations/$reservationId',
+      params: { reservationId: request.reservationId },
+      replace: true,
+      resetScroll: false,
+      search: ((search: object) => searchWithout(search, NEW_RESERVATION_SEARCH)) as never,
+      state: { reservedAgain: { id: request.reservationId, room: room.name } } as never,
+    });
+  }
+
+  return { status, reserve };
+}
+
+export const ReserveRoom = createContext<ReturnType<typeof useReservationRequest> | undefined>(undefined);
+
+export function useReserveRoom() {
+  const request = useContext(ReserveRoom);
+  if (!request) throw new Error('The summary needs a reservation request.');
+  return request;
+}

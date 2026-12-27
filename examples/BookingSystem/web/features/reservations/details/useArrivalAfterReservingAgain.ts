@@ -1,7 +1,7 @@
 import { useRouterState } from '@tanstack/react-router';
 import { useEffect, type RefObject } from 'react';
 
-/** What the address brought along when this reservation was made with "Reserve again". */
+/** Both ways to a new hold use the same arrival focus. Only "Reserve again" has a former reservation. */
 interface ReservedAgain {
   id: string;
   oldKept?: boolean;

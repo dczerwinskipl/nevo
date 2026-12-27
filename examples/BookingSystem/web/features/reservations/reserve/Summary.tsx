@@ -10,8 +10,8 @@ import { roomsInUse, useRooms } from '../../rooms/read-model';
 import { useDayText } from '../dayText';
 import { RoomsUnreadable } from './RoomsUnreadable';
 import { nightsOf } from './stayDays';
+import { useReserveRoom } from './useReserveRoom';
 import { CHOOSE, useStay } from './useStay';
-import { useReservePreview } from './useReservePreview';
 
 export function Summary() {
   const { t } = useTranslation();
@@ -19,8 +19,8 @@ export function Summary() {
   const { stay, today, roomId, onSummary, chooseAnother } = useStay();
   const dayText = useDayText(today);
   const rooms = useRooms(hotelId);
-  const preview = useReservePreview(hotelId, stay);
-  const forbidden = preview.status === 'forbidden';
+  const { status, reserve } = useReserveRoom();
+  const forbidden = status === 'forbidden';
   const room = rooms.data && roomsInUse(rooms.data).find((one) => one.roomId === roomId);
 
   // Days that can no longer be reserved, a room of another hotel or one that is out of use: back to the first step
@@ -46,8 +46,8 @@ export function Summary() {
     <PanelBody
       bar={
         <ActionBar
-          busy={preview.status === 'busy' ? 'reserve' : undefined}
-          message={forbidden || preview.status === 'failed' ? {
+          busy={status === 'busy' ? 'reserve' : undefined}
+          message={forbidden || status === 'failed' ? {
             action: 'reserve',
             content: (
               <Alert
@@ -62,8 +62,11 @@ export function Summary() {
           } : undefined}
           actions={[
             {
-              id: 'reserve', label: t('reservations.reserve'), busyLabel: t('reservation.reserving'),
-              disabled: !room || !preview.enabled, onPress: () => room && void preview.reserve(room),
+              id: 'reserve',
+              label: t('reservations.reserve'),
+              busyLabel: t('reservation.reserving'),
+              disabled: !room || !onSummary,
+              onPress: () => room && void reserve(room, stay),
             },
             { id: 'other', label: t('reservations.chooseAnother'), variant: 'secondary', onPress: chooseAnother },
           ]}

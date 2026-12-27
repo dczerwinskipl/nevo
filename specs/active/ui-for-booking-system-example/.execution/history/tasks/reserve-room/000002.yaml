@@ -1,0 +1,115 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reserve-room
+kind: attempt
+step: implement
+attempt: 1
+sequence: 2
+startedAt: 2026-12-27T13:31:39.736Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+hostData:
+  kind: agent-attempt
+  attemptId: f65b827c-bb2b-48f9-9e42-52af857f5847
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: b75e2a06cfce0cf54b3d27447b0155c8c2c4b866a7e3256d7f50eb85717a24ff
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-27T13:44:26.502Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+requestDigest: 0139647ab5a43b63dd850fd54c03b93ebafbd9c2cc593ce80b87d67baaa4b8c9
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The accepted screens now post to the Reservations service. The page owns the request across split and phone remounts. The same summary keeps its id through failures and list filter changes. Leaving it, changing days or choosing another room starts afresh. A successful answer refreshes the original hotel's reservations and free rooms. The new reservation replaces the summary while preserving list filters. An answer after leaving shows only the short success message. An unknown right is checked again on 403. No visible redesign.
+
+    Changed reserve/useReserveRoom.ts, holdRefusal.ts, the summary, page, address parameters, api.ts and development fixtures, and updated development.booking-frontend. The real request contains only the five contract fields. The room name is kept for the unread state and development data. Only a selected development state supplies invented answers.
+
+    Note 08607006 resolved. Both new regression tests reproduced the findings before the fixes. A failed preflight read no longer erases a lost confirmation and the earlier end of the hold is used without restarting the grace period.
+
+    Checks
+    - In examples/BookingSystem/web, npm run typecheck passed. npm test passed all 453 tests in 29 files, 0 failed or skipped, including architecture. jsdom printed two scrollTo warnings. npm run build passed with existing Vite config and large bundle warnings. Select-String found no reserve-arrival, reservation-action-failed or reserve-rights in dist JS.
+    - Targeted npm test -- app/reservationPanel.test.ts -t ... covered the added network cases. Corrected initial test assumptions about row names and waiting for refresh. npm test -- architecture/architecture.test.ts found a direct HTTP helper import. Removed it by translating rejections after the mutation, leaving 401 to the global handler. Final full suite above includes these corrections.
+    - git diff --check and nevo-specflow specs documents validate passed. The allowed operations did not include docs check. No .NET change.
+    - docker compose -p booking-system -f examples/BookingSystem/compose.yaml -f .nevo/local/scratch/compose.tailscale.yaml up -d --force-recreate --no-deps --build --wait ui passed. Force recreation was needed to replace the stale running image. Final UI serves index-DJXcU4Pi.js as in web/dist.
+    - Headless Edge, node .nevo/local/scratch/roomReal.mjs with the real Compose UI and demo sign-in. rafal chose another room without a write, double-clicked Reserve room (one POST, Unconfirmed), confirmed and went Back to room choice. Two independent windows saw one winner and one warning with a refreshed list. Signing in again showed the hold and time in Waiting with three overdue entries. With Availability stopped the press failed, and after restart the retry sent the same id and showed one matching row. That hold was later cancelled with Availability stopped. piotr with Reservations stopped saw a failure and after restart the retry led to the full no-access page. Seven-second Reservations__TimeToConfirm via scratch/room-short.yaml showed automatic expiry and Reserve again, with a new id and cancellation of the old one. The new stay alone was waiting for those dates. Recreated Reservations without the override and verified 00:15:00 and healthy services. These checks wrote demo reservations, including a confirmed stay and temporary holds.
+    - On the final Compose rebuild repeated the two-window race and cancellation check and held a real response in the browser while anna resized and switched from Hotel A to B. Busy state persisted, B stayed selected and the notification appeared for A.
+    - npm run dev -- --port 7219 and node .nevo/local/scratch/rrmat.mjs with selected states in Edge. Compared with the accepted screens and prototype from the screens step. 1440, 1024, 375 and 320 px, English and Polish, light and dark. Hold, lost room, failure, unread, refused arrival, forbidden, slow and late answer, long names. Checked bounds after the layout transition. A successful read on remount can replace the unread message, and the shared slow hint timer restarts when switching layouts. Failure and busy state persist. The final change to refusal handling and resetting free rooms was exercised again in English in both themes. 
+    - No physical phone, screen reader or CI. Simulated lost response, already-made, server date refusal and failed detail read in tests. No changes to the accepted Task UX document.
+  artifacts: []

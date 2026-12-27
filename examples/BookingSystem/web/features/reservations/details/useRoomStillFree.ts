@@ -39,7 +39,8 @@ export function useRoomStillFree(
       outOfUse,
       listed: freeRooms.data?.some((one) => one.roomId === reservation.roomId),
       readAt: freeRooms.dataUpdatedAt,
-      holdEndedAt: expiredAt ?? confirmBy ?? 0,
+      // The server may end a hold before our clock does. A later refusal never restarts the grace period.
+      holdEndedAt: expiredAt === undefined ? confirmBy ?? 0 : Math.min(expiredAt, confirmBy ?? expiredAt),
     }),
     checkAgain: () => void freeRooms.refetch(),
   };

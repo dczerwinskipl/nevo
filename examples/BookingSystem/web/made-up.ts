@@ -475,7 +475,7 @@ export async function madeUpFreeRooms(
     return invented(hotelId, RESERVED)
       .filter((_, index) => !unavailable || index !== 3)
       .filter((room, index) => index !== TAKEN_ROOM && room.status === 'Active' && !takenMeanwhile.has(room.roomId))
-      .filter((room) => !period || !canPreviewReserve() || !inventedRows(chosen, hotelId).some((row) =>
+      .filter((room) => !period || !showsNewStay(chosen) || !inventedRows(chosen, hotelId).some((row) =>
         row.roomId === room.roomId && row.start < period.end && row.end > period.start &&
         (row.status === 'Confirmed' || (row.status === 'Pending' && Date.parse(row.confirmBy!) > Date.now())),
       ))
@@ -719,17 +719,9 @@ export async function madeUpReservation(
   return found ?? Promise.reject({ status: 404 });
 }
 
-export interface NewReservation {
-  reservationId: string;
-  hotelId: string;
-  roomId: string;
-  start: string;
-  end: string;
-}
-
 export type ReservationWrite =
   | { kind: 'confirm' | 'cancel'; reservationId: string }
-  | ({ kind: 'reserve' } & NewReservation);
+  | ({ kind: 'reserve'; roomName?: string } & Pick<Reservation, 'reservationId' | 'hotelId' | 'roomId' | 'start' | 'end'>);
 
 const refusal = (nevoCode: string) => Promise.reject({ status: 409, data: { nevoCode } });
 
@@ -743,9 +735,16 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
   }
   const chosen = state();
   if (!invents(chosen)) {
+    if (write.kind === 'reserve' && chosen && (inventedRooms[chosen] || inventedHotels[chosen])) {
+      return refusal('room.unknown');
+    }
     return real();
   }
   await later(chosen === 'reservation-action-slow' ? 8000 : 600);
+  if (write.kind === 'reserve' && write.roomName !== undefined) {
+    const { kind, roomName, ...stay } = write;
+    return madeUpHold(chosen, stay, roomName);
+  }
   const id = write.reservationId;
   const change = (changes: Partial<Reservation>) => acted.set(id, { ...acted.get(id), ...changes });
   const cancelled = { status: 'Cancelled', confirmBy: null, proposal: null } as const;
@@ -789,30 +788,30 @@ export async function madeUpReservationWrite(write: ReservationWrite, real: () =
 
 const held = () => new Date(Date.now() + 15 * 60_000).toISOString();
 
-export const canPreviewReserve = () => import.meta.env.DEV && [
+const showsNewStay = (chosen: MadeUpState) => [
   'reservations', 'reservation-taken', 'reserve-arrival', 'reserve-rights', 'reservation-unread', 'long-names',
   'reservation-action-slow', 'reservation-action-failed', 'reservation-action-forbidden',
-].includes(state() ?? '');
+].includes(chosen);
 
 /** The first press shows the chosen refusal. A second attempt can finish the stay. */
-export async function previewReserve(stay: NewReservation, roomName: string) {
-  if (!canPreviewReserve()) return;
-  const chosen = state();
-  await later(chosen === 'reservation-action-slow' ? 8000 : 600);
+function madeUpHold(
+  chosen: MadeUpState,
+  stay: Pick<Reservation, 'reservationId' | 'hotelId' | 'roomId' | 'start' | 'end'>,
+  roomName: string,
+) {
   if (!reserveRetried) {
     reserveRetried = true;
-    if (chosen === 'reserve-rights') return 'rights';
-    if (chosen === 'reservation-action-failed') return 'failed';
-    if (chosen === 'reservation-action-forbidden') return 'forbidden';
-    if (chosen === 'reserve-arrival') return 'arrival';
+    if (chosen === 'reserve-rights' || chosen === 'reservation-action-forbidden') return Promise.reject({ status: 403 });
+    if (chosen === 'reservation-action-failed') return Promise.reject({ status: 500 });
+    if (chosen === 'reserve-arrival') return refusal('reservation.period-not-in-future');
     if (chosen === 'reservation-taken') {
       takenMeanwhile.add(stay.roomId);
-      return 'taken';
+      return refusal('room.not-available');
     }
   }
   added.push({ ...stay, roomName, status: 'Pending', confirmBy: held(), proposal: null });
   if (chosen === 'reservation-unread') unreadOnce.add(stay.reservationId);
-  return 'held';
+  return {};
 }
 let reserveRetried = false;
 let retried = false;
