@@ -116,4 +116,11 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/reserve-room/late-320.png
     - specs/active/ui-for-booking-system-example/tasks/reserve-room/access-1440.png
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T13:31:31.669Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 49f2f57bdfd2c2d4d3e1da709d66d8c39877c4eb5013bf72a95c9de45d50caff
