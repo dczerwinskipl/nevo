@@ -2,7 +2,11 @@ schemaVersion: 1
 id: one-reservation
 title: See one reservation and cancel it
 type: ui-screens
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Describes a page and a dialog. Replaced by reservation-panel.
 dependsOn:
   - hold-and-confirm
 origin:

@@ -2,7 +2,11 @@ schemaVersion: 1
 id: connect-rights-and-hotels
 title: Show the real rights and names of hotels
 type: ui-implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Replaced by real-rights-and-names (frame) and hotels-place (actions on hotels).
 dependsOn:
   - hotels-screen
   - own-rights-api

@@ -2,7 +2,11 @@ schemaVersion: 1
 id: change-dates
 title: Move a stay to other dates
 type: ui-screens
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Describes a dialog. Replaced by change-stay-dates.
 dependsOn:
   - one-reservation
 origin:

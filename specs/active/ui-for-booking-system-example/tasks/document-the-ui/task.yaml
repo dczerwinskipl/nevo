@@ -2,7 +2,11 @@ schemaVersion: 1
 id: document-the-ui
 title: Describe the UI and how to try it
 type: documentation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Depends on a cancelled Task and names the earlier calendar. Replaced by describe-the-ui.
 dependsOn:
   - connect-reservations
 origin:

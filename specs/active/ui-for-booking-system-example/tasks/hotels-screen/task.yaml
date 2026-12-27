@@ -2,7 +2,11 @@ schemaVersion: 1
 id: hotels-screen
 title: Give a hotel its name
 type: ui-screens
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Describes dialogs. Replaced by hotels-place.
 dependsOn:
   - ui-frame
 origin:

@@ -153,7 +153,7 @@ outcome:
     - No document of the Specification was changed. `screen-data.md` still calls M1 to M5 missing, as its history; `backend.md` says that they are built.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
   hostData:
     kind: owner-decisions
     taskDecisions:
@@ -187,3 +187,10 @@ confirmation:
       - taskId: document-the-ui
         status: cancelled
         reason: Depends on a cancelled Task and names the earlier calendar. Replaced by describe-the-ui.
+  at: 2026-12-27T06:40:08.280Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 109fd1a5cd3522d79af25442c547fe5f1953b310eb4fd50f50dbadae8284ec59

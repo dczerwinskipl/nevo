@@ -2,7 +2,11 @@ schemaVersion: 1
 id: connect-reservations
 title: Work with real reservations
 type: ui-implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: The API exists, so each screen is connected in its own Task. The checks across the services are in whole-application-check.
 dependsOn:
   - change-dates
   - reservation-list

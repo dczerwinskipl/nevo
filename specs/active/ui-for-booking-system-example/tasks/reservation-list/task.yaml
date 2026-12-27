@@ -2,7 +2,11 @@ schemaVersion: 1
 id: reservation-list
 title: Find the reservation a guest asks about
 type: ui-screens
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Describes the earlier list. Replaced by reservations-place.
 dependsOn:
   - hold-and-confirm
 origin:

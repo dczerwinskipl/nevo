@@ -2,7 +2,11 @@ schemaVersion: 1
 id: rooms-screen
 title: Keep the list of rooms right
 type: ui-screens
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Describes dialogs. Replaced by rooms-place.
 dependsOn:
   - reservation-list
 origin:
