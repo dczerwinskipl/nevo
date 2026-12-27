@@ -1,11 +1,11 @@
-import { InformationList, InlineNote, Typography } from '@nevo/ui';
+import { InformationList, InlineNote, Skeleton, Typography } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { PanelRow } from '../../../shared/panel/PanelRow';
 import type { Reservation } from '../../reservations/read-model';
 
-export function CurrentStays({ rows }: { rows?: readonly Reservation[] }) {
+export function CurrentStays({ rows, loading = false }: { rows?: readonly Reservation[]; loading?: boolean }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const dates = new Intl.DateTimeFormat(i18n.language === 'pl' ? 'pl' : 'en-GB', {
@@ -19,7 +19,9 @@ export function CurrentStays({ rows }: { rows?: readonly Reservation[] }) {
       <Typography as="h3" variant="title-md" className="m-0">
         {t('rooms.current')} <span className="text-content-secondary">{rows?.length}</span>
       </Typography>
-      {!rows ? (
+      {loading ? (
+        <Skeleton className="h-12" />
+      ) : !rows ? (
         <InlineNote>{t('rooms.unknown')}</InlineNote>
       ) : !rows.length ? (
         <InlineNote>{t('rooms.none')}</InlineNote>
@@ -36,7 +38,10 @@ export function CurrentStays({ rows }: { rows?: readonly Reservation[] }) {
                 details={
                   proposal ? t('reservation.newDates') : status === 'Pending' ? t('reservation.unconfirmed') : undefined
                 }
-                onOpen={() => void navigate({ to: '/reservations/$reservationId', params: { reservationId }, reloadDocument: true })}
+                // Document navigation avoids a phone split-panel close during a cross-place panel transition.
+                onOpen={() =>
+                  void navigate({ to: '/reservations/$reservationId', params: { reservationId }, reloadDocument: true })
+                }
                 selected={false}
               />
             );

@@ -3,12 +3,14 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { DoorOpen, Plus, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { isForbidden } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
 import { ViewTabs } from '../../../shared/page/ViewTabs';
 import { ListWithPanel } from '../../../shared/panel/ListWithPanel';
 import { PanelRow } from '../../../shared/panel/PanelRow';
-import { roomsInUse, useRooms } from '../read-model';
+import { useRooms } from '../read-model';
 import { roomPanelAt } from './roomPanels';
+import { roomRows, type RoomsView } from './roomRows';
 
 export function RoomsPage() {
   const { t } = useTranslation();
@@ -21,19 +23,15 @@ export function RoomsPage() {
     void navigate({ to: '/rooms/$roomId', params: { roomId: id }, search: true, resetScroll: false });
 
   const search = useRouterState({ select: (router) => router.location.search }) as { view?: string; q?: string };
-  const inactive = search.view === 'inactive';
+  const view: RoomsView = search.view === 'inactive' ? 'inactive' : 'active';
+  const inactive = view === 'inactive';
   const query = String(search.q ?? '');
-  const filter = query.trim().toLowerCase();
-  const all = rooms.data ?? [];
-  const sorted = inactive
-    ? all
-        .filter((room) => room.status === 'Inactive')
-        .sort((a, b) => a.name.localeCompare(b.name, 'pl', { numeric: true }))
-    : roomsInUse(all);
-  const rows = sorted.filter((room) => room.name.toLowerCase().includes(filter));
-  const update = (view: string, q: string) =>
+  const filter = query.trim();
+  const data = isForbidden(rooms.error) ? undefined : rooms.data;
+  const rows = data ? roomRows(data, view, query) : [];
+  const update = (nextView: string, q: string) =>
     void navigate({
-      search: { ...search, view: view === 'inactive' ? view : undefined, q: q || undefined } as never,
+      search: { ...search, view: nextView === 'inactive' ? nextView : undefined, q: q || undefined } as never,
       replace: true,
     });
 
@@ -50,10 +48,10 @@ export function RoomsPage() {
           const name = t(id === 'active' ? 'rooms.active' : 'rooms.inactive');
           return { id, name, label: name };
         })}
-        value={inactive ? 'inactive' : 'active'}
-        onChange={(view) => update(view, query)}
+        value={view}
+        onChange={(nextView) => update(nextView, query)}
       >
-        {rooms.data ? (
+        {data ? (
           <div className="@container grid grid-cols-1 gap-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 w-72">
@@ -62,7 +60,7 @@ export function RoomsPage() {
                   aria-label={t('rooms.search')}
                   placeholder={t('rooms.name')}
                   value={query}
-                  onChange={(event) => update(inactive ? 'inactive' : 'active', event.target.value)}
+                  onChange={(event) => update(view, event.target.value)}
                 />
               </div>
               <Typography as="span" variant="body-sm" className="shrink-0 text-content-secondary">
@@ -121,9 +119,11 @@ export function RoomsPage() {
               </Button>
             }
             role="alert"
-            title={t('rooms.failed')}
+            title={t(isForbidden(rooms.error) ? 'noLongerAllowed.title' : 'rooms.failed')}
             tone="danger"
-          />
+          >
+            {isForbidden(rooms.error) ? t('noLongerAllowed.hint') : undefined}
+          </Alert>
         ) : (
           <Skeleton className="h-24" />
         )}

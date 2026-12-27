@@ -274,20 +274,47 @@ export async function madeUpHotels(real: () => Promise<readonly Hotel[]>): Promi
 
 // --- Rooms and free rooms of a hotel --------------------------------------------------------------
 
-export function roomPreview() {
-  if (!import.meta.env.DEV) return undefined;
-  switch (state()) {
-    case 'room-refused': return 'long';
-    case 'room-capacity': return 'invalid';
-    case 'room-gone': return 'gone';
-    case 'room-failed': return 'failed';
-    case 'room-list':
-    case 'long-names':
-    case 'reservation-nights-unreadable':
-    case 'many-rooms':
-    case 'no-rooms-in-use':
-    case 'reservations-many':
-      return 'ok';
+export type RoomChange =
+  | { kind: 'register'; roomId: string; hotelId: string; name: string; capacity: number }
+  | { kind: 'change'; roomId: string; name: string; capacity: number }
+  | { kind: 'deactivate'; roomId: string };
+
+/** The states in which an action on a room is not sent: the rooms or the answer are invented. */
+const pretendsRoomChanges = (chosen: MadeUpState) =>
+  chosen === 'room-list' ||
+  chosen === 'room-refused' ||
+  chosen === 'room-capacity' ||
+  chosen === 'room-gone' ||
+  chosen === 'room-failed' ||
+  chosen === 'long-names' ||
+  chosen === 'reservation-nights-unreadable' ||
+  chosen === 'many-rooms' ||
+  chosen === 'no-rooms-in-use' ||
+  chosen === 'reservations-many';
+
+/** Actions on rooms: those of `real`, unless the chosen state says otherwise. */
+export async function madeUpRoomChange(_change: RoomChange, real: () => Promise<unknown>): Promise<void> {
+  if (!import.meta.env.DEV) {
+    await real();
+    return;
+  }
+  const chosen = state();
+  if (!chosen || !pretendsRoomChanges(chosen)) {
+    await real();
+    return;
+  }
+  const refuse = (status: number, nevoCode?: string) => Promise.reject({ status, data: { nevoOutcome: 'failed', nevoCode } });
+  if (chosen === 'room-refused') {
+    return refuse(409, 'room.name-too-long');
+  }
+  if (chosen === 'room-capacity') {
+    return refuse(409, 'room.invalid-capacity');
+  }
+  if (chosen === 'room-gone') {
+    return refuse(409, 'room.inactive');
+  }
+  if (chosen === 'room-failed') {
+    return refuse(500);
   }
 }
 

@@ -1,54 +1,83 @@
-import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useHotel } from '../../../shared/hotel';
-import { roomPreview, useRooms, type Room } from '../read-model';
+import { useRooms, type Room } from '../read-model';
+import { fieldOf, roomDraftError, type RoomFieldError } from './roomRefusal';
 
+/** What is typed into the room form. It stays after a refusal; `clear` goes back to the present values. */
 export function useRoomDraft(room?: Room) {
   const { hotelId } = useHotel();
   const rooms = useRooms(hotelId);
-  const navigate = useNavigate();
-  const [name, setName] = useState(room?.name ?? '');
-  const [capacity, setCapacity] = useState(room?.capacity ?? 2);
-  const [error, setError] = useState<'long' | 'empty' | 'invalid' | 'gone' | 'save' | 'take'>();
-  const preview = roomPreview();
+  const [nameDraft, setNameDraft] = useState<string>();
+  const [capacityDraft, setCapacityDraft] = useState<number>();
+  const [error, setError] = useState<RoomFieldError>();
+  const nameField = useRef<HTMLInputElement>(null);
+  const capacityField = useRef<HTMLDivElement>(null);
+
+  const name = nameDraft ?? room?.name ?? '';
+  const capacity = capacityDraft ?? room?.capacity ?? 2;
   const trimmed = name.trim();
   const duplicate =
-    trimmed &&
-    rooms.data?.some(
-      (other) =>
-        other.status === 'Active' &&
-        other.roomId !== room?.roomId &&
-        other.name.toLowerCase() === trimmed.toLowerCase(),
+    trimmed.length > 0 &&
+    Boolean(
+      rooms.data?.some(
+        (other) =>
+          other.status === 'Active' &&
+          other.roomId !== room?.roomId &&
+          other.name.toLowerCase() === trimmed.toLowerCase(),
+      ),
     );
 
-  function submit(action: 'save' | 'take') {
-    if (!preview) return;
-    if (action === 'save') {
-      if (!trimmed) return setError('empty');
-      if (!(capacity >= 1)) return setError('invalid');
-      if (preview === 'long' || preview === 'invalid') return setError(preview);
+  const focusField = (wrong: RoomFieldError) => {
+    if (fieldOf(wrong) === 'name') {
+      nameField.current?.focus();
+    } else {
+      capacityField.current?.querySelector('input')?.focus();
     }
-    if (preview === 'gone') return setError('gone');
-    if (preview === 'failed') return setError(action);
-    void navigate({ to: '/rooms', search: true });
-  }
+  };
 
   return {
     name,
     capacity,
     duplicate,
     error,
-    submit,
-    disabled: !preview || error === 'gone',
-    unchanged: room && trimmed === room.name && capacity === room.capacity,
+    nameField,
+    capacityField,
+    unchanged: room !== undefined && trimmed === room.name && capacity === room.capacity,
     rename(value: string) {
-      setName(value);
-      if (error === 'empty' || error === 'long') setError(undefined);
+      setNameDraft(value);
+      if (error === 'empty' || error === 'long') {
+        setError(undefined);
+      }
     },
     resize(value: number) {
-      setCapacity(value);
-      if (error === 'invalid') setError(undefined);
+      setCapacityDraft(value);
+      if (error === 'invalid') {
+        setError(undefined);
+      }
+    },
+    clear() {
+      setNameDraft(undefined);
+      setCapacityDraft(undefined);
+      setError(undefined);
+    },
+    /** The server refused a field: keep everything typed and put the error at its field. */
+    refuse(wrong: RoomFieldError) {
+      setError(wrong);
+      focusField(wrong);
+    },
+    /** Values ready to send, or `undefined` with the error at the invalid field. */
+    checked() {
+      const wrong = roomDraftError(name, capacity);
+      setError(wrong);
+      if (wrong) {
+        focusField(wrong);
+        return undefined;
+      }
+
+      return { name: trimmed, capacity };
     },
   };
 }
+
+export type RoomDraft = ReturnType<typeof useRoomDraft>;

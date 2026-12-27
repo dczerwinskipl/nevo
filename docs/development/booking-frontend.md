@@ -211,5 +211,6 @@ once it is applied.
 | `reservation-taken`, `reservation-old-not-cancelled` | "Reserve again": somebody was faster, or the former reservation cannot be cancelled |
 | `reservation-room-unchecked`, `reservation-nights-unreadable` | whether the room is free cannot be checked; the taken nights cannot be read |
 | `dates`, `dates-over`, `dates-inactive`, `dates-taken`, `dates-pending`, `dates-slow`, `dates-unchecked`, `dates-unavailable`, `dates-failed`, `dates-refused` | changing stay dates and its proposal, expiry, availability-check and refusal states |
+| `room-list`, `room-loading`, `room-refused`, `room-capacity`, `room-gone`, `room-failed` | Rooms list and forced room action refusals (name too long, invalid capacity, taken out of use meanwhile, failed) |
 | `loading` | before the rights are read |
 | `normal` | the real answers again |

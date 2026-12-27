@@ -8,6 +8,7 @@ export {
   useReservation,
   useReservations,
   useRoomReservations,
+  useRoomReservationsState,
   useWaiting,
 } from './queries';
 export { confirmByOf, leftText, stateOf, type ReservationState } from './state';

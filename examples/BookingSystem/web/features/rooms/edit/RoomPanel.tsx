@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { DoorOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { isForbidden } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
@@ -12,8 +13,9 @@ import { RoomForm } from './RoomForm';
 /** The room of the panel among those of the chosen hotel. */
 function useRoom({ id }: PanelParams) {
   const rooms = useRooms(useHotel().hotelId);
+  const data = isForbidden(rooms.error) ? undefined : rooms.data;
 
-  return { rooms, room: rooms.data?.find((room) => room.roomId === id) };
+  return { rooms, data, room: data?.find((room) => room.roomId === id) };
 }
 
 export function useRoomTitle(params: PanelParams) {
@@ -26,13 +28,15 @@ export function useRoomTitle(params: PanelParams) {
 export function RoomPanel({ params }: { params: PanelParams }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { rooms, room } = useRoom(params);
+  const { rooms, data, room } = useRoom(params);
 
   if (room?.status === 'Active') return <RoomForm key={room.roomId} room={room} />;
 
   return (
     <PanelBody>
-      {room ? <Alert title={t('rooms.gone')} tone="attention" /> : rooms.data ? (
+      {room ? (
+        <Alert title={t('rooms.gone')} tone="attention" />
+      ) : data ? (
         <EmptyState
           actions={
             <Button variant="secondary" onClick={() => void navigate({ to: '/rooms', search: true })}>
@@ -51,9 +55,11 @@ export function RoomPanel({ params }: { params: PanelParams }) {
             </Button>
           }
           role="alert"
-          title={t('rooms.failed')}
+          title={t(isForbidden(rooms.error) ? 'noLongerAllowed.title' : 'rooms.failed')}
           tone="danger"
-        />
+        >
+          {isForbidden(rooms.error) ? t('noLongerAllowed.hint') : undefined}
+        </Alert>
       ) : (
         <Skeleton className="h-24" />
       )}

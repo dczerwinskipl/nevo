@@ -1,0 +1,74 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useNotify } from '../../../shared/notify';
+import { registerRoom } from '../api';
+import { roomsKey, type Room } from '../read-model';
+import { fieldOf } from './roomRefusal';
+import type { RoomChange } from './useRoomChange';
+import type { RoomDraft } from './useRoomDraft';
+
+/** "Add room". Every try of one panel uses the same id, and `room.already-registered` counts as success. */
+export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change: RoomChange) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const router = useRouter();
+  const queries = useQueryClient();
+  const notify = useNotify();
+  const [roomId] = useState(() => crypto.randomUUID());
+
+  const openAfterAdd = (targetHotelId: string) => {
+    if (router.latestLocation.pathname !== '/rooms/new') {
+      return;
+    }
+    const inList = queries.getQueryData<readonly Room[]>(roomsKey(targetHotelId))?.some((room) => room.roomId === roomId);
+    if (inList) {
+      void navigate({ to: '/rooms/$roomId', params: { roomId }, search: true, replace: true, resetScroll: false });
+    } else {
+      void navigate({ to: '/rooms', search: true, replace: true, resetScroll: false });
+    }
+  };
+
+  async function add() {
+    if (!hotelId) {
+      return;
+    }
+    const values = draft.checked();
+    if (!values) {
+      return;
+    }
+    const targetHotelId = hotelId;
+    const answer = await change.send('save', () => registerRoom({ roomId, hotelId: targetHotelId, ...values }));
+    if (answer === undefined) {
+      return;
+    }
+    if (answer !== 'done' && answer !== 'registered') {
+      if (fieldOf(answer)) {
+        draft.refuse(answer as 'empty' | 'long' | 'invalid');
+        change.answered();
+      } else {
+        change.answered({ action: 'save', kind: answer });
+      }
+      return;
+    }
+    notify(t('rooms.added', { room: values.name }));
+    const read = await change.readAgain(targetHotelId);
+    change.answered(read ? undefined : { action: 'save', kind: 'unread' });
+    if (read) {
+      openAfterAdd(targetHotelId);
+    }
+  }
+
+  return {
+    roomId,
+    add,
+    /** After "done, but not read": reads only, without registering again. */
+    async readOnly() {
+      if (hotelId && (await change.readOnly(hotelId))) {
+        openAfterAdd(hotelId);
+      }
+    },
+  };
+}

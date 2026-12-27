@@ -50,25 +50,39 @@ export function useReservation(reservationId: string, chosenHotelId: string | un
   };
 }
 
-/** The current reservations of one room, all of them. Missing while they are not known. */
-export function useRoomReservations(hotelId: string | undefined, roomId: string | undefined) {
-  const { data } = useQuery({
+/** The current reservations of one room, all of them, with whether they are still loading. */
+export function useRoomReservationsState(hotelId: string | undefined, roomId: string | undefined) {
+  const enabled = hotelId !== undefined && roomId !== undefined;
+  const query = useQuery({
     queryKey: [...reservationsKey(hotelId), 'room', roomId],
     queryFn: async () => {
       const rows: Reservation[] = [];
       for (;;) {
-        const query = { hotelId: hotelId!, view: 'Current' as const, roomId, skip: rows.length, take: WHOLE_PAGE };
-        const page = await findReservations(query);
+        const page = await findReservations({
+          hotelId: hotelId!,
+          view: 'Current' as const,
+          roomId,
+          skip: rows.length,
+          take: WHOLE_PAGE,
+        });
         rows.push(...page.items);
         if (rows.length >= page.total || page.items.length === 0) {
           return rows;
         }
       }
     },
-    enabled: hotelId !== undefined && roomId !== undefined,
+    enabled,
   });
 
-  return data;
+  return {
+    rows: isForbidden(query.error) ? undefined : query.data,
+    loading: enabled && query.isPending && !query.isError,
+  };
+}
+
+/** The current reservations of one room, all of them. Missing while they are not known. */
+export function useRoomReservations(hotelId: string | undefined, roomId: string | undefined) {
+  return useRoomReservationsState(hotelId, roomId).rows;
 }
 
 /** A view of the reservations of a hotel, page by page. */

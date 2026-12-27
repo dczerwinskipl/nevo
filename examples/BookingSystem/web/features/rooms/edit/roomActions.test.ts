@@ -1,0 +1,414 @@
+// @vitest-environment jsdom
+/** The actions on a room, on the pages of the application, with a network that answers as the services do. */
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createBookingRouter } from '../../../app/router';
+import { A, open, replyWith, settle, wideWindow, type Reply } from '../../../test-support/application';
+import type { Room } from '../read-model';
+
+vi.mock('../../../shared/session', () => ({
+  currentToken: () => 'token',
+  currentUserName: () => 'maria',
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  signOutEverywhere: vi.fn(),
+}));
+
+const R1 = '30000000-0000-0000-0000-000000000001';
+const R2 = '30000000-0000-0000-0000-000000000002';
+const R3 = '30000000-0000-0000-0000-000000000003';
+
+interface StayRow {
+  reservationId: string;
+  hotelId: string;
+  roomId: string;
+  roomName: string;
+  start: string;
+  end: string;
+  status: 'Confirmed' | 'Pending';
+  confirmBy: string | null;
+  proposal: null;
+}
+
+let roomsList: Room[];
+let staysByRoom: Record<string, StayRow[]>;
+let canReadReservations: boolean;
+let roomsReadFails: number | false;
+let staysReadFails: boolean;
+let writes: { path: string; body: Record<string, unknown> }[];
+let answers: (Reply | ((body: Record<string, unknown>) => Reply))[];
+
+const refusal = (status: number, nevoCode?: string): Reply => ({
+  status,
+  body: { nevoOutcome: 'failed', nevoCode },
+});
+
+const stayRow = (id: string, roomId: string, status: 'Confirmed' | 'Pending'): StayRow => ({
+  reservationId: id,
+  hotelId: A,
+  roomId,
+  roomName: 'A 101',
+  start: '2026-12-28',
+  end: '2026-12-30',
+  status,
+  confirmBy: status === 'Pending' ? '2026-12-28T12:00:00Z' : null,
+  proposal: null,
+});
+
+function server() {
+  replyWith((url, { method, body }) => {
+    const path = url.pathname.replace('/api', '');
+    if (path.endsWith('/my-rights')) {
+      const service = path.split('/')[1] as 'rooms' | 'availability' | 'reservations';
+      const permissions = {
+        rooms: ['hotels.manage', 'rooms.manage', 'rooms.read'],
+        availability: ['availability.read'],
+        reservations: canReadReservations ? ['reservations.read', 'reservations.manage'] : [],
+      }[service];
+
+      return {
+        body: {
+          rights: permissions.map((permission) => ({ permission, allHotels: false, hotels: [A] })),
+        },
+      };
+    }
+    if (path === '/hotels') {
+      return { body: { items: [{ hotelId: A, name: 'Hotel A' }], total: 1 } };
+    }
+    if (method === 'POST') {
+      const sent = body as Record<string, unknown>;
+      writes.push({ path, body: sent });
+      const answer = answers.shift();
+      if (answer) {
+        return typeof answer === 'function' ? answer(sent) : answer;
+      }
+      if (path === '/rooms') {
+        roomsList = [
+          ...roomsList,
+          {
+            roomId: sent.roomId as string,
+            hotelId: sent.hotelId as string,
+            name: sent.name as string,
+            capacity: sent.capacity as number,
+            status: 'Active',
+          },
+        ];
+      } else if (path === '/rooms/change') {
+        roomsList = roomsList.map((room) =>
+          room.roomId === sent.roomId
+            ? { ...room, name: sent.name as string, capacity: sent.capacity as number }
+            : room,
+        );
+      } else if (path === '/rooms/deactivate') {
+        roomsList = roomsList.map((room) => (room.roomId === sent.roomId ? { ...room, status: 'Inactive' } : room));
+      }
+      return { body: {} };
+    }
+    if (path === '/rooms') {
+      if (roomsReadFails) {
+        return refusal(roomsReadFails);
+      }
+      return { body: { items: roomsList, total: roomsList.length } };
+    }
+    if (path === '/reservations/find') {
+      if (staysReadFails) {
+        return refusal(500);
+      }
+      const roomId = url.searchParams.get('roomId');
+      const skip = Number(url.searchParams.get('skip') ?? 0);
+      const take = Number(url.searchParams.get('take') ?? 20);
+      const all = roomId ? (staysByRoom[roomId] ?? []) : [];
+      return { body: { items: all.slice(skip, skip + take), total: all.length } };
+    }
+    return undefined;
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  wideWindow();
+  roomsList = [
+    { roomId: R1, hotelId: A, name: 'A 101', capacity: 2, status: 'Active' },
+    { roomId: R2, hotelId: A, name: 'A 1000', capacity: 4, status: 'Active' },
+    { roomId: R3, hotelId: A, name: 'A 001', capacity: 2, status: 'Inactive' },
+  ];
+  staysByRoom = {
+    [R1]: [stayRow('s1', R1, 'Confirmed'), stayRow('s2', R1, 'Pending')],
+    [R2]: [],
+  };
+  canReadReservations = true;
+  roomsReadFails = false;
+  staysReadFails = false;
+  writes = [];
+  answers = [];
+  server();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const panel = () => document.querySelector<HTMLElement>('[data-panel]')!;
+
+describe('adding a room', () => {
+  it('registers a room, notifies, and opens its panel', async () => {
+    const { router } = await open('/rooms/new', createBookingRouter);
+
+    fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: '  A 202  ' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.path).toBe('/rooms');
+    expect(writes[0]!.body).toMatchObject({ hotelId: A, name: 'A 202', capacity: 2 });
+    const newId = writes[0]!.body.roomId as string;
+    expect(router.latestLocation.pathname).toBe(`/rooms/${newId}`);
+    expect(screen.getByText('Room added: A 202. It can be reserved in a moment.')).toBeTruthy();
+  });
+
+  it('shows a duplicate hint for an existing active name and still allows adding', async () => {
+    await open('/rooms/new', createBookingRouter);
+
+    fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: 'a 101' } });
+    expect(within(panel()).getByText('A room in use already has this name. They are easy to mix up.')).toBeTruthy();
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.body).toMatchObject({ name: 'a 101', capacity: 2 });
+  });
+
+  it('keeps the typed draft when the server refuses name or capacity', async () => {
+    answers = [refusal(409, 'room.name-too-long'), refusal(409, 'room.invalid-capacity')];
+    await open('/rooms/new', createBookingRouter);
+
+    const nameInput = within(panel()).getByLabelText<HTMLInputElement>('Room name');
+    fireEvent.change(nameInput, { target: { value: 'A 303' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    expect(within(panel()).getByText('The name can have at most 100 characters.')).toBeTruthy();
+    expect(nameInput.value).toBe('A 303');
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+    expect(within(panel()).getByText('The room must be for at least one person.')).toBeTruthy();
+    expect(nameInput.value).toBe('A 303');
+  });
+
+  it('retries with the same roomId after a lost answer and treats room.already-registered as success', async () => {
+    answers = [
+      () => {
+        throw new TypeError('Failed to fetch');
+      },
+      (sent) => {
+        roomsList = [
+          ...roomsList,
+          {
+            roomId: sent.roomId as string,
+            hotelId: sent.hotelId as string,
+            name: sent.name as string,
+            capacity: sent.capacity as number,
+            status: 'Active',
+          },
+        ];
+        return refusal(409, 'room.already-registered');
+      },
+    ];
+    const { router } = await open('/rooms/new', createBookingRouter);
+
+    fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: 'A 404' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    expect(writes).toHaveLength(2);
+    expect(writes[0]!.body.roomId).toBe(writes[1]!.body.roomId);
+    expect(router.latestLocation.pathname).toBe(`/rooms/${writes[0]!.body.roomId as string}`);
+    expect(screen.getByText('Room added: A 404. It can be reserved in a moment.')).toBeTruthy();
+  });
+
+  it('says done but unread when the list read fails after adding, and Try again only reads', async () => {
+    answers = [
+      (sent) => {
+        roomsList = [
+          ...roomsList,
+          {
+            roomId: sent.roomId as string,
+            hotelId: sent.hotelId as string,
+            name: sent.name as string,
+            capacity: sent.capacity as number,
+            status: 'Active',
+          },
+        ];
+        roomsReadFails = 500;
+        return { body: {} };
+      },
+    ];
+    const { router } = await open('/rooms/new', createBookingRouter);
+
+    fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: 'A 505' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }));
+    await settle();
+
+    expect(within(panel()).getByText('Done, but the present state could not be read')).toBeTruthy();
+    expect(writes).toHaveLength(1);
+
+    roomsReadFails = false;
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Try again' }));
+    await settle();
+
+    expect(writes).toHaveLength(1);
+    expect(router.latestLocation.pathname).toBe(`/rooms/${writes[0]!.body.roomId as string}`);
+  });
+});
+
+describe('changing a room', () => {
+  it('sends both name and capacity, updates the list, and notifies', async () => {
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    const save = within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Save changes' });
+    expect(save.disabled).toBe(true);
+
+    fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: 'A 101 bis' } });
+    expect(save.disabled).toBe(false);
+
+    fireEvent.click(save);
+    await settle();
+
+    expect(writes).toEqual([{ path: '/rooms/change', body: { roomId: R1, name: 'A 101 bis', capacity: 2 } }]);
+    expect(screen.getByText('Changes saved: A 101 bis')).toBeTruthy();
+    expect(save.disabled).toBe(true);
+  });
+
+  it('shows that the room was just taken out of use on room.inactive and refreshes the list', async () => {
+    answers = [
+      () => {
+        roomsList = roomsList.map((room) => (room.roomId === R1 ? { ...room, status: 'Inactive' } : room));
+        return refusal(409, 'room.inactive');
+      },
+    ];
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: 'A 101 new' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Save changes' }));
+    await settle();
+
+    expect(within(panel()).getByText('This room was just taken out of use')).toBeTruthy();
+  });
+
+  it('keeps the typed draft on a lost answer, concurrency conflict, or 403', async () => {
+    answers = [
+      () => {
+        throw new TypeError('Network lost');
+      },
+      refusal(409, 'concurrency-conflict'),
+      refusal(403),
+    ];
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    const nameInput = within(panel()).getByLabelText<HTMLInputElement>('Room name');
+    fireEvent.change(nameInput, { target: { value: 'A 101 draft' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Save changes' }));
+    await settle();
+
+    expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
+    expect(nameInput.value).toBe('A 101 draft');
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Save changes' }));
+    await settle();
+    expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
+    expect(nameInput.value).toBe('A 101 draft');
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Save changes' }));
+    await settle();
+    expect(within(panel()).getByText('You no longer have access to this')).toBeTruthy();
+    expect(nameInput.value).toBe('A 101 draft');
+  });
+});
+
+describe('taking a room out of use', () => {
+  it('counts unconfirmed reservations across all pages of the read', async () => {
+    staysByRoom[R1] = [
+      ...Array.from({ length: 98 }, (_, i) => stayRow(`c${i}`, R1, 'Confirmed')),
+      stayRow('p1', R1, 'Pending'),
+      stayRow('p2', R1, 'Pending'),
+      stayRow('c99', R1, 'Confirmed'),
+      stayRow('p3', R1, 'Pending'),
+    ];
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take out of use' }));
+    await settle();
+
+    expect(within(panel()).getByText(/3 reservations are not confirmed\./)).toBeTruthy();
+  });
+
+  it('still allows taking out of use when reservations cannot be read', async () => {
+    staysReadFails = true;
+    const { router } = await open(`/rooms/${R1}`, createBookingRouter);
+
+    expect(
+      within(panel()).getByText('It is not known whether the room has reservations. Confirmed ones stay valid.'),
+    ).toBeTruthy();
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take out of use' }));
+    await settle();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }));
+    await settle();
+
+    expect(writes).toEqual([{ path: '/rooms/deactivate', body: { roomId: R1 } }]);
+    expect(router.latestLocation.pathname).toBe('/rooms');
+    expect(screen.getByText('Room taken out of use: A 101')).toBeTruthy();
+  });
+
+  it('leaves the question open on double-click without deactivating', async () => {
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    const pointer = { detail: 1, clientX: 10, clientY: 100 };
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take out of use' }), pointer);
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }), pointer);
+    await settle();
+
+    expect(writes).toHaveLength(0);
+    expect(within(panel()).getByRole('button', { name: 'Keep room' })).toBeTruthy();
+  });
+
+  it('shows failure on a lost answer and handles room.inactive meanwhile', async () => {
+    answers = [
+      () => {
+        throw new TypeError('Failed to fetch');
+      },
+      () => {
+        roomsList = roomsList.map((room) => (room.roomId === R1 ? { ...room, status: 'Inactive' } : room));
+        return refusal(409, 'room.inactive');
+      },
+    ];
+    await open(`/rooms/${R1}`, createBookingRouter);
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take out of use' }));
+    await settle();
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }));
+    await settle();
+
+    expect(within(panel()).getByText('Could not take the room out of use')).toBeTruthy();
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }));
+    await settle();
+
+    expect(within(panel()).getByText('This room was just taken out of use')).toBeTruthy();
+  });
+
+  it('shows no longer allowed when reading the room list returns 403', async () => {
+    roomsReadFails = 403;
+    await open('/rooms', createBookingRouter);
+
+    expect(screen.getByText('You no longer have access to this')).toBeTruthy();
+  });
+});
