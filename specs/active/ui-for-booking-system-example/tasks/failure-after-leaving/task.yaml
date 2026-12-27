@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: failure-after-leaving
+title: Tell a failure that comes after its panel was left
+type: ui-implementation
+status: draft
+dependsOn:
+  - whole-application-check
+origin:
+  kind: session
+  sessionId: 7f198569-4a03-4452-88cd-c7ee7786ebcb
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: one-reservation
+    required: true
+  - kind: specification-document
+    id: ux
+    section: narrow-window
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: actions
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true

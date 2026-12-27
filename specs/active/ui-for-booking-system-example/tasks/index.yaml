@@ -27,3 +27,4 @@ tasks:
   - id: rooms-place
   - id: whole-application-check
   - id: describe-the-ui
+  - id: failure-after-leaving

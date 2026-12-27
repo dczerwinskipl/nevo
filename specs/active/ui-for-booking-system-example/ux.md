@@ -188,6 +188,14 @@ The owner also decided on the mocks. S2 and S4 were replaced when the screens we
   present state could not be read, with "Try again", which reads and does not repeat the action.
 - **Slow:** the pressed button shows a spinner and the present form of its verb ("Reserving"), and no other action can be used. After 2 seconds a line above the button says that it takes longer than usual.
 - **An action failed:** the message stands directly above the button that was pressed, so it is seen without scrolling, and the button tries again.
+- **An action failed after the user had left its panel** (decided by the owner on 2026-12-27): a message above the list says what failed and for what, until the user closes it. The same for all panels.
+  - Left means that the step with the pressed button is no longer open: another row, another step, the panel closed, another place or another hotel. The user is not asked before leaving.
+  - Failed means every answer after which the panel would not say that it is done: no answer, 500 or a refusal. Also when "Reserve again" could not cancel the old reservation. Not when only the reading after a done
+    action failed.
+  - It stands above the list of the place where the user is then, and goes along to the other places. It names the room and the days of a reservation, the room, or the hotel; when it is about something in another hotel
+    than the chosen one, also that hotel.
+  - It has only "Close". Several failures stand under each other, the newest first, and each is closed on its own. Loading the page again or signing out ends them.
+  - A failure is told in one place: above the button while its step is open, otherwise above the list. On a phone an open panel covers the list, so the message is seen when the panel is closed.
 - **A double click never does two things.** This holds for every bar of actions at the bottom of a panel. A click does nothing when it lands in the same place as the click before it, and the button there has appeared or has got another
   meaning less than 0.7 seconds ago: a panel or a step opened, a question opened, the state changed, an answer came, "Somebody has just changed this reservation" appeared. Such a click starts the 0.7 seconds again. For
   the keyboard "the same place" is a key pressed twice. A quick click somewhere else works at once, and the button does not look different.
@@ -443,6 +451,8 @@ Small decisions of the designer, made when the screens were described. None chan
 21. A stay in A 104, "Change dates", "Reserve the next nights": A 104 stands first as "The same room". Choose days in which it is taken: the panel says so and shows the others.
 22. `anna` opens a reservation in hotel A, changes to hotel B, presses "Back" of the browser: "Hotel A" is on top of the navigation again, and the reservation stands beside the list of hotel A. The same from the summary
     of a new reservation in hotel A: "Hotel B" stays, and step 1 shows the same days with the rooms of hotel B.
+23. Stop Availability, press "Confirm reservation" and open another row before the answer: above the list stands "Could not confirm the reservation" with the room and the days of the first one. It stays when other rows or
+    another place are opened, until it is closed. The same with "Save changes" of a room and "Save name" of a hotel, when their answer is slow and a failure.
 
 ## Texts
 
@@ -693,7 +703,7 @@ because of the size of the file: `Combobox`, `NumberInput`, `DatePicker` and `Da
 | Room filter · days | `Combobox` · `Popover` with the calendar. On a phone both in a `Drawer` from the bottom |
 | State, time that is left | Composition: text, `tabular-nums`, the colour `status-attention` for the time only |
 | Facts | `DescriptionList` |
-| Messages | `Alert` (failed, no longer free, changed by somebody), `InlineNote` (hints, slow answer), `Toast` (done) |
+| Messages | `Alert` (failed, also above the list after its panel was left; no longer free, changed by somebody), `InlineNote` (hints, slow answer), `Toast` (done) |
 | Rights not known | `Alert` (`attention`) with a small `secondary` `Button` in `actions` for a part, as for the other failures; `EmptyState` (`pane`) for all |
 | Name fields | `Field` with `TextInput` and `Field.Error` |
 | Question before something final | Composition at the bottom of the panel: a group named by its sentence, a `destructive` button and under it a `secondary` one, both in the full width |
