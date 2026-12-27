@@ -1,4 +1,4 @@
-import type { CalendarDate } from '@internationalized/date';
+import { type CalendarDate, getDayOfWeek, startOfWeek } from '@internationalized/date';
 import { cn, Typography, useWorkspaceCapabilities } from '@nevo/ui';
 import {
   CalendarCell,
@@ -33,27 +33,49 @@ export interface StayViewProps {
 }
 
 const HATCHED =
-  'bg-[repeating-linear-gradient(135deg,transparent_0,transparent_4px,var(--color-border-strong)_4px,var(--color-border-strong)_5px)]';
+  'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--color-content-muted)_38%,transparent)_0_1px,transparent_1px_5px)]';
+
+const WEEKS = 5;
+const ROW_GAP = 2;
+
+/**
+ * Makes the hatching run on from one night to the next. All cells show their own part of one pattern as large as
+ * the grid, so the stripes do not start again at each corner. The calendar has to be the CSS container.
+ */
+function hatchingAt(day: CalendarDate, firstShown: CalendarDate, rowHeight: number) {
+  const column = getDayOfWeek(day, 'en-GB', 'mon');
+  // The calendar pages by whole views, so the row of a day is its week counted from the first one, within a view.
+  const week = Math.floor(day.compare(firstShown) / 7);
+  const row = ((week % WEEKS) + WEEKS) % WEEKS;
+  const pitch = rowHeight + ROW_GAP;
+
+  return {
+    backgroundPosition: `calc(${-column} * 100cqw / 7) ${-row * pitch}px`,
+    backgroundSize: `100cqw ${WEEKS * pitch}px`,
+  };
+}
 
 /** The same five weeks as for choosing a stay, only for looking: they begin with the week of the arrival. */
 export function StayView({ stay, taken, today, locale, labels }: StayViewProps) {
   const { supportsSplit } = useWorkspaceCapabilities();
+  const rowHeight = supportsSplit ? 36 : 44;
+  const firstShown = startOfWeek(stay.arrival, 'en-GB', 'mon');
 
   return (
     <I18nProvider locale={locale}>
       <RangeCalendar
         aria-label={labels.calendar}
-        className="grid gap-1"
+        className="@container grid gap-1"
         defaultFocusedValue={stay.arrival}
         firstDayOfWeek="mon"
         isReadOnly
         selectionAlignment="start"
         value={null}
-        visibleDuration={{ weeks: 5 }}
+        visibleDuration={{ weeks: WEEKS }}
       >
         <CalendarHeading labels={labels} locale={locale} />
         <CalendarGrid
-          className="w-full table-fixed border-collapse"
+          className="w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-0.5"
           render={(props) => <table {...props} aria-label={labels.calendar} />}
           weekdayStyle="short"
         >
@@ -82,13 +104,14 @@ export function StayView({ stay, taken, today, locale, labels }: StayViewProps) 
                       day.compare(today) < 0 ? 'text-content-muted' : 'text-content-primary',
                       isTaken && HATCHED,
                       isTaken && 'text-content-secondary',
-                      present && 'border-y-2 border-content-primary bg-surface-selected text-content-primary',
-                      first && 'rounded-l-control border-l-2',
-                      last && 'rounded-r-control border-r-2',
+                      present && 'bg-surface-selected text-content-primary',
+                      first && 'rounded-l-control shadow-[inset_2px_0_0_var(--color-content-primary)]',
+                      last && 'rounded-r-control shadow-[inset_-2px_0_0_var(--color-content-primary)]',
                       isFocusVisible && 'ring-2 ring-focus-ring ring-inset',
                     )
                   }
                   date={day}
+                  style={isTaken ? hatchingAt(day, firstShown, rowHeight) : undefined}
                   render={(props) => {
                     const name = props['aria-label'] ?? '';
                     const named = present ? labels.presentDay(name) : name;
@@ -127,7 +150,7 @@ export function StayView({ stay, taken, today, locale, labels }: StayViewProps) 
       </RangeCalendar>
       {taken.size ? (
         <div className="mt-2 flex items-center gap-2">
-          <span aria-hidden className={cn('size-4', HATCHED)} />
+          <span aria-hidden className={cn('h-3 w-4 rounded-sm', HATCHED)} />
           <Typography as="span" className="text-content-secondary" variant="body-sm">
             {labels.takenKey}
           </Typography>

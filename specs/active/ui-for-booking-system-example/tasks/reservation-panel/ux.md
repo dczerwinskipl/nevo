@@ -45,7 +45,7 @@ is shown only with "Add reservation"; on a phone the focus returns to "Filters" 
 | "Change dates" cannot be used anywhere | Until the Task `change-stay-dates`, as the scope says |
 | A reservation with new dates has no actions, and the calendar does not show the new dates | They come with `change-stay-dates` |
 | The bar, the buttons, the toast and the frame of the panel are those of Nevo UI and of the earlier Tasks | The real components |
-| The stay in the calendar has one frame per week, also where it continues to the next week | As drawn in the mockup; departure is inside the frame |
+| The hatching of taken nights runs on from one night to the next, also between weeks | Asked by the owner; the mockup begins the stripes again in every night |
 | A departure day on which another stay arrives is hatched inside the frame | That night is taken; the mockup's data had no such case |
 | The key "taken nights" is shown also when the taken nights are in other weeks than those on the screen | So that it does not appear and go while moving between weeks |
 | A day far from now is written with its year in "Arrival" and "Departure" | So that years are told apart, as in the list |
