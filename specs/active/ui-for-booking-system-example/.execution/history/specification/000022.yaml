@@ -124,4 +124,11 @@ outcome:
     **Notes:** one new idea about Nevo UI (which step of a panel is shown). The two open ones were not touched; they are about Nevo UI and change nothing here.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-27T06:33:48.317Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 3821dad667aea9dbb123f3523fc30fd0c38529ecdfc9f9610b2b994a54b2e34b
