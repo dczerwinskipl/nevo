@@ -130,4 +130,16 @@ outcome:
     - specs/active/ui-for-booking-system-example/tasks/reservation-panel/phone-375.png
     - specs/active/ui-for-booking-system-example/tasks/reservation-panel/en-light-1440.png
 confirmation:
-  state: pending
+  state: rejected
+  at: 2026-12-27T11:14:55.526Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 1e1b304b147c3e9a7a8154014b68966f4d5c3d70ee4b920410113d84a7526631
+  feedback: |-
+    What looks ugly and its not matching mock:
+    - selection for reservation
+
+    One bug: all slots with stripped background have different start point of the background (corner of the slot?) so there is no continuatik. In that pattern. Can we start in the same position (position 0,0) or something, so this pattern continue?
