@@ -1,0 +1,135 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: hotels-place
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-27T09:41:08.773Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 763b7185-88aa-4332-8713-942ce283c0da
+hostData:
+  kind: agent-attempt
+  attemptId: 2d7476e0-1385-4674-b3f8-a888a268727a
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 3f75f5a683da9031d9c68b09d7fe53a8aa6d807c807317964208f87a50c99b61
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T09:46:32.697Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 763b7185-88aa-4332-8713-942ce283c0da
+requestDigest: 8210ade3f98639af5f0d2f3964bef6c0eee70a3bc13e8583071b17b5bc45d5ce
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** Hotels works with the real API, looks like the accepted screens, and follows the rules for React code. Three minor findings, in rare sequences; none loses or damages data on the server.
+
+    **Read:** the whole feature `hotels`, the changes in `app`, `shared`, `made-up.ts`, `test-support`, the tests, `booking-frontend.md` and `ux.md` of the Task, against `task.md`, the Hotels parts of `ux.md` and `backend.md`, and `development.react-code`.
+    - Structure: one hook for each action over `useHotelChange`, refusals in a plain function, requests in `api.ts`, no new direction between features.
+    - Made-up data: only in `made-up.ts`, only with a chosen state; `whole-application-check` deletes the file. The document lists the states in which nothing is sent.
+    - Texts in both languages agree with the table in `ux.md`.
+
+    **Checks I ran**
+    - Eight temporary probes on the pages of the application (deleted). They gave the three findings and one note. As expected: a 404 on renaming (manager, and right for all hotels), deleting the chosen and the last hotel, spaces around an unchanged name, an empty name.
+    - Edge, running Compose UI (same file names as `web/dist`), real API as `anna`, 1440 px, English: opening, empty name, naming the third hotel, name at once in list and picker, keyboard through the question, double click on "Delete hotel" (nothing sent), deleting, hint about a taken name, Hotel B with its reason, `/hotels/new` and an unknown hotel lead to the start page. The focus went where `ux.md` says. The third hotel has no name again, as before.
+    - Edge with rights for all hotels and hotels answered in the browser: 1440 en light, 1024 pl dark, 375 pl light, 320 en dark, names of 100 characters. List, new hotel, lost answer, question, refusal because of rooms, deleting. Nothing scrolls sideways, no script error, edges of field and buttons agree within 1 px.
+
+    **Accepted from the implementer, not repeated:** typecheck, 285 tests, build, `docs check`; two windows (`hotel.already-added`), the real `hotel.has-rooms`, AC19 over HTTP as `maria`.
+
+    **Not checked by anybody:** screen reader, real phone, GitHub CI, the right for all hotels against the real API. I did not look at every state in all 16 combinations of width, language and theme, and did not put the screens beside the prototype again; I compared them with the accepted pictures. No .NET file changed, so no .NET build or tests.
+
+    **Notes added:** one gives the three findings to `whole-application-check`; one, for the owner, is about a failure that comes after the user has left the panel, which `ux.md` does not settle for any panel.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: "examples/BookingSystem/web/features/hotels/edit/HotelForm.tsx: `reason` of the action `delete`"
+        severity: minor
+        text: "The reason why \"Delete hotel\" cannot be used disappears. After the server refused because of rooms, `reason` is left out for good, because \"the message says it\". But the message goes with the next action: type another name, \"Save name\", and \"Delete hotel\" stays disabled with nothing that says why (seen in Edge at all four widths and in a temporary test). `ux.md`, Hotels, wants the reason under the button. Expected: leave the reason out only while the has-rooms message is on the screen (`change.failure?.kind === 'has-rooms'`), and show it whenever `hasRooms || refusedForRooms` otherwise, also when the number of rooms is not known. A test for refusal, then a saved name."
+      - id: F2
+        change: raised
+        place: "examples/BookingSystem/web/features/hotels/edit/useAddHotel.ts: answer `named` with another name"
+        severity: minor
+        text: '"Add hotel" can come to a dead end. The first try is done but its answer is lost (or only the reading after it fails), the user corrects the name and presses again: the same id gives `hotel.already-added`, the names differ, and the panel "New hotel" says "This hotel already has a name". Every further press gives the same, although the hotel was added by this very panel, with the former name (temporary test: three requests, the same message twice). Expected: when the list has the id of this panel, the hotel is there, so open its panel (keeping what was typed, if that is easy), where "Save name" renames it. A test for a lost answer followed by another name.'
+      - id: F3
+        change: raised
+        place: "examples/BookingSystem/web/features/hotels/edit/useAddHotel.ts: `openNew`"
+        severity: minor
+        text: 'A late answer can take the user out of a second "New hotel" panel. `openNew` asks only whether the address is `/hotels/new`, not whether it is still the same panel. Press "Add hotel", open another hotel, open "Add hotel" again and type: when the first answer comes, the panel changes to the first hotel and what was typed is gone (temporary test). `development.react-code`: an answer belongs to its request. Expected: navigate only while the panel that sent the request is still there. The present test covers only leaving to another address.'
