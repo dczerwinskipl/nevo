@@ -52,6 +52,6 @@ documents:
     path: mockups/booking-app.html
     type: mockup
     origin:
-      ref: artifact:b279c4e9-e35e-4c6e-a13b-d2e5a20bd132@6
+      ref: artifact:b279c4e9-e35e-4c6e-a13b-d2e5a20bd132@8
       sessionId: a7c1acef-1116-460e-8a64-8f5feefd96a7
-      revision: cba3742642944546239cbb6cf845c4d04ddb15ba136e3d4a4dfd00b2afe8f4c6
+      revision: dffcacb96cc970bf970759663398eae4e3f7d4f2cfc9a1c08d05a0bb874ac183
