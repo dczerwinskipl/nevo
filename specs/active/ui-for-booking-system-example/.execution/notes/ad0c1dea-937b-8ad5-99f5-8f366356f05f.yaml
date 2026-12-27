@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: ad0c1dea-937b-8ad5-99f5-8f366356f05f
+kind: issue
+title: "Calendar: the first Monday loses its date for a screen reader while a departure is chosen"
+body: |-
+  In the calendar for a stay, while a departure is being chosen, the first Monday of the five weeks is called only "Monday" for a screen reader; its date is missing.
+
+  `StayCalendar.tsx` removes the last part of the name of that day, because the library normally ends it with "First available date". While an arrival waits, the library gives those words to the first day that can be chosen, and the date is removed instead.
+
+  To see it: open a new reservation when today is not a Monday, press a day, and read the `aria-label` of the first cell.
+
+  Expected: remove the words only when they are there, or build the name of this day itself, with a test while an arrival waits. Found in the review of `choose-room`, attempt 2 (F5). This Task works in the same calendar next.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 4c6229f7-cebd-4d35-b27e-54f62082aab8
+  sessionId: 129ba780-a298-4a24-8c0d-84fd50424762
+  taskId: choose-room
+target:
+  taskId: reservation-panel
+refs:
+  - path: examples/BookingSystem/web/features/reservations/calendar/StayCalendar.tsx
+    line: 129
+createdAt: 2026-12-27T09:30:28.353Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
