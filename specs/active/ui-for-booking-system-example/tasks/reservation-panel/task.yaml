@@ -20,37 +20,37 @@ documents:
     path: panel-1440.png
     type: mockup
     origin:
-      ref: artifact:84d10c71-502f-4c12-99b9-8bec9a6dcba7@2
+      ref: artifact:84d10c71-502f-4c12-99b9-8bec9a6dcba7@3
       sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
-      revision: c6fe9a6eb2816605f3ce0a9252b3cf06e4e59f107d270bb2c1dcc05eb4558660
+      revision: edfabc4538ead3816b1e113d6b27d6ecc6107788b21925a74237cf6c6b882319
   - id: mockup-za2nrt
     path: states-1440.png
     type: mockup
     origin:
-      ref: artifact:f87093f4-c46f-4780-8b8d-fd92058d92d5@2
+      ref: artifact:f87093f4-c46f-4780-8b8d-fd92058d92d5@3
       sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
-      revision: cd0253f0e6e901503ffa34e22242d9e54bcb698fdce15b8f3ab373273e481b65
+      revision: 25654cb36417e208491967ab0a5e5589a0bcaf545b013d7dc1407ad1e694dd93
   - id: mockup-rqfmcj
     path: actions-1440.png
     type: mockup
     origin:
-      ref: artifact:9286432a-a49d-476b-8a8f-bc97d07507b3@2
+      ref: artifact:9286432a-a49d-476b-8a8f-bc97d07507b3@3
       sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
-      revision: a48263e12b719df26b40bc0b27698ecd74431e84594418fbfc4c9c0ff077ad3b
+      revision: c93ec37e6e331d24015a7dc1ec3718fa1c948ed359b37ae23a5e384c7bd50779
   - id: mockup-jwblky
     path: phone-375.png
     type: mockup
     origin:
-      ref: artifact:ec0db7ae-2681-4b74-b23e-7b8c20acc6db@2
+      ref: artifact:ec0db7ae-2681-4b74-b23e-7b8c20acc6db@3
       sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
-      revision: 976d0cfe6cb79e859383e4bfe458df083f7053f1cf9a57be3a18f6a01ec7c6ac
+      revision: e0febf4f44e65c96053d64b0570c3adfae2e91188b2706d8b5bfc06ed1c231d9
   - id: mockup-fwynec
     path: en-light-1440.png
     type: mockup
     origin:
-      ref: artifact:e3a385c7-b110-4c7c-be48-92e0bbd0e194@2
+      ref: artifact:e3a385c7-b110-4c7c-be48-92e0bbd0e194@3
       sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
-      revision: a74262565c6078e2cc4f2e033e29aef288a0c303a8dad002f3c5601cfa1215f9
+      revision: 5a14b299afd39d75f7a9cb2ee3129705b2a629e797e13640c9267762b720830a
 context:
   - kind: specification-document
     id: mockup
