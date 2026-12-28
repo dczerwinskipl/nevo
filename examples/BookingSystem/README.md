@@ -5,7 +5,7 @@ A hotel booking system whose modules run in one monolith or as microservices, wi
 
 ## Start
 
-With Docker (Linux containers), a trusted local HTTPS certificate, and Node 24
+With Docker (Linux containers), the .NET 10 SDK, a trusted development certificate (`dotnet dev-certs https --trust`) and Node 24
 ([prerequisites](../../docs/development/local-setup.md#example-applications)), you can start the booking system with
 either Docker Compose or .NET Aspire. Both use the same ports, so run one at a time.
 
@@ -19,9 +19,19 @@ docker compose up --build --wait       # starts ui, identity, rooms, availabilit
 node demo/demo-data.mjs microservices  # creates the demo users, hotels, rooms and coming reservations
 ```
 
-Open the UI at `http://localhost:7209` and sign in with one of the demo users (`maria`, `ewa`, `rafal`, `anna`, `piotr`;
-password `Booking-demo-2026`). A new `.env` needs an empty SQL volume (`docker compose down -v`) so SQL Server
-initializes with the new password.
+#### Confirm your first reservation
+
+1. Open <http://localhost:7209> and sign in as `maria` with `Booking-demo-2026`. She manages Hotel A.
+2. In **Reservations**, choose **Add reservation** (+). Leave the party size at one and pick two consecutive
+   future days for arrival and departure. Try a week ahead if both rooms are taken.
+3. Select a free room. Check the room and dates in **Summary**, then choose **Reserve room**.
+4. The room is only held. While the timer runs, choose **Confirm reservation**. Look for **Confirmed** in the panel.
+
+Try **Rooms** as Maria, or sign out and use the same password with `anna` to switch hotels.
+`rafal` works at reception, `piotr` plans maintenance and `ewa` manages Hotel B.
+
+Keep the generated `.env` with its SQL volume. If you need fresh passwords and can discard all demo data,
+`docker compose down -v` removes the volume before you regenerate `.env`.
 
 | Container | Address | Role |
 |---|---|---|
@@ -43,11 +53,14 @@ dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profil
 dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile microservices
 ```
 
-Run one setup at a time. Then create the demo users and rooms (Node 24):
+Run one setup at a time. In another terminal, seed the matching setup (Node 24):
 
 ```bash
 node examples/BookingSystem/demo/demo-data.mjs monolith       # or: microservices
 ```
+
+For UI development use the microservices profile and [start Vite](../../docs/development/booking-frontend.md#commands).
+Use Swagger for the monolith.
 
 ## Projects
 
