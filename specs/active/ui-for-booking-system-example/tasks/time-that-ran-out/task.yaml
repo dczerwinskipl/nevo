@@ -2,7 +2,7 @@ schemaVersion: 1
 id: time-that-ran-out
 title: Say clearly what happened to a time that ran out
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - whole-application-check
 origin:

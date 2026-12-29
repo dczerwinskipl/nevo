@@ -12,7 +12,12 @@ run:
     version: 1
     revision: 9540b7bc13c0d7b69a6c5644795462cdf6b0fcb34f55a6c9abaa57269fbae1a2
   position:
-    state: awaiting-confirmation
-    step: breakdown-review
-    attempt: 5
+    state: active
+    step: implementation
+    attempt: 3
   lastEntry: 29
+  active:
+    step: implementation
+    attempt: 3
+    sequence: 30
+    startedAt: 2026-12-29T13:43:12.111Z

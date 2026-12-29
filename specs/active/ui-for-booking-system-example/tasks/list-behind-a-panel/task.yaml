@@ -2,7 +2,7 @@ schemaVersion: 1
 id: list-behind-a-panel
 title: Show no list of a hotel without the right to it
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - whole-application-check
 origin:

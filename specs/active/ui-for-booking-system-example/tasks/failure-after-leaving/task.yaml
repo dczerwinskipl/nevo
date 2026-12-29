@@ -2,7 +2,7 @@ schemaVersion: 1
 id: failure-after-leaving
 title: Tell a failure that comes after its panel was left
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - whole-application-check
 origin:

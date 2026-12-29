@@ -134,4 +134,11 @@ outcome:
     - `propose-toast-placement` needs access to nevo-specflow.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-29T13:43:12.111Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 7f4fdaa7cadb622541191388244e1ad1e93e5c1ab704f9b421d8225bcd803791
