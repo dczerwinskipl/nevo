@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 22802c9c-27d7-8c01-8b9f-0b564371e9bf
+kind: issue
+title: Say in the front end document what the list behind a panel does
+body: |-
+  `development.booking-frontend`, "A panel of another hotel", says what the panel shows until the hotel is known, but not what the list behind it does. Add the new
+  rule there in a sentence: without the right to reservations in the chosen hotel the list is neither read nor shown, and an unknown right is not a missing one.
+  Then run `nevo-specflow docs check`. The Task does not name the document.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 5
+  attemptId: f48bb39a-3d5f-405f-b8a7-dcc1aa7d9865
+  sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+target:
+  taskId: list-behind-a-panel
+refs:
+  - path: docs/development/booking-frontend.md
+    line: 125
+createdAt: 2026-12-29T13:38:58.198Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

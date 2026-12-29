@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: f5eeef0e-0f29-8baf-a3b9-101c3bd28713
+kind: issue
+title: A lost focus also drops the waiting arrival
+body: |-
+  One more place to look at, not proven. `StayCalendar.tsx` uses `commitBehavior="reset"`, and `useRangeCalendar` of react-aria then drops the waiting arrival
+  on **every blur** out of the calendar (`onBlur` → `setAnchorDate(null)`), and on a pointer released outside it. When something takes the focus between the two
+  presses, for example a heading that gets the focus after the panel was opened or read, the second press counts as a new arrival. The panel then says
+  "Now choose the day of departure.", which is what the failed run showed.
+
+  Check who moves the focus after `/reservations/{id}/dates` is opened directly while the computer is busy (`shared/panel/useFocusAfterMove.ts`,
+  `app/useNavigationFocus.ts`, Nevo UI itself). If this is the cause, a user who presses quickly can lose the arrival too, so it would not be only the test.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 5
+  attemptId: f48bb39a-3d5f-405f-b8a7-dcc1aa7d9865
+  sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+target:
+  taskId: steady-change-dates-test
+refs:
+  - path: examples/BookingSystem/web/features/reservations/calendar/StayCalendar.tsx
+createdAt: 2026-12-29T13:38:56.576Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
