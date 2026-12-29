@@ -1,0 +1,131 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: left-panel-stays-left
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-29T21:15:06.304Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 11c80085-cf89-4a04-8b9f-dbaea24764ad
+hostData:
+  kind: agent-attempt
+  attemptId: 37e6e86a-f6db-4ee4-ac26-4cce9fb28fb0
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: aa38b6aee28b41d09bd157c10b20cafb90033b2329032497e73729eb7e7b7b69
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T21:18:47.562Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 11c80085-cf89-4a04-8b9f-dbaea24764ad
+requestDigest: 13ad5f1f301648a0c35fb42ff421c209b06c93eafa48a9370c813b05f0df5c0d
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** Both findings are solved, and no new one was found. With what attempt 1 of the review confirmed (the crash, the jumps, the one rule for a panel that was left), the whole Task holds.
+
+    ## What I judged
+
+    The change since attempt 1 (`c24367b4`). `overtaken()` and `drop()` are additions to `useStepAnswer`; the hooks of the reservations use neither and behave as before. The latest press is kept above the pages, so it also counts when the layout builds the panel again. `development.booking-frontend` has the rule.
+
+    ## Checks I ran
+
+    - `hotelActions.test.ts` and `roomActions.test.ts`: 93 passed.
+    - Temporary tests and changed copies of the room hook, removed again: see the answers to F1 and F2.
+
+    ## Accepted from the implementer, not repeated
+
+    Typecheck, all 550 tests, build, docs check, and the 8 browser runs for a room and a hotel at 375 and 1440 px. I did not open the application again in this attempt: no text or layout changed since I looked at it.
+
+    ## Not covered
+
+    1024 and 320 px, Polish and the light theme.
+
+    ## Open, outside this Task
+
+    Note 089e32c3 is right from reading the code: the reading after a done save can still show a newer failed save as done. It is older than this Task and in no Task yet, so the owner has to give it to one.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: An overtaken "Try again" returns before it touches the message or the address, in both hooks. The new tests of the rooms fail with the hook of attempt 1 (4 failed) and pass now. Three more cases tried in a temporary test, all right - the newer action pressed in a panel that was built again, a failed "Take out of use" after "Try again" of a save, and "Try again" pressed twice.
+      - id: F2
+        change: verified
+        text: With a readOnly that reads nothing, the "Take out of use" cases fail now, also the one for a panel that was left.
