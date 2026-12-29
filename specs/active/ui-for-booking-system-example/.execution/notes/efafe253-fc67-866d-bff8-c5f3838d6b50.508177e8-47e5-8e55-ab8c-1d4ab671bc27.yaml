@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 508177e8-47e5-8e55-ab8c-1d4ab671bc27
+noteId: efafe253-fc67-866d-bff8-c5f3838d6b50
+previous: e2a43d6c-eb30-84c3-8642-ea58f5f39114
+at: 2026-12-29T14:49:35.282Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 076a0478-6dab-41df-97b4-829906871a65
+  sessionId: c29fb396-3c5c-497d-8a94-91cb5725987a
+  taskId: propose-toast-placement
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Opened https://github.com/dczerwinskipl/nevo-specflow/issues/580 with the proposal for a setting of the place of ToastViewport, and named it in the comment at the workaround. The change of Nevo UI and removing the workaround are not part of this Task.
+  refs:
+    - path: examples/BookingSystem/web/shared/notify.tsx
+      line: 28
+      endLine: 32

@@ -26,7 +26,8 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
           </Toast>
         ) : null}
         {/* Placed below the header so short messages never cover the panel ActionBar at the bottom.
-            Workaround until Nevo UI adds a placement prop to ToastViewport. */}
+            Workaround until Nevo UI has a setting for the place of ToastViewport:
+            https://github.com/dczerwinskipl/nevo-specflow/issues/580 */}
         <ToastViewport className="bottom-auto top-14" />
       </ToastProvider>
     </Notify>
