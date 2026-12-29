@@ -1,0 +1,121 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: steady-change-dates-test
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-29T16:58:15.794Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: c0ff91f7-55b7-42e5-8489-60de053edc44
+hostData:
+  kind: agent-attempt
+  attemptId: 8a8c17c9-7ec9-47b3-880c-0c2d6eb81b9d
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: cbb709f15e26451a15fe7b89806b65195147f5e731dcf2b3f21b9f8cd59c04b1
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-29T17:49:37.777Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: c0ff91f7-55b7-42e5-8489-60de053edc44
+requestDigest: 3fcb3c95fcc10710b10bb6eb22a51c4abface7e2ab008330b348615f7fa39a16
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    F1 fixed as the review proposed, in `examples/BookingSystem/web/app/changeDates.test.ts` only. `pickDays` no longer reads the focus: once the arrival cell is there, it lets the effects run and waits for an animation frame of its own before the first press, so the frame of Nevo UI has run. The wait for "Now choose the day of departure." stays, and the comment says why. No application code changed, no longer timeout, retry or skip.
+
+    The explanation in attempt 1 was incomplete: its wait could be met by the focus of `useFocusAfterMove` or of the previous step.
+
+    ## Checks after the change (in `examples/BookingSystem/web`)
+    - Test file with every frame delayed by 150, 200, 250 and 300 ms, each twice: 37 of 37 passed in all 8 runs (temporary setup, removed).
+    - Test file with the review's ordered-frame setup (`MODE=tick`), seeds 7, 71, 99, 713, 4242, 31337 and fixed 16 and 600 ms: 37 of 37 passed in all 8 runs.
+    - `npm run typecheck`, `npm run build`: passed.
+    - `npm test -- app/changeDates.test.ts --maxWorkers=1`, 10 times: 37 passed each.
+    - `npm test -- --maxWorkers=2`, 10 times in a row: 36 files, 486 passed, 0 failed, 0 skipped each.
+
+    ## Not covered
+    - The ten runs "while the computer is busy" were not done: the owner stopped the artificial load in attempt 1, and I did not start it again. The delayed-frame runs stand in for them.
+    - That this mechanism caused the original failed run remains an inference.
+    - No browser check: the calendar did not change.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: "pickDays waits for an animation frame of its own (after the effects of the drawn calendar) instead of for focus in the panel; the comment is corrected. Delays of 150, 200, 250 and 300 ms, each twice, and the ordered-frame setup with 6 seeds and 16 and 600 ms: 37 of 37 passed in every run."

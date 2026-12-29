@@ -196,14 +196,15 @@ const calendarCell = (label: string) =>
   )!;
 
 /**
- * Nevo UI gives a step that opens the focus in a later animation frame, which can come after its calendar is drawn. A
- * calendar that loses the focus forgets the arrival, so the first press waits until the focus is in the panel.
+ * Nevo UI gives a step that opens the focus in an animation frame, which can come after its calendar is drawn, and a
+ * calendar that loses the focus forgets the arrival. Where the focus is does not tell that the frame has run, as others
+ * move it into the panel too. Frames run in the order they were asked for, so the first press waits for one of its own.
  */
 const pickDays = async (arrival: string, departure: string) => {
-  await sees(() => {
-    expect(calendarCell(arrival)).toBeTruthy();
-    expect(document.activeElement?.closest(OPEN_PANEL)).toBeTruthy();
-  });
+  await sees(() => expect(calendarCell(arrival)).toBeTruthy());
+  // The effects of the drawn calendar ask for their frames first.
+  await act(async () => {});
+  await act(() => new Promise((done) => requestAnimationFrame(done)));
   await act(async () => void fireEvent.click(calendarCell(arrival)));
   await sees(() => expect(panel()).toContain('Now choose the day of departure.'));
   await act(async () => void fireEvent.click(calendarCell(departure)));
