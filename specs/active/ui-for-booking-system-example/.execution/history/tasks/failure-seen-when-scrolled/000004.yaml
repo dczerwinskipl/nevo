@@ -1,0 +1,133 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: failure-seen-when-scrolled
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-29T19:45:07.152Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 584d42f9-4961-4264-8758-689502f6b47e
+hostData:
+  kind: agent-attempt
+  attemptId: ce50af4d-35af-416c-8846-6c6437daf8f7
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 2597e9aa3e853fedd698caae50976fb0439c15465faac6c197cdf39a1f478732
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T19:47:58.389Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 584d42f9-4961-4264-8758-689502f6b47e
+requestDigest: a2405b251f8f0f5495b52de74a3eb135e8a579ed1a94389b1664e799adf55ec9
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** F1 is solved, nothing it touched is broken, and I have no new findings.
+
+    ## What I judged
+    - **The rule for "shown":** drawn and the active surface of Nevo UI, looked at also when the surface becomes active. This closes the reported case and that of a panel closed before it has arrived.
+    - **The hold of 500 ms** after the way back to a covered list goes beyond the fix I expected. I accept it: the implementer found that the router and the focus of Nevo UI move the list once more after Back. It works only on a list that was covered, ends at the first press, touch, wheel or key, and is explained in the code.
+    - The sentence in `development.booking-frontend` is still right.
+
+    ## Checks I ran
+    Compose setup, headless Edge, serving the same bundle as `dist`, English. Answers were held in the browser and replaced by a made-up 500, so nothing was written. No console errors.
+    - 375 x 500, answers while a panel opens, and panels closed before they arrived: see F1.
+    - The same with the processor slowed down 6 times, answer after 120 and 600 ms, arrow and Back: 4 of 4 in sight, so 500 ms was enough there.
+    - The user turns the wheel 60, 200, 400 or 900 ms after Back: the list scrolls at once and stays where the user put it, 4 of 4.
+    - Layout changed with a failure there, 375 to 1440 px and 1440 to 375 px: in sight, also after closing.
+    - Rooms (`maria`) and Hotels (`anna`) at 375 x 300, reached with the menu, for a failure over the list and one while a panel opens: 4 of 4 in sight. This was open after attempt 1. The Rooms list was scrolled (67 and 163 px); the Hotels list was too short to scroll.
+
+    ## Accepted from the implementer
+    - `npm run typecheck`, `npm test` (506 passed), `npm run build`, `nevo-specflow docs check`.
+    - The matrix 1440 and 375 px, English and Polish, light and dark.
+
+    ## Not checked by anybody
+    - A real phone and a real screen reader.
+
+    ## Known and accepted
+    - Beside a list, the browser's Back puts it back to its former position after the message was seen.
+    - After Back on a phone the focus is on the row that opened the panel, which can be below the visible part. The task asks that no focus moves.
+
+    The two older defects I recorded in attempt 1 (notes 1761d500 and 732c3214) are still for the owner. The Compose containers are stopped.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: "The hook now takes a failure as shown only when the list is the active surface. In Compose at 375 x 500, with the answer 0, 60, 120, 180, 240 and 300 ms after a row was pressed, the message was in sight after closing by the arrow (6 of 6) and by the browser's Back (6 of 6). In attempt 1 the delays of 120 to 240 ms failed every time. A panel closed before it had arrived: 4 of 4 in sight. The new test has a list that is drawn but not active."
