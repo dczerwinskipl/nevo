@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 35d61a7f-c28b-8814-b32d-6a3c04adbf11
+kind: issue
+title: The address of a reservation loads for ever when there is no hotel to choose
+body: |-
+  When there is no hotel to choose and "Hotels" is the only place (a right for all hotels, an empty list of hotels), the address `/reservations/{id}` stays open and loads for ever: grey lines in the
+  panel and behind it, no request, no message. `ux.md`, "No hotel to choose", says that "Hotels" is then the only place and the start page.
+
+  Cause: `redirectFor` in `examples/BookingSystem/web/app/paths.ts` lets the address of a reservation pass when the right is not ruled out in some hotel, before it asks whether Reservations is a place at all.
+  `useReservation` asks nothing without a chosen hotel, so the hotel of the reservation never becomes known.
+
+  Seen in the browser at 1440 and 375 px, with the answers for rights and hotels replaced (0 requests after 3.5 seconds). It was so before Task `list-behind-a-panel`, which changed neither file. It is rare: an old
+  address after the last hotel was deleted.
+
+  Expected: without a chosen hotel the address leads to the start page, with a test in `app/places.test.ts` or `app/panels.test.ts`.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: a46c8312-6961-48ce-9fe4-dbcfbbadfa16
+  sessionId: 300e7961-1ef6-4647-8e81-bc55b3653eb8
+  taskId: list-behind-a-panel
+target: {}
+refs:
+  - path: examples/BookingSystem/web/app/paths.ts
+createdAt: 2026-12-29T14:47:29.940Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

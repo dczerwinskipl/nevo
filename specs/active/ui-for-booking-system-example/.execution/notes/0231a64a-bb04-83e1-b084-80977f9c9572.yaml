@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 0231a64a-bb04-83e1-b084-80977f9c9572
+kind: issue
+title: The focus is lost after Try again in the panel of a reservation
+body: |-
+  When a reservation could not be loaded, "Try again" in its panel is replaced by grey lines as soon as it is pressed, so the focus falls to `body`. It is still there after the reservation has loaded. Who uses
+  the keyboard or a screen reader starts again at the top of the page and does not hear that the reservation is there.
+
+  Seen in the browser at 1440 and 375 px (answer 500, "Try again", then the real answer). `ReservationDetails.tsx` was not changed by Task `list-behind-a-panel`, so it was so before.
+
+  Expected: the focus goes to the heading of the panel (or to the state, `data-panel-state`) when the pressed button goes, as `ux.md` says for actions ("When the pressed button is gone after an action").
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: a46c8312-6961-48ce-9fe4-dbcfbbadfa16
+  sessionId: 300e7961-1ef6-4647-8e81-bc55b3653eb8
+  taskId: list-behind-a-panel
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/reservations/details/ReservationDetails.tsx
+createdAt: 2026-12-29T14:47:31.617Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
