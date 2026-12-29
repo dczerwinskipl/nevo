@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 1761d500-c907-861d-a811-baf8c59da2e0
+kind: issue
+title: "Phone: a jump from the summary to another place crashes the application"
+body: |-
+  On a phone (375 px), going from the summary of a new reservation straight to another place replaces the whole application with "Something went wrong". Failures told before are lost with it, and so is the message of a "Reserve room" that is on its way.
+
+  Seen in the Compose setup as `maria`: Rooms, Reservations, new reservation, a room chosen, then `history.go(-3)`, which is what holding down the browser's Back and choosing Rooms does. Error: "The summary needs a reservation request." It also happens when the address changes from the summary to `/reservations` and then to `/hotels` or `/rooms`.
+
+  It does not happen with the arrows and the menu (summary, arrow, arrow, menu, Rooms or Hotels), nor at 1440 px.
+
+  Likely cause, from reading the code: Nevo UI draws the panel that was left once more in the page of the next place, for its closing movement. `Summary` calls `useReserveRoom()`, whose context is only around `ReservationsPage`, and it throws there.
+
+  Older than Task `failure-seen-when-scrolled`, which did not touch this code.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: a808deb1-bd4d-4716-bb0a-6edce7343675
+  sessionId: 584d42f9-4961-4264-8758-689502f6b47e
+  taskId: failure-seen-when-scrolled
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/reservations/reserve/useReserveRoom.tsx
+    line: 124
+createdAt: 2026-12-29T19:08:39.096Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

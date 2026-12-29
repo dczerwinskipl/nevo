@@ -1,0 +1,144 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: failure-seen-when-scrolled
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T19:01:37.692Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 584d42f9-4961-4264-8758-689502f6b47e
+hostData:
+  kind: agent-attempt
+  attemptId: a808deb1-bd4d-4716-bb0a-6edce7343675
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 2597e9aa3e853fedd698caae50976fb0439c15465faac6c197cdf39a1f478732
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T19:08:47.430Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 584d42f9-4961-4264-8758-689502f6b47e
+requestDigest: 33d77117803987b2e051728965e1e24520ebf38345f916ff90f94ac2f4c6a190
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** One blocking finding, with a small fix. Everything else of the Task holds.
+
+    ## What I judged
+    - **Code:** one hook in `shared/panel`, used once for all places; the mark "not shown yet" has one owner, `failures.tsx`. Only what stands around the messages scrolls, no focus moves and no address changes. The sentence in `development.booking-frontend` is right and stays right after the fix.
+    - **Tests:** the three new tests cover the cases of task.md. None has a list that is drawn under a panel on its way in.
+
+    ## Checks I ran
+    Compose setup, headless Edge, serving the same bundle as `dist`, height 500 px (Rooms and Hotels 300 px), English. Answers were held in the browser and replaced by a made-up 500, so nothing was written.
+    - **375 px, answer while a panel opens:** the finding.
+    - 375 px, answer 60, 150 or 250 ms after closing a panel, by the arrow and by Back: seen, 6 of 6.
+    - 740 and 1024 px, a panel open: seen when it comes and after closing by the application.
+    - Layout changed with a failure there, 375 to 1440 px (not seen yet) and 1440 to 375 px (seen before): at the top, also after closing.
+    - Rooms (`maria`) and Hotels (`anna`) at 1440 px: the message is seen. The Rooms list was too short to scroll and the Hotels list scrolled by only 6 px, so this says little about scrolling there.
+    - No console errors in these runs.
+
+    ## Accepted from the implementer
+    - `npm run typecheck`, `npm test` (504 passed), `npm run build`, `nevo-specflow docs check`.
+    - The matrix 1440 and 375 px, English and Polish, light and dark. I read part of its log and looked at two of its pictures.
+    - The browser's Back beside a list (740, 1024 and 1440 px) puts the list back to its former position after the message was seen. I agree that this is not a defect: task.md asks for more only on a phone.
+
+    ## Not checked by anybody
+    - A real phone and a real screen reader.
+    - Rooms and Hotels in a browser at 375 px: my runs there ended in the older crash described in the first note, before the failure was told.
+
+    ## Left to others
+    Two older defects outside this Task are recorded as notes about the Specification: the crash when the summary is left by a jump in the history on a phone, and the bar of actions over the list at 730 to 800 px.
+
+    The Compose containers are stopped again.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/shared/panel/useShowNewFailure.ts:21
+        severity: blocking
+        text: |-
+          On a phone, a failure that comes while a panel is opening is still out of sight when the user comes back to the list.
+          During the opening (0.3 s) Nevo UI keeps the list drawn under the arriving panel, so `getClientRects()` is not empty: the hook takes the failure as shown and clears `unseen`, although the panel is covering the list. When the panel is closed, the former position is put back and nothing scrolls any more.
+
+          Seen in Compose at 375 x 500, Reservations, list at its end, a row pressed and the answer let through 120, 180 or 240 ms later: 7 of 7 failures were out of sight after the panel was closed, by the arrow (4) and by the browser's Back (3), for example `scrollTop` 660 and the message at -587 px. With 0, 60 and 300 ms it works.
+
+          Why it matters: task.md and `ux.md` say that the list is at its top when the user comes back after such a failure, also when the former position would be restored. Here reception sees nothing and still believes that the room was reserved. The moment is short, but tapping the next row while an answer is on its way is the normal way to get here.
+
+          Expected: a failure counts as shown only when the list is the active surface, for example also return while `element.closest('[data-workspace-active="false"]')` (`focusAfterClose` already reads that attribute). The observer tells again when the hidden list comes back. I simulated this rule in the page: 7 of 7 were then seen with the same delays, and the cases of 0 and 300 ms still worked. Add a test in which the list is drawn but not active when the failure comes, and is active later.
