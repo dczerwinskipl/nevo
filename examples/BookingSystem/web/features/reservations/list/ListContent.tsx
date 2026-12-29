@@ -1,4 +1,4 @@
-import { Alert, Button, EmptyState, InlineNote, Skeleton, Typography } from '@nevo/ui';
+import { Alert, Button, EmptyState, InlineNote, Typography } from '@nevo/ui';
 import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,6 +7,7 @@ import { isForbidden } from '../../../shared/api/refusal';
 import type { ReservationView, useReservations } from '../read-model';
 import { NothingToShow } from './NothingToShow';
 import { ReservationTable } from './ReservationTable';
+import { RowPlaceholders } from './RowPlaceholders';
 import { useFocusRowAfterReading } from './useFocusRowAfterReading';
 
 interface ListContentProps {
@@ -45,9 +46,7 @@ export function ListContent({ list, view, filtered, noRoomInUse, selectedId, onO
       />
     ) : (
       <div className="grid gap-2">
-        {[0, 1, 2, 3, 4].map((row) => (
-          <Skeleton className="h-11" key={row} />
-        ))}
+        <RowPlaceholders />
         {slow ? (
           <div role="status">
             <InlineNote>{t('panel.slow')}</InlineNote>

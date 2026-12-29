@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 07b03789-fb02-827c-bdd1-7805e8484db9
+noteId: 22802c9c-27d7-8c01-8b9f-0b564371e9bf
+previous: null
+at: 2026-12-29T14:42:25.862Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 8bfd762b-e415-43ed-a2b6-d7137b61ded4
+  sessionId: f56531fb-217c-4810-8432-34b1d36e6645
+  taskId: list-behind-a-panel
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Added the rule to development.booking-frontend, 'A panel of another hotel': without the right to reservations in the chosen hotel the list is neither read nor shown, and an unknown right is not a missing one. docs check is OK."
+  refs:
+    - path: docs/development/booking-frontend.md

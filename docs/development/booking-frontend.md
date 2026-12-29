@@ -132,7 +132,9 @@ siblings) and gives it to `ListWithPanel`. To open, change or close a panel, nav
 
 **A panel of another hotel.** The hotel is not in the address. A panel that learns the hotel of its content asks
 `useContentHotel(hotelId)` and shows nothing of the content until it answers `shown`: the application changes to that
-hotel and leaves the panel open. `not-here` means the hotel cannot be chosen. A room is different: one that the chosen
+hotel and leaves the panel open. `not-here` means the hotel cannot be chosen. While the chosen hotel gives no right to
+reservations, the list behind the panel is neither read nor shown (`reservations/list/ListToCome.tsx`); an unknown right
+is not a missing one. A room is different: one that the chosen
 hotel does not have is not there, and the hotel stays.
 
 A list with views has them as tabs made with `ViewTabs` of `shared/page`: on a phone, once the tabs have scrolled
