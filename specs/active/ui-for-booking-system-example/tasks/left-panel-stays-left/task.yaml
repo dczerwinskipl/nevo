@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: left-panel-stays-left
+title: Keep a panel that was left from disturbing what is open now
+type: ui-implementation
+status: draft
+dependsOn:
+  - failure-after-leaving
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: new-reservation
+    required: true
+  - kind: specification-document
+    id: ux
+    section: ux/screens-and-states/rooms
+    required: true
+  - kind: specification-document
+    id: backend
+    section: panels-and-addresses
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

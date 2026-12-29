@@ -1,0 +1,135 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown
+attempt: 6
+sequence: 32
+startedAt: 2026-12-29T19:57:31.840Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+hostData:
+  kind: agent-attempt
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T20:00:45.319Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+requestDigest: d007f92e11e6e6bd772a195534261a300f7f7245d1f3780510a62a9d074dcd5f
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    ## Result
+
+    Five new draft Tasks for the seven notes the owner chose. No finished Task and no document of the Specification was changed: `ux.md` already says what is right in each case.
+
+    | Task | Note | Delivers |
+    |---|---|---|
+    | `panel-from-730` | 732c3214 | From 730 px the bar of actions stands in its panel and no longer covers the list |
+    | `left-panel-stays-left` | 1761d500, 97ec9d45 | No crash on a phone after a jump from the summary; no late reading that opens or closes a panel after the user left |
+    | `reservation-not-loaded` | 35d61a7f, 0231a64a | No endless loading without a hotel; the focus is kept after "Try again" |
+    | `one-failed-test-stays-one` | c06614ac | A timed-out test no longer makes the following ones fail |
+    | `propose-alert-dismiss` | 9a28d24f | One issue in nevo-specflow about an `Alert` that can be closed |
+
+    Grouped: in `left-panel-stays-left` a panel that was left disturbs the page that is open. In `reservation-not-loaded` both defects are in the panel of a reservation that is not loaded, and come from the same review.
+
+    ## Found while writing
+
+    - The cause of the covered list: Nevo UI puts a panel beside the list from 730 px, but `supportsSplit` changes only at 840 px. Its types say so and name `useWorkspaceLayout()` for this. Nine files of the booking UI ask `supportsSplit`, so
+      arrows, filters and tabs of the lists are affected at these widths too, not only the bar. Read in the types, not measured in a browser.
+    - Without a chosen hotel Reservations is never a place (`app/places.ts`), so leading its addresses to the start page takes nothing from anybody.
+
+    ## Assumptions, easy to change
+
+    - `propose-alert-dismiss` opens an issue, as the owner decided for the place of short messages. Its text says that approving the Task allows this one issue. A search for an issue about it found none.
+    - `panel-from-730` corrects all nine files and not only the bar, because `ux.md` has one width for all of them.
+    - `reservation-not-loaded` also tries "Try again" in the panel of a room and for the free rooms, because the code has the same pattern there. That the focus is lost there too is not proven.
+    - `left-panel-stays-left` brings "Add hotel" to the same rule as rooms.
+
+    ## Risks
+
+    - `left-panel-stays-left`, `panel-from-730` and `reservation-not-loaded` change neighbouring code in panels. Build them one after the other. There is no dependency between them, because none needs the result of another.
+    - The causes of the crash and of the chain of failed tests are guesses, and the Tasks say so.
+    - `panel-from-730` has an open point for the lists between 730 and 839 px without a panel; the Task checks it first.
+    - `propose-alert-dismiss` needs access to nevo-specflow.
+
+    ## Checks
+
+    - `specs documents validate` and `tasks inspect` of the five Tasks. No agent note about the Specification is open.
+    - Not run: build, tests and a browser, because no project code changed. No defect was reproduced here.
+  artifacts: []

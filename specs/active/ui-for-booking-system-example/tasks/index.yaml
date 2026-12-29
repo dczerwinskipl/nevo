@@ -33,3 +33,8 @@ tasks:
   - id: steady-change-dates-test
   - id: propose-toast-placement
   - id: failure-seen-when-scrolled
+  - id: panel-from-730
+  - id: left-panel-stays-left
+  - id: reservation-not-loaded
+  - id: one-failed-test-stays-one
+  - id: propose-alert-dismiss

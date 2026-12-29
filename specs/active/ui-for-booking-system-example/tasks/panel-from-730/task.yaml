@@ -1,0 +1,39 @@
+schemaVersion: 1
+id: panel-from-730
+title: Keep the actions in the panel from 730 px
+type: ui-implementation
+status: draft
+dependsOn:
+  - whole-application-check
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: ux
+    section: narrow-window
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

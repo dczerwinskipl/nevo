@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: de689fda-3e39-8847-a8d4-746b307d2492
+noteId: c06614ac-3697-8635-9899-9a4184f24717
+previous: null
+at: 2026-12-29T20:00:22.640Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The Task reproduces the chain, finds what a timed-out test leaves behind and corrects it in the helpers of the tests.
+  taskId: one-failed-test-stays-one
+  taskTitle: Keep one timed-out test from failing the others

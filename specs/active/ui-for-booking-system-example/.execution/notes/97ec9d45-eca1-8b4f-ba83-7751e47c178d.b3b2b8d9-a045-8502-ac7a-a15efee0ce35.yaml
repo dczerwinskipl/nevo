@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: b3b2b8d9-a045-8502-ac7a-a15efee0ce35
+noteId: 97ec9d45-eca1-8b4f-ba83-7751e47c178d
+previous: null
+at: 2026-12-29T20:00:19.372Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: A late reading changes the address only when the panel was not left, by the rule of useStepAnswer. Same Task as the crash, because in both a panel that was left disturbs the page that is open.
+  taskId: left-panel-stays-left
+  taskTitle: Keep a panel that was left from disturbing what is open now
