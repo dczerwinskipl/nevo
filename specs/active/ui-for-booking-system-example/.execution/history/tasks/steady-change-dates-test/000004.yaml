@@ -1,0 +1,125 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: steady-change-dates-test
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-29T17:49:48.432Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0d921dbc-26dc-4fe8-81a0-1eba0230b71c
+hostData:
+  kind: agent-attempt
+  attemptId: 23a885d4-cbb5-45c3-90e6-3cc7754dd034
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: cbb709f15e26451a15fe7b89806b65195147f5e731dcf2b3f21b9f8cd59c04b1
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T17:51:27.056Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0d921dbc-26dc-4fe8-81a0-1eba0230b71c
+requestDigest: 46ec9cbbef614ab5f3324d53c15edaa1336e874c5b38fc29d1efbb7548214e85
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** F1 is solved and there is no new finding. I looked at the correction and what it could have broken, not at the whole Task again.
+
+    ## Checked myself
+    - **Diff of commit 542e9d0e:** only `pickDays` and its comment in `app/changeDates.test.ts`. No application code, no longer timeout, no retry, no skipped test. The wait for "Now choose the day of departure." before the second press is still there.
+    - **The whole test file under delayed frames**, six runs side by side: 37 of 37 passed in each (details in F1).
+
+    ## Accepted from the implementer
+    - The logs in the scratch folder match the report: `npm test` 10 times (36 files, 486 passed), the test file 10 times and 16 delayed runs (37 passed each).
+    - `npm run typecheck` and `npm run build` as reported.
+
+    ## From attempt 1, still valid
+    - No lost press was found for a user in Edge, and the calendar has not changed since, so no new browser check was due.
+
+    ## Not covered
+    - The ten runs of the file "while the computer is busy", which `task.md` asks for, were not done after the change: the owner stopped that load. The delayed-frame runs stand in for them. They cover the lost press, but not the timeouts under heavy load, which the open note c06614ac describes.
+    - That this mechanism caused the original failed run remains an inference.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: |-
+          `pickDays` now lets the effects of the drawn calendar run and waits for an animation frame of its own before the first press; it no longer reads the focus, and
+          the comment is right. I ran the whole file again under the delays that failed before, six runs side by side: the implementer's first setup at 200 and 250 ms
+          (3 and 8 failures before), ordered frames at 200 and 250 ms, and two new seeds with varying delays. 37 of 37 passed in every run.
