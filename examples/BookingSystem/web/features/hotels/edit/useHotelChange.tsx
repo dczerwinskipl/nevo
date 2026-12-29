@@ -109,14 +109,18 @@ export function useHotelChange() {
         setFailure({ action, kind: 'unread' });
       }
     },
-    /** Reads the list again for the message about a failed reading. Whether it could be read. */
+    /**
+     * Reads the list again for the message about a failed reading. Whether it could be read and the panel was not left
+     * since, so the answer may change what is open.
+     */
     async readOnly() {
+      const pressed = press();
       const read = await readAgain();
-      if (read) {
-        setFailure(undefined);
-      }
+      const stayed = read && !pressed.left();
+      // To the step that is open, also one that was built again. Nothing when it was left.
+      pressed.answer({ failed: read ? undefined : failure });
 
-      return read;
+      return stayed;
     },
   };
 }

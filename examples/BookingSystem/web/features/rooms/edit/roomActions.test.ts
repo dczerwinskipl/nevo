@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBookingRouter } from '../../../app/router';
-import { A, open, replyWith, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
+import { A, open, replyWith, resizableWindow, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
 import type { Room } from '../read-model';
 
 vi.mock('../../../shared/session', () => ({
@@ -37,6 +37,8 @@ let canReadReservations: boolean;
 let roomsReadFails: number | false;
 let staysReadFails: boolean;
 let staysGate: (() => Promise<void>) | undefined;
+/** The room list is answered once this resolves. */
+let roomsGate: Promise<void> | undefined;
 let writes: { path: string; body: Record<string, unknown> }[];
 let answers: (Reply | ((body: Record<string, unknown>) => Reply))[];
 
@@ -107,10 +109,9 @@ function server() {
       return { body: {} };
     }
     if (path === '/rooms') {
-      if (roomsReadFails) {
-        return refusal(roomsReadFails);
-      }
-      return { body: { items: roomsList, total: roomsList.length } };
+      const respond = () =>
+        roomsReadFails ? refusal(roomsReadFails) : { body: { items: roomsList, total: roomsList.length } };
+      return roomsGate ? roomsGate.then(respond as () => { status?: number; body: unknown }) : respond();
     }
     if (path === '/reservations/find') {
       const respond = () => {
@@ -148,6 +149,7 @@ beforeEach(() => {
   roomsReadFails = false;
   staysReadFails = false;
   staysGate = undefined;
+  roomsGate = undefined;
   writes = [];
   answers = [];
   server();
@@ -711,5 +713,145 @@ describe('a failed action on a room that was left', () => {
 
     expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
     expect(toldFailures()).toEqual([]);
+  });
+});
+
+/** A write that is done, and after which the room list cannot be read. */
+const doneButUnreadable = () => {
+  answers = [
+    (sent) => {
+      if (sent.name === undefined) {
+        roomsList = roomsList.map((room) => (room.roomId === sent.roomId ? { ...room, status: 'Inactive' } : room));
+      } else {
+        roomsList = [...roomsList, { ...(sent as unknown as Room), status: 'Active' }];
+      }
+      roomsReadFails = 500;
+      return { body: {} };
+    },
+  ];
+};
+
+/** "Try again" with a reading that is answered when the test says so. */
+const readSlowly = async () => {
+  let release!: () => void;
+  roomsGate = new Promise((done) => (release = done));
+  roomsReadFails = false;
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Try again' }), { detail: 1, clientY: 600 });
+  await settle();
+
+  return async () => {
+    await act(async () => release());
+    await settle();
+  };
+};
+
+const openPanel = () =>
+  within(document.querySelector<HTMLElement>('[data-workspace-surface="secondary"]:not([inert])')!);
+const listed = (name: string) =>
+  [...document.querySelectorAll('[data-workspace-surface="primary"] button')].some((one) =>
+    one.textContent!.startsWith(name),
+  );
+
+describe.each([
+  {
+    action: 'Add room',
+    at: '/rooms/new',
+    async press() {
+      fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: 'A 505' } });
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Add room' }), { detail: 1, clientY: 100 });
+      await settle();
+    },
+    /** Where the panel goes when the reading succeeds. */
+    after: () => `/rooms/${writes[0]!.body.roomId as string}`,
+    upToDate: () => listed('A 505'),
+  },
+  {
+    action: 'Take out of use',
+    at: `/rooms/${R1}`,
+    async press() {
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Take out of use' }), { detail: 1, clientY: 100 });
+      await settle();
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }), { detail: 1, clientY: 300 });
+      await settle();
+    },
+    after: () => '/rooms',
+    upToDate: () => roomsList.find((room) => room.roomId === R1)!.status === 'Inactive',
+  },
+])('"Try again" after "$action"', ({ at, press, after, upToDate }) => {
+  const unread = async () => {
+    const { view, router } = await open(at, createBookingRouter);
+    doneButUnreadable();
+    await press();
+    expect(within(panel()).getByText('Done, but the present state could not be read')).toBeTruthy();
+
+    return { view, router, release: await readSlowly() };
+  };
+
+  it('changes the panel when it was not left', async () => {
+    const { router, release } = await unread();
+
+    await release();
+
+    expect(router.latestLocation.pathname).toBe(after());
+    expect(upToDate()).toBe(true);
+    expect(writes).toHaveLength(1);
+  });
+
+  it('opens and closes nothing when the panel was left, and still reads the list', async () => {
+    const { router, release } = await unread();
+    await act(() => router.navigate({ to: '/rooms' }));
+    await settle();
+
+    await release();
+
+    expect(router.latestLocation.pathname).toBe('/rooms');
+    expect(upToDate()).toBe(true);
+  });
+
+  it('leaves alone a panel that was left and opened again', async () => {
+    const { router, release } = await unread();
+    await act(() => router.navigate({ to: '/rooms' }));
+    await settle();
+    await act(() => router.navigate({ to: at }));
+    await settle();
+    const name = () => openPanel().queryByLabelText<HTMLInputElement>('Room name');
+    if (at === '/rooms/new') {
+      fireEvent.change(name()!, { target: { value: 'B 7' } });
+    }
+
+    await release();
+
+    expect(router.latestLocation.pathname).toBe(at);
+    if (at === '/rooms/new') {
+      expect(name()!.value).toBe('B 7');
+    }
+  });
+});
+
+describe('"Try again" when the layout changed meanwhile', () => {
+  it.each([
+    ['Add room', '/rooms/new'],
+    ['Take out of use', `/rooms/${R1}`],
+  ])('still changes the panel after "%s"', async (action, at) => {
+    const layout = resizableWindow();
+    const { router } = await open(at, createBookingRouter);
+    doneButUnreadable();
+    if (action === 'Add room') {
+      fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value: 'A 505' } });
+    }
+    fireEvent.click(within(panel()).getByRole('button', { name: action }), { detail: 1, clientY: 100 });
+    await settle();
+    if (action === 'Take out of use') {
+      fireEvent.click(within(panel()).getByRole('button', { name: 'Take room out of use' }), { detail: 1, clientY: 300 });
+      await settle();
+    }
+    const release = await readSlowly();
+    await layout.becomePhone();
+
+    await release();
+
+    expect(router.latestLocation.pathname).toBe(
+      action === 'Add room' ? `/rooms/${writes[0]!.body.roomId as string}` : '/rooms',
+    );
   });
 });

@@ -135,6 +135,49 @@ export function wideWindow(width = 1440) {
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([new DOMRect()] as never);
 }
 
+/**
+ * After `wideWindow()`: a window whose width can change while the application is open. Returns how to make it a phone,
+ * which builds the panel again.
+ */
+export function resizableWindow() {
+  let width = 1440;
+  const observed = new Set<() => void>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      private readonly targets: Element[] = [];
+      private readonly tell = () =>
+        this.targets.forEach((target) =>
+          this.changed([{ target, contentRect: { width, height: 800 } } as ResizeObserverEntry], this),
+        );
+      constructor(private readonly changed: ResizeObserverCallback) {}
+      observe(target: Element) {
+        this.targets.push(target);
+        observed.add(this.tell);
+        this.tell();
+      }
+      unobserve() {}
+      disconnect() {
+        observed.delete(this.tell);
+      }
+    },
+  );
+  /** What the layout measures, again: everything that watches a size is told. */
+  const measure = () => act(async () => observed.forEach((tell) => tell()));
+
+  return {
+    measure,
+    async becomePhone() {
+      width = 375;
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, 800));
+      await measure();
+      await settle();
+    },
+  };
+}
+
 /** The failures that stand above the list, the newest first. */
 export const toldFailures = () =>
   // The days of a period have thin spaces around the dash.

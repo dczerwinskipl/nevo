@@ -19,7 +19,9 @@ export function Summary() {
   const { stay, today, roomId, onSummary, chooseAnother } = useStay();
   const dayText = useDayText(today);
   const rooms = useRooms(hotelId);
-  const { status, reserve } = useReserveRoom();
+  const request = useReserveRoom();
+  // Drawn in another place: it has been left, so there is nothing to show and nothing to do.
+  const { status, reserve } = request ?? {};
   const forbidden = status === 'forbidden';
   const room = rooms.data && roomsInUse(rooms.data).find((one) => one.roomId === roomId);
 
@@ -29,7 +31,7 @@ export function Summary() {
     return <Navigate replace resetScroll={false} search to={CHOOSE} />;
   }
   // A step that is being left shows no other days than the chosen ones.
-  if (stay.unusable) {
+  if (!reserve || stay.unusable) {
     return null;
   }
 

@@ -1,5 +1,5 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
@@ -11,30 +11,18 @@ import type { NameDraft } from './useNameDraft';
 export function useAddHotel(draft: NameDraft, change: HotelChange) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
   const notify = useNotify();
   const [hotelId] = useState(() => crypto.randomUUID());
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  /** To the panel of the new hotel, unless another address is open. */
-  const openNew = (draftName?: string) => {
-    if (router.latestLocation.pathname === '/hotels/new') {
-      void navigate({
-        to: '/hotels/$hotelId',
-        params: { hotelId },
-        search: true,
-        replace: true,
-        resetScroll: false,
-        state: draftName ? ({ draftName } as never) : undefined,
-      });
-    }
-  };
+  /** To the panel of the new hotel. Only while the panel in which the button was pressed was not left. */
+  const openNew = (draftName?: string) =>
+    void navigate({
+      to: '/hotels/$hotelId',
+      params: { hotelId },
+      search: true,
+      replace: true,
+      resetScroll: false,
+      state: draftName ? ({ draftName } as never) : undefined,
+    });
 
   async function add() {
     const name = draft.checked();
@@ -83,7 +71,7 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
     add,
     /** After "done, but not read": reads only. */
     async readOnly() {
-      if ((await change.readOnly()) && mounted.current) {
+      if (await change.readOnly()) {
         openNew();
       }
     },

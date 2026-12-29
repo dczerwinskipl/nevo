@@ -119,8 +119,8 @@ export function useReservationRequest() {
 
 export const ReserveRoom = createContext<ReturnType<typeof useReservationRequest> | undefined>(undefined);
 
-export function useReserveRoom() {
-  const request = useContext(ReserveRoom);
-  if (!request) throw new Error('The summary needs a reservation request.');
-  return request;
-}
+/**
+ * `undefined` outside the reservations page: after a jump from the summary straight to another place, a phone draws the
+ * summary that was left once more, in the page of that place.
+ */
+export const useReserveRoom = () => useContext(ReserveRoom);

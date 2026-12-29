@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBookingRouter } from '../../../app/router';
-import { A, B, open, replyWith, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
+import { A, B, open, replyWith, resizableWindow, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
 
 vi.mock('../../../shared/session', () => ({
   currentToken: () => 'token',
@@ -24,6 +24,8 @@ let forAll: boolean;
 let readable: string[];
 let listFails: boolean;
 let writes: { path: string; body: { hotelId: string; name?: string } }[];
+/** The list is answered once this resolves. */
+let listGate: Promise<void> | undefined;
 /** What the next writes are answered with; nothing more: done. */
 let answers: (Reply | ((body: { hotelId: string; name?: string }) => Reply))[];
 
@@ -65,7 +67,12 @@ function server() {
       return { body: {} };
     }
     if (path === '/hotels') {
-      return listFails ? refusal(500) : items([...names].map(([hotelId, name]) => ({ hotelId, name })));
+      const respond = () =>
+        (listFails ? refusal(500) : items([...names].map(([hotelId, name]) => ({ hotelId, name })))) as {
+          status?: number;
+          body: unknown;
+        };
+      return listGate ? listGate.then(respond) : respond();
     }
     if (path === '/rooms') {
       const hotelId = url.searchParams.get('hotelId')!;
@@ -87,6 +94,7 @@ beforeEach(() => {
   forAll = false;
   readable = [A, B, C];
   listFails = false;
+  listGate = undefined;
   writes = [];
   answers = [];
   server();
@@ -379,6 +387,78 @@ describe('adding a hotel', () => {
 
     expect(at()).toBe(`/hotels/${writes[0]!.body.hotelId}`);
     expect(writes).toHaveLength(1);
+  });
+});
+
+describe('"Try again" after "Add hotel"', () => {
+  /** A hotel was added, the list could not be read, and it is now read again, answered when the test says so. */
+  const unread = async () => {
+    forAll = true;
+    answers.push(({ hotelId, name }) => {
+      names.set(hotelId, name!);
+      listFails = true;
+      return { body: {} };
+    });
+    const { router } = await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+    let release!: () => void;
+    listGate = new Promise((done) => (release = done));
+    listFails = false;
+    await press('Try again');
+
+    return {
+      router,
+      newHotel: `/hotels/${writes[0]!.body.hotelId}`,
+      async release() {
+        await act(async () => release());
+        await settle();
+      },
+    };
+  };
+  const listed = () => screen.queryByRole('button', { name: /Chestnuts/ }) !== null;
+
+  it('opens the new hotel when the panel was not left', async () => {
+    const { newHotel, release } = await unread();
+
+    await release();
+
+    expect(at()).toBe(newHotel);
+  });
+
+  it('opens nothing when the panel was left, and still reads the list', async () => {
+    const { router, release } = await unread();
+    await act(() => router.navigate({ to: '/hotels' }));
+    await settle();
+
+    await release();
+
+    expect(at()).toBe('/hotels');
+    expect(listed()).toBe(true);
+  });
+
+  it('leaves alone a panel that was left and opened again', async () => {
+    const { router, release } = await unread();
+    await act(() => router.navigate({ to: '/hotels' }));
+    await settle();
+    await act(() => router.navigate({ to: '/hotels/new' }));
+    await settle();
+    type('Second');
+
+    await release();
+
+    expect(at()).toBe('/hotels/new');
+    expect(field().value).toBe('Second');
+  });
+
+  it('opens the new hotel also when the layout changed meanwhile', async () => {
+    const layout = resizableWindow();
+    const { newHotel, release } = await unread();
+    await layout.becomePhone();
+
+    await release();
+
+    expect(at()).toBe(newHotel);
   });
 });
 

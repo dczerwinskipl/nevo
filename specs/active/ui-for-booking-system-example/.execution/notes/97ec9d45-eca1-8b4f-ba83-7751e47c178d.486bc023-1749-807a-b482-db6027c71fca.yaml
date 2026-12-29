@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 486bc023-1749-807a-b482-db6027c71fca
+noteId: 97ec9d45-eca1-8b4f-ba83-7751e47c178d
+previous: b3b2b8d9-a045-8502-ac7a-a15efee0ce35
+at: 2026-12-29T20:58:00.828Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 09b62ecc-380c-4dfd-9918-18ba43188db6
+  sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+  taskId: left-panel-stays-left
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Try again takes its own press() in readOnly of useRoomChange and useHotelChange, so a late reading changes the address only when the panel was not left. Covered by tests and checked in the browser with the reading held back.
+  refs:
+    - path: examples/BookingSystem/web/features/rooms/edit/useRoomChange.tsx
+    - path: examples/BookingSystem/web/features/rooms/edit/roomActions.test.ts

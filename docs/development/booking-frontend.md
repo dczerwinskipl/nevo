@@ -77,6 +77,9 @@ for a moment, and another layout builds the panel again. What is owned by the pa
 when its attempt ended and calls `tell` of `useFailures()`. A new failure takes a scrolled list back to its top, on a
 phone once the list is on the screen again (`useShowNewFailure`); a screen does nothing for it.
 
+A late answer changes the address only when its step was not left. This also holds for a "Try again" that only reads:
+it takes its own `press()` (`readOnly` of `useRoomChange` and `useHotelChange` returns whether the address may change).
+
 **An action** has its request in the feature's `api.ts` and its sequence in a hook of the operation. `hotels/edit` shows
 how: `useHotelChange` has what is under way, the message and the reading afterwards; `useSaveName`, `useDeleteHotel` and
 `useAddHotel` say what each answer means; `hotelRefusal.ts` turns an error of the client into that answer, by the
@@ -129,6 +132,9 @@ siblings) and gives it to `ListWithPanel`. To open, change or close a panel, nav
   address does, and `useSecondaryLeaveGuard` notices the arrow and the cross, after which the address follows.
 - That a step appears or goes is no sign for anything: on a phone the former step stays for the time of the
   transition. Send and cancel nothing because of it.
+- After a jump to another place, a phone draws the panel that was left once more, in the page of that place. The content
+  of a panel must not need what only its own page provides: without it, it draws nothing and offers no action
+  (`useReserveRoom`).
 - The content of a panel is a `PanelBody`, with its `ActionBar` as `bar`.
 
 **A panel of another hotel.** The hotel is not in the address. A panel that learns the hotel of its content asks

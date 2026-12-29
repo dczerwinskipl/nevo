@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { useNotify } from '../../../shared/notify';
@@ -10,15 +10,11 @@ import type { RoomChange } from './useRoomChange';
 export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?: () => void) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
   const notify = useNotify();
   const { roomId, hotelId, name } = room;
 
-  const closeIfStillHere = () => {
-    if (router.latestLocation.pathname === `/rooms/${roomId}`) {
-      void navigate({ to: '/rooms', search: true, resetScroll: false });
-    }
-  };
+  /** Only while the panel in which the button was pressed was not left. */
+  const closePanel = () => void navigate({ to: '/rooms', search: true, resetScroll: false });
 
   async function remove() {
     const answer = await change.send('take', room, () => deactivateRoom(roomId));
@@ -39,7 +35,7 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
     const left = change.left();
     change.answered(read ? undefined : { action: 'take', kind: 'unread' });
     if (read && !left) {
-      closeIfStillHere();
+      closePanel();
     }
   }
 
@@ -48,7 +44,7 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
     /** After "done, but not read": reads only, then closes the panel. */
     async readOnly() {
       if (await change.readOnly(hotelId)) {
-        closeIfStillHere();
+        closePanel();
       }
     },
   };

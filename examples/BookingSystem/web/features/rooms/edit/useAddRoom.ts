@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,15 +14,12 @@ import type { RoomDraft } from './useRoomDraft';
 export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change: RoomChange) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
   const queries = useQueryClient();
   const notify = useNotify();
   const [roomId] = useState(() => crypto.randomUUID());
 
+  /** Only while the panel in which the button was pressed was not left. */
   const openAfterAdd = (targetHotelId: string) => {
-    if (router.latestLocation.pathname !== '/rooms/new') {
-      return;
-    }
     const inList = queries
       .getQueryData<readonly Room[]>(roomsKey(targetHotelId))
       ?.some((room) => room.roomId === roomId);

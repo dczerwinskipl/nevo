@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { open, replyWith, ROOM_1, ROOM_2, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
+import { open, replyWith, resizableWindow, ROOM_1, ROOM_2, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({
@@ -16,37 +16,15 @@ vi.mock('../shared/session', () => ({
 
 /** The writes wait until the test fails them. */
 let waiting: (() => void)[];
-/** What the layout measures, to make the window a phone while the application is open. */
-let observed: Set<() => void>;
-let width: number;
+/** Makes the window a phone while the application is open. */
+let layout: ReturnType<typeof resizableWindow>;
 
 beforeEach(() => {
   localStorage.clear();
   wideWindow();
   Element.prototype.scrollIntoView = () => {};
   waiting = [];
-  width = 1440;
-  observed = new Set();
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      private readonly targets: Element[] = [];
-      private readonly tell = () =>
-        this.targets.forEach((target) =>
-          this.changed([{ target, contentRect: { width, height: 800 } } as ResizeObserverEntry], this),
-        );
-      constructor(private readonly changed: ResizeObserverCallback) {}
-      observe(target: Element) {
-        this.targets.push(target);
-        observed.add(this.tell);
-        this.tell();
-      }
-      unobserve() {}
-      disconnect() {
-        observed.delete(this.tell);
-      }
-    },
-  );
+  layout = resizableWindow();
   replyWith((_, { method }) =>
     method === 'POST'
       ? new Promise<Extract<Reply, { body: unknown }>>((done) =>
@@ -76,20 +54,6 @@ const fail = async (index: number) => {
 const room = (roomId: string) => `/rooms/${roomId}`;
 const FIRST = 'Could not save the roomA 101';
 const SECOND = 'Could not save the roomA 102';
-
-/** What the layout says about the size of every element. */
-function wideWindowAt(size: number) {
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(size);
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(size);
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, size, 800));
-}
-
-async function becomePhone() {
-  width = 375;
-  wideWindowAt(width);
-  await act(async () => observed.forEach((tell) => tell()));
-  await settle();
-}
 
 /** jsdom scrolls nothing. Here every element was left scrolled down, also one that is built later. */
 let positions: WeakMap<Element, number>;
@@ -211,7 +175,7 @@ describe('the failures above the list', () => {
 
     await act(() => router.navigate({ to: '/reservations' }));
     await settle();
-    await act(async () => observed.forEach((tell) => tell()));
+    await layout.measure();
 
     expect(positionsAround(message())).toEqual([500]);
   });
@@ -226,14 +190,14 @@ describe('the failures above the list', () => {
     await rename('One');
     await act(() => app.router.navigate({ to: '/rooms/$roomId', params: { roomId: ROOM_2 } }));
     await settle();
-    await becomePhone();
+    await layout.becomePhone();
     await fail(0);
     expect(message().closest('.hidden')).not.toBeNull();
     expect(positionsAround(message())).toContain(500);
 
     await act(() => app.router.navigate({ to: '/rooms' }));
     await settle();
-    await act(async () => observed.forEach((tell) => tell()));
+    await layout.measure();
 
     expect(positionsAround(message())).toEqual([0]);
   });
@@ -244,7 +208,7 @@ describe('the failures above the list', () => {
     await rename('One');
     await act(() => app.router.navigate({ to: '/rooms/$roomId', params: { roomId: ROOM_2 } }));
     await settle();
-    await becomePhone();
+    await layout.becomePhone();
     await fail(0);
     await act(() => app.router.navigate({ to: '/rooms' }));
     await settle();
@@ -267,7 +231,7 @@ describe('the failures above the list', () => {
     await rename('One');
     await act(() => app.router.navigate({ to: '/rooms/$roomId', params: { roomId: ROOM_2 } }));
     await settle();
-    await becomePhone();
+    await layout.becomePhone();
     await fail(0);
     // As while the panel arrives: the list has a size, and the panel is the active surface.
     expect(message().getClientRects()).not.toHaveLength(0);
@@ -285,7 +249,7 @@ describe('the failures above the list', () => {
     await rename('One');
     const former = panel()!.querySelector('[data-panel]');
 
-    await becomePhone();
+    await layout.becomePhone();
     // The test means nothing unless the panel really is another one.
     expect(panel()!.querySelector('[data-panel]')).not.toBe(former);
     await fail(0);
