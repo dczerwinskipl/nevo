@@ -1,11 +1,12 @@
 import { Alert, IconButton, Typography } from '@nevo/ui';
 import { X } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel } from '../hotel';
 import { useFailures, type ToldFailure } from './failures';
+import { useShowNewFailure } from './useShowNewFailure';
 
 /** After "Close" the focus stays in the page: on the message that takes the place, otherwise on the heading. */
 function focusAfterClose(next: number | undefined) {
@@ -51,9 +52,11 @@ function Failure({ failure, onClose }: { failure: ToldFailure; onClose: () => vo
 /** The failures of actions whose panels were left, above the list of the place where the user is. */
 export function FailureList() {
   const { told, close } = useFailures();
+  const messages = useRef<HTMLDivElement>(null);
+  useShowNewFailure(messages);
 
   return told.length ? (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2" ref={messages}>
       {told.map((failure, index) => (
         <Failure
           failure={failure}

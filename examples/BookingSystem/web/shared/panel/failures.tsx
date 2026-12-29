@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** An action that failed after its panel was left, in the texts of the feature. */
@@ -21,6 +21,8 @@ interface Failures {
   told: readonly ToldFailure[];
   tell: (failure: LeftFailure) => void;
   close: (id: number) => void;
+  /** A failure came that no list has been at its top for. */
+  unseen: RefObject<boolean>;
   /**
    * The steps that are built now, by the action and the panel: see `useStepAnswer`. A change of the layout can leave
    * more than one copy of a step built, and only one of them is on the screen.
@@ -57,9 +59,11 @@ export function FailuresProvider({ children }: { children: ReactNode }) {
   const [told, setTold] = useState<readonly ToldFailure[]>([]);
   const [said, setSaid] = useState<ToldFailure>();
   const last = useRef(0);
+  const unseen = useRef(false);
   const [receivers] = useState(() => new Map<string, Set<Receiver>>());
   const [tell] = useState(() => (failure: LeftFailure) => {
     const one = { ...failure, id: ++last.current };
+    unseen.current = true;
     setTold((former) => [one, ...former]);
     setSaid(one);
   });
@@ -74,7 +78,7 @@ export function FailuresProvider({ children }: { children: ReactNode }) {
   }, [said]);
 
   return (
-    <FailuresContext value={{ told, tell, close, receivers }}>
+    <FailuresContext value={{ told, tell, close, unseen, receivers }}>
       {children}
       <div aria-atomic aria-live="assertive" className="sr-only">
         {said ? (

@@ -1,0 +1,24 @@
+schemaVersion: 2
+id: 788d79ba-13ba-893b-b48c-289bae165dcd
+noteId: 25b32dc5-1ab7-8c7b-9d4f-18ce94c2610e
+previous: d04dfc50-7bec-8808-9c7b-21ca62b2437c
+at: 2026-12-29T19:01:24.208Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e3e35940-0f93-4bbf-ab47-04fd1f1270ac
+  sessionId: 5280ea9c-f914-4c99-8add-1f6fec0a56a0
+  taskId: failure-seen-when-scrolled
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: A new failure scrolls the list back to its top and moves no focus (shared/panel/useShowNewFailure.ts); on a phone with an open panel, when the list is shown again. Checked in Compose at 1440x500 and 375x500, EN and PL, light and dark.
+  refs:
+    - path: examples/BookingSystem/web/shared/panel/useShowNewFailure.ts
+  decision: 41165347-7839-88a3-90e7-0e361c343883

@@ -74,7 +74,8 @@ A failure that comes after its panel was left stands above the list. A hook of a
 answer, so the message stands above its button; after the step was left the list gets the failure. `left()` says which
 it is, also before an address is changed. Do not ask whether the component is still there: a phone keeps the former step
 for a moment, and another layout builds the panel again. What is owned by the page (`useReserveRoom`) knows by itself
-when its attempt ended and calls `tell` of `useFailures()`.
+when its attempt ended and calls `tell` of `useFailures()`. A new failure takes a scrolled list back to its top, on a
+phone once the list is on the screen again (`useShowNewFailure`); a screen does nothing for it.
 
 **An action** has its request in the feature's `api.ts` and its sequence in a hook of the operation. `hotels/edit` shows
 how: `useHotelChange` has what is under way, the message and the reading afterwards; `useSaveName`, `useDeleteHotel` and

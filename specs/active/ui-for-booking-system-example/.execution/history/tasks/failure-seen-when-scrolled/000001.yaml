@@ -1,0 +1,121 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: failure-seen-when-scrolled
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-29T18:41:49.698Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5280ea9c-f914-4c99-8add-1f6fec0a56a0
+hostData:
+  kind: agent-attempt
+  attemptId: e3e35940-0f93-4bbf-ab47-04fd1f1270ac
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 2597e9aa3e853fedd698caae50976fb0439c15465faac6c197cdf39a1f478732
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-29T19:01:29.247Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 5280ea9c-f914-4c99-8add-1f6fec0a56a0
+requestDigest: ffedd350bd45335471774dc34c50207d4442772d36dc8ff6f92f4a78c3e83a57
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    A new failure now takes a scrolled-down list back to its top, for all places. No focus moves, the panel keeps its position, the address does not change. The note's decision (41165347) is carried out.
+
+    **Code** (`examples/BookingSystem/web`)
+    - New `shared/panel/useShowNewFailure.ts`: when the messages are on the screen and a new failure has not been shown yet, it sets `scrollTop = 0` on what stands around them. A ResizeObserver covers the phone, where an open panel hides the list: it scrolls when the list is shown again.
+    - `failures.tsx` keeps the "not shown yet" mark; `FailureList.tsx` calls the hook. `ListWithPanel.tsx` needed no change.
+    - 3 new tests in `app/failures.test.ts`. The scroll and phone tests fail with the scroll line removed; the "told before" test guards the opposite and passes either way.
+    - One sentence in `docs/development/booking-frontend.md`.
+
+    **Checks**
+    - `npm run typecheck`: passed. `npm test`: 36 files, 504 passed, 0 failed (run again after the last change). `npm run build`: passed (the usual chunk size warning).
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - Compose setup, headless Edge, Reservations, user anna, 1440x500 and 375x500, EN and PL, light and dark; "Reserve room" held in the browser and answered with a made-up 500, so nothing was written. List at its end before the answer: the new message was inside the visible part for the first and second failure, and after a failure with a panel open, closed by the arrow (both widths) or by the browser's Back (375). Focus and the panel's own scroll stayed. Opening and closing a panel, or leaving and coming back through history, did not scroll for earlier failures. No console errors. Containers stopped afterwards.
+    - A first browser run was discarded: the `ui` container still served the former image until it was recreated (`docker compose up -d --force-recreate ui` after a build).
+
+    **For the reviewer and the owner**
+    - At 1440 px, the browser's Back after such a failure puts the list back where it was before the panel opened, so the message is out of sight again. It was in sight when it came. I left it: the task asks for this only on a phone, and earlier failures must not scroll. To change it would be a separate decision.
+    - "Close" on a message still scrolls to the message that gets the focus, as before; that is the focus, not this change.
+
+    **Not checked**
+    - Rooms and Hotels in a browser (same component; the jsdom tests use Rooms).
+    - A real phone or screen reader, and a change of layout with a waiting failure in a browser.
+  artifacts: []
