@@ -25,7 +25,7 @@ start with the monolith and what a split costs.
 
 | Module | What it decides | Its users |
 |---|---|---|
-| **RoomManagement** | Which rooms a hotel has: name, capacity, active or not | Hotel manager |
+| **RoomManagement** | Hotel names and the rooms in each hotel, including their names, capacities and whether they are in use | Hotel manager |
 | **Availability** | Who has a room on which days, and whether a hold on it is still valid. It also plans maintenance | Maintenance planner, reception |
 | **Reservations** | What a guest has reserved: the period, a proposed new period, confirmed or cancelled | Reception, hotel manager |
 
@@ -44,6 +44,25 @@ The modules talk in three ways:
 Follow [Local setup](../development/local-setup.md#example-applications): the .NET SDK, Docker with Linux containers, a
 trusted local HTTPS certificate and Node 24. The commands below are for a bash shell (Git Bash on Windows) in the
 repository root.
+
+## Try the screens
+
+Follow the [Compose instructions](../../examples/BookingSystem/README.md#docker-compose-ui-and-microservices)
+to sign in as `rafal` and confirm a stay at Hotel A. The screens use the three services. The calls below also work
+in the monolith. Try the screens and the calls in separate runs so you do not compete for the same room.
+
+| On screen | What happens in the API |
+|---|---|
+| As `maria`, open **Rooms**, choose **Add room** and give A 103 a capacity of two. | Posting to `/api/rooms` registers the room. It can take a moment to appear in free rooms. |
+| As `rafal`, choose **Add reservation** and select arrival and departure. Pick a room and check **Summary**. | The search reads `/api/availability/free-rooms`. Looking at a room gives you no hold. |
+| Choose **Reserve room**, then **Confirm reservation** before the deadline. | The first call creates a pending reservation. The second calls `/confirm`. Find the confirmed stay in **Current**. |
+| Open the stay, choose **Change dates**, select non-overlapping nights and choose **Hold new dates**. | The proposal appears alongside the original dates in **Waiting**. **Keep present dates** withdraws it. **Confirm new dates** replaces the original stay. |
+| Choose **Cancel reservation** and answer the question. | After `/cancel`, look in **Past and cancelled**. Availability releases the nights when it receives the event. |
+
+To see why a hotel can lack a name, sign in as `anna` and open **Hotels**. Her grants include a third hotel
+besides Hotel A and Hotel B. Select **No name**, enter a name and choose **Save name**. RoomManagement
+stores names through `/api/hotels` and `/api/hotels/rename`. Deleting the empty hotel removes its name
+but leaves Anna's grant, so she can name it again. Even a room out of use prevents deletion.
 
 ## The scenario in the monolith
 
@@ -203,6 +222,18 @@ itself lasts 15 minutes (`Reservations:TimeToConfirm`).
 You can repeat the first, fourth and fifth row. The others need a lost answer, a crash or a broken database at the right
 moment; the tests in `tests/NEvo.Booking.Tests` (`MonolithFailureTests`, `ServicesFailureTests` and
 `ServicesRepeatedMessageTests`) produce them.
+
+### Stop one service while using the screens
+
+With Compose running, sign in as `rafal` and open **Reservations**. From `examples/BookingSystem`,
+run the stop command in one row. Switch views to get a fresh list. Restart that service and retry before
+moving to the next row. The screens tell reception which work can continue.
+
+| Stop | What to try | Restart |
+|---|---|---|
+| `docker compose stop rooms` (RoomManagement) | Reservations still load. A notice explains that room names are unavailable. The dates and status are current. | `docker compose start rooms` |
+| `docker compose stop availability` (Availability) | **Add reservation** cannot check free rooms. Try confirming a waiting hold. The panel reports the failure and lets you retry. Cancelling still works, but the nights are released later. | `docker compose start availability` |
+| `docker compose stop reservations` (Reservations) | The list cannot refresh. A loading error offers a retry. An error here does not mean there are no stays. | `docker compose start reservations` |
 
 ### A refusal, in both setups
 
@@ -399,7 +430,7 @@ The roles are `hotel-manager`, `reception`, `maintenance-planner` and `iam-admin
   Tokens of the identity host carry no roles, so a person who signs in there has no access
   ([modes of the services](../development/local-setup.md#modes-of-the-services)).
 
-Handlers that change rooms or maintenance are audited in both setups, and the record names the user
+Handlers that change hotels, rooms or maintenance are audited in both setups, and the record names the user
 ([Audit](audit.md#one-log-for-several-modules)).
 
 ## The mailbox

@@ -61,7 +61,8 @@ test-support/   the whole application for tests; the application does not import
 | `hotels` | `list`, `edit` |
 
 `app` may import the features' `index.ts` and read models; only `router.tsx` and `messages.ts` import pages and texts. A
-feature takes another one's data from its `read-model`; no direction between features exists yet. `shared` knows no
+feature can read another one's `read-model`. For example, Rooms shows current stays from Reservations.
+Screens do not import another feature's screens, and read models do not import one another. `shared` knows no
 feature. [`architecture/rules.ts`](../../examples/BookingSystem/web/architecture/rules.ts) has the lists, and `npm test`
 checks them.
 
@@ -75,6 +76,13 @@ how: `useHotelChange` has what is under way, the message and the reading afterwa
 **Reserve room** posts the room, hotel and days with an id chosen on the first press. The reservations page owns
 the request (`reservations/reserve/useReserveRoom.ts`) so a retry keeps the id even across a layout change. Leaving the
 summary or changing the choice ends that attempt. A late success refreshes the original hotel and shows a notification.
+
+**Hold new dates** compares the latest reservation with the one `useHoldNewDates` captured when the step opened.
+It returns to the reservation if it changes, time runs out or changing dates is no longer allowed. After a lost
+answer, refresh the reservation lists but skip the free-room search. The proposal itself may now hold the room.
+When the step opened from the panel, it goes back through `router.history.back()`. The page (`ReservationsPage`)
+owns `ArrivalHandoff`, which passes the result to `ReservationDetails` once. For a direct link, the result travels
+in the new location's state instead.
 
 **An action on a reservation** reads it first (`reservations/details/performAction.ts`): when it is not what is on the
 screen, nothing is sent. `useReservationActions.ts` says what each answer means for the panel; a reading that fails after

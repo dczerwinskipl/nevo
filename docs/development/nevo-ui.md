@@ -6,7 +6,7 @@ status: current
 scope: web
 area: web
 read_when:
-  - choosing a component for a screen in web/iam
+  - choosing a component for a screen in web/iam or examples/BookingSystem/web
   - styling something with Tailwind or a token of Nevo UI
   - a component of Nevo UI does not do what a screen needs
   - updating the tarball of @nevo/ui
@@ -16,6 +16,7 @@ summary: >
 related:
   - development.ui-design
   - development.iam-frontend
+  - development.booking-frontend
 ---
 
 # Using Nevo UI
@@ -40,7 +41,8 @@ the newest version, which can have more than the installed one, and some of its 
 
 ## Which component
 
-Look in this table and in the console before you build anything.
+Check the table and the shared components of the application you are changing. The IAM console and the
+[booking UI](booking-frontend.md) use the same packed Nevo UI from `web/iam/vendor`.
 
 | You need | Use | Notes |
 | --- | --- | --- |
@@ -71,8 +73,8 @@ Look in this table and in the console before you build anything.
 | a short list or a panel on a phone | `Drawer` | `side="bottom"` |
 | a page | `AppWorkspace` in `AppShell` | in the console `Page` and `DetailPage` |
 
-The console's own parts in `admin/shared/page` and `admin/shared/form` are compositions of these. Use them first, because they already keep
-the lines and distances of the other screens.
+The console builds on these components in `admin/shared/page` and `admin/shared/form`. In the booking UI,
+start with `shared/page` and `shared/panel` for tabs, lists, panel steps and actions.
 
 Icons come from `Icon`: a name from Nevo UI, or a glyph of `lucide-react` when there is none. One meaning has one icon in the whole
 application.
@@ -104,10 +106,11 @@ depend on the Nevo colours.
 
 Go down this list and stop at the first that works:
 
-1. **Use what is there.** Check the properties of the component and the shared parts of the console. A slightly different look in a mock is
+1. **Use what is there.** Check the properties of the component and the shared parts of the application. A slightly different look in a mock is
    not a reason for another component.
 2. **Compose it in the feature** from components and tokens of Nevo UI.
-3. **Move it to `admin/shared`** with the second use, if it says nothing about users, roles or applications.
+3. **Share it within the application** on the second use if it has no feature-specific rules. Use `admin/shared`
+   in the console and `shared` in the booking UI.
 4. **Propose a change of Nevo UI** when the component itself is wrong, or when any product would need the same thing: a missing state, a
    problem with the keyboard, a missing variant. Describe the problem, where it is visible and what you suggest. The owner decides, because
    the change is visible in the other products too.
@@ -115,8 +118,9 @@ Go down this list and stop at the first that works:
 Never copy the source or styles of a component into this repository, patch `node_modules` or the tarball, or add another component library
 or a new npm package to get around a gap. A change of Nevo UI is a pull request in nevo-specflow, and it reaches us with a new tarball.
 
-Until then a workaround stays in one place, with a comment that says what it waits for. The current ones are in [the README of the front
-end](../../web/iam/README.md#before-the-console-is-a-package): two in `AppWorkspace`.
+Until then a workaround stays in one place, with a comment that says what it waits for. See the
+[console workarounds](../../web/iam/README.md#before-the-console-is-a-package) and the
+[booking panel actions](booking-frontend.md#the-bar-of-actions).
 
 ## Taking a new version
 
@@ -124,11 +128,13 @@ The tarballs are in `web/iam/vendor`, so a build needs neither nevo-specflow nor
 packed from. Never point `package.json` to a folder or a link: that works on one computer only.
 
 1. In a clean checkout of nevo-specflow at the commit you want, run `pnpm ui:pack --to <path>/web/iam/vendor`.
-2. Remove the old tarballs, change the `file:` versions in `package.json` and run `npm install`.
-3. Run `npm run typecheck`, `npm test`, `npm run build` and `npm run build:login`, and commit the compiled login pages.
+2. Update the `file:` dependencies in both `web/iam` and `examples/BookingSystem/web`. Run `npm install` in each
+   to update both lockfiles before removing unused tarballs.
+3. Run `npm run typecheck`, `npm test` and `npm run build` in each project. In `web/iam` also run
+   `npm run build:login` and commit the compiled login pages.
 4. Compare the screens before and after, as in [Check the rendered screen](ui-design.md#check-the-rendered-screen). A new version can change
    the look without changing a type.
 5. Remove the workarounds that are no longer needed.
 
 To try a change of Nevo UI before it is packed, put `NEVO_UI_REPO=<nevo-specflow checkout>` into `web/iam/.env.local` and run `npm run dev`:
-both applications then use its sources. This is only for looking; a commit always works with the tarball.
+the IAM console and login pages then use its sources. The booking Vite server still uses the tarball.

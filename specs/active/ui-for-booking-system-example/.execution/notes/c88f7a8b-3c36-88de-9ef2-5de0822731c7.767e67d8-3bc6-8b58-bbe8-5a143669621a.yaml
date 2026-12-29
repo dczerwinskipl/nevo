@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 767e67d8-3bc6-8b58-bbe8-5a143669621a
+noteId: c88f7a8b-3c36-88de-9ef2-5de0822731c7
+previous: a2a3061b-2f65-8335-814e-0868c4ad53c1
+at: 2026-12-29T09:39:54.719Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 22c29a98-dc8c-47bb-8ff1-d574ca184b57
+  sessionId: 096982d7-7276-41f4-8167-70673de86d51
+  taskId: describe-the-ui
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Walkthrough now covers hotel names in RoomManagement, screens and audit.
+  refs:
+    - path: docs/usage/example-app-walkthrough.md

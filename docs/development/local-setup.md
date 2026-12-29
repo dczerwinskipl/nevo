@@ -72,6 +72,10 @@ dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --
 The IAM login pages and admin console are in `web/iam` and need Node 24. `NEvo.sln` builds without it: the compiled login pages are
 in the repository, and no project of the solution needs the console to build. AppHost builds it in a container when it starts. See [IAM front end](iam-frontend.md#commands).
 
+The [booking front end](booking-frontend.md#commands) is a separate Node 24 project in `examples/BookingSystem/web`.
+Use Aspire's `microservices` profile with Vite for development, or [Docker Compose](#docker-compose) for the built UI.
+The monolith serves the API and Swagger. Neither Aspire profile starts Vite.
+
 ## Nevo SpecFlow (optional AI workflow)
 
 Specification management, documentation discovery, and AI sessions are provided externally
@@ -157,8 +161,9 @@ All Compose ports bind to `127.0.0.1` only.
 and `.env` are ignored by Git. Because SQL Server keeps the password it first initialized with inside its volume,
 regenerating `.env` requires an empty volume (`docker compose down -v` before `up`).
 
-The services can be stopped and started individually (`docker compose stop rooms` / `docker compose start rooms`) without
-restarting `ui`. While a service is stopped, `ui` returns `502` immediately for its paths.
+Open <http://localhost:7209> and [confirm a first reservation](../../examples/BookingSystem/README.md#confirm-your-first-reservation).
+You can [stop and restart individual services](../usage/example-app-walkthrough.md#stop-one-service-while-using-the-screens)
+without restarting `ui`. A direct request through the proxy to a stopped service can return `502`.
 
 ### Demo data
 

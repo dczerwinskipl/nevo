@@ -21,14 +21,14 @@ node demo/demo-data.mjs microservices  # creates the demo users, hotels, rooms a
 
 #### Confirm your first reservation
 
-1. Open <http://localhost:7209> and sign in as `maria` with `Booking-demo-2026`. She manages Hotel A.
-2. In **Reservations**, choose **Add reservation** (+). Leave the party size at one and pick two consecutive
-   future days for arrival and departure. Try a week ahead if both rooms are taken.
+1. Open <http://localhost:7209> and sign in as `rafal` with `Booking-demo-2026`. He works at reception in Hotel A.
+2. In **Reservations**, choose **Add reservation** (+). Keep the suggested one-night stay for one person.
+   If both rooms are taken, pick two consecutive future days for arrival and departure.
 3. Select a free room. Check the room and dates in **Summary**, then choose **Reserve room**.
 4. The room is only held. While the timer runs, choose **Confirm reservation**. Look for **Confirmed** in the panel.
 
-Try **Rooms** as Maria, or sign out and use the same password with `anna` to switch hotels.
-`rafal` works at reception, `piotr` plans maintenance and `ewa` manages Hotel B.
+Sign out and use the same password with `maria` to manage **Rooms** in Hotel A or `anna` to switch hotels.
+`piotr` plans maintenance and `ewa` manages Hotel B.
 
 Keep the generated `.env` with its SQL volume. If you need fresh passwords and can discard all demo data,
 `docker compose down -v` removes the volume before you regenerate `.env`.
