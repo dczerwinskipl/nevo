@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 41165347-7839-88a3-90e7-0e361c343883
+noteId: 25b32dc5-1ab7-8c7b-9d4f-18ce94c2610e
+previous: 4a4e25e2-c64b-4750-87a6-84fccde75bc2
+at: 2026-12-29T14:58:11.858Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: When a new failure comes and the list is scrolled down, scroll the list back to its top; move no focus.
+  route:
+    kind: in-place
+  answer: recommendation
+  escalation: 4a4e25e2-c64b-4750-87a6-84fccde75bc2
