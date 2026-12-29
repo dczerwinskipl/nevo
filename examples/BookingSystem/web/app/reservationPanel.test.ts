@@ -4,7 +4,7 @@ import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { A, B, open, replyWith, ROOM_1, ROOM_2, settle, wideWindow, type Reply } from '../test-support/application';
+import { A, B, open, replyWith, ROOM_1, ROOM_2, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({
@@ -315,6 +315,7 @@ describe('reserving from the summary', () => {
     await settle();
     await act(async () => done());
     await sees(() => expect(document.body.textContent).toContain('The room is waiting for a confirmation'));
+    expect(toldFailures()).toEqual([]);
     expect(sent[0]!.body.hotelId).toBe(A);
     expect(location.pathname).toBe(switchHotel ? '/reservations' : '/rooms');
     if (switchHotel) expect(screen.getByRole('combobox', { name: /Change hotel: Hotel B/ })).toBeTruthy();
@@ -569,7 +570,7 @@ describe('confirming', () => {
     await settle();
 
     expect(window.location.pathname).toBe('/reservations');
-    expect(document.body.textContent).not.toContain('Could not confirm');
+    expect(toldFailures()).toEqual(['Could not confirm the reservationA 101, 5 – 8 Jan 2099Close']);
     expect(asked.some((request) => request.startsWith('GET /reservations/find'))).toBe(true);
   });
 });
@@ -891,5 +892,135 @@ describe('rights and hotels', () => {
 
     await seesState('Unconfirmed');
     expect([window.location.pathname, chosen()]).toEqual([`/reservations/${ID}`, 'Hotel A']);
+  });
+});
+
+describe('a failure that comes after the panel was left', () => {
+  const OTHER = 'e0000000-0000-0000-0000-000000000002';
+  const two = () => server(row(), row({ reservationId: OTHER, roomId: ROOM_2, roomName: 'A 102' }));
+  /** The answer to a request comes when the test says so. */
+  const later = (key: string) => {
+    let answer!: (reply: { status?: number; body: unknown }) => void;
+    instead.set(key, () => new Promise((done) => (answer = done)));
+    return async (reply: unknown) => {
+      instead.delete(key);
+      await act(async () => answer(reply as never));
+      await settle();
+    };
+  };
+  const started = async () => {
+    two();
+    const app = await application();
+    await seesState('Unconfirmed');
+    await pause();
+    return app;
+  };
+  const CONFIRM = 'Could not confirm the reservationA 101, 5 – 8 Jan 2099Close';
+
+  it('stands only above the button while the panel is open', async () => {
+    await started();
+    instead.set('POST /reservations/confirm', () => failure(500));
+    await press('Confirm reservation');
+
+    await sees(() => expect(panel()).toContain('Could not confirm the reservation'));
+    expect(toldFailures()).toEqual([]);
+  });
+
+  it.each([
+    ['no answer', failure(0)],
+    ['500', failure(500)],
+    ['a refusal', refused('hold.expired')],
+    ['a change by somebody', refused('concurrency-conflict')],
+  ])('is told above the list after another row was opened: %s', async (_, reply) => {
+    const { router } = await started();
+    const answer = later('POST /reservations/confirm');
+    await press('Confirm reservation');
+    await act(() => router.navigate({ to: '/reservations/$reservationId', params: { reservationId: OTHER } }));
+    await seesState('Unconfirmed');
+    const focused = document.activeElement;
+
+    await answer(reply);
+
+    await sees(() => expect(toldFailures()).toEqual([CONFIRM]));
+    expect(panel()).not.toContain('Could not confirm');
+    expect(panel()).not.toContain('Somebody has just changed');
+    expect(location.pathname).toBe(`/reservations/${OTHER}`);
+    expect(document.activeElement).toBe(focused);
+  });
+
+  it('is told after the cross, also when the same reservation is open again', async () => {
+    const { router } = await started();
+    const answer = later('POST /reservations/confirm');
+    await press('Confirm reservation');
+    await press('Close');
+    await sees(() => expect(location.pathname).toBe('/reservations'));
+    await act(() => router.navigate({ to: '/reservations/$reservationId', params: { reservationId: ID } }));
+    await seesState('Unconfirmed');
+
+    await answer(failure(500));
+
+    await sees(() => expect(toldFailures()).toEqual([CONFIRM]));
+    expect(panel()).not.toContain('Could not confirm');
+  });
+
+  it('tells nothing about an action that is done', async () => {
+    const { router } = await started();
+    const answer = later('POST /reservations/confirm');
+    await press('Confirm reservation');
+    await act(() => router.navigate({ to: '/reservations' }));
+
+    await answer({ body: {} });
+
+    expect(toldFailures()).toEqual([]);
+  });
+
+  it('is told when the panel is left while the state is read after a refusal', async () => {
+    const { router } = await started();
+    const answer = later('GET /reservations/{id}');
+    instead.set('POST /reservations/confirm', () => {
+      const late = later('GET /reservations/{id}');
+      finish = late;
+      return refused('hold.expired');
+    });
+    let finish = answer;
+    await press('Confirm reservation');
+    await answer({ body: { ...rows.get(ID)! } });
+    await act(() => router.navigate({ to: '/reservations' }));
+
+    await finish({ body: ranOut() });
+
+    await sees(() => expect(toldFailures()).toEqual([CONFIRM]));
+  });
+
+  it('names the action of the pressed button', async () => {
+    const { router } = await started();
+    const answer = later('POST /reservations/cancel');
+    await cancel();
+    await act(() => router.navigate({ to: '/reservations' }));
+
+    await answer(failure(500));
+
+    await sees(() => expect(toldFailures()).toEqual(['Could not cancel the reservationA 101, 5 – 8 Jan 2099Close']));
+  });
+
+  it('says that "Reserve again" kept the former reservation, and opens nothing', async () => {
+    server(ranOut());
+    const { router } = await application();
+    await seesState('Time ran out');
+    await sees(() => expect(button('Reserve again')).toBeTruthy());
+    await pause();
+    const answer = later('POST /reservations');
+    instead.set('POST /reservations/cancel', () => failure(500));
+    await press('Reserve again');
+    await act(() => router.navigate({ to: '/reservations' }));
+
+    await answer({ body: {} });
+
+    await sees(() =>
+      expect(toldFailures()).toEqual([
+        'The previous reservation could not be cancelled. It stays among the waiting ones.A 101, 5 – 8 Jan 2099Close',
+      ]),
+    );
+    expect(location.pathname).toBe('/reservations');
   });
 });

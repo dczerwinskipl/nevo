@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBookingRouter } from '../../../app/router';
-import { A, open, replyWith, settle, wideWindow, type Reply } from '../../../test-support/application';
+import { A, open, replyWith, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
 import type { Room } from '../read-model';
 
 vi.mock('../../../shared/session', () => ({
@@ -600,5 +600,116 @@ describe('taking a room out of use', () => {
     await open('/rooms', createBookingRouter);
 
     expect(screen.getByText('You no longer have access to this')).toBeTruthy();
+  });
+});
+
+describe('a failed action on a room that was left', () => {
+  /** An answer that comes when the test says so. */
+  const later = () => {
+    let answer!: (reply: { status?: number; body: unknown }) => void;
+    answers.push(() => new Promise((done) => (answer = done)));
+    return async (reply: { status?: number; body: unknown }) => {
+      await act(async () => answer(reply as never));
+      await settle();
+    };
+  };
+  const click = async (name: string) => {
+    fireEvent.click(within(panel()).getByRole('button', { name }), { detail: 1 });
+    await settle();
+  };
+  const name = (value: string) =>
+    fireEvent.change(within(panel()).getByLabelText('Room name'), { target: { value } });
+
+  it.each([
+    ['500', 500, undefined],
+    ['a refused field', 409, 'room.name-too-long'],
+    ['a change by somebody', 409, 'concurrency-conflict'],
+  ])('tells a save above the list, with the name the room had: %s', async (_, status, code) => {
+    const { router } = await open(`/rooms/${R1}`, createBookingRouter);
+    const answer = later();
+    name('A 111');
+    await click('Save changes');
+    await act(() => router.navigate({ to: '/rooms/$roomId', params: { roomId: R2 } }));
+    await settle();
+
+    await answer(refusal(status, code) as never);
+
+    expect(toldFailures()).toEqual(['Could not save the roomA 101Close']);
+    expect(panel().textContent).not.toContain('Could not save');
+    expect(within(panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('A 1000');
+  });
+
+  it('tells nothing about a room that was saved or taken out of use after its panel was left', async () => {
+    const { router } = await open(`/rooms/${R1}`, createBookingRouter);
+    const saved = later();
+    name('A 111');
+    await click('Save changes');
+    await act(() => router.navigate({ to: '/rooms/$roomId', params: { roomId: R2 } }));
+    await settle();
+    await saved({ body: {} });
+
+    const taken = later();
+    await act(() => new Promise((done) => setTimeout(done, 800)));
+    await click('Take out of use');
+    await act(() => new Promise((done) => setTimeout(done, 800)));
+    await click('Take room out of use');
+    await act(() => router.navigate({ to: '/reservations' }));
+    await taken({ body: {} });
+
+    expect(toldFailures()).toEqual([]);
+    expect(router.latestLocation.pathname).toBe('/reservations');
+  });
+
+  it('tells a failed adding with the typed name', async () => {
+    const { router } = await open('/rooms/new', createBookingRouter);
+    const answer = later();
+    name('A 500');
+    await click('Add room');
+    await act(() => router.navigate({ to: '/rooms' }));
+
+    await answer({ status: 500, body: {} });
+
+    expect(toldFailures()).toEqual(['Could not save the roomA 500Close']);
+  });
+
+  it('keeps the new room panel that is open now when an earlier adding is done', async () => {
+    const { router } = await open('/rooms/new', createBookingRouter);
+    const answer = later();
+    name('A 500');
+    await click('Add room');
+    await act(() => router.navigate({ to: '/rooms' }));
+    await settle();
+    await act(() => router.navigate({ to: '/rooms/$roomId', params: { roomId: 'new' } }));
+    await settle();
+    name('A 600');
+
+    await answer({ body: {} });
+
+    expect(router.latestLocation.pathname).toBe('/rooms/new');
+    expect(within(panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('A 600');
+    expect(toldFailures()).toEqual([]);
+  });
+
+  it('tells a failed taking out of use', async () => {
+    const { router } = await open(`/rooms/${R2}`, createBookingRouter);
+    const answer = later();
+    await click('Take out of use');
+    await act(() => new Promise((done) => setTimeout(done, 800)));
+    await click('Take room out of use');
+    await act(() => router.navigate({ to: '/rooms' }));
+
+    await answer({ status: 500, body: {} });
+
+    expect(toldFailures()).toEqual(['Could not take the room out of useA 1000Close']);
+  });
+
+  it('stands only above the button while the panel is open', async () => {
+    answers = [refusal(500)];
+    await open(`/rooms/${R1}`, createBookingRouter);
+    name('A 111');
+    await click('Save changes');
+
+    expect(within(panel()).getByText('Could not save the room')).toBeTruthy();
+    expect(toldFailures()).toEqual([]);
   });
 });

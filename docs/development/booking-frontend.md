@@ -68,6 +68,14 @@ checks them.
 
 A short message after a done action is `useNotify()` of `shared/notify.tsx`; never for a failure.
 
+A failure that comes after its panel was left stands above the list. A hook of an action takes `useStepAnswer` of
+`shared/panel` (`useHotelChange` shows how): call `press()` when the button is pressed, and give every answer to
+`answer`, with the ready title and subject as `failure` when the answer does not mean "done". The open step gets the
+answer, so the message stands above its button; after the step was left the list gets the failure. `left()` says which
+it is, also before an address is changed. Do not ask whether the component is still there: a phone keeps the former step
+for a moment, and another layout builds the panel again. What is owned by the page (`useReserveRoom`) knows by itself
+when its attempt ended and calls `tell` of `useFailures()`.
+
 **An action** has its request in the feature's `api.ts` and its sequence in a hook of the operation. `hotels/edit` shows
 how: `useHotelChange` has what is under way, the message and the reading afterwards; `useSaveName`, `useDeleteHotel` and
 `useAddHotel` say what each answer means; `hotelRefusal.ts` turns an error of the client into that answer, by the

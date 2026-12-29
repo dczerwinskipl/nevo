@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { A, open, replyWith, ROOM_1, ROOM_2, ROOM_OF_B, settle, wideWindow, type Reply } from '../test-support/application';
+import { A, open, replyWith, ROOM_1, ROOM_2, ROOM_OF_B, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({
@@ -197,5 +197,59 @@ describe('the same room', () => {
     await sees(() => expect(rooms()).toEqual(['A 101', 'A 102']));
     expect(shown()).not.toContain('The same room');
     expect(shown()).not.toContain('B 201');
+  });
+});
+
+describe('reserving that fails after the summary was left', () => {
+  const summary = `/reservations/new/summary?${DAYS}&stayRoom=${ROOM_1}`;
+  const pressed = async () => {
+    let answer!: () => void;
+    replyWith((url, { method }) =>
+      method === 'POST' && url.pathname === '/api/reservations'
+        ? new Promise((done) => (answer = () => done({ status: 500, body: {} })))
+        : url.pathname.endsWith('/free-rooms')
+          ? free(ROOM_1)
+          : undefined,
+    );
+    await application(summary);
+    await sees(() => expect(screen.getByRole('button', { name: 'Reserve room' })).toHaveProperty('disabled', false));
+    await press('Reserve room');
+    return async () => {
+      await act(async () => answer());
+      await settle();
+    };
+  };
+
+  it('is told above the list after the arrow', async () => {
+    const answer = await pressed();
+    await press('Back: New reservation');
+
+    await answer();
+
+    await sees(() => expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 5 – 8 Jan 2099Close']));
+    expect(panel().textContent).not.toContain('Could not reserve');
+  });
+
+  it('names the hotel of the room when another one was chosen meanwhile', async () => {
+    const answer = await pressed();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /Change hotel/ }), { key: 'Enter' });
+    await settle();
+    fireEvent.keyDown(screen.getByRole('option', { name: 'Hotel B' }), { key: 'Enter' });
+    await settle();
+
+    await answer();
+
+    await sees(() =>
+      expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 5 – 8 Jan 2099Hotel AClose']),
+    );
+  });
+
+  it('stands only above the button in the summary', async () => {
+    const answer = await pressed();
+
+    await answer();
+
+    await sees(() => expect(shown()).toContain('Could not reserve room A 101'));
+    expect(toldFailures()).toEqual([]);
   });
 });

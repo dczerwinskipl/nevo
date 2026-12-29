@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /** The actions on a hotel, on the pages of the application, with a network that answers as the services do. */
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBookingRouter } from '../../../app/router';
-import { A, B, open, replyWith, settle, wideWindow, type Reply } from '../../../test-support/application';
+import { A, B, open, replyWith, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
 
 vi.mock('../../../shared/session', () => ({
   currentToken: () => 'token',
@@ -490,5 +490,71 @@ describe('deleting a hotel', () => {
 
     expect(writes).toHaveLength(2);
     expect(shows('Name of the hotel removed: Hotel B')).toBe(true);
+  });
+});
+
+describe('a failed action on a hotel that was left', () => {
+  it('tells a save above the list, with the name the hotel had', async () => {
+    const { router } = await application(`/hotels/${A}`);
+    const answer = later();
+    type('Baltic');
+    await press('Save name');
+    await act(() => router.navigate({ to: '/hotels/$hotelId', params: { hotelId: B } }));
+    await settle();
+
+    await answer(refusal(500) as never);
+
+    expect(toldFailures()).toEqual(['Could not save the nameHotel AClose']);
+    expect(field().value).toBe('Hotel B');
+  });
+
+  it('stands only above the button while the panel is open', async () => {
+    answers.push(refusal(500));
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+
+    expect(shows('Could not save the name')).toBe(true);
+    expect(toldFailures()).toEqual([]);
+  });
+
+  it('tells nothing about a name that was saved after the panel was left', async () => {
+    const { router } = await application(`/hotels/${A}`);
+    const answer = later();
+    type('Baltic');
+    await press('Save name');
+    await act(() => router.navigate({ to: '/hotels' }));
+
+    await answer({ body: {} });
+
+    expect(toldFailures()).toEqual([]);
+    expect(at()).toBe('/hotels');
+  });
+
+  it('tells a failed adding with the typed name', async () => {
+    forAll = true;
+    const { router } = await application('/hotels/new');
+    const answer = later();
+    type('Under the Limes');
+    await press('Add hotel');
+    await act(() => router.navigate({ to: '/hotels' }));
+
+    await answer({ status: 500, body: {} });
+
+    expect(toldFailures()).toEqual(['Could not save the nameUnder the LimesClose']);
+  });
+
+  it('tells a failed deleting', async () => {
+    rooms = {};
+    const { router } = await application(`/hotels/${A}`);
+    const answer = later();
+    await press('Delete hotel');
+    await act(() => new Promise((done) => setTimeout(done, 800)));
+    await press('Delete hotel');
+    await act(() => router.navigate({ to: '/hotels' }));
+
+    await answer({ status: 500, body: {} });
+
+    expect(toldFailures()).toEqual(['Could not delete the hotelHotel AClose']);
   });
 });

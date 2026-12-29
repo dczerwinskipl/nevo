@@ -14,6 +14,7 @@ import { useRooms } from '../../rooms/read-model';
 import { StayView } from '../calendar/StayView';
 import { firstArrival } from '../arrivalDays';
 import { confirmByOf, stateOf, useClock, useRoomReservations, type Reservation } from '../read-model';
+import { FAILED_TITLES } from './actionFailure';
 import { barActionsOf } from './barActions';
 import { OldKeptAlert } from './OldKeptAlert';
 import { panelStateOf, type PanelAction } from './panelState';
@@ -109,14 +110,7 @@ export function ReservationContent({
         resetScroll: false,
       }),
   });
-  const failure = {
-    confirm: ['reservation.confirmFailed', 'reservation.repeatSafe'],
-    confirmNew: ['reservation.confirmFailed', 'reservation.repeatSafe'],
-    tryConfirm: ['reservation.confirmFailed', 'reservation.repeatSafe'],
-    keepPresent: ['dates.changeFailed', 'reservation.repeatSafe'],
-    reserveAgain: ['reservation.reserveFailed', 'reservation.reserveSafe'],
-    cancel: ['reservation.cancelFailed', 'reservation.repeatSafe'],
-  }[action.failed as 'confirm'];
+  const hint = action.failed === 'reserveAgain' ? 'reservation.reserveSafe' : 'reservation.repeatSafe';
   const roomName = reservation.roomName ?? t('reservations.noName');
 
   return (
@@ -126,14 +120,20 @@ export function ReservationContent({
           actions={bar}
           busy={action.busy}
           message={
-            failure && {
-              action: action.failed!,
-              content: (
-                <Alert role="alert" title={t(failure[0]!, { room: roomName })} tone="danger">
-                  {t(failure[1]!)}
-                </Alert>
-              ),
-            }
+            action.failed
+              ? {
+                  action: action.failed,
+                  content: (
+                    <Alert
+                      role="alert"
+                      title={t(FAILED_TITLES[action.failed as PanelAction]!, { room: roomName })}
+                      tone="danger"
+                    >
+                      {t(hint)}
+                    </Alert>
+                  ),
+                }
+              : undefined
           }
           state={kind}
         />

@@ -22,9 +22,9 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
     };
   }, []);
 
-  /** To the panel of the new hotel, unless this panel was left meanwhile. */
+  /** To the panel of the new hotel, unless another address is open. */
   const openNew = (draftName?: string) => {
-    if (mounted.current && router.latestLocation.pathname === '/hotels/new') {
+    if (router.latestLocation.pathname === '/hotels/new') {
       void navigate({
         to: '/hotels/$hotelId',
         params: { hotelId },
@@ -41,15 +41,19 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
     if (name === undefined) {
       return;
     }
-    let answer = await change.send('add', () => addHotel({ hotelId, name }));
+    let answer = await change.send('add', name, () => addHotel({ hotelId, name }));
     if (answer === 'named' && (await change.readAgain())) {
       const existing = change.hotelNamed(hotelId);
       if (existing === name) {
         answer = 'done';
       } else if (existing !== undefined) {
         // Added by an earlier press whose answer was lost; open its panel so "Save name" can rename it.
-        change.answered();
-        openNew(name);
+        // Not added with this name: said when the panel was left, otherwise the panel of the hotel is opened.
+        const left = change.left();
+        change.answered(left ? { action: 'add', kind: 'named' } : undefined);
+        if (!left) {
+          openNew(name);
+        }
         return;
       }
     }
@@ -57,8 +61,7 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
       return;
     }
     if (answer === 'empty' || answer === 'long') {
-      draft.refuse(answer);
-      change.answered();
+      change.answered({ action: 'add', kind: answer }, () => draft.refuse(answer));
       return;
     }
     if (answer !== 'done') {
@@ -68,8 +71,9 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
     notify(t('hotels.added', { name }));
     // The panel of the new hotel is there only once the list has it.
     const read = await change.readAgain();
+    const left = change.left();
     change.answered(read ? undefined : { action: 'add', kind: 'unread' });
-    if (read) {
+    if (read && !left) {
       openNew();
     }
   }
@@ -79,7 +83,7 @@ export function useAddHotel(draft: NameDraft, change: HotelChange) {
     add,
     /** After "done, but not read": reads only. */
     async readOnly() {
-      if (await change.readOnly()) {
+      if ((await change.readOnly()) && mounted.current) {
         openNew();
       }
     },

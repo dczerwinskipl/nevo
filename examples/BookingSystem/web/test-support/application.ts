@@ -135,6 +135,11 @@ export function wideWindow(width = 1440) {
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([new DOMRect()] as never);
 }
 
+/** The failures that stand above the list, the newest first. */
+export const toldFailures = () =>
+  // The days of a period have thin spaces around the dash.
+  [...document.querySelectorAll('[data-failure]')].map((one) => one.textContent!.replace(/\s/g, ' '));
+
 /** A moment in which requests answer, Nevo UI moves and the address follows. */
 export const settle = () => act(() => new Promise((done) => setTimeout(done, 150)));
 

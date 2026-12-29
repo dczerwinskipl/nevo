@@ -3,11 +3,15 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
+import type { LeftFailure } from '../../../shared/panel/failures';
+import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
 import { freeRoomsKey } from '../../rooms/read-model';
 import type { JustHeld } from '../arrivalHandoff';
 import { confirmByOf, readAgain, readListsAgain, readOne, reservationKey, type Reservation } from '../read-model';
 import type { ActionOutcome } from '../writeOutcome';
+import { failureOf } from './actionFailure';
 import { performAction, type ReservationAction } from './performAction';
 
 /** What the last action ended with, where the panel has something to say about it. */
@@ -24,6 +28,14 @@ interface Said {
   expired?: { confirmBy: number | undefined; at: number };
   /** The day of arrival is no longer in the future. */
   late?: boolean;
+}
+
+/** What an answer changes in the panel that is open. */
+interface Answer {
+  ending?: Ending;
+  said?: Said;
+  /** The action that was sent and may have been done. */
+  unanswered?: ReservationAction;
 }
 
 const endingOfArrival = (arrived?: JustHeld): Ending | undefined =>
@@ -67,12 +79,19 @@ export function useReservationActions(
   const sending = useRef(false);
   const unanswered = useRef<ReservationAction>(undefined);
   // An answer that comes after the user went elsewhere changes nothing there.
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-
-    return () => void (here.current = false);
-  }, []);
+  const press = useStepAnswer<Answer>('reservation', (answer) => {
+    if (answer.unanswered) unanswered.current = answer.unanswered;
+    setEnding(answer.ending);
+    setSaid((known) =>
+      answer.said?.expired && known.expired?.confirmBy !== answer.said.expired.confirmBy
+        ? { ...known, expired: answer.said.expired }
+        : answer.said?.late
+          ? { ...known, late: true }
+          : known,
+    );
+  });
+  const { name: hotelName } = useHotel();
+  const hotelLabel = useHotelLabel();
 
   const unread = ending?.kind === 'unread' && ending.since === readAt;
   // "Try again" after an unread action goes away: the state that takes its place gets the focus.
@@ -91,21 +110,31 @@ export function useReservationActions(
     void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
   };
 
-  const answered = async (button: string, action: ReservationAction, outcome: ActionOutcome) => {
+  /** `failure`: what the list says when the panel is left; missing when the action is done. */
+  const answered = async (
+    pressed: Press<Answer>,
+    button: string,
+    action: ReservationAction,
+    outcome: ActionOutcome,
+    failure: LeftFailure | undefined,
+  ) => {
     if (outcome.kind === 'failed') {
       // A failed preliminary read says nothing about an earlier unanswered write.
-      if (outcome.unanswered) unanswered.current = action;
-      setEnding({ kind: 'failed', button });
+      pressed.answer(
+        { ending: { kind: 'failed', button }, unanswered: outcome.unanswered ? action : undefined },
+        failure,
+      );
       return;
     }
     unanswered.current = undefined;
     if (outcome.kind === 'forbidden') {
-      setEnding({ kind: 'forbidden' });
+      pressed.answer({ ending: { kind: 'forbidden' } }, failure);
       return;
     }
     if (outcome.kind === 'done' && outcome.newReservationId) {
       readAround();
       const { newReservationId, oldKept } = outcome;
+      pressed.answer({});
       void navigate({
         to: '/reservations/$reservationId',
         params: { reservationId: newReservationId },
@@ -124,12 +153,15 @@ export function useReservationActions(
       read = await readOne(queries, reservationId);
     }
     readAround();
-    if (!here.current) {
-      return;
-    }
     if (outcome.kind === 'done') {
       // Done, whatever the reading says.
-      if (read) {
+      if (!read) {
+        // Also the readings made while the action was under way are older than it.
+        const since = queries.getQueryState(reservationKey(reservationId))?.dataUpdatedAt ?? 0;
+        pressed.answer({ ending: { kind: 'unread', since } });
+        return;
+      }
+      if (!pressed.left()) {
         const message =
           action === 'cancel'
             ? 'reservation.cancelledDone'
@@ -139,23 +171,17 @@ export function useReservationActions(
                 ? 'dates.confirmed'
                 : 'reservation.confirmedDone';
         notify(t(message));
-      } else {
-        // Also the readings made while the action was under way are older than it.
-        setEnding({ kind: 'unread', since: queries.getQueryState(reservationKey(reservationId))?.dataUpdatedAt ?? 0 });
       }
+      pressed.answer({});
     } else if (outcome.kind === 'changed') {
       // Without the present state nothing can be said about it: pressing again reads first.
-      setEnding(read ? { kind: 'changed' } : { kind: 'failed', button });
+      pressed.answer({ ending: read ? { kind: 'changed' } : { kind: 'failed', button } }, failure);
     } else if (outcome.kind === 'refused') {
-      setEnding({ kind: 'refused' });
+      pressed.answer({ ending: { kind: 'refused' } }, failure);
     } else if (outcome.kind === 'expired') {
-      const confirmBy = confirmByOf(reservation);
-      const at = Date.now();
-      setSaid((known) => known.expired && known.expired.confirmBy === confirmBy
-        ? known
-        : { ...known, expired: { confirmBy, at } });
+      pressed.answer({ said: { expired: { confirmBy: confirmByOf(reservation), at: Date.now() } } }, failure);
     } else {
-      setSaid((known) => ({ ...known, late: true }));
+      pressed.answer({ said: { late: true } }, failure);
     }
   };
 
@@ -167,18 +193,21 @@ export function useReservationActions(
     setBusy(button);
     setEnding(undefined);
     const before = unanswered.current;
+    const pressed = press();
+    // As the reservation is called now, not when the answer comes.
+    const about = { reservation, hotel: { id: hotelId, name: hotelLabel(hotelId, hotelName) } };
     const outcome = await mutateAsync(() => performAction(action, reservation, before)).catch(
       (): ActionOutcome => ({ kind: 'failed' }),
     );
-    if (here.current) {
-      await answered(button, action, outcome);
-    } else {
+    const failure = failureOf(button, outcome, about);
+    if (pressed.left()) {
       void readAgain(queries, hotelId);
+      pressed.answer({}, failure);
+    } else {
+      await answered(pressed, button, action, outcome, failure);
     }
     sending.current = false;
-    if (here.current) {
-      setBusy(undefined);
-    }
+    setBusy(undefined);
   };
 
   return {

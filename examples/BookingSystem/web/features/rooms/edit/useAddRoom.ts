@@ -42,7 +42,8 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
       return;
     }
     const targetHotelId = hotelId;
-    let answer = await change.send('save', () => registerRoom({ roomId, hotelId: targetHotelId, ...values }));
+    const about = { hotelId: targetHotelId, name: values.name };
+    let answer = await change.send('save', about, () => registerRoom({ roomId, hotelId: targetHotelId, ...values }));
     if (answer === undefined) {
       return;
     }
@@ -70,8 +71,7 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
     }
     if (answer !== 'done') {
       if (fieldOf(answer)) {
-        draft.refuse(answer as 'empty' | 'long' | 'invalid');
-        change.answered();
+        change.answered({ action: 'save', kind: answer }, () => draft.refuse(answer as 'empty' | 'long' | 'invalid'));
       } else {
         change.answered({ action: 'save', kind: answer });
       }
@@ -79,8 +79,9 @@ export function useAddRoom(hotelId: string | undefined, draft: RoomDraft, change
     }
     notify(t('rooms.added', { room: values.name }));
     const read = alreadyRead ? true : await change.readAgain(targetHotelId);
+    const left = change.left();
     change.answered(read ? undefined : { action: 'save', kind: 'unread' });
-    if (read) {
+    if (read && !left) {
       openAfterAdd(targetHotelId);
     }
   }

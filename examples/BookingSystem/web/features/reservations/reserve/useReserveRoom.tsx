@@ -3,12 +3,14 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useHotel } from '../../../shared/hotel';
+import { useHotel, useHotelLabel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
+import { Translated, useFailures } from '../../../shared/panel/failures';
 import { searchWithout, withoutSlash } from '../../../shared/panel/panel';
 import { freeRoomsKey } from '../../rooms/read-model';
 import { makeReservation, type NewReservation } from '../api';
 import { readListsAgain } from '../read-model';
+import { StaySubject } from '../StaySubject';
 import { holdRefusal } from './holdRefusal';
 import type { Stay } from './stayDays';
 import { CHOOSE, NEW_RESERVATION_SEARCH, SUMMARY } from './useStay';
@@ -20,7 +22,9 @@ interface Attempt {
 
 /** Owned by the page so switching between split and phone layouts keeps the request and its answer. */
 export function useReservationRequest() {
-  const { hotelId, may } = useHotel();
+  const { hotelId, name: hotelName, may } = useHotel();
+  const hotelLabel = useHotelLabel();
+  const { tell } = useFailures();
   const { t } = useTranslation();
   const notify = useNotify();
   const queries = useQueryClient();
@@ -58,6 +62,7 @@ export function useReservationRequest() {
     const attempt: Attempt = { request, status: 'busy' };
     attemptRef.current = attempt;
     setStatus('busy');
+    const hotel = { id: request.hotelId, name: hotelLabel(request.hotelId, hotelName) };
     const result = await mutateAsync(request).then(() => 'held' as const, holdRefusal);
     if (result === 'forbidden' && may('reservations.manage') === undefined) {
       void queries.invalidateQueries({ queryKey: ['my-rights', 'reservations'] });
@@ -73,7 +78,15 @@ export function useReservationRequest() {
       void queries.invalidateQueries({ queryKey: freeRoomsKey(hotelId) });
     }
     if (attemptRef.current !== attempt) {
-      if (result === 'held') notify(t('reservations.waitingDone'));
+      if (result === 'held') {
+        notify(t('reservations.waitingDone'));
+      } else {
+        tell({
+          title: <Translated id="reservation.reserveFailed" values={{ room: room.name }} />,
+          subject: <StaySubject end={request.end} room={room.name} start={request.start} />,
+          hotel,
+        });
+      }
       return;
     }
     if (result === 'failed' || result === 'forbidden') {

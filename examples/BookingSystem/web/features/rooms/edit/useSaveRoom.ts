@@ -18,14 +18,13 @@ export function useSaveRoom(room: Room, draft: RoomDraft, change: RoomChange) {
       return;
     }
     const { roomId, hotelId } = room;
-    const answer = await change.send('save', () => changeRoom({ roomId, ...values }));
+    const answer = await change.send('save', room, () => changeRoom({ roomId, ...values }));
     if (answer === undefined) {
       return;
     }
     if (answer !== 'done') {
       if (fieldOf(answer)) {
-        draft.refuse(answer as 'empty' | 'long' | 'invalid');
-        change.answered();
+        change.answered({ action: 'save', kind: answer }, () => draft.refuse(answer as 'empty' | 'long' | 'invalid'));
         return;
       }
       if (answer === 'inactive' || answer === 'changed' || answer === 'gone') {

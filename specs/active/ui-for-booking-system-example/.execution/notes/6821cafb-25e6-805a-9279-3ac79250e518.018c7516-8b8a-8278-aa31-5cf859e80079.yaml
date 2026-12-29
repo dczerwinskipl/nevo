@@ -1,0 +1,25 @@
+schemaVersion: 2
+id: 018c7516-8b8a-8278-aa31-5cf859e80079
+noteId: 6821cafb-25e6-805a-9279-3ac79250e518
+previous: 16b4c638-e1b8-8f3e-af2c-3eeaa34fd05d
+at: 2026-12-29T14:32:30.075Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f6fb7b6d-6aa1-4c4e-bed1-e172c1507c67
+  sessionId: a691e819-2130-4d06-8aab-ded8a60a6173
+  taskId: failure-after-leaving
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "A failure that comes after its panel was left is told above the list until closed, for every action of every panel: shared/panel (failures.tsx, FailureList.tsx, useStepAnswer.ts), used by the reservation, change-dates, reserve, room and hotel hooks. Checked by tests (479 passed) and in the Compose setup with stopped services."
+  refs:
+    - path: examples/BookingSystem/web/shared/panel/useStepAnswer.ts
+    - path: examples/BookingSystem/web/app/failures.test.ts
+  decision: 736fccaf-279c-8dee-bec6-e10b0d22d7d2

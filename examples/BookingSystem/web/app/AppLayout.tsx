@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { HotelContext } from '../shared/hotel';
 import { NotifyProvider } from '../shared/notify';
+import { FailuresProvider } from '../shared/panel/failures';
 import { mayForAll } from '../shared/rights';
 import { mayIn } from './applicationState';
 import { FullPage, LoadingPage } from './FullPage';
@@ -42,63 +43,65 @@ export function AppLayout() {
     });
 
   return (
-    // Drop the outgoing panel with its hotel context when the user loses access.
-    <AppWorkspaceProvider key={state.kind === 'open' ? 'open' : 'closed'}>
-      <NotifyProvider>
-        <AppShell
-          brandPrimary={defaultNevoBrand.coreColor}
-          labels={{ closeNavigation: t('navigation.close'), navigationTitle: t('navigation.title') }}
-          navigation={
-            <Navigation
-              hotel={open?.hotel}
-              hotels={open?.hotels ?? []}
-              places={open?.places ?? []}
-              onChooseHotel={(hotelId) => {
-                // The start page of the other hotel. The address moves first: a panel that is still there must not choose
-                // its own hotel again.
-                void navigate({ to: '/' });
-                shown.forget();
-                choose(hotelId);
-              }}
-            />
-          }
-        >
-          <NavigationFocus
-            view={
-              state.kind === 'loading'
-                ? undefined
-                : {
-                    hotelId: open?.hotel?.hotelId,
-                    screen: `${state.kind} ${rights.rooms ? '' : 'partly'}`,
-                    byPanel: shown.byPanel,
-                  }
+    <FailuresProvider>
+      {/* Drop the outgoing panel with its hotel context when the user loses access. */}
+      <AppWorkspaceProvider key={state.kind === 'open' ? 'open' : 'closed'}>
+        <NotifyProvider>
+          <AppShell
+            brandPrimary={defaultNevoBrand.coreColor}
+            labels={{ closeNavigation: t('navigation.close'), navigationTitle: t('navigation.title') }}
+            navigation={
+              <Navigation
+                hotel={open?.hotel}
+                hotels={open?.hotels ?? []}
+                places={open?.places ?? []}
+                onChooseHotel={(hotelId) => {
+                  // The start page of the other hotel. The address moves first: a panel that is still there must not choose
+                  // its own hotel again.
+                  void navigate({ to: '/' });
+                  shown.forget();
+                  choose(hotelId);
+                }}
+              />
             }
-          />
-          {state.kind === 'loading' ? (
-            <LoadingPage />
-          ) : state.kind !== 'open' ? (
-            <FullPage kind={state.kind} onRetry={retry} />
-          ) : redirect ? (
-            <Navigate replace search={(redirect.keepSearch ? search : {}) as never} to={redirect.to} />
-          ) : (
-            <HotelContext.Provider
-              value={{
-                hotelId: state.hotel?.hotelId,
-                name: state.hotel?.name,
-                several: state.hotels.length > 1,
-                hotels: state.hotels,
-                managed: managedHotels(rights, state.hotels),
-                managesAll: mayForAll(rights, 'hotels.manage') === true,
-                showHotel: shown.showHotel,
-                may: mayIn(rights, state.hotel),
-                retryRights: rights.rooms ? undefined : retry,
-              }}
-            >
-              <Outlet />
-            </HotelContext.Provider>
-          )}
-        </AppShell>
-      </NotifyProvider>
-    </AppWorkspaceProvider>
+          >
+            <NavigationFocus
+              view={
+                state.kind === 'loading'
+                  ? undefined
+                  : {
+                      hotelId: open?.hotel?.hotelId,
+                      screen: `${state.kind} ${rights.rooms ? '' : 'partly'}`,
+                      byPanel: shown.byPanel,
+                    }
+              }
+            />
+            {state.kind === 'loading' ? (
+              <LoadingPage />
+            ) : state.kind !== 'open' ? (
+              <FullPage kind={state.kind} onRetry={retry} />
+            ) : redirect ? (
+              <Navigate replace search={(redirect.keepSearch ? search : {}) as never} to={redirect.to} />
+            ) : (
+              <HotelContext.Provider
+                value={{
+                  hotelId: state.hotel?.hotelId,
+                  name: state.hotel?.name,
+                  several: state.hotels.length > 1,
+                  hotels: state.hotels,
+                  managed: managedHotels(rights, state.hotels),
+                  managesAll: mayForAll(rights, 'hotels.manage') === true,
+                  showHotel: shown.showHotel,
+                  may: mayIn(rights, state.hotel),
+                  retryRights: rights.rooms ? undefined : retry,
+                }}
+              >
+                <Outlet />
+              </HotelContext.Provider>
+            )}
+          </AppShell>
+        </NotifyProvider>
+      </AppWorkspaceProvider>
+    </FailuresProvider>
   );
 }

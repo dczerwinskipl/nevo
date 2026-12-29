@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { ManagedHotel } from '../../../shared/hotel';
+import { useHotelLabel, type ManagedHotel } from '../../../shared/hotel';
 import { useNotify } from '../../../shared/notify';
 import { addHotel, renameHotel } from '../api';
 import type { HotelChange } from './useHotelChange';
@@ -11,6 +11,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
   const { t } = useTranslation();
   const notify = useNotify();
   const { hotelId } = hotel;
+  const label = useHotelLabel();
 
   return async () => {
     const name = draft.checked();
@@ -18,7 +19,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
       return;
     }
     const write = hotel.name ? renameHotel : addHotel;
-    let answer = await change.send('save', () => write({ hotelId, name }));
+    let answer = await change.send('save', label(hotelId, hotel.name), () => write({ hotelId, name }));
     // Somebody has given it this very name: that is what was wanted.
     if (answer === 'named' && (await change.hasName(hotelId, name))) {
       answer = 'done';
@@ -27,8 +28,7 @@ export function useSaveName(hotel: ManagedHotel, draft: NameDraft, change: Hotel
       return;
     }
     if (answer === 'empty' || answer === 'long') {
-      draft.refuse(answer);
-      change.answered();
+      change.answered({ action: 'save', kind: answer }, () => draft.refuse(answer));
       return;
     }
     if (answer !== 'done') {

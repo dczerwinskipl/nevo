@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import { Translated } from '../../../shared/panel/failures';
+import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
 import { roomsKey } from '../../rooms/read-model';
 import { HOTELS_KEY, type Hotel } from '../read-model';
 import { refusalOf, type Refusal } from './hotelRefusal';
@@ -9,6 +11,12 @@ export interface Failure {
   /** The button the message stands above. */
   action: string;
   kind: Refusal | 'unread';
+}
+
+interface Answer {
+  failed?: Failure;
+  /** Says a refused field at the field. */
+  atField?: () => void;
 }
 
 /**
@@ -23,6 +31,16 @@ export function useHotelChange() {
   const [failure, setFailure] = useState<Failure>();
   // Also for a second press before the next rendering.
   const sending = useRef(false);
+  const press = useStepAnswer<Answer>('hotel', ({ failed, atField }, rebuilt) => {
+    // A panel that was built again has not what was typed, so there the failure stands above the button.
+    if (atField && !rebuilt) {
+      atField();
+      setFailure(undefined);
+    } else {
+      setFailure(failed);
+    }
+  });
+  const under = useRef<{ pressed: Press<Answer>; hotel: string }>(undefined);
 
   /** Whether the list could be read. */
   const readAgain = () =>
@@ -50,12 +68,18 @@ export function useHotelChange() {
     /** Puts a done change into the list before it is read, so the former state does not show again. */
     show: (change: (hotels: readonly Hotel[]) => readonly Hotel[]) =>
       queries.setQueryData<readonly Hotel[]>(HOTELS_KEY, (hotels) => hotels && change(hotels)),
-    /** Sends the action, unless another one is under way. The answer: `done` or why not. */
-    async send(action: string, write: () => Promise<void>): Promise<Refusal | 'done' | undefined> {
+    /** Whether the panel was left since the action that is under way was pressed. */
+    left: () => under.current?.pressed.left() ?? false,
+    /**
+     * Sends the action, unless another one is under way. The answer: `done` or why not. `hotel`: what the hotel is
+     * called now.
+     */
+    async send(action: string, hotel: string, write: () => Promise<void>): Promise<Refusal | 'done' | undefined> {
       if (sending.current) {
         return undefined;
       }
       sending.current = true;
+      under.current = { pressed: press(), hotel };
       setBusy(action);
       setFailure(undefined);
       try {
@@ -65,11 +89,19 @@ export function useHotelChange() {
         return refusalOf(error);
       }
     },
-    /** The answer is here, with a message when there is something to say. */
-    answered(failed?: Failure) {
+    /**
+     * The answer is here, with a message when there is something to say. `atField`: says a refused field there instead
+     * of above the button.
+     */
+    answered(failed?: Failure, atField?: () => void) {
       sending.current = false;
       setBusy(undefined);
-      setFailure(failed);
+      if (!under.current) {
+        return;
+      }
+      const { pressed, hotel } = under.current;
+      const title = <Translated id={failed?.action === 'delete' ? 'hotels.deleteFailed' : 'hotels.saveFailed'} />;
+      pressed.answer({ failed, atField }, failed && failed.kind !== 'unread' ? { title, subject: hotel } : undefined);
     },
     /** After a done action: says so at its button when only the reading fails. */
     async read(action: string) {

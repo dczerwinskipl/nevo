@@ -3,6 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useHotel, useHotelLabel } from '../../../shared/hotel';
+import { Translated, type LeftFailure } from '../../../shared/panel/failures';
+import { useStepAnswer } from '../../../shared/panel/useStepAnswer';
 import { freeRoomsKey } from '../../rooms/read-model';
 import { useArrivalHandoff } from '../arrivalHandoff';
 import { canChangeDates } from '../canChangeDates';
@@ -16,13 +19,15 @@ import {
   type Reservation,
 } from '../read-model';
 import { contentOf, type ActionOutcome } from '../writeOutcome';
+import { StaySubject } from '../StaySubject';
 import { matchesOwnProposal, proposeDates, type ProposedPeriod } from './proposeDates';
 
 export type HoldEndingKind = 'failed' | 'refused' | 'late' | 'forbidden';
 
 interface HoldEnding {
   kind: HoldEndingKind;
-  period: ProposedPeriod;
+  /** Missing in a panel that was built again: the chosen days are gone with the former one. */
+  period?: ProposedPeriod;
 }
 
 const samePeriod = (a: ProposedPeriod | undefined, b: ProposedPeriod | undefined) =>
@@ -52,12 +57,14 @@ export function useHoldNewDates(row: Reservation) {
   const sending = useRef(false);
   const unanswered = useRef<ProposedPeriod>(undefined);
   const leaving = useRef(false);
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-
-    return () => void (here.current = false);
-  }, []);
+  const press = useStepAnswer<HoldEnding | undefined>('hold', (answer, rebuilt) => {
+    if (answer) {
+      // A refusal is said under the chosen days, so without them it is a failure above the button.
+      setEnding(rebuilt ? { kind: answer.kind === 'refused' ? 'failed' : answer.kind } : answer);
+    }
+  });
+  const { name: hotelName } = useHotel();
+  const hotelLabel = useHotelLabel();
 
   const { mutateAsync } = useMutation({
     mutationFn: (write: () => Promise<ActionOutcome>) => write(),
@@ -127,13 +134,20 @@ export function useHoldNewDates(row: Reservation) {
     setBusy(true);
     setEnding(undefined);
     const before = unanswered.current;
+    const pressed = press();
+    const failure: LeftFailure = {
+      title: <Translated id="dates.failed" />,
+      subject: <StaySubject end={shown.end} room={shown.roomName} start={shown.start} />,
+      hotel: { id: shown.hotelId, name: hotelLabel(shown.hotelId, hotelName) },
+    };
     try {
       const outcome = await mutateAsync(() => proposeDates(shown, chosen, before)).catch(
         (): ActionOutcome => ({ kind: 'failed' }),
       );
 
-      if (!here.current) {
+      if (pressed.left()) {
         void readAgain(queries, row.hotelId);
+        pressed.answer(undefined, outcome.kind === 'done' ? undefined : failure);
         return;
       }
 
@@ -144,7 +158,7 @@ export function useHoldNewDates(row: Reservation) {
         }
         // Refresh the lists so a hold whose answer was lost appears in "Waiting", without invalidating free rooms.
         void readListsAgain(queries, row.hotelId);
-        setEnding({ kind: 'failed', period: chosen });
+        pressed.answer({ kind: 'failed', period: chosen }, failure);
         return;
       }
 
@@ -160,7 +174,7 @@ export function useHoldNewDates(row: Reservation) {
         if (outcome.kind === 'refused') {
           void queries.invalidateQueries({ queryKey: freeRoomsKey(row.hotelId) });
         }
-        setEnding({ kind: outcome.kind === 'expired' ? 'failed' : outcome.kind, period: chosen });
+        pressed.answer({ kind: outcome.kind === 'expired' ? 'failed' : outcome.kind, period: chosen }, failure);
         return;
       }
 
@@ -172,15 +186,18 @@ export function useHoldNewDates(row: Reservation) {
         read = await readOne(queries, row.reservationId);
       }
       readAround();
-      if (!here.current) {
+      if (pressed.left()) {
+        pressed.answer(undefined, outcome.kind === 'done' ? undefined : failure);
         return;
       }
 
       if (outcome.kind === 'changed') {
         if (!read) {
-          setEnding({ kind: 'failed', period: chosen });
+          pressed.answer({ kind: 'failed', period: chosen }, failure);
           return;
         }
+        // The panel of the reservation says it.
+        pressed.answer(undefined);
         returnToPanel({ changed: true });
         return;
       }
@@ -188,12 +205,11 @@ export function useHoldNewDates(row: Reservation) {
       const unreadSince = read
         ? undefined
         : (queries.getQueryState(reservationKey(row.reservationId))?.dataUpdatedAt ?? 0);
+      pressed.answer(undefined);
       returnToPanel({ unreadSince });
     } finally {
       sending.current = false;
-      if (here.current) {
-        setBusy(false);
-      }
+      setBusy(false);
     }
   };
 
@@ -201,7 +217,7 @@ export function useHoldNewDates(row: Reservation) {
     eligible,
     busy,
     endingFor: (period: ProposedPeriod | undefined) =>
-      samePeriod(ending?.period, period) ? ending?.kind : undefined,
+      ending && (ending.period === undefined || samePeriod(ending.period, period)) ? ending.kind : undefined,
     isUnanswered: (period: ProposedPeriod | undefined) => samePeriod(unansweredPeriod, period),
     clear: () => {
       // Keep `unanswered` until an answer or reading settles it so a lost-answer proposal is never misread as changed.

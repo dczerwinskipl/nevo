@@ -21,7 +21,7 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
   };
 
   async function remove() {
-    const answer = await change.send('take', () => deactivateRoom(roomId));
+    const answer = await change.send('take', room, () => deactivateRoom(roomId));
     if (answer === undefined) {
       return;
     }
@@ -36,8 +36,9 @@ export function useDeactivateRoom(room: Room, change: RoomChange, onDeactivated?
     change.show(hotelId, (rooms) => rooms.map((one) => (one.roomId === roomId ? { ...one, status: 'Inactive' } : one)));
     notify(t('rooms.taken', { room: name }));
     const read = await change.readAgain(hotelId);
+    const left = change.left();
     change.answered(read ? undefined : { action: 'take', kind: 'unread' });
-    if (read) {
+    if (read && !left) {
       closeIfStillHere();
     }
   }

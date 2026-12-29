@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 25b32dc5-1ab7-8c7b-9d4f-18ce94c2610e
+kind: issue
+title: A failure told above a scrolled-down list is not seen
+body: |-
+  The message about an action that failed after its panel was left stands at the top of the content of the list, as `ux.md` says ("above the list"). It scrolls with the list. In the Compose setup, with the list scrolled to its end before the answer came, the new message was wholly above the visible part at 1440 x 500 (top -188 px) and 375 x 500 (top -533 px), in English and Polish, light and dark. Nothing on the screen says that it came. A screen reader does hear it.
+
+  On a phone, three messages with long names also fill the first screen at 320 px and push the list below it.
+
+  To decide: keep it so, or make a new failure visible in a scrolled list.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f6fb7b6d-6aa1-4c4e-bed1-e172c1507c67
+  sessionId: a691e819-2130-4d06-8aab-ded8a60a6173
+  taskId: failure-after-leaving
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/panel/FailureList.tsx
+createdAt: 2026-12-29T14:32:32.596Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

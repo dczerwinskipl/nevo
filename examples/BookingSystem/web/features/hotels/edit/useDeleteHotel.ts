@@ -1,4 +1,4 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,7 +14,6 @@ import type { HotelChange } from './useHotelChange';
 export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, clearName: () => void) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const router = useRouter();
   const notify = useNotify();
   const label = useHotelLabel();
   const { managesAll } = useHotel();
@@ -23,7 +22,7 @@ export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, clearNa
 
   async function remove() {
     const former = label(hotelId, hotel.name);
-    let answer = await change.send('delete', () => deleteHotel(hotelId));
+    let answer = await change.send('delete', former, () => deleteHotel(hotelId));
     // Deleted meanwhile is what was wanted.
     if (answer === 'gone') {
       answer = 'done';
@@ -43,7 +42,7 @@ export function useDeleteHotel(hotel: ManagedHotel, change: HotelChange, clearNa
       return;
     }
     // The panel closes before the hotel leaves the list, unless the user has gone somewhere else meanwhile.
-    if (managesAll && router.latestLocation.pathname === `/hotels/${hotelId}`) {
+    if (managesAll && !change.left()) {
       await navigate({ to: '/hotels', search: true, resetScroll: false });
     }
     change.show((hotels) => hotels.filter((one) => one.hotelId !== hotelId));

@@ -12,6 +12,7 @@ import {
   ROOM_1,
   ROOM_OF_B,
   settle,
+  toldFailures,
   wideWindow,
   type Reply,
 } from '../test-support/application';
@@ -735,4 +736,66 @@ describe('cross-hotel address for Change dates', () => {
     await sees(() => expect(chosenHotel()).toBe('Hotel B'));
     await sees(() => expect(location.pathname).toBe('/reservations'));
   });
+});
+
+describe('holding new dates that fails after the step was left', () => {
+  const TOLD = 'Could not hold the new datesA 101, 10 – 13 Jan 2099Close';
+  const pressed = async (status = 500) => {
+    const app = await application(`/reservations/${ID}`);
+    await sees(() => expect(button('Change dates')).toBeTruthy());
+    await press('Change dates');
+    await sees(() => expect(panel()).toContain('Choose the day of arrival.'));
+    await pickDays('13 January', '16 January');
+    await sees(() => expect(button('Hold new dates')).toHaveProperty('disabled', false));
+    let answer!: () => void;
+    instead.set('POST /reservations/change-period', () => new Promise((done) => (answer = () => done(failure(status)))));
+    await pause();
+    await press('Hold new dates');
+    return {
+      ...app,
+      answer: async () => {
+        await act(async () => answer());
+        await settle();
+      },
+    };
+  };
+
+  it('stands only above the button while the step is open', async () => {
+    const { answer } = await pressed();
+
+    await answer();
+
+    await sees(() => expect(panel()).toContain('Could not hold the new dates'));
+    expect(toldFailures()).toEqual([]);
+  });
+
+  it('tells nothing about dates that were held after the arrow', async () => {
+    const { answer } = await pressed(200);
+    await press('Back: Reservation');
+
+    await answer();
+
+    expect(toldFailures()).toEqual([]);
+  });
+
+  it('is told after the arrow', async () => {
+    const { answer } = await pressed();
+    await press('Back: Reservation');
+    await sees(() => expect(location.pathname).toBe(`/reservations/${ID}`));
+
+    await answer();
+
+    await sees(() => expect(toldFailures()).toEqual([TOLD]));
+    expect(location.pathname).toBe(`/reservations/${ID}`);
+  });
+
+  it('is told when the step closed by itself, because the time ran out', async () => {
+    server(confirmed({ status: 'Pending', confirmBy: new Date(Date.now() + 5000).toISOString() }));
+    const { answer } = await pressed();
+    await vi.waitFor(() => expect(location.pathname).toBe(`/reservations/${ID}`), { timeout: 8000 });
+
+    await answer();
+
+    await sees(() => expect(toldFailures()).toEqual([TOLD]));
+  }, 20_000);
 });

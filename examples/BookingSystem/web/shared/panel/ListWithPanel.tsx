@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Page, type PageProps } from '../page/Page';
+import { FailureList } from './FailureList';
 import { PanelFlowContext, type PanelTarget } from './panel';
 import { watchPresses } from './presses';
 import { useFocusAfterMove } from './useFocusAfterMove';
@@ -12,7 +13,7 @@ import { usePanelWidth } from './usePanelWidth';
  * The one layout of all places: a list, and beside it one panel with an address of its own. The list is not built again
  * when a panel opens.
  */
-export function ListWithPanel({ panel, ...page }: PageProps & { panel: PanelTarget | null }) {
+export function ListWithPanel({ panel, children, ...page }: PageProps & { panel: PanelTarget | null }) {
   const { t } = useTranslation();
   const flow = usePanelByAddress(panel);
   useFocusAfterMove(panel);
@@ -35,7 +36,10 @@ export function ListWithPanel({ panel, ...page }: PageProps & { panel: PanelTarg
             resizeSecondary: t('panel.width'),
           },
         }}
-      />
+      >
+        <FailureList />
+        {children}
+      </Page>
     </PanelFlowContext.Provider>
   );
 }

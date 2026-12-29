@@ -1,6 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import { useHotel, useHotelLabel } from '../../../shared/hotel';
+import { Translated, type LeftFailure } from '../../../shared/panel/failures';
+import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
 import { reservationsKey } from '../../reservations/read-model';
 import { freeRoomsKey, roomsKey, type Room } from '../read-model';
 import { refusalOf, type RoomRefusal } from './roomRefusal';
@@ -8,6 +11,12 @@ import { refusalOf, type RoomRefusal } from './roomRefusal';
 export interface RoomActionFailure {
   action: 'save' | 'take';
   kind: RoomRefusal | 'unread';
+}
+
+interface Answer {
+  failed?: RoomActionFailure;
+  /** Says a refused field at the field. */
+  atField?: () => void;
 }
 
 /**
@@ -19,6 +28,18 @@ export function useRoomChange() {
   const [busy, setBusy] = useState<'save' | 'take'>();
   const [failure, setFailure] = useState<RoomActionFailure>();
   const sending = useRef(false);
+  const press = useStepAnswer<Answer>('room', ({ failed, atField }, rebuilt) => {
+    // A panel that was built again has not what was typed, so there the failure stands above the button.
+    if (atField && !rebuilt) {
+      atField();
+      setFailure(undefined);
+    } else {
+      setFailure(failed);
+    }
+  });
+  const under = useRef<{ pressed: Press<Answer>; about: Omit<LeftFailure, 'title'> }>(undefined);
+  const { name: hotelName } = useHotel();
+  const hotelLabel = useHotelLabel();
 
   /** Refetches the rooms of the hotel and invalidates dependent caches. Whether the room list could be read. */
   const readAgain = (hotelId: string) => {
@@ -38,12 +59,25 @@ export function useRoomChange() {
     /** Puts a done change into the cached room list before the refetch finishes, so the former state does not flash. */
     show: (hotelId: string, change: (rooms: readonly Room[]) => readonly Room[]) =>
       queries.setQueryData<readonly Room[]>(roomsKey(hotelId), (rooms) => rooms && change(rooms)),
-    /** Sends the action unless another one is already under way. */
-    async send(action: 'save' | 'take', write: () => Promise<void>): Promise<RoomRefusal | 'done' | undefined> {
+    /** Whether the panel was left since the action that is under way was pressed. */
+    left: () => under.current?.pressed.left() ?? false,
+    /** Sends the action unless another one is already under way. `room`: what it is about, as it is called now. */
+    async send(
+      action: 'save' | 'take',
+      room: { hotelId: string; name: string },
+      write: () => Promise<void>,
+    ): Promise<RoomRefusal | 'done' | undefined> {
       if (sending.current) {
         return undefined;
       }
       sending.current = true;
+      under.current = {
+        pressed: press(),
+        about: {
+          subject: room.name,
+          hotel: { id: room.hotelId, name: hotelLabel(room.hotelId, hotelName) },
+        },
+      };
       setBusy(action);
       setFailure(undefined);
       try {
@@ -53,10 +87,16 @@ export function useRoomChange() {
         return refusalOf(error);
       }
     },
-    answered(failed?: RoomActionFailure) {
+    /** The answer is here. `atField`: says a refused field there instead of above the button. */
+    answered(failed?: RoomActionFailure, atField?: () => void) {
       sending.current = false;
       setBusy(undefined);
-      setFailure(failed);
+      if (!under.current) {
+        return;
+      }
+      const { pressed, about } = under.current;
+      const title = <Translated id={failed?.action === 'take' ? 'rooms.takeFailed' : 'rooms.failedSave'} />;
+      pressed.answer({ failed, atField }, failed && failed.kind !== 'unread' ? { ...about, title } : undefined);
     },
     /** After a done action: shows an unread message when only the reading afterwards fails. */
     async read(hotelId: string, action: 'save' | 'take') {
