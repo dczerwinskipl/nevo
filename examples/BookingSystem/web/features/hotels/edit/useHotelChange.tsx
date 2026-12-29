@@ -110,12 +110,18 @@ export function useHotelChange() {
       }
     },
     /**
-     * Reads the list again for the message about a failed reading. Whether it could be read and the panel was not left
-     * since, so the answer may change what is open.
+     * Reads the list again for the message about a failed reading. Whether the answer may change what is open: it could
+     * be read, the panel was not left since and no other action was pressed.
      */
     async readOnly() {
       const pressed = press();
       const read = await readAgain();
+      // Another action was pressed meanwhile: what it says stays, and it decides what is open.
+      if (pressed.overtaken()) {
+        pressed.drop();
+
+        return false;
+      }
       const stayed = read && !pressed.left();
       // To the step that is open, also one that was built again. Nothing when it was left.
       pressed.answer({ failed: read ? undefined : failure });

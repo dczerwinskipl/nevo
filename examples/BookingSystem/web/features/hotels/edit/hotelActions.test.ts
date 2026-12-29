@@ -462,6 +462,69 @@ describe('"Try again" after "Add hotel"', () => {
   });
 });
 
+describe('"Try again" that another action has overtaken', () => {
+  const UNREAD = 'Done, but the present state could not be read';
+  const FAILED = 'Could not save the name';
+  /** The list is answered when the returned function is called. */
+  const holdList = () => {
+    let release!: () => void;
+    listGate = new Promise((done) => (release = done));
+
+    return async () => {
+      await act(async () => release());
+      await settle();
+    };
+  };
+
+  it.each([
+    ['fails', true],
+    ['succeeds', false],
+  ])('leaves the newer message when the reading %s', async (_, fails) => {
+    answers.push(
+      () => {
+        listFails = true;
+        return { body: {} };
+      },
+      refusal(500),
+    );
+    await application(`/hotels/${A}`);
+    type('Baltic');
+    await press('Save name');
+    const release = holdList();
+    await press('Try again');
+    type('Adriatic');
+    await press('Save name');
+    expect(shows(FAILED)).toBe(true);
+    listFails = fails;
+
+    await release();
+
+    expect(shows(FAILED)).toBe(true);
+    expect(shows(UNREAD)).toBe(false);
+  });
+
+  it('opens nothing while another "Add hotel" is on its way', async () => {
+    forAll = true;
+    answers.push(({ hotelId, name }) => {
+      names.set(hotelId, name!);
+      listFails = true;
+      return { body: {} };
+    }, 'never');
+    await application('/hotels/new');
+    type('Chestnuts');
+    await press('Add hotel');
+    const release = holdList();
+    listFails = false;
+    await press('Try again');
+    await press('Add hotel');
+
+    await release();
+
+    expect(writes).toHaveLength(2);
+    expect(at()).toBe('/hotels/new');
+  });
+});
+
 describe('deleting a hotel', () => {
   it('takes the name from a hotel of a manager, which stays', async () => {
     await application(`/hotels/${B}`);

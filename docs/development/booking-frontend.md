@@ -79,6 +79,7 @@ phone once the list is on the screen again (`useShowNewFailure`); a screen does 
 
 A late answer changes the address only when its step was not left. This also holds for a "Try again" that only reads:
 it takes its own `press()` (`readOnly` of `useRoomChange` and `useHotelChange` returns whether the address may change).
+When another action was pressed meanwhile (`overtaken()`), the reading changes neither the message nor the address.
 
 **An action** has its request in the feature's `api.ts` and its sequence in a hook of the operation. `hotels/edit` shows
 how: `useHotelChange` has what is under way, the message and the reading afterwards; `useSaveName`, `useDeleteHotel` and

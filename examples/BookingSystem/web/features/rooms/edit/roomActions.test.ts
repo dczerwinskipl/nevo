@@ -736,6 +736,8 @@ const readSlowly = async () => {
   let release!: () => void;
   roomsGate = new Promise((done) => (release = done));
   roomsReadFails = false;
+  // Only a new reading of the list can bring this.
+  roomsList = roomsList.map((room) => (room.roomId === R2 ? { ...room, name: 'A 1001' } : room));
   fireEvent.click(within(panel()).getByRole('button', { name: 'Try again' }), { detail: 1, clientY: 600 });
   await settle();
 
@@ -763,7 +765,6 @@ describe.each([
     },
     /** Where the panel goes when the reading succeeds. */
     after: () => `/rooms/${writes[0]!.body.roomId as string}`,
-    upToDate: () => listed('A 505'),
   },
   {
     action: 'Take out of use',
@@ -775,16 +776,19 @@ describe.each([
       await settle();
     },
     after: () => '/rooms',
-    upToDate: () => roomsList.find((room) => room.roomId === R1)!.status === 'Inactive',
   },
-])('"Try again" after "$action"', ({ at, press, after, upToDate }) => {
+])('"Try again" after "$action"', ({ at, press, after }) => {
+  const upToDate = () => listed('A 1001');
   const unread = async () => {
     const { view, router } = await open(at, createBookingRouter);
     doneButUnreadable();
     await press();
     expect(within(panel()).getByText('Done, but the present state could not be read')).toBeTruthy();
 
-    return { view, router, release: await readSlowly() };
+    const release = await readSlowly();
+    expect(upToDate()).toBe(false);
+
+    return { view, router, release };
   };
 
   it('changes the panel when it was not left', async () => {
@@ -853,5 +857,82 @@ describe('"Try again" when the layout changed meanwhile', () => {
     expect(router.latestLocation.pathname).toBe(
       action === 'Add room' ? `/rooms/${writes[0]!.body.roomId as string}` : '/rooms',
     );
+  });
+});
+
+describe('"Try again" that another action has overtaken', () => {
+  const UNREAD = 'Done, but the present state could not be read';
+  const FAILED = 'Could not save the room';
+  let height = 0;
+  const click = async (name: string) => {
+    fireEvent.click(openPanel().getByRole('button', { name }), { detail: 1, clientX: 300, clientY: (height += 100) });
+    await settle();
+  };
+  const type = (name: string) => fireEvent.change(openPanel().getByLabelText('Room name'), { target: { value: name } });
+
+  /** A change is saved, the list cannot be read, "Try again" reads slowly and the next save fails. */
+  const overtaken = async () => {
+    answers = [
+      () => {
+        roomsReadFails = 500;
+        return { body: {} };
+      },
+      refusal(500),
+    ];
+    await open(`/rooms/${R1}`, createBookingRouter);
+    type('A 101 bis');
+    await click('Save changes');
+    const release = await readSlowly();
+    type('A 101 ter');
+    await click('Save changes');
+    expect(openPanel().getByText(FAILED)).toBeTruthy();
+
+    return release;
+  };
+
+  it.each([
+    ['fails', 500],
+    ['succeeds', false],
+  ] as const)('leaves the newer message when the reading %s', async (_, fails) => {
+    const release = await overtaken();
+    roomsReadFails = fails;
+
+    await release();
+
+    expect(openPanel().getByText(FAILED)).toBeTruthy();
+    expect(openPanel().queryByText(UNREAD)).toBeNull();
+  });
+
+  it.each([
+    ['is on its way', 'never' as Reply],
+    ['has failed', refusal(500)],
+  ])('opens nothing while or after another "Add room" %s', async (_, second) => {
+    doneButUnreadable();
+    answers.push(second);
+    const { router } = await open('/rooms/new', createBookingRouter);
+    type('A 505');
+    await click('Add room');
+    const release = await readSlowly();
+    await click('Add room');
+
+    await release();
+
+    expect(writes).toHaveLength(2);
+    expect(router.latestLocation.pathname).toBe('/rooms/new');
+  });
+
+  it('gives a panel that was built again the message of the failed reading', async () => {
+    const layout = resizableWindow();
+    doneButUnreadable();
+    await open('/rooms/new', createBookingRouter);
+    type('A 505');
+    await click('Add room');
+    const release = await readSlowly();
+    await layout.becomePhone();
+    roomsReadFails = 500;
+
+    await release();
+
+    expect(openPanel().getByText(UNREAD)).toBeTruthy();
   });
 });

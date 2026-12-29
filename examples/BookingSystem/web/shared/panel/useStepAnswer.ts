@@ -8,6 +8,10 @@ import { PanelContext, withoutSlash } from './panel';
 export interface Press<Answer> {
   /** The step with the pressed button was closed since the press, also when it is open again now. */
   left: () => boolean;
+  /** The same action of this panel was pressed again since. */
+  overtaken: () => boolean;
+  /** Ends a press whose answer has nothing to say any more. */
+  drop: () => void;
   /**
    * Gives the answer to the open step, or, when the step was left, `failure` to the list. Once for a press.
    * `failure` is missing for an answer that means "done".
@@ -24,7 +28,7 @@ export interface Press<Answer> {
 export function useStepAnswer<Answer>(name: string, receive: (answer: Answer, rebuilt: boolean) => void) {
   const router = useRouter();
   const panel = useContext(PanelContext);
-  const { tell, receivers } = useFailures();
+  const { tell, receivers, presses } = useFailures();
   const key = `${name} ${panel?.key}`;
   const latest = useRef(receive);
   useLayoutEffect(() => {
@@ -41,6 +45,8 @@ export function useStepAnswer<Answer>(name: string, receive: (answer: Answer, re
   return function press(): Press<Answer> {
     const step = () => withoutSlash(router.history.location.pathname);
     const pressedAt = step();
+    const mine = {};
+    presses.set(key, mine);
     let gone = false;
     const stop = router.history.subscribe(() => {
       gone ||= step() !== pressedAt;
@@ -49,6 +55,8 @@ export function useStepAnswer<Answer>(name: string, receive: (answer: Answer, re
 
     return {
       left,
+      overtaken: () => presses.get(key) !== mine,
+      drop: stop,
       answer(answer, failure) {
         gone = left();
         stop();

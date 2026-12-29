@@ -105,12 +105,18 @@ export function useRoomChange() {
       }
     },
     /**
-     * Retries only the reading after "Done, but the present state could not be read". Whether it could be read and the
-     * panel was not left since, so the answer may change what is open.
+     * Retries only the reading after "Done, but the present state could not be read". Whether the answer may change what
+     * is open: it could be read, the panel was not left since and no other action was pressed.
      */
     async readOnly(hotelId: string) {
       const pressed = press();
       const read = await readAgain(hotelId);
+      // Another action was pressed meanwhile: what it says stays, and it decides what is open.
+      if (pressed.overtaken()) {
+        pressed.drop();
+
+        return false;
+      }
       const stayed = read && !pressed.left();
       // To the step that is open, also one that was built again. Nothing when it was left.
       pressed.answer({ failed: read ? undefined : failure });

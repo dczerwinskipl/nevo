@@ -28,6 +28,8 @@ interface Failures {
    * more than one copy of a step built, and only one of them is on the screen.
    */
   receivers: Map<string, Set<Receiver>>;
+  /** The latest press by the action and the panel, also of a copy of the step that was built before. */
+  presses: Map<string, object>;
 }
 
 const FailuresContext = createContext<Failures | undefined>(undefined);
@@ -61,6 +63,7 @@ export function FailuresProvider({ children }: { children: ReactNode }) {
   const last = useRef(0);
   const unseen = useRef(false);
   const [receivers] = useState(() => new Map<string, Set<Receiver>>());
+  const [presses] = useState(() => new Map<string, object>());
   const [tell] = useState(() => (failure: LeftFailure) => {
     const one = { ...failure, id: ++last.current };
     unseen.current = true;
@@ -78,7 +81,7 @@ export function FailuresProvider({ children }: { children: ReactNode }) {
   }, [said]);
 
   return (
-    <FailuresContext value={{ told, tell, close, unseen, receivers }}>
+    <FailuresContext value={{ told, tell, close, unseen, receivers, presses }}>
       {children}
       <div aria-atomic aria-live="assertive" className="sr-only">
         {said ? (
