@@ -1,0 +1,26 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: failure-after-leaving
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T14:56:35.646Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-29T14:56:56.164Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: 58f64998aec76089e3a18bed30c5b49b5e3e8f2deb52ae8f2370ee5d4d3a5c18
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: Use "x"
+  artifacts: []
