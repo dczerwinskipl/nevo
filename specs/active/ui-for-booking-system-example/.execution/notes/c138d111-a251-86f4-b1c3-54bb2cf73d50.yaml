@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: c138d111-a251-86f4-b1c3-54bb2cf73d50
+kind: issue
+title: Where the left panel is drawn, and the rule for the front end document
+body: |-
+  Two hints.
+
+  - The packed Nevo UI supports the guess about the crash: in the stacked mode `AppWorkspace` draws `outgoingSecondary` with the surface of the panel that was left, inside the workspace of the page
+    that is open now. Contexts that only `ReservationsPage` provides are missing there. `ReserveRoom` is the only one of the booking UI whose hook throws for that reason; `ArrivalHandoff` has a default.
+  - The rule is worth a sentence in `development.booking-frontend`, "A list with a panel": the content of a panel is drawn for a moment in the page of another place, so it must not need what only its
+    own page provides. Also that a "Try again" which changes the address takes its own `press()`. Then run `nevo-specflow docs check`. The Task does not name the document.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 6
+  attemptId: 3f1d90c5-bb16-4494-86d4-7abfa8b619ff
+  sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+target:
+  taskId: left-panel-stays-left
+refs:
+  - path: docs/development/booking-frontend.md
+createdAt: 2026-12-29T20:02:58.884Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
