@@ -198,6 +198,8 @@ The owner also decided on the mocks. S2 and S4 were replaced when the screens we
     than the chosen one, also that hotel.
   - It has only "Close". Several failures stand under each other, the newest first, and each is closed on its own. Loading the page again or signing out ends them.
   - A failure is told in one place: above the button while its step is open, otherwise above the list. On a phone an open panel covers the list, so the message is seen when the panel is closed.
+  - When a new failure comes and the list is scrolled down, the list scrolls back to its top, so the message is seen (decided by the owner on 2026-12-29). No focus moves. On a phone with an open panel, the list is at
+    its top when the user comes back to it.
 - **A double click never does two things.** This holds for every bar of actions at the bottom of a panel. A click does nothing when it lands in the same place as the click before it, and the button there has appeared or has got another
   meaning less than 0.7 seconds ago: a panel or a step opened, a question opened, the state changed, an answer came, "Somebody has just changed this reservation" appeared. Such a click starts the 0.7 seconds again. For
   the keyboard "the same place" is a key pressed twice. A quick click somewhere else works at once, and the button does not look different.
@@ -769,3 +771,4 @@ floating buttons over the page, at the same height, and shows it when the tabs h
 | Maintenance | U1. Such a room is only "not free" |
 | Who reserved and when | Not stored |
 | Notifications, sound when the time runs out | Not asked for. The number at "Waiting" stays until somebody acts |
+

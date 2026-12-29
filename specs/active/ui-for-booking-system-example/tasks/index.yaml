@@ -32,3 +32,4 @@ tasks:
   - id: list-behind-a-panel
   - id: steady-change-dates-test
   - id: propose-toast-placement
+  - id: failure-seen-when-scrolled

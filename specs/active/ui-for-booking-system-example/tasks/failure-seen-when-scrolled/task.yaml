@@ -1,0 +1,18 @@
+schemaVersion: 1
+id: failure-seen-when-scrolled
+title: Show a new failure in a scrolled-down list
+type: ui-implementation
+status: draft
+dependsOn:
+  - failure-after-leaving
+origin:
+  kind: session
+  sessionId: f283e5a0-ed93-416e-831f-1e2dfb0553a1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: ux
+    required: true
