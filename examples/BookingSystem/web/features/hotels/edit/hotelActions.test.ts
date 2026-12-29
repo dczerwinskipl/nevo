@@ -504,7 +504,7 @@ describe('a failed action on a hotel that was left', () => {
 
     await answer(refusal(500) as never);
 
-    expect(toldFailures()).toEqual(['Could not save the nameHotel AClose']);
+    expect(toldFailures()).toEqual(['Could not save the nameHotel A']);
     expect(field().value).toBe('Hotel B');
   });
 
@@ -541,7 +541,7 @@ describe('a failed action on a hotel that was left', () => {
 
     await answer({ status: 500, body: {} });
 
-    expect(toldFailures()).toEqual(['Could not save the nameUnder the LimesClose']);
+    expect(toldFailures()).toEqual(['Could not save the nameUnder the Limes']);
   });
 
   it('tells a failed deleting', async () => {
@@ -555,6 +555,6 @@ describe('a failed action on a hotel that was left', () => {
 
     await answer({ status: 500, body: {} });
 
-    expect(toldFailures()).toEqual(['Could not delete the hotelHotel AClose']);
+    expect(toldFailures()).toEqual(['Could not delete the hotelHotel A']);
   });
 });

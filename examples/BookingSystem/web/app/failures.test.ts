@@ -74,8 +74,8 @@ const fail = async (index: number) => {
   await settle();
 };
 const room = (roomId: string) => `/rooms/${roomId}`;
-const FIRST = 'Could not save the roomA 101Close';
-const SECOND = 'Could not save the roomA 102Close';
+const FIRST = 'Could not save the roomA 101';
+const SECOND = 'Could not save the roomA 102';
 
 /** Two saves, each left before its answer, the first room's answer first. */
 async function twoFailures() {
@@ -110,8 +110,8 @@ describe('the failures above the list', () => {
 
     // Now they are about another hotel than the chosen one, so they name theirs.
     expect(toldFailures()).toEqual([
-      'Could not save the roomA 102Hotel AClose',
-      'Could not save the roomA 101Hotel AClose',
+      'Could not save the roomA 102Hotel A',
+      'Could not save the roomA 101Hotel A',
     ]);
   });
 

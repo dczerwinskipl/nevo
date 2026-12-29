@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9a28d24f-b8c8-833e-bb40-8f0931909d4a
+kind: idea
+title: "Nevo UI: an Alert that can be dismissed"
+body: |-
+  `Alert` of Nevo UI has no dismiss. Its `actions` go under the text in a narrow alert, so a cross for closing cannot be put in the corner with them. The booking UI places an `IconButton` in the corner of the alert itself (`FailureList`), with its own padding.
+
+  Proposal for Nevo UI: `onDismiss` and `dismissLabel` on `Alert`, as `ToastClose` has. When it comes, the workaround goes.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 72e12aa3-a7bb-48d2-bc92-d0f57b8ccfdc
+  sessionId: a691e819-2130-4d06-8aab-ded8a60a6173
+  taskId: failure-after-leaving
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/panel/FailureList.tsx
+createdAt: 2026-12-29T15:20:12.897Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

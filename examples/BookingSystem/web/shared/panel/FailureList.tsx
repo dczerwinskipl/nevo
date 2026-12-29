@@ -1,4 +1,5 @@
-import { Alert, Button, Typography } from '@nevo/ui';
+import { Alert, IconButton, Typography } from '@nevo/ui';
+import { X } from 'lucide-react';
 import { useId } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -22,18 +23,17 @@ function Failure({ failure, onClose }: { failure: ToldFailure; onClose: () => vo
   const about = useId();
 
   return (
-    <Alert
-      actions={
-        // Several messages have the same button: the description says which one it closes.
-        <Button aria-describedby={about} onClick={onClose} size="sm" variant="secondary">
-          {t('dismiss')}
-        </Button>
-      }
-      className="min-w-0 break-words"
-      data-failure={failure.id}
-      title={failure.title}
-      tone="danger"
-    >
+    <Alert className="relative min-w-0 break-words pr-14" data-failure={failure.id} title={failure.title} tone="danger">
+      {/* `Alert` of Nevo UI cannot be closed, and its `actions` go under the text in a narrow one. Until it has a
+          dismiss of its own, the cross is placed in the corner here. Several messages have the same button: the
+          description says which one it closes. */}
+      <IconButton
+        aria-describedby={about}
+        aria-label={t('dismiss')}
+        className="absolute top-0.5 right-2"
+        icon={X}
+        onClick={onClose}
+      />
       <div id={about}>
         <Typography as="p" className="m-0" variant="body-sm">
           {failure.subject}

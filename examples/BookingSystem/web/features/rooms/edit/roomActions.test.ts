@@ -634,7 +634,7 @@ describe('a failed action on a room that was left', () => {
 
     await answer(refusal(status, code) as never);
 
-    expect(toldFailures()).toEqual(['Could not save the roomA 101Close']);
+    expect(toldFailures()).toEqual(['Could not save the roomA 101']);
     expect(panel().textContent).not.toContain('Could not save');
     expect(within(panel()).getByLabelText<HTMLInputElement>('Room name').value).toBe('A 1000');
   });
@@ -669,7 +669,7 @@ describe('a failed action on a room that was left', () => {
 
     await answer({ status: 500, body: {} });
 
-    expect(toldFailures()).toEqual(['Could not save the roomA 500Close']);
+    expect(toldFailures()).toEqual(['Could not save the roomA 500']);
   });
 
   it('keeps the new room panel that is open now when an earlier adding is done', async () => {
@@ -700,7 +700,7 @@ describe('a failed action on a room that was left', () => {
 
     await answer({ status: 500, body: {} });
 
-    expect(toldFailures()).toEqual(['Could not take the room out of useA 1000Close']);
+    expect(toldFailures()).toEqual(['Could not take the room out of useA 1000']);
   });
 
   it('stands only above the button while the panel is open', async () => {

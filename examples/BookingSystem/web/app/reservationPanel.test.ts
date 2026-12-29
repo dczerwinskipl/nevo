@@ -570,7 +570,7 @@ describe('confirming', () => {
     await settle();
 
     expect(window.location.pathname).toBe('/reservations');
-    expect(toldFailures()).toEqual(['Could not confirm the reservationA 101, 5 – 8 Jan 2099Close']);
+    expect(toldFailures()).toEqual(['Could not confirm the reservationA 101, 5 – 8 Jan 2099']);
     expect(asked.some((request) => request.startsWith('GET /reservations/find'))).toBe(true);
   });
 });
@@ -915,7 +915,7 @@ describe('a failure that comes after the panel was left', () => {
     await pause();
     return app;
   };
-  const CONFIRM = 'Could not confirm the reservationA 101, 5 – 8 Jan 2099Close';
+  const CONFIRM = 'Could not confirm the reservationA 101, 5 – 8 Jan 2099';
 
   it('stands only above the button while the panel is open', async () => {
     await started();
@@ -1000,7 +1000,7 @@ describe('a failure that comes after the panel was left', () => {
 
     await answer(failure(500));
 
-    await sees(() => expect(toldFailures()).toEqual(['Could not cancel the reservationA 101, 5 – 8 Jan 2099Close']));
+    await sees(() => expect(toldFailures()).toEqual(['Could not cancel the reservationA 101, 5 – 8 Jan 2099']));
   });
 
   it('says that "Reserve again" kept the former reservation, and opens nothing', async () => {
@@ -1018,7 +1018,7 @@ describe('a failure that comes after the panel was left', () => {
 
     await sees(() =>
       expect(toldFailures()).toEqual([
-        'The previous reservation could not be cancelled. It stays among the waiting ones.A 101, 5 – 8 Jan 2099Close',
+        'The previous reservation could not be cancelled. It stays among the waiting ones.A 101, 5 – 8 Jan 2099',
       ]),
     );
     expect(location.pathname).toBe('/reservations');

@@ -739,7 +739,7 @@ describe('cross-hotel address for Change dates', () => {
 });
 
 describe('holding new dates that fails after the step was left', () => {
-  const TOLD = 'Could not hold the new datesA 101, 10 – 13 Jan 2099Close';
+  const TOLD = 'Could not hold the new datesA 101, 10 – 13 Jan 2099';
   const pressed = async (status = 500) => {
     const app = await application(`/reservations/${ID}`);
     await sees(() => expect(button('Change dates')).toBeTruthy());

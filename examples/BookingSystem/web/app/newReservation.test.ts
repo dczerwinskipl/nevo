@@ -226,7 +226,7 @@ describe('reserving that fails after the summary was left', () => {
 
     await answer();
 
-    await sees(() => expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 5 – 8 Jan 2099Close']));
+    await sees(() => expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 5 – 8 Jan 2099']));
     expect(panel().textContent).not.toContain('Could not reserve');
   });
 
@@ -240,7 +240,7 @@ describe('reserving that fails after the summary was left', () => {
     await answer();
 
     await sees(() =>
-      expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 5 – 8 Jan 2099Hotel AClose']),
+      expect(toldFailures()).toEqual(['Could not reserve room A 101A 101, 5 – 8 Jan 2099Hotel A']),
     );
   });
 
