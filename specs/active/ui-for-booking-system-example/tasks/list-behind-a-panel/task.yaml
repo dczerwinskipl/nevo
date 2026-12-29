@@ -1,0 +1,41 @@
+schemaVersion: 1
+id: list-behind-a-panel
+title: Show no list of a hotel without the right to it
+type: ui-implementation
+status: draft
+dependsOn:
+  - whole-application-check
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: rights-that-cannot-be-read
+    required: true
+  - kind: specification-document
+    id: backend
+    section: panels-and-addresses
+    required: true
+  - kind: specification-document
+    id: backend
+    section: rights
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

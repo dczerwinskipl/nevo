@@ -181,6 +181,8 @@ The owner also decided on the mocks. S2 and S4 were replaced when the screens we
   one. The name on the screen is always the hotel of what is shown (AC9). *Assumption,* for both parts:
   - **A reservation**, also in "Change dates": the application changes to its hotel, as if it had been chosen in the navigation, but the panel stays open. Name, list, number, rights and taken nights are then those of that
     hotel. Until its hotel is known, nothing of the reservation is shown. A hotel that cannot be chosen (possible only with a right for all hotels, when it is not in the list): "This reservation is not here".
+    When the chosen hotel gives no right to reservations, its list is not read and not shown behind the panel: until the hotel of the reservation is known, there are the title of the page and grey lines. When the
+    reservation is not here or could not be loaded, only the title stands there, and the panel says what happened.
   - **A room that the chosen hotel does not have** counts as not there, and the hotel stays. The panel of a room says "This room is not here", with "Back to rooms". The summary of a new reservation leads to step 1 with
     the same days and people, and the free rooms of the chosen hotel. "The same room" and a filter by this room are left out. When the rooms cannot be read, this is not known, and the messages for that case stand.
 - **Read again:** after every action, when a countdown reaches zero, and when the user comes back to the window. Countdowns count by themselves.
@@ -322,7 +324,11 @@ blue, nights of other reservations of this room hatched, with a key for what is 
 - **Room out of use** (`Inactive` in the list of rooms): no new dates can ever be held for it. "Change dates" and "Choose new dates" cannot be used, and a note says why, and that the stay
   itself does not change. Everything else works; a hold or proposal whose time still runs can be confirmed. When the list of rooms does not answer, nothing is said, and the check in "Change dates" answers
   "not available".
-- `hold.expired` → the state "Time ran out".
+- `hold.expired` → the state "Time ran out". **This answer is final** (decided by the owner on 2026-12-29): the reservation no longer has the room, and trying again cannot change it. So when the room is not free, the
+  result stands in place of the hint that the reservation may still have it, and "Try to confirm" is not offered: "Cancel reservation" stays, or "Keep present dates" for new dates. The same after "Confirm reservation" and
+  "Confirm new dates". When the room becomes free, the state is the one for a free room, as in the table. The screen knows the answer only while the panel is open; opened again, it offers "Try to confirm" again.
+- **Time that ran out on another day** is said with the day, in the list and in the panel: such a reservation waits until somebody handles it, and "ran out at 21:28" would read like today. Of today only the time is said. The
+  day and the time are those of the clock of the user, and an earlier year is written too.
 - **Confirming failed** (500, no answer) → the state stays, a message says to try again and that a repetition does no harm.
 - **Whether the room is free cannot be checked** → the state "Time ran out" says so, with "Try again" and "Cancel reservation".
 - **The nights of other reservations cannot be read** → the calendar shows only the present stay, and no hatched nights are in the key. Nothing else changes.
@@ -453,6 +459,9 @@ Small decisions of the designer, made when the screens were described. None chan
     of a new reservation in hotel A: "Hotel B" stays, and step 1 shows the same days with the rooms of hotel B.
 23. Stop Availability, press "Confirm reservation" and open another row before the answer: above the list stands "Could not confirm the reservation" with the room and the days of the first one. It stays when other rows or
     another place are opened, until it is closed. The same with "Save changes" of a room and "Save name" of a hotel, when their answer is slow and a failure.
+24. A reservation whose time ran out yesterday: in "Waiting" and in the panel stands the day with the time. One whose time ran out today has only the time.
+25. A reservation whose time ran out, while its room is reserved for somebody else in the same days: "Try to confirm" → the panel says that the confirmation was tried and that this reservation no longer has the room. "Try
+    to confirm" is gone, "Cancel reservation" is there.
 
 ## Texts
 
@@ -534,6 +543,7 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | Reservation | Rezerwacja |
 | Unconfirmed · Confirmed · Cancelled | Niepotwierdzona · Potwierdzona · Anulowana |
 | Time ran out at {hh:mm} | Czas minął o {hh:mm} |
+| Time ran out on {day}, {hh:mm} (not today) | Czas minął {dzień}, {hh:mm} (nie dziś) |
 | New dates unconfirmed · Time for the new dates ran out | Nowy termin niepotwierdzony · Czas na nowy termin minął |
 | Time to confirm · {m:ss} until {hh:mm} | Na potwierdzenie · {m:ss} do {hh:mm} |
 | Afterwards the room will be free for others again. | Potem pokój znów będzie wolny dla innych. |
@@ -542,6 +552,8 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | The room is still free in these dates, but somebody else may take it. | Pokój jest nadal wolny w tych dniach, ale może go zająć ktoś inny. |
 | The room is no longer free in these dates. | Pokój nie jest już wolny w tych dniach. |
 | If an error interrupted the confirmation of this reservation, it may still have the room. Try to confirm to find out. | Jeśli potwierdzanie tej rezerwacji przerwał błąd, pokój może być nadal jej. Spróbuj potwierdzić, aby to sprawdzić. |
+| The confirmation was tried: this reservation no longer has the room. | Próba potwierdzenia się nie udała: ta rezerwacja nie ma już pokoju. |
+| The confirmation was tried: the room is no longer held for the new dates. | Próba potwierdzenia się nie udała: pokój nie jest już zarezerwowany na nowy termin. |
 | The room is out of use and cannot be reserved again. | Pokój jest wyłączony z użytku i nie można go ponownie zarezerwować. |
 | The room is out of use. This does not change the stay, but no new dates can be chosen for it. | Pokój jest wyłączony z użytku. Tego pobytu to nie zmienia, ale nie można wybrać dla niego nowego terminu. |
 | The room could not be reserved again · It is no longer free in these dates. | Pokoju nie udało się zarezerwować ponownie · Nie jest już wolny w tych dniach. |
@@ -596,6 +608,7 @@ Written in both languages, `{…}` is a value. Numbers have plural forms (Polish
 | new dates, {m:ss} left · new dates, time ran out | nowy termin, jeszcze {m:ss} · nowy termin, czas minął |
 | cancelled | anulowana |
 | {m:ss} left · ran out at {hh:mm} · new dates (in "Waiting") | jeszcze {m:ss} · minął {hh:mm} · nowy termin (w „Czekających”) |
+| ran out on {day}, {hh:mm} (in "Waiting", not today, for example "ran out on 26 Dec, 21:28") | minął {dzień}, {hh:mm} (w „Czekających”, nie dziś, na przykład „minął 26 gru, 21:28”) |
 | {n} reservations | {n} rezerwacje |
 | All rooms · {room} (out of use) | Wszystkie pokoje · {pokój} (wyłączony) |
 | Days of stay · Now choose the last day. | Dni pobytu · Teraz wybierz ostatni dzień. |

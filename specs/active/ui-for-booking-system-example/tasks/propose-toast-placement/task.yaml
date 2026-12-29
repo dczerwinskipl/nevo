@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: propose-toast-placement
+title: Propose a place for short messages in Nevo UI
+type: documentation
+status: draft
+dependsOn:
+  - whole-application-check
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: path
+    path: examples/BookingSystem/web/shared/notify.tsx
+    required: true
+  - kind: path
+    path: web/iam/admin/shared/notify.tsx
+    required: true
+  - kind: path
+    path: specs/active/ui-for-booking-system-example/tasks/describe-the-ui/nevo-ui-proposals.md
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

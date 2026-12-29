@@ -28,3 +28,7 @@ tasks:
   - id: whole-application-check
   - id: describe-the-ui
   - id: failure-after-leaving
+  - id: time-that-ran-out
+  - id: list-behind-a-panel
+  - id: steady-change-dates-test
+  - id: propose-toast-placement
