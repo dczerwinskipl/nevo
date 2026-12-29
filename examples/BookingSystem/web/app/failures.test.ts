@@ -238,6 +238,48 @@ describe('the failures above the list', () => {
     expect(positionsAround(message())).toEqual([0]);
   });
 
+  it('keep the list of a phone at its top while the way back moves it, until the user does something', async () => {
+    scrolledDown();
+    const app = await open(room(ROOM_1), createBookingRouter);
+    await rename('One');
+    await act(() => app.router.navigate({ to: '/rooms/$roomId', params: { roomId: ROOM_2 } }));
+    await settle();
+    await becomePhone();
+    await fail(0);
+    await act(() => app.router.navigate({ to: '/rooms' }));
+    await settle();
+    expect(positionsAround(message())).toEqual([0]);
+
+    // The router or the focus on the row that opened the panel.
+    scrollAgain(message());
+    fireEvent.scroll(message().parentElement!);
+    expect(positionsAround(message())).toEqual([0]);
+
+    fireEvent.pointerDown(message());
+    scrollAgain(message());
+    fireEvent.scroll(message().parentElement!);
+    expect(positionsAround(message())).toEqual([500]);
+  });
+
+  it('do not count a list that is drawn under an arriving panel as seen', async () => {
+    scrolledDown();
+    const app = await open(room(ROOM_1), createBookingRouter);
+    await rename('One');
+    await act(() => app.router.navigate({ to: '/rooms/$roomId', params: { roomId: ROOM_2 } }));
+    await settle();
+    await becomePhone();
+    await fail(0);
+    // As while the panel arrives: the list has a size, and the panel is the active surface.
+    expect(message().getClientRects()).not.toHaveLength(0);
+    expect(message().closest('[data-workspace-active="false"]')).not.toBeNull();
+    expect(positionsAround(message())).toContain(500);
+
+    await act(() => app.router.navigate({ to: '/rooms' }));
+    await settle();
+
+    expect(positionsAround(message())).toEqual([0]);
+  });
+
   it('do not take a failure of a panel that was only built again for the other layout', async () => {
     await open(room(ROOM_1), createBookingRouter);
     await rename('One');
