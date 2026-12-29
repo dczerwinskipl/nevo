@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: c06614ac-3697-8635-9899-9a4184f24717
+kind: issue
+title: Under heavy load one timed-out test can take the rest of changeDates with it
+body: |-
+  On a heavily loaded computer, `npm test -- app/changeDates.test.ts` (in `examples/BookingSystem/web`) fails in two ways that are not the lost press of Task steady-change-dates-test:
+
+  - single tests exceed the default 5 s test timeout;
+  - after one such failure, many of the following tests in the file can fail in about 3.3 s with an empty panel, up to 33 of 37 in one run.
+
+  Seen with 16 and 32 artificial busy threads on 16 cores, before the change of that Task; this is far heavier load than usual and was not seen in unloaded runs. The second point suggests that a timed-out test leaves something behind that the cleanup between tests does not remove. The cause was not examined.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: ad1ff233-f0ae-4317-bf5c-b21b9b793d3d
+  sessionId: c0ff91f7-55b7-42e5-8489-60de053edc44
+  taskId: steady-change-dates-test
+target: {}
+refs:
+  - path: examples/BookingSystem/web/app/changeDates.test.ts
+createdAt: 2026-12-29T16:45:34.587Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

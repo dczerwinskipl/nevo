@@ -189,14 +189,23 @@ const posts = () => sent.map(({ path }) => path);
 const seesState = (words: string) => sees(() => expect(state()).toContain(words));
 const pause = () => act(() => new Promise((done) => setTimeout(done, 800)));
 
+const OPEN_PANEL = '[data-workspace-surface="secondary"]:not([inert])';
 const calendarCell = (label: string) =>
-  [...document.querySelectorAll<HTMLElement>('[data-workspace-surface="secondary"]:not([inert]) [role=gridcell] [role=button]')].find(
-    (one) => new RegExp(`(^|, )\\w+day, ${label} 2099($| selected|,)`).test(one.getAttribute('aria-label')!),
+  [...document.querySelectorAll<HTMLElement>(`${OPEN_PANEL} [role=gridcell] [role=button]`)].find((one) =>
+    new RegExp(`(^|, )\\w+day, ${label} 2099($| selected|,)`).test(one.getAttribute('aria-label')!),
   )!;
 
+/**
+ * Nevo UI gives a step that opens the focus in a later animation frame, which can come after its calendar is drawn. A
+ * calendar that loses the focus forgets the arrival, so the first press waits until the focus is in the panel.
+ */
 const pickDays = async (arrival: string, departure: string) => {
+  await sees(() => {
+    expect(calendarCell(arrival)).toBeTruthy();
+    expect(document.activeElement?.closest(OPEN_PANEL)).toBeTruthy();
+  });
   await act(async () => void fireEvent.click(calendarCell(arrival)));
-  await settle();
+  await sees(() => expect(panel()).toContain('Now choose the day of departure.'));
   await act(async () => void fireEvent.click(calendarCell(departure)));
   await settle();
 };
