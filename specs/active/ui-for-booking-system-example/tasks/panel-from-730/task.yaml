@@ -2,7 +2,7 @@ schemaVersion: 1
 id: panel-from-730
 title: Keep the actions in the panel from 730 px
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - whole-application-check
 origin:

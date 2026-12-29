@@ -2,7 +2,7 @@ schemaVersion: 1
 id: reservation-not-loaded
 title: Say what happens when a reservation cannot be loaded
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - list-behind-a-panel
 origin:

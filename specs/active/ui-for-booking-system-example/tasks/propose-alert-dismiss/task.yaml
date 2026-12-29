@@ -2,7 +2,7 @@ schemaVersion: 1
 id: propose-alert-dismiss
 title: Propose an Alert that can be closed in Nevo UI
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - failure-after-leaving
 origin:

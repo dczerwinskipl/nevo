@@ -2,7 +2,7 @@ schemaVersion: 1
 id: left-panel-stays-left
 title: Keep a panel that was left from disturbing what is open now
 type: ui-implementation
-status: draft
+status: ready
 dependsOn:
   - failure-after-leaving
 origin:

@@ -128,4 +128,11 @@ outcome:
     - `propose-alert-dismiss` needs access to nevo-specflow.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-29T20:06:31.217Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 760d68ba79c496775e50db4b9d021980cf2302c45ecd9479eb63cbf7854f62cf
