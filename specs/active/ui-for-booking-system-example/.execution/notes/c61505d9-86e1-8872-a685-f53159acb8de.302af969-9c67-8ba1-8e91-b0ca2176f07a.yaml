@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 302af969-9c67-8ba1-8e91-b0ca2176f07a
+noteId: c61505d9-86e1-8872-a685-f53159acb8de
+previous: 734e8b6b-0dd8-8aeb-b814-ecf0c7c8f6d2
+at: 2026-12-29T18:06:59.474Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0d9c940c-a6b8-4b7b-9bd7-0defc101f403
+  sessionId: 985a76df-3909-402c-8d26-94114b05c86a
+  taskId: time-that-ran-out
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: After hold.expired, with the room not free, the panel says that the confirmation was tried and Try to confirm is gone, for a first hold and for new dates. Tests, and seen in Compose for both.
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/details/panelState.ts

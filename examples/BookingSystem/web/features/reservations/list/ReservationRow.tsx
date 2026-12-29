@@ -77,7 +77,7 @@ export function ReservationRow({ reservation, view, today, sameDay, joined, sele
           {/* The first place of a line: the time in "Waiting", the day of arrival elsewhere. */}
           {waiting ? (
             <Typography as="span" className="tabular-nums" variant="body-md">
-              <WaitingTime state={state} />
+              <WaitingTime now={now} state={state} />
             </Typography>
           ) : (
             <span className="flex">{arrival}</span>

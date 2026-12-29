@@ -41,7 +41,7 @@ interface Row {
   end: string;
   status: string;
   confirmBy: string | null;
-  proposal: null;
+  proposal: { start: string; end: string; confirmBy: string } | null;
 }
 
 const row = (changes: Partial<Row> = {}): Row => ({
@@ -526,15 +526,82 @@ describe('confirming', () => {
     expect(posts()).toEqual(['/reservations/confirm']);
   });
 
-  it('keeps the explanation after trying to confirm a hold that ended long ago', async () => {
+  it('says that it was tried, after confirming a hold that ended long ago', async () => {
     server(ranOut());
     free = [];
     await application();
-    await seesState('no longer free');
+    await seesState('may still have the room');
     instead.set('POST /reservations/confirm', () => refused('hold.expired'));
+    await pause();
+
     await press('Try to confirm');
+
+    await seesState('The confirmation was tried: this reservation no longer has the room.');
     expect(posts()).toEqual(['/reservations/confirm']);
     expect(state()).toContain('no longer free');
+    expect(state()).not.toContain('may still have the room');
+    expect(button('Try to confirm')).toBeNull();
+    expect(button('Cancel reservation')).toBeTruthy();
+    expect(focusedState()).toBe(true);
+  });
+
+  it.each([500, 0])('keeps "Try to confirm" after a failure (%i)', async (status) => {
+    server(ranOut());
+    free = [];
+    await application();
+    await seesState('may still have the room');
+    instead.set('POST /reservations/confirm', () => failure(status));
+    await pause();
+
+    await press('Try to confirm');
+
+    await sees(() => expect(panel()).toContain('Could not confirm the reservation'));
+    expect(state()).toContain('may still have the room');
+    expect(state()).not.toContain('The confirmation was tried');
+    expect(button('Try to confirm')).toBeTruthy();
+  });
+
+  it('says it for new dates too, and new dates held afterwards start without it', async () => {
+    const dates = { start: '2099-02-01', end: '2099-02-04' };
+    const moved = (confirmBy: string) => row({ status: 'Confirmed', confirmBy: null, proposal: { ...dates, confirmBy } });
+    server(moved(soon()));
+    free = [];
+    await application();
+    await seesState('New dates unconfirmed');
+    instead.set('POST /reservations/confirm', () => refused('hold.expired'));
+    await pause();
+
+    await press('Confirm new dates');
+
+    await vi.waitFor(() => expect(state()).toContain('the room is no longer held for the new dates'), { timeout: 6000 });
+    expect(button('Try to confirm')).toBeNull();
+    expect(button('Keep present dates')).toBeTruthy();
+
+    rows.set(ID, moved(past()));
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    await seesState('may still have the room');
+    expect(state()).not.toContain('The confirmation was tried');
+    expect(button('Try to confirm')).toBeTruthy();
+  });
+
+  it('starts another reservation without the result', async () => {
+    const other = 'e0000000-0000-0000-0000-000000000002';
+    server(ranOut(), ranOut({ reservationId: other }));
+    free = [];
+    const { router } = await application();
+    await seesState('may still have the room');
+    instead.set('POST /reservations/confirm', () => refused('hold.expired'));
+    await press('Try to confirm');
+    await seesState('The confirmation was tried');
+
+    await act(() => router.navigate({ to: '/reservations/$reservationId', params: { reservationId: other } }));
+
+    await seesState('may still have the room');
+    expect(state()).not.toContain('The confirmation was tried');
     expect(button('Try to confirm')).toBeTruthy();
   });
 
@@ -549,8 +616,9 @@ describe('confirming', () => {
     await press('Confirm reservation');
 
     await seesState('Time ran out');
-    await vi.waitFor(() => expect(state()).toContain('no longer free'), { timeout: 6000 });
-    expect(button('Try to confirm')).toBeTruthy();
+    await vi.waitFor(() => expect(state()).toContain('The confirmation was tried'), { timeout: 6000 });
+    expect(button('Try to confirm')).toBeNull();
+    expect(focusedState()).toBe(true);
   });
 
   it('changes nothing elsewhere with an answer that comes after the panel is closed', async () => {

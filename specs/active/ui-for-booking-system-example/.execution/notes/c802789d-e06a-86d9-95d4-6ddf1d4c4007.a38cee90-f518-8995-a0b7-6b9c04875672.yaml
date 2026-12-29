@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: a38cee90-f518-8995-a0b7-6b9c04875672
+noteId: c802789d-e06a-86d9-95d4-6ddf1d4c4007
+previous: 0dbbb9ef-6490-8474-bf0e-4418d44473b2
+at: 2026-12-29T18:06:58.397Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 0d9c940c-a6b8-4b7b-9bd7-0defc101f403
+  sessionId: 985a76df-3909-402c-8d26-94114b05c86a
+  taskId: time-that-ran-out
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: A time that ran out on another day is shown with the day in the Waiting list and in the panel (with the year when earlier), by the clock of the user. Unit tests, and seen in Compose with rows of 27 Dec.
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/dayText.ts

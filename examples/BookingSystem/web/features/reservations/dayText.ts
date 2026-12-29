@@ -1,5 +1,29 @@
-import type { CalendarDate } from '@internationalized/date';
+import { fromAbsolute, getLocalTimeZone, toCalendarDate, type CalendarDate } from '@internationalized/date';
 import { useTranslation } from 'react-i18next';
+
+/**
+ * A moment that has passed, by the clock of the user: its time of day, and its day when that was not today. A day of an
+ * earlier year has the year.
+ */
+export function passedMoment(moment: number, now: number, locale: string, timeZone = getLocalTimeZone()) {
+  const dayOf = (at: number) => toCalendarDate(fromAbsolute(at, timeZone));
+  const day = dayOf(moment);
+  const today = dayOf(now);
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone }).format(moment);
+  const year = day.year < today.year ? 'numeric' : undefined;
+
+  return {
+    time,
+    day:
+      day.compare(today) === 0
+        ? undefined
+        : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year, timeZone: 'UTC' }).format(
+            day.toDate('UTC'),
+          )
+          // A narrow column breaks around the date, not inside it.
+          .replace(/ /g, '\u00a0'),
+  };
+}
 
 /**
  * Days in words: short as in a heading ("tomorrow 27 Dec"), long as in the facts of the summary, and without the day of

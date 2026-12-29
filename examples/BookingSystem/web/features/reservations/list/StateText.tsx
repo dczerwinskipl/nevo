@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { localeOf } from '../../../shared/i18n';
+import { passedMoment } from '../dayText';
 import type { ReservationState } from '../read-model';
 import { rowWords } from './rowState';
 import { WithTime } from './WithTime';
@@ -50,8 +51,8 @@ export function StateLine({ state, waiting }: { state: ReservationState; waiting
 }
 
 /** The column of "Waiting": how long there is left, or when the time ran out. */
-export function WaitingTime({ state }: { state: ReservationState }) {
-  const { t } = useTranslation();
+export function WaitingTime({ state, now }: { state: ReservationState; now: number }) {
+  const { t, i18n } = useTranslation();
   const timeOfDay = useTimeOfDay();
   if (state.kind === 'confirmed' || state.kind === 'cancelled') {
     return null;
@@ -65,9 +66,11 @@ export function WaitingTime({ state }: { state: ReservationState }) {
     );
   }
 
+  const ranOut = passedMoment(state.confirmBy, now, localeOf(i18n.language));
+
   return (
     <span className="text-content-secondary">
-      {t('reservations.ranOutAt', { time: timeOfDay(state.confirmBy) })}
+      {t(ranOut.day ? 'reservations.ranOutOn' : 'reservations.ranOutAt', ranOut)}
     </span>
   );
 }

@@ -7,6 +7,7 @@ export type PanelKind =
   | 'unconfirmed'
   | 'ranOut'
   | 'ranOutTaken'
+  | 'ranOutRefused'
   | 'ranOutUnchecked'
   | 'ranOutChecking'
   | 'tooLate'
@@ -15,6 +16,7 @@ export type PanelKind =
   | 'newDates'
   | 'newDatesRanOut'
   | 'newDatesRanOutTaken'
+  | 'newDatesRanOutRefused'
   | 'newDatesRanOutUnchecked'
   | 'newDatesRanOutChecking'
   | 'cancelled';
@@ -36,6 +38,7 @@ const ACTIONS: Record<PanelKind, readonly PanelAction[]> = {
   unconfirmed: ['confirm', 'changeDates', 'cancel'],
   ranOut: ['reserveAgain', 'cancel'],
   ranOutTaken: ['tryConfirm', 'cancel'],
+  ranOutRefused: ['cancel'],
   ranOutUnchecked: ['check', 'cancel'],
   ranOutChecking: ['cancel'],
   tooLate: ['cancel'],
@@ -44,6 +47,7 @@ const ACTIONS: Record<PanelKind, readonly PanelAction[]> = {
   newDates: ['confirmNew', 'keepPresent'],
   newDatesRanOut: ['chooseNewDates', 'keepPresent'],
   newDatesRanOutTaken: ['tryConfirm', 'keepPresent'],
+  newDatesRanOutRefused: ['keepPresent'],
   newDatesRanOutUnchecked: ['check', 'keepPresent'],
   newDatesRanOutChecking: ['chooseNewDates', 'keepPresent'],
   cancelled: ['newInDates'],
@@ -56,6 +60,8 @@ export interface PanelFacts {
   /** The first day a new stay can begin, `yyyy-MM-dd`. */
   firstArrival: string;
   free: RoomFree;
+  /** The server refused to confirm this hold or proposal because its time is over. It no longer has the room. */
+  confirmRefused?: boolean;
 }
 
 /** The hold or proposal ran out, and it still matters who has the room. */
@@ -68,7 +74,7 @@ export function needsFreeRoom(reservation: Reservation, { now, today }: Pick<Pan
   );
 }
 
-function kindOf(reservation: Reservation, { now, today, free }: PanelFacts): PanelKind {
+function kindOf(reservation: Reservation, { now, today, free, confirmRefused }: PanelFacts): PanelKind {
   const state = stateOf(reservation, now);
   if (state.kind === 'cancelled') {
     return 'cancelled';
@@ -82,7 +88,7 @@ function kindOf(reservation: Reservation, { now, today, free }: PanelFacts): Pan
     }
     return {
       yes: 'newDatesRanOut',
-      no: 'newDatesRanOutTaken',
+      no: confirmRefused ? 'newDatesRanOutRefused' : 'newDatesRanOutTaken',
       unknown: 'newDatesRanOutUnchecked',
       checking: 'newDatesRanOutChecking',
     }[free] as PanelKind;
@@ -94,7 +100,12 @@ function kindOf(reservation: Reservation, { now, today, free }: PanelFacts): Pan
     return 'tooLate';
   }
 
-  return { yes: 'ranOut', no: 'ranOutTaken', unknown: 'ranOutUnchecked', checking: 'ranOutChecking' }[free] as PanelKind;
+  return {
+    yes: 'ranOut',
+    no: confirmRefused ? 'ranOutRefused' : 'ranOutTaken',
+    unknown: 'ranOutUnchecked',
+    checking: 'ranOutChecking',
+  }[free] as PanelKind;
 }
 
 export function panelStateOf(reservation: Reservation, facts: PanelFacts) {

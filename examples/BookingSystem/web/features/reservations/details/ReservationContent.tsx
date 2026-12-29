@@ -13,6 +13,7 @@ import { mayReserve } from '../../../shared/rights';
 import { useRooms } from '../../rooms/read-model';
 import { StayView } from '../calendar/StayView';
 import { firstArrival } from '../arrivalDays';
+import { passedMoment } from '../dayText';
 import { confirmByOf, stateOf, useClock, useRoomReservations, type Reservation } from '../read-model';
 import { FAILED_TITLES } from './actionFailure';
 import { barActionsOf } from './barActions';
@@ -72,13 +73,13 @@ export function ReservationContent({
     today,
     firstArrival: firstArrival(localToday, utcToday).toString(),
     free,
+    confirmRefused: action.expiredAt !== undefined,
   });
   const state = stateOf(reservation, now);
   const proposed = reservation.proposal;
-  const ranOutAt =
-    'left' in state && !state.left
-      ? new Intl.DateTimeFormat(localeOf(i18n.language), { timeStyle: 'short' }).format(state.confirmBy)
-      : undefined;
+  // The day is told by the clock here, also when the server said before it that the time is over.
+  const ranOut =
+    'left' in state && !state.left ? passedMoment(state.confirmBy, clock, localeOf(i18n.language)) : undefined;
 
   const manages = may('reservations.manage') !== false;
   const { unread } = action;
@@ -175,7 +176,7 @@ export function ReservationContent({
           {unread ? (
             <UnreadState onRetry={action.readAfterAll} />
           ) : (
-            <StateBlock kind={kind} outOfUse={outOfUse} ranOutAt={ranOutAt} ref={stateBlock} />
+            <StateBlock kind={kind} outOfUse={outOfUse} ranOut={ranOut} ref={stateBlock} />
           )}
         </div>
 

@@ -61,6 +61,17 @@ describe('the state of the panel and what it offers', () => {
     expect(state(row, free)).toEqual({ kind, actions });
   });
 
+  it.each([
+    ['first hold, room not free', reservation({ confirmBy: over }), 'no', 'ranOutRefused', ['cancel']],
+    ['first hold, room free', reservation({ confirmBy: over }), 'yes', 'ranOut', ['reserveAgain', 'cancel']],
+    ['first hold, not known', reservation({ confirmBy: over }), 'unknown', 'ranOutUnchecked', ['check', 'cancel']],
+    ['new dates, days not free', proposed(over), 'no', 'newDatesRanOutRefused', ['keepPresent']],
+    ['new dates, days free', proposed(over), 'yes', 'newDatesRanOut', ['chooseNewDates', 'keepPresent']],
+    ['new dates, not known', proposed(over), 'unknown', 'newDatesRanOutUnchecked', ['check', 'keepPresent']],
+  ] as const)('after a refused confirmation: %s', (_, row, free, kind, actions) => {
+    expect(state(row, free, { confirmRefused: true })).toEqual({ kind, actions });
+  });
+
   it('asks who has the room only for a hold or proposal that ran out and can still be acted on', () => {
     const facts = { now: NOW, today: '2026-03-10' };
 
