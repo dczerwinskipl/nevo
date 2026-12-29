@@ -1,0 +1,148 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: steady-change-dates-test
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T16:45:53.592Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0d921dbc-26dc-4fe8-81a0-1eba0230b71c
+hostData:
+  kind: agent-attempt
+  attemptId: 5d0e8b8e-8c37-4847-9b07-6faa8cffd24a
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: cbb709f15e26451a15fe7b89806b65195147f5e731dcf2b3f21b9f8cd59c04b1
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T16:58:09.592Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0d921dbc-26dc-4fe8-81a0-1eba0230b71c
+requestDigest: 9b87c0a77ac8cf624d6196b2d44ecdd4544fb0eafcd85010c622c12a531a7288
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested**, one blocking finding. The cause that was found is right and the calendar is rightly left as it is, but the new wait in the test does not always wait for it, and the same failure still comes back.
+
+    ## Accepted from the implementer
+    - `npm run typecheck`, `npm run build`. The logs in the scratch folder match the reported numbers: `npm test` 10 times (36 files, 486 passed), `changeDates.test.ts` 10 times (37 passed), the delayed runs before and after.
+    - No other `app/*.test.ts` presses two days: searched again, confirmed. No longer timeout, no retry, no skipped test.
+
+    ## Checked myself
+    - **Code:** the diff, `StayCalendar.tsx`, `useArrivalChoice.ts`, the blur of `useRangeCalendar`, the focus of Nevo UI, `useFocusAfterMove.ts`. The described mechanism is confirmed.
+    - **Delayed frames on the present test:** failures with the implementer's setup and with frames that keep their order; numbers and traces are in the finding. Setup for a repetition: `.nevo/local/scratch/scd-review/tick-frame.ts` and `tick.config.mjs` (`MODE=tick`, `FIXED=<ms>` or `SEED=<n>`, optional `TRACE=<file>`; run in `examples/BookingSystem/web`).
+    - **Can a user lose a press? Not found**, now also in Edge (the application of this worktree with a stand-in sign-in and API):
+      - 1440 px: both days pressed at once when the calendar appears. 20 of 20 were taken: from the panel with the CPU at full speed, 6 and 15 times slower; by address at full speed and 6 times slower. The heading had the focus before the calendar was painted.
+      - 390 px: with the panel at rest, 4 of 4 were taken. Presses during the slide of about 300 ms hit another day or nothing, because the panel is still moving; the trace shows no heading that takes the focus after a press. Not a finding.
+
+    ## Not covered
+    - The ten runs "while the computer is busy" still do not exist after the change; the owner stopped that load, and I did not start it either. Delayed frames can stand in for them when they cover the delays named in the finding.
+    - By address with the CPU 15 times slower in Edge: my measurement ran out of time.
+    - In Edge only the mouse and only "Change dates"; the calendar did not change, so the keyboard, the new reservation and the filter were not due.
+    - That this is what happened in the original failed run stays an inference.
+
+    The notes f5eeef0e and e5a326e9 stay resolved: their cause is right, and the finding carries what is missing in the test. No project file was changed by this review.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/app/changeDates.test.ts:203
+        severity: blocking
+        text: |-
+          The new wait of `pickDays` ("the focus is in the open panel") can be satisfied by another focus than the one it waits for. The late frame of Nevo UI
+          then still takes the focus after the first press, the calendar drops the arrival, and the same failure comes back ("Now choose the day of departure." is
+          missed). Two other things put the focus into the panel first:
+          - "Change dates" pressed in the panel: the pressed button goes, and `shared/panel/useFocusAfterMove.ts` gives the focus to the heading "Change dates" after
+            100 ms. Seen in the trace: heading focused by that timer, 13 January pressed, the frame of Nevo UI (`dist/index.js:3757`) runs and focuses the heading again.
+          - `/reservations/{id}/dates` opened directly: the first step opens before the second, so the heading "Reservation" has the focus before the frame for
+            "Change dates" was even asked for. The order is in the trace; the lost press of these tests was seen with your setup, without a trace.
+
+          Reproduced after the change:
+          - your own setup (`late-frame.ts`), whole file: delay 200 ms: 3 of 37 failed; 250 ms: 8 of 37 failed, "checks chosen days" among them. (Your 250 ms run
+            passed, so it depends on the timing; mine ran beside a few other processes.)
+          - frames that keep their order and run together, as in jsdom: the tests that open the step from the panel failed in 4 of 6 runs with varying delays.
+          So a frame that is about 150 to 300 ms late still fails the suite without a reason, which is what this Task has to end.
+
+          Expected: wait for the frame itself, not for a sign of it. Frames run in the order they were asked for, so one asked for after the calendar is drawn runs after
+          the one of Nevo UI: once `calendarCell(arrival)` is there, let the effects run (`await act(async () => {})`) and then await one `requestAnimationFrame` inside
+          `act`, before the first press. Keep the wait for "Now choose the day of departure." before the second. To wait for the heading "Change dates" is not enough,
+          because the timer above focuses the same heading. I tried this without changing the file: 9 of 9 runs passed (10 tests each, delays of 16, 200, 250 (twice) and 600 ms
+          and four varying ones). Correct the comment above `pickDays` too. Then repeat the delayed runs for the whole file, with 150, 200, 250 and 300 ms among them and
+          each more than once, because one passed run did not show this.
