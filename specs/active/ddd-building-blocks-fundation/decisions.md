@@ -107,5 +107,5 @@ These follow from the decisions above and from the findings of the reviews. D16 
 - **Applications without DDD:** no change, no new assembly.
 - **Applications with event sourcing:** a one-time migration of events and their handlers. Receivers in other hosts hear nothing until there is a mapping; this is the only step that no error reports.
 - **Booking:** Availability and Reservations use the packages, RoomManagement does not. Business behaviour, contracts, HTTP API, schema and both deployment models stay.
-- **Public API:** 14 new types and their registration methods in three packages (with `AddIntegrationEventMapping`, D33, and `AddCustomDomainEventCheck`, D37), one new interface in `NEvo.Transactions`, two removed types, one moved. All are in the [API draft](api-draft.md).
+- **Public API:** 15 new types and their registration methods in three packages (with `AddIntegrationEventMapping`, D33, `AddAggregateIntegrationEventMapper`, D39, and `AddCustomDomainEventCheck`, D37), one new interface in `NEvo.Transactions`, two removed types, one moved. All are in the [API draft](api-draft.md).
 - **Work order and tests** are in the [architecture](architecture.md#documentation--verification-impact).

@@ -26,7 +26,7 @@ the list of errors are in the [API draft](api-draft.md).
 
 | Package | Change |
 |---|---|
-| `NEvo.Transactions` | The engine asks the validators before the commit. Without validators it does what it does today |
+| `NEvo.Transactions` | The engine asks the validators before the commit. Without validators it does what it does today. A minimal internal store-type seam (exposed via `InternalsVisibleTo` to `NEvo.EntityFramework` and `NEvo.Messaging.Ddd`, zero new public API and no DDD/EF knowledge) lets startup validation find unchecked transactional stores (D40) |
 | `NEvo.Messaging` | The internal in-process message, and its effect in seven places (next section). `DomainEventAttribute` removed |
 | `NEvo.Messaging.Web` | **No code change.** `/dispatch` reads messages through the envelope mapper of `NEvo.Messaging`, which refuses |
 | `NEvo.EntityFramework` | `InternalsVisibleTo` for the check, and an internal list of the registered contexts |
@@ -267,7 +267,7 @@ in-memory store). A durable store has to take part in the NEvo transaction; that
 | `docs/development/coding-conventions.md` | New section "Readable code" with principles (D30). The text is in [Readable code](code-readability.md#the-principles) |
 | `docs/project/known-issues.md` | Record that `/dispatch` accepts `[PrivateMessage]` (deferred outside code scope by D11/R1) |
 | `README.md` (repository root) | Update package count (21 to 24), add the three new DDD packages to the Packages tables, and update `NEvo.Ddd.EventSourcing` and Roadmap |
-| `samples/NEvo.Documentation.Samples` | Domain service, policy, factory, specification and value object, independent of Booking; a shop that shows the ways to announce events |
+| `examples/Concepts/NEvo.Examples.Concepts` | Domain service, policy, factory, specification and value object, independent of Booking; a shop that shows the ways to announce events (consolidated from `samples/`, D41) |
 
 ### Verification
 

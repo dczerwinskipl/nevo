@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: fix-changed-order-mapper-cancelled-check
+title: Guard ChangedOrderMapper against cancelled orders and update DDD guide
+type: implementation
+status: draft
+dependsOn:
+  - update-docs-for-consolidated-examples-and-pr-summary
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: testing-strategy/conventions
+    required: true
+  - kind: path
+    path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Examples.Concepts.Tests/OrderingExampleTests.cs
+    required: true
+  - kind: path
+    path: docs/usage/domain-driven-design.md
+    required: true

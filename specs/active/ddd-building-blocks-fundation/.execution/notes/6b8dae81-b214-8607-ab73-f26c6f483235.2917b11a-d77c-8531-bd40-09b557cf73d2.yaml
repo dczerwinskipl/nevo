@@ -1,0 +1,24 @@
+schemaVersion: 3
+id: 2917b11a-d77c-8531-bd40-09b557cf73d2
+noteId: 6b8dae81-b214-8607-ab73-f26c6f483235
+previous: null
+at: 2026-12-30T21:17:00.733Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: 88e0bf29-7194-4f62-8eba-176650da8a55
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Same ChangedOrderMapper cancelled-order issue (superseded by de9ec95e-7413-8b7b-9a1f-15939120dd99); handled together in Task fix-changed-order-mapper-cancelled-check.
+  taskId: fix-changed-order-mapper-cancelled-check
+  refs:
+    - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs
+  taskTitle: Guard ChangedOrderMapper against cancelled orders and update DDD guide

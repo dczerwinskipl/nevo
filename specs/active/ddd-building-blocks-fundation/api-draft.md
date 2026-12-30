@@ -301,7 +301,7 @@ Every method returns an expected failure as `Left`. `DispatchAsync` never throws
 | A domain event handler or the mapper fails | Its error, not wrapped | Its error. If the caller ignored it: `TransactionAbortedException` with the error inside | As today |
 | Publishing integration events (`IEventPublisher`) fails | The publisher's error unchanged (not unwrapped, so an in-process integration handler error stays `AggregateException` as today) | The same. If the caller ignored it: `TransactionAbortedException` with the error inside | As today (500 for in-process `AggregateException`) |
 | More than 32 rounds of events that cause events (within one dispatch call; a new dispatch started during in-process publishing has its own counter) | `InvalidOperationException` | The same | 500 |
-| A mapping asks for the aggregate, but only its events were dispatched | `DomainEventConfigurationException`, nothing published | The same | 500 |
+| A mapping or aggregate-aware mapper asks for the aggregate, but only its events were dispatched | `DomainEventConfigurationException`, nothing published | The same | 500 |
 | A mapping returns null, or a mapper returns null among its events | `DomainEventConfigurationException` that names the mapping (both event types) or the mapper; nothing published | The same | 500 |
 | No transaction, for an aggregate that collects events | `DomainEventConfigurationException` | The same | 500 |
 | An event that derives from `Event` | `DomainEventConfigurationException`. The event sourcing executor refuses it **before** it stores anything | The same | 500 |
@@ -315,7 +315,7 @@ Every method returns an expected failure as `Left`. `DispatchAsync` never throws
 
 ## Consumer usage examples
 
-The sketches follow the Booking System. The compiled versions live there and in `samples/NEvo.Documentation.Samples`.
+The sketches follow the Booking System. The compiled versions live there and in `examples/Concepts/NEvo.Examples.Concepts`.
 
 The examples are written with the [principles for readable code](code-readability.md#the-principles) in mind: a business decision should be visible at first sight.
 
@@ -458,18 +458,22 @@ services.AddDocumentIntegrationEvents();
 Two calls, each independent of the other: they can stand in two slices. The second needs the lines of the order, which the event does not carry, so it asks for the aggregate.
 
 ```csharp
+/// <summary>Public contract DTO for an order line (separate from the domain OrderLine type).</summary>
+public sealed record OrderLineDto(Guid ProductId, int Quantity);
+
 /// <summary>For everyone: the order is off.</summary>
 public sealed record OrderWasCancelled(Guid OrderId) : Event;
 
 /// <summary>For the warehouse: these goods can go back on the shelf.</summary>
-public sealed record GoodsReleased(Guid OrderId, IReadOnlyList<OrderLine> Lines) : Event;
+public sealed record GoodsReleased(Guid OrderId, IReadOnlyList<OrderLineDto> Lines) : Event;
 
 internal static class CancelOrder
 {
     // Two independent mappings of one event. The second needs the lines, which the event does not carry.
     public static IServiceCollection AddCancelOrder(this IServiceCollection services) => services
         .AddIntegrationEventMapping<Order, OrderCancelled, OrderWasCancelled>(e => new(e.Order))
-        .AddIntegrationEventMapping<Order, OrderCancelled, GoodsReleased>((order, e) => new(e.Order, [.. order.Lines]));
+        .AddIntegrationEventMapping<Order, OrderCancelled, GoodsReleased>(
+            (order, e) => new(e.Order, [.. order.Lines.Select(line => new OrderLineDto(line.Product, line.Quantity))]));
 }
 ```
 
@@ -484,7 +488,7 @@ internal sealed class OrderWithLinesMapper : IIntegrationEventMapper<Order>
 {
     public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
     {
-        var lines = raised.OfType<LineAdded>().Select(line => new OrderLine(line.Product, line.Quantity)).ToList();
+        var lines = raised.OfType<LineAdded>().Select(line => new OrderLineDto(line.Product, line.Quantity)).ToList();
         foreach (var placed in raised.OfType<OrderPlaced>())
         {
             yield return new OrderWasPlaced(placed.Order, placed.Customer, lines);
@@ -546,6 +550,7 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 | `IDomainEventHandler<T>` | **Replaces** the audit entry in four maintenance handlers |
 | `AddIntegrationEventMapping` (a method, no type) | **Replaces** the mapper class in Booking and in Documents, and the decision which event to publish, spread over four reservation handlers. **Prevents** a private event from becoming public by accident |
 | `IIntegrationEventMapper<T>` | **Replaces** nothing in Booking. **Prevents** many small messages where receivers need one: a header with its lines, a summary, the last value |
+| `IAggregateIntegrationEventMapper<T>` | **Prevents** duplicating aggregate state into every domain event when a batch mapper needs post-handler state alongside all events of the dispatch (D39) |
 | `IDomainEventDispatcher` | **Prevents** a failed handler from being ignored, and events from being published twice |
 | `DomainEventOptions` | **Prevents** losing events silently, and still allows hosts without EF Core |
 | `DomainEventConfigurationException` | **Prevents** the mistakes of the start/registration table across `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`, and lets tests tell them from a failing handler |

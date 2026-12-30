@@ -21,3 +21,4 @@ tasks:
   - id: add-aggregate-batch-mapper-and-close-ef-check-gap
   - id: consolidate-examples-and-fix-review-tests
   - id: update-docs-for-consolidated-examples-and-pr-summary
+  - id: fix-changed-order-mapper-cancelled-check
