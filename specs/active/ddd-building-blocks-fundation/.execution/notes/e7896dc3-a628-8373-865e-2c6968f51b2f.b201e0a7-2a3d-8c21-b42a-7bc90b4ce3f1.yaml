@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: b201e0a7-2a3d-8c21-b42a-7bc90b4ce3f1
+noteId: e7896dc3-a628-8373-865e-2c6968f51b2f
+previous: null
+at: 2026-12-30T10:51:53.416Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: cd31b376-fff5-42c3-bcdf-0aeb0ff66178
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: reject
+  reason: "Deferred outside this Specification per decisions.md and owner confirmation (option 4A): CI pipeline (.github/workflows/dotnet.yml) stays untouched in this Specification."
+  refs:
+    - path: .github/workflows/dotnet.yml
+      line: 53
+      endLine: 56

@@ -1,0 +1,13 @@
+schemaVersion: 1
+tasks:
+  - id: add-transaction-validators
+  - id: create-nevo-ddd-package
+  - id: create-nevo-messaging-ddd
+  - id: create-nevo-ddd-ef
+  - id: migrate-event-sourcing-to-ddd
+  - id: migrate-booking-reservations
+  - id: migrate-booking-availability
+  - id: standardize-booking-tests
+  - id: add-ddd-documentation-samples
+  - id: update-framework-architecture-docs
+  - id: write-ddd-usage-guides-and-walkthroughs

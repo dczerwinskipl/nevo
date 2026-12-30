@@ -27,7 +27,7 @@ the list of errors are in the [API draft](api-draft.md).
 | Package | Change |
 |---|---|
 | `NEvo.Transactions` | The engine asks the validators before the commit. Without validators it does what it does today |
-| `NEvo.Messaging` | The internal in-process message, and its effect in six places (next section). `DomainEventAttribute` removed |
+| `NEvo.Messaging` | The internal in-process message, and its effect in seven places (next section). `DomainEventAttribute` removed |
 | `NEvo.Messaging.Web` | **No code change.** `/dispatch` reads messages through the envelope mapper of `NEvo.Messaging`, which refuses |
 | `NEvo.EntityFramework` | `InternalsVisibleTo` for the check, and an internal list of the registered contexts |
 | `NEvo.Ddd.EventSourcing` | Executor calls the dispatcher; events are plain types; validation at start |
@@ -61,7 +61,7 @@ flowchart TD
 ```
 
 - **`NEvo.Ddd` references nothing**, neither a project nor a package. A domain project that uses it takes nothing else.
-- `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework` do not know each other. An internal marker interface in `NEvo.Ddd` tells the first that the check of the second is registered.
+- `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework` do not know each other. An internal marker interface in `NEvo.Ddd` tells the first that the check of the second is registered, and `DomainEventConfigurationException` lives in `NEvo.Ddd` so both throw the same type.
 - The names follow the [naming rule](../../../docs/development/package-boundaries.md#naming-rule): `NEvo.<Host>.<Capability>` and `NEvo.<Capability>.<Store>`. No existing rule is broken.
 - No new external package.
 
@@ -99,6 +99,7 @@ sequenceDiagram
     end
     D->>M: all events of this call
     M-->>D: none, one or several integration events
+    D->>D: end running dispatch for this aggregate
     D->>P: publish each (outbox, or in-process in the monolith)
     D-->>H: Right
     H-->>T: Right
@@ -114,7 +115,7 @@ sequenceDiagram
 | I1 | Events are handled in the order they were raised, one after the other. Each goes to all its handlers before the next one starts | *run* |
 | I2 | Events leave the aggregate when a round starts, before its first handler. They are never put back, not even after a failure | *run* |
 | I3 | A new event on the **same** aggregate joins the running dispatch. The mapper runs **once**, at the end, and sees all events of the call | *run* |
-| I4 | A handler that dispatches the aggregate **that is being dispatched** joins the running dispatch: its call returns success at once, and the outer dispatch handles the new events | *run* |
+| I4 | A handler that dispatches the aggregate **that is being dispatched** while its domain events are being handled joins the running dispatch: its call returns success at once, and the outer dispatch handles the new events. Once the mapper finishes and integration events are being published, the running dispatch for that aggregate has ended, so a dispatch during in-process publishing starts a new group of its own (still in the same transaction) | *run* for domain event phase; publishing phase settled by D21/F17 |
 | I5 | A handler that changes **another** aggregate dispatches that one itself, as a group of its own. If it forgets, the check reports it | *run* |
 | I6 | A second dispatch of the same aggregate finds nothing and does nothing. New events since then form a new group | *run* |
 | I7 | Handlers of domain events work in the transaction and the `DbContext` of the command. Nobody can configure that away | *run* |
@@ -143,6 +144,7 @@ The audit entry is now written after the save instead of before it, still inside
 - **Each module defines its own ids**, `HotelId` included. Contracts, commands, HTTP and RoomManagement keep `Guid`; a handler converts at the border.
 - The permission binding casts to `Guid`: `r => (Guid)r.HotelId`. It works in queries, in the check of one object and in bulk updates, without a change in `NEvo.Authorization` (*run*).
 - `Id.Value` inside a `Where` fails at run time (*run*). Compare ids instead.
+- `ITypedId` does not implement `IComparable`: `OrderBy(x => x.Id)` translates in EF Core queries via the value converter, but sorting an in-memory collection throws `InvalidOperationException` and must sort by `.Value` (for example `ScreenReservationQueries.WaitingPageAsync` in Booking) (*run* by reviewer).
 - The column stays the same, so no migration is needed (*inferred*; the tests for pending model changes prove it).
 
 ## Failure & transaction semantics
@@ -153,7 +155,8 @@ The audit entry is now written after the save instead of before it, still inside
 |---|---|---|
 | **The third of five handlers fails** | The fourth and fifth do not run, neither do later events, the mapper or the publishing. The dispatch returns the error | *run* |
 | **The caller ignores the error** | Nothing is committed. The command ends with `TransactionAbortedException`, the cause inside | *run*, for a handler and for the mapper |
-| A handler refuses | The refusal arrives unwrapped, so HTTP answers 409 | Unwrapped: *run*. 409: *read* |
+| A domain event handler refuses | The refusal arrives unwrapped, so HTTP answers 409 | Unwrapped: *run*. 409: *read* |
+| Publishing integration events (`IEventPublisher`) fails | The publisher's error passes through unchanged (not unwrapped to 409; in the monolith an in-process integration handler error stays `AggregateException` as today). Transaction is marked for rollback | Settled by D27/F18 |
 | Events that cause events without end | Error after 32 rounds | *run* |
 | Cancelled | `OperationCanceledException`, rolled back | *run* |
 | **Retry of the transaction** | Every attempt has a new scope, loads new aggregates and raises its events again. Only the last attempt is stored | *run*, also on SQL Server |
@@ -221,7 +224,7 @@ in-memory store). A durable store has to take part in the NEvo transaction; that
 
 | Document | Change |
 |---|---|
-| **New:** `docs/usage/domain-driven-design.md` | When to use DDD and when not; the building blocks; life of an event; the group of the mapper with the split example; typed ids and their limits; what the check does not see; every pattern of R4 with a verdict and a compiled example |
+| **New:** `docs/usage/domain-driven-design.md` | When to use DDD and when not; the building blocks; host-level `DomainEventOptions`; life of an event; the group of the mapper with the split example; typed ids and their limits (including in-memory sorting); what the check does not see; every pattern of R4 with a verdict and a compiled example |
 | **New:** package references `NEvo.Ddd.md`, `NEvo.Messaging.Ddd.md`, `NEvo.Ddd.EntityFramework.md` | |
 | `docs/development/package-boundaries.md`, `architecture-overview.md`, `docs/reference/packages/classification.md` | New packages in the graph. `NEvo.Ddd` references nothing. The sentence that event sourcing should not drive refactoring |
 | `docs/development/event-sourcing.md`, `docs/usage/event-sourcing.md`, reference of `NEvo.Ddd.EventSourcing` | Events are plain and private; the mapper; where id and time come from; migration note |
@@ -230,7 +233,8 @@ in-memory store). A durable store has to take part in the NEvo transaction; that
 | `docs/usage/events.md`, `cross-service-messaging.md`, `troubleshooting.md`, `choosing-packages.md` | Domain event or integration event; the new errors; when to take which package |
 | `docs/usage/example-app-walkthrough.md`, `WALKTHROUGH.md` of the Documents example | Changed code; RoomManagement as the CRUD module without DDD |
 | `docs/development/testing-strategy.md` | Naming and phases (R8), new test projects |
-| `samples/NEvo.Documentation.Samples` | Domain service, policy, factory and value object, independent of Booking |
+| `docs/project/known-issues.md` | Record that `/dispatch` accepts `[PrivateMessage]` (deferred outside code scope by D11/R1) |
+| `samples/NEvo.Documentation.Samples` | Domain service, policy, factory, specification and value object, independent of Booking |
 
 ### Verification
 
@@ -239,12 +243,12 @@ New test projects: `NEvo.Ddd.Tests`, `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.Entit
 | What | How | Criteria |
 |---|---|---|
 | Hosts without DDD | Existing tests of Transactions, Messaging and both EF packages stay unchanged and pass; a test that no DDD assembly is loaded | AC1, AC16 |
-| Rules and events of the aggregates | Unit tests of the domain projects, `DomainEvents.Should().Equal(...)` | AC2 |
-| Life of an event | One test per rule I1 to I8 and per row of the failure table | AC3, AC15 |
-| Mapper | None, one and several events; one and two dispatches; both styles | AC4 |
-| In-process message | One test per row of its table, with host defaults that would break it | AC6 |
+| Rules and events of the aggregates | Unit tests of the Booking domain projects, `DomainEvents.Should().Equal(...)` | AC2 |
+| Life of an event | One test per rule I1 to I8 (including I4 during publishing) and per row of the failure table (including D27 publisher error preservation) | AC3, AC15 |
+| Mapper | None, one and several events; one and two dispatches; invalid/duplicate registration (D28); both styles | AC4 |
+| In-process message | One test per row of its seven-row table, with host defaults that would break it | AC6 |
 | Validators | One test per row of the check table, some with `Category=SqlServer`; a validator that throws; two validators; none | AC7, AC16 |
-| Errors at start | One test per row of the start table in the [API draft](api-draft.md#di-registration--configuration) | AC7, AC14 |
+| Errors at start & registration | One test per row of the start/registration table in the [API draft](api-draft.md#di-registration--configuration), asserting `DomainEventConfigurationException` | AC7, AC14 |
 | Event sourcing | Existing tests with migrated events; old event class, handler and route are reported | AC14 |
 | Typed ids | Filter, permission scope in a query and on one object, audit, order key, text; JSON of the contracts | AC17 |
 | Booking | All scenarios in both setups; pending model changes; references of the projects | AC5, AC8, AC9, AC10 |
@@ -269,4 +273,4 @@ Each step leaves the build green. Moves are separate from changes of behaviour.
 | Races on SQL Server with the longer transaction | Existing tests with `Category=SqlServer`, both setups |
 | A new domain event that nobody maps is silently private | By design. A unit test for each mapper; the guide says so |
 | Users of event sourcing outside this repository: a receiver in another host hears nothing after the upgrade | Migration note |
-| CI builds the leftover project `tests/NEvo.Ddd.EventSourcing` by its path | Not part of this design. Removing it changes CI and needs the owner; it is recorded as a note |
+| CI builds the leftover project `tests/NEvo.Ddd.EventSourcing` by its path | Deferred outside this Specification (CI kept untouched per owner decision) |

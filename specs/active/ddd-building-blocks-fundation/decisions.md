@@ -45,7 +45,7 @@ Two handlers of Booking made the choice: `ChangeReservationPeriod` needs its eve
 
 ### Worked out in the design
 
-These follow from the decisions above and from the findings of the last review. They are part of what the owner approves with the API.
+These follow from the decisions above and from the findings of the reviews. D16 to D26 were approved with the API; D27 to D29 and the clarification of D21 were confirmed by the owner during breakdown to settle F17–F20.
 
 | Id | Decision | Reason |
 |---|---|---|
@@ -54,12 +54,15 @@ These follow from the decisions above and from the findings of the last review. 
 | D18 | `NEvo.Messaging.Ddd` recognizes the check by an internal marker interface in `NEvo.Ddd` | F11. The two packages do not know each other |
 | D19 | The notes of the check belong to one transaction and end with it. **After a rollback the waiting events are discarded** | F12. Their change was rolled back too, so they never happened. Otherwise a later operation in the same scope reports or publishes them |
 | D20 | `ITransactionValidator` therefore has a second method, `Abandon`, with an empty default | D19 |
-| D21 | A handler that dispatches the aggregate that is being dispatched joins the running dispatch; its call returns success at once | F15. The mapper then still sees one group |
+| D21 | A handler that dispatches the aggregate that is being dispatched **while its domain events are being handled** joins the running dispatch; its call returns success at once. Once the mapper finishes and integration events are published, the running dispatch for that aggregate ends, so a dispatch triggered during in-process integration event publishing starts a new group of its own | F15, F17. The mapper sees one group for domain events; once published, in-process integration handlers behave like separate services and do not lose events |
 | D22 | An event that derives from `Event` is refused in three places: at start for every aggregate registered with `AddEventSourcing`, by the executor before it stores anything, and by the dispatcher | F14. Discovery alone runs late and does not cover handwritten handlers |
 | D23 | A handler for an abstract event or an interface stops the start | NEvo finds handlers by the exact type, so it would never run |
 | D24 | `NEvo.Ddd` references nothing, not even LanguageExt | No type needs it |
 | D25 | The dispatcher has a second method that takes the events directly | Event sourcing returns events and does not collect them |
 | D26 | A typed id overrides `ToString()` in one line. The contract cannot do that for a struct; it covers `IFormattable`, which audit, order keys and interpolation use | Otherwise `"text" + id` shows `HotelId { Value = … }` |
+| D27 | `IDomainEventDispatcher` unwraps errors only from domain event handlers; errors from `IEventPublisher` pass through unchanged (still marking the transaction for rollback) | F18. Keeps a downstream module's failure distinct from a refusal of the command itself (R6) |
+| D28 | `AddIntegrationEventMapper<TAggregate, TMapper>` requires `where TAggregate : class` and refuses at registration any interface or class that implements neither `IDomainEventSource` nor `IAggregateRoot<TId>` | F19. Prevents silent never-matching mapper registrations |
+| D29 | `DomainEventConfigurationException` lives in `NEvo.Ddd` so both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework` throw the same exception type for configuration errors | F20. Zero new dependencies; consistent public exception type across both packages |
 
 ## Accepted trade-offs & deferred decisions
 
@@ -81,8 +84,8 @@ These follow from the decisions above and from the findings of the last review. 
 | Automatic dispatch at the end of a handler (B+C) | Can be added later on the same types |
 | Building block for the Specification pattern | Not now. The guide explains the pattern |
 | Handlers in memory after the commit | Not planned: an integration event does this reliably |
-| `/dispatch` accepts messages marked `[PrivateMessage]` | A gap of its own, recorded as a note |
-| Leftover project `tests/NEvo.Ddd.EventSourcing` and its CI steps | Changes CI, so the owner decides separately; recorded as a note |
+| `/dispatch` accepts messages marked `[PrivateMessage]` | Out of code scope (D11, R1); documented in `docs/project/known-issues.md` by this Specification |
+| Leftover project `tests/NEvo.Ddd.EventSourcing` and its CI steps | Deferred outside this Specification (CI kept untouched per owner decision) |
 
 ## Consequences
 

@@ -1,0 +1,24 @@
+schemaVersion: 3
+id: 0a3c056c-50ce-8754-8881-ea965e8914fc
+noteId: 6a83f246-5904-8ffd-8b2e-99bef80f44a6
+previous: null
+at: 2026-12-30T10:51:54.909Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: cd31b376-fff5-42c3-bcdf-0aeb0ff66178
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Code change stays outside this Specification per D11/R1 so non-DDD hosts do not change; per owner confirmation (option 4A), Task update-framework-architecture-docs records this gap (including the unmarked-command visibility caveat) in docs/project/known-issues.md.
+  taskId: update-framework-architecture-docs
+  refs:
+    - path: docs/project/known-issues.md
+  taskTitle: Update framework architecture, package reference, testing, and known-issues docs

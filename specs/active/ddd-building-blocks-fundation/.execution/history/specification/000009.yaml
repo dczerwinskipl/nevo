@@ -1,0 +1,164 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown
+attempt: 1
+sequence: 9
+startedAt: 2026-12-30T10:25:03.962Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+hostData:
+  kind: agent-attempt
+  attemptId: cd31b376-fff5-42c3-bcdf-0aeb0ff66178
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: fresh
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-30T10:53:01.243Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+requestDigest: b39a6e8e0c79cdc412def8be8b0259edee7365ea4d38626a4e72b104abb566e5
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    # Breakdown Summary
+
+    ## Owner decisions settled before finalizing Tasks
+
+    All four open items from `design-review` (F17–F20) and the three open Specification notes were confirmed by the owner (selections `1A, 2A, 3A, 4A`, with guidance to favor clean reference implementation over backward-compatibility compromises):
+
+    - **F17 (D21 / I4):** Running-dispatch tracking for an aggregate ends after the mapper finishes and before publishing integration events; any dispatch of the same aggregate during in-process integration event publishing starts a new group of its own.
+    - **F18 (D27):** `IDomainEventDispatcher` unwraps only domain event handler errors; `IEventPublisher` errors pass through unchanged (still marking the transaction for rollback).
+    - **F19 (D28):** `AddIntegrationEventMapper<TAggregate, TMapper>` requires `where TAggregate : class` and throws `DomainEventConfigurationException` at registration for interfaces, types implementing neither `IDomainEventSource` nor `IAggregateRoot<TId>`, or duplicate registrations.
+    - **F20 (D29):** `DomainEventConfigurationException` is placed in `NEvo.Ddd` (zero dependencies) so both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework` throw the same public exception type.
+    - **F21–F23:** Documented host-wide `DomainEventOptions` guidance, `ITypedId` in-memory sorting limit (found real occurrence in `ScreenReservationQueries.WaitingPageAsync` line 124), and corrected "six places" to "seven places" in `architecture.md`.
+
+    Updated Specification documents: `decisions.md`, `architecture.md`, `api-draft.md`.
+
+    ## Proposed Task breakdown (11 Tasks: 9 implementation, 2 documentation)
+
+    1. **`add-transaction-validators`** (`implementation`, no deps) — `ITransactionValidator` (`ValidateAsync` + `Abandon`) in `NEvo.Transactions` + characterization & unit tests.
+    2. **`create-nevo-ddd-package`** (`implementation`, no deps) — zero-dependency `NEvo.Ddd` + `DomainEventConfigurationException`, pure move of `IAggregateRoot<TId>`/`IEntity<TId>` out of `NEvo.Ddd.EventSourcing`, and `NEvo.Ddd.Tests`.
+    3. **`create-nevo-messaging-ddd`** (`implementation`, depends on 1, 2) — internal in-process message (7 rules) in `NEvo.Messaging`, removal of `[DomainEvent]`, `NEvo.Messaging.Ddd` dispatcher/mapper/startup validation (including F17, F18, F19, F21), and `NEvo.Messaging.Ddd.Tests`.
+    4. **`create-nevo-ddd-ef`** (`implementation`, depends on 1, 2, 3) — internal transactional context access in `NEvo.EntityFramework`, `NEvo.Ddd.EntityFramework` (`AddDomainEventCheck`, `UndispatchedDomainEventsException`, `ConvertTypedIds`), and `NEvo.Ddd.EntityFramework.Tests` (SQLite + SQL Server).
+    5. **`migrate-event-sourcing-to-ddd`** (`implementation`, depends on 3) — plain private `IDomainEvent` events, `IDomainEventDispatcher`, `IIntegrationEventMapper`, and startup/executor validation in `NEvo.Ddd.EventSourcing` and the Documents example.
+    6. **`migrate-booking-reservations`** (`implementation`, depends on 4) — Reservations module migration (`AggregateRoot<ReservationId>`, typed ids, `ReservationEventMapper`, `AddDomainEventCheck`, `WaitingPageAsync` in-memory sort fix, `ModuleReferenceTests` contract/domain rules).
+    7. **`migrate-booking-availability`** (`implementation`, depends on 6) — early post-save audit test first, then Availability migration (`AggregateRoot<RoomId>`, typed ids, `MaintenanceAuditTrail`, `AddDomainEventCheck`, `RoomManagement` kept DDD-free, front-end check).
+    8. **`standardize-booking-tests`** (`implementation`, depends on 7) — rename all `NEvo.Booking.Tests` to `UnitOfWork_StateUnderTest_ExpectedBehavior` with visible phases, add automated naming enforcement test, verify full 401-case coverage parity and demo/UI flow.
+    9. **`add-ddd-documentation-samples`** (`implementation`, depends on 4, 5) — compiled, tested DDD pattern samples (value object, domain service, policy, factory, specification, repository) in `NEvo.Documentation.Samples`.
+    10. **`update-framework-architecture-docs`** (`documentation`, depends on 4, 5) — 3 new package reference docs, package boundaries/classification/architecture overview, transactions/messaging/event-sourcing docs, testing strategy (R8), and `docs/project/known-issues.md` entry for `[PrivateMessage]` on `/dispatch` (note `6a83f246`).
+    11. **`write-ddd-usage-guides-and-walkthroughs`** (`documentation`, depends on 8, 9, 10) — `docs/usage/domain-driven-design.md` (with pattern verdicts linked to Booking and compiled samples) plus updated usage guides and Booking/Documents walkthroughs.
+
+    ## Agent notes handled
+
+    - `52faa41e-5f4f-82cc-9f63-971cef827489` & `e7896dc3-a628-8373-865e-2c6968f51b2f`: rejected as deferred outside this Specification per `decisions.md` and owner confirmation (option 4A; CI stays untouched).
+    - `6a83f246-5904-8ffd-8b2e-99bef80f44a6`: resolved as `task-created` targeting `update-framework-architecture-docs` to document the `[PrivateMessage]` `/dispatch` gap (including the unmarked-command caveat) in `docs/project/known-issues.md`.
+
+    ## Checks run
+
+    - `nevo-specflow specs documents validate 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b`: valid (`overview`, `solution-options`, `decisions`, `architecture` 1/1).
+    - `nevo-specflow notes list 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b --status open --specification`: no open Specification-level notes remain.
+    - Verified all `project-doc:<id>#<section>` and `spec-doc:<id>#<section>` context references against `nevo-specflow docs get` and `nevo-specflow specs documents read`.
+
+    ## Key implementation risks & sequencing notes
+
+    - **Post-save audit (`migrate-booking-availability`):** explicitly sequenced as the first test before refactoring all four maintenance handlers.
+    - **SQL Server coverage:** `create-nevo-ddd-ef`, `migrate-booking-reservations`, `migrate-booking-availability`, and `standardize-booking-tests` include `Category=SqlServer` tests for concurrency races, deleted-aggregate checks, `RequiresNew`, and retries.
+    - **In-memory typed-id sorting (F22):** `examples/BookingSystem/NEvo.Booking.Reservations/ScreenReservationQueries.cs:124` (`WaitingPageAsync`) sorts by `Reservation.Id` after `ToListAsync()` and is explicitly flagged in `migrate-booking-reservations` to sort by `.Id.Value`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F17
+        change: addressed
+        text: Owner confirmed option 1A. Updated D21 in decisions.md and rule I4 and sequence diagram in architecture.md so running-dispatch tracking for an aggregate ends after the mapper finishes and before publishing integration events; any dispatch of the same aggregate during in-process publishing starts a new group of its own. Added explicit requirement and test case to Task create-nevo-messaging-ddd.
+      - id: F18
+        change: addressed
+        text: Owner confirmed option 2A. Added D27 in decisions.md, updated architecture.md (When a dispatch fails), and added the publishing-failure row to the error table in api-draft.md so the dispatcher unwraps only domain event handler errors and passes IEventPublisher errors through unchanged while still marking the transaction for rollback. Added requirement and test coverage to Task create-nevo-messaging-ddd.
+      - id: F19
+        change: addressed
+        text: "Owner confirmed option 3A (with clean reference-implementation guidance). Added D28 in decisions.md and updated api-draft.md so AddIntegrationEventMapper<TAggregate, TMapper> constrains where TAggregate : class and refuses at registration (throwing DomainEventConfigurationException) any interface, any class implementing neither IDomainEventSource nor IAggregateRoot<TId>, or duplicate registrations. Added to the start/registration error table and Task create-nevo-messaging-ddd."
+      - id: F20
+        change: addressed
+        text: Owner confirmed option 3A. Added D29 in decisions.md and moved DomainEventConfigurationException from NEvo.Messaging.Ddd to NEvo.Ddd (still zero dependencies) in api-draft.md and architecture.md so both NEvo.Messaging.Ddd and NEvo.Ddd.EntityFramework throw the same exception type for startup and registration checks. Reflected in Tasks create-nevo-ddd-package, create-nevo-messaging-ddd, and create-nevo-ddd-ef.
+      - id: F21
+        change: addressed
+        text: Clarified in api-draft.md (DomainEventOptions XML comment and registration table), architecture.md, and Tasks create-nevo-messaging-ddd, migrate-booking-reservations, migrate-booking-availability, and write-ddd-usage-guides-and-walkthroughs that DomainEventOptions is host-wide and should be configured by the host rather than inside individual modules.
+      - id: F22
+        change: addressed
+        text: Documented in api-draft.md (ITypedId XML comment) and architecture.md (Typed ids) that ITypedId does not implement IComparable so in-memory sorting requires .Value. Audited Booking queries and found ScreenReservationQueries.WaitingPageAsync (.ThenBy(waiting => waiting.Reservation.Id) on an in-memory list); flagged it explicitly in Task migrate-booking-reservations and included the limit in Task write-ddd-usage-guides-and-walkthroughs.
+      - id: F23
+        change: addressed
+        text: Corrected architecture.md line 30 from six places to seven places to match the seven-row in-process message table and aligned Task create-nevo-messaging-ddd tests with all seven rows.

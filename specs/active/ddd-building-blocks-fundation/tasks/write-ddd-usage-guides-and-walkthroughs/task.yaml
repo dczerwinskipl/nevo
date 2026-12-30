@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: write-ddd-usage-guides-and-walkthroughs
+title: Write DDD usage guide and update usage guides and walkthroughs
+type: documentation
+status: draft
+dependsOn:
+  - standardize-booking-tests
+  - add-ddd-documentation-samples
+  - update-framework-architecture-docs
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 1
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: documentation
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: runtime-flow-invariants
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: the-check-before-the-commit
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: compatibility-migration-notes
+    required: true
+  - kind: path
+    path: docs/templates/guide-doc-template.md
+    required: true
