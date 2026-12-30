@@ -2,7 +2,11 @@ schemaVersion: 1
 id: add-ddd-documentation-samples
 title: Add compiled DDD pattern samples to NEvo.Documentation.Samples
 type: implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-30T17:18:05.105Z
+  reason: Superseded by add-ddd-and-ordering-samples, which depends on simplify-booking-and-documents-with-mappings and includes N-3 (Ordering shop mapping samples) and readability principles.
 dependsOn:
   - create-nevo-ddd-ef
   - migrate-event-sourcing-to-ddd

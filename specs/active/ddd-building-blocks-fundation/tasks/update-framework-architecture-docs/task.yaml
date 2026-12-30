@@ -2,7 +2,11 @@ schemaVersion: 1
 id: update-framework-architecture-docs
 title: Update framework architecture, package reference, testing, and known-issues docs
 type: documentation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-30T17:18:05.105Z
+  reason: Superseded by update-framework-and-ddd-reference-docs, which depends on simplify-booking-and-documents-with-mappings, covers D33-D38 API/validator changes, and incorporates known-issues notes 6a83f246, b06baad4, and ef34a343.
 dependsOn:
   - create-nevo-ddd-ef
   - migrate-event-sourcing-to-ddd

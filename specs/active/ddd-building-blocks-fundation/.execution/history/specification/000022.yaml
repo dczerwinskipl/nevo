@@ -137,7 +137,7 @@ outcome:
         change: addressed
         text: Added the non-host (plain ServiceProvider) state-mapping validation requirement and dedicated MappingInheritanceTests test case directly to Task add-mapping-api-and-custom-check (N-6), and updated api-draft.md line 267 so it explicitly states that without a generic host, first dispatch also runs the event-sourcing startup checks (events deriving from Event and mappings or mappers for a state).
 confirmation:
-  state: pending
+  state: confirmed
   hostData:
     kind: owner-decisions
     taskDecisions:
@@ -153,3 +153,10 @@ confirmation:
       - taskId: write-ddd-usage-guides-and-walkthroughs
         status: cancelled
         reason: Superseded by write-ddd-guide-and-walkthroughs, which depends on the replacement Tasks and updates the guide for D30-D38, the StockMoved split example, custom check limits, and note 30cfd6a9.
+  at: 2026-12-30T17:18:05.105Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 1cd39b066b519b31fca4f966056ba1b1f50140a6906151a6053020d2a626dd62

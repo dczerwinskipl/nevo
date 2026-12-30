@@ -2,7 +2,11 @@ schemaVersion: 1
 id: write-ddd-usage-guides-and-walkthroughs
 title: Write DDD usage guide and update usage guides and walkthroughs
 type: documentation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-30T17:18:05.105Z
+  reason: Superseded by write-ddd-guide-and-walkthroughs, which depends on the replacement Tasks and updates the guide for D30-D38, the StockMoved split example, custom check limits, and note 30cfd6a9.
 dependsOn:
   - standardize-booking-tests
   - add-ddd-documentation-samples

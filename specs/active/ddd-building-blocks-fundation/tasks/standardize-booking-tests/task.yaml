@@ -2,7 +2,11 @@ schemaVersion: 1
 id: standardize-booking-tests
 title: Standardize NEvo.Booking.Tests naming, phases, and full verification
 type: implementation
-status: ready
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-30T17:18:05.105Z
+  reason: Superseded by standardize-and-verify-booking-tests, which depends on simplify-booking-and-documents-with-mappings so Booking test standardization runs after Tasks A, B, and C per code-readability.md.
 dependsOn:
   - migrate-booking-availability
 origin:
