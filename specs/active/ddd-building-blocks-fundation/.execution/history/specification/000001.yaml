@@ -1,0 +1,123 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: requirements
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T07:40:37.657Z
+actor:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 82ee5cd0-95d9-411f-8f7d-2d0c1e4bb9c9
+hostData:
+  kind: agent-attempt
+  attemptId: ffa6376a-1403-4cb0-b226-0b98ab2fc916
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: spec-writer
+      title: Spec writer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-spec-writer/SKILL.md
+      sha256: 27624a46328f0cbf54fec306d4976013165cf55ed832eb0fd5ca60af9df76140
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T08:03:41.095Z
+finishedBy:
+  class: agent
+  details:
+    archetype: spec-writer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 82ee5cd0-95d9-411f-8f7d-2d0c1e4bb9c9
+requestDigest: e8b03fd8955da81cb30199726d575f030b32ccfecbe9a46e6755e36535aab0b8
+outcome:
+  kind: transition
+  transition: agreed
+  feedback: |-
+    Requirements are in `overview.md`: R1-R13 confirmed, R14-R19 and all acceptance criteria are draft. No blocking question is open.
+
+    **Owner answers (2026-12-30)**
+    - Public types may be renamed, moved or changed, event sourcing included. Mapping one or several domain events to one integration event is wanted, generic or dedicated, and event sourcing should be able to reuse it (R9, R10).
+    - The example shows the packages together and without each other. New dependencies are fine where they belong. No DDD package in CRUD parts (R11).
+    - Everything in Booking may change, the HTTP API included; then the UI changes too (R12). Business behaviour and both deployment models still stay (R6).
+    - Test standard: all of NEvo.Booking.Tests plus new framework tests (R13).
+
+    **What the next step must do**
+    - Answer Q1-Q7 in the solution options. Q2 (does a domain event derive from the messaging `Event`?) and Q3 (when are events dispatched?) shape everything else.
+    - Test each dispatch model against the order in ChangeReservationPeriod and ConfirmReservation ("Constraints"). Dispatch on save would give up the earlier proposal before the new hold is taken, which gives different results in the monolith and between services.
+    - Ask the owner to confirm R14-R19 and the acceptance criteria at the architecture gate.
+
+    **Assumptions**
+    - RoomManagement is CRUD (hotels and rooms). The owner asked to check this in the code; the reasons are in the overview.
+    - "Breaks are fine" does not replace the approval of the concrete API, new packages and package references at the gates.
+    - No new external NuGet package and no new business functions.
+
+    **Checks**
+    - `dotnet test tests/NEvo.Booking.Tests`: 401 passed, 0 failed, 0 skipped, 5 min 44 s. Baseline before any change. Run it in parts in later steps.
+    - F3 (`/dispatch` accepts an event marked private) and F4 come from reading the code. They were not reproduced with a test.
+    - The other test projects were not run.
+
+    **Risks**
+    - The scope is large: framework, event sourcing, Booking, UI, tests and documentation. The Tasks should keep moves and renames apart from changes of behaviour.
+    - Renaming tests together with changing the code under test hides lost coverage. AC8 asks for a list of removed or merged tests.
+  artifacts: []

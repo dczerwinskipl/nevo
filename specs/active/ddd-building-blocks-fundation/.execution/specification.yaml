@@ -1,0 +1,17 @@
+version: 5
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+archetype: architecture
+taskTypes:
+  - implementation
+  - ui-screens
+  - ui-implementation
+  - documentation
+run:
+  workflow:
+    id: specification-architecture-deep
+    version: 1
+    revision: 6d0465d19c0e85a7808523e2738e3a7bf602216ef0e805c7ade5ac02dd7d8626
+  position:
+    state: ready
+    step: options-analysis
+  lastEntry: 1
