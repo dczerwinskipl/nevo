@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 5a63ff82-5f36-8dbd-82a2-4198a83818de
+kind: issue
+title: The IAM console asks supportsSplit too, which disagrees with the layout from 730 to 839 px
+body: |-
+  web/iam asks `supportsSplit` of `useWorkspaceCapabilities()` in SaveBar.tsx, RolePermissions.tsx and shared/page/Page.tsx. With a panel, Nevo UI splits from 730 px and `supportsSplit` changes only at 840 px; `useWorkspaceLayout().mode` says what is on the screen.
+  Read in the code and the types of Nevo UI; the console was not opened in a browser. Task panel-from-730 asked to record it, not to change it.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1ddcbefc-a996-4b49-ae94-95d2047ce870
+  sessionId: b479cb60-3d39-488f-8a6f-785f9d4ce255
+  taskId: panel-from-730
+target: {}
+refs:
+  - path: web/iam/admin/features/roles/permissions/SaveBar.tsx
+createdAt: 2026-12-30T00:56:50.450Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

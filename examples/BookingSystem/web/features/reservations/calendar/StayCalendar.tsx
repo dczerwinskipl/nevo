@@ -1,5 +1,5 @@
 import { startOfWeek, type CalendarDate } from '@internationalized/date';
-import { cn, Typography, useWorkspaceCapabilities } from '@nevo/ui';
+import { cn, Typography } from '@nevo/ui';
 import { useLayoutEffect, useState } from 'react';
 import {
   CalendarCell,
@@ -11,6 +11,7 @@ import {
   RangeCalendar,
 } from 'react-aria-components';
 
+import { usePhoneWindow } from '../../../shared/page/usePhoneWindow';
 import { StayKey } from './StayKey';
 import { TakenHatching } from './TakenHatching';
 import { CalendarHeading } from './CalendarHeading';
@@ -80,7 +81,7 @@ export function StayCalendar({
   onChange,
   onPending,
 }: StayCalendarProps) {
-  const { supportsSplit } = useWorkspaceCapabilities();
+  const phone = usePhoneWindow();
   const choice = useArrivalChoice();
   const [focused, setFocused] = useOpenedAt(value?.arrival ?? present?.arrival ?? today, today, locale);
   const [anchor, setAnchor] = useState<CalendarDate | null>(null);
@@ -157,7 +158,7 @@ export function StayCalendar({
                   }) =>
                     cn(
                       'relative flex cursor-pointer flex-col items-center justify-center outline-none',
-                      supportsSplit ? 'h-9' : 'h-11',
+                      phone ? 'h-11' : 'h-9',
                       'text-content-primary',
                       isHovered && !isSelected && 'rounded-control bg-surface-hover',
                       (isDisabled || isUnavailable) && 'cursor-default text-content-muted',
@@ -224,7 +225,7 @@ export function StayCalendar({
               )}
             </CalendarGridBody>
           </CalendarGrid>
-          {blocked && <TakenHatching rowGap={0} rowHeight={supportsSplit ? 36 : 44} taken={blocked} weeks={WEEKS} />}
+          {blocked && <TakenHatching rowGap={0} rowHeight={phone ? 44 : 36} taken={blocked} weeks={WEEKS} />}
         </div>
       </RangeCalendar>
       {blocked && <StayKey labels={labels} both taken={!!blocked.size} />}

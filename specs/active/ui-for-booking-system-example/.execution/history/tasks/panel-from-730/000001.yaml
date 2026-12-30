@@ -1,0 +1,136 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: panel-from-730
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T00:41:01.668Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b479cb60-3d39-488f-8a6f-785f9d4ce255
+hostData:
+  kind: agent-attempt
+  attemptId: 1ddcbefc-a996-4b49-ae94-95d2047ce870
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: c2f860d9008ad67d1a9bf8605c53cb3240810e8a31ccf11a0553e778350e2d57
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T00:59:25.510Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b479cb60-3d39-488f-8a6f-785f9d4ce255
+requestDigest: 78a2a6f6a9dd10e5ecfe6a0e26ff946015a721079c430b6e1ec5eb9d6ad933ad
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    From 730 px the booking UI no longer has the phone form; below 730 px it does, with a panel open or not.
+
+    ## What changed (examples/BookingSystem/web)
+    - Panel only (ActionBar, PanelBody, PanelHeading, StayView): `useWorkspaceLayout().mode`.
+    - Lists, and parts in both a list and a panel (ReservationRow, ListFilters, PanelRow, StayCalendar, short tab names in ViewTabs): new `shared/page/usePhoneWindow.ts` (window below 730 px). `useNavigationInDrawer` now shares `useMediaQuery.ts` with it.
+    - Floating view name of ViewTabs: follows `mode`.
+    - `test-support/application.ts`: `matchMedia` answers `max-width` queries by the width of `wideWindow(width)` and tells listeners when `becomePhone()` runs.
+    - New `app/narrowWindow.test.ts` (780, 730, 729, 700); ActionBar.test.ts and StayCalendar.test.ts replace the new hooks.
+    - `development.booking-frontend`: which of the two a component asks, and why.
+
+    ## Assumptions
+    - PanelRow and StayCalendar are in a list and in a panel, so they take the width of the window also in a panel. It agreed with the layout at every measured width.
+    - A list scrolled down without a panel at 730 to 839 px still has the floating name, because Nevo UI shows its floating buttons there (note defe16c1).
+
+    ## Checks (after the last code change)
+    - `npm run typecheck`: passed.
+    - `npm test`: 39 files passed; 560 tests passed, 1 expected failure, 0 failed, 0 skipped; jsdom printed `scrollTo` warnings.
+    - `npm run build`: passed (index-Cy0NBT5C.js).
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - No .NET code changed; `dotnet build`/`test` not run.
+
+    ## In the browser (headless Edge against Compose)
+    The first `up --build` still served the old bundle; I rebuilt `ui` with `--no-cache`, recreated it and confirmed the served bundle holds the change. Only the measurements after that count.
+    - 700, 729, 730, 780, 839, 840, 900, 1024 px: reservations list, reservation, open cancel question, Change dates, new reservation, summary, rooms list, room, hotels list, hotel. From 730 px: the bar is static and begins and ends where the panel does, days 36 px, no row arrows, filters as a line, full tab names. Up to 729 px: fixed bar, 44 px days, arrows, filter sheet, short names. No sideways scroll of the page. The panel reaches 1 px past the window from 730 px up, also at 900 and 1024.
+    - 780 px, EN and PL, light and dark: reservations list and a reservation panel. I looked at four of the pictures (EN light panel, PL dark panel, PL light list, scrolled list in dark), and at the new reservation panel at 730.
+    - Not done from AC14: the other places were measured in EN and the light theme only; no 780 px picture of rooms or hotels was looked at.
+    - Closing a panel at 780 px: for about 0.1 s the leaving panel is drawn with the fixed bar while it slides out. Before this Task the bar was fixed there all the time.
+
+    ## Resizing with an open panel
+    Walk 900 → 780 → 730 → 729 → 700 → 729 → 730 → 839 → 840 → 900, run on this change and on the committed version before it (660dc33c): the same result at every width.
+    - Over 840 px everything stays.
+    - Over 730/729 px an open question, the busy state, the failure message in the panel, chosen days and a typed room name are lost, both before and after this change. So "stays as today" holds, but it is a defect of its own: note 8b75fb9b.
+
+    ## Notes
+    - Resolved: 732c3214, defe16c1.
+    - Added: 8b75fb9b (loss at 730 px), 1f0269fb (Polish tabs do not fit beside a panel at 730 to 839 px: "Minione i anulowane" is cut and the row scrolls sideways), 5a63ff82 (the IAM console asks `supportsSplit` too; read in code, not opened).
+  artifacts: []

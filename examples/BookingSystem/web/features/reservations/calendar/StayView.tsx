@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@internationalized/date';
-import { cn, Typography, useWorkspaceCapabilities } from '@nevo/ui';
+import { cn, Typography, useWorkspaceLayout } from '@nevo/ui';
 import {
   CalendarCell,
   CalendarGrid,
@@ -42,8 +42,8 @@ const ROW_GAP = 2;
 
 /** The same five weeks as for choosing a stay, only for looking: they begin with the week of the arrival. */
 export function StayView({ stay, proposed, taken, today, locale, labels }: StayViewProps) {
-  const { supportsSplit } = useWorkspaceCapabilities();
-  const rowHeight = supportsSplit ? 36 : 44;
+  const stacked = useWorkspaceLayout().mode === 'stacked';
+  const rowHeight = stacked ? 44 : 36;
 
   return (
     <I18nProvider locale={locale}>
@@ -86,7 +86,7 @@ export function StayView({ stay, proposed, taken, today, locale, labels }: StayV
                     className={({ isFocusVisible }) =>
                       cn(
                         'relative flex flex-col items-center justify-center outline-none',
-                        supportsSplit ? 'h-9' : 'h-11',
+                        stacked ? 'h-11' : 'h-9',
                         day.compare(today) < 0 ? 'text-content-muted' : 'text-content-primary',
                         isTaken && 'text-content-secondary',
                         present && 'bg-surface-selected text-content-primary',

@@ -7,10 +7,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { StayDays } from './choiceOf';
 import { StayCalendar } from './StayCalendar';
 
-vi.mock('@nevo/ui', async (original) => ({
-  ...(await original<typeof import('@nevo/ui')>()),
-  useWorkspaceCapabilities: () => ({ supportsSplit: true }),
-}));
+vi.mock('../../../shared/page/usePhoneWindow', () => ({ usePhoneWindow: () => false }));
 
 afterEach(cleanup);
 

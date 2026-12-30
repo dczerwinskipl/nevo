@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 8b75fb9b-db7e-8488-b161-cd0567356143
+kind: issue
+title: Crossing 730 px with an open panel loses the question, typed text and chosen days
+body: |-
+  Seen in a browser on 2026-12-30 (Compose, Edge), with a panel open, when the window goes from 730 to 729 px (and back):
+  - an open question ("Cancel reservation") is gone;
+  - the busy state of an action under way is gone;
+  - the message of a failed action is gone from the panel;
+  - the chosen days in "Change dates" are gone;
+  - a typed, not saved room name is back to the old one.
+
+  The committed version before Task panel-from-730 (660dc33c) gives the same result at every width, so it is not caused by that Task.
+  Crossing 840 px keeps all of it. Likely cause, not verified in the code: Nevo UI draws the panel anew when its layout changes between split and stacked.
+  ux.md asks that a failure after the panel was left is told; whether the message appears above the list after this rebuild was not checked.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1ddcbefc-a996-4b49-ae94-95d2047ce870
+  sessionId: b479cb60-3d39-488f-8a6f-785f9d4ce255
+  taskId: panel-from-730
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/panel/PanelBody.tsx
+createdAt: 2026-12-30T00:56:44.044Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

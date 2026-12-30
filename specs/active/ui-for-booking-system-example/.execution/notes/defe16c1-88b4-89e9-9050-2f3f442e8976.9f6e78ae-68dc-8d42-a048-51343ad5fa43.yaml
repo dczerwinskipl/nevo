@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9f6e78ae-68dc-8d42-a048-51343ad5fa43
+noteId: defe16c1-88b4-89e9-9050-2f3f442e8976
+previous: null
+at: 2026-12-30T00:59:08.691Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1ddcbefc-a996-4b49-ae94-95d2047ce870
+  sessionId: b479cb60-3d39-488f-8a6f-785f9d4ce255
+  taskId: panel-from-730
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "The list has its own 730 px rule (usePhoneWindow), so opening a panel does not change its form; the floating name of ViewTabs follows mode. Checked in Edge: scrolled list without a panel has the name at 700 and 780 px, not at 840 (which did not scroll). Nevo UI's own stacked form of the page up to 839 px without a panel is unchanged."
+  refs:
+    - path: examples/BookingSystem/web/shared/page/usePhoneWindow.ts

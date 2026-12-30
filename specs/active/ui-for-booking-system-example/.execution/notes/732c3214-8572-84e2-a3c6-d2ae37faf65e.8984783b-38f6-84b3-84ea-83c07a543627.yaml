@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 8984783b-38f6-84b3-84ea-83c07a543627
+noteId: 732c3214-8572-84e2-a3c6-d2ae37faf65e
+previous: 1e36fc49-aa88-80c8-9bb9-833a88b25cbc
+at: 2026-12-30T00:59:07.511Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1ddcbefc-a996-4b49-ae94-95d2047ce870
+  sessionId: b479cb60-3d39-488f-8a6f-785f9d4ce255
+  taskId: panel-from-730
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "ActionBar and the other panel parts ask useWorkspaceLayout().mode. Measured in Edge against Compose at 730, 780, 839, 840, 900 and 1024 px: the bar begins and ends where the panel does (position static); at 700 and 729 px it is fixed over the window."
+  refs:
+    - path: examples/BookingSystem/web/shared/panel/ActionBar.tsx

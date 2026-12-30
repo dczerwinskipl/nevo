@@ -1,4 +1,4 @@
-import { useWorkspaceCapabilities, WorkspaceHeaderIdentity } from '@nevo/ui';
+import { useWorkspaceLayout, WorkspaceHeaderIdentity } from '@nevo/ui';
 
 import { useHotel, useHotelLabel } from '../hotel';
 
@@ -6,8 +6,8 @@ import { useHotel, useHotelLabel } from '../hotel';
 export function PanelHeading({ title, hotelLine }: { title: string; hotelLine: boolean }) {
   const { hotelId, name, several } = useHotel();
   const label = useHotelLabel();
-  const { supportsSplit } = useWorkspaceCapabilities();
-  const subtitle = hotelLine && several && !supportsSplit && hotelId ? label(hotelId, name) : undefined;
+  const stacked = useWorkspaceLayout().mode === 'stacked';
+  const subtitle = hotelLine && several && stacked && hotelId ? label(hotelId, name) : undefined;
 
   return <WorkspaceHeaderIdentity headingLevel={2} subtitle={subtitle} title={title} />;
 }

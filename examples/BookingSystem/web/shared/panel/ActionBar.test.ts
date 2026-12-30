@@ -10,7 +10,7 @@ const layout = vi.hoisted(() => ({ split: true }));
 
 vi.mock('@nevo/ui', async (original) => ({
   ...(await original<typeof import('@nevo/ui')>()),
-  useWorkspaceCapabilities: () => ({ supportsSplit: layout.split }),
+  useWorkspaceLayout: () => ({ mode: layout.split ? 'split' : 'stacked' }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 

@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 1f0269fb-6ae3-82b3-a56f-74dbfb43286d
+kind: idea
+title: Polish tabs do not fit in the list beside a panel at 730 to 839 px
+body: |-
+  In Polish, with a panel open in a 730 to about 839 px window, the list is about 400 px wide and the tabs do not fit: "Minione i anulowane" is cut and the row gets a horizontal scrollbar. The page itself does not move.
+  This is the wide form, which Task panel-from-730 asks for from 730 px; before it, the phone form had the short name "Minione". ux.md gives the short name only to a phone. A short name by the width of the list would be a choice of the owner.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 1ddcbefc-a996-4b49-ae94-95d2047ce870
+  sessionId: b479cb60-3d39-488f-8a6f-785f9d4ce255
+  taskId: panel-from-730
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/page/ViewTabs.tsx
+createdAt: 2026-12-30T00:56:45.250Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

@@ -109,17 +109,36 @@ class Network {
   }
 }
 
-/** jsdom lays nothing out: every element is as wide as a window in which the panel stands beside the list. */
+/** The width of the window, and who asked to hear when it changes what a media query says. */
+let windowWidth = 1440;
+const queries = new Set<() => void>();
+
+/** Only `max-width` is told by the width; every other query does not match. */
+const matches = (query: string) => {
+  const max = /^\(max-width: ([\d.]+)px\)$/.exec(query)?.[1];
+
+  return max !== undefined && windowWidth <= Number(max);
+};
+
+/** jsdom lays nothing out: every element is as wide as the window, by default one with the panel beside the list. */
 export function wideWindow(width = 1440) {
   replies = undefined;
+  windowWidth = width;
+  queries.clear();
   vi.stubGlobal('XMLHttpRequest', Network);
   vi.stubGlobal('scrollTo', () => {});
   vi.stubGlobal('CSS', { escape: (value: string) => value });
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: false,
+    get matches() {
+      return matches(query);
+    },
     media: query,
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(_: string, changed: () => void) {
+      queries.add(changed);
+    },
+    removeEventListener(_: string, changed: () => void) {
+      queries.delete(changed);
+    },
   }));
   vi.stubGlobal(
     'ResizeObserver',
@@ -172,6 +191,8 @@ export function resizableWindow() {
     measure,
     async becomePhone() {
       width = 375;
+      windowWidth = width;
+      act(() => queries.forEach((changed) => changed()));
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
       vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width);
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, 800));

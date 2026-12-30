@@ -148,6 +148,22 @@ hotel does not have is not there, and the hotel stays.
 A list with views has them as tabs made with `ViewTabs` of `shared/page`: on a phone, once the tabs have scrolled
 away, the name of the present view floats between the floating buttons and opens the others.
 
+## Phone or a panel beside the list
+
+A window below 730 px is a phone; from 730 px a panel stands beside the list. Do not ask `supportsSplit` of
+`useWorkspaceCapabilities()`: it changes only at 840 px. A component asks one of two things:
+
+| Component | Asks | Why |
+| --- | --- | --- |
+| only in a panel (`ActionBar`, `PanelBody`, `PanelHeading`, `StayView`) | `useWorkspaceLayout().mode` of Nevo UI | it is the layout that is on the screen |
+| in a list, or in a list and a panel (`ReservationRow`, `ListFilters`, `PanelRow`, `StayCalendar`, the short names of `ViewTabs`) | `usePhoneWindow()` of `shared/page` | without a panel `mode` stays `stacked` up to 839 px, so the list would change its form when a panel opens |
+
+The floating name of the view in `ViewTabs` is the exception in a list: it asks `mode`, because it stands between the
+floating buttons of Nevo UI, and these follow the layout. So a list scrolled down without a panel still has them, and the
+name, up to 839 px.
+
+In a test, `wideWindow(width)` sets the width of the window.
+
 ## The bar of actions
 
 `ActionBar` is the only place for the actions at the bottom of a panel. It takes the actions, the id of the one under

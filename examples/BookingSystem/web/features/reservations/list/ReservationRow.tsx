@@ -1,8 +1,9 @@
 import { parseDate, type CalendarDate } from '@internationalized/date';
-import { cn, Icon, InformationList, Typography, useWorkspaceCapabilities } from '@nevo/ui';
+import { cn, Icon, InformationList, Typography } from '@nevo/ui';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { usePhoneWindow } from '../../../shared/page/usePhoneWindow';
 import { useDayText } from '../dayText';
 import { confirmByOf, stateOf, useClock, type Reservation, type ReservationView } from '../read-model';
 import { COLUMNS, LINES, NARROW, WIDE } from './columns';
@@ -26,7 +27,7 @@ export interface ReservationRowProps {
 
 export function ReservationRow({ reservation, view, today, sameDay, joined, selected, onOpen }: ReservationRowProps) {
   const { t } = useTranslation();
-  const { supportsSplit } = useWorkspaceCapabilities();
+  const phone = usePhoneWindow();
   const dayText = useDayText(today);
   const now = useClock(confirmByOf(reservation));
   const state = stateOf(reservation, now);
@@ -67,7 +68,7 @@ export function ReservationRow({ reservation, view, today, sameDay, joined, sele
           aria-current={selected || undefined}
           className={cn(
             'pointer-events-auto w-full cursor-pointer items-baseline text-left text-content-primary after:absolute after:inset-0',
-            !supportsSplit && 'min-h-11',
+            phone && 'min-h-11',
             LINES,
             COLUMNS[waiting ? 'waiting' : 'days'],
           )}
@@ -112,11 +113,11 @@ export function ReservationRow({ reservation, view, today, sameDay, joined, sele
           )}
         </button>
       </InformationList.Content>
-      {supportsSplit ? null : (
+      {phone ? (
         <InformationList.Trailing className="pointer-events-none self-center">
           <Icon className="text-content-muted" decorative name={ChevronRight} />
         </InformationList.Trailing>
-      )}
+      ) : null}
     </InformationList.Item>
   );
 }

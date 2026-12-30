@@ -1,4 +1,4 @@
-import { Button, InlineNote, Spinner, Typography, useWorkspaceCapabilities, type ButtonVariant } from '@nevo/ui';
+import { Button, InlineNote, Spinner, Typography, useWorkspaceLayout, type ButtonVariant } from '@nevo/ui';
 import { Fragment, useId, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -72,7 +72,7 @@ function rowsOf(actions: readonly BarAction[]) {
  */
 export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
   const { t } = useTranslation();
-  const { supportsSplit } = useWorkspaceCapabilities();
+  const stacked = useWorkspaceLayout().mode === 'stacked';
   const [fixed, setFixed] = useState<HTMLDivElement | null>(null);
   const height = useHeight(fixed);
   const questionId = useId();
@@ -200,7 +200,7 @@ export function ActionBar({ actions, busy, message, state }: ActionBarProps) {
   // Stays also without actions: it is what sends the focus on when the pressed button has gone.
   return (
     <div onClickCapture={bar.onClickCapture} ref={bar.bar}>
-      {supportsSplit ? (
+      {!stacked ? (
         actions.length || message ? <div className="border-t border-border-subtle p-4">{content}</div> : null
       ) : actions.length || message ? (
         <>

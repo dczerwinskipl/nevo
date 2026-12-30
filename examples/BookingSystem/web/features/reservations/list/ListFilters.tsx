@@ -12,12 +12,12 @@ import {
   PopoverContent,
   PopoverTrigger,
   Typography,
-  useWorkspaceCapabilities,
 } from '@nevo/ui';
 import { CalendarDays, ListFilter, X } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { usePhoneWindow } from '../../../shared/page/usePhoneWindow';
 import { useDayText } from '../dayText';
 import { DaysFilter } from './DaysFilter';
 import type { ListAddress } from './listAddress';
@@ -152,7 +152,7 @@ function FilterSheet(props: ListFiltersProps) {
 }
 
 export function ListFilters(props: ListFiltersProps) {
-  const { supportsSplit } = useWorkspaceCapabilities();
+  const phone = usePhoneWindow();
 
-  return supportsSplit ? <FilterBar {...props} /> : <FilterSheet {...props} />;
+  return phone ? <FilterSheet {...props} /> : <FilterBar {...props} />;
 }
