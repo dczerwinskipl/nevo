@@ -577,6 +577,21 @@
       "related": []
     },
     {
+      "id": "guides.domain-driven-design",
+      "type": "product",
+      "title": "Domain-driven design",
+      "status": "current",
+      "file": "docs/usage/domain-driven-design.md",
+      "read_when": [
+        "deciding whether a module needs aggregates and domain events",
+        "raising, handling or announcing domain events",
+        "using strongly typed ids",
+        "choosing how to write a domain service, policy, factory, repository or specification"
+      ],
+      "summary": "When to use domain-driven design with NEvo and when not to: aggregates, domain events, integration events made from them, typed ids, the check for forgotten events, and a verdict for each common DDD pattern.",
+      "related": []
+    },
+    {
       "id": "guides.event-sourcing",
       "type": "product",
       "title": "Event Sourcing",

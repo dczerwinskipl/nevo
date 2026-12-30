@@ -38,6 +38,8 @@ dotnet run --launch-profile claims-roles     # or: --launch-profile local-roles
 | Message-level permission requirement | `[RequirePermission<ApproveDocuments>]` on `ApproveDocument` (`DocumentCommands.cs`) |
 | `AddEventSourcing(options => {...})` | `Program.cs` |
 | `MapCommandEndpoint` / `MapQueryEndpoint` | `Routes.cs` |
+| Plain, private domain events | `DocumentEvents.cs` |
+| An integration event made from a domain event | `DocumentIntegrationEvents.cs` |
 | Reload-after-write reconstructing concrete state | Query steps 2 and 4 below |
 
 Every Document command is handled through the aggregate-method convention — no explicit
@@ -52,6 +54,17 @@ creator/owner concept, and message-level permission already demonstrates the
 authorization integration end to end. Adding a second, resource-aware authorization
 mechanism on top would mean growing the domain (a `CreatedBy` field with no other use)
 just to exercise the extension point.
+
+## Events
+
+The events of a document (`DocumentCreated`, `DocumentChanged`, `DocumentApproved` in `Domain/DocumentEvents.cs`) are plain
+records that stay in this service. They are stored in the stream and then dispatched. They do not derive from `Event`.
+
+`Domain/DocumentIntegrationEvents.cs` says what others hear: `DocumentApproved` becomes `DocumentWasApproved`. A draft and
+its changes are not announced, because others may rely on an approved document only. `AddDocumentsDomain` registers that
+mapping. The example has no receiver, so step 5 shows nothing of it; `tests/NEvo.EventSourcingExample.Tests` checks it.
+
+See [Event Sourcing](../../../docs/usage/event-sourcing.md#domain-events-and-integration-events).
 
 ## Step by step
 

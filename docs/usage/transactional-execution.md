@@ -40,6 +40,26 @@ The code is in the compiled samples, run by `tests/NEvo.Documentation.Samples.Te
 `Right` commits when the call owns the transaction. `Left` rolls back, or marks a joined transaction rollback-only. A
 thrown exception becomes `Left`.
 
+## Check a transaction before it commits
+
+An `ITransactionValidator` answers whether a transaction may commit. Register any number as scoped services:
+
+```csharp
+services.AddScoped<ITransactionValidator, MyValidator>();
+```
+
+- `ValidateAsync` runs after open changes are saved, in the scope that opened the transaction, once per attempt. An error
+  rolls back the transaction and becomes the result.
+- **It only reads and answers.** It changes no data, sends nothing and calls no other system: work it adds would be neither
+  checked nor taken back.
+- `Abandon` runs when the transaction is about to roll back, so that the validator forgets what it noted. It does not run
+  when the commit itself fails.
+- **A rollback is local and is no compensation.** It undoes what this transaction stored. What another system already
+  committed stays, until your application sends a message or runs a process that undoes it.
+
+The check for forgotten domain events is such a validator
+([Domain-driven design](domain-driven-design.md#9-check-that-no-event-is-forgotten)).
+
 ## Constraints and failure modes
 
 - **Closures are never retried.** A closure policy asking for `RequiresNew`, `Suppress` or retry throws

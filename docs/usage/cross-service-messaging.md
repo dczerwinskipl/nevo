@@ -29,6 +29,11 @@ A command is sent while you wait, and no transaction spans both services: the re
 operation fails afterwards. An event is stored in the outbox with your change and sent later, at least once, so the receiver
 needs the [inbox](inbox-outbox.md) and reacts with a delay.
 
+An event between services is an **integration event**. A domain event never leaves its service. In the booking system,
+[`ReservationIntegrationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationIntegrationEvents.cs)
+says which domain events of a reservation become events for others
+([Domain-driven design](domain-driven-design.md#6-announce-integration-events)).
+
 ## Clean up after a failed call
 
 No transaction spans two services, so a command can be done at the receiver although your operation fails: the answer can be
@@ -37,15 +42,28 @@ by itself. The handlers of the [booking system](example-app-walkthrough.md) hold
 ([`ReservationCommands.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs)):
 
 ```csharp
-var result = await commands.DispatchAsync(hold, cancellationToken).BindAsync(_ => then());
-if (result.IsLeft)
+public static async Task<Either<Exception, Unit>> ReleaseOnFailureAsync(
+    this Task<Either<Exception, Unit>> holding, HoldRoom hold, ICommandDispatcher commands)
 {
-    // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
-    using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-    await commands.DispatchAsync(new ReleaseHold(hold.HoldId), cleanup.Token);
-}
+    var result = await holding;
+    if (result.IsLeft)
+    {
+        // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
+        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await commands.DispatchAsync(new ReleaseHold(hold.HoldId), cleanup.Token);
+    }
 
-return result; // the first error
+    return result; // the first error
+}
+```
+
+The changed period of a reservation uses it around the hold and the dispatch of its domain events, so a failure of either
+releases the new hold:
+
+```csharp
+commands.DispatchAsync(hold, cancellationToken)
+    .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken))
+    .ReleaseOnFailureAsync(hold, commands);
 ```
 
 - **Call also when there was no answer.** You do not know whether the receiver did the work, so releasing something that is

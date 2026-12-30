@@ -23,6 +23,22 @@ and react to it with one or more independent handlers.
   start](quick-start.md) step 6 if you haven't done this yet. `AddEvents()` lives in
   `NEvo.Messaging` itself, not `NEvo.Messaging.Cqrs`.
 
+## Domain event or integration event
+
+| | Domain event | Integration event |
+|---|---|---|
+| What it is | A plain record that implements `IDomainEvent` | A record that derives from `Event` |
+| Who hears it | `IDomainEventHandler<T>` in the same bounded context | `IEventHandler<T>` in this host, and receivers in others |
+| When it runs | In the transaction of the command, before the commit | In this host with the publisher; elsewhere after delivery |
+| Who makes it | The aggregate, with `Raise` | A [mapping or mapper](domain-driven-design.md#6-announce-integration-events), or your handler with `IEventPublisher` |
+
+Use a domain event when code of the same bounded context reacts to a change. Use an integration event when another module
+or service has to know. A module without aggregates publishes integration events directly, as below. The rest of this guide
+is about integration events; domain events are in [Domain-driven design](domain-driven-design.md).
+
+The `[DomainEvent]` attribute no longer exists. For a message that stays in this host use `[PrivateMessage]`; for something
+an aggregate reports use a domain event.
+
 ## Steps
 
 ### 1. Define an event

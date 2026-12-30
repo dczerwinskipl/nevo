@@ -1,0 +1,117 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: write-ddd-guide-and-walkthroughs
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T19:08:56.506Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 350c560c-7d6e-4608-89a7-0815ea36bb87
+hostData:
+  kind: agent-attempt
+  attemptId: 5a1831e7-f5da-4bde-bab4-0bae222974ce
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 66d3c8782b5bdf85110a8f05c2f6642ec1c8f0d0a1aeaa729726f0cd57d11817
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T19:12:23.301Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 350c560c-7d6e-4608-89a7-0815ea36bb87
+requestDigest: 752eb6d49fa781a4186f500d4d9de85b1cf92bd7a640ad5b78e2f8137c405f9c
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done (documentation only)
+    - New `docs/usage/domain-driven-design.md`: when to use DDD (Booking's two rich modules against CRUD RoomManagement), building blocks, host-level `DomainEventOptions`, integration events from one line to mappers (with the "I need / I use" table), life of a domain event, typed ids, the checks and what they do not see, and a verdict table for the 11 patterns of R4.
+    - Updated in `docs/usage/`: README, events, event-sourcing (with migration notes), transactional-execution, choosing-packages, cross-service-messaging, troubleshooting, example-app-walkthrough. Also the Documents `WALKTHROUGH.md` and the generated docs index.
+    - Corrected stale text met on the way: `event-sourcing.md` showed `Guid ApprovedBy` (the example uses `string`) and events deriving from `Event`; the cleanup snippet in `cross-service-messaging.md` now is the real `ReleaseOnFailureAsync`.
+    - Note 30cfd6a9: both limits are in the guide; the setter error is also in troubleshooting.
+
+    ## Checks
+    - `nevo-specflow docs check --write`, then `nevo-specflow docs check`: OK, 74 documents, index current.
+    - A script over `docs/usage/*.md` and the Documents walkthrough (19 files): every relative link resolves and every anchor into a Markdown file matches a heading.
+    - The `RoomFiles` / `RoomFilesCheck` snippet and its registration compiled in a throwaway project under `.nevo/local/scratch/`: 0 errors, 0 warnings.
+    - `git diff --check`: clean.
+    - Not run: `dotnet build` of the solution and `dotnet test` (no `.cs` or `.csproj` changed). The other code blocks of the documents are not compiled; they were copied or shortened from the code they link to, or are one-line registrations. The walkthroughs' commands were not run.
+
+    ## Assumptions
+    - The guide has `type: product`, not `type: guide` as the template says: the docs check rejects `guide`, and the other usage guides use `product`. Recorded as a note.
+    - The EF Core error for a `DomainEvents` property with a setter is taken from the probe of note 30cfd6a9; I did not run it again.
+    - `IEntity<TId>` is given the verdict "plain class, the interface is optional": no example implements it for its entities.
+  artifacts: []

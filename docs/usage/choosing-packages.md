@@ -56,6 +56,18 @@ Registration is in `Registration.Common` of the
 [samples](../../samples/NEvo.Documentation.Samples/Registration.cs); several contexts on one
 connection are in [Persistence development](../development/persistence-development.md#transaction-ownership).
 
+### Domain-driven design
+
+Add these only to modules that have [rules worth a domain model](domain-driven-design.md#1-decide-whether-a-module-needs-it):
+
+| You want | Package | Reference it from |
+|---|---|---|
+| Aggregates that raise domain events, typed ids, refusals | [`NEvo.Ddd`](../reference/packages/NEvo.Ddd.md) | Domain projects. It references nothing |
+| Handling domain events and making integration events of them | [`NEvo.Messaging.Ddd`](../reference/packages/NEvo.Messaging.Ddd.md) | The module with the command handlers |
+| The check for forgotten events and typed ids in EF Core | [`NEvo.Ddd.EntityFramework`](../reference/packages/NEvo.Ddd.EntityFramework.md) | The module with the `DbContext` |
+
+**Omit all three for a CRUD module.** It publishes its integration events with `IEventPublisher`.
+
 ### Authorization
 
 Add only what you use:
@@ -102,7 +114,7 @@ See [Orchestration](../development/orchestration.md) before relying on it.
 
 - [`NEvo.Messaging.Cqrs`](../reference/packages/NEvo.Messaging.Cqrs.md): the command pipeline.
 - [`NEvo.Ddd.EventSourcing`](../reference/packages/NEvo.Ddd.EventSourcing.md): the
-  decider/evolver building blocks. No durable event store ships.
+  decider/evolver building blocks. It brings `NEvo.Ddd` and `NEvo.Messaging.Ddd`. No durable event store ships.
 
 ## Constraints and failure modes
 
