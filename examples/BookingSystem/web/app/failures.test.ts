@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /** The failures above the list: of actions whose panels were left, in the whole application. */
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
-import { open, replyWith, resizableWindow, ROOM_1, ROOM_2, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
+import { it, open, replyWith, resizableWindow, ROOM_1, ROOM_2, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({

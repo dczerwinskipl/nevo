@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: ea9326dc-46b5-882a-8263-8e854eda6673
+kind: issue
+title: A test of the left panels presses a room before it may be there
+body: |-
+  In `examples/BookingSystem/web`, the test `keeps a failure that was told before` of `app/leftPanels.test.ts` presses the room `A 102` after a fixed 150 ms (`settle`), without waiting for the button. When the free rooms are answered later than that, it fails with "Unable to find ... /^A 102/".
+
+  - Seen in 2 of 6 ordinary `npm test` runs during Task one-failed-test-stays-one, not in the 3 runs before its change (too few to compare).
+  - Reproduced by delaying the made-up free-rooms answer of that file by 200 ms: it failed for `/rooms` and for `/hotels`. The delay was removed again.
+  - Not a timeout and not the chain of that Task: no other test failed with it.
+
+  Proposed correction: wait for the button before the press (`vi.waitFor`), as other tests of the application do.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: cd2a5eb3-b29f-46e5-adef-b2778d5d2fee
+  sessionId: 78e6c734-34f2-4be8-8789-eef1e6fab7ab
+  taskId: one-failed-test-stays-one
+target: {}
+refs:
+  - path: examples/BookingSystem/web/app/leftPanels.test.ts
+createdAt: 2026-12-29T22:03:32.521Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

@@ -2,9 +2,9 @@
 /** The panel of a reservation in the whole application, with the network replaced by a small booking system. */
 import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
-import { A, B, open, replyWith, ROOM_1, ROOM_2, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
+import { A, B, it, open, replyWith, ROOM_1, ROOM_2, settle, toldFailures, wideWindow, type Reply } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({
@@ -179,7 +179,8 @@ describe('reserving from the summary', () => {
     await seesState('Confirmed');
     router.history.back();
     await sees(() => expect(location.pathname).toBe('/reservations/new'));
-  });
+    // Above the usual limit: its pauses and presses alone take some 3.5 seconds, and more beside the other files.
+  }, 15_000);
 
   it.each(['room.not-available', 'room.unknown', 'room.inactive'])('refreshes the choice after %s', async (code) => {
     await start();

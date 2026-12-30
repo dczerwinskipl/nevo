@@ -3,7 +3,7 @@
 import { createRootRoute, createRoute, createRouter, useRouterState } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { createElement as h, useEffect, useState } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 
 import { definePanel } from '../shared/panel/definePanel';
 import { ListWithPanel } from '../shared/panel/ListWithPanel';
@@ -11,7 +11,7 @@ import type { PanelParams } from '../shared/panel/panel';
 import { PanelBody } from '../shared/panel/PanelBody';
 import { useContentHotel } from '../shared/panel/useContentHotel';
 import { AppLayout } from './AppLayout';
-import { A, B, open, settle, wideWindow } from '../test-support/application';
+import { A, B, it, open, settle, wideWindow } from '../test-support/application';
 
 vi.mock('../shared/session', () => ({
   currentToken: () => 'token',

@@ -2,11 +2,12 @@
 /** Changing stay dates, confirming or keeping them, and cross-hotel rights in the whole application. */
 import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
 import {
   A,
   B,
+  it,
   open,
   replyWith,
   ROOM_1,

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /** The address and the panel, on the pages of the application. */
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 
-import { A, open, ROOM_1, ROOM_2, ROOM_OF_B, settle, wideWindow } from '../test-support/application';
+import { A, it, open, ROOM_1, ROOM_2, ROOM_OF_B, settle, wideWindow } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({

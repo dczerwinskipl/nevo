@@ -1,10 +1,13 @@
-/** For tests: the whole application in jsdom, in a wide window, with the network replaced. */
-import { QueryClientProvider } from '@tanstack/react-query';
+/**
+ * For tests: the whole application in jsdom, in a wide window, with the network replaced. A test that opens it is made
+ * with the `it` of this file.
+ */
+import { focusManager, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, type AnyRouter } from '@tanstack/react-router';
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { createElement, StrictMode } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { vi } from 'vitest';
+import { it as vitestIt, onTestFinished, vi } from 'vitest';
 
 import { createI18n } from '../shared/i18n';
 import { messages } from '../app/messages';
@@ -183,10 +186,65 @@ export const toldFailures = () =>
   // The days of a period have thin spaces around the dash.
   [...document.querySelectorAll('[data-failure]')].map((one) => one.textContent!.replace(/\s/g, ' '));
 
+/** Where the test made with `it` is. It is `ending` when Vitest is done with it, though its function may still run. */
+let test: 'none' | 'running' | 'ending' = 'none';
+
+const stopIfEnding = () => {
+  if (test === 'ending') {
+    throw new Error('This test is over: its function stops here.');
+  }
+};
+
+/**
+ * Vitest does not stop a test whose time is over: its function goes on beside the next test. It presses what that test
+ * shows, and its `act` overlaps the other one's, after which React draws nothing more in the whole file. So the next test
+ * waits until the function has ended. `open` and `settle` throw by then, and a wait for the screen fails on the empty one.
+ */
+function followed<A extends unknown[]>(body: (...args: A) => unknown) {
+  return (...args: A) => {
+    let ended: Promise<unknown> = Promise.resolve();
+    test = 'running';
+    // Runs after every `afterEach`. One that never ends fails here instead of going on unnoticed.
+    onTestFinished(async () => {
+      test = 'ending';
+      await ended;
+      // Again what the file cleaned up, as the function may have changed it meanwhile.
+      cleanup();
+      focusManager.setFocused(undefined);
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      test = 'none';
+    }, 30_000);
+    const result = body(...args);
+    ended = Promise.resolve(result).catch(() => {});
+    return result;
+  };
+}
+
+type Make = (name: string, body: (...args: unknown[]) => unknown, timeout?: number) => void;
+const follow =
+  (make: unknown): Make =>
+  (name, body, timeout) =>
+    (make as Make)(name, followed(body), timeout);
+
+/** `it` of Vitest for tests of the whole application, with `each` and `fails`. */
+export const it = Object.assign(follow(vitestIt), {
+  each: (cases: readonly unknown[]) => follow(vitestIt.each(cases)),
+  fails: follow(vitestIt.fails),
+}) as unknown as typeof vitestIt;
+
 /** A moment in which requests answer, Nevo UI moves and the address follows. */
-export const settle = () => act(() => new Promise((done) => setTimeout(done, 150)));
+export const settle = async () => {
+  stopIfEnding();
+  await act(() => new Promise((done) => setTimeout(done, 150)));
+  stopIfEnding();
+};
 
 export async function open(address: string, router: () => AnyRouter) {
+  if (test === 'none') {
+    throw new Error('Take `it` from test-support/application for a test that opens the application.');
+  }
+  stopIfEnding();
   // As `index.html` says: addresses of files and requests start at the root.
   if (!document.querySelector('base')) {
     document.head.append(Object.assign(document.createElement('base'), { href: '/' }));
@@ -195,6 +253,7 @@ export async function open(address: string, router: () => AnyRouter) {
   const created = router();
   const i18n = createI18n(messages);
   await i18n.changeLanguage('en');
+  stopIfEnding();
   const application = createElement(
     I18nextProvider,
     { i18n },

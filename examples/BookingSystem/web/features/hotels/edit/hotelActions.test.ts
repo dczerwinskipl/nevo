@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /** The actions on a hotel, on the pages of the application, with a network that answers as the services do. */
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
 import { createBookingRouter } from '../../../app/router';
-import { A, B, open, replyWith, resizableWindow, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
+import { A, B, it, open, replyWith, resizableWindow, settle, toldFailures, wideWindow, type Reply } from '../../../test-support/application';
 
 vi.mock('../../../shared/session', () => ({
   currentToken: () => 'token',

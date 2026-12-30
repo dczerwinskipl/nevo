@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /** What stands behind the panel of a reservation while the chosen hotel gives no right to reservations. */
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 
-import { A, B, open, replyWith, ROOM_OF_B, settle, wideWindow, type Reply } from '../test-support/application';
+import { A, B, it, open, replyWith, ROOM_OF_B, settle, wideWindow, type Reply } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({

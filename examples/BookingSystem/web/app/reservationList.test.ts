@@ -2,9 +2,9 @@
 /** The list of reservations in the whole application, with the network replaced. */
 import { focusManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 
-import { A, open, replyWith, ROOM_1, ROOM_OF_B, settle, wideWindow, type Reply } from '../test-support/application';
+import { A, it, open, replyWith, ROOM_1, ROOM_OF_B, settle, wideWindow, type Reply } from '../test-support/application';
 import { createBookingRouter } from './router';
 
 vi.mock('../shared/session', () => ({
