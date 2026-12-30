@@ -33,12 +33,20 @@ public sealed class ModuleReferenceTests
     }
 
     [Fact]
-    public void TheDomainOfReservations_ReferencesNEvoDdd() =>
-        Project.Of("NEvo.Booking.Reservations.Domain")!.Projects.Select(p => p.Name).Should().Equal("NEvo.Ddd");
+    public void TheDomainsWithAggregates_ReferenceNEvoDdd()
+    {
+        foreach (var module in (string[])["Availability", "Reservations"])
+        {
+            var domain = Project.Of($"NEvo.Booking.{module}.Domain")!;
+
+            domain.Projects.Select(p => p.Name).Should().Equal(["NEvo.Ddd"], domain.Name);
+        }
+    }
 
     [Fact]
-    public void TheDomainOfRoomManagement_UsesNoDddPackage() =>
-        Project.Of("NEvo.Booking.RoomManagement.Domain")!.WithEverythingItReferences()
+    public void RoomManagement_UsesNoDddPackage() =>
+        new[] { "NEvo.Booking.RoomManagement", "NEvo.Booking.RoomManagement.Domain" }
+            .SelectMany(name => Project.Of(name)!.WithEverythingItReferences())
             .SelectMany(p => p.Projects.Select(r => r.Name).Concat(p.Packages))
             .Should().NotContain(name => name.Contains("Ddd"));
 

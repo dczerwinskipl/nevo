@@ -1,5 +1,6 @@
 using LanguageExt;
 using Microsoft.EntityFrameworkCore;
+using NEvo.Booking.Availability.Domain;
 using NEvo.Booking.Reservations.Contracts;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Events;
@@ -15,12 +16,14 @@ public sealed class ReservationCancelledHandler(AvailabilityDbContext db) : IEve
 {
     public async Task<Either<Exception, Unit>> HandleAsync(ReservationCancelled message, IMessageContext context, CancellationToken cancellationToken)
     {
+        var reservationId = new ReservationId(message.ReservationId);
+
         // Claims of one reservation are on one room today; the query does not rely on it.
         var rooms = await db.RoomsWithClaims
-            .Where(room => room.Claims.Any(claim => claim.ReservationId == message.ReservationId))
+            .Where(room => room.Claims.Any(claim => claim.ReservationId == reservationId))
             .ToListAsync(cancellationToken);
 
-        rooms.ForEach(room => room.CancelReservation(message.ReservationId));
+        rooms.ForEach(room => room.CancelReservation(reservationId));
         await db.SaveChangesAsync(cancellationToken);
         return unit;
     }
@@ -30,9 +33,10 @@ public sealed class PeriodGivenUpHandler(AvailabilityDbContext db) : IEventHandl
 {
     public async Task<Either<Exception, Unit>> HandleAsync(PeriodGivenUp message, IMessageContext context, CancellationToken cancellationToken)
     {
-        if (await db.FindRoomOfHoldAsync(message.HoldId, cancellationToken) is { } room)
+        var holdId = new HoldId(message.HoldId);
+        if (await db.FindRoomOfHoldAsync(holdId, cancellationToken) is { } room)
         {
-            room.GiveUp(message.ReservationId, message.HoldId);
+            room.GiveUp(new ReservationId(message.ReservationId), holdId);
             await db.SaveChangesAsync(cancellationToken);
         }
 

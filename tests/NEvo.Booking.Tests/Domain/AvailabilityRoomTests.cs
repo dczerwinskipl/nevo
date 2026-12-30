@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NEvo.Booking.Availability.Domain;
+using NEvo.Ddd;
 
 namespace NEvo.Booking.Tests.Domain;
 
@@ -7,27 +8,33 @@ public class AvailabilityRoomTests
 {
     private static readonly DateTimeOffset Now = new(2027, 1, 10, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Duration = TimeSpan.FromMinutes(15);
-    private static readonly Guid HotelId = Guid.NewGuid();
+    private static readonly HotelId HotelId = new(Guid.NewGuid());
 
-    private readonly Room _room = Room.Register(Guid.NewGuid(), HotelId);
-    private readonly Guid _reservation = Guid.NewGuid();
+    private readonly Room _room = Room.Register(new RoomId(Guid.NewGuid()), HotelId);
+    private readonly ReservationId _reservation = AReservation();
+
+    private static ReservationId AReservation() => new(Guid.NewGuid());
+
+    private static HoldId NewHold() => new(Guid.NewGuid());
+
+    private static MaintenanceId NewMaintenance() => new(Guid.NewGuid());
 
     private static Period Days(int from, int to) =>
         Period.Create(new DateOnly(2027, 2, from), new DateOnly(2027, 2, to)).ShouldSucceed();
 
-    private Guid AHold(int from = 10, int to = 15, Guid? reservation = null)
+    private HoldId AHold(int from = 10, int to = 15, ReservationId? reservation = null)
     {
-        var holdId = Guid.NewGuid();
+        var holdId = NewHold();
         _room.Hold(holdId, reservation ?? _reservation, HotelId, Days(from, to), Duration, Now).ShouldSucceed();
         return holdId;
     }
 
     private Refusal RefusedHold(int from, int to, DateTimeOffset? now = null) =>
-        _room.Hold(Guid.NewGuid(), Guid.NewGuid(), HotelId, Days(from, to), Duration, now ?? Now).ShouldBeRefused();
+        _room.Hold(NewHold(), AReservation(), HotelId, Days(from, to), Duration, now ?? Now).ShouldBeRefused();
 
-    private Guid AMaintenance(int from = 10, int to = 15)
+    private MaintenanceId AMaintenance(int from = 10, int to = 15)
     {
-        var id = Guid.NewGuid();
+        var id = NewMaintenance();
         _room.PlanMaintenance(id, Days(from, to), Now).ShouldSucceed();
         return id;
     }
@@ -49,7 +56,7 @@ public class AvailabilityRoomTests
         AHold();
 
         RefusedHold(from, to).Code.Should().Be("room.not-available");
-        _room.PlanMaintenance(Guid.NewGuid(), Days(from, to), Now).ShouldBeRefused().Should().Be(Refusals.RoomNotAvailable);
+        _room.PlanMaintenance(NewMaintenance(), Days(from, to), Now).ShouldBeRefused().Should().Be(Refusals.RoomNotAvailable);
         _room.Claims.Should().ContainSingle();
         _room.Maintenances.Should().BeEmpty();
     }
@@ -61,7 +68,7 @@ public class AvailabilityRoomTests
     {
         AHold();
 
-        AHold(from, to, Guid.NewGuid());
+        AHold(from, to, AReservation());
 
         _room.Claims.Should().HaveCount(2);
     }
@@ -72,7 +79,7 @@ public class AvailabilityRoomTests
         AMaintenance();
 
         RefusedHold(14, 16).Should().Be(Refusals.RoomNotAvailable);
-        _room.PlanMaintenance(Guid.NewGuid(), Days(9, 11), Now).ShouldBeRefused().Should().Be(Refusals.RoomNotAvailable);
+        _room.PlanMaintenance(NewMaintenance(), Days(9, 11), Now).ShouldBeRefused().Should().Be(Refusals.RoomNotAvailable);
         AHold(15, 16);
     }
 
@@ -81,7 +88,7 @@ public class AvailabilityRoomTests
     {
         AHold();
 
-        _room.Hold(Guid.NewGuid(), _reservation, HotelId, Days(12, 18), Duration, Now).ShouldBeRefused();
+        _room.Hold(NewHold(), _reservation, HotelId, Days(12, 18), Duration, Now).ShouldBeRefused();
 
         _room.Claims.Should().ContainSingle();
     }
@@ -103,7 +110,7 @@ public class AvailabilityRoomTests
 
         RefusedHold(10, 15, Now + Duration - TimeSpan.FromTicks(1));
         _room.IsFree(Days(10, 15), Now + Duration).Should().BeTrue();
-        _room.Hold(Guid.NewGuid(), Guid.NewGuid(), HotelId, Days(10, 15), Duration, Now + Duration).ShouldSucceed();
+        _room.Hold(NewHold(), AReservation(), HotelId, Days(10, 15), Duration, Now + Duration).ShouldSucceed();
     }
 
     [Fact]
@@ -131,7 +138,7 @@ public class AvailabilityRoomTests
     [Fact]
     public void Hold_ForAnotherHotel_IsRefusedAsUnknownRoom()
     {
-        _room.Hold(Guid.NewGuid(), _reservation, Guid.NewGuid(), Days(10, 15), Duration, Now)
+        _room.Hold(NewHold(), _reservation, new HotelId(Guid.NewGuid()), Days(10, 15), Duration, Now)
             .ShouldBeRefused().Code.Should().Be("room.unknown");
 
         _room.Claims.Should().BeEmpty();
@@ -161,7 +168,7 @@ public class AvailabilityRoomTests
 
     [Fact]
     public void Confirm_OfAnUnknownHold_IsRefused() =>
-        _room.ConfirmClaim(Guid.NewGuid(), Now).ShouldBeRefused().Should().Be(Refusals.HoldExpired);
+        _room.ConfirmClaim(NewHold(), Now).ShouldBeRefused().Should().Be(Refusals.HoldExpired);
 
     [Fact]
     public void Release_RemovesAHold_AndCanBeRepeated()
@@ -194,7 +201,7 @@ public class AvailabilityRoomTests
         _room.ConfirmClaim(old, Now).ShouldSucceed();
         var proposed = AHold(20, 25);
 
-        _room.GiveUp(Guid.NewGuid(), old);
+        _room.GiveUp(AReservation(), old);
         _room.Claims.Should().HaveCount(2);
         _room.GiveUp(_reservation, old);
         _room.GiveUp(_reservation, old);
@@ -208,7 +215,7 @@ public class AvailabilityRoomTests
         var firm = AHold(10, 15);
         _room.ConfirmClaim(firm, Now).ShouldSucceed();
         AHold(20, 25);
-        var other = AHold(15, 20, Guid.NewGuid());
+        var other = AHold(15, 20, AReservation());
 
         _room.CancelReservation(_reservation);
         _room.CancelReservation(_reservation);
@@ -225,7 +232,7 @@ public class AvailabilityRoomTests
         _room.Deactivate();
 
         RefusedHold(1, 5).Should().Be(Refusals.RoomNotAvailable);
-        _room.PlanMaintenance(Guid.NewGuid(), Days(1, 5), Now).ShouldBeRefused();
+        _room.PlanMaintenance(NewMaintenance(), Days(1, 5), Now).ShouldBeRefused();
         _room.IsFree(Days(1, 5), Now).Should().BeFalse();
         _room.Claims.Should().ContainSingle();
         _room.Hold(holdId, _reservation, HotelId, Days(10, 15), Duration, Now).ShouldSucceed();
@@ -290,14 +297,14 @@ public class AvailabilityRoomTests
         var version = _room.Version;
 
         RefusedHold(10, 15);
-        _room.Hold(Guid.NewGuid(), _reservation, Guid.NewGuid(), Days(1, 5), Duration, Now).ShouldBeRefused();
+        _room.Hold(NewHold(), _reservation, new HotelId(Guid.NewGuid()), Days(1, 5), Duration, Now).ShouldBeRefused();
         _room.ConfirmClaim(holdId, Now + Duration).ShouldBeRefused();
-        _room.ConfirmClaim(Guid.NewGuid(), Now).ShouldBeRefused();
-        _room.PlanMaintenance(Guid.NewGuid(), Days(10, 15), Now).ShouldBeRefused();
+        _room.ConfirmClaim(NewHold(), Now).ShouldBeRefused();
+        _room.PlanMaintenance(NewMaintenance(), Days(10, 15), Now).ShouldBeRefused();
         _room.ChangeMaintenance(planned, Days(10, 15), Now).ShouldBeRefused();
         _room.ChangeMaintenance(cancelled, Days(1, 5), Now).ShouldBeRefused();
         _room.CompleteMaintenance(cancelled).ShouldBeRefused();
-        _room.CancelMaintenance(Guid.NewGuid()).ShouldBeRefused();
+        _room.CancelMaintenance(NewMaintenance()).ShouldBeRefused();
 
         _room.Version.Should().Be(version);
     }
@@ -364,7 +371,7 @@ public class AvailabilityRoomTests
     [Fact]
     public void UnknownMaintenance_IsRefused()
     {
-        var id = Guid.NewGuid();
+        var id = NewMaintenance();
 
         _room.ChangeMaintenance(id, Days(1, 2), Now).ShouldBeRefused().Code.Should().Be("maintenance.unknown");
         _room.CompleteMaintenance(id).ShouldBeRefused().Should().Be(Refusals.MaintenanceUnknown);
@@ -378,7 +385,7 @@ public class AvailabilityRoomTests
         _room.CancelMaintenance(id).ShouldSucceed();
 
         _room.PlanMaintenance(id, Days(1, 5), Now).ShouldBeRefused().Code.Should().Be("maintenance.already-planned");
-        _room.PlanMaintenance(Guid.Empty, Days(1, 5), Now).ShouldBeRefused().Code.Should().Be("maintenance.missing-id");
+        _room.PlanMaintenance(new MaintenanceId(Guid.Empty), Days(1, 5), Now).ShouldBeRefused().Code.Should().Be("maintenance.missing-id");
         _room.Maintenances.Should().ContainSingle();
     }
 
@@ -387,6 +394,82 @@ public class AvailabilityRoomTests
     {
         AHold();
 
-        _room.PlanMaintenance(Guid.NewGuid(), Days(10, 15), Now + Duration).ShouldSucceed();
+        _room.PlanMaintenance(NewMaintenance(), Days(10, 15), Now + Duration).ShouldSucceed();
+    }
+
+    [Fact]
+    public void PlanMaintenance_OfAFreePeriod_RaisesMaintenancePlanned()
+    {
+        // Arrange
+        var id = NewMaintenance();
+
+        // Act
+        var result = _room.PlanMaintenance(id, Days(10, 15), Now);
+
+        // Assert
+        result.ShouldSucceed();
+        _room.DomainEvents.Should().Equal(new MaintenancePlanned(_room.Id, id));
+    }
+
+    [Fact]
+    public void ChangeMaintenance_ThenCompleteIt_RaisesBothChangesInOrder()
+    {
+        // Arrange
+        var id = AMaintenance();
+
+        // Act
+        _room.ChangeMaintenance(id, Days(12, 18), Now).ShouldSucceed();
+        _room.CompleteMaintenance(id).ShouldSucceed();
+
+        // Assert
+        _room.DomainEvents.Should().Equal(
+            new MaintenancePlanned(_room.Id, id), new MaintenanceChanged(_room.Id, id), new MaintenanceCompleted(_room.Id, id));
+    }
+
+    [Fact]
+    public void CancelMaintenance_OfPlannedMaintenance_RaisesMaintenanceCancelled()
+    {
+        // Arrange
+        var id = AMaintenance();
+
+        // Act
+        _room.CancelMaintenance(id).ShouldSucceed();
+
+        // Assert
+        _room.DomainEvents.Should().Equal(new MaintenancePlanned(_room.Id, id), new MaintenanceCancelled(_room.Id, id));
+    }
+
+    [Fact]
+    public void RoomOperations_WhenRefusedOrAboutClaims_RaiseNoDomainEvent()
+    {
+        // Arrange
+        var holdId = AHold();
+
+        // Act
+        _room.ConfirmClaim(holdId, Now).ShouldSucceed();
+        _room.PlanMaintenance(NewMaintenance(), Days(10, 15), Now).ShouldBeRefused();
+        _room.CompleteMaintenance(NewMaintenance()).ShouldBeRefused();
+        _room.GiveUp(_reservation, holdId);
+        _room.Deactivate();
+
+        // Assert
+        _room.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ToString_OfATypedId_IsThePlainGuid()
+    {
+        // Arrange
+        var value = Guid.NewGuid();
+
+        // Act
+        var texts = new[]
+        {
+            $"{new RoomId(value)}", $"{new HotelId(value)}", $"{new HoldId(value)}", $"{new ReservationId(value)}",
+            "" + new MaintenanceId(value)
+        };
+
+        // Assert
+        texts.Should().AllBe(value.ToString());
     }
 }

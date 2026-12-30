@@ -4,6 +4,7 @@ using NEvo.Authorization;
 using NEvo.Booking.Availability.Domain;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Messaging.Ddd;
 
 namespace NEvo.Booking.Availability;
 
@@ -20,13 +21,14 @@ public sealed class GetFreeRoomsHandler(IAuthorizer authorizer, AvailabilityDbCo
 {
     public Task<Either<Exception, FreeRooms>> HandleAsync(GetFreeRooms query, IMessageContext context, CancellationToken cancellationToken) =>
         Period.Create(query.Start, query.End)
-            .MapLeft(RefusalTranslation.ToException)
+            .MapLeft(RefusalExtensions.ToException)
             .BindAsync(period =>
             {
                 var visible = authorizer.For<ReadAvailability>().Query(db.RoomsWithClaims.AsNoTracking());
                 if (query.HotelId is { } hotelId)
                 {
-                    visible = visible.Where(room => room.HotelId == hotelId);
+                    var hotel = new HotelId(hotelId);
+                    visible = visible.Where(room => room.HotelId == hotel);
                 }
 
                 // What "free" means is a rule of the domain, so it is asked here and not written again as a database query.
@@ -35,6 +37,6 @@ public sealed class GetFreeRoomsHandler(IAuthorizer authorizer, AvailabilityDbCo
                     .OrderBy(room => room.Id)
                     .ToListAsync(cancellationToken)
                     .MapAsync(rooms => new FreeRooms(
-                        rooms.Where(room => room.IsFree(period, now)).Select(room => new FreeRoom(room.Id, room.HotelId)).ToList()));
+                        rooms.Where(room => room.IsFree(period, now)).Select(room => new FreeRoom(room.Id.Value, room.HotelId.Value)).ToList()));
             });
 }

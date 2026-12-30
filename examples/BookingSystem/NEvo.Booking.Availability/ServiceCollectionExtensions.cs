@@ -14,6 +14,8 @@ public static class AvailabilityServiceCollectionExtensions
     public static IServiceCollection AddAvailability(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddDomainEvents();
+        services.AddDomainEventCheck<AvailabilityDbContext>();
         return services.Configure<MessageHandlerExtractorConfiguration>(options =>
         {
             options.Handlers.Add(typeof(HoldRoomHandler));
@@ -27,6 +29,7 @@ public static class AvailabilityServiceCollectionExtensions
             options.Handlers.Add(typeof(ChangeMaintenanceHandler));
             options.Handlers.Add(typeof(CompleteMaintenanceHandler));
             options.Handlers.Add(typeof(CancelMaintenanceHandler));
+            options.Handlers.Add(typeof(MaintenanceAuditTrail));
             options.Handlers.Add(typeof(GetFreeRoomsHandler));
             options.Handlers.Add(typeof(GetMyAvailabilityRightsHandler));
         });

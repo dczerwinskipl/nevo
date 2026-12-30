@@ -16,6 +16,9 @@ public sealed class AvailabilityDbContext(DbContextOptions<AvailabilityDbContext
     /// </summary>
     internal IQueryable<Room> RoomsWithClaims => Rooms.AsSplitQuery();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.ConvertTypedIds(typeof(Room).Assembly);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

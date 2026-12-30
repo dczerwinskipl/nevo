@@ -6,6 +6,7 @@ using NEvo.Booking.Availability.Domain;
 using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
+using NEvo.Messaging.Ddd;
 
 namespace NEvo.Booking.Availability;
 
@@ -25,87 +26,90 @@ public sealed record CompleteMaintenance(Guid MaintenanceId) : Command;
 public sealed record CancelMaintenance(Guid MaintenanceId) : Command;
 
 [Audited("maintenance.plan")]
-public sealed class PlanMaintenanceHandler(IAuthorizer authorizer, AvailabilityDbContext db, IAuditLog audit, TimeProvider clock)
+public sealed class PlanMaintenanceHandler(
+    IAuthorizer authorizer, AvailabilityDbContext db, IDomainEventDispatcher domainEvents, TimeProvider clock)
     : ICommandHandler<PlanMaintenance>
 {
-    public Task<Either<Exception, Unit>> HandleAsync(PlanMaintenance command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.For<ManageMaintenance>().Query(db.RoomsWithClaims)
-            .Where(room => room.Id == command.RoomId)
+    public Task<Either<Exception, Unit>> HandleAsync(PlanMaintenance command, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var roomId = new RoomId(command.RoomId);
+        var maintenanceId = new MaintenanceId(command.MaintenanceId);
+        return authorizer.For<ManageMaintenance>().Query(db.RoomsWithClaims)
+            .Where(room => room.Id == roomId)
             .SingleOrNoneAsync(cancellationToken)
             .RequireSome(() => new RoomNotFoundException(command.RoomId))
             .BindAsync(async room =>
             {
                 // The domain sees the maintenance of this room only; an id is used once in all of them.
                 if (await db.Rooms.AnyAsync(
-                        other => other.Id != room.Id && other.Maintenances.Any(m => m.Id == command.MaintenanceId), cancellationToken))
+                        other => other.Id != room.Id && other.Maintenances.Any(m => m.Id == maintenanceId), cancellationToken))
                 {
                     return Refusals.MaintenanceAlreadyPlanned.ToException();
                 }
 
                 return await Period.Create(command.Start, command.End)
-                    .Bind(period => room.PlanMaintenance(command.MaintenanceId, period, clock.GetUtcNow()))
-                    .MapLeft(RefusalTranslation.ToException)
-                    .BindAsync(_ =>
-                    {
-                        audit.Record(new AuditEvent("maintenance.planned", Target: $"maintenance:{command.MaintenanceId}"));
-                        return db.SaveRoomAsync(cancellationToken);
-                    });
+                    .Bind(period => room.PlanMaintenance(maintenanceId, period, clock.GetUtcNow()))
+                    .MapLeft(RefusalExtensions.ToException)
+                    .BindAsync(_ => db.SaveRoomAsync(cancellationToken))
+                    .BindAsync(_ => domainEvents.DispatchAsync(room, cancellationToken));
             });
+    }
 }
 
 [Audited("maintenance.change")]
-public sealed class ChangeMaintenanceHandler(IAuthorizer authorizer, AvailabilityDbContext db, IAuditLog audit, TimeProvider clock)
+public sealed class ChangeMaintenanceHandler(
+    IAuthorizer authorizer, AvailabilityDbContext db, IDomainEventDispatcher domainEvents, TimeProvider clock)
     : ICommandHandler<ChangeMaintenance>
 {
-    public Task<Either<Exception, Unit>> HandleAsync(ChangeMaintenance command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForMaintenanceAsync(db, command.MaintenanceId, cancellationToken)
+    public Task<Either<Exception, Unit>> HandleAsync(ChangeMaintenance command, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var maintenanceId = new MaintenanceId(command.MaintenanceId);
+        return authorizer.LoadForMaintenanceAsync(db, maintenanceId, cancellationToken)
             .BindAsync(room => Period.Create(command.Start, command.End)
-                .Bind(period => room.ChangeMaintenance(command.MaintenanceId, period, clock.GetUtcNow()))
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(_ =>
-                {
-                    audit.Record(new AuditEvent("maintenance.changed", Target: $"maintenance:{command.MaintenanceId}"));
-                    return db.SaveRoomAsync(cancellationToken);
-                }));
+                .Bind(period => room.ChangeMaintenance(maintenanceId, period, clock.GetUtcNow()))
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveRoomAsync(cancellationToken))
+                .BindAsync(_ => domainEvents.DispatchAsync(room, cancellationToken)));
+    }
 }
 
 [Audited("maintenance.complete")]
-public sealed class CompleteMaintenanceHandler(IAuthorizer authorizer, AvailabilityDbContext db, IAuditLog audit)
+public sealed class CompleteMaintenanceHandler(IAuthorizer authorizer, AvailabilityDbContext db, IDomainEventDispatcher domainEvents)
     : ICommandHandler<CompleteMaintenance>
 {
-    public Task<Either<Exception, Unit>> HandleAsync(CompleteMaintenance command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForMaintenanceAsync(db, command.MaintenanceId, cancellationToken)
-            .BindAsync(room => room.CompleteMaintenance(command.MaintenanceId)
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(_ =>
-                {
-                    audit.Record(new AuditEvent("maintenance.completed", Target: $"maintenance:{command.MaintenanceId}"));
-                    return db.SaveRoomAsync(cancellationToken);
-                }));
+    public Task<Either<Exception, Unit>> HandleAsync(CompleteMaintenance command, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var maintenanceId = new MaintenanceId(command.MaintenanceId);
+        return authorizer.LoadForMaintenanceAsync(db, maintenanceId, cancellationToken)
+            .BindAsync(room => room.CompleteMaintenance(maintenanceId)
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveRoomAsync(cancellationToken))
+                .BindAsync(_ => domainEvents.DispatchAsync(room, cancellationToken)));
+    }
 }
 
 [Audited("maintenance.cancel")]
-public sealed class CancelMaintenanceHandler(IAuthorizer authorizer, AvailabilityDbContext db, IAuditLog audit)
+public sealed class CancelMaintenanceHandler(IAuthorizer authorizer, AvailabilityDbContext db, IDomainEventDispatcher domainEvents)
     : ICommandHandler<CancelMaintenance>
 {
-    public Task<Either<Exception, Unit>> HandleAsync(CancelMaintenance command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForMaintenanceAsync(db, command.MaintenanceId, cancellationToken)
-            .BindAsync(room => room.CancelMaintenance(command.MaintenanceId)
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(_ =>
-                {
-                    audit.Record(new AuditEvent("maintenance.cancelled", Target: $"maintenance:{command.MaintenanceId}"));
-                    return db.SaveRoomAsync(cancellationToken);
-                }));
+    public Task<Either<Exception, Unit>> HandleAsync(CancelMaintenance command, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var maintenanceId = new MaintenanceId(command.MaintenanceId);
+        return authorizer.LoadForMaintenanceAsync(db, maintenanceId, cancellationToken)
+            .BindAsync(room => room.CancelMaintenance(maintenanceId)
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveRoomAsync(cancellationToken))
+                .BindAsync(_ => domainEvents.DispatchAsync(room, cancellationToken)));
+    }
 }
 
 internal static class MaintenanceLookup
 {
     /// <summary>The room of a maintenance, when the caller may manage maintenance there.</summary>
     public static Task<Either<Exception, Room>> LoadForMaintenanceAsync(
-        this IAuthorizer authorizer, AvailabilityDbContext db, Guid maintenanceId, CancellationToken cancellationToken) =>
+        this IAuthorizer authorizer, AvailabilityDbContext db, MaintenanceId maintenanceId, CancellationToken cancellationToken) =>
         authorizer.For<ManageMaintenance>().Query(db.RoomsWithClaims)
             .Where(room => room.Maintenances.Any(m => m.Id == maintenanceId))
             .SingleOrNoneAsync(cancellationToken)
-            .RequireSome(() => new MaintenanceNotFoundException(maintenanceId));
+            .RequireSome(() => new MaintenanceNotFoundException(maintenanceId.Value));
 }

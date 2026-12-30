@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using RoomId = NEvo.Booking.Availability.Domain.RoomId;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
@@ -216,7 +217,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
             await using var scope = System.ServicesOf(Module.Availability).CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AvailabilityDbContext>();
             var rooms = await db.Rooms.AsNoTracking().ToListAsync();
-            rooms.Should().HaveCount(2).And.ContainSingle(room => room.Id == inactive && !room.IsActive);
+            rooms.Should().HaveCount(2).And.ContainSingle(room => room.Id == new RoomId(inactive) && !room.IsActive);
 
             var claims = new Claim("role", $"reception;hotel={Hotels.A}");
             using var identity = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(
@@ -225,11 +226,11 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
             var permission = scope.ServiceProvider.GetRequiredService<IAuthorizer>().For<ReadAvailability>();
             var listed = await permission.Query(db.Rooms).AsNoTracking().Select(room => room.Id).ToListAsync(CancellationToken.None);
 
-            listed.Match(value => value, error => throw error).Should().Equal(active);
+            listed.Match(value => value, error => throw error).Should().Equal(new RoomId(active));
             foreach (var room in rooms)
             {
                 (await permission.IsAllowedAsync(room, CancellationToken.None)).Match(value => value, error => throw error)
-                    .Should().Be(room.Id == active);
+                    .Should().Be(room.Id == new RoomId(active));
             }
         });
     }

@@ -1,0 +1,119 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: migrate-booking-availability
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T13:27:04.462Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 3b783411-064e-439e-83d1-42d5a3b1061d
+hostData:
+  kind: agent-attempt
+  attemptId: 56b2507e-920d-4890-b5ab-eb6c61f21194
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 27b9fc8e1f016478d2a1024e37f6aeaa37a71e8be3ee13ca1f37810422f0ea7f
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T13:50:39.949Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 3b783411-064e-439e-83d1-42d5a3b1061d
+requestDigest: 12affc3fc59ff1e92a7ad41cde4abebe84ba8feb51ef953bdcf540457e8a1860
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - **Audit after save, checked first:** `Monolith/MonolithMaintenanceAuditTests` (2 tests) passed with only the plan handler converted, before the other three were changed. A second `IDomainEventHandler<MaintenancePlanned>`, run after the save, records an entry: it is stored with the commit, and on failure neither it, the trail's entry nor the maintenance is stored (only the `Failed` record).
+    - **Domain:** references `NEvo.Ddd`; local `Refusal` deleted. New `Ids.cs` (`RoomId`, `HotelId`, `HoldId`, `ReservationId`, `MaintenanceId`) and `MaintenanceEvents.cs`. `Room : AggregateRoot<RoomId>` raises the four events.
+    - **Module:** references `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`; the four maintenance handlers save, then dispatch; new `MaintenanceAuditTrail`; domain events, check and trail registered; `ConvertTypedIds`; permission binding casts to `Guid`; `RefusalTranslation` removed.
+    - **F22 audit:** no in-memory sort by a typed id in Availability. `FreeRoomQueries` orders in the database, `MyAvailabilityRights` orders plain `Guid`s. No `Where` uses `.Value`.
+    - **Tests:** domain event and typed-id text tests in `AvailabilityRoomTests`, new `MaintenanceAuditTrailTests`, `ModuleReferenceTests` (both domains with aggregates reference `NEvo.Ddd`; the RoomManagement module too reaches no DDD package). `RefusalCodeTests` and `AuthorizationScenarios` adjusted to typed ids. No change to Contracts, Api, UI code, migrations or RoomManagement.
+
+    ## Verification (after the last change)
+    - `dotnet build`: 0 errors, 5 warnings, none from a line I changed.
+    - `dotnet test` of the whole solution: exit 0, 27 test projects, 2544 passed, 0 failed, 0 skipped. `NEvo.Booking.Tests` 416 passed. Log: `.nevo/local/scratch/full.log`.
+    - The task's filtered command (with `|FullyQualifiedName~Maintenance` added): 345 passed, 0 failed, 0 skipped.
+    - The `Category!=SqlServer` and `Category=SqlServer` commands were not run separately: the full run contains both. SQL Server tests ran (none skipped).
+    - `examples/BookingSystem/web`: `npm ci`, `npm run typecheck`, `npm test` (40 files, 573 passed, 1 expected fail), `npm run build`: exit 0.
+    - Not run: `nevo-specflow docs check` (no docs change).
+
+    ## Assumptions
+    1. No `ClaimId`: a claim's key is a shadow property that the domain never names.
+    2. Each maintenance event carries the `RoomId` and the `MaintenanceId`, as the reservation events carry their aggregate's id.
+    3. `MaintenanceAuditTrail` is `internal`, so the module has `InternalsVisibleTo NEvo.Booking.Tests`, as Reservations does.
+  artifacts: []

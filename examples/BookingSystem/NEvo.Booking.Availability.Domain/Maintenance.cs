@@ -10,7 +10,7 @@ public enum MaintenanceStatus
 /// <summary>Maintenance of a room. It claims its period only while it is planned.</summary>
 public sealed class Maintenance
 {
-    internal Maintenance(Guid id, Period period)
+    internal Maintenance(MaintenanceId id, Period period)
     {
         Id = id;
         Period = period;
@@ -22,7 +22,7 @@ public sealed class Maintenance
         Period = null!;
     }
 
-    public Guid Id { get; private set; }
+    public MaintenanceId Id { get; private set; }
 
     public Period Period { get; private set; }
 
