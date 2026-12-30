@@ -10,7 +10,7 @@ New and changed public types for Model C ([decisions](decisions.md)). How the pa
 | 4 | Validators that run before a commit | `NEvo.Transactions` | R21 |
 | 5 | Event sourcing with the same events and mapper | `NEvo.Ddd.EventSourcing` | R9, R10 |
 
-**Evidence.** The signatures below compiled and ran in a prototype, and are now implemented in `src` and tested there, with the later refinements D21, D27, D28 and D29. *Run* means observed in the prototype, *read* means seen in the source, *inferred* means not tested yet.
+**Evidence.** The signatures below compiled and ran in a prototype, and are now implemented in `src` and tested there, with the later refinements D21, D27, D28 and D29. `AddIntegrationEvent` and several mappers per aggregate (D33, D34) are new: they ran in the copy described in [Readable code](code-readability.md#evidence) and are not in `src` yet. *Run* means observed in the prototype, *read* means seen in the source, *inferred* means not tested yet.
 
 ## Package placement & dependencies
 
@@ -109,6 +109,7 @@ public interface IDomainEventHandler<in TEvent> where TEvent : IDomainEvent
 }
 
 /// <summary>Turns the domain events of one dispatch into integration events: none, one or several.</summary>
+/// <remarks>For one event that becomes one, a line with AddIntegrationEvent is enough.</remarks>
 public interface IIntegrationEventMapper<TAggregate>
 {
     IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised);
@@ -146,8 +147,10 @@ public static class RefusalExtensions
 | What | Rule |
 |---|---|
 | Handler | By the **exact** type of the event, as for every NEvo message. A handler for an abstract type or an interface would never run, so the host does not start (*run*) |
-| Mapper | **One per aggregate**; a second registration throws `DomainEventConfigurationException`. The type of the aggregate is tried first, then its base types, so one mapper serves `Document`, `EditableDocument` and `ApprovedDocument`. Interfaces and non-aggregate classes are refused at registration (D28) |
-| Event without a handler or mapper | Success. It stays private |
+| Integration events of an aggregate | All its single events and all its mappers are used, from wherever they were registered. Single events come first, in the order raised, then the result of each mapper, in the order of registration. Each mapper gets all events of the dispatch, also those announced by a single line |
+| Which aggregate | The type of the aggregate is tried first, then its base types, so a registration for `Document` also serves `EditableDocument` and `ApprovedDocument`. **The first type that has any registration is used alone**: one for `EditableDocument` replaces those of `Document`, it does not add to them |
+| Single event | By the **exact** type of the domain event |
+| Event without a handler, a line or a mapper | Success. It stays private |
 
 ### 3. NEvo.Ddd.EntityFramework
 
@@ -215,6 +218,9 @@ public class EventSourcedCommandExecutor(IAggregateRepository repository, IDomai
 ```csharp
 // NEvo.Messaging.Ddd, namespace Microsoft.Extensions.DependencyInjection
 IServiceCollection AddDomainEvents(this IServiceCollection services, Action<DomainEventOptions>? configure = null);
+IServiceCollection AddIntegrationEvent<TAggregate, TDomainEvent>(this IServiceCollection services, Func<TDomainEvent, Event> map)
+    where TAggregate : class
+    where TDomainEvent : IDomainEvent;
 IServiceCollection AddIntegrationEventMapper<TAggregate, TMapper>(this IServiceCollection services)
     where TAggregate : class
     where TMapper : class, IIntegrationEventMapper<TAggregate>;
@@ -226,7 +232,8 @@ IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection servi
 | Call | When | Repeated |
 |---|---|---|
 | `AddDomainEvents()` | Once per module with aggregates that collect events (parameterless). Pass `configure` only from the host, because `DomainEventOptions` applies to the whole host. Not needed for event sourcing | Same options object, `configure` runs again |
-| `AddIntegrationEventMapper` | Once per aggregate that has integration events. The mapper is scoped | Throws `DomainEventConfigurationException` for the same aggregate, for an interface, or for a class implementing neither `IDomainEventSource` nor `IAggregateRoot<TId>` |
+| `AddIntegrationEvent` | Once per domain event that others have to know as it is: one event becomes one. From any place of the module, so each slice can add its own | Throws `DomainEventConfigurationException` for the same domain event of the same aggregate |
+| `AddIntegrationEventMapper` | Once per mapper, when a result depends on several events, or one event becomes several. An aggregate can have several mappers, and single events next to them. The mapper is scoped | Throws `DomainEventConfigurationException` for the same mapper of the same aggregate |
 | `AddDomainEventCheck<TDbContext>()` | Once per `DbContext` that stores aggregates which collect events. The context must take part in NEvo transactions (`AddTransactionalDbContext`). Not for pooled contexts | No effect |
 | Domain event handler | Like every handler: `services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(X)))` | – |
 
@@ -234,7 +241,8 @@ IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection servi
 
 | Situation | Applies to |
 |---|---|
-| `AddIntegrationEventMapper<TAggregate, TMapper>` called with an interface, a class implementing neither `IDomainEventSource` nor `IAggregateRoot<TId>`, or a duplicate `TAggregate` | All (at registration) |
+| `AddIntegrationEvent` or `AddIntegrationEventMapper` with an aggregate that is an interface, or a class implementing neither `IDomainEventSource` nor `IAggregateRoot<TId>` | All (at registration) |
+| `AddIntegrationEvent` for an abstract event or an interface, or twice for the same event of an aggregate; `AddIntegrationEventMapper` twice for the same mapper of an aggregate | All (at registration) |
 | A domain event handler asks for `RequiresNew` or `Suppress`, by attribute or with `ForHandler<T>` | All (at start) |
 | An `IEventHandler<T>` handles a type that is a domain event (old form) | All (at start) |
 | A handler for an abstract event or an interface | All (at start) |
@@ -325,7 +333,7 @@ public void WithdrawProposal_WithAProposal_GivesUpItsHold()
 }
 ```
 
-### Module: handler, mapper, registration
+### Module: handler, integration events, registration
 
 ```csharp
 public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, ReservationsDbContext db, IDomainEventDispatcher domainEvents)
@@ -339,34 +347,18 @@ public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, Reservat
                 .BindAsync(_ => domainEvents.DispatchAsync(reservation, ct)));
 }
 
-internal sealed class ReservationEventMapper : IIntegrationEventMapper<Reservation>
+// ReservationIntegrationEvents.cs: what leaves the domain, next to the code of the domain
+internal static class ReservationIntegrationEvents
 {
-    // Cancelling gives up up to two holds. Other modules hear one event, as today.
-    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
-    {
-        var published = new List<Event>();
-        foreach (var domainEvent in raised)
-        {
-            switch (domainEvent)
-            {
-                case HoldGivenUp givenUp:
-                    published.Add(new PeriodGivenUp(givenUp.Reservation.Value, givenUp.Hold.Value));
-                    break;
-
-                case Cancelled cancelled:
-                    // Says everything: whoever hears it gives up all periods of the reservation.
-                    return [new ReservationCancelled(cancelled.Reservation.Value)];
-            }
-        }
-
-        return published;
-    }
+    public static IServiceCollection AddReservationIntegrationEvents(this IServiceCollection services) => services
+        .AddIntegrationEvent<Reservation, HoldGivenUp>(e => new PeriodGivenUp(e.Reservation.Value, e.Hold.Value))
+        .AddIntegrationEvent<Reservation, Cancelled>(e => new ReservationCancelled(e.Reservation.Value));
 }
 
-// AddReservations()
+// AddReservations(): the host registers the whole module with this one call
 services.AddDomainEvents();
 services.AddDomainEventCheck<ReservationsDbContext>();
-services.AddIntegrationEventMapper<Reservation, ReservationEventMapper>();
+services.AddReservationIntegrationEvents();
 ```
 
 ### Typed ids in EF Core and permissions
@@ -408,22 +400,38 @@ public abstract record DocumentDomainEvent(Guid DocumentId) : IAggregateEvent<Do
 // Only when other modules or services have to know:
 public sealed record DocumentWasApproved(Guid DocumentId) : Event;
 
-public sealed class DocumentEventMapper : IIntegrationEventMapper<Document>
+internal static class DocumentIntegrationEvents
+{
+    // Others may rely on an approved document only, so a draft and its changes are not announced.
+    public static IServiceCollection AddDocumentIntegrationEvents(this IServiceCollection services) => services
+        .AddIntegrationEvent<Document, DocumentApproved>(e => new DocumentWasApproved(e.DocumentId));
+}
+
+services.AddEventSourcing(typeof(Document));                          // no transaction and no check needed
+services.AddDocumentIntegrationEvents();
+```
+
+### A mapper: when one line per event is not enough
+
+An aggregate can have several, each for one purpose, and single lines next to them. The complete example, with two slices that add to one aggregate, is in
+[Readable code](code-readability.md#2-announcing-events-when-one-line-is-not-enough).
+
+```csharp
+/// <summary>A header with its lines: the warehouse can pack only a complete order, so it gets one event and not one per line.</summary>
+internal sealed class OrderWithLinesMapper : IIntegrationEventMapper<Order>
 {
     public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
     {
-        foreach (var domainEvent in raised)
+        var lines = raised.OfType<LineAdded>().Select(line => new OrderWasPlaced.Line(line.Product, line.Quantity)).ToList();
+        foreach (var placed in raised.OfType<OrderPlaced>())
         {
-            if (domainEvent is DocumentApproved approved)
-            {
-                yield return new DocumentWasApproved(approved.DocumentId);
-            }
+            yield return new OrderWasPlaced(placed.Order, placed.Customer, lines);
         }
     }
 }
 
-services.AddEventSourcing(typeof(Document));                          // no transaction and no check needed
-services.AddIntegrationEventMapper<Document, DocumentEventMapper>();
+services.AddIntegrationEventMapper<Order, OrderWithLinesMapper>();
+services.AddIntegrationEvent<Order, OrderCancelled>(e => new OrderWasCancelled(e.Order));
 ```
 
 ### Why each type exists (AC11)
@@ -436,7 +444,8 @@ services.AddIntegrationEventMapper<Document, DocumentEventMapper>();
 | `ITypedId<,>`, `ConvertTypedIds` | **Replace** one converter per id and context (`HoldId` alone is mapped in three places). **Prevent** swapped ids: `Room.Hold` takes three `Guid` in a row |
 | `Refusal`, `ToException` | **Replace** the same type and translation in Availability and Reservations |
 | `IDomainEventHandler<T>` | **Replaces** the audit entry in four maintenance handlers |
-| `IIntegrationEventMapper<T>` | **Replaces** the decision which event to publish, spread over four reservation handlers. **Prevents** a private event of an event-sourced aggregate from becoming public |
+| `AddIntegrationEvent` (a method, no type) | **Replaces** the mapper class in Booking and in Documents, and the decision which event to publish, spread over four reservation handlers. **Prevents** a private event from becoming public by accident |
+| `IIntegrationEventMapper<T>` | **Replaces** nothing in Booking. **Prevents** many small messages where receivers need one: a header with its lines, a summary, the last value |
 | `IDomainEventDispatcher` | **Prevents** a failed handler from being ignored, and events from being published twice |
 | `DomainEventOptions` | **Prevents** losing events silently, and still allows hosts without EF Core |
 | `DomainEventConfigurationException` | **Prevents** the mistakes of the start/registration table across `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`, and lets tests tell them from a failing handler |
@@ -457,7 +466,7 @@ services.AddIntegrationEventMapper<Document, DocumentEventMapper>();
 | `IProjectable<TId>` removed | Nobody in this repository uses it directly | `IEntity<TId>` | Does not compile |
 | Aggregate events must **not** derive from `Event` (until now they had to) | Every event of an event-sourced aggregate | Remove `: Event` | The host does not start, or the executor refuses the event before storing it |
 | `Id` and `CreatedAt` of aggregate events are gone | Code and tests that read them; owners of an `IEventStreamStore` | A time that matters to the business becomes a property of the event, filled from the command. Technical values belong to the record of the store | Does not compile. **A store that serializes events must keep both values itself if it needs them** |
-| Aggregate events are no longer published | `IEventHandler<T>` for them, receivers in other hosts, outbox routes | Inside the bounded context: `IDomainEventHandler<T>`. For others: an integration event and a mapper | `IEventHandler<T>` does not compile, a route stops the start. **A receiver in another host simply hears nothing**: check them by hand |
+| Aggregate events are no longer published | `IEventHandler<T>` for them, receivers in other hosts, outbox routes | Inside the bounded context: `IDomainEventHandler<T>`. For others: an integration event and a line with `AddIntegrationEvent`, or a mapper | `IEventHandler<T>` does not compile, a route stops the start. **A receiver in another host simply hears nothing**: check them by hand |
 | Constructor of `EventSourcedCommandExecutor` takes `IDomainEventDispatcher` | Code and tests that create it by hand | Pass the dispatcher or a test double | Does not compile |
 
 *Run*: the Documents example and all 85 tests of `NEvo.Ddd.EventSourcing.Tests` and `NEvo.EventSourcingExample.Tests` pass on the prototype after exactly these steps.

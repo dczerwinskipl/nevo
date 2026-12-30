@@ -256,45 +256,24 @@ There is no check at run time that compares modules. NEvo does not know what a m
 
 ### From domain events to integration events (Q4)
 
-**The group is one dispatch call.** One mapper per aggregate sees all events of the call and returns none, one or several integration events. An event it does not
-mention stays private.
+**The group is one dispatch call.** A mapper sees all events of the call and returns none, one or several integration events. An event that nobody maps stays private.
+Since the owner's answers of 2026-12-30 the simple case is one line per event, and an aggregate can have several mappers
+([D32 to D34](decisions.md#approved-decision--basis), examples in [Readable code](code-readability.md#1-announcing-events-the-simple-case)).
 
-```csharp
-// Not binding. Cancelling gives up up to two holds; other modules hear one event, as today.
-public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
-{
-    var published = new List<Event>();
-    foreach (var domainEvent in raised)
-    {
-        switch (domainEvent)
-        {
-            case HoldGivenUp givenUp:
-                published.Add(new PeriodGivenUp(givenUp.Reservation.Value, givenUp.Hold.Value));
-                break;
-
-            case Cancelled cancelled:
-                // Says everything: whoever hears it gives up all periods of the reservation.
-                return [new ReservationCancelled(cancelled.Reservation.Value)];
-        }
-    }
-
-    return published;
-}
-```
-
-**Splitting the call changes the result.** With this mapper and the events `HoldGivenUp` and `Cancelled`:
+**Splitting the call changes the result of a mapper that joins events.** With one that makes one `StockLevelChanged` of all `StockMoved`:
 
 | Handler | The mapper sees | Other modules hear |
 |---|---|---|
-| Dispatches once at the end | `[HoldGivenUp, Cancelled]` | `ReservationCancelled` |
-| Dispatches after each step | `[HoldGivenUp]`, then `[Cancelled]` | `PeriodGivenUp` and `ReservationCancelled` |
+| Dispatches once at the end | `[StockMoved, StockMoved]` | One `StockLevelChanged` |
+| Dispatches after each step | `[StockMoved]`, then `[StockMoved]` | Two `StockLevelChanged` |
 
 Both are valid programs. The guide gets this example and a rule of thumb: dispatch once, unless something must happen in between. The prototype confirmed that two calls give two groups (*run*).
+Single lines are not affected: one event becomes one event, however the call is split.
 
 | Option | Verdict |
 |---|---|
 | **A mapper that sees the group** | Approved: the only one that joins several events. Plain code, tested without a host |
-| Declared pairs (`Map<X>().To(...)`) | Shorter for one to one, but cannot join. Not added |
+| One line per event (`AddIntegrationEvent`) | First rejected, because it cannot join events. **Added later on the owner's request**, next to the mapper: most events are one to one, and a class for them is ceremony |
 | A domain event handler that publishes | Always possible, needs nothing new. For the rare case that needs a database query |
 | Group per command | Needs the list per handler of model B, and crosses modules in the monolith |
 

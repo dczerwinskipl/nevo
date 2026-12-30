@@ -14,7 +14,7 @@ the list of errors are in the [API draft](api-draft.md).
 | `AggregateRoot<TId>` | `NEvo.Ddd` | Keeps the raised events, in order |
 | `IDomainEventDispatcher` | `NEvo.Messaging.Ddd` | Takes the events, runs the handlers, calls the mapper, publishes the result |
 | `IDomainEventHandler<T>` | Application | Reacts inside the bounded context, in the transaction of the command |
-| `IIntegrationEventMapper<TAggregate>` | Application | Decides what other modules and services hear |
+| `AddIntegrationEvent`, `IIntegrationEventMapper<TAggregate>` | Application, in the slice of the domain | Decide what other modules and services hear: one line per event, or a class that sees all events of the dispatch |
 | Domain event message | `NEvo.Messaging.Ddd`, internal | Carries a plain event through NEvo's pipeline |
 | In-process message | `NEvo.Messaging`, internal | The mark by which the pipeline knows: never leave the host, never go into the inbox |
 | `ITransactionValidator` | `NEvo.Transactions` | General question before a commit. Knows neither DDD nor EF Core |
@@ -115,14 +115,17 @@ sequenceDiagram
 | I1 | Events are handled in the order they were raised, one after the other. Each goes to all its handlers before the next one starts | *run* |
 | I2 | Events leave the aggregate when a round starts, before its first handler. They are never put back, not even after a failure | *run* |
 | I3 | A new event on the **same** aggregate joins the running dispatch. The mapper runs **once**, at the end, and sees all events of the call | *run* |
-| I4 | A handler that dispatches the aggregate **that is being dispatched** while its domain events are being handled joins the running dispatch: its call returns success at once, and the outer dispatch handles the new events. Once the mapper finishes and integration events are being published, the running dispatch for that aggregate has ended, so a dispatch during in-process publishing starts a new group of its own (still in the same transaction). The 32-round loop guard counts rounds within a single dispatch call only, not across separate groups started from integration event handlers | *run* for domain event phase; publishing phase settled by D21/F17 (not yet run) |
+| I4 | A handler that dispatches the aggregate **that is being dispatched** while its domain events are being handled joins the running dispatch: its call returns success at once, and the outer dispatch handles the new events. Once the mapper finishes and integration events are being published, the running dispatch for that aggregate has ended, so a dispatch during in-process publishing starts a new group of its own (still in the same transaction). The 32-round loop guard counts rounds within a single dispatch call only, not across separate groups started from integration event handlers | *run*, both phases: `Dispatch_HandlerDispatchesTheSameAggregate_ReturnsAtOnceAndTheOuterDispatchHandles` covers the first, `Dispatch_IntegrationHandlerDispatchesTheSameAggregate_StartsAGroupOfItsOwn` the second |
 | I5 | A handler that changes **another** aggregate dispatches that one itself, as a group of its own. If it forgets, the check reports it | *run* |
 | I6 | A second dispatch of the same aggregate finds nothing and does nothing. New events since then form a new group | *run* |
 | I7 | Handlers of domain events work in the transaction and the `DbContext` of the command. Nobody can configure that away | *run* |
 | I8 | A domain event never leaves the host and is never stored in the outbox or the inbox | *run* for the inbox and `/dispatch`, *read* for the outbox |
 
-**The group for the mapper is one dispatch call.** Splitting the call can change the integration events: `[HoldGivenUp, Cancelled]` becomes one `ReservationCancelled`, but dispatched one by one they become
-`PeriodGivenUp` and `ReservationCancelled`. The guide says: dispatch once, unless something must happen in between.
+**The group for a mapper is one dispatch call.** Splitting the call can change the result of a mapper that joins events: twenty `StockMoved` become one `StockLevelChanged`, but dispatched one by one they become
+twenty. The guide says: dispatch once, unless something must happen in between. Events announced with a single line (`AddIntegrationEvent`) are not affected.
+
+**What an aggregate announces** can come from several places: single lines and any number of mappers (D33, D34). Single events are published first, in the order raised, then the result of each mapper, in
+the order of registration (*run*). All of it stands in the slice of the module, and the module registers itself with one call.
 
 ### Order in the Booking handlers
 
@@ -134,10 +137,10 @@ The order that exists today stays (R6). Handlers save first, so that an own erro
 | `ChangeReservationPeriod` | save, `HoldRoom`, **then dispatch**. If the dispatch fails, the new hold is released | `HoldGivenUp` for an earlier proposal | `PeriodGivenUp` |
 | `WithdrawPeriodChange` | save, dispatch | `HoldGivenUp` | `PeriodGivenUp` |
 | `ConfirmReservation` | save, **dispatch, then** `ConfirmClaim` | `HoldGivenUp` for the old period | `PeriodGivenUp` |
-| `CancelReservation` | save, dispatch | `HoldGivenUp` for each hold, `Cancelled` | One `ReservationCancelled` |
+| `CancelReservation` | save, dispatch | `Cancelled`, which ends every hold (D32) | `ReservationCancelled` |
 | The four maintenance commands | save, dispatch | `MaintenancePlanned`, `-Changed`, `-Completed`, `-Cancelled` | None. One handler class writes the audit entry |
 
-The audit entry is now written after the save instead of before it, still inside the audited operation, whose records are stored when the operation ends (*read*). This needs an early test.
+The audit entry is now written after the save instead of before it, still inside the audited operation, whose records are stored when the operation ends (*run*: `MonolithMaintenanceAuditTests.PlanMaintenance_EntryRecordedAfterTheSave_IsStoredWithTheCommit`).
 
 ### Typed ids
 
@@ -224,7 +227,7 @@ in-memory store). A durable store has to take part in the NEvo transaction; that
 
 | Document | Change |
 |---|---|
-| **New:** `docs/usage/domain-driven-design.md` | When to use DDD and when not; the building blocks; host-level `DomainEventOptions`; life of an event; the group of the mapper with the split example; typed ids and their limits (including in-memory sorting); what the check does not see; every pattern of R4 with a verdict and a compiled example |
+| **New:** `docs/usage/domain-driven-design.md` | When to use DDD and when not; the building blocks; host-level `DomainEventOptions`; life of an event; integration events from the simplest case (one line), through leaving events out, to joining them, with the split example and the limit of one dispatch; registration in the slice; typed ids and their limits (including in-memory sorting); what the check does not see; every pattern of R4 with a verdict and a compiled example |
 | **New:** package references `NEvo.Ddd.md`, `NEvo.Messaging.Ddd.md`, `NEvo.Ddd.EntityFramework.md` | |
 | `docs/development/package-boundaries.md`, `architecture-overview.md`, `docs/reference/packages/classification.md` | New packages in the graph. `NEvo.Ddd` references nothing. The sentence that event sourcing should not drive refactoring |
 | `docs/development/event-sourcing.md`, `docs/usage/event-sourcing.md`, reference of `NEvo.Ddd.EventSourcing` | Events are plain and private; the mapper; where id and time come from; migration note |
@@ -247,13 +250,13 @@ New test projects: `NEvo.Ddd.Tests`, `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.Entit
 | Hosts without DDD | Existing tests of Transactions, Messaging and both EF packages stay unchanged and pass; a test that no DDD assembly is loaded | AC1, AC16 |
 | Rules and events of the aggregates | Unit tests of the Booking domain projects, `DomainEvents.Should().Equal(...)` | AC2 |
 | Life of an event | One test per rule I1 to I8 (including I4 during publishing) and per row of the failure table (including D27 publisher error preservation) | AC3, AC15 |
-| Mapper | None, one and several events; one and two dispatches; invalid/duplicate registration (D28); both styles | AC4 |
+| Integration events | None, one and several events; one and two dispatches; single lines and several mappers together, and their order; invalid or repeated registration (D28, D34); both styles | AC4 |
 | In-process message | One test per row of its seven-row table, with host defaults that would break it | AC6 |
 | Validators | One test per row of the check table, some with `Category=SqlServer`; a validator that throws; two validators; none | AC7, AC16 |
 | Errors at start & registration | One test per row of the start/registration table in the [API draft](api-draft.md#di-registration--configuration), asserting `DomainEventConfigurationException` | AC7, AC14 |
 | Event sourcing | Existing tests with migrated events; old event class, handler and route are reported | AC14 |
 | Typed ids | Filter, permission scope in a query and on one object, audit, order key, text; JSON of the contracts | AC17 |
-| Readable code | Each change of the [list](code-readability.md#all-changes) is made; the existing tests pass and no test file changes; the reviewer checks later code against the eight rules | AC18 |
+| Readable code | Each change of the [list](code-readability.md#all-changes) is made; the existing tests pass, and only the [named ones](code-readability.md#tests-that-change) change; the reviewer checks later code against the eight rules | AC18 |
 | Booking | All scenarios in both setups; pending model changes; references of the projects | AC5, AC8, AC9, AC10 |
 
 ### Suggested order of work
@@ -266,7 +269,7 @@ Each step leaves the build green. Moves are separate from changes of behaviour.
 4. `NEvo.Ddd.EntityFramework`.
 5. Event sourcing uses the dispatcher; events become plain.
 6. Booking: Reservations, then Availability. The test for audit entries after the save comes first in Availability.
-7. [Readable code](code-readability.md#preparing-the-fix): the guideline and the framework, then or in parallel Booking and Documents. No test changes. Steps 1 to 6 are implemented; this one comes before the rest,
+7. [Readable code](code-readability.md#preparing-the-fix): the guideline and the framework with the new way to announce events, then Booking and Documents. Steps 1 to 6 are implemented; this one comes before the rest,
    because samples and guides copy the code.
 8. Tests of Booking by the new standard, samples, guide.
 
@@ -274,8 +277,7 @@ Each step leaves the build green. Moves are separate from changes of behaviour.
 
 | Risk | What to do |
 |---|---|
-| Audit entries after the save (*read*, not run) | Test it before the other maintenance handlers are changed |
 | Races on SQL Server with the longer transaction | Existing tests with `Category=SqlServer`, both setups |
-| A new domain event that nobody maps is silently private | By design. A unit test for each mapper; the guide says so |
+| A new domain event that nobody maps is silently private | By design. A test of what each module announces; the guide says so |
 | Users of event sourcing outside this repository: a receiver in another host hears nothing after the upgrade | Migration note |
 | CI builds the leftover project `tests/NEvo.Ddd.EventSourcing` by its path | Deferred outside this Specification (CI kept untouched per owner decision) |

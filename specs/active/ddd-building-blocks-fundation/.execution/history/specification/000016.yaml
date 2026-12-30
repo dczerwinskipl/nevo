@@ -1,0 +1,147 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: api-and-design
+attempt: 3
+sequence: 16
+startedAt: 2026-12-30T15:15:34.108Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+hostData:
+  kind: agent-attempt
+  attemptId: 356131b7-1e60-4db8-a3e1-546c9733d364
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: 7fda86fe793da64d75baa5078c9943b0248b395c5cb8c80d061863c06fc25e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T15:57:26.815Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+requestDigest: e7dc56ffc6670acdfd0e78db53cacbe040913366af8a9a4e17dc0f410c7b837a
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    **Task of this attempt:** the owner rejected the proposed mapper (F33); also F34 to F36.
+
+    ## What the owner decided in this Session (2026-12-30)
+    1. "Easy to use, but flexible": trivial examples, and no limits for the hard cases.
+    2. A helper only when it really saves work. They approved `AddIntegrationEvent` next to the mapper class, under these conditions: what leaves the domain is domain logic and stands in its vertical slice; the domain registers as a whole; mappings can be added from several places; own aggregators of events stay possible (last value, a summary instead of 20 events, a header with its lines).
+
+    ## Done
+    - **New public API:** `AddIntegrationEvent<TAggregate, TDomainEvent>(map)`, one line per event. An aggregate can now have **several** mappers; before, a second one was refused. `IIntegrationEventMapper` is unchanged.
+    - `Cancel()` raises only `Cancelled`. Other modules hear the same as today.
+    - `code-readability.md`: examples 1, 2 and 6, F-1, F-3, F-7, B-1, B-7, N-1 to N-3, tests that change, order of the fix, evidence. `decisions.md`: D28, D31 to D34. `api-draft.md`: signatures, lookup rules, registration, errors, examples. `architecture.md`, `solution-options.md`, `overview.md` (R10, R24, R25, AC4, AC18) follow.
+    - **The code in the repository is not changed.**
+
+    ## Checks, on a copy of the code of commit 58bf77fb (`.nevo/local/scratch/readable/`)
+    - `dotnet build NEvo.sln`: 0 errors.
+    - `dotnet test --no-build` in parts, none skipped, all passed in the end (see the next points for what had to be repeated): Booking 414 (416 - 3 + 1, SQL Server included), Messaging.EntityFramework 267, Messaging 226, Transactions 123, Messaging.Cqrs 109, Ddd.EventSourcing 89, Messaging.Ddd 80, Ddd.EntityFramework 59, EntityFramework 29, Core 24, Ddd 23, Documentation.Samples 21, Messaging.Audit 15, EventSourcingExample 12, Transactions.Independence 3.
+    - Way B (`Cancel()` unchanged, every event sent) was run too: `AnEventWhoseAnswerIsLost_IsDeliveredAgain_AndHandledOnce` fails twice, because it expects one message in the outbox.
+    - One run in parallel processes had two failures "address already in use" in service scenarios; both classes passed when repeated in one process. Run the service tests of Booking in at most two processes.
+    - `OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` failed once with five processes at the same time (limit one minute, 4 ms late). Alone it passed three times, then the whole project passed.
+    - Not run: IAM, web, authorization and audit tests other than Messaging.Audit.
+    - `specs documents validate`: valid. Links and anchors: checked.
+
+    ## For the breakdown
+    1. New Task "framework and guideline": N-1, N-2, F-1 to F-9, coding conventions. After the review of `migrate-event-sourcing-to-ddd`.
+    2. New Task "Booking and Documents": B-1 to B-7. After 1, before `standardize-booking-tests`.
+    3. `add-ddd-documentation-samples`, line 19: replace the "minimal mapper snippet, if helpful" with N-3 (Ordering, two slices on one aggregate, header with lines, stock summary). After 1.
+    4. `write-ddd-usage-guides-and-walkthroughs`, lines 12, 15, 25, 28: the split example is now the stock summary, not Booking; start with one line per event, then leaving out, then joining; registration in the slice; the limit of one dispatch.
+    5. `update-framework-architecture-docs`, lines 23 and 38: `AddIntegrationEvent`, several mappers.
+    6. The finished Tasks still describe the old mapper. That is history; do not edit them.
+    7. Open notes, left open: `ef34a343` (small fix in `MessageAudit.cs` with `InProcessMessage.TypeOf(message).Name`; `NEvo.Messaging.Audit` already has internal access; changes behaviour, so not part of the cleanup) and `b06baad4` (existed before; I recommend a row in the known issues).
+
+    ## Assumptions
+    - Order of publishing: single events first, in the order raised, then each mapper in the order of registration.
+    - The rule for derived aggregates stays: the first type with any registration is used alone. A line for `EditableDocument` therefore replaces those of `Document`. The API draft says so in bold.
+    - The same event or the same mapper twice is refused, because it is almost always a double registration.
+    - The reason why Documents announces only the approval ("others may rely on an approved document only") is mine. The owner may want another one.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F33
+        change: addressed
+        text: "I asked the owner again with both ways built and run. They chose way A and more: the simple case must be one line, mappings must be possible from several places of a module, own aggregators must stay possible, and the module registers itself as a whole. Result: Cancel() raises only Cancelled; new method AddIntegrationEvent<TAggregate, TDomainEvent> (approved by the owner, no reflection); an aggregate can have several mappers. Decisions D32 (rewritten), D33, D34; examples 1 and 2 in code-readability.md; all documents changed. Joining is now shown with a shop in samples (header with lines, stock summary), each with its business reason. Documents says in a comment why a draft is not announced. D31 and AC18 name the five tests that change. The Tasks to change are listed in the feedback."
+      - id: F34
+        change: addressed
+        text: "The check is before the filter again: both extractors pass their methods through MessageEvents.ThrowOnMessageEvent(), a foreach with an if, so there is no throw inside Select. A new test with your two cases (no command, command in second place) passes on today's code and on the proposal."
+      - id: F35
+        change: addressed
+        text: 'Both errors are now returned with an early return, and nothing is thrown to be caught by the wrapper. The form "handled.Case is Exception" is gone: handling and mapping are two methods. Example 6 shows the new code.'
+      - id: F36
+        change: addressed
+        text: architecture.md names the tests as evidence in I4 and for the audit entry after the save. The entry in the list of risks is removed.

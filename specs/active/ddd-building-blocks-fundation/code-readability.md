@@ -1,10 +1,10 @@
 # Readable code: review and proposed changes
 
 The owner asked for a review of the code written so far, for better examples, and for a plan to fix it. `ReservationEventMapper.Map` was one example; this document covers all of
-the changed code. The rules are decided in [D30 to D32](decisions.md#approved-decision--basis).
+the changed code. The rules are decided in [D30 to D34](decisions.md#approved-decision--basis).
 
-**State.** Nothing in the repository is fixed yet. Every "after" below was applied to a copy of the repository, which builds, and the existing tests pass there **without a change to any
-test**. See [Evidence](#evidence).
+**State.** Nothing in the repository is fixed yet. Every "after" below was applied to a copy of the repository, which builds and passes its tests. The cleanup needs no change to a test. The new way to
+announce events does; the [tests that change](#tests-that-change) are named. See [Evidence](#evidence).
 
 ## What we found
 
@@ -33,7 +33,8 @@ This text replaces the last bullet of "The `Either<Exception, T>` convention" in
 Write a business rule so that a reader who knows the business, but not LINQ or LanguageExt, can follow it.
 
 1. **Decide with statements.** When each element of a list needs its own decision, write one `foreach` with a `switch` or
-   an `if`. LINQ is for plain filtering, sorting and projection. Read a list once, unless two named passes are clearer.
+   an `if`, and `yield return` each result. Do not collect results and drop them later. LINQ is for plain filtering, sorting
+   and projection. Read a list once, unless two named passes are clearer.
 2. **A ternary chooses between two simple values.** No nesting, no `throw`, and no pattern that
    declares a variable around a LINQ query.
 3. **At most one lambda inside another.** Otherwise give the inner pipeline a name: a private method that says what it does.
@@ -50,9 +51,16 @@ The goal is not fewer lines. `foreach` is often longer, and that is fine.
 
 ## Examples: before and after
 
-### 1. The mapper of Reservations
+### 1. Announcing events: the simple case
 
-Before: the reader has to know that `SingleOrDefault() is { } x ? … : …` means "if there is one", and the list is read twice.
+**The owner's rules** ([D32 to D34](decisions.md#approved-decision--basis)):
+
+- One domain event in, one integration event out is the basis. It must cost one line.
+- In the examples every domain event is announced, unless there is a business reason to leave it out or to join it. A comment says the reason.
+- An event is never dropped because another one is in the same group.
+- What leaves the domain is a domain decision. It stands in the module, in the slice it belongs to, and the module registers itself as a whole.
+
+Before, in Booking: a class with one expression that hides the decision, and that throws `HoldGivenUp` away when `Cancelled` is in the group.
 
 ```csharp
 public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised) =>
@@ -61,52 +69,114 @@ public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised) =>
         : raised.OfType<HoldGivenUp>().Select(given => new PeriodGivenUp(given.Reservation.Value, given.Hold.Value));
 ```
 
-After: one `case` per domain event. A new event is one more `case`.
+After: no class, no loop. What is left is the decision itself, in `ReservationIntegrationEvents.cs`. `AddReservations()` calls it, so a host still registers the whole module with one call.
 
 ```csharp
-public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
+internal static class ReservationIntegrationEvents
 {
-    var published = new List<Event>();
-    foreach (var domainEvent in raised)
-    {
-        switch (domainEvent)
-        {
-            case HoldGivenUp givenUp:
-                published.Add(new PeriodGivenUp(givenUp.Reservation.Value, givenUp.Hold.Value));
-                break;
-
-            case Cancelled cancelled:
-                // Says everything: whoever hears it gives up all periods of the reservation.
-                return [new ReservationCancelled(cancelled.Reservation.Value)];
-        }
-    }
-
-    return published;
+    public static IServiceCollection AddReservationIntegrationEvents(this IServiceCollection services) => services
+        .AddIntegrationEvent<Reservation, HoldGivenUp>(e => new PeriodGivenUp(e.Reservation.Value, e.Hold.Value))
+        .AddIntegrationEvent<Reservation, Cancelled>(e => new ReservationCancelled(e.Reservation.Value));
 }
 ```
 
-*One difference that cannot be reached:* two `Cancelled` events in one group threw before; now the first one counts. A reservation is cancelled only once, because `Cancel()` refuses the
-second time.
+`Cancel()` now raises only `Cancelled`, because "cancelled" already says that every hold is given up. Other modules hear exactly what they hear today: one `ReservationCancelled`, whose handler
+frees all claims of the reservation.
 
-*Considered and rejected:* `Cancel()` could raise only `Cancelled`, and the mapper would need no special case. It would change the approved events, and Booking would lose its example of
-several domain events that become one integration event (R10, AC4).
-
-### 2. The mapper of Documents
-
-The one-liner was readable, but every reader copies it, and it does not grow to a second event. After:
+Leaving events out looks the same: what has no line stays private. In Documents:
 
 ```csharp
-public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
+internal static class DocumentIntegrationEvents
 {
-    foreach (var domainEvent in raised)
+    // Others may rely on an approved document only, so a draft and its changes are not announced.
+    public static IServiceCollection AddDocumentIntegrationEvents(this IServiceCollection services) => services
+        .AddIntegrationEvent<Document, DocumentApproved>(e => new DocumentWasApproved(e.DocumentId));
+}
+```
+
+Copying the data by hand is on purpose. This is where a typed id becomes a `Guid` and where somebody decides what others may see. Copying by property name would need reflection, which the
+owner ruled out.
+
+### 2. Announcing events: when one line is not enough
+
+When the result depends on several events, write a mapper. It sees all events of one dispatch and is an ordinary class: it can join, sum up, take the last one, make several events of one, or
+use services from its constructor. **An aggregate can have several mappers, each for one purpose, next to its single lines.** These examples go into `samples`, with a shop as the domain.
+
+A header with its lines:
+
+```csharp
+/// <summary>A header with its lines: the warehouse can pack only a complete order, so it gets one event and not one per line.</summary>
+internal sealed class OrderWithLinesMapper : IIntegrationEventMapper<Order>
+{
+    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
     {
-        if (domainEvent is DocumentApproved approved)
+        var lines = raised.OfType<LineAdded>().Select(line => new OrderWasPlaced.Line(line.Product, line.Quantity)).ToList();
+        foreach (var placed in raised.OfType<OrderPlaced>())
         {
-            yield return new DocumentWasApproved(approved.DocumentId);
+            yield return new OrderWasPlaced(placed.Order, placed.Customer, lines);
         }
     }
 }
 ```
+
+A summary instead of twenty events:
+
+```csharp
+/// <summary>Twenty moves in one delivery are one change for others, so that they do not calculate twenty times.</summary>
+internal sealed class StockSummaryMapper : IIntegrationEventMapper<Product>
+{
+    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
+    {
+        var moves = raised.OfType<StockMoved>().ToList();
+        if (moves.Count > 0)
+        {
+            var last = moves[^1];
+            yield return new StockLevelChanged(last.Product, moves.Sum(move => move.Quantity), last.NewLevel);
+        }
+    }
+}
+```
+
+Each slice registers what it announces, also when two slices add to the same aggregate. The module puts them together:
+
+```csharp
+// CancelOrder.cs
+internal static class CancelOrder
+{
+    // The simplest case: one event becomes one event.
+    public static IServiceCollection AddCancelOrder(this IServiceCollection services) => services
+        .AddIntegrationEvent<Order, OrderCancelled>(e => new OrderWasCancelled(e.Order));
+}
+
+// PlaceOrder.cs, the same aggregate
+internal static class PlaceOrder
+{
+    public static IServiceCollection AddPlaceOrder(this IServiceCollection services) => services
+        .AddIntegrationEventMapper<Order, OrderWithLinesMapper>();
+}
+
+// OrderingModule.cs
+public static class OrderingModule
+{
+    /// <summary>The whole domain. The host calls only this; each slice registers what it announces.</summary>
+    public static IServiceCollection AddOrdering(this IServiceCollection services) => services
+        .AddDomainEvents()
+        .AddPlaceOrder()
+        .AddCancelOrder()
+        .AddMoveStock();
+}
+```
+
+**The limit is one dispatch.** "The last reading of a sensor in every hour" crosses many commands, so no mapper sees it. There a domain event handler collects the readings in a state of its own, and a
+job or a command announces the result. That is application code; the guide says so.
+
+*Considered and rejected:*
+
+| Idea | Why not |
+|---|---|
+| A base class with `Publish<T>(…)` in its constructor | Still a class and a registration, so it saves little |
+| `foreach` with `yield return` in every module | Fine for two events, but 17 lines around the same two decisions. It stays possible: it is a mapper |
+| `Cancel()` stays, and every event is announced | Other modules get two or three messages instead of one. A test of repeated delivery between the services fails, because it counts the messages (*run*) |
 
 ### 3. Rules of an aggregate
 
@@ -299,15 +369,24 @@ var page = stillHaveTime.Concat(ranOut)
 The hardest class to read. Before: `RunAsync` takes the callbacks `take` and `mapped`; a local function `StopTracking` runs in two places, guarded by a flag; an error is marked in eight places
 through `Doom` and `Doomed`; the second `DispatchAsync` builds a fake queue so that it fits.
 
-After: the three phases are three calls, tracking is a plain `try`/`finally` around the first two, and the transaction is marked in one place.
+After: the phases are plain calls, tracking is one `try`/`finally` around handling and mapping, and the transaction is marked in one place. An error is returned, not thrown.
 
 ```csharp
 public Task<Either<Exception, Unit>> DispatchAsync(IDomainEventSource aggregate, CancellationToken cancellationToken)
     => RollBackOnFailureAsync(async () =>
     {
         ArgumentNullException.ThrowIfNull(aggregate);
-        ThrowIfMisconfigured();
-        ThrowIfTransactionIsMissing(aggregate);
+        if (startupValidator.Error is { } configurationError)
+        {
+            return configurationError;
+        }
+
+        if (RequiresTransaction && Transaction is null)
+        {
+            return new DomainEventConfigurationException(
+                $"The domain events of '{aggregate.GetType().FullName}' are dispatched without a transaction. "
+                + "Run the command in one, or set DomainEventOptions.RequireTransaction = false.");
+        }
 
         // A handler dispatches the aggregate that is being handled: the running dispatch takes its new events.
         if (_handling.Contains(aggregate))
@@ -315,7 +394,7 @@ public Task<Either<Exception, Unit>> DispatchAsync(IDomainEventSource aggregate,
             return Unit.Default;
         }
 
-        return await HandleWaitingEventsAsync(aggregate, cancellationToken)
+        return await HandleAndMapAsync(aggregate, cancellationToken)
             .BindAsync(integrationEvents => PublishAsync(integrationEvents, cancellationToken));
     });
 
@@ -323,7 +402,10 @@ public Task<Either<Exception, Unit>> DispatchAsync<TAggregate>(IEnumerable<IDoma
     => RollBackOnFailureAsync(async () =>
     {
         ArgumentNullException.ThrowIfNull(events);
-        ThrowIfMisconfigured();
+        if (startupValidator.Error is { } configurationError)
+        {
+            return configurationError;
+        }
 
         var raised = events.ToArray();
         return await HandleAllAsync(raised, cancellationToken)
@@ -348,46 +430,53 @@ private async Task<Either<Exception, Unit>> RollBackOnFailureAsync(Func<Task<Eit
 }
 
 /// <summary>
-/// Handles the events of the aggregate, and those its handlers raise on it, until none waits. Returns what they mean for
-/// others. While this runs, a dispatch of the same aggregate joins it; when the result is published, it no longer does.
+/// Handles the waiting events and returns what they mean for others. While this runs, a dispatch of the same aggregate joins
+/// it; when the result is published, it no longer does.
 /// </summary>
-private async Task<Either<Exception, Event[]>> HandleWaitingEventsAsync(
-    IDomainEventSource aggregate, CancellationToken cancellationToken)
+private async Task<Either<Exception, Event[]>> HandleAndMapAsync(IDomainEventSource aggregate, CancellationToken cancellationToken)
 {
     _handling.Add(aggregate);
     try
     {
         var raised = new List<IDomainEvent>();
-        var rounds = 0;
-        while (aggregate.TakeDomainEvents() is { Count: > 0 } events)
-        {
-            rounds++;
-            if (rounds > MaxRounds)
-            {
-                return new InvalidOperationException(
-                    $"The handlers of the domain events of '{aggregate.GetType().FullName}' still raise new ones after {MaxRounds} rounds.");
-            }
-
-            var handled = await HandleAllAsync(events, cancellationToken);
-            if (handled.Case is Exception error)
-            {
-                return error;
-            }
-
-            raised.AddRange(events);
-        }
-
-        return MapToIntegrationEvents(aggregate.GetType(), raised);
+        return await HandleUntilNoneWaitsAsync(aggregate, raised, cancellationToken)
+            .MapAsync(_ => MapToIntegrationEvents(aggregate.GetType(), raised));
     }
     finally
     {
         _handling.Remove(aggregate);
     }
 }
+
+/// <summary>Handles the events of the aggregate, and those its handlers raise on it, and adds them to <paramref name="raised"/>.</summary>
+private async Task<Either<Exception, Unit>> HandleUntilNoneWaitsAsync(
+    IDomainEventSource aggregate, List<IDomainEvent> raised, CancellationToken cancellationToken)
+{
+    var rounds = 0;
+    while (aggregate.TakeDomainEvents() is { Count: > 0 } events)
+    {
+        rounds++;
+        if (rounds > MaxRounds)
+        {
+            return new InvalidOperationException(
+                $"The handlers of the domain events of '{aggregate.GetType().FullName}' still raise new ones after {MaxRounds} rounds.");
+        }
+
+        var handled = await HandleAllAsync(events, cancellationToken);
+        if (handled.IsLeft)
+        {
+            return handled;
+        }
+
+        raised.AddRange(events);
+    }
+
+    return Unit.Default;
+}
 ```
 
 The rest are small methods: `HandleAllAsync` (refuses an event that derives from `Event`, then handles in order until the first failure), `HandleAsync` (one event, error unwrapped),
-`MapToIntegrationEvents` (mapper of the class, else of its base class), `PublishAsync` (errors unchanged), `ThrowIfMisconfigured`, `ThrowIfTransactionIsMissing`.
+`MapToIntegrationEvents` (mappings of the class, else of its base class), `PublishAsync` (errors unchanged).
 
 **Must stay:** rules I1 to I8. A dispatch of the same aggregate joins only until the mapper has finished (D21). Errors of the publisher are not unwrapped (D27). A lazy result of the mapper is read
 inside the mapper phase. After 32 rounds there is an error. An empty group calls no mapper.
@@ -470,26 +559,40 @@ private async Task<Either<Exception, T>> RunAndValidateAsync<T>(
 
 | # | File | Rule | Change |
 |---|---|---|---|
+| **New way to announce events** | | | |
+| N-1 | `src/NEvo.Messaging.Ddd/ServiceCollectionExtensions.cs`, `OneToOneMappings.cs` (new, internal) | – | `AddIntegrationEvent<TAggregate, TDomainEvent>(map)`: the simple case in one line |
+| N-2 | The same, `IntegrationEventMapperRegistration.cs`, `DomainEventDispatcher.MapToIntegrationEvents` | – | Several mappers per aggregate. Single lines come first in the order raised, then each mapper in the order of registration |
+| N-3 | `samples/NEvo.Documentation.Samples/Ordering/` (new) | – | Example 2, with tests |
 | **Framework** | | | |
-| F-1 | `src/NEvo.Messaging.Ddd/DomainEventDispatcher.cs` | 5, 8 | Example 6 |
+| F-1 | `src/NEvo.Messaging.Ddd/DomainEventDispatcher.cs` | 4, 5, 8 | Example 6 |
 | F-2 | `src/NEvo.Messaging.Ddd/DomainEventStartupValidator.cs` | 2, 8 | Example 7. `Validate` throws from an `if`, not from a ternary |
-| F-3 | `src/NEvo.Messaging.Ddd/ServiceCollectionExtensions.cs` | 6, 8 | `DomainEventOptions()` → `GetDomainEventOptions()`: a method must not have the name of its type. The two conditions of `AddIntegrationEventMapper` get names: `IsAggregate(type)`, `hasMapper`. The cast `(…)d.ImplementationInstance!` becomes a type pattern |
+| F-3 | `src/NEvo.Messaging.Ddd/ServiceCollectionExtensions.cs` | 6, 8 | `DomainEventOptions()` → `GetDomainEventOptions()`: a method must not have the name of its type. The conditions of `AddIntegrationEventMapper` get names: `ThrowIfNoAggregate`, `IsAggregate`, `isRegistered`. The cast `(…)d.ImplementationInstance!` becomes `OfType` |
 | F-4 | `src/NEvo.Ddd.EntityFramework/UndispatchedDomainEventsValidator.cs` | 4, 8 | Early return instead of a variable `result` that is changed in a nested `if`. `DescribeForgottenEvents` collects the texts with two plain loops |
 | F-5 | `src/NEvo.Ddd.EntityFramework/DomainEventCheckStartupValidator.cs` | 1, 2 | `transactional` / `@checked` → `contextsInTransactions` / `contextsWithCheck`, compared with `Except`. `Unchecked`, which yields one text or none, → `AggregatesThatCollectEvents`, which returns names. `throw` from an `if` |
 | F-6 | `src/NEvo.Ddd.EntityFramework/TypedIdConventions.cs` | 6, 8 | `FindValueType(type)` returns the type of the plain value, or null. `ConvertTypedIds` is then a loop with one `if` |
-| F-7 | `src/NEvo.Ddd.EventSourcing/MessageEvents.cs`, `Deciding/AggregateDeciderExtractor.cs`, `Evolving/AggregateEvolverExtractor.cs` | 2, 7 | Deciders threw from a ternary inside `Select`, evolvers from an `if`. Both now call `MessageEvents.ThrowIfUsed(method, eventType)`. `IsMessage` and the text become private |
+| F-7 | `src/NEvo.Ddd.EventSourcing/MessageEvents.cs`, `Deciding/AggregateDeciderExtractor.cs`, `Evolving/AggregateEvolverExtractor.cs` | 2, 7 | Deciders threw from a ternary inside `Select`, evolvers from an `if`. Both now pass their methods through `MessageEvents.ThrowOnMessageEvent()`, a `foreach` with an `if`. For deciders it stays **before** the filter on the command, so the same methods are refused with the same exception (*run*, also for a method without a command and with the command in second place) |
 | F-8 | `src/NEvo.Messaging/Events/SequentialEventProcessingStrategy.cs` | 6 | The condition with `&&` and <code>&#124;&#124;</code> becomes `stopsOnFailure` |
 | F-9 | `src/NEvo.Transactions/Engine/TransactionEngine.cs` | 8 | Example 8 |
 | **Examples** | | | |
-| B-1 | `NEvo.Booking.Reservations/ReservationEventMapper.cs` | 1, 2 | Example 1 |
+| B-1 | `NEvo.Booking.Reservations/ReservationEventMapper.cs` → `ReservationIntegrationEvents.cs`; `Cancel()` in `Reservation.cs` | 1, 2 | Example 1. `Cancel()` raises only `Cancelled` |
 | B-2 | `NEvo.Booking.Reservations.Domain/Reservation.cs` | 4 | Example 3, four methods; `EnsureNotCancelled` is removed |
 | B-3 | `NEvo.Booking.Reservations/ReservationCommands.cs` | 3, 5 | Example 4 |
 | B-4 | `NEvo.Booking.Reservations/ScreenReservationQueries.cs` | 1, 2 | Example 5 |
 | B-5 | `NEvo.Booking.Availability/MaintenanceCommands.cs` | 3, 6 | The `async` lambda with a query and a pipeline in `PlanMaintenanceHandler` becomes `PlanAsync(room, command, ct)`; the query result is named `isUsedElsewhere` |
 | B-6 | `NEvo.Booking.Availability/ClaimHandlers.cs` | 2 | `HoldRoomHandler`: the three ids get names before the call. `FindRoomOfHoldAsync`: early return instead of a ternary with a pattern around the query |
-| B-7 | `examples/EventSourcing/…/Domain/DocumentIntegrationEvents.cs` | 1 | Example 2 |
+| B-7 | `examples/EventSourcing/…/Domain/DocumentIntegrationEvents.cs` | 1 | Example 1. The class `DocumentEventMapper` goes, the reason for the private events is a comment |
 
-No public type, signature, message text, log entry, event, HTTP answer or table changes.
+F-1 to F-9 and B-2 to B-6 change no public type, signature, message text, log entry, event, HTTP answer or table. N-1 adds one public method, N-2 allows what was refused before. B-1 changes the domain
+events of `Cancel()`. In all of them the messages between the modules of Booking and those of Documents stay the same.
+
+### Tests that change
+
+| Test | Why |
+|---|---|
+| `ReservationTests.Cancel_EndsTheReservationAndItsProposal`, `Cancel_WithoutAProposal_GivesUpItsOneHold` | `Cancel()` raises only `Cancelled` |
+| `ReservationEventMapperTests` (3 tests) | The class is gone. `ReservationIntegrationEventTests` replaces it: it dispatches both events through `AddReservations()` and reads what is published |
+
+New tests: `AddIntegrationEventTests` (single events, several mappers, order, a mapping that throws, every refused registration), the samples, and the two cases of F-7. No other test changes.
 
 ### Looked at and kept
 
@@ -504,31 +607,33 @@ No public type, signature, message text, log entry, event, HTTP answer or table 
 
 ## Preparing the fix
 
-For the breakdown. The work splits into two parts that share no file, so they can run in either order:
+For the breakdown. The parts run in this order, because Booking and the samples use the new method:
 
 | Part | Contains | Proof |
 |---|---|---|
-| Framework and guideline | F-1 to F-9, and the new text of `docs/development/coding-conventions.md` | `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.EventSourcing.Tests`, `NEvo.Transactions.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests`, unchanged |
-| Booking and Documents | B-1 to B-7 | `NEvo.Booking.Tests` with `Category=SqlServer`, `NEvo.EventSourcingExample.Tests`, unchanged |
+| 1. Framework and guideline | N-1, N-2, F-1 to F-9, and the new text of `docs/development/coding-conventions.md` | `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.EventSourcing.Tests`, `NEvo.Transactions.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests`: existing tests unchanged, new ones for N-1, N-2 and F-7 |
+| 2. Booking and Documents | B-1 to B-7 | `NEvo.Booking.Tests` with `Category=SqlServer`, `NEvo.EventSourcingExample.Tests`: only the [named tests](#tests-that-change) change |
+| 3. Samples | N-3, in the Task `add-ddd-documentation-samples` | `NEvo.Documentation.Samples.Tests` |
 
-- Both come **after** the review of the event sourcing Task (F-7 and B-7 change its files) and **before** the Tasks for Booking tests, samples and guides, because those quote or copy this code.
-- Tests must not change in these two parts. If one has to change, behaviour changed: stop and report it.
-- Code written later (samples, guide, walkthroughs) follows the same rules, and the guide shows the mapper of example 1.
+- Parts 1 and 2 come **after** the review of the event sourcing Task (F-7 and B-7 change its files) and **before** the Tasks for Booking tests, samples and guides, because those quote or copy this code.
+- No other test may change in these parts. If one has to, behaviour changed: stop and report it.
+- Code written later (samples, guide, walkthroughs) follows the same rules, and the guide goes from one line per event, through leaving events out, to a mapper that joins them.
 
 ## Evidence
 
-On 2026-12-30, on a copy of commit `58bf77fb` with all changes above, no test file changed (*run*):
+On 2026-12-30, on a copy of the code of commit `58bf77fb` with all changes above (*run*):
 
 | Tests | Passed |
 |---|---|
-| `NEvo.Booking.Tests`, all 416, SQL Server included | 416 |
+| `NEvo.Booking.Tests`, SQL Server included (416 before; 3 removed, 1 added) | 414 |
 | `NEvo.Messaging.EntityFramework.Tests`, SQL Server included | 267 |
 | `NEvo.Messaging.Tests` | 226 |
 | `NEvo.Transactions.Tests`, `NEvo.Transactions.Independence.Tests` | 123, 3 |
 | `NEvo.Messaging.Cqrs.Tests`, `NEvo.Messaging.Audit.Tests` | 109, 15 |
-| `NEvo.Ddd.EventSourcing.Tests`, `NEvo.EventSourcingExample.Tests` | 87, 12 |
-| `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.Tests` | 73, 59, 23 |
-| `NEvo.EntityFramework.Tests`, `NEvo.Core.Tests`, `NEvo.Documentation.Samples.Tests` | 29, 24, 18 |
+| `NEvo.Ddd.EventSourcing.Tests` (87 + 2 new), `NEvo.EventSourcingExample.Tests` | 89, 12 |
+| `NEvo.Messaging.Ddd.Tests` (73 + 7 new), `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.Tests` | 80, 59, 23 |
+| `NEvo.EntityFramework.Tests`, `NEvo.Core.Tests`, `NEvo.Documentation.Samples.Tests` (18 + 3 new) | 29, 24, 21 |
 
-No test failed or was skipped. After the last edits, in F-2 and F-5 only, the tests of `NEvo.Messaging.Ddd`, `NEvo.Ddd.EntityFramework`, the Documents example and the 26 start and claim tests of Booking ran again and
-passed. The projects for IAM, web and authorization were built but their tests did not run: no code they use changed, except the dispatch and transaction code tested above.
+No test was skipped. `OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` failed once, when five test processes ran at the same time: it waits at most one minute and was 4 ms late. Alone it
+passed three times, and so did the whole project. The two new tests of F-7 also pass on today's code, so nothing changed there. The projects for IAM, web and authorization were built but their tests did not run: no code
+they use changed, except the dispatch and transaction code tested above.

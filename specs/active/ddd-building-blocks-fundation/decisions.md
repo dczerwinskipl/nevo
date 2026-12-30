@@ -45,7 +45,7 @@ Two handlers of Booking made the choice: `ChangeReservationPeriod` needs its eve
 
 ### Worked out in the design
 
-These follow from the decisions above and from the findings of the reviews. D16 to D26 were approved with the API; D27 to D29 and the clarification of D21 were confirmed by the owner during breakdown to settle F17–F20. D30 to D32 answer the owner's request of 2026-12-30 for more readable code.
+These follow from the decisions above and from the findings of the reviews. D16 to D26 were approved with the API; D27 to D29 and the clarification of D21 were confirmed by the owner during breakdown to settle F17–F20. D30 to D34 answer the owner's request of 2026-12-30 for more readable code, and the answers they gave in the review and after it.
 
 | Id | Decision | Reason |
 |---|---|---|
@@ -61,11 +61,13 @@ These follow from the decisions above and from the findings of the reviews. D16 
 | D25 | The dispatcher has a second method that takes the events directly | Event sourcing returns events and does not collect them |
 | D26 | A typed id overrides `ToString()` in one line. The contract cannot do that for a struct; it covers `IFormattable`, which audit, order keys and interpolation use | Otherwise `"text" + id` shows `HotelId { Value = … }` |
 | D27 | `IDomainEventDispatcher` unwraps errors only from domain event handlers; errors from `IEventPublisher` pass through unchanged (still marking the transaction for rollback) | F18. Keeps a downstream module's failure distinct from a refusal of the command itself (R6) |
-| D28 | `AddIntegrationEventMapper<TAggregate, TMapper>` requires `where TAggregate : class` and refuses at registration any interface or class that implements neither `IDomainEventSource` nor `IAggregateRoot<TId>` | F19. Prevents silent never-matching mapper registrations |
+| D28 | `AddIntegrationEventMapper<TAggregate, TMapper>`, and since D33 also `AddIntegrationEvent`, requires `where TAggregate : class` and refuses at registration any interface or class that implements neither `IDomainEventSource` nor `IAggregateRoot<TId>` | F19. Prevents silent never-matching mapper registrations |
 | D29 | `DomainEventConfigurationException` lives in `NEvo.Ddd` so both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework` throw the same exception type for configuration errors | F20. Zero new dependencies; consistent public exception type across both packages |
 | D30 | **A business decision is written with statements** (`foreach`, `switch`, early return). `Bind` and `Map` stay for steps that can fail, with at most one lambda inside another. The [eight rules](code-readability.md#the-rules) go into `docs/development/coding-conventions.md` | Owner request. Today's guideline prefers composition and does not say when to stop |
-| D31 | The code written so far is changed to these rules **without a change of behaviour or public API**. The existing tests prove it and are not edited. The [list](code-readability.md#all-changes) is complete: what is not on it stays | Owner request. A cleanup that needs a changed test is no cleanup |
-| D32 | `Cancel()` still raises `HoldGivenUp` for each hold and `Cancelled`; the mapper joins them | Raising only `Cancelled` makes the mapper shorter, but changes approved events and removes Booking's example for R10 |
+| D31 | The code written so far is changed to these rules **without a change of behaviour or public API**. The existing tests prove it and are not edited. The [list](code-readability.md#all-changes) is complete: what is not on it stays. The new way to announce events (D32 to D34) is separate: it changes the five [named tests](code-readability.md#tests-that-change) | Owner request. A cleanup that needs a changed test is no cleanup |
+| D32 | **One domain event in, one integration event out is the basis.** In the examples every domain event is announced, unless there is a business reason to leave it out or to join it, and a comment says the reason. An event is never dropped because another one is in the group. `Cancel()` therefore raises only `Cancelled`; other modules hear the same as today | Owner, 2026-12-30. The mapper that joined `HoldGivenUp` and `Cancelled` did not state its reason and threw events away |
+| D33 | The simple case costs one line: `AddIntegrationEvent<TAggregate, TDomainEvent>(e => …)`. No class, no reflection. A mapper class stays for everything else, with examples in `samples`: a header with its lines, a summary | Owner: "easy to use, but flexible", and only something that really saves work. This replaces the rejection of declared pairs in the solution options |
+| D34 | **What leaves the domain is a domain decision and stands in its slice.** Mappings can be added from several places, an aggregate can have several mappers, and the module registers itself as a whole with one call of the host. Refused is only the same event or the same mapper twice. This replaces "one mapper per aggregate" | Owner: a domain must register completely, and own aggregators of events must stay possible |
 
 ## Accepted trade-offs & deferred decisions
 
@@ -93,7 +95,7 @@ These follow from the decisions above and from the findings of the reviews. D16 
 ## Consequences
 
 - **Applications without DDD:** no change, no new assembly.
-- **Applications with event sourcing:** a one-time migration of events and their handlers. Receivers in other hosts hear nothing until there is a mapper; this is the only step that no error reports.
-- **Booking:** Availability and Reservations use the packages, RoomManagement does not. Behaviour, contracts, HTTP API, schema and both deployment models stay.
-- **Public API:** 14 new types and their registration methods in three packages, one new interface in `NEvo.Transactions`, two removed types, one moved. All are in the [API draft](api-draft.md).
+- **Applications with event sourcing:** a one-time migration of events and their handlers. Receivers in other hosts hear nothing until there is a mapping; this is the only step that no error reports.
+- **Booking:** Availability and Reservations use the packages, RoomManagement does not. Business behaviour, contracts, HTTP API, schema and both deployment models stay.
+- **Public API:** 14 new types and their registration methods in three packages (with `AddIntegrationEvent`, D33), one new interface in `NEvo.Transactions`, two removed types, one moved. All are in the [API draft](api-draft.md).
 - **Work order and tests** are in the [architecture](architecture.md#documentation--verification-impact).
