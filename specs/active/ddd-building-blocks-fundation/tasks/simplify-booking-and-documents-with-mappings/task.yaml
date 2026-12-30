@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: simplify-booking-and-documents-with-mappings
+title: Simplify Booking and Documents examples and adopt mapping API
+type: implementation
+status: draft
+dependsOn:
+  - simplify-framework-code-and-conventions
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: note
+    section: 1-announcing-events-the-simple-case
+    required: true
+  - kind: specification-document
+    id: note
+    section: all-changes
+    required: true
+  - kind: specification-document
+    id: note
+    section: tests-that-change
+    required: true
+  - kind: specification-document
+    id: note
+    section: checklist-for-the-final-review
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs
+    required: true

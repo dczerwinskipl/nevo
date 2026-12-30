@@ -1,0 +1,24 @@
+schemaVersion: 3
+id: b4e041a3-8129-82d0-90f9-427d571e0de6
+noteId: ef34a343-2163-8d14-9ace-5afc9f2383a1
+previous: null
+at: 2026-12-30T17:04:44.134Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: cfbbbe96-aaab-4a54-9c48-f9834a674807
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: NEvo.Messaging.Audit is outside this Specification's package scope. Task update-framework-and-ddd-reference-docs records this limitation and the explicit Audited operation-name workaround in docs/project/known-issues.md, and write-ddd-guide-and-walkthroughs adds it to troubleshooting.md.
+  taskId: update-framework-and-ddd-reference-docs
+  refs:
+    - path: docs/project/known-issues.md
+  taskTitle: Update framework architecture, package reference, testing, and known-issues docs

@@ -1,0 +1,51 @@
+schemaVersion: 1
+id: update-framework-and-ddd-reference-docs
+title: Update framework architecture, package reference, testing, and known-issues docs
+type: documentation
+status: draft
+dependsOn:
+  - simplify-booking-and-documents-with-mappings
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: documentation
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: package-placement-dependencies
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: compatibility-migration-notes
+    required: true
+  - kind: specification-document
+    id: note
+    section: preparing-the-fix
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: project-document
+    id: packages.classification
+    required: true
+  - kind: project-document
+    id: project.known-issues
+    required: true
+  - kind: path
+    path: docs/templates/package-doc-template.md
+    required: true
+  - kind: path
+    path: README.md
+    required: true

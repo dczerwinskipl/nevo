@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: simplify-framework-code-and-conventions
+title: Simplify framework code for readability and update coding conventions
+type: implementation
+status: draft
+dependsOn:
+  - add-mapping-api-and-custom-check
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: note
+    section: the-principles
+    required: true
+  - kind: specification-document
+    id: note
+    section: all-changes
+    required: true
+  - kind: specification-document
+    id: note
+    section: tests-that-change
+    required: true
+  - kind: specification-document
+    id: note
+    section: checklist-for-the-final-review
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    section: coding-conventions/the-either-exception-t-convention
+    required: true
+  - kind: path
+    path: docs/development/coding-conventions.md
+    required: true

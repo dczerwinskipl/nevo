@@ -11,3 +11,10 @@ tasks:
   - id: add-ddd-documentation-samples
   - id: update-framework-architecture-docs
   - id: write-ddd-usage-guides-and-walkthroughs
+  - id: add-mapping-api-and-custom-check
+  - id: simplify-framework-code-and-conventions
+  - id: simplify-booking-and-documents-with-mappings
+  - id: standardize-and-verify-booking-tests
+  - id: add-ddd-and-ordering-samples
+  - id: update-framework-and-ddd-reference-docs
+  - id: write-ddd-guide-and-walkthroughs

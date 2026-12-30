@@ -264,7 +264,7 @@ IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection servi
 | `AddCustomDomainEventCheck<TValidator>()` | Once per own check, for aggregates in another store. It covers only that store: every `DbContext` that stores aggregates still needs `AddDomainEventCheck`, and as long as no context has it, nothing reports that. The validator is scoped | No effect |
 | Domain event handler | Like every handler: `services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(X)))` | – |
 
-**Errors at start and registration.** Every mistake below throws `DomainEventConfigurationException` (from `NEvo.Ddd`, used by both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`). The host reports all problems of a startup group at once. Without a generic host, the first dispatch reports those of the first five startup rows.
+**Errors at start and registration.** Every mistake below throws `DomainEventConfigurationException` (from `NEvo.Ddd`, used by both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`). The host reports all problems of a startup group at once. Without a generic host, the first dispatch reports those of the first five startup rows, and event sourcing also checks its last two startup rows (events deriving from `Event`, and mappings or mappers for a state).
 
 | Situation | Applies to |
 |---|---|

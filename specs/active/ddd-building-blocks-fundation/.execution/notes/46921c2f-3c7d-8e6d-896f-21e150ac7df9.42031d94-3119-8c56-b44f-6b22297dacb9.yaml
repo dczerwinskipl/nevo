@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 42031d94-3119-8c56-b44f-6b22297dacb9
+noteId: 46921c2f-3c7d-8e6d-896f-21e150ac7df9
+previous: null
+at: 2026-12-30T17:04:31.460Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: cfbbbe96-aaab-4a54-9c48-f9834a674807
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: reject
+  reason: Pre-existing load-sensitive 1-minute timeout in untouched outbox tests (tests/NEvo.Messaging.EntityFramework.Tests/OutboxDeliveryWorkerTests.cs:266); changing untouched test projects is outside scope (R13/Non-goals). Added rerun guidance to simplify-framework-code-and-conventions and standardize-and-verify-booking-tests.
+  refs:
+    - path: tests/NEvo.Messaging.EntityFramework.Tests/OutboxDeliveryWorkerTests.cs
+      line: 266
