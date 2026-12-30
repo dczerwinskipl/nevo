@@ -5,7 +5,7 @@ title: Package classification
 status: current
 dependencies: []
 summary: >
-  Groups the 21 packages under src/ into functional categories, as the entry point for
+  Groups the 24 packages under src/ into functional categories, as the entry point for
   the per-package documentation under docs/reference/packages/.
 read_when:
   - checking package groups, maturity, and responsibilities across NEvo
@@ -13,7 +13,7 @@ read_when:
 
 # Package classification
 
-The 21 packages under `src/` (not the projects under `examples/`). The folder `src/NEvo.Iam.AdminUi` is not counted: it
+The 24 packages under `src/` (not the projects under `examples/`). The folder `src/NEvo.Iam.AdminUi` is not counted: it
 embeds the compiled admin console and is not a package yet (it is not in `NEvo.sln`). See
 `docs/development/package-boundaries.md` for the dependency graph these groups are
 drawn from.
@@ -81,6 +81,17 @@ drawn from.
 | Package | Responsibility |
 |---|---|
 | [`NEvo.Web`](NEvo.Web.md) | HTTP client wrapper with pluggable authentication strategies (OAuth, none) and a REST client base (`NEvo.Web.Client`). |
+
+## Domain-driven design
+
+| Package | Responsibility |
+|---|---|
+| [`NEvo.Ddd`](NEvo.Ddd.md) | Aggregate roots, domain events, typed ids and refusals. No dependencies. |
+| [`NEvo.Messaging.Ddd`](NEvo.Messaging.Ddd.md) | Dispatch of domain events and the mapping to integration events. |
+| [`NEvo.Ddd.EntityFramework`](NEvo.Ddd.EntityFramework.md) | Check for forgotten domain events before a commit, typed ids in EF Core. |
+
+Event-sourced aggregates use the same domain events and mappings, see
+[`NEvo.Ddd.EventSourcing`](NEvo.Ddd.EventSourcing.md) below.
 
 ## Event sourcing (experimental)
 

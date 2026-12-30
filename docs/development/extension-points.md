@@ -8,6 +8,7 @@ read_when:
   - implementing a custom IMessageHandlerFactory
   - evaluating whether an extension approach is safe
   - plugging storage or audit into NEvo.Transactions
+  - adding a check that runs before a commit
 summary: >
   The IMessageHandlerFactory contract a third-party handler-type author must implement,
   and a consolidated list of extension approaches that look plausible but are unsafe or
@@ -74,6 +75,16 @@ store implements the same interface and must report `TransactionCompletionState`
 faithfully (`Committed`, `RolledBack`, `CommitOutcomeUncertain`). The provider never
 decides propagation or retry; the engine does. See the
 [transaction model](transaction-model.md).
+
+### `ITransactionValidator` — a check before a commit
+
+Defined in `src/NEvo.Transactions/Extensibility/ITransactionValidator.cs`. Register any number as scoped services. The
+engine asks them after the open changes are saved and before the commit; an error rolls back the local transaction. A
+validator only reads and answers, and `Abandon` only forgets what it noted: neither undoes work of another system. Order,
+failure and cost are in the [transaction model](transaction-model.md#validators-before-a-commit), the contract in the
+[package reference](../reference/packages/NEvo.Transactions.md#validators-before-a-commit). `NEvo.Ddd.EntityFramework`
+ships one for forgotten domain events; an application that stores aggregates elsewhere registers its own with
+[`AddCustomDomainEventCheck`](../reference/packages/NEvo.Messaging.Ddd.md#a-check-of-your-own).
 
 ### `IExecutionLifecycleObserver` — audit and diagnostics of transactional work
 

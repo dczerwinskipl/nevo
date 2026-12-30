@@ -29,7 +29,8 @@ NEvo.Core                       (no project dependencies)
   │
   ├── NEvo.Messaging                ──── NEvo.Transactions
   │     ├── NEvo.Messaging.Cqrs
-  │     │     └── NEvo.Ddd.EventSourcing  [experimental]
+  │     │     └── NEvo.Ddd.EventSourcing  [experimental]  ──── NEvo.Ddd, NEvo.Messaging.Ddd
+  │     ├── NEvo.Messaging.Ddd            ──── NEvo.Ddd
   │     ├── NEvo.Messaging.Authorization  ──── NEvo.Authorization
   │     ├── NEvo.Messaging.Web            ──── NEvo.Web, NEvo.Messaging.Cqrs
   │     └── NEvo.Messaging.EntityFramework ──── NEvo.EntityFramework
@@ -53,6 +54,11 @@ NEvo.Core                       (no project dependencies)
   │
   └── NEvo.Orchestrating
         └── NEvo.Orchestrating.EntityFramework
+
+NEvo.Ddd                        (no dependencies at all, not even NEvo.Core)
+  ├── NEvo.Messaging.Ddd            ──── NEvo.Messaging
+  ├── NEvo.Ddd.EntityFramework      ──── NEvo.EntityFramework
+  └── NEvo.Ddd.EventSourcing        ──── NEvo.Messaging.Ddd, NEvo.Messaging.Cqrs, NEvo.Messaging
 ```
 
 `NEvo.Messaging.Web` also holds a direct `ProjectReference` to `NEvo.Core` — redundant
@@ -73,6 +79,16 @@ foundation remains independent of messaging. Neither messaging core nor CQRS ref
 `NEvo.Audit` is storage- and messaging-agnostic: it flushes through `ITransactionBoundary.CheckpointAsync` and stores through
 `IAuditStore`. `NEvo.Audit.EntityFramework` is the EF store adapter; `NEvo.Messaging.Audit` is the Messaging integration.
 `tests/NEvo.Audit.Independence.Tests` runs `NEvo.Audit` and `NEvo.Audit.EntityFramework` with no Messaging assembly loaded.
+
+`NEvo.Ddd` references no project and no package, so a domain project that uses it takes nothing else.
+`NEvo.Messaging.Ddd` (dispatch of domain events) and `NEvo.Ddd.EntityFramework` (the check before a commit) do not
+reference each other. What they share, the exceptions and an internal marker saying that a check is registered, is in
+`NEvo.Ddd`.
+
+Internal access (`InternalsVisibleTo`) crosses packages in these places for domain events: `NEvo.Messaging` to
+`NEvo.Messaging.Ddd` (the in-process message), `NEvo.EntityFramework` to `NEvo.Ddd.EntityFramework` (contexts of a
+transaction), `NEvo.Ddd` to both (the marker) and `NEvo.Messaging.Ddd` to `NEvo.Ddd.EventSourcing` (registration of the
+dispatcher).
 
 ### Naming rule
 
@@ -95,6 +111,7 @@ A **host integration** is named `NEvo.<Host>.<Capability>` (`NEvo.Messaging.Audi
 6. `NEvo.Transactions` must not reference `NEvo.Messaging` or any storage package; storage
    plugs in through `ITransactionProvider`.
 7. `NEvo.Audit` must not reference `NEvo.Messaging` or any storage package; storage plugs in through `IAuditStore`.
+8. `NEvo.Ddd` references nothing. `NEvo.Ddd.EntityFramework` references no messaging package.
 
 ### Authorization, audit and IAM dependencies
 
@@ -129,7 +146,7 @@ require owner approval before being added to `Directory.Packages.props`.
 `Microsoft.EntityFrameworkCore.Sqlite` is test-only in `NEvo.EntityFramework.Tests`,
 `NEvo.Messaging.EntityFramework.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Iam.Tests`,
 `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`,
-`NEvo.Messaging.Audit.Tests`, `NEvo.Booking.Tests`, the `NEvo.Transactions*.Tests` projects and
+`NEvo.Messaging.Audit.Tests`, `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Booking.Tests`, the `NEvo.Transactions*.Tests` projects and
 `NEvo.Documentation.Samples.Tests`. Outside tests it is used by the non-packable `samples/NEvo.Documentation.Samples`
 project, by `NEvo.Booking.Monolith` (its IAM database) and by `examples/IamConsole`. Production EF packages use relational APIs
 and leave the provider to the application.

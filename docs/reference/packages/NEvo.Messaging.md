@@ -167,6 +167,16 @@ how the processing strategy is selected per message, and
 `docs/development/failure-semantics.md` for what happens when one of several handlers
 fails.
 
+The `[DomainEvent]` attribute (`DomainEventAttribute`) has been **removed**. Use `[PrivateMessage]` for a message that stays
+in the host, or a domain event of [`NEvo.Ddd`](NEvo.Ddd.md), handled through
+[`NEvo.Messaging.Ddd`](NEvo.Messaging.Ddd.md).
+
+**The in-process message** is internal to NEvo: it carries a domain event through the pipeline and changes its behaviour
+in seven places (sequential, stops at the first failure, joins the publisher's transaction, no inbox, handlers get the
+content, no envelope in or out, so `/dispatch` refuses it, and telemetry names the content). See
+[the pipeline](../../development/messaging-pipeline.md#the-in-process-message) and how
+[domain and integration events fail](../../development/failure-semantics.md#domain-events-and-integration-events).
+
 ### Outbox delivery storage (`NEvo.Messaging.Outbox`)
 
 `IOutboxDeliveryStore` is the storage side of delivering the outbox to several receivers. It is separate from `IMessageOutbox`, so

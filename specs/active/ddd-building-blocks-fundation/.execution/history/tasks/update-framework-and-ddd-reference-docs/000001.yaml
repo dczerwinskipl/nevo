@@ -1,0 +1,122 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: update-framework-and-ddd-reference-docs
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T19:02:16.131Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 37e2b20e-cd51-4304-8b00-f52fad2e97e6
+hostData:
+  kind: agent-attempt
+  attemptId: e84f5e05-75ee-49b7-af4a-f3a4cf8f6927
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: dc41ec7dd76cce787aedc5bace4055ad2f48f8b569fd79af659465a07ef43f13
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T19:05:31.173Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 37e2b20e-cd51-4304-8b00-f52fad2e97e6
+requestDigest: 2e53e51996be6641b70135e2f7f784bc7642f4a314133a8f9da5fd3c2158a7a7
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done (docs only, no .cs or .csproj change)
+    - New: `docs/reference/packages/NEvo.Ddd.md`, `NEvo.Messaging.Ddd.md`, `NEvo.Ddd.EntityFramework.md`, written from the source in `src/`.
+    - Classification, package boundaries, architecture overview, root `README.md`: 24 packages, DDD section, graph, F9 sentence.
+    - `ITransactionValidator` (D38): extension-points, transaction-model, `NEvo.Transactions.md`.
+    - In-process message (seven places), `[DomainEvent]` removal, narrow `/dispatch` refusal, D27: messaging-pipeline, processing-model, inbox-outbox, failure-semantics, `NEvo.Messaging.md`.
+    - Event sourcing maintainer doc and reference, with the refusals and the breaking-change table (R19, AC14, including the silent-receiver warning).
+    - testing-strategy: naming rule, visible phases, three test projects. known-issues: the three entries.
+    - `docs/index.generated.*` regenerated.
+
+    ## Checks
+    - `nevo-specflow docs check --write`, then `nevo-specflow docs check`: OK, 73 documents, index current.
+    - A throwaway script checked relative links and heading anchors in the changed Markdown files: nothing missing.
+    - `git diff --check`: clean.
+    - Not run: `dotnet build`, `dotnet test` (docs-only Task). The code blocks in the docs are signatures and snippets that nothing compiles.
+
+    ## Assumptions and remarks
+    - The package doc template says `type: package`, but `docs check` rejects that type. The three new docs use `type: reference`, as the existing package docs do. The template is not in this Task's scope and is unchanged.
+    - `docs/README.md` is unchanged: it has no package count or list that the new packages would change.
+    - The testing guide applies the naming and phase rules to new tests, `NEvo.Booking.Tests` and the DDD package tests; older tests elsewhere follow when somebody works on them (R13).
+    - `NEvo.Ddd`, `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework` are `current` in their front matter and "Pre-alpha" in the module map, like other new packages.
+    - Removed some stale line numbers in `event-sourcing.md` where I edited; other line references in that file were not rechecked.
+    - Usage guides and walkthroughs stay with `write-ddd-guide-and-walkthroughs`.
+  artifacts: []

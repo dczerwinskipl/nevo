@@ -107,6 +107,31 @@ The message retry and transaction middlewares are adapters: they resolve the pol
 `NEvo.Transactions` engine, which owns transactions and the retry loop (see the
 [transaction model](transaction-model.md)).
 
+## The in-process message
+
+A domain event of [`NEvo.Ddd`](../reference/packages/NEvo.Ddd.md) is not a message. `NEvo.Messaging.Ddd` wraps it in an
+envelope that implements the internal `IInProcessMessage` (`src/NEvo.Messaging/IInProcessMessage.cs`): a message that lives
+only in the host and the transaction of its publisher. The pipeline treats it differently in seven places, whatever the host
+configured:
+
+| Place | Behaviour for an in-process message |
+|---|---|
+| Choice of the execution mode (`EventProcessingOptions`) | Always sequential |
+| `SequentialEventProcessingStrategy` | Stops at the first failing handler, also without a transaction |
+| `TransactionPolicyResolver` | Always joins the transaction of its publisher. Without one it opens its own, if the host has transactions, which is never retried |
+| Inbox, message and handler level | Skipped |
+| `MessageHandlerAdapter` | The handler gets the content, the domain event, not the envelope |
+| `MessageEnvelopeMapper`, both directions | Refuses. This covers `/dispatch`, the outbox and REST dispatch |
+| Telemetry and execution scope names | Name the type of the content |
+
+The dispatcher calls `IMessageProcessor` directly and never asks for a publish strategy, so a host that sends all events to
+an outbox does not send domain events.
+
+The refusal is narrow on purpose: it concerns only in-process messages. Other messages marked `[PrivateMessage]` are still
+accepted by `/dispatch`, see [known issues](../project/known-issues.md). The public `[DomainEvent]` attribute
+(`DomainEventAttribute`) has been **removed**: mark a message that stays in the host with `[PrivateMessage]`, or make it a
+domain event of `NEvo.Ddd`.
+
 ## Middleware pattern
 
 Middleware is defined in `src/NEvo.Core/Middlewares/`:

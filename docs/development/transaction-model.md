@@ -193,6 +193,26 @@ of an outbox message fall outside the atomic unit. They cannot rely on visibilit
 of uncommitted changes. There is no distributed commit or exactly-once delivery.
 
 
+## Validators before a commit
+
+`ITransactionValidator` (`NEvo.Transactions.Extensibility`) lets a feature veto a commit. The engine resolves the
+validators from the scope that **opened** the transaction, once per attempt; a joined operation is not validated on its own.
+
+1. The operation succeeded and the transaction is not rollback-only: the boundary's `CheckpointAsync` saves open changes, so
+   that the validators see the final state.
+2. `ValidateAsync` of each validator, in the order of registration. The first `Left` (or a failed checkpoint, or a
+   transaction marked rollback-only meanwhile) stops the others, marks the transaction and becomes the result.
+3. When the transaction is going to roll back, because the operation or a validator failed, `Abandon` is called on every
+   validator. An exception of `Abandon` is logged and changes nothing. It is not called when the commit itself fails.
+
+Without a registered validator nothing is added: no checkpoint and no call. `IsRollbackOnly` and the result of the
+operation decide the commit as before.
+
+**A validator only validates.** It reads and answers: it changes no data, sends nothing and calls no other system, because
+what it adds is neither checked nor taken back. A rollback undoes what is stored in this local transaction, changes and
+outbox rows. It is **not compensation**: work another system has already committed stays, and undoing it needs a message or a
+process of the application's own. `Abandon` only lets a validator forget its notes.
+
 ## Retry in the engine
 
 Retry is part of the engine, not of Messaging. A unit is retried only when its
