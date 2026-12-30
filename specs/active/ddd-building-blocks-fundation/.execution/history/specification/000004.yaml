@@ -1,0 +1,156 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: options-analysis
+attempt: 2
+sequence: 4
+startedAt: 2026-12-30T09:00:04.553Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+hostData:
+  kind: agent-attempt
+  attemptId: 1ac5a8af-963b-4e58-a259-05d690a515d3
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: 7fda86fe793da64d75baa5078c9943b0248b395c5cb8c80d061863c06fc25e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T09:10:03.728Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+requestDigest: b1716a7381c2cb53c60a419f0011e65566665529b1b06573df751a08f904dfad
+outcome:
+  kind: transition
+  transition: analyzed
+  feedback: |-
+    Result: `solution-options.md` answers all ten findings and works in the owner's review of 2026-12-30. The owner chose **Model C** and approved the three packages, the envelope, private event-sourced events and typed ids. The formal approval is still the architecture gate.
+
+    **What the owner's review added**
+    - A contract for the life of a domain event: failing handlers, events raised by handlers, repeated dispatch, retry, ignored errors.
+    - A general, optional list of validators in the transaction engine, instead of DDD code in the coordinator.
+    - "Private" now means the bounded context, not the process.
+    - `HotelId` may be typed. The binding `(Guid)r.HotelId` works with today's authorization, so `NEvo.Authorization` does not change.
+    - Patterns without mandatory base classes, each with a compiled example. The effect of splitting a dispatch is explained.
+    - `overview.md`: R14, R16, R17 and several criteria changed; R20 to R24 and AC15 to AC17 are new. All are still drafts.
+
+    **Open for the gate:** six questions in "Open for the architecture gate", each with a recommendation. The most important ones are the public validator interface in `NEvo.Transactions`, the internal in-process message in `NEvo.Messaging`, and plain event-sourced events.
+
+    **Checks**
+    - `dotnet run` in `.nevo/local/scratch/proto/run`: a prototype on a copy of `src`, no repository code changed. 22 cases ran as command, closure and service on SQLite. The cases with `RequiresNew`, a second context, a deleted aggregate and a retry also ran on SQL Server LocalDB (temporary database, dropped at the end), because SQLite allows only one writer.
+    - Found by the prototype: after a failed event handler NEvo still runs the remaining ones, and the outer transaction commits when a failing `RequiresNew` handler is ignored. The proposed rules close both, and this was run too, except the refusal of such handlers at start.
+    - `specs documents validate`: valid. No repository test was run, because no code changed.
+
+    **Assumptions**
+    - Dispatching without a transaction, or without the check, is an error by default (question 4). The owner has not seen this rule yet.
+    - R12 is narrowed by the review: Booking's public contracts and HTTP API keep `Guid`.
+
+    **Risks for the next step**
+    - Not run: the four rules of the in-process message, the loud report of old event-sourced events, and the audit entry written after the save.
+    - Lost races on SQL Server were not run with the new parts.
+
+    **Notes:** the two notes about the leftover test project stay open. New note: `/dispatch` accepts messages marked `[PrivateMessage]`, outside this work.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: '"What exactly does /dispatch refuse?" compares three rules. Recommended is the narrow one: only the envelope of a domain event. Commands, marked or not, stay as they are, so R1 holds. The table says what the wide rule changes and that the visibility rule for commands would break the Booking services. It is gate question 2. The remaining gap for [PrivateMessage] is a separate note for the owner. R16 and AC6 were made precise.'
+      - id: F2
+        change: addressed
+        text: '"The check before the commit" compares the coordinator, a wrapper of ITransactionProvider and a list of validators asked by the transaction engine. Recommended is the list, because the owner asked for a general optional extension and it does not depend on the order of registration; the wrapper is the way back. It ran in a prototype with retries, RequiresNew, several contexts and SQL Server. Trade-off table, risk and price are corrected, and gate question 1 asks for it by name.'
+      - id: F3
+        change: addressed
+        text: 'New section "Event sourcing" compares plain aggregate events with keeping Event as the base. Recommended is the plain type: an old event class stops the start at discovery and an old handler does not compile, while the other way leaves handlers that are never called. It says where id and time come from. The consequences are in gate question 3, and AC14 requires the loud report.'
+      - id: F4
+        change: addressed
+        text: AC7 and the decision basis now name the check package and the NEvo transaction. Without the package the host does not start, unless it allows this on purpose. The section "What it guarantees, and what not" lists the limits. Gate question 4 asks for it.
+      - id: F5
+        change: addressed
+        text: "The mix is now a model of its own (B+C) in all tables. The reason against it is the one you gave: a forgotten explicit call sends the events at the wrong moment without an error, and C reports it. It stays possible later on the same types."
+      - id: F6
+        change: addressed
+        text: 'The concept is named: an internal "in-process message" in NEvo.Messaging, with four rules. The trade-off table shows this change for every model, and gate question 2 asks for it as the real cost of the envelope.'
+      - id: F7
+        change: addressed
+        text: '"One aggregate root, two styles": IAggregateRoot<TId> says only that a type has an identity, IEntity<TId> replaces IProjectable<TId>, and collecting events is separate. An event-sourced root gets no list. Gate question 5 names the change.'
+      - id: F8
+        change: addressed
+        text: "\"Rules of the building block\" says that the text of an id is its value through IFormattable (run for the audit's way of formatting), that ToString() still differs, and that each module defines its own ids. AC17 covers it. HotelId is now typed too, after the owner's review."
+      - id: F9
+        change: addressed
+        text: New section "Life of a domain event". A new event on the same aggregate joins the running dispatch, and the mapper runs once at the end and sees all of them (run). Another aggregate is a group of its own. R20 and AC15 cover it.
+      - id: F10
+        change: addressed
+        text: Gate question 5 lists the removal of [DomainEvent], Refusal as a framework type and the replacement of IProjectable. The points of F1, F2, F3 and F4 are questions 1 to 4.
