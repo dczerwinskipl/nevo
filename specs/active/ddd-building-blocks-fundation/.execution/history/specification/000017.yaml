@@ -1,0 +1,48 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: design-review
+attempt: 3
+sequence: 17
+startedAt: 2026-12-30T16:19:00.260Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-30T16:19:08.647Z
+finishedBy:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+requestDigest: b0c47b0f06048a514f92d3f1092014363f542f6104a37e203d28fd8c8a1c6276
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    The updated specification is approved in principle, with the following API refinements:
+
+    Integration event mapping
+
+    - Rename "AddIntegrationEvent" to "AddIntegrationEventMapping". The current name suggests registering an event rather than a mapping rule.
+    - Keep "AddIntegrationEventMapper" for registering dedicated mapper implementations.
+    - Support an arbitrary number of independent mappings and mappers for the same aggregate.
+    - Allow a single domain event to produce multiple integration events without forcing all mapping logic into one class.
+    - Consider both event-only and aggregate-aware mapping overloads where they provide practical value.
+    - Define clear, deterministic mapping resolution across aggregate inheritance hierarchies. Registering a mapping for a derived aggregate must not silently disable mappings inherited from its base aggregate.
+    - Preserve independent registration of mappings and mappers from different vertical slices.
+    - Prevent accidental duplicate registrations without restricting intentional one-to-many mappings.
+
+    Additional refinements
+
+    - Provide a public extension point for custom undispatched domain event safeguards when using persistence mechanisms other than EF Core.
+    - Define pre-commit validators as validation-only and distinguish local transaction rollback from distributed compensation.
+    - Treat readability guidelines as engineering principles rather than rigid syntactic restrictions.
+    - Include the readability refactoring and mapping API improvements explicitly in the task breakdown and final review.
+
+    The API should remain simple for straightforward scenarios while allowing more complex mapping strategies without introducing unnecessary abstractions or restrictions.
+
+    Keep the remaining architectural decisions and agreed scope unchanged.
+  artifacts: []
