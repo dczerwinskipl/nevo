@@ -102,7 +102,8 @@ IServiceCollection AddCustomDomainEventCheck<TValidator>() where TValidator : cl
 `DispatchAsync(aggregate, …)` takes the waiting events off the aggregate, gives each to all its handlers in the order the
 events were raised, maps them and publishes the result. Events that a handler raises on the **same** aggregate join the
 running dispatch; after 32 such rounds it fails. A handler that dispatches the aggregate being handled gets success at once,
-and the outer dispatch takes the new events. A handler that changes **another** aggregate dispatches that one itself.
+and the outer dispatch takes the new events. This ends when the mapping is done: an in-process handler of a published
+integration event that dispatches the same aggregate starts a dispatch of its own, with its own count of 32 rounds. A handler that changes **another** aggregate dispatches that one itself.
 
 The second overload takes the events directly, for an aggregate that returns them instead of collecting them. No check can
 see such events, so the caller must not lose them.

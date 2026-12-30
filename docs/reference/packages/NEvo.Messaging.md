@@ -61,8 +61,8 @@ all through the `Either<Exception, T>` convention inherited from
 
 ## Dependencies
 
-Depends only on `NEvo.Core` — see `src/NEvo.Messaging/NEvo.Messaging.csproj`'s single
-`ProjectReference` and `docs/development/package-boundaries.md`. `NEvo.Messaging` does
+Depends on `NEvo.Core` and `NEvo.Transactions` — see `src/NEvo.Messaging/NEvo.Messaging.csproj`'s
+`ProjectReference` entries and `docs/development/package-boundaries.md`. `NEvo.Messaging` does
 not depend on any of its own extension packages (`*.Cqrs`, `*.Authorization`, `*.Web`,
 `*.EntityFramework`) — dependencies flow the other way (package-boundaries.md rule 4).
 
