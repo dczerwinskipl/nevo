@@ -9,15 +9,15 @@ using NEvo.Audit.EntityFramework;
 using Shop.Configuration;
 using Xunit;
 
-namespace NEvo.Documentation.Samples.Tests;
+namespace NEvo.Examples.Concepts.Tests;
 
 /// <summary>A15: the audit.md §11 examples run on SQLite: registration, the direct import (A5) and the maintenance exemption (A8).</summary>
-public sealed class ConfigurationAuditSampleTests : IAsyncDisposable
+public sealed class ConfigurationAuditExampleTests : IAsyncDisposable
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"nevo-audit-sample-{Guid.NewGuid():N}.db");
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"nevo-audit-example-{Guid.NewGuid():N}.db");
     private readonly WebApplication _app;
 
-    public ConfigurationAuditSampleTests()
+    public ConfigurationAuditExampleTests()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Configuration["ConnectionStrings:Config"] = $"Data Source={_path};Pooling=False;Default Timeout=10";

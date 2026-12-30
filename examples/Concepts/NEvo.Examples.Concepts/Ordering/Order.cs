@@ -8,6 +8,7 @@ public sealed record OrderLine(Guid Product, int Quantity);
 
 public sealed record OrderPlaced(Guid Order, Guid Customer) : IDomainEvent;
 public sealed record LineAdded(Guid Order, Guid Product, int Quantity) : IDomainEvent;
+public sealed record ProductRemoved(Guid Order, Guid Product) : IDomainEvent;
 public sealed record OrderCancelled(Guid Order) : IDomainEvent;
 
 public sealed class Order : AggregateRoot<Guid>
@@ -43,6 +44,28 @@ public sealed class Order : AggregateRoot<Guid>
         }
 
         return order;
+    }
+
+    public Either<Refusal, Unit> RemoveProduct(Guid product)
+    {
+        if (IsCancelled)
+        {
+            return new Refusal("order.cancelled", "The order is cancelled already.");
+        }
+
+        if (_lines.All(line => line.Product != product))
+        {
+            return new Refusal("order.product-not-ordered", "The product is not in the order.");
+        }
+
+        if (_lines.All(line => line.Product == product))
+        {
+            return new Refusal("order.without-lines", "An order needs at least one line.");
+        }
+
+        _lines.RemoveAll(line => line.Product == product);
+        Raise(new ProductRemoved(Id, product));
+        return unit;
     }
 
     public Either<Refusal, Unit> Cancel()

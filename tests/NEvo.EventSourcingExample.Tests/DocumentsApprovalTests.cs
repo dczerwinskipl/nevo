@@ -84,7 +84,7 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
     }
 
     [Fact]
-    public async Task DocumentEventMapper_DocumentApproved_PublishesOnlyDocumentWasApproved()
+    public async Task Approve_DocumentApproved_PublishesOnlyDocumentWasApproved()
     {
         // arrange
         var (client, id) = await CreatedDocumentAsync(Token(ApproverSub, mode == "claims-roles" ? ["approver"] : []));

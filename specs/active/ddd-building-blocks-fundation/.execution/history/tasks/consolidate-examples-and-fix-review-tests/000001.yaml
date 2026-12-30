@@ -1,0 +1,125 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: consolidate-examples-and-fix-review-tests
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T20:23:28.678Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6454cbc7-bd66-4282-8959-f79101bfdb9d
+hostData:
+  kind: agent-attempt
+  attemptId: e04a4d7e-6d0b-4205-a6bd-c16d1f633a0f
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: e19e671355cd48095ef3fb62476f72df1a00acce1441952944947e99ab3c7b3c
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T20:45:40.869Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 6454cbc7-bd66-4282-8959-f79101bfdb9d
+requestDigest: 7d55afac77d0aca7f35adedba3210c579a7e1696d8c420c828981290381d10da
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `samples/` is gone. The project is now `examples/Concepts/NEvo.Examples.Concepts`, its tests `tests/NEvo.Examples.Concepts.Tests` (test files and classes `*SampleTests` -> `*ExampleTests`). `NEvo.sln`: no `samples` folder, the project is under `examples`. Namespaces `Shop.*` are unchanged.
+    - Ordering: all public integration events are in `Ordering/Contracts.cs` (`Shop.Ordering.Contracts`) and use `OrderLineDto`, not the domain `OrderLine`; mappings and mappers convert explicitly.
+    - New aggregate-aware batch mapper `ChangedOrderMapper` (`Ordering/ChangeOrder.cs`), with 4 new test cases in `OrderingExampleTests`.
+    - Stale Documents test renamed.
+    - `Outbox_MissingTable_...`: the table is renamed only in a transaction that sees no leased outbox row. Assertions unchanged.
+    - Concepts README rewritten for the new place.
+
+    ## Assumptions
+    - **Audit of the concept examples:** none was removed. `docs/usage/authorization.md` and `audit.md` point at the authorization and audit files, `Patterns/` backs R4/AC12, and I found no file that only repeats an application example well enough to drop it with its tests. This was judged from the task's list, not by a line-by-line comparison with the three applications.
+    - **A new domain operation in the example:** to show `IAggregateIntegrationEventMapper<Order>` next to the existing event-only mapper, I added `Order.RemoveProduct`, the domain event `ProductRemoved` and the contract `OrderWasChanged`. The mapper needs the aggregate because the events do not carry the lines that are left.
+
+    ## Verification
+    - `dotnet build --no-incremental` before and after: 0 errors, the same 5 warnings in test projects (NU1510, CS8767, EF1001), none new. The Task's "zero warnings" is read as "no new warnings" (note 9e4160cb).
+    - `dotnet test tests/NEvo.Examples.Concepts.Tests`: 50 passed, 0 failed, 0 skipped.
+    - `dotnet test tests/NEvo.EventSourcingExample.Tests`: 12 passed, 0 failed, 0 skipped.
+    - `Outbox_MissingTable_...` alone, 20 times: 20 passed. The race was not reproduced before the change, so these runs show stability, not proof of the cause.
+    - `dotnet test tests/NEvo.Booking.Tests --filter "Category=SqlServer"`: 26 passed, 0 skipped (SQL Server was available).
+    - `dotnet test tests/NEvo.Booking.Tests --filter "Category!=SqlServer"`: 392 passed, 0 failed, 0 skipped.
+    - `dotnet test` (solution, after the last change): 27 test projects, 0 failed, 0 skipped.
+
+    ## For the next Task (`update-docs-for-consolidated-examples-and-pr-summary`)
+    - These still name `samples/` or `NEvo.Documentation.Samples`, so links are broken until then: `README.md`; in `docs/development/`: `package-boundaries.md`, `testing-strategy.md`, `transaction-model.md`; in `docs/reference/packages/`: `NEvo.Audit.EntityFramework.md`, `NEvo.Audit.md`, `NEvo.Authorization.EntityFramework.md`, `NEvo.Authorization.md`, `NEvo.Messaging.Audit.md`, `NEvo.Messaging.Ddd.md`, `NEvo.Transactions.md`; in `docs/usage/`: `audit.md`, `authorization.md`, `choosing-packages.md`, `domain-driven-design.md`, `transactional-execution.md`.
+    - The guide can now point at `Ordering/ChangeOrder.cs` for an aggregate-aware batch mapper.
+    - `api-draft.md` "Consumer usage examples" still shows the old contracts and path.
+  artifacts: []

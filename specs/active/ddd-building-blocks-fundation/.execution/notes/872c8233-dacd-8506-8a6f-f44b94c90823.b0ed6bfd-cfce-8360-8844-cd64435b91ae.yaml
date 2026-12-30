@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: b0ed6bfd-cfce-8360-8844-cd64435b91ae
+noteId: 872c8233-dacd-8506-8a6f-f44b94c90823
+previous: 6f1220e7-b171-800e-a9fa-7ecce08e4cc5
+at: 2026-12-30T20:45:27.138Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e04a4d7e-6d0b-4205-a6bd-c16d1f633a0f
+  sessionId: 6454cbc7-bd66-4282-8959-f79101bfdb9d
+  taskId: consolidate-examples-and-fix-review-tests
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The test now renames the outbox table in a transaction that holds the database write lock and sees no leased row, so no delivery is under way at the rename and none can start later. Assertions unchanged. 20 of 20 runs of the test alone passed, and the full run too. The race itself was not reproduced; the cause is the one read from the code.
+  refs:
+    - path: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs

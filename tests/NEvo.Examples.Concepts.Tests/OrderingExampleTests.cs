@@ -7,21 +7,23 @@ using NEvo.Ddd;
 using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Events;
 using Shop.Ordering;
+using Shop.Ordering.Contracts;
 using Xunit;
 
-namespace NEvo.Documentation.Samples.Tests;
+namespace NEvo.Examples.Concepts.Tests;
 
-/// <summary>The shop of <c>samples/NEvo.Documentation.Samples/Ordering</c>: what each dispatch announces.</summary>
-public sealed class OrderingSampleTests : IAsyncDisposable
+/// <summary>The shop of <c>examples/Concepts/NEvo.Examples.Concepts/Ordering</c>: what each dispatch announces.</summary>
+public sealed class OrderingExampleTests : IAsyncDisposable
 {
     private static readonly Guid Customer = Guid.Parse("00000000-0000-0000-0000-0000000000c1");
     private static readonly OrderLine Tea = new(Guid.Parse("00000000-0000-0000-0000-0000000000f1"), 2);
     private static readonly OrderLine Cups = new(Guid.Parse("00000000-0000-0000-0000-0000000000f2"), 6);
+    private static readonly OrderLine Spoons = new(Guid.Parse("00000000-0000-0000-0000-0000000000f3"), 4);
 
     private readonly RecordingPublisher _published = new();
     private readonly ServiceProvider _provider;
 
-    public OrderingSampleTests()
+    public OrderingExampleTests()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -53,7 +55,7 @@ public sealed class OrderingSampleTests : IAsyncDisposable
         _published.Events[0].Should().BeOfType<OrderWasCancelled>().Which.OrderId.Should().Be(order.Id);
         var released = _published.Events[1].Should().BeOfType<GoodsReleased>().Subject;
         released.OrderId.Should().Be(order.Id);
-        released.Lines.Should().Equal(Tea, Cups);
+        released.Lines.Should().Equal(Line(Tea), Line(Cups));
     }
 
     [Fact]
@@ -69,7 +71,56 @@ public sealed class OrderingSampleTests : IAsyncDisposable
         var placed = _published.Events.Should().ContainSingle().Which.Should().BeOfType<OrderWasPlaced>().Subject;
         placed.OrderId.Should().Be(order.Id);
         placed.CustomerId.Should().Be(Customer);
-        placed.Lines.Should().Equal(Tea, Cups);
+        placed.Lines.Should().Equal(Line(Tea), Line(Cups));
+    }
+
+    [Fact]
+    public async Task RemoveProduct_TwoProductsInOneDispatch_AnnouncesOneChangeWithTheLinesThatAreLeft()
+    {
+        // Arrange
+        var order = APlacedOrder(Tea, Cups, Spoons);
+        order.TakeEvents();
+        order.RemoveProduct(Tea.Product).Should().BeRight();
+        order.RemoveProduct(Spoons.Product).Should().BeRight();
+
+        // Act
+        await DispatchAsync(order);
+
+        // Assert
+        var changed = _published.Events.Should().ContainSingle().Which.Should().BeOfType<OrderWasChanged>().Subject;
+        changed.OrderId.Should().Be(order.Id);
+        changed.Lines.Should().Equal(Line(Cups));
+    }
+
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-0000000000f3", "order.product-not-ordered")]
+    [InlineData("00000000-0000-0000-0000-0000000000f1", "order.without-lines")]
+    public void RemoveProduct_NotOrderedOrTheOnlyOne_IsRefusedAndRaisesNothing(string product, string code)
+    {
+        // Arrange
+        var order = APlacedOrder(Tea);
+        order.TakeEvents();
+
+        // Act
+        var result = order.RemoveProduct(Guid.Parse(product));
+
+        // Assert
+        result.Should().BeLeft().Which.Code.Should().Be(code);
+        order.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RemoveProduct_CancelledOrder_IsRefused()
+    {
+        // Arrange
+        var order = APlacedOrder(Tea, Cups);
+        order.Cancel().Should().BeRight();
+
+        // Act
+        var result = order.RemoveProduct(Tea.Product);
+
+        // Assert
+        result.Should().BeLeft().Which.Code.Should().Be("order.cancelled");
     }
 
     [Fact]
@@ -165,8 +216,12 @@ public sealed class OrderingSampleTests : IAsyncDisposable
 
     public ValueTask DisposeAsync() => _provider.DisposeAsync();
 
-    private static Order APlacedOrder() =>
-        Order.Place(Guid.NewGuid(), Customer, [Tea, Cups])
+    private static OrderLineDto Line(OrderLine line) => new(line.Product, line.Quantity);
+
+    private static Order APlacedOrder() => APlacedOrder(Tea, Cups);
+
+    private static Order APlacedOrder(params OrderLine[] lines) =>
+        Order.Place(Guid.NewGuid(), Customer, lines)
             .Match(Right: order => order, Left: refusal => throw new InvalidOperationException(refusal.Message));
 
     private async Task DispatchAsync(IDomainEventSource aggregate)

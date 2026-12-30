@@ -14,10 +14,10 @@ using NEvo.Messaging.Handling;
 using Shop.Wallets;
 using Xunit;
 
-namespace NEvo.Documentation.Samples.Tests;
+namespace NEvo.Examples.Concepts.Tests;
 
-/// <summary>The repository queries and the command of the wallet samples on SQLite. Anna manages wallets of one branch.</summary>
-public sealed class WalletRepositorySampleTests : IAsyncLifetime
+/// <summary>The repository queries and the command of the wallet examples on SQLite. Anna manages wallets of one branch.</summary>
+public sealed class WalletRepositoryExampleTests : IAsyncLifetime
 {
     private static readonly Guid OwnBranch = Guid.Parse("00000000-0000-0000-0000-0000000000b1");
     private static readonly Guid OtherBranch = Guid.Parse("00000000-0000-0000-0000-0000000000b2");

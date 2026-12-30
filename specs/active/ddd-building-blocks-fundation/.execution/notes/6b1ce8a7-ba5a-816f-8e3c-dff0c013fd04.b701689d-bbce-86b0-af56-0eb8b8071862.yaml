@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: b701689d-bbce-86b0-af56-0eb8b8071862
+noteId: 6b1ce8a7-ba5a-816f-8e3c-dff0c013fd04
+previous: a110fb10-224f-8cb3-a30f-fa502561fd3a
+at: 2026-12-30T20:45:26.307Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e04a4d7e-6d0b-4205-a6bd-c16d1f633a0f
+  sessionId: 6454cbc7-bd66-4282-8959-f79101bfdb9d
+  taskId: consolidate-examples-and-fix-review-tests
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Renamed to Approve_DocumentApproved_PublishesOnlyDocumentWasApproved; NEvo.EventSourcingExample.Tests 12 passed, 0 failed.
+  refs:
+    - path: tests/NEvo.EventSourcingExample.Tests/DocumentsApprovalTests.cs

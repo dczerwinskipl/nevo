@@ -5,10 +5,10 @@ using NEvo.Ddd;
 using Shop.Wallets;
 using Xunit;
 
-namespace NEvo.Documentation.Samples.Tests;
+namespace NEvo.Examples.Concepts.Tests;
 
-/// <summary>The domain patterns of <c>samples/NEvo.Documentation.Samples/Patterns</c>, without any host or store.</summary>
-public sealed class DomainPatternSampleTests
+/// <summary>The domain patterns of <c>examples/Concepts/NEvo.Examples.Concepts/Patterns</c>, without any host or store.</summary>
+public sealed class DomainPatternExampleTests
 {
     private static readonly Guid Branch = Guid.Parse("00000000-0000-0000-0000-0000000000b1");
 

@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\samples\NEvo.Documentation.Samples\NEvo.Documentation.Samples.csproj" />
+    <ProjectReference Include="..\..\examples\Concepts\NEvo.Examples.Concepts\NEvo.Examples.Concepts.csproj" />
   </ItemGroup>
 
 </Project>

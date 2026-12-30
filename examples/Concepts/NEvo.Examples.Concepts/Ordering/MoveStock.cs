@@ -2,11 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Ddd;
 using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Events;
+using Shop.Ordering.Contracts;
 
 namespace Shop.Ordering;
-
-/// <summary>For everyone: how much the stock changed, and where it stands now.</summary>
-public sealed record StockLevelChanged(Guid ProductId, int Change, int NewLevel) : Event;
 
 /// <summary>Twenty moves in one delivery are one change for others, so that they do not calculate twenty times.</summary>
 internal sealed class StockSummaryMapper : IIntegrationEventMapper<Product>

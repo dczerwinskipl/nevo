@@ -13,10 +13,10 @@ using NEvo.Transactions;
 using Shop.Invoicing;
 using Xunit;
 
-namespace NEvo.Documentation.Samples.Tests;
+namespace NEvo.Examples.Concepts.Tests;
 
 /// <summary>F11 (this slice): api-draft §5 runs on SQLite with the §7 <c>Common</c> registration.</summary>
-public sealed class DirectTransactionalExecutionSampleTests : IAsyncDisposable
+public sealed class DirectTransactionalExecutionExampleTests : IAsyncDisposable
 {
     private static readonly Guid CompanyA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
 
@@ -26,7 +26,7 @@ public sealed class DirectTransactionalExecutionSampleTests : IAsyncDisposable
     private readonly WebApplication _app;
     private readonly IDisposable _identity;
 
-    public DirectTransactionalExecutionSampleTests()
+    public DirectTransactionalExecutionExampleTests()
     {
         _keeper.Open();
         var builder = WebApplication.CreateBuilder();

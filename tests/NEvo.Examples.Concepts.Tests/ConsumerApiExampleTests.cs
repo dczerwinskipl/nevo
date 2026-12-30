@@ -16,13 +16,13 @@ using NEvo.Messaging.Handling;
 using Shop.Invoicing;
 using Xunit;
 
-namespace NEvo.Documentation.Samples.Tests;
+namespace NEvo.Examples.Concepts.Tests;
 
 /// <summary>
 /// F11 (authorization-consumer-api): api-draft §2–§4 and §6 run on SQLite under the §7 local-roles registration. Anna holds
 /// accountant (read, create, update) for companies A and B and may update company A only.
 /// </summary>
-public sealed class ConsumerApiSampleTests : IAsyncDisposable
+public sealed class ConsumerApiExampleTests : IAsyncDisposable
 {
     private static readonly Guid CompanyA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
     private static readonly Guid CompanyB = Guid.Parse("00000000-0000-0000-0000-00000000000b");
@@ -33,7 +33,7 @@ public sealed class ConsumerApiSampleTests : IAsyncDisposable
     private readonly WebApplication _app;
     private readonly IDisposable _identity;
 
-    public ConsumerApiSampleTests()
+    public ConsumerApiExampleTests()
     {
         _keeper.Open();
         var builder = WebApplication.CreateBuilder();
@@ -229,7 +229,7 @@ public sealed class ConsumerApiSampleTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// The sample's accountant role has no delete permission, so the tests decorate the local-roles provider with a direct
+    /// The example's accountant role has no delete permission, so the tests decorate the local-roles provider with a direct
     /// delete grant for company A (everything else still comes from <see cref="Registration.LocalRoles"/>).
     /// </summary>
     private static void GrantDeleteForCompanyA(IServiceCollection services)

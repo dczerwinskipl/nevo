@@ -9,5 +9,6 @@ public static class OrderingModule
         .AddDomainEvents()
         .AddPlaceOrder()
         .AddCancelOrder()
+        .AddChangeOrder()
         .AddMoveStock();
 }

@@ -13,22 +13,22 @@ using NEvo.Messaging.Handling;
 using Shop.Invoicing;
 using Xunit;
 
-namespace NEvo.Documentation.Samples.Tests;
+namespace NEvo.Examples.Concepts.Tests;
 
 /// <summary>
 /// F11 (reference-example-complete): the §7 embedded IAM registration starts, and access given through an IAM command protects the same
 /// handlers as under local roles.
 /// </summary>
-public sealed class EmbeddedIamSampleTests : IAsyncLifetime
+public sealed class EmbeddedIamExampleTests : IAsyncLifetime
 {
     private static readonly Guid CompanyA = Guid.Parse("00000000-0000-0000-0000-00000000000a");
     private static readonly Guid CompanyB = Guid.Parse("00000000-0000-0000-0000-00000000000b");
 
-    private readonly string _shop = Path.Combine(Path.GetTempPath(), $"nevo-sample-shop-{Guid.NewGuid():N}.db");
-    private readonly string _iam = Path.Combine(Path.GetTempPath(), $"nevo-sample-iam-{Guid.NewGuid():N}.db");
+    private readonly string _shop = Path.Combine(Path.GetTempPath(), $"nevo-example-shop-{Guid.NewGuid():N}.db");
+    private readonly string _iam = Path.Combine(Path.GetTempPath(), $"nevo-example-iam-{Guid.NewGuid():N}.db");
     private readonly WebApplication _app;
 
-    public EmbeddedIamSampleTests()
+    public EmbeddedIamExampleTests()
     {
         // Development: outside it the administrator needs a sign-in with MFA.
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });

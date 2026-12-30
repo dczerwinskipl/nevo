@@ -1,8 +1,15 @@
-# NEvo documentation samples
+# NEvo concept examples
 
-Compiled versions of the consumer examples of the IAM specification's public API draft ("Consumer usage examples"). The
-project builds with nullable reference types and warnings as errors against the real packages, and
-`tests/NEvo.Documentation.Samples.Tests` runs them on SQLite. Documentation links to these files instead of copying code.
+Small examples of patterns that the applications under `examples/` (`BookingSystem`, `EventSourcing`, `IamConsole`) do not show
+on their own. Those applications are the primary reference; look there first.
+
+The project builds with nullable reference types and warnings as errors against the real packages, and
+`tests/NEvo.Examples.Concepts.Tests` runs the examples. Documentation links to these files instead of copying code.
+
+## Authorization, transactions and audit
+
+Compiled versions of the consumer examples of the IAM specification's public API draft ("Consumer usage examples"), and of the
+steps of the audit guide. The tests run them on SQLite.
 
 | File | api-draft section |
 |---|---|
@@ -13,6 +20,8 @@ project builds with nullable reference types and warnings as errors against the 
 | `DirectTransactionalExecution.cs` | §5 Direct transactional execution (no Messaging involved) |
 | `NestedExecution.cs` | §6 Nested Messaging and direct transactional execution (both directions) |
 | `Registration.cs` | §7 `Common`, `LocalRoles`, `EmbeddedIam`, and `Endpoints` (the HTTP edge check and `MapNevoIam`, for embedded IAM only) |
+
+`ConfigurationAudit.cs` shows the audit of a configuration tool: what is recorded, what is left out, and reading the trail.
 
 ## Domain-driven design
 
@@ -33,7 +42,9 @@ The shop in `Ordering/` shows the ways to announce integration events:
 
 | File | What it shows |
 |---|---|
+| `Ordering/Contracts.cs` | The integration events, which take no type of the domain |
 | `Ordering/CancelOrder.cs` | Two mappings of one domain event, one of them with the aggregate |
-| `Ordering/PlaceOrder.cs` | A mapper: a header with its lines |
+| `Ordering/PlaceOrder.cs` | A mapper of the events alone: a header with its lines |
+| `Ordering/ChangeOrder.cs` | A mapper with the aggregate: one event with the lines that are left |
 | `Ordering/MoveStock.cs` | A mapper: a summary of the moves of one dispatch |
 | `Ordering/OrderingModule.cs` | The one call that registers the module |

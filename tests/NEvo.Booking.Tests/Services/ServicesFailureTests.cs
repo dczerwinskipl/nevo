@@ -465,7 +465,7 @@ public sealed class ServicesFailureTests
         // The first event is stored while its receiver is stopped, so that it is still there when the table is back.
         await system.StopAvailabilityAsync();
         await (await broken.Reception.CancelAsync(first)).ShouldBeOkAsync();
-        await RenameAsync(system, "OutboxMessages", "OutboxAway");
+        await TakeOutboxAwayWhenNothingIsSentAsync(system);
         system.StartAvailability();
 
         // Act
@@ -519,6 +519,21 @@ public sealed class ServicesFailureTests
         await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<MessagingDbContext>().OutboxMessages.AsNoTracking().ToListAsync();
     }
+
+    /// <summary>
+    /// A delivery that is under way while the table disappears could still reach the restarted Availability. A row is leased for
+    /// as long as it is sent, and the transaction holds the write lock of the database: with no leased row in it, nothing is
+    /// under way, and no row can be taken before the table is gone.
+    /// </summary>
+    private static Task TakeOutboxAwayWhenNothingIsSentAsync(ServicesSystem system) => Eventually.HoldsAsync(async () =>
+    {
+        await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MessagingDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        (await db.OutboxMessages.CountAsync(row => row.LeasedUntil != null)).Should().Be(0, "a leased row is being sent");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE OutboxMessages RENAME TO OutboxAway");
+        await transaction.CommitAsync();
+    });
 
     private static async Task RenameAsync(ServicesSystem system, string table, string to)
     {
