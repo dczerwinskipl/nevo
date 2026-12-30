@@ -1,0 +1,82 @@
+schemaVersion: 1
+id: connect-reservations
+title: Work with real reservations
+type: ui-implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: The API exists, so each screen is connected in its own Task. The checks across the services are in whole-application-check.
+dependsOn:
+  - change-dates
+  - reservation-list
+  - rooms-screen
+  - reservation-reads-api
+  - connect-rights-and-hotels
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: rights-that-cannot-be-read
+    required: true
+  - kind: specification-document
+    id: ux
+    section: new-stay
+    required: true
+  - kind: specification-document
+    id: ux
+    section: reservations
+    required: true
+  - kind: specification-document
+    id: ux
+    section: one-reservation
+    required: true
+  - kind: specification-document
+    id: ux
+    section: ux/screens-and-states/rooms
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: data-on-the-screens
+    required: true
+  - kind: specification-document
+    id: backend
+    section: contracts
+    required: true
+  - kind: specification-document
+    id: backend
+    section: errors-and-permissions
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+    artifact: true
+  - kind: path
+    path: docs/development/booking-frontend.md
+    required: true
+    artifact: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true

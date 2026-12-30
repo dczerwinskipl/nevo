@@ -1,0 +1,53 @@
+schemaVersion: 1
+id: own-rights-api
+title: Tell the caller their own rights in each module
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: owner-decisions-2026-12-26
+    required: true
+  - kind: specification-document
+    id: backend
+    section: m1-rights-and-hotels-of-the-user
+    required: true
+  - kind: specification-document
+    id: backend
+    section: r1-to-r3-rights-of-the-caller
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: specification-document
+    id: backend
+    section: verification
+    required: true
+  - kind: path
+    path: examples/BookingSystem
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Identity.Api/OwnProfile.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests
+    required: true
+  - kind: project-document
+    id: guides.authorization
+    required: true
+  - kind: project-document
+    id: guides.queries
+    required: true
+  - kind: project-document
+    id: project.known-issues
+    required: true

@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 87123319-a53b-80fe-abad-99b5f83e018c
+noteId: 0206ee46-d102-8b56-99f2-ee86f02092d6
+previous: null
+at: 2026-12-29T13:34:24.403Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: aa0ce3f5-d002-4710-8a2b-8bd976d33bc9
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The Task neither reads nor shows the list while the chosen hotel gives no right to reservations. The rule is in ux.md, An address from another hotel.
+  taskId: list-behind-a-panel
+  taskTitle: Show no list of a hotel without the right to it

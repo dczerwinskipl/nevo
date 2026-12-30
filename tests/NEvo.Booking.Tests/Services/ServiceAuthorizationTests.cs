@@ -52,6 +52,17 @@ public abstract class ServiceAuthorizationScenarios : AuthorizationScenarios
         (await InboxAsync()).Should().Be((1, 1));
     }
 
+    /// <summary>What lets one service call another is not a right of a module.</summary>
+    [Fact]
+    public async Task MyRights_OfAService_DoNotNameThePermissionToCall()
+    {
+        // 'reservations' holds rooms.call and availability.call.
+        var service = await Services.Identity.ServiceTokenAsync("reservations", ExampleIdentityHost.ReservationsSecret);
+
+        await ShouldHaveNoRightsAsync(System.Client(Module.RoomManagement, service), "/api/rooms/my-rights");
+        await ShouldHaveNoRightsAsync(System.Client(Module.Availability, service), "/api/availability/my-rights");
+    }
+
     private object EnvelopeOf(RoomRegistered message)
     {
         using var scope = Services.AvailabilityHost.Services.CreateScope();

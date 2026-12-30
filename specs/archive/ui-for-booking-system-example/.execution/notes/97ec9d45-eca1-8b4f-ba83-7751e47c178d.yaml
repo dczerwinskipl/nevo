@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 97ec9d45-eca1-8b4f-ba83-7751e47c178d
+kind: issue
+title: A late reading after Add room can replace a newly opened room panel
+body: |-
+  Found by reading the code in the review of `failure-after-leaving`; not reproduced in a browser. It is older than that Task.
+
+  After "Add room" was done but its reading failed, "Try again" only reads (`useAddRoom.readOnly`). When that reading is slow and the user leaves the panel and opens "Add room" again, the late reading finds the address `/rooms/new`
+  and `openAfterAdd` opens the panel of the former room. What was typed in the new panel goes.
+
+  `useDeactivateRoom.readOnly` has the same pattern: it closes the panel of the room when it was left and opened again meanwhile.
+
+  Expected: a late reading changes the address only when the panel in which "Try again" was pressed was not left. `useAddHotel.readOnly` already checks that its panel is still there.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 2d7975f3-ce4e-4022-b190-814c0524f159
+  sessionId: 8691ad38-1a65-4881-8d4d-d5cdec573d75
+  taskId: failure-after-leaving
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/rooms/edit/useAddRoom.ts
+  - path: examples/BookingSystem/web/features/rooms/edit/useDeactivateRoom.ts
+createdAt: 2026-12-29T15:26:51.760Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

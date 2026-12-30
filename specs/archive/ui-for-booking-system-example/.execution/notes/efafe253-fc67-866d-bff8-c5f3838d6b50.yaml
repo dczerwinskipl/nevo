@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: efafe253-fc67-866d-bff8-c5f3838d6b50
+kind: idea
+title: Add placement prop to Nevo UI ToastViewport
+body: |-
+  `ToastViewport` in `@nevo/ui` hardcodes `fixed bottom-0 right-0` and exposes no placement prop. In applications with a panel `ActionBar` at the bottom (such as `examples/BookingSystem/web`), toasts at the bottom right cover the primary/secondary action buttons for ~5 seconds.
+
+  **Workaround in place:** `examples/BookingSystem/web/shared/notify.tsx` passes `className="bottom-auto top-14"` to `ToastViewport`, which places toasts below the header and clear of the bottom `ActionBar` at 1440, 1024, 375, and 320 px.
+
+  **Proposal for Nevo UI:** add a `placement` prop (e.g. `bottom-end` | `top-end` | `top-center`) or a safe-area offset to `ToastViewport` so applications with bottom panel action bars do not need to override positioning classes.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 992f7f99-1197-4bc6-8514-99f07d151560
+  sessionId: 7e9fa653-7b06-428b-8e7a-cd4a80a7858f
+  taskId: whole-application-check
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/notify.tsx
+createdAt: 2026-12-27T17:48:33.250Z
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium

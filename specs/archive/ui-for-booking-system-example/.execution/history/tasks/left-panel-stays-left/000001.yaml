@@ -1,0 +1,125 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: left-panel-stays-left
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-29T20:17:34.200Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+hostData:
+  kind: agent-attempt
+  attemptId: 09b62ecc-380c-4dfd-9918-18ba43188db6
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 92fd92bf224a7da17b22214f91cf057e39cf7bb4c55b211c4052334640cc915d
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-29T20:58:07.241Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+requestDigest: f81522ae7c5cc065990b42159988538f8bdba16bcf6c0b731b61959c84e63915
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Both defects are corrected and were checked in the running Compose setup.
+
+    **Crash.** Cause proved: `app/leftPanels.test.ts` (layout of a phone) failed with "The summary needs a reservation request" before the correction, and the old Compose bundle crashed the same way at 375 px. `useReserveRoom` now returns `undefined` outside the reservations page, and `Summary` then draws nothing and offers no action. The error page is unchanged. No other panel needed a change.
+
+    **Late reading.** `readOnly` of `useRoomChange` and `useHotelChange` takes its own `press()` and says whether the address may change. `useAddRoom`, `useDeactivateRoom` and `useAddHotel` now follow this one rule; their own address checks and the "still mounted" check of `useAddHotel` are gone. Before the correction the tests failed for: "Add room" left and opened again, "Take out of use" left and opened again, and "Add hotel" with the layout changed meanwhile.
+
+    **Other changes.** `resizableWindow()` moved from `app/failures.test.ts` to `test-support/application.ts` (second user). Two rules added to `docs/development/booking-frontend.md` (note c138d111).
+
+    **Checks** (in `examples/BookingSystem/web`, after the last change):
+    - `npm run typecheck`: passed.
+    - `npm test`: 37 files, 542 passed, 0 failed, 0 skipped.
+    - `npm run build`: passed.
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - `git diff --check`: clean.
+
+    **Running application** (Compose, Edge, as `maria`, 375 and 1440 px; scripts and pictures in `.nevo/local/scratch/left-panel/`):
+    - Crash: `history.go(-3)` from the summary; summary to Rooms and Hotels, directly and by way of `/reservations`; "Reserve room" on its way, failed (message above the list) and done (short message); choice of a room, reservation, "Change dates", room, new room, hotel and new hotel to the other places. No "Something went wrong", no console errors.
+    - Late reading, reading held back: "Add room", "Take out of use" and "Add hotel", each not left, left, left and opened again (typed text stays), layout changed. All as expected.
+    - Made up in the browser: the failed readings, the failed "Reserve room", and for "Add hotel" the right for all hotels and the write (no demo user has that right).
+
+    **Good to know for the review.**
+    - `docker compose up --build` started a stopped `ui` container from before with its old image. `docker compose up -d --force-recreate --no-deps ui` was needed; check the bundle before trusting a browser run.
+    - The checks left demo data in the local volume: a few held reservations of March and May/June 2027, and rooms "Late …" of Hotel A, all out of use. The containers are stopped again.
+
+    **Not looked at.** No 1024 or 320 px, Polish or light theme: no screen has new content or layout. The only visible difference is that a summary left by such a jump is empty during its closing movement. Not checked by eye: the other left panels are built anew in that movement, so "New reservation" may show the default days for that moment.
+  artifacts: []

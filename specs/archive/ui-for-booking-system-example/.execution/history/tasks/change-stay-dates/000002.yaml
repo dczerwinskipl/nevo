@@ -1,0 +1,86 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: change-stay-dates
+kind: attempt
+step: implement
+attempt: 1
+sequence: 2
+startedAt: 2026-12-27T13:54:08.277Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 57a48525-1399-4e09-8192-352de717f36a
+hostData:
+  kind: agent-attempt
+  attemptId: 859da7f1-e124-41da-95df-d81c2fe013d7
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: cf7005ced56e082bbd8dc356f5ffa139ee399d047c76e0dfb6b5b42e31f7e7ae
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-27T14:04:34.857Z
+outcome:
+  kind: taken-over

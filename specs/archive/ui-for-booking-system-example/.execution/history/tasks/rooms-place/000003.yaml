@@ -1,0 +1,128 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: rooms-place
+kind: attempt
+step: implement
+attempt: 1
+sequence: 3
+startedAt: 2026-12-27T15:25:15.563Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+hostData:
+  kind: agent-attempt
+  attemptId: 9dcffc08-d020-4b3f-862c-a5854b566038
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 668d329c725c3548cfb62020e0ee227d76293aedb088505153c24aedf0fb77fb
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2026-12-27T15:38:26.299Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: bb1435fa-e13e-42bd-8bb7-2e3aabe51850
+requestDigest: d4081aad22b0d25ad38e4540ba3e3d2fa64e5abe5bf74b8f86d609d0cca3794a
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Implemented the Rooms place (`rooms-place`) in full against the real RoomManagement and Reservations APIs, keeping the accepted screens and visual layout unchanged.
+
+    **Implemented** (`examples/BookingSystem/web`)
+    - `features/rooms/api.ts` and `made-up.ts`: real `POST /api/rooms`, `/api/rooms/change`, and `/api/rooms/deactivate` via `madeUpRoomChange` (real API in normal mode and production builds; forced refusals/in-memory preview only under `?state=room-*`). Removed `roomPreview` from `features/rooms/read-model/index.ts`.
+    - Cohesive edit hooks and components in `features/rooms/edit/`:
+      - `roomRefusal.ts`: maps `room.invalid-name`, `room.name-too-long`, `room.invalid-capacity`, `room.already-registered`, `room.inactive`, `concurrency-conflict`, 404, 403, and network/5xx errors; client draft validation (`roomDraftError`) and field mapping (`fieldOf`).
+      - `deactivateQuestion.ts`: computes the take-out-of-use warning text and unconfirmed count from all pages of current reservations.
+      - `useRoomDraft.ts`: stores only user edits as overrides over `room`, validates & focuses invalid fields, keeps typed drafts across refusals, and checks duplicate active names.
+      - `useRoomChange.ts`: single in-flight mutation state, refetch of `roomsKey` plus invalidation of `freeRoomsKey` and `reservationsKey`, and `done.unread` read-only retry.
+      - `useAddRoom.ts`: keeps one `roomId` (`crypto.randomUUID()`) across retries, treats `room.already-registered` as success, notifies (`rooms.added`), and opens the new room panel unless the user navigated away.
+      - `useSaveRoom.ts`: always sends both `name` and `capacity`, maps field refusals back to fields, refreshes the list on `room.inactive`/`concurrency-conflict`/`404`, notifies (`rooms.saved`).
+      - `useDeactivateRoom.ts`: deactivates after confirmation, closes the panel if still on `/rooms/$roomId`, marks inactive in cache, refreshes the list, and notifies (`rooms.taken`).
+      - `RoomFailure.tsx`, `RoomForm.tsx`, `CurrentStays.tsx`, `RoomPanel.tsx`, `features/rooms/messages.ts`.
+    - `features/reservations/read-model/queries.ts` & `index.ts`: added `useRoomReservationsState` so `CurrentStays` renders a `Skeleton` while loading and `rooms.unknown` on error, 403, or missing `reservations.read`.
+    - `features/rooms/list/roomRows.ts` & `RoomsPage.tsx`: extracted pure natural-order sorting and case-insensitive search into `roomRows`; added `403` (`noLongerAllowed`) handling on both list and panel.
+    - `docs/development/booking-frontend.md`: documented the `room-*` made-up states.
+
+    **Tests added**
+    - `features/rooms/list/roomRows.test.ts` (3 tests): natural numeric order (active & inactive) and trimmed case-insensitive search.
+    - `features/rooms/edit/roomRefusal.test.ts` (4 tests): refusal codes to refusals/fields, HTTP statuses, and draft validation.
+    - `features/rooms/edit/deactivateQuestion.test.ts` (5 tests): none, unknown, confirmed-only, single/multiple unconfirmed in EN and PL.
+    - `features/rooms/edit/roomActions.test.ts` (13 tests): add (success, duplicate hint, field refusals keeping draft, lost answer retry with same `roomId` + `room.already-registered` success, `done.unread` read-only retry), change (both fields, `room.inactive`, lost answer, `concurrency-conflict`, 403), take out of use (multi-page unconfirmed count across >100 rows, unknown reservations still usable, double-click guard, lost answer + `room.inactive`, 403 room list).
+
+    **Checks run**
+    - `examples/BookingSystem/web`: `npm run typecheck` passed; `npm test` passed (35 test files, 523 tests, 0 failed, 0 skipped; jsdom `scrollTo` warnings only); `npm run build` passed (existing Vite config loader and chunk size warnings); verified no `room-refused` fixture in `dist/assets/*.js`.
+    - `nevo-specflow docs check`: passed (`OK — 70 documents, corpus valid, index current`).
+    - `git diff --check`: passed.
+    - Headless Edge against running Compose services (`http://localhost:7209` proxied to Vite on 7219, `?state=normal`, signed in as `maria`): verified real room list (`A 101`, `A 102`), centred capacity input, double-click guard on "Take out of use" (Example 18), duplicate-name hint (Example 10), and real end-to-end Add (`Z 997`), Save changes (`Z 996`), and Take out of use (deactivated temporary rooms so Hotel A's active list stays clean), with 0 console/page errors.
+    - Not run: physical phone, screen reader, or Compose `ui` container rebuild (dev server proxied against live Compose backend services was used).
+  artifacts: []

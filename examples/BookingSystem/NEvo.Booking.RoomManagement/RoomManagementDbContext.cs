@@ -10,6 +10,8 @@ public sealed class RoomManagementDbContext(DbContextOptions<RoomManagementDbCon
 
     public DbSet<Room> Rooms => Set<Room>();
 
+    public DbSet<Hotel> Hotels => Set<Hotel>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -25,6 +27,15 @@ public sealed class RoomManagementDbContext(DbContextOptions<RoomManagementDbCon
             // Of two changes of the same old state one fails, so an inactive room is never edited.
             room.Property(x => x.Version).IsConcurrencyToken();
             room.HasIndex(x => x.HotelId);
+        });
+        // No reference between rooms and hotels: a room may be in a hotel that is not in the list.
+        modelBuilder.Entity<Hotel>(hotel =>
+        {
+            hotel.ToTable("Hotels");
+            hotel.HasKey(x => x.Id);
+            hotel.Property(x => x.Id).ValueGeneratedNever();
+            hotel.Property(x => x.Name).HasMaxLength(Hotel.MaxNameLength).IsRequired();
+            hotel.Property(x => x.Version).IsConcurrencyToken();
         });
     }
 }

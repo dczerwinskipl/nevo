@@ -1,0 +1,126 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: one-failed-test-stays-one
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-29T21:18:53.064Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 78e6c734-34f2-4be8-8789-eef1e6fab7ab
+hostData:
+  kind: agent-attempt
+  attemptId: cd2a5eb3-b29f-46e5-adef-b2778d5d2fee
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 5f1abfad89480040aee82539a237d49d5d238ff2a6f1f14957d7981a1248b6cb
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T00:33:27.611Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 78e6c734-34f2-4be8-8789-eef1e6fab7ab
+requestDigest: 580faecbc7fad9880d40be2d858e48086ffa95c5b66e61a77dc9f0c84891b851
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Cause (found and shown)
+    Vitest does not stop a test whose time is over; its function goes on. When it is still inside React's `act` while the next test opens its own, the two scopes do not nest and React is left with an `act` queue that is never flushed. Nothing that comes from a request or a new page is drawn for the rest of the file. A probe showed the queue non-null and growing (6, 22, 26, ... 66) at the start of every later test.
+
+    ## Change (tests only, in `examples/BookingSystem/web`)
+    - `test-support/application.ts`: exports `it` (with `each` and `fails`). The next test starts only after the function of the former one ended (`onTestFinished`, limit 30 s). In a test that is over, `open` and `settle` throw. `open` also throws in a test not made with this `it`.
+    - The 11 test files that open the application take `it` from there.
+    - New `app/testSupport.test.ts`, a test of the helpers. Its first test times out on purpose (`it.fails`).
+    - `app/reservationPanel.test.ts`: `creates one hold, refreshes the list and hands over to confirmation` has a limit of 15 s, reason beside it. It takes 3.6 s alone and ran over 5 s in ordinary full runs before and after the change. No other limit changed, no retry, no skipped test.
+
+    ## Checks
+    - `npm run typecheck`: passed.
+    - One test forced over its limit, before the change, `changeDates.test.ts`: 37 of 37 failed at 500 ms, 36 of 37 at 900 ms (none at 1500 ms, where it did not time out).
+    - The same after the change: exactly one failure in `changeDates.test.ts` (500, 900 ms) and in `reservationPanel.test.ts` (500, 900, 1500 ms). Temporary limits removed.
+    - `app/testSupport.test.ts`: passed 3 of 3; with the waiting switched off it failed 3 of 3; with the helpers as before the change it failed only 1 of 3, as the overlap depends on timing.
+    - `npm test` three times on the final code (38 files, 553 tests, 1 of them an expected fail): run 1 and 3 all passed, run 2 had 1 failure (below). 0 skipped.
+    - Time of `npm test`: before 108.9 s, 112.3 s, 116.0 s; final code 111.6 s, 129.4 s, 109.0 s.
+    - `npm run build` not run: only tests and their helpers changed.
+    - No browser check: no screen changed.
+
+    ## Not done
+    - The ten runs of the file under the load of the note, before and after, were not done. Auto mode blocked the command that would have started 16 busy threads, and the owner then said to skip heavy tests that bog down the whole machine. No load was run. The forced timeouts stand in: they cover the chain, not how often single tests time out under load.
+
+    ## Open risks
+    - Single tests can still exceed 5 s on a very busy computer; each now fails alone.
+    - A test function that never ends inside `act` would still leave React stuck: its hook fails after 30 s, but the later tests of that file may fail with it.
+    - `keeps a failure that was told before` (`app/leftPanels.test.ts`) failed in 2 of 6 full runs after the change and in none of 3 before. It presses a button without waiting for it; answering free rooms 200 ms later made it fail for both places. I read it as timing, not as an effect of this change, but it was not compared under equal conditions with the old code. Left unchanged; note ea9326dc.
+  artifacts: []

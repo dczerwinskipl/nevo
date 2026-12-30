@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 06180681-d789-8c78-a36a-1cc098c7b7d5
+kind: issue
+title: Waiting reservations are no longer on the start page
+body: |-
+  New stay is no longer a place in the navigation and no longer the start page (owner's decision in `ui-frame`): it opens at `/reservations/new` by "Add reservation" on Reservations. The waiting rows of `ux.md`
+  are on New stay, so after signing in they are not seen until that button is pressed. Check "a waiting reservation must not be forgotten" (example 1 takes one more click) and ask the owner if the rows or
+  the number at "Reservations" are not enough.
+source:
+  step: screens
+  stepTitle: Build the screens
+  attempt: 2
+  attemptId: a01f0558-d2fd-4ba6-8e6f-e032132ccd96
+  sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+  taskId: ui-frame
+target:
+  taskId: hold-and-confirm
+refs: []
+createdAt: 2026-12-26T17:36:02.861Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

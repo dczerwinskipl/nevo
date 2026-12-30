@@ -1,0 +1,114 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: wait-for-the-room
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T06:55:02.516Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a20bf382-8a11-40c5-8e2b-e9dfe8a219ab
+hostData:
+  kind: agent-attempt
+  attemptId: a821b771-d647-49ca-bf8f-ac21840659ab
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 27b907bb34170ea939783e5cb773769005917d2799034a9b5c834b66c1fb5dff
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T06:58:56.778Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a20bf382-8a11-40c5-8e2b-e9dfe8a219ab
+requestDigest: d4370d9cf4344e8a5730bbe85de862fc7dc5e2f8b698eedc879d2b6cf1cd3484
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Change
+    Only `examples/BookingSystem/web/app/leftPanels.test.ts`. A new `press` helper waits (`vi.waitFor`, up to 3 s) until a button is there and not disabled, then presses it. It is used for "Reserve room" (`reserve()`), "Add reservation" and the room `A 102`. The check that "Reserve room" is there after choosing the room now waits too. No longer fixed pause, retry, skipped test or removed check. No change of the application or of `test-support/`.
+
+    ## Checks (in `examples/BookingSystem/web`)
+    - Free rooms answered 200 ms later, `npx vitest run app/leftPanels.test.ts`, before the change: 2 failed, 22 passed (`keeps a failure that was told before` for `/rooms` and `/hotels`, "Unable to find ... /^A 102/").
+    - The same after the change: 24 passed. Also 24 passed with 600 ms, so the wait for "Reserve room" is exercised. The delay was removed; `git diff` shows only the change above.
+    - `npm run typecheck`: passed.
+    - `npm test`, once, on the final code: 40 test files passed; 573 passed, 1 expected fail, 0 failed, 0 skipped; 101 s.
+    - Not run: `npm run build`, root `dotnet build`/`dotnet test`, browser check. No application code or screen changed.
+
+    ## Assumptions and risks
+    - The wait is limited to 3 s, the same as `sees` in `newReservation.test.ts`. A slower answer would still fail the test.
+    - The purpose text of this step speaks of screens; this Task changes a test only, so no screen was looked at.
+    - Notes ea9326dc and 207472e6 are resolved as implemented.
+  artifacts: []

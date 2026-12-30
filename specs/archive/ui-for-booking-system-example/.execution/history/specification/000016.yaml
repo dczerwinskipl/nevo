@@ -1,0 +1,12 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: implementation
+attempt: 1
+sequence: 16
+startedAt: 2026-12-26T15:08:15.984Z
+endedAt: 2026-12-26T22:03:50.231Z
+outcome:
+  kind: returned
+  to: screens
+  feedback: Przeprojektuj ekrany panelu. Punktem wyjścia jest makieta .nevo/local/scratch/redesign/booking-b2b.html, a zgodnosc.md obok mówi, skąd są dane i gdzie makieta odchodzi od ux.md. Opublikuj ją jako artefakt, pokaż mi i popraw razem ze mną. Usuń z niej pasek do porównywania wariantów; dodawanie rezerwacji zostaje w wąskim panelu (A). Potem popraw ux.md według tabeli, dodaj stany, których makieta nie pokazuje, i przekaż ją zamiast obecnej. Nie dodawaj siatki dni, pulpitu ani danych, których API nie ma.

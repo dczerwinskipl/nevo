@@ -1,0 +1,140 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: describe-the-ui
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T13:02:17.334Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 236db3d3-1b45-42f0-8674-84854a8faddf
+hostData:
+  kind: agent-attempt
+  attemptId: 134b74fe-0339-4ba7-aeea-e94fb7f70878
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: dbd10532ac3142937778ad54e7911bf0ae116b2a07274ede3128b9e481131be9
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T13:09:32.626Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 236db3d3-1b45-42f0-8674-84854a8faddf
+requestDigest: b039eb275483d6cd81b76f581f261183c6e4d260afe04be155cd2424cdadf160
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** The texts match the application and AC18 works from a clean checkout. Four minor findings, none of which stops a reader.
+
+    ## Checks I ran myself
+    - **Clean checkout:** new local clone of `702829f2` (`core.longpaths=true`), `COMPOSE_PROJECT_NAME=r18review` to protect the existing SQL volume. `node demo/prepare-compose.mjs`, `docker compose up --build --wait` (1 min 47 s with cached layers, all eight containers healthy) and `node demo/demo-data.mjs microservices` passed.
+    - **AC18, by this reviewing agent:** the README steps in Edge at 1440 and 390 px as `rafal`, with the labels the README names. Both runs ended with "Confirmed" on a fresh database, without typing an id, with 0 console errors. I stopped nowhere and corrected nothing; the mismatches are in the findings.
+    - **Walkthrough, "Try the screens":** adding room A 103; hold, confirm and cancel; changing dates with "Hold new dates" and "Confirm new dates"; naming and deleting the third hotel as `anna`. All as described. "Keep present dates" was seen, not pressed.
+    - **Walkthrough, stopped services:** each stop command, with its effect on the screen. This was the part the implementer had checked only against code. The effects are as described, apart from the finding about fresh lists. I ran the start commands but did not repeat the retry after each.
+    - **Read against code:** `booking-frontend.md` (Hold new dates, directions between features), `nevo-ui.md`, the audit sentence, and every row of `nevo-ui-proposals.md`. Leaving out the two-line brand and `MenuRadioItem` is right. The resolutions of the eight notes hold.
+    - `nevo-specflow docs check` (70 documents, index current) and `specs documents validate` passed.
+
+    ## Accepted from the implementer, not repeated
+    npm install, typecheck, test and build in both front ends, `build:login`, and the healthy restart of each service. The test that failed once is in the open note e5a326e9; I did not investigate it.
+
+    ## Limits
+    - **Not a true newcomer:** I had read the Specification and parts of the UI code before I followed the README. Nobody without that knowledge has finished the steps; the implementer's separate newcomer sessions ended without a report. I accept AC18 because every named step was found on the screen at both widths.
+    - Nobody ran the unchanged Aspire, Vite and monolith examples, or `pnpm ui:pack`, in this Task. The README steps were not tried in Polish.
+    - Clean up: I removed my Compose project, its volume and the clone. The local `nevo-booking-*:latest` image tags now point to my build of the same commit. The stopped `booking-system` containers and their volume are untouched.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/README.md:25
+        severity: minor
+        text: 'Step 2 says "Keep the suggested one-night stay for one person", but the panel suggests two people (`DEFAULT_PEOPLE = 2` in `web/features/reservations/reserve/stayDays.ts`; seen as "Number of people 2" on a fresh database). A newcomer cannot tell whether to change it. The steps still work either way. Expected: "Keep the suggested one-night stay for two people".'
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/README.md:22
+        severity: minor
+        text: 'The steps name English buttons, but the UI starts in Polish when the browser language is Polish (`createI18n` in `web/shared/i18n.ts`), so "Add reservation", "Summary" and "Reserve room" are not on the screen. No changed document says so. The checks of the implementer and of this review used an English Edge. Expected: one sentence in step 1 that the UI follows the browser language and that the user menu switches it to English.'
+      - id: F3
+        change: raised
+        place: docs/usage/example-app-walkthrough.md:230
+        severity: minor
+        text: "\"Switch views to get a fresh list\" is not always true: a view that was read less than 30 seconds ago is shown from memory (`staleTime` in `web/app/queries.ts`). With `rooms` stopped, going back to Current showed the room names and no notice; with `reservations` stopped, Waiting showed no error. The reader can think that the outage has no effect. Returning to the browser window does read again (`refetchOnWindowFocus: 'always'`), which hides this for most readers. Expected: tell the reader to return to the browser window or reload the page, or to open a view not opened in the last 30 seconds."
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/README.md:3
+        severity: minor
+        text: 'It promises that `docs/development/booking-frontend.md` says "how to look at states that are hard to reach". That document no longer has such a part, so the pointer leads nowhere. This is older than this Task, but the Task compares these texts with what was built. Expected: drop that part of the sentence.'

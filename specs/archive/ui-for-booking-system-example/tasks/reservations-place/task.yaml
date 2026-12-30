@@ -1,0 +1,138 @@
+schemaVersion: 1
+id: reservations-place
+title: Find the reservation a guest asks about in the list
+type: ui-screens
+status: ready
+dependsOn:
+  - choose-room
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: current-1440.png
+    type: mockup
+    origin:
+      ref: artifact:bf2ce548-d308-4173-a9b5-b7d844655ab7@1
+      sessionId: 5fc3e1fc-1bef-46e9-88e5-949d00abfd96
+      revision: 79b6812c30a0a67033b6fbd4469870a7c2dfee2bb48b03d461bd5f4055ea2a38
+  - id: mockup-za2nrt
+    path: waiting-1440.png
+    type: mockup
+    origin:
+      ref: artifact:c997e9b9-28d6-4b1d-be02-64d4d3ee7c28@1
+      sessionId: 5fc3e1fc-1bef-46e9-88e5-949d00abfd96
+      revision: 19e6de33a5094bc2af091a979d972aaedbc790cd7f19866b48d3cb859ec760cd
+  - id: mockup-rqfmcj
+    path: past-1440.png
+    type: mockup
+    origin:
+      ref: artifact:027f31ab-e273-44cc-8783-ee141877112f@1
+      sessionId: 5fc3e1fc-1bef-46e9-88e5-949d00abfd96
+      revision: 81b6b6dcbb82fddcad976783f9bf13aa8688cbcaa15cd12d82c28501e6a23732
+  - id: mockup-jwblky
+    path: filters-1440.png
+    type: mockup
+    origin:
+      ref: artifact:ef85c911-2ded-4f87-9dea-30ce3df600a1@1
+      sessionId: 5fc3e1fc-1bef-46e9-88e5-949d00abfd96
+      revision: 071a75248e0ea1f7173d25eb3704f100f014ba97e4874157c439b689eb57bf77
+  - id: mockup-fwynec
+    path: states-1440.png
+    type: mockup
+    origin:
+      ref: artifact:1582c31b-f124-46f6-be4b-7c15d620985e@1
+      sessionId: 5fc3e1fc-1bef-46e9-88e5-949d00abfd96
+      revision: fe62246a0b0855aa05e0425ad75c950af70ae3a68f8904c2353b7a32e4e85077
+  - id: mockup-ltma5n
+    path: phone-375.png
+    type: mockup
+    origin:
+      ref: artifact:9fcdec73-648b-4208-b0ac-e2dceea7710d@2
+      sessionId: 5fc3e1fc-1bef-46e9-88e5-949d00abfd96
+      revision: 49faa1e7390c90b35d8cdb31f61e94465b12afa0b638186d3a30898bd6d7105c
+  - id: mockup-mrmd32
+    path: en-dark-1440.png
+    type: mockup
+    origin:
+      ref: artifact:3a16ca54-7deb-4573-a9c3-36e8929d4dcd@1
+      sessionId: 5fc3e1fc-1bef-46e9-88e5-949d00abfd96
+      revision: 709496e43de192a2a15b0143b5dfa03ea1960edb2a6065cfad4cd237e6e02890
+context:
+  - kind: specification-document
+    id: mockup
+    required: true
+  - kind: specification-document
+    id: ux
+    section: a-guest-calls-about-a-stay
+    required: true
+  - kind: specification-document
+    id: ux
+    section: limits
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: reservations
+    required: true
+  - kind: specification-document
+    id: ux
+    section: narrow-window
+    required: true
+  - kind: specification-document
+    id: ux
+    section: not-in-the-mock
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: data-on-the-screens
+    required: true
+  - kind: specification-document
+    id: backend
+    section: r5-reservations-for-a-place-on-the-screen
+    required: true
+  - kind: specification-document
+    id: backend
+    section: panels-and-addresses
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

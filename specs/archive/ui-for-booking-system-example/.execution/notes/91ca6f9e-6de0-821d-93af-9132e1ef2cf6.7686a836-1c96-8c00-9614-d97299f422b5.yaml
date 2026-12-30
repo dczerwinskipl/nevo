@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 7686a836-1c96-8c00-9614-d97299f422b5
+noteId: 91ca6f9e-6de0-821d-93af-9132e1ef2cf6
+previous: null
+at: 2026-12-29T09:39:58.857Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 22c29a98-dc8c-47bb-8ff1-d574ca184b57
+  sessionId: 096982d7-7276-41f4-8167-70673de86d51
+  taskId: describe-the-ui
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Proposed shrinking the input between steppers based on ChooseRoom.tsx.
+  refs:
+    - path: specs/active/ui-for-booking-system-example/tasks/describe-the-ui/nevo-ui-proposals.md

@@ -1,0 +1,129 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: real-rights-and-names
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-27T07:15:01.643Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f3c1d1d7-c58a-415d-8586-66c386b6793c
+hostData:
+  kind: agent-attempt
+  attemptId: 46a3c189-9b79-4a22-aa70-631085917db1
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 10cb0066ac4caee0b42b472a90956762bf86e4b6518456d14681a76b13b22f01
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-27T07:20:15.615Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f3c1d1d7-c58a-415d-8586-66c386b6793c
+requestDigest: 4384c4eb4cec53bdb0e1825de752c980720fa67461e7aa40ec5ef2b500aca9e0
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## What was done
+
+    - Rights come from `GET /api/{rooms,availability,reservations}/my-rights` (`app/api.ts`), hotels from all pages of `GET /api/hotels`, 100 at once (`features/hotels/read-model/api.ts`). No component changed.
+    - Free rooms are what Availability answers. `freeRooms.ts`, the made-up rights, hotels and reservations are deleted, and with them the now unused `features/reservations/read-model/types.ts` (the shape of R6): the Task that shows reservations writes it again.
+    - `made-up.ts` answers only for a chosen `?state=…`, in the development server only. The build does not contain the made-up answers (none of the state names is in the bundle), and ignores a state kept in the browser.
+    - `development.booking-frontend` has the new rule for made-up data; the README of the web project and the docs index are updated.
+    - Note 7fba6304 (made-up reservations take away free rooms) is resolved.
+
+    ## Checks (after the last code change)
+
+    - In `examples/BookingSystem/web`: `npm run typecheck` pass; `npm test` 10 files, 112 passed, 0 failed, 0 skipped; `npm run build` ok (Vite warns as before: one chunk above 500 kB).
+    - New `app/requests.test.ts` runs the application with its real requests over a faked network: one service missing, all missing (502, 504, 500), no rights, all hotels, three pages of hotels, rights and names kept after a failed reading, 401, free rooms. `made-up.test.ts` covers the built application.
+    - `nevo-specflow docs check`: OK, 70 documents. `git diff --check`: clean.
+    - Running Compose setup with the demo data, `ui` rebuilt, Edge at 1440 px, real sign-in:
+      - Example 9: `admin` and `piotr` get "You have no access to reservations"; `rafal` has no Rooms or Hotels, and their addresses lead to Reservations.
+      - `anna`: A has Reservations and Hotels; B and "Hotel …00000c" have Reservations, Rooms and Hotels.
+      - Example 15: RoomManagement stopped: `rafal` has Reservations, the line about the rights and "Hotel …00000a". Started, "Try again": the line goes, Rooms does not appear.
+      - Example 16: all three stopped: "Your rights could not be checked". Started, "Try again": the places appear.
+      - All three stopped while `maria` was signed in: her places stayed.
+      - The built UI ignores `?state=rights-unknown` and `?state=long-names`.
+      - Errors in the browser console: the 502 of stopped services, and a 404 that is not an `/api` request (the missing favicons the earlier Tasks reported, by assumption).
+    - Development server (`npm run dev` in place of the `ui` container): every state of the table in the document, and `normal`.
+    - The services I stopped and the `ui` container are running and healthy again. `ui` now has the build of this change.
+
+    Not run: `dotnet build` and `dotnet test` (no .NET change), other widths, languages and themes (no screen changed), a screen reader, GitHub CI.
+
+    ## Assumption
+
+    - `?state=reset` is gone: it only reset made-up data, and there is none. `normal` goes back to the real answers.
+  artifacts: []

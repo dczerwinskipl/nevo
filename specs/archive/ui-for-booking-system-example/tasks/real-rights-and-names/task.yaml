@@ -1,0 +1,64 @@
+schemaVersion: 1
+id: real-rights-and-names
+title: Show the real rights and names of hotels
+type: ui-implementation
+status: ready
+dependsOn:
+  - ui-frame
+  - own-rights-api
+  - hotels-api
+  - demo-data
+  - compose-setup
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: rights-that-cannot-be-read
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: backend
+    section: m1-rights-and-hotels-of-the-user
+    required: true
+  - kind: specification-document
+    id: backend
+    section: r1-to-r3-rights-of-the-caller
+    required: true
+  - kind: specification-document
+    id: backend
+    section: r4-hotels
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: specification-document
+    id: backend
+    section: the-ui
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: path
+    path: examples/BookingSystem/README.md
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true

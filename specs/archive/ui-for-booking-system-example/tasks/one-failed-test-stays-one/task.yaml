@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: one-failed-test-stays-one
+title: Keep one timed-out test from failing the others
+type: ui-implementation
+status: ready
+dependsOn:
+  - steady-change-dates-test
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

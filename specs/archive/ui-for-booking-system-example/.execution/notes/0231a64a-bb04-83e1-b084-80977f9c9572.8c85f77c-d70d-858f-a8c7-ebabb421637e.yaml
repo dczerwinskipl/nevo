@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 8c85f77c-d70d-858f-a8c7-ebabb421637e
+noteId: 0231a64a-bb04-83e1-b084-80977f9c9572
+previous: null
+at: 2026-12-29T20:00:21.582Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The Task says where the focus is while it is read again, when it is loaded and when it failed again. Same Task as the endless loading, because both are in the panel of a reservation that is not loaded.
+  taskId: reservation-not-loaded
+  taskTitle: Say what happens when a reservation cannot be loaded

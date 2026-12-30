@@ -1,0 +1,132 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservation-reads-api
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-26T16:01:44.302Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e488ff11-9c89-489d-81c4-2c8370cc53b1
+hostData:
+  kind: agent-attempt
+  attemptId: 7699ea99-7776-4de5-b8da-62c5f311d7bf
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: dc8f2670223acebfc1982f5a75ecf7284f45e8f1df213db7455e69e0e6541805
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: aa2706395238b36bfa95fc41be825c481f8601c2ee57ebc8cdfb109380af0a5e
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T16:02:50.787Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e488ff11-9c89-489d-81c4-2c8370cc53b1
+requestDigest: e78e812a2e00b0fbb9735d7afd1519cb2e6ac89cf89bd249766904c5f1d2f462
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    ## Verdict
+
+    Approved. R5 and R6 follow the contract and the scope of the Task. One minor finding, about wording in the walkthrough.
+
+    ## Compared by reading the code, the tests and the design
+
+    - Views, order, room and period filter (own or proposed), `total`, limits of a page: as in R5. The time of a proposal counts in `Waiting`; `now` is read once and `today` comes from it.
+    - `Current` and `Past` are filtered, sorted and paged in the database; `Waiting` is sorted in memory, as Persistence allows.
+    - Both reads go through the authorized query, so R6 gives the same 404 for unknown and foreign.
+    - The `guid` constraint keeps the fixed paths apart. The two present lists, `src/`, packages and the domain are unchanged.
+    - The scenarios run in the monolith and in the services with both role modes, and cover the cases the Task names.
+
+    The assumptions of the implementer are sound: exact names of `view`, `confirmBy <= now` as ran out (the limit of the domain), 409 for one day alone, ids ascending.
+
+    ## Checks
+
+    - Accepted from the implementer, not repeated: `dotnet build` (0 errors), `dotnet test` (24 projects, 0 failed, 0 skipped, SQL Server tests ran), the later run of `ServiceHostTests` after its last change (7 passed), `nevo-specflow docs check`.
+    - I ran no build and no test: the evidence covers the reviewed change and nothing in the code contradicts it.
+
+    ## Not covered by anybody
+
+    - Equal times in `Waiting`, and equal places on SQL Server, have no test. The code orders both by id.
+    - "Without a room name" is tested with RoomManagement refusing the question, not with a stopped service. Both end in the same branch, which the present list already uses.
+    - The speed with thousands of reservations is not measured, as the design says.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/usage/example-app-walkthrough.md:308
+        severity: minor
+        text: 'Two phrases of the new section can be misread. "All answer with the same rows, `total` and `skip` and `take`" reads as if the three lists held the same reservations and returned `skip` and `take`; what is meant is the same shape of a row with a `total`, and the two parameters for paging. "The screens: one place of one hotel" (line 314) uses "place" for a place on the screen, which a reader of the walkthrough takes for a room. Expected: for example "All answer with rows of the same shape and a `total`, and take `skip` and `take` (at most 100)", and "The screens: the reservations of one hotel, by view".'

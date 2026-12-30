@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 404645be-87f1-86d9-9e6d-1997baeddc04
+noteId: 48223dec-7448-8f8d-845c-33f8aa6b6819
+previous: null
+at: 2026-12-26T14:46:07.609Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: 233f1af4-e7a3-48b1-a20d-251edd6884b5
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: document-the-ui comes after the calendar works with real data. Its scope has the text of the proposal for Nevo UI; an issue or pull request in nevo-specflow is opened only when the owner says so.
+  taskId: document-the-ui
+  taskTitle: Describe the UI and how to try it

@@ -1,0 +1,26 @@
+schemaVersion: 3
+id: 16b4c638-e1b8-8f3e-af2c-3eeaa34fd05d
+noteId: 6821cafb-25e6-805a-9279-3ac79250e518
+previous: 736fccaf-279c-8dee-bec6-e10b0d22d7d2
+at: 2026-12-27T19:48:49.306Z
+author:
+  kind: session
+  sessionId: 7f198569-4a03-4452-88cd-c7ee7786ebcb
+actor:
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: |-
+    The rule is in ux.md ("The whole application", example 23, components). The code is the new draft Task failure-after-leaving, which waits for the owner's approval. The first actions on a reservation are finished without it, so the Task builds the shared part in shared/panel and uses it for all actions of all panels at once.
+
+    Small choices made here, easy to change:
+    - The message stands above the list of the place where the user is when the failure comes, and goes along to other places, because in the place that was left nobody would see it.
+    - Going to another step of the same panel (from the summary or from "Change dates") also counts as leaving.
+    - A refusal counts as a failure, and so does a former reservation that "Reserve again" could not cancel. A done action whose reading failed does not.
+    - The message names the hotel when it is not the chosen one. Several messages stand under each other, the newest first. They end when the page is loaded again or the user signs out.
+    - On a phone the open panel covers the list, so the message is seen when the panel is closed.
+  taskId: failure-after-leaving
+  decision: 736fccaf-279c-8dee-bec6-e10b0d22d7d2
+  taskTitle: Tell a failure that comes after its panel was left

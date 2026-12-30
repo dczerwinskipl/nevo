@@ -1,0 +1,37 @@
+schemaVersion: 1
+id: 0617d5f5-8c45-8553-822f-4796bbb6bed3
+kind: issue
+title: Five minor findings of the review of reserve-room
+body: |-
+  The review of `reserve-room` (attempt 1) approved the Task with five minor findings. Nobody works on that Task any more, and
+  `change-stay-dates` is next in the same feature and changes the same files. Whole text and expected fix:
+  `nevo-specflow workflow findings list 88563820-f50e-4365-923b-3301b11cee96 --task reserve-room`. In short, the most useful first:
+
+  - After a failed "Reserve room" nothing is read again. When only the answer was lost, the hold is not in "Waiting", and choosing the room
+    again says "no longer free" (`reserve/useReserveRoom.ts:74`).
+  - "Room ... is no longer free" comes back with "Back" of the browser after another room was held (`reserve/ChooseRoom.tsx:23`).
+  - "Reserved, but it could not be read" lacks the approved sentence "Until when could not be read. The reservation is waiting for
+    confirmation." (`details/UnreadState.tsx:33`).
+  - `reservedAgain` and `useArrivalAfterReservingAgain` now also mean a first hold; name them for both.
+  - `development.booking-frontend` does not say that "Reserve room" is not sent in states with invented rooms or hotels.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 260397a2-3e58-4521-9333-bfc83010f0d4
+  sessionId: ac26059c-1c64-42de-84ea-bf89238fa8aa
+  taskId: reserve-room
+target:
+  taskId: change-stay-dates
+refs:
+  - path: examples/BookingSystem/web/features/reservations/reserve/useReserveRoom.ts
+    line: 74
+  - path: examples/BookingSystem/web/features/reservations/reserve/ChooseRoom.tsx
+    line: 23
+  - path: examples/BookingSystem/web/features/reservations/details/UnreadState.tsx
+    line: 33
+createdAt: 2026-12-27T13:49:53.069Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

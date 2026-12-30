@@ -1,0 +1,88 @@
+schemaVersion: 1
+id: rooms-screen
+title: Keep the list of rooms right
+type: ui-screens
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-27T06:40:08.280Z
+  reason: Describes dialogs. Replaced by rooms-place.
+dependsOn:
+  - reservation-list
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: mockup
+    required: true
+  - kind: specification-document
+    id: ux
+    section: limits
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: ux/screens-and-states/rooms
+    required: true
+  - kind: specification-document
+    id: ux
+    section: narrow-window
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: rooms
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: what-a-user-can-do
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: actions
+    required: true
+  - kind: specification-document
+    id: backend
+    section: r5-reservations-for-a-place-on-the-screen
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+    artifact: true
+  - kind: path
+    path: docs/development/booking-frontend.md
+    required: true
+    artifact: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

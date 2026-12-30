@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9d2c5595-609b-89ef-87eb-d43838a67ce7
+noteId: 9b710327-e42b-8994-a808-ad4c73eaf537
+previous: null
+at: 2026-12-27T17:48:34.640Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 992f7f99-1197-4bc6-8514-99f07d151560
+  sessionId: 7e9fa653-7b06-428b-8e7a-cd4a80a7858f
+  taskId: whole-application-check
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Positioned ToastViewport in shared/notify.tsx with className='bottom-auto top-14' so toasts sit below the header and never cover the bottom panel ActionBar (verified in Edge at 1440 and 375 px: toastTop=72, toastBottom=114, overlap=false). Recorded an idea note for a Nevo UI ToastViewport placement prop."
+  refs:
+    - path: examples/BookingSystem/web/shared/notify.tsx

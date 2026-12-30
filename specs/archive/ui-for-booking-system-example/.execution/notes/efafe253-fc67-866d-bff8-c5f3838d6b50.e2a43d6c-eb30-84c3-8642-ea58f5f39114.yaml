@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: e2a43d6c-eb30-84c3-8642-ea58f5f39114
+noteId: efafe253-fc67-866d-bff8-c5f3838d6b50
+previous: null
+at: 2026-12-29T13:34:26.732Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: aa0ce3f5-d002-4710-8a2b-8bd976d33bc9
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The owner decided in the Session on 2026-12-29: the Task opens one issue in nevo-specflow with this proposal, and the comment at the workaround names it. The change of Nevo UI itself is not part of it."
+  taskId: propose-toast-placement
+  taskTitle: Propose a place for short messages in Nevo UI

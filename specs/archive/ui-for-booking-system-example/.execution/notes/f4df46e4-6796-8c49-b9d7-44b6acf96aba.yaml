@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: f4df46e4-6796-8c49-b9d7-44b6acf96aba
+kind: issue
+title: The focus after Try again that ends in 404 or 403
+body: |-
+  The tests of the Task name "Try again" that ends in "not here" (404), but the scope does not say where the focus is then. The same for a right that was taken away (403). There is no state in the panel
+  in these cases, so the heading of the panel fits, as after opening it.
+
+  `UnreadState` takes the focus itself 300 ms after it is drawn. When the reading fails again it is drawn anew, so it would take the focus from "Try again", or from where the user has gone meanwhile.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 6
+  attemptId: 3f1d90c5-bb16-4494-86d4-7abfa8b619ff
+  sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+target:
+  taskId: reservation-not-loaded
+refs:
+  - path: examples/BookingSystem/web/features/reservations/details/UnreadState.tsx
+createdAt: 2026-12-29T20:02:59.931Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

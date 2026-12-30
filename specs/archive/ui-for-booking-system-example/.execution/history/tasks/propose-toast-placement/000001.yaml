@@ -1,0 +1,122 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: propose-toast-placement
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-29T14:47:52.048Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: c29fb396-3c5c-497d-8a94-91cb5725987a
+hostData:
+  kind: agent-attempt
+  attemptId: 076a0478-6dab-41df-97b4-829906871a65
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 30238ae7df2fc1bcda44f0ec68168a4fb32a4942853091ce571d798fd4c0f867
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-29T14:49:46.623Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: c29fb396-3c5c-497d-8a94-91cb5725987a
+requestDigest: 53fb5ebce71a9388cb9689bcb124fc946f2e01950fd56391e26e1c451185964d
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+
+    - Opened one issue: https://github.com/dczerwinskipl/nevo-specflow/issues/580 ("feat(ui): a setting for the place of ToastViewport").
+    - `examples/BookingSystem/web/shared/notify.tsx`: only the comment changed; it names the issue as what the workaround waits for.
+    - Proposal registered as `toast-placement-proposal.md` (type `note`) of this Task.
+    - Note `efafe253` resolved as implemented. No decision requests or new notes.
+
+    ## Checks
+
+    - Still applies: the installed package (`nevo-ui-0.0.0-gfc4f4838`, in `dist/index.js`) and `Toast.tsx` on nevo-specflow `main` (238fa3c1e8) have the same viewport classes, `fixed bottom-0 right-0 ...`, and no placement property.
+    - No existing issue: `gh issue list -R dczerwinskipl/nevo-specflow --state all` (limit 200) and searches for "toast", "ToastViewport", "notification placement" found no issue about it.
+    - Claims in the text checked against the code: `className` merged with `cn`; top and bottom `Drawer` use `env(safe-area-inset-*)`, the toast viewport does not; the phone action bar is fixed to the bottom (`shared/panel/ActionBar.tsx`); the IAM console takes the last message away (`admin/features/roles/permissions/RolePermissions.tsx`). The 5 seconds is the Radix default; neither application sets a duration.
+    - The text was read once more before sending: no names of people, e-mail addresses or computer paths. `gh issue view 580`: state OPEN.
+    - `examples/BookingSystem/web`: `npm run typecheck` passed (0 errors).
+
+    ## Not run
+
+    - `npm test` and `npm run build`: the only code change is a JSX comment. `nevo-specflow docs check`: no file under `docs/` changed. No screen check: nothing visible changed.
+
+    ## For the reviewer
+
+    - The issue also mentions the IAM console's own way around the same overlap, which the Task text did not name. It is described without file paths.
+  artifacts: []

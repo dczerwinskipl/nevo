@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 56245900-5ae0-82c0-812f-e32a8831446b
+noteId: f4df46e4-6796-8c49-b9d7-44b6acf96aba
+previous: null
+at: 2026-12-30T01:31:08.841Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 701ee198-9199-41d0-afc4-faaa6102b586
+  sessionId: 2a6b46e1-aec0-4df5-8de2-2de95f711229
+  taskId: reservation-not-loaded
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "404: the focus stays on the heading. 403: the panel still offers Try again, so the focus goes back to it, as task.md says for a failure. UnreadState no longer takes the focus when it is drawn again after Try again."
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/details/UnreadState.tsx

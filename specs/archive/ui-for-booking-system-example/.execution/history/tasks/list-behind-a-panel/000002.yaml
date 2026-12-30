@@ -1,0 +1,130 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: list-behind-a-panel
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T14:42:51.502Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 300e7961-1ef6-4647-8e81-bc55b3653eb8
+hostData:
+  kind: agent-attempt
+  attemptId: a46c8312-6961-48ce-9fe4-dbcfbbadfa16
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 752c2ebf3bc8c3fb069f85c858fd9fd72eb55cff9dc1476d311c0406164e83a3
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T14:47:39.002Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 300e7961-1ef6-4647-8e81-bc55b3653eb8
+requestDigest: 158a9a3e11f32fbcc24f91dfdd6b13795cb003870c411f19274e603d57486556
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved, no findings.** While the chosen hotel gives no right to reservations, its list is neither read nor shown, and everything under "What must be right" in `task.md` holds.
+
+    I knew the reasons before I opened the screens, so this was no independent first look.
+
+    ## Checks I ran myself
+    - **Code:** the whole diff of `73c0b42a`, with `redirectFor`, `useContentHotel`, `useShownHotel`, `useReservation` and `ReservationDetails`. `ListToCome` shares the query of the panel, `may(...) === false` keeps an unknown right apart from a missing one, and the pieces are in the folder of their operation.
+    - **Browser:** headless Edge against Compose `ui`, which serves the same bundle as `web/dist` (`index-aUQcNAuq.js`). **In Polish**, which the implementer had not looked at, at 1440 px (light) and 375 px (dark). Way used: answers replaced in the browser, signed in as `anna`, Hotel B chosen, the right only in Hotel A. The same result at both widths:
+
+    | Case | Behind the panel | Requests for lists |
+    | --- | --- | --- |
+    | "Change dates", answer held | title, five grey lines | none |
+    | then answered | Hotel A with tabs and rows, focus still on the heading of the panel | Hotel A only |
+    | 500 | title only | none |
+    | "Try again" after it, held, then answered | grey lines again, then the list of Hotel A | none, then Hotel A |
+    | 403, 404, a hotel that cannot be chosen | title only | none |
+    | rights to reservations answer 500 | the list with tabs and filters | Hotel B, as before |
+
+      One request for the reservation on each opening, nothing wider than the page, no exceptions or `console.error` calls.
+    - **Document:** `development.booking-frontend` has the new rule, so note 22802c9c is rightly closed; note 0206ee46 too.
+
+    ## Accepted from the implementer, not repeated
+    `npm run typecheck`, `npm test` (36 files, 486 passed), `npm run build`, `nevo-specflow docs check`, the check that 6 of the 7 new tests fail without the condition, "Back to reservations" to `/rooms`, and the widths 1024 and 320 px in English.
+
+    ## Outside this Task
+    Two older defects seen on the way are recorded as notes about the Specification: an address of a reservation that loads for ever when there is no hotel to choose, and the focus that is lost after "Try again" in the panel of a reservation.
+
+    ## Not checked by anybody
+    A real user whose roles lack the right in one hotel (no demo user is like that), a real screen reader, and Polish at 1024 and 320 px. No text was added.
+
+    I started the Compose containers, which were stopped, and stopped them again.
+  artifacts: []

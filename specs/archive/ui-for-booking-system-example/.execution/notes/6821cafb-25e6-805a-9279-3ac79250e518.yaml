@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 6821cafb-25e6-805a-9279-3ac79250e518
+kind: issue
+title: A failure that comes after the panel was left is told nowhere
+body: |-
+  When the user presses "Save name" and opens another hotel before the answer, a success is told by the short message, but a
+  failure is told nowhere: the panel with its message is gone, and so is what was typed (checked in a temporary test with a 500).
+
+  `ux.md` does not say what happens then. It only says that a failure is never a short message, and that a message stands above the button that
+  was pressed. The same question comes with every panel that has actions: a reservation, new dates, a room. It matters most there, for example
+  when "Confirm reservation" fails after reception has opened another row.
+
+  One answer for all panels would be best, for example that the panel asks before it is left while an action is under way, or a message at the list.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 2d7476e0-1385-4674-b3f8-a888a268727a
+  sessionId: 763b7185-88aa-4332-8713-942ce283c0da
+  taskId: hotels-place
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/hotels/edit/useHotelChange.ts
+createdAt: 2026-12-27T09:46:26.613Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

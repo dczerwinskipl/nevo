@@ -1,0 +1,126 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: list-behind-a-panel
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-29T14:33:10.539Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f56531fb-217c-4810-8432-34b1d36e6645
+hostData:
+  kind: agent-attempt
+  attemptId: 8bfd762b-e415-43ed-a2b6-d7137b61ded4
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: b64ab309e2da46794c2a8517e8a22853d806e010e273bf7ee758202292183241
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-29T14:42:38.736Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: f56531fb-217c-4810-8432-34b1d36e6645
+requestDigest: 6c7d233613aadab12b668a5a16604c70f9b89bf695a993f8aae655a3076b0025
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The list behind the panel of a reservation is neither read nor shown while `reservations.read` is ruled out in the chosen hotel.
+
+    ## Changes (`examples/BookingSystem/web`)
+    - `features/reservations/list/ReservationsPage.tsx`: when `may('reservations.read') === false`, `ReservationList` (tabs, "Waiting" number, filters, rows) is not rendered; `ListToCome` stands there instead. An unknown right (`undefined`) reads the list as before.
+    - `features/reservations/list/ListToCome.tsx` (new): grey lines while the hotel of the reservation may still come; nothing when it is a 404, could not be loaded (also 403), or its hotel cannot be chosen. It uses the panel's own query (`useReservation`, same key), so there is no additional request by design.
+    - `features/reservations/list/RowPlaceholders.tsx` (new): the five grey lines, moved out of `ListContent.tsx` and used by both.
+    - `app/listBehindPanel.test.ts` (new, 7 tests): details and dates of hotel B (no `/reservations/find` for hotel A, then B with its list; same panel heading element, focus stays), 404, 500, hotel that cannot be chosen, "Back to reservations" to `/rooms`, unknown rights.
+    - `docs/development/booking-frontend.md`, "A panel of another hotel": the rule, as note 22802c9c asked.
+
+    "Back to reservations" needed no code: `redirectFor` already leads `/reservations` to the start page without the right.
+
+    ## Checks
+    - `npm run typecheck`: passed.
+    - `npm test`: 36 files, 486 passed, 0 failed, 0 skipped (jsdom printed 2 `scrollTo` "not implemented" lines).
+    - `npm run build`: passed (the usual chunk size warning).
+    - With the condition switched off, 6 of the 7 new tests failed (the unknown-rights one passed, as it should); then restored.
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - Browser (headless Edge against Compose `ui`, rebuilt), at 1440 (light), 375 (light), 1024 (dark), 320 px (dark), English. **Way used:** the answer of `/api/reservations/my-rights` was replaced in the browser (no settings changed). As `anna`, the roles are mirrored compared with the Task's test list: hotel B chosen, the right only in hotel A, because B is the hotel where `anna` also has Rooms. The reservation request was held for the slow case and replaced by 500 for the failed one; 404 was a real unknown id.
+      - Details and dates, held: title and five grey lines (on a phone the panel covers them), no list request. Released: hotel A with its list, same panel heading element, focus on it.
+      - 404 and 500: title only, no list request. "Back to reservations" led to `/rooms`. No console errors besides the expected 404/500 responses.
+    - The Compose containers were stopped before this Turn; I started them and stopped them again.
+
+    ## Assumptions and limits
+    - Not looked at in Polish: no texts were added.
+    - The grey lines have no "takes longer than usual" line; the Task asks for the title and grey lines only.
+    - A case where the hotel cannot be chosen was checked in tests only, not in the browser.
+  artifacts: []

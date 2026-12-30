@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 8fed6e81-ae9a-828f-a3ac-0c3549189c2a
+noteId: 089e32c3-356f-8bf0-bc35-4ba90e89e83f
+previous: null
+at: 2026-12-30T06:50:33.800Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: bdef0783-6e3c-439b-a348-d1225bef2a38
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: 'Not needed for an example application (the owner asked to check this first). Read in the code: the effect is real, but it needs a done save, a second save pressed while the list is still being read, and then a failure of both. Readings are not repeated (`retry: false` in `app/queries.ts`), so that time is one request long. Nothing is lost on the server, and "Try again" in the message shows the true state. Reopen it when the UI becomes more than an example.'

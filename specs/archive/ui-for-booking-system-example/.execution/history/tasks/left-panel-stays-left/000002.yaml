@@ -1,0 +1,152 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: left-panel-stays-left
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T20:58:14.467Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 11c80085-cf89-4a04-8b9f-dbaea24764ad
+hostData:
+  kind: agent-attempt
+  attemptId: a87c3ded-3169-47ac-aadd-3f1001e1f63d
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 640c4663a8ac2cfe1c233288c2e4f8101dfca90ee51db226784f352e3039deb5
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T21:02:55.959Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 11c80085-cf89-4a04-8b9f-dbaea24764ad
+requestDigest: 17e8ec1cc0e6c857d296ac83f265cff25d3b1d8e4de45b561abcf5bc939d83b8
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** Both defects of the Task are corrected, but the correction of the late reading brought a new wrong message: one blocking finding, one minor.
+
+    ## What holds
+
+    - **Crash:** the cause is proved and corrected at its source, not caught. `ReserveRoom` was the only context of the booking UI that only one page provides and whose absence threw; `ArrivalHandoff` has a default, the others stand above the pages.
+    - **Late reading:** all three actions follow the one rule of `useStepAnswer`. The removed address checks are covered by `left()`.
+    - `development.booking-frontend` has both rules.
+
+    ## Checks I ran
+
+    Compose setup, Edge, the served bundle is the same as `dist`. Writes were answered in the browser, so I changed no data.
+
+    - `history.go(-3)` from the summary as `maria`, 375 and 1440 px: Rooms is shown, no error page, no console errors.
+    - The closing movement at 375 px, frame by frame (named as not looked at): the left panel is `inert` and gone after less than 0.4 s. The summary is empty but for its heading.
+    - "Reserve room" as `anna`, pressed at 1440 px, window made 375 px, then a jump to Hotels and a failure: told once above the list.
+    - "Try again" overtaken by a second save, at both widths and in temporary tests with the new and the former hook (removed again): the blocking finding.
+
+    ## Accepted from the implementer, not repeated
+
+    Typecheck, 542 tests, build, docs check, the full list of jumps, and the browser runs of the late reading.
+
+    ## Seen, no finding
+
+    A left "New reservation" shows "tomorrow" instead of the chosen days while it slides away. It cannot be used and needs nothing of its page, so I accept it.
+
+    ## Correction to the handoff
+
+    Not all rooms "Late …" of Hotel A are out of use: seven are still in use (2988-2, -3, -4, -9, -10, -11, -12). `cleanup.mjs` reads only the first page of 20 rooms. I left them.
+
+    ## Not covered
+
+    1024 and 320 px, Polish and the light theme: no text or layout changed. The blocking finding was not tried on a hotel; the code there is the same.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/useRoomChange.tsx:116 (readOnly), the same in features/hotels/edit/useHotelChange.tsx:121
+        severity: blocking
+        text: |-
+          A failed save is shown as done. When its reading fails, "Try again" now writes the message back that stood there when it was pressed (`failed: read ? undefined : failure`), also when another action has been pressed since.
+          Steps, seen in the Compose setup as `maria` at 375 and 1440 px in the panel of a room (answers made up in the browser): "Save changes" is done, its reading fails; "Try again" reads slowly; the name is changed again and "Save changes" fails: "Could not save the room". Then the slow reading fails too, and the message becomes "Done, but the present state could not be read". The second name was not saved, and the user is told it was.
+          This is new: in a temporary test the former hook left "Could not save the room" there. The Task says that without leaving everything stays as today. Both failures come from the same service, so they are likely to come together. In the hook of the hotels this was read in the code, not tried.
+          Expected: the answer of a reading changes the message only while no other action was pressed after "Try again"; a newer message stays. This also has to hold when the reading succeeds: then the newer "Could not save the room" disappears without a word (the former code did that too, and it is the same line). A panel that was built again meanwhile still gets the message of the failed reading. Such an overtaken reading should not change the address either, while the newer action is on its way.
+          Add tests for rooms and hotels: "Try again" held back, a second action that fails, then the reading failed and succeeded.
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/rooms/edit/roomActions.test.ts, `upToDate` of "Take out of use" in '"Try again" after "$action"'
+        severity: minor
+        text: |-
+          `upToDate` looks at `roomsList`, the state of the made-up server, which is set to `Inactive` by the write itself. So "opens and closes nothing when the panel was left, and still reads the list" cannot fail for "Take out of use", also when nothing is read.
+          Expected: check what the application did, for example that the held reading of `/rooms` was asked for and answered, or something in the list that only this reading can bring.

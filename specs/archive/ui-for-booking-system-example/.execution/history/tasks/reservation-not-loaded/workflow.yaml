@@ -1,0 +1,95 @@
+version: 1
+definition:
+  id: task-ui
+  version: 1
+  title: UI Task
+  description: Implement the decided screens, then an independent review; a rejected review goes back to implementation with its feedback.
+  entryStep: implement
+  steps:
+    - id: implement
+      title: Implement
+      purpose: The screens work as decided and were checked in the running application.
+      transitions:
+        - id: implemented
+          result: done
+          label: Implemented
+          target:
+            kind: step
+            step: review
+          continuation: auto
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+        - id: blocked-by-specification
+          result: needs-spec-change
+          label: The Specification needs a change
+          target:
+            kind: step
+            step: implement
+          continuation: owner-action
+          feedback: required
+          annotations:
+            effects: []
+            escalate: true
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: implementer-ui
+        interaction: autonomous
+        sessionGroup: implement
+    - id: review
+      title: Review
+      purpose: The screens are confirmed to serve the user, match what was decided and follow the design rules.
+      transitions:
+        - id: approved
+          result: pass
+          label: Approved
+          target:
+            kind: terminal
+            outcome: completed
+          continuation: owner-action
+          feedback: optional
+          annotations:
+            effects: []
+            escalate: false
+        - id: changes-requested
+          result: fail
+          label: Changes requested
+          target:
+            kind: step
+            step: implement
+          continuation: auto
+          feedback: required
+          annotations:
+            effects: []
+            escalate: false
+        - id: escalated
+          result: needs-spec-change
+          label: The Specification needs a change
+          target:
+            kind: step
+            step: implement
+          continuation: owner-action
+          feedback: required
+          annotations:
+            effects: []
+            escalate: true
+      kind: work
+      executors:
+        - agent
+        - human
+      annotations:
+        archetype: reviewer
+        interaction: autonomous
+        sessionGroup: review
+  returns:
+    - step: implement
+      label: Back to implementation
+      feedback: required
+      annotations:
+        effects: []
+  annotations:
+    subject: task

@@ -33,7 +33,7 @@ internal static class MonolithAuthorization
         services.AddNevoIam(configuration, iam => iam
             .UseDbContext(database.Configure)
             .AddRoleTemplate("hotel-manager", "Hotel manager", role => role
-                .Grants<ReadRooms>().Grants<ManageRooms>()
+                .Grants<ReadRooms>().Grants<ManageRooms>().Grants<ManageHotels>()
                 .Grants<ReadAvailability>().Grants<ManageMaintenance>()
                 .Grants<ReadReservations>().Grants<ManageReservations>())
             .AddRoleTemplate("reception", "Reception", role => role

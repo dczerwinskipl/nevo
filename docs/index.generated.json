@@ -257,6 +257,27 @@
       "related": []
     },
     {
+      "id": "development.booking-frontend",
+      "type": "engineering",
+      "title": "Booking example front end",
+      "status": "current",
+      "file": "docs/development/booking-frontend.md",
+      "read_when": [
+        "changing the screens of the booking system example",
+        "adding a feature, a screen or an operation to examples/BookingSystem/web",
+        "adding a panel, a step of a panel or an action at its bottom",
+        "running the booking UI"
+      ],
+      "summary": "Conventions of the front end in examples/BookingSystem/web: commands, features, allowed directions between them, the list with a panel and its addresses, and the bar of actions.",
+      "related": [
+        "development.react-code",
+        "development.ui-design",
+        "development.nevo-ui",
+        "development.iam-frontend"
+      ],
+      "scope": "web"
+    },
+    {
       "id": "development.coding-conventions",
       "type": "engineering",
       "title": "Coding conventions",
@@ -368,7 +389,7 @@
       "status": "current",
       "file": "docs/development/nevo-ui.md",
       "read_when": [
-        "choosing a component for a screen in web/iam",
+        "choosing a component for a screen in web/iam or examples/BookingSystem/web",
         "styling something with Tailwind or a token of Nevo UI",
         "a component of Nevo UI does not do what a screen needs",
         "updating the tarball of @nevo/ui"
@@ -376,7 +397,8 @@
       "summary": "Rules for using the Nevo UI design system as its client: what belongs to it and what to us, which component fits which job, styling with its tokens, what to do when something is missing, and how to take a new version.",
       "related": [
         "development.ui-design",
-        "development.iam-frontend"
+        "development.iam-frontend",
+        "development.booking-frontend"
       ],
       "scope": "web"
     },

@@ -1,0 +1,135 @@
+schemaVersion: 1
+id: reserve-room
+title: Reserve a room for the guest
+type: ui-screens
+status: ready
+dependsOn:
+  - choose-room
+  - reservation-panel
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: held-1440.png
+    type: mockup
+    origin:
+      ref: artifact:12edea05-1a4a-4c9d-9b94-24933f33bc7e@1
+      sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+      revision: 76b7041de3e0ca4491e830491d71116cc69565c8ebbc8d3e12e8ee515cceac83
+  - id: mockup-za2nrt
+    path: panels-1440.png
+    type: mockup
+    origin:
+      ref: artifact:b69759bf-d0e0-42e7-9d16-d77035cea4f8@1
+      sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+      revision: 3806f24a69aa7a9436889b96a9d74d86f502d687b5a4bfbfc00cd08be3364ed3
+  - id: mockup-rqfmcj
+    path: phone-375.png
+    type: mockup
+    origin:
+      ref: artifact:574dcd91-9c68-44b1-b2da-3e00c43e3ced@1
+      sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+      revision: d8b81ea8b79a7d7f09263eef04dd257fc734fceb8778b893abd49d9eec543249
+  - id: mockup-jwblky
+    path: refusals-375.png
+    type: mockup
+    origin:
+      ref: artifact:2bca84c9-0bf9-4e7a-a816-c27bf6434758@1
+      sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+      revision: 3f266b184709a3161e558f189f96dde3a7a423a682253a26993230cd9c5d798a
+  - id: mockup-fwynec
+    path: waiting-375.png
+    type: mockup
+    origin:
+      ref: artifact:e818e943-4b31-4378-aaa3-e974ea04efcc@1
+      sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+      revision: 1364f55372be147f19d32e57e7abb5ed575e57e489980fbef5eb8fc0f162279c
+  - id: mockup-ltma5n
+    path: late-320.png
+    type: mockup
+    origin:
+      ref: artifact:4c1bf928-e489-48c3-9557-6bf7990de106@1
+      sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+      revision: 7869cbe7468e1d1b59a63a6bda6e47f401a7f7d93098a89ff6ca15e28c00922e
+  - id: mockup-mrmd32
+    path: access-1440.png
+    type: mockup
+    origin:
+      ref: artifact:cddfb362-3f83-4e36-bdb8-ac3a890b40aa@1
+      sessionId: fb6f6cd5-bd37-427e-8761-611b07c020b6
+      revision: 825c89c5b13abba723cfb578f710d30bd5f7d01201d7baf8bb3f3245e7d9e67d
+context:
+  - kind: specification-document
+    id: mockup
+    required: true
+  - kind: specification-document
+    id: ux
+    section: a-new-stay-the-main-way
+    required: true
+  - kind: specification-document
+    id: ux
+    section: usability
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: rights-that-cannot-be-read
+    required: true
+  - kind: specification-document
+    id: ux
+    section: new-reservation
+    required: true
+  - kind: specification-document
+    id: ux
+    section: not-in-the-mock
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: data-on-the-screens
+    required: true
+  - kind: specification-document
+    id: backend
+    section: panels-and-addresses
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

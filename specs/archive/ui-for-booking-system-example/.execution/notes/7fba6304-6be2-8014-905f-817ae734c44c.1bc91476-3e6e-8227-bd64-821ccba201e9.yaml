@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 1bc91476-3e6e-8227-bd64-821ccba201e9
+noteId: 7fba6304-6be2-8014-905f-817ae734c44c
+previous: ca130e25-a860-801b-b9d6-632ad1ed3252
+at: 2026-12-27T07:19:58.822Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 46a3c189-9b79-4a22-aa70-631085917db1
+  sessionId: f3c1d1d7-c58a-415d-8586-66c386b6793c
+  taskId: real-rights-and-names
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Removed the rule that took rooms of made-up reservations out of the free rooms (features/rooms/read-model/freeRooms.ts deleted; readFreeRooms returns what Availability answers) and removed the made-up reservations. The several hundred rows that reservations-place checks are real reservations, as the Task plan says.
+  refs:
+    - path: examples/BookingSystem/web/features/rooms/read-model/api.ts

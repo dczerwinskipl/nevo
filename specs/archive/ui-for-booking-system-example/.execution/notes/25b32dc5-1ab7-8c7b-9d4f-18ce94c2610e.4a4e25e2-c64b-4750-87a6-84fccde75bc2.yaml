@@ -1,0 +1,28 @@
+schemaVersion: 2
+id: 4a4e25e2-c64b-4750-87a6-84fccde75bc2
+noteId: 25b32dc5-1ab7-8c7b-9d4f-18ce94c2610e
+previous: null
+at: 2026-12-29T14:32:32.596Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: f6fb7b6d-6aa1-4c4e-bed1-e172c1507c67
+  sessionId: a691e819-2130-4d06-8aab-ded8a60a6173
+  taskId: failure-after-leaving
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: escalate
+  reason: |-
+    The message about an action that failed after its panel was left stands at the top of the content of the list, as `ux.md` says ("above the list"). It scrolls with the list. In the Compose setup, with the list scrolled to its end before the answer came, the new message was wholly above the visible part at 1440 x 500 (top -188 px) and 375 x 500 (top -533 px), in English and Polish, light and dark. Nothing on the screen says that it came. A screen reader does hear it.
+
+    On a phone, three messages with long names also fill the first screen at 320 px and push the list below it.
+
+    To decide: keep it so, or make a new failure visible in a scrolled list.
+  recommendation:
+    text: When a new failure comes and the list is scrolled down, scroll the list back to its top; move no focus.
+    reason: The message is the only sign that the action was not done; out of sight, reception still believes that it was. Holding the messages fixed above the list would take most of a phone screen when there are several.

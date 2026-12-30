@@ -1,4 +1,5 @@
-// Demo data for the booking system that the AppHost started: the users of the roles and a few rooms in two hotels.
+// Demo data for the booking system that the AppHost started: the users of the roles, the names of two hotels, a few rooms in
+// them and reservations in the coming weeks.
 //
 //   node examples/BookingSystem/demo/demo-data.mjs monolith
 //   node examples/BookingSystem/demo/demo-data.mjs microservices
@@ -8,12 +9,13 @@
 //   node examples/BookingSystem/demo/demo-data.mjs token rafal
 //
 // Everything goes through the same commands as a user's: the administrator of the identity host creates the accounts, each of
-// them sets a password from the link in the test mailbox and signs in, and the hotel managers register the rooms. It can be
-// run again: what exists is left as it is.
+// them sets a password from the link in the test mailbox and signs in, the hotel managers name their hotels and register the
+// rooms, and reception reserves. It can be run again: what exists is left as it is, and only missing reservations are made.
 //
 // With `claims-roles` the services take roles from a token and the identity host issues none, so set ROOMS_TOKEN to a
-// `dotnet user-jwts` token of a hotel manager of both hotels (see docs/development/local-setup.md).
-import { createHash, randomBytes } from 'node:crypto';
+// `dotnet user-jwts` token of a hotel manager of both hotels (see docs/development/local-setup.md). The script then leaves out
+// the names of the hotels and the reservations.
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 
@@ -29,21 +31,32 @@ const MAILBOX = process.env.MAILBOX_URL ?? 'http://localhost:7208';
 const IDENTITY = 'https://localhost:7204';
 const MONOLITH = 'http://localhost:7210';
 const ROOMS = setup === 'monolith' ? MONOLITH : 'http://localhost:7211';
+const RESERVATIONS = setup === 'monolith' ? MONOLITH : 'http://localhost:7213';
 const REDIRECT = `${MONOLITH}/oauth2-redirect.html`; // of the client `web`, registered in both setups
 
-const [A, B] = ['00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b'];
+// C gets no name and no rooms: it is there to try out the hotels on the screens.
+const [A, B, C] = ['a', 'b', 'c'].map((last) => `00000000-0000-0000-0000-00000000000${last}`);
 // The same users and roles as `Authorization:LocalRoles` in the settings of the services.
 const users = [
-  { name: 'maria', role: 'hotel-manager', hotel: A },
-  { name: 'ewa', role: 'hotel-manager', hotel: B },
-  { name: 'rafal', role: 'reception', hotel: A },
-  { name: 'piotr', role: 'maintenance-planner', hotel: A },
+  { name: 'maria', roles: [['hotel-manager', A]] },
+  { name: 'ewa', roles: [['hotel-manager', B]] },
+  { name: 'rafal', roles: [['reception', A]] },
+  { name: 'piotr', roles: [['maintenance-planner', A]] },
+  { name: 'anna', roles: [['reception', A], ['hotel-manager', B], ['hotel-manager', C]] },
+];
+const hotels = [
+  { hotelId: A, name: 'Hotel A', manager: 'maria' },
+  { hotelId: B, name: 'Hotel B', manager: 'ewa' },
 ];
 const rooms = [
   { roomId: '10000000-0000-0000-0000-000000000101', hotelId: A, name: 'A 101', capacity: 2, manager: 'maria' },
   { roomId: '10000000-0000-0000-0000-000000000102', hotelId: A, name: 'A 102', capacity: 3, manager: 'maria' },
   { roomId: '20000000-0000-0000-0000-000000000201', hotelId: B, name: 'B 201', capacity: 2, manager: 'ewa' },
 ];
+
+// The days the script looks at and reserves in, and the length of each stay.
+const COMING_DAYS = 90;
+const NIGHTS = 3;
 
 /** One request; redirects are not followed. The development certificate of this computer is accepted for localhost only. */
 function send(url, { method, headers = {}, body } = {}) {
@@ -183,6 +196,95 @@ function succeeded(answer, what) {
   return answer.text ? JSON.parse(answer.text) : undefined;
 }
 
+const day = (fromToday) => new Date(Date.now() + fromToday * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * One reservation of hotel A of each kind that the screens show, made by reception. Only a kind that is missing in the coming
+ * weeks is made. A waiting one counts while it has time left; a proposal counts also when its time ran out.
+ */
+async function reserve() {
+  const token = await signedIn('rafal', PASSWORD);
+  const reservations = `${RESERVATIONS}/api/reservations`;
+  const found = async (view) => {
+    const query = new URLSearchParams({ hotelId: A, view, start: day(1), end: day(COMING_DAYS), take: '100' });
+
+    return succeeded(await api(`${reservations}/find?${query}`, token), `Find the ${view} reservations`).items;
+  };
+  const act = async (path, body, what) => succeeded(await api(reservations + path, token, body), what);
+
+  /** Asks for days until a room is free for them. A room registered a moment ago is not known to Availability at once. */
+  async function onFreeDays(ask) {
+    let answer;
+    let unknown = 0;
+    for (let first = 7; first + NIGHTS < COMING_DAYS; first += NIGHTS) {
+      for (const { roomId } of rooms.filter(({ hotelId }) => hotelId === A)) {
+        do {
+          answer = await ask(roomId, day(first), day(first + NIGHTS));
+          if (!answer.text.includes('room.unknown') || ++unknown > 60) break;
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        } while (true);
+        if (!answer.text.includes('room.not-available')) return answer;
+      }
+    }
+
+    return answer;
+  }
+
+  async function reserved(what) {
+    const reservationId = randomUUID();
+    const answer = await onFreeDays((roomId, start, end) =>
+      api(reservations, token, { reservationId, hotelId: A, roomId, start, end }));
+    succeeded(answer, `Reserve the ${what} reservation`);
+
+    return reservationId;
+  }
+
+  async function confirmed(what) {
+    const reservationId = await reserved(what);
+    await act('/confirm', { reservationId }, `Confirm the ${what} reservation`);
+
+    return reservationId;
+  }
+
+  const current = await found('Current');
+  const kinds = [
+    {
+      what: 'waiting',
+      exists: (await found('Waiting')).some(
+        ({ status, confirmBy }) => status === 'Pending' && Date.parse(confirmBy) > Date.now()),
+      make: () => reserved('waiting'),
+    },
+    {
+      what: 'confirmed',
+      exists: current.some(({ status, proposal }) => status === 'Confirmed' && !proposal),
+      make: () => confirmed('confirmed'),
+    },
+    {
+      what: 'confirmed with a proposal',
+      exists: current.some(({ status, proposal }) => status === 'Confirmed' && proposal),
+      make: async () => {
+        const reservationId = await confirmed('confirmed with a proposal');
+        const answer = await onFreeDays((_, start, end) =>
+          api(`${reservations}/change-period`, token, { reservationId, start, end }));
+        succeeded(answer, 'Propose another period');
+      },
+    },
+    {
+      what: 'cancelled',
+      exists: (await found('Past')).some(({ status }) => status === 'Cancelled'),
+      make: async () => {
+        const reservationId = await reserved('cancelled');
+        await act('/cancel', { reservationId }, 'Cancel the reservation');
+      },
+    },
+  ];
+
+  for (const { what, exists, make } of kinds) {
+    if (!exists) await make();
+    console.log(`Reservation, ${what}: ${exists ? 'exists already' : 'made'}`);
+  }
+}
+
 if (setup === 'token') {
   console.log(await signedIn(user, user === 'admin' ? ADMIN_PASSWORD : PASSWORD));
   process.exit(0);
@@ -191,7 +293,7 @@ if (setup === 'token') {
 const admin = await signedIn('admin', ADMIN_PASSWORD);
 const accounts = succeeded(await api(`${IDENTITY}/iam/accounts?take=500`, admin), 'List accounts');
 const known = new Set(accounts.map(({ userName }) => userName));
-for (const { name, role, hotel } of users) {
+for (const { name, roles } of users) {
   if (!known.has(name)) {
     // The account id is the name: the local roles of the services are assigned to it.
     const account = { accountId: name, userName: name, email: emailOf(name) };
@@ -202,13 +304,31 @@ for (const { name, role, hotel } of users) {
   if (setup === 'monolith') {
     // Embedded IAM: the roles are in the database of the monolith. The services have theirs in their settings.
     const { assignments } = succeeded(await api(`${MONOLITH}/iam/access?kind=user&id=${name}`, admin), `Access of ${name}`);
-    if (!assignments.some(({ roleId }) => roleId === role)) {
-      const scope = { dimensions: { hotel: { values: [hotel], unrestricted: false } } };
-      const assignment = { subject: { kind: 'user', id: name }, roleId: role, scope };
-      succeeded(await api(`${MONOLITH}/iam/assignments`, admin, assignment), `Assign ${role} to ${name}`);
+    for (const [role, hotel] of roles) {
+      const assigned = assignments.some(({ roleId, scope }) =>
+        roleId === role && (scope.dimensions.hotel?.unrestricted || scope.dimensions.hotel?.values.includes(hotel)));
+      if (!assigned) {
+        const scope = { dimensions: { hotel: { values: [hotel], unrestricted: false } } };
+        const assignment = { subject: { kind: 'user', id: name }, roleId: role, scope };
+        succeeded(await api(`${MONOLITH}/iam/assignments`, admin, assignment), `Assign ${role} to ${name}`);
+      }
     }
   }
-  console.log(`${name}: ${role} of hotel ${hotel.slice(-1).toUpperCase()}`);
+  console.log(`${name}: ${roles.map(([role, hotel]) => `${role} of hotel ${hotel.slice(-1).toUpperCase()}`).join(', ')}`);
+}
+
+// The token of `ROOMS_TOKEN` is for RoomManagement only, and the script then does no more than register the rooms with it.
+if (!process.env.ROOMS_TOKEN) {
+  for (const { manager, ...hotel } of hotels) {
+    const answer = await api(`${ROOMS}/api/hotels`, await signedIn(manager, PASSWORD), hotel);
+    // The name is given once. One that somebody changed stays.
+    if (answer.status === 409 && answer.text.includes('hotel.already-added')) {
+      console.log(`${hotel.name}: has a name already`);
+    } else {
+      succeeded(answer, `Name ${hotel.name}`);
+      console.log(`${hotel.name}: named`);
+    }
+  }
 }
 
 for (const { manager, ...room } of rooms) {
@@ -220,5 +340,10 @@ for (const { manager, ...room } of rooms) {
     succeeded(answer, `Register the room ${room.name}`);
     console.log(`Room ${room.name}: registered (${room.roomId})`);
   }
+}
+if (process.env.ROOMS_TOKEN) {
+  console.log('With ROOMS_TOKEN the script leaves out the names of the hotels and the reservations.');
+} else {
+  await reserve();
 }
 console.log(`The password of the demo users is ${PASSWORD}.`);

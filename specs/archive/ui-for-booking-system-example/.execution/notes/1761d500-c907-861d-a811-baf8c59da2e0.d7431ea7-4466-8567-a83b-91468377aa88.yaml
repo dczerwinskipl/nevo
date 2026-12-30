@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: d7431ea7-4466-8567-a83b-91468377aa88
+noteId: 1761d500-c907-861d-a811-baf8c59da2e0
+previous: null
+at: 2026-12-29T20:00:17.998Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The Task proves the cause, corrects the summary and tries every other panel in the same situation.
+  taskId: left-panel-stays-left
+  taskTitle: Keep a panel that was left from disturbing what is open now

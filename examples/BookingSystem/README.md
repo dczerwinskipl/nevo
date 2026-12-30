@@ -5,19 +5,62 @@ A hotel booking system whose modules run in one monolith or as microservices, wi
 
 ## Start
 
-With Docker (Linux containers) and a trusted local HTTPS certificate, from the repository root
-([prerequisites](../../docs/development/local-setup.md#example-applications)):
+With Docker (Linux containers), the .NET 10 SDK, a trusted development certificate (`dotnet dev-certs https --trust`) and Node 24
+([prerequisites](../../docs/development/local-setup.md#example-applications)), you can start the booking system with
+either Docker Compose or .NET Aspire. Both use the same ports, so run one at a time.
+
+### Docker Compose (UI and microservices)
+
+From `examples/BookingSystem`:
+
+```bash
+node demo/prepare-compose.mjs          # once: exports the dev certificate and writes .env with random secrets
+docker compose up --build --wait       # starts ui, identity, rooms, availability, reservations, sql and mail
+node demo/demo-data.mjs microservices  # creates the demo users, hotels, rooms and coming reservations
+```
+
+#### Confirm your first reservation
+
+1. Open <http://localhost:7209> and sign in as `rafal` with `Booking-demo-2026`. He works at reception in Hotel A.
+2. In **Reservations**, choose **Add reservation** (+). Keep the suggested one-night stay for one person.
+   If both rooms are taken, pick two consecutive future days for arrival and departure.
+3. Select a free room. Check the room and dates in **Summary**, then choose **Reserve room**.
+4. The room is only held. While the timer runs, choose **Confirm reservation**. Look for **Confirmed** in the panel.
+
+Sign out and use the same password with `maria` to manage **Rooms** in Hotel A or `anna` to switch hotels.
+`piotr` plans maintenance and `ewa` manages Hotel B.
+
+Keep the generated `.env` with its SQL volume. If you need fresh passwords and can discard all demo data,
+`docker compose down -v` removes the volume before you regenerate `.env`.
+
+| Container | Address | Role |
+|---|---|---|
+| `ui` | <http://localhost:7209> | Booking UI and reverse proxy for `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, `/api/reservations` |
+| `identity` | <https://localhost:7204> | Accounts, login pages and tokens |
+| `rooms` | <http://localhost:7211> | RoomManagement API and Swagger UI |
+| `availability` | <http://localhost:7212> | Availability API and Swagger UI |
+| `reservations` | <http://localhost:7213> | Reservations API and Swagger UI |
+| `mail` | <http://localhost:7208> | Test mailbox |
+| `sql` | (internal) | SQL Server 2022 with volume `booking-sql` |
+| `network` | (internal) | Shared localhost network and published ports for the four .NET hosts |
+
+### .NET Aspire (monolith or microservices)
+
+From the repository root:
 
 ```bash
 dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile monolith
 dotnet run --project examples/BookingSystem/NEvo.Booking.AppHost --launch-profile microservices
 ```
 
-Run one setup at a time. Then create the demo users and rooms (Node 24):
+Run one setup at a time. In another terminal, seed the matching setup (Node 24):
 
 ```bash
 node examples/BookingSystem/demo/demo-data.mjs monolith       # or: microservices
 ```
+
+For UI development use the microservices profile and [start Vite](../../docs/development/booking-frontend.md#commands).
+Use Swagger for the monolith.
 
 ## Projects
 

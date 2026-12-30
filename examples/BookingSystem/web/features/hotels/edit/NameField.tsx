@@ -1,0 +1,49 @@
+import { Field, InlineNote, TextInput, Typography } from '@nevo/ui';
+import { useTranslation } from 'react-i18next';
+
+import type { NameDraft } from './useNameDraft';
+
+/** The one field of a hotel, with what has to be known before saving. */
+export function NameField({
+  draft,
+  taken,
+  note,
+  busy,
+  onSubmit,
+}: {
+  draft: NameDraft;
+  taken: boolean;
+  note: string;
+  busy: boolean;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <form
+      className="grid gap-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      <Field invalid={draft.error !== undefined}>
+        <Field.Label>{t('hotels.name')}</Field.Label>
+        <TextInput
+          autoComplete="off"
+          onChange={(event) => draft.change(event.target.value)}
+          placeholder={t('hotels.example')}
+          readOnly={busy}
+          ref={draft.field}
+          value={draft.value}
+        />
+        {draft.error ? <Field.Error>{t(`hotels.error.${draft.error}`)}</Field.Error> : null}
+        {taken ? <InlineNote>{t('hotels.taken')}</InlineNote> : null}
+      </Field>
+      <Typography as="p" className="m-0 text-content-secondary" variant="body-sm">
+        {note}
+      </Typography>
+    </form>
+  );
+}

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 83f2f396-3563-8393-97d3-289a6909f32b
+noteId: 884b5a9f-c2af-8ba0-8230-c73ac0493ab2
+previous: null
+at: 2026-12-27T11:08:12.629Z
+author:
+  kind: attempt
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: fdad6e01-db7a-45dd-8cb7-7961ce4abed0
+  sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
+  taskId: reservation-panel
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "All three: one reading for everything that ran out during a pause (test added); 'Start with the days and a room.' only with 'Add reservation'; the sheet of filters on a phone gives the focus back to 'Filters' (seen in Edge)."
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/read-model/useReadAgainWhenTimeRunsOut.ts

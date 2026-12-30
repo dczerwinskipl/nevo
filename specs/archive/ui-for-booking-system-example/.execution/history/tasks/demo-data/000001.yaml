@@ -1,0 +1,126 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: demo-data
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-26T16:02:54.177Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 930cbd1c-5b37-4c00-8dcd-0452486e6af8
+hostData:
+  kind: agent-attempt
+  attemptId: b2cdf111-72a8-4529-8fb5-bd0f04d406ed
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: ca3a9abbd5a9e863faa22b1b42bb408148bea0d7deb22d190bb70df900a22b45
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: baf89f1699e03918350b293c1cc5bd94f01a09ecfac7014ade61c330b87b2e5b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T16:51:49.199Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 930cbd1c-5b37-4c00-8dcd-0452486e6af8
+requestDigest: 11fe5d903b0548d5990821e3cbe782d806dbedde8a61ac1008ad1b35dd32cf6e
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+
+    - `anna` (`reception` in A, `hotel-manager` in B and `…00000c`): in `appsettings.Development.json` of the three services and in the demo script. In the monolith the script assigns each role and hotel; "has it already" compares role and hotel.
+    - `demo-data.mjs`: names A as `maria` and B as `ewa` (`hotel.already-added` is fine); as `rafal` asks R5 (window: tomorrow to 90 days) and makes only the missing ones of waiting, confirmed, confirmed with a proposal, cancelled. Stays of 3 nights from day 7, moving on when a room is taken; `room.unknown` is retried while Availability has not heard of a new room.
+    - `development.local-setup` (users, hotels, reservations) and the walkthrough ("Users, roles and modes" got a user table; the setup sentence names the demo data).
+
+    ## Checks
+
+    - `dotnet build`: 0 errors, 5 warnings. `dotnet test --no-build` from the root: exit 0, 24 test projects, 0 failed, 0 skipped (`NEvo.Booking.Tests` 401). No .NET file or setting changed afterwards.
+    - `nevo-specflow docs check`: OK, 69 documents. `git diff --check`: clean.
+    - Live with Docker, Aspire `monolith`: run 1 made everything; run 2 made nothing; after the 15 minutes a third run added one waiting reservation and nothing else. `anna` still had exactly 3 assignments after run 2.
+    - Aspire `microservices` (same SQL volume, so the accounts existed already; hotels, rooms and reservations were new): the same three results.
+    - R4 in both setups: `anna` gets Hotel A and Hotel B, total 2; `rafal` gets Hotel A, total 1. C has no name.
+    - R5 (`rafal`, hotel A) after the first two runs, both setups: `Current` 3 (confirmed, pending, confirmed with proposal), `Waiting` 2 (pending, proposal), `Past` 1 (cancelled). After the run that followed the expiry: `Current` 4, `Waiting` 3 (new one first), `Past` 1.
+    - R1 to R3 for `anna`, nothing assigned by hand in either setup: `rooms.read`, `availability.read`, `reservations.read` in A, B, C; `rooms.manage`, `hotels.manage`, `maintenance.manage` in B, C; `reservations.manage` in A, B, C.
+    - `claims-roles` with `ROOMS_TOKEN` (microservices, on the existing data): exit 0, accounts and rooms as before, and it says that it leaves out the hotel names and reservations.
+
+    ## Assumptions
+
+    - With `ROOMS_TOKEN` the script leaves out the hotel names too, although a hotel manager's token could give them: "as much as today".
+    - A proposal counts as present also after its time ran out, so that a later run adds only a waiting reservation.
+
+    ## Left as it is
+
+    - `examples/BookingSystem/README.md` still says the script creates "demo users and rooms". It is not in this Task's scope.
+    - The Aspire processes and containers I started are stopped or removed. The persistent SQL container `sql-cfeeb0a9` is stopped, its volume kept. `dotnet user-jwts` added a test token for RoomManagement to this computer's user secrets; the settings file it rewrote was put back.
+  artifacts: []

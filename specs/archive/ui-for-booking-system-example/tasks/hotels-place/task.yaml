@@ -1,0 +1,124 @@
+schemaVersion: 1
+id: hotels-place
+title: Give a hotel its name in the panel
+type: ui-screens
+status: ready
+dependsOn:
+  - list-with-panel
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+  - id: ux
+    path: ux.md
+    type: ux
+  - id: mockup
+    path: hotels-wide.png
+    type: mockup
+    origin:
+      ref: artifact:7b3b6caf-1895-4b12-bd3b-1ce9050d158d@1
+      sessionId: f8b83bda-92a7-422e-8797-ebc92c13bf4c
+      revision: f8cd8d4672abf06414f826ea3a5623276ce033eead4303bc134692389f125891
+  - id: mockup-za2nrt
+    path: hotels-all-rights.png
+    type: mockup
+    origin:
+      ref: artifact:9c69eb53-a050-473f-add6-47fb2a390cf6@1
+      sessionId: f8b83bda-92a7-422e-8797-ebc92c13bf4c
+      revision: df0667eff7d2de3825f5af91be8cd1e42c5ea414027b6f3b7e8dbcc201119a88
+  - id: mockup-rqfmcj
+    path: hotels-states.png
+    type: mockup
+    origin:
+      ref: artifact:fc9b1dc3-66ef-4b5e-bfad-df7b64d37c2f@1
+      sessionId: f8b83bda-92a7-422e-8797-ebc92c13bf4c
+      revision: 5c216984a64b36a16370e87bb98e257bfb43b1f3ba59ffcc9288726298693dad
+  - id: mockup-jwblky
+    path: hotels-phone-375.png
+    type: mockup
+    origin:
+      ref: artifact:40264ae9-56e7-4f96-b442-19b8db153361@1
+      sessionId: f8b83bda-92a7-422e-8797-ebc92c13bf4c
+      revision: a4f1fbef0bed81e973ec231978d78549088783e1985bd2d82bd2afa181bfcf79
+  - id: mockup-fwynec
+    path: hotels-dark.png
+    type: mockup
+    origin:
+      ref: artifact:5cffcac9-4b3f-4547-bbcf-e869e54ee36f@1
+      sessionId: f8b83bda-92a7-422e-8797-ebc92c13bf4c
+      revision: f5ba7cc4160536b24dfd9bd1eb87e77e1157393ef74b74103a206c9e9f8c064f
+context:
+  - kind: specification-document
+    id: mockup
+    required: true
+  - kind: specification-document
+    id: overview
+    section: owner-decisions-2026-12-26
+    required: true
+  - kind: specification-document
+    id: ux
+    section: the-whole-application
+    required: true
+  - kind: specification-document
+    id: ux
+    section: ux/screens-and-states/hotels
+    required: true
+  - kind: specification-document
+    id: ux
+    section: narrow-window
+    required: true
+  - kind: specification-document
+    id: ux
+    section: not-in-the-mock
+    required: true
+  - kind: specification-document
+    id: ux
+    section: examples-to-check-the-result
+    required: true
+  - kind: specification-document
+    id: ux
+    section: texts
+    required: true
+  - kind: specification-document
+    id: ux
+    section: components-and-gaps-in-nevo-ui
+    required: true
+  - kind: specification-document
+    id: screen-data
+    section: data-on-the-screens
+    required: true
+  - kind: specification-document
+    id: backend
+    section: m2-hotels
+    required: true
+  - kind: specification-document
+    id: backend
+    section: a1-to-a3-hotels
+    required: true
+  - kind: specification-document
+    id: backend
+    section: what-a-screen-gets
+    required: true
+  - kind: specification-document
+    id: backend
+    section: panels-and-addresses
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.ui-design
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

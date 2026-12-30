@@ -1,0 +1,136 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: failure-after-leaving
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-29T15:20:41.925Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8691ad38-1a65-4881-8d4d-d5cdec573d75
+hostData:
+  kind: agent-attempt
+  attemptId: 2d7975f3-ce4e-4022-b190-814c0524f159
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: f5c9933e384457e3b00f280abc3a65fba8cd0f0d6cbcce4b2f5e92dc1504d6c1
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T15:26:59.250Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 8691ad38-1a65-4881-8d4d-d5cdec573d75
+requestDigest: edfb419aaa1f8541b58b44f02237d4c327eb53237331dfeaa3a74abe25c9e13b
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** The remark "Use x" is done, and the whole Task holds. Attempt 1 was reviewed only by a person with one remark, so I reviewed the work of both attempts (`01b21ec4`, `8b8ea79f`), not only the cross. No findings.
+
+    ## What I judged
+
+    - **Code:** every action of the Task's table gives its answer to one place. Whether the step was left is known from the address, not from the component. "Done" stays done, a failed reading after a done action is not told above the list, and "Reserve again" with the old reservation kept has its sentence. `shared/panel` knows no feature.
+    - **The cross:** `IconButton` of Nevo UI with the existing name "Close", described by the message it closes. Its place in the corner is a workaround in one file, with a comment and note 9a28d24f. `development.booking-frontend` describes the mechanism.
+
+    ## Checks I ran
+
+    - `npm test`: 36 files, 486 passed, 0 failed. Run again because the implementer's last full run had one timeout; it did not come back with the Compose containers stopped.
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - Compose setup in Edge, serving the same bundle as `dist`. Writes were held in the browser and answered with a made-up 500, so no data was changed:
+      - **Layout change during a request** (nobody had tried it in a browser): "Reserve again" from 1440 to 375 px and from 375 to 1440 px, "Reserve room" from 1440 to 375 px. The failure stood above the button and nothing above the list.
+      - "Reserve room" left by the arrow with the answer at the same moment: told once, above the list.
+      - Two failed "Save changes", left by another row at 1440 px and by the arrow at 375 px: both told and visible.
+      - The cross at 1440, 1024, 740, 375 and 320 px: 36 px, level with the title, nothing wider than the page. With touch emulation it reacts over 44 px in height, and a tap closes the message.
+      - Closed with Enter, also with a panel open beside the list: the focus goes to the next message, at last to the heading.
+      - No console errors in any of these runs.
+
+    ## Accepted from the implementer
+
+    - `npm run typecheck` and `npm run build`.
+    - The matrix in English and Polish, light and dark, with long names. I looked at three of its pictures.
+    - The runs with really stopped services (example 23, "Hold new dates", "Reserve room", room, hotel). They are from attempt 1; attempt 2 changed only how a message is closed.
+
+    ## Not checked by anybody
+
+    - A real screen reader and a real phone.
+    - The layout change in a browser for "Hold new dates" and for the actions on rooms and hotels. "Save changes" of a room is covered by a jsdom test.
+
+    ## Left to others
+
+    - A new failure in a scrolled-down list is not seen yet. The owner decided it; Task `failure-seen-when-scrolled` does it.
+    - An older gap in the room panel, found by reading the code, is recorded as a note about the Specification.
+
+    The Compose containers were stopped again afterwards.
+  artifacts: []

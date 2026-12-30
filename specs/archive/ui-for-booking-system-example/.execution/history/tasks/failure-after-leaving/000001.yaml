@@ -1,0 +1,133 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: failure-after-leaving
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-29T13:45:34.278Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a691e819-2130-4d06-8aab-ded8a60a6173
+hostData:
+  kind: agent-attempt
+  attemptId: f6fb7b6d-6aa1-4c4e-bed1-e172c1507c67
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: bce12c1a9444ea4c85047ff18cd920638469d6c35a8a4420ef8c117b76365495
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-29T14:32:58.895Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: a691e819-2130-4d06-8aab-ded8a60a6173
+requestDigest: dd5127c4f89a762ace442c516d90572b75bf339807995a137e4542f19ece1698
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    A failure that comes after its panel was left now stands above the list until it is closed, for every action in the Task's table.
+
+    ## What was built
+    - `shared/panel/failures.tsx` (keeps the failures above the pages, plus a hidden live region for screen readers), `FailureList.tsx` (drawn by `ListWithPanel`), `useStepAnswer.ts` (tells from the address whether the step was left).
+    - All hooks of the table use it. `useReserveRoom` is owned by the page and calls `tell` itself. Four hooks were renamed from `.ts` to `.tsx` because they now hand over ready texts: `useHoldNewDates`, `useReserveRoom`, `useRoomChange`, `useHotelChange`.
+    - "New room", "Delete hotel", "Add hotel" and "Take out of use" now change the address after a late success only when the step was not left (before: when the address matched).
+    - One paragraph in `docs/development/booking-frontend.md`. No new texts: the titles are the existing sentences, the button is the existing "Close".
+
+    ## Checks (in `examples/BookingSystem/web`)
+    - `npm run typecheck`: passed.
+    - `npm test`: last full run 35 files, 479 passed, 0 failed, 0 skipped. Earlier full runs under load had timeouts at the 5 s limit (64 failures with the Compose containers running, then 1 in `changeDates.test.ts`); the files passed on their own. Other vitest processes were running on this machine.
+    - `npm run build`: passed. `nevo-specflow docs check`: 70 documents, OK.
+    - One existing test (`reservationPanel.test.ts`, late answer after the panel is closed) expected silence; it now expects the message.
+
+    ## Compose setup, Edge
+    - Real stopped services, requests held in the browser, at 1440 and 375 px: example 23 (Confirm, then another row; still there in Rooms), Hold new dates and Reserve room left by the arrow, Save changes of a room, Save name of a hotel. Each was told above the list. No console errors.
+    - Matrix at 1440, 1024, 375, 320 px, English and Polish, light and dark, with 500 faked in the browser: one message, three messages, long room and hotel names (one without spaces): no sideways overflow, nothing cut, 8 px between messages, 16 px to the tabs, "Close" 32 px high. "Close" moved the focus to the next message, at last to the heading.
+    - The first screenshots showed a code comment of mine as text at the top of the page (`AppLayout.tsx`). Fixed, asserted in `failures.test.ts`, and the matrix was run after the fix.
+    - I started the existing Compose containers (they were exited), rebuilt `ui`, and stopped them afterwards. Demo data: a waiting reservation was added; Hotel B was given a long name for the matrix and renamed back to "Hotel B".
+
+    ## For the reviewer and the owner
+    - **Scrolled list: the message is easily missed.** With the list scrolled to its end, the new message is wholly above the visible part at 1440 and 375 px. Raised as decision request 25b32dc5-1ab7-8c7b-9d4f-18ce94c2610e with a recommendation; not changed here.
+    - Note 6821cafb is resolved as implemented.
+
+    ## Assumptions
+    - A step that was left stays left: after A, B, A the message stands above the list, not above the button of the reopened panel.
+    - "Close" is a text button, described for a screen reader by the message it closes. After closing the oldest message the focus goes to the heading, also when newer ones remain.
+    - A screen reader hears a new message from a region outside the list (kept 10 s), because a phone's open panel covers the list.
+    - After a change between the wide and the phone layout the answer reaches every built copy of the step (Nevo UI keeps two on a phone). There a refused field, or refused new dates, shows as the action's general failure above the button, because the typed value is gone.
+
+    ## Not checked
+    - The layout change during a request is tested only in jsdom, for "Save changes"; not in the browser and not for the other actions. A panel built again shows no spinner for the request on its way, as before.
+    - A screen reader was not used; only the content of the live region is tested.
+  artifacts: []

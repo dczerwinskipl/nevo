@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: ec5d7e6c-6556-8044-b405-3858a679a538
+noteId: 1761d500-c907-861d-a811-baf8c59da2e0
+previous: d7431ea7-4466-8567-a83b-91468377aa88
+at: 2026-12-29T20:57:59.797Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 09b62ecc-380c-4dfd-9918-18ba43188db6
+  sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+  taskId: left-panel-stays-left
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Cause proved by app/leftPanels.test.ts. useReserveRoom returns undefined outside the reservations page and Summary then draws nothing. Every panel tried at 375 and 1440 px in Compose: no crash."
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/reserve/Summary.tsx
+    - path: examples/BookingSystem/web/app/leftPanels.test.ts

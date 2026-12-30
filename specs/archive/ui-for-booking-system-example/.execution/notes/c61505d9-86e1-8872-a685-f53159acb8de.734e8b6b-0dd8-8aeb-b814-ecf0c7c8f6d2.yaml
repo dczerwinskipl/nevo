@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 734e8b6b-0dd8-8aeb-b814-ecf0c7c8f6d2
+noteId: c61505d9-86e1-8872-a685-f53159acb8de
+previous: null
+at: 2026-12-29T13:34:23.195Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: aa0ce3f5-d002-4710-8a2b-8bd976d33bc9
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The owner decided in the Session on 2026-12-29: the panel says that the confirmation was tried and that the reservation no longer has the room, and Try to confirm goes. Rule, texts and example 25 are in ux.md. Same Task as the day of a time that ran out, because both change what the panel says about it."
+  taskId: time-that-ran-out
+  taskTitle: Say clearly what happened to a time that ran out

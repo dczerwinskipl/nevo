@@ -1,0 +1,134 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+
+import { Translated } from '../../../shared/panel/failures';
+import { useStepAnswer, type Press } from '../../../shared/panel/useStepAnswer';
+import { roomsKey } from '../../rooms/read-model';
+import { HOTELS_KEY, type Hotel } from '../read-model';
+import { refusalOf, type Refusal } from './hotelRefusal';
+
+export interface Failure {
+  /** The button the message stands above. */
+  action: string;
+  kind: Refusal | 'unread';
+}
+
+interface Answer {
+  failed?: Failure;
+  /** Says a refused field at the field. */
+  atField?: () => void;
+}
+
+/**
+ * One action on a hotel at a time: what is under way, why it did not happen, and the list read again afterwards, so
+ * that a name is at once everywhere. `busy` ends with the answer, not with the reading.
+ */
+export function useHotelChange() {
+  const queries = useQueryClient();
+  // A mutation, so that an ended sign-in starts again. It does not wait for the browser to say it is online.
+  const { mutateAsync } = useMutation({ mutationFn: (write: () => Promise<void>) => write(), networkMode: 'always' });
+  const [busy, setBusy] = useState<string>();
+  const [failure, setFailure] = useState<Failure>();
+  // Also for a second press before the next rendering.
+  const sending = useRef(false);
+  const press = useStepAnswer<Answer>('hotel', ({ failed, atField }, rebuilt) => {
+    // A panel that was built again has not what was typed, so there the failure stands above the button.
+    if (atField && !rebuilt) {
+      atField();
+      setFailure(undefined);
+    } else {
+      setFailure(failed);
+    }
+  });
+  const under = useRef<{ pressed: Press<Answer>; hotel: string }>(undefined);
+
+  /** Whether the list could be read. */
+  const readAgain = () =>
+    queries.refetchQueries({ queryKey: HOTELS_KEY }, { throwOnError: true }).then(
+      () => true,
+      () => false,
+    );
+
+  return {
+    busy,
+    failure,
+    readAgain,
+    /** The number of rooms is not what the screen shows. */
+    readRooms: (hotelId: string) => void queries.invalidateQueries({ queryKey: roomsKey(hotelId) }),
+    /** The name of the hotel in the cached list, if it is there. */
+    hotelNamed: (hotelId: string) =>
+      queries.getQueryData<readonly Hotel[]>(HOTELS_KEY)?.find((one) => one.hotelId === hotelId)?.name,
+    /** Whether the list, read now, has the hotel with this name. */
+    async hasName(hotelId: string, name: string) {
+      return (
+        (await readAgain()) &&
+        !!queries.getQueryData<readonly Hotel[]>(HOTELS_KEY)?.some((one) => one.hotelId === hotelId && one.name === name)
+      );
+    },
+    /** Puts a done change into the list before it is read, so the former state does not show again. */
+    show: (change: (hotels: readonly Hotel[]) => readonly Hotel[]) =>
+      queries.setQueryData<readonly Hotel[]>(HOTELS_KEY, (hotels) => hotels && change(hotels)),
+    /** Whether the panel was left since the action that is under way was pressed. */
+    left: () => under.current?.pressed.left() ?? false,
+    /**
+     * Sends the action, unless another one is under way. The answer: `done` or why not. `hotel`: what the hotel is
+     * called now.
+     */
+    async send(action: string, hotel: string, write: () => Promise<void>): Promise<Refusal | 'done' | undefined> {
+      if (sending.current) {
+        return undefined;
+      }
+      sending.current = true;
+      under.current = { pressed: press(), hotel };
+      setBusy(action);
+      setFailure(undefined);
+      try {
+        await mutateAsync(write);
+        return 'done';
+      } catch (error) {
+        return refusalOf(error);
+      }
+    },
+    /**
+     * The answer is here, with a message when there is something to say. `atField`: says a refused field there instead
+     * of above the button.
+     */
+    answered(failed?: Failure, atField?: () => void) {
+      sending.current = false;
+      setBusy(undefined);
+      if (!under.current) {
+        return;
+      }
+      const { pressed, hotel } = under.current;
+      const title = <Translated id={failed?.action === 'delete' ? 'hotels.deleteFailed' : 'hotels.saveFailed'} />;
+      pressed.answer({ failed, atField }, failed && failed.kind !== 'unread' ? { title, subject: hotel } : undefined);
+    },
+    /** After a done action: says so at its button when only the reading fails. */
+    async read(action: string) {
+      if (!(await readAgain())) {
+        setFailure({ action, kind: 'unread' });
+      }
+    },
+    /**
+     * Reads the list again for the message about a failed reading. Whether the answer may change what is open: it could
+     * be read, the panel was not left since and no other action was pressed.
+     */
+    async readOnly() {
+      const pressed = press();
+      const read = await readAgain();
+      // Another action was pressed meanwhile: what it says stays, and it decides what is open.
+      if (pressed.overtaken()) {
+        pressed.drop();
+
+        return false;
+      }
+      const stayed = read && !pressed.left();
+      // To the step that is open, also one that was built again. Nothing when it was left.
+      pressed.answer({ failed: read ? undefined : failure });
+
+      return stayed;
+    },
+  };
+}
+
+export type HotelChange = ReturnType<typeof useHotelChange>;

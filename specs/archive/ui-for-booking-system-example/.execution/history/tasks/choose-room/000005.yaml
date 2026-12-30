@@ -1,0 +1,139 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: choose-room
+kind: attempt
+step: review
+attempt: 2
+sequence: 5
+startedAt: 2026-12-27T09:28:01.313Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 129ba780-a298-4a24-8c0d-84fd50424762
+hostData:
+  kind: agent-attempt
+  attemptId: 4c6229f7-cebd-4d35-b27e-54f62082aab8
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 8dbfed47944ccf55ee8000c2f70aea658ac9d577b922ba5ee5032e163ac26a5d
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T09:30:34.576Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 129ba780-a298-4a24-8c0d-84fd50424762
+requestDigest: 1206ac772e1703f725c83acd17a1f9d118639657dce5297f495b47ab492ccbda
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** Both blocking findings are solved, and so are the dragging and the names of the buttons. One minor remainder of F5 stays open: the name of one day that cannot be chosen, for a screen reader, while a departure is chosen. A note gives it to `reservation-panel`, which works in the same calendar next.
+
+    I looked at the corrections and at what they could have broken, not at the whole Task again.
+
+    **Checks I ran** (Edge, real sign-in, the running Compose UI, whose files have the same names as `web/dist`)
+    - The clock of the page moved over midnight with the summary open.
+    - Days that have passed, and a room of 100 X in the summary: 1440 Polish dark, 1024 English dark, 375 Polish light, 320 English dark. This covers the dark theme of the new message, which the implementer had not checked. Nothing is wider than the panel, no script error.
+    - Both ends of the chosen stay dragged with a mouse; both ends pressed with mouse and touch; the departure with the keyboard.
+    - The names of the days, the table and the buttons, before and during a choice.
+
+    **Two corrections to earlier statements**
+    - In attempt 1 I wrote that dragging the departure works. My script had taken the wrong cell, so that had not been tested. It is tested now, and it works.
+    - The implementer says that a click on the departure of the chosen stay keeps the arrival. I see the opposite with exact cells: the pressed day becomes the new arrival, as `ux.md` says. Nothing has to change.
+
+    **Accepted from the implementer, not repeated:** typecheck, 239 tests, build, `docs check`.
+
+    **Not checked by anybody:** a screen reader (only the names in the page), a real phone, dragging by touch, GitHub CI. The services were not stopped again; the corrections do not touch those paths. No .NET file changed, so no .NET build or tests.
+
+    **For the owner, not seen by you before:**
+    - "The earliest possible arrival is {day}." above the calendar: `/reservations/new?arrival=2020-01-05&departure=2020-01-08`. The sentence is the one of `ux.md`.
+    - "You no longer have access to this" in place of the rooms: `?state=free-rooms-forbidden` in the development server.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: 'Repeated in Edge on the running Compose UI: the clock of the page moved over midnight with the summary of 28 to 31 December open. At the next rendering it leads to step 1 with the same address, and "The earliest possible arrival is tomorrow 29 Dec." stands above the calendar (seen in Polish). An address with days of 2020 does the same at 1440, 1024, 375 and 320 px, and the message goes when days are chosen. The comment is right, and tests cover the summary, the rule and a change of the people.'
+      - id: F2
+        change: verified
+        text: "The summary with a room of 100 X at 1440, 1024, 375 and 320 px: the name breaks, the note is read whole, no element is wider than the panel."
+      - id: F3
+        change: verified
+        text: "Real mouse in Edge with 6 to 9 January chosen: the arrival dragged to the 4th and to the 7th keeps the 9th; the departure dragged to the 12th and to the 7th keeps the 6th; new days drawn in both directions are taken. While the arrival is dragged no departure is asked for. Single presses still choose the arrival first, by mouse and touch."
+      - id: F4
+        change: verified
+        text: The buttons are called "Fewer people" and "More people" in the running page; the Polish texts are in messages.ts as in ux.md and set through the same labels.
+      - id: F5
+        change: still-open
+        text: 'The table is named without days, and no day that cannot be chosen is called available any more. What is missing: while a departure is being chosen, the first Monday loses its date. 21 December is then called only "Monday" (seen in Edge after a press on 20 January). In that moment the library calls 28 December the first available date, so the name of 21 December has no such words at its end, and StayCalendar.tsx:129 cuts off "21 December 2026" instead. Expected: cut only when the words are there, or build the name of this day itself, with a test while an arrival waits.'

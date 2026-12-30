@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 5a523b2f-78ea-82b8-a595-836015c517f7
+noteId: f5eeef0e-0f29-8baf-a3b9-101c3bd28713
+previous: null
+at: 2026-12-29T16:45:33.115Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: ad1ff233-f0ae-4317-bf5c-b21b9b793d3d
+  sessionId: c0ff91f7-55b7-42e5-8489-60de053edc44
+  taskId: steady-change-dates-test
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Confirmed: the late focus of the step heading blurs the calendar and drops the arrival. The test now waits for that focus. A user is not expected to lose a press, as the focus moves within one frame of the step being drawn (from the code, not checked in a browser), so the calendar is unchanged."
+  refs:
+    - path: examples/BookingSystem/web/app/changeDates.test.ts

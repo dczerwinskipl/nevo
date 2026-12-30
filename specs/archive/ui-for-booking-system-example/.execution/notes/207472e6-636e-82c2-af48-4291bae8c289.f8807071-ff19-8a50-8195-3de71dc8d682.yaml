@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: f8807071-ff19-8a50-8195-3de71dc8d682
+noteId: 207472e6-636e-82c2-af48-4291bae8c289
+previous: null
+at: 2026-12-30T06:58:50.780Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: a821b771-d647-49ca-bf8f-ac21840659ab
+  sessionId: a20bf382-8a11-40c5-8e2b-e9dfe8a219ab
+  taskId: wait-for-the-room
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Every press after a fixed time waits until the button is not disabled, reserve() too. The file passes 24 of 24 with free rooms 200 ms and 600 ms late.
+  refs:
+    - path: examples/BookingSystem/web/app/leftPanels.test.ts

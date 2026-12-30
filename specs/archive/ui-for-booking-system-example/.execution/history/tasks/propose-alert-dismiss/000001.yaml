@@ -1,0 +1,119 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: propose-alert-dismiss
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T01:03:27.003Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: dab245a2-5aba-4d06-8867-ecc94a6aa603
+hostData:
+  kind: agent-attempt
+  attemptId: b7fa5e37-f1e3-4e76-9e75-0fda1af90c89
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7a334b87eb64f34549c020449e97e00862f90325aa42681f337756b21629eeca
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T01:05:04.697Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: dab245a2-5aba-4d06-8867-ecc94a6aa603
+requestDigest: f02b08c1d22bea763226320372530bf2688b9ce777595da75647eb81072b88b0
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Issue opened: https://github.com/dczerwinskipl/nevo-specflow/issues/587 ("feat(ui): an Alert that the user can close"), proposing `onDismiss` and `dismissLabel` on `Alert`.
+
+    Changed:
+    - `examples/BookingSystem/web/shared/panel/FailureList.tsx`: the workaround's comment names the issue. Comment only, no code change.
+    - New Task document `alert-dismiss-proposal.md` (type note): the text of the issue, with its address.
+    - Note 9a28d24f resolved as implemented.
+
+    Checked before sending:
+    - The packed Nevo UI (fc4f4838, `web/iam/vendor`): `AlertProps` has title, actions, icon and tone, no dismiss.
+    - `Alert` on `nevo-specflow` main (53d595f): the same; `actions` are below the text and beside it only from the `@2xl/alert` container width. `ToastClose` takes `dismissLabel`. So the need still applies.
+    - No issue about it was there: searches of all states for "Alert", "dismiss" and "onDismiss/closable/dismissible", and the list of open issues. No open pull request touches it by title (files looked at only for #586, none of Alert).
+    - The issue text has no names of people, addresses or paths of a computer. It was read back from GitHub after sending.
+
+    Checks:
+    - `npm run typecheck` in `examples/BookingSystem/web`: passed.
+    - `npm test` and `npm run build` not run: the change is one comment.
+    - `npx prettier --check` on the file warns, also on the unchanged committed file (no project config found for it), so it is not from this change.
+
+    Outside this Task: issue 580 (place of `ToastViewport`) is closed and main has `placement`, `offsetTop` and `offsetBottom`, not yet in the packed version. Recorded as idea note dccd0a59.
+  artifacts: []

@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: cbdd29c1-34cc-86f1-9a5d-95c4175e9190
+noteId: 0206ee46-d102-8b56-99f2-ee86f02092d6
+previous: 87123319-a53b-80fe-abad-99b5f83e018c
+at: 2026-12-29T14:42:32.813Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 8bfd762b-e415-43ed-a2b6-d7137b61ded4
+  sessionId: f56531fb-217c-4810-8432-34b1d36e6645
+  taskId: list-behind-a-panel
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: ReservationsPage neither reads nor shows the list while reservations.read is ruled out in the chosen hotel (ListToCome stands there). Covered by app/listBehindPanel.test.ts and checked in the browser.
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/list/ReservationsPage.tsx
+    - path: examples/BookingSystem/web/app/listBehindPanel.test.ts

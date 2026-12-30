@@ -1,0 +1,142 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: time-that-ran-out
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T18:07:16.664Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0e7b99ea-5a72-4735-8045-35497ee6811c
+hostData:
+  kind: agent-attempt
+  attemptId: 7d187569-2174-45f3-ac0d-c286c54b21ba
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 04f413e2c09cbfa9d526cd3a4f1bc2e4b2a90b32c217efd2e2d18cd971dcac37
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T18:10:55.700Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 0e7b99ea-5a72-4735-8045-35497ee6811c
+requestDigest: ca3ed7e2357bb6f97774d766e7ec8554043c554fabae452eac07b58b53e09477
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** Both rules of the Task work in the running application and in the code. One minor finding, about the width of a time with a year.
+
+    I knew the reasons of the change before I saw the screens, so this was not a first look without knowledge.
+
+    ## What I judged
+
+    - **Code** (the whole diff of 46858080, with the hook, the clock, the free-room check and the bar around it): one function `passedMoment` for list and panel; the refusal is tied to the countdown it answered, so
+      new dates and another reservation start without it; a failure does not set it; a free room and "cannot be checked" keep the actions of the table in `ux.md`; a room out of use keeps its sentence.
+    - **Texts**: English and Polish are those of "Texts" in `ux.md`.
+    - **Column widths** (time 8 to 11 rem, "Nights" 4 to 3 rem): a sound choice, accepted. The headings fit in the pictures I looked at.
+
+    ## Checks I ran myself (Compose, hold of 20 s, headless Edge, `rafal`)
+
+    The served bundle had the same file names as `web/dist` (`index-DbzlgkFG.js`, `index-BJluUI66.css`). I ran what the implementer had not seen in the browser:
+
+    - **"Confirm reservation" and "Confirm new dates" refused**, English, 1440 px, clock of the page set behind the server, days taken by somebody else: each says its own result, only "Cancel reservation" or "Keep present
+      dates" is left, the focus is on the state, no console errors.
+    - **The room becomes free after a refusal** of new dates: the state of a free room, with "Choose new dates".
+    - **A time of an earlier year** in "Waiting" at 1440, 1024, 375 and 320 px, English and Polish, and in the title of the panel (1024 px Polish, 320 px English): the year is written, no sideways scroll. The page read
+      27 Dec 2026 as 2025 for this. The finding comes from here.
+
+    ## Accepted from the implementer, not repeated
+
+    - `npm run typecheck`, `npm test` (36 files, 501 passed), `npm run build`.
+    - Examples 24 and 25, new dates whose days somebody took, the room out of use, midnight with the list open, and the matrix of widths, languages and themes. I looked at five of the pictures.
+    - `docs check` was not needed: no document changed.
+
+    ## Not covered
+
+    - Nobody listened with a real screen reader; the live region and the focus were checked only by their markup and the focused element.
+    - The two refusals above were not repeated in Polish, in both themes or on a phone; "Try to confirm" shows the same state there and was.
+    - That a panel opened again offers "Try to confirm" was read in the code only: my attempt ran with the shifted clock and showed the running state.
+
+    The three reservations I made are cancelled, and the one that kept a room for new dates too. The containers are stopped again, and Reservations was recreated without the short hold.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/list/columns.ts:4
+        severity: minor
+        text: 'In English a time of an earlier year does not fit the time column of "Waiting". At 1440 and 1024 px "ran out on 27 Dec 2025, 19:00" breaks into two lines in the 176 px column (row text 40 px high instead of 20), while the column of the room has several hundred free pixels. In the narrow list (375 and 320 px, column 120 px) it takes three lines. Polish fits in the wide list (171 of 176 px) and takes three lines in the narrow one. Nothing is cut and nothing scrolls sideways, so the text can be read, but from 1 January every waiting row of December has the year, and the time under it loses its line. `development.ui-design`: nothing wraps while there is room. Expected: in the wide list the text with a year stays on one line in both languages, for example with a time column that grows when the list has the width for it, without taking the place of the room at 38rem; in the narrow list at most two lines, if that is possible without a narrower column of the room. Measure it with a row of an earlier year, also with the longest English month ("Sept").'

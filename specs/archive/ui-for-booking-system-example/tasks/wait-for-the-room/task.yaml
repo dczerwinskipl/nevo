@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: wait-for-the-room
+title: Wait for the room before a test presses it
+type: ui-implementation
+status: ready
+dependsOn:
+  - one-failed-test-stays-one
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 7
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: path
+    path: examples/BookingSystem/web/app/leftPanels.test.ts
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web/app/newReservation.test.ts
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web/test-support/application.ts
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

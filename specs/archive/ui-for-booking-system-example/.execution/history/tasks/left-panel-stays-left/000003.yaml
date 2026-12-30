@@ -1,0 +1,125 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: left-panel-stays-left
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-29T21:03:03.540Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+hostData:
+  kind: agent-attempt
+  attemptId: 3eca4097-7424-4c4c-944e-6b6240bd6d5d
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 640c4663a8ac2cfe1c233288c2e4f8101dfca90ee51db226784f352e3039deb5
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-29T21:14:58.313Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+requestDigest: 9d92c1f6fc66981d6302683619c6fb16dec58484706a9eecfd8e676b2b272b4b
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Both findings of review attempt 1 are addressed (answers in the findings).
+
+    **Changes.** `shared/panel/useStepAnswer.ts`: a press has `overtaken()` and `drop()`; `failures.tsx` keeps the latest press by action and panel. `readOnly` of `useRoomChange` and `useHotelChange` does nothing when overtaken. One sentence added to `development.booking-frontend`. Tests added in `roomActions.test.ts` and `hotelActions.test.ts`.
+
+    **Checks** (`examples/BookingSystem/web`, after the last change):
+    - `npm run typecheck`: passed.
+    - `npm test`: 37 files, 550 passed, 0 failed, 0 skipped.
+    - `npm run build`: passed.
+    - `nevo-specflow docs check`: OK, 70 documents. `git diff --check`: clean.
+    - Compose, Edge, `maria`, 375 and 1440 px, served bundle the same as `dist`: "Try again" held, a second save fails, then the reading fails and succeeds, for a room and a hotel. "Could not save …" stays in all 8 runs, no console errors. Every write and failed reading was made up in the browser.
+
+    **Not repeated in this attempt:** the browser runs of attempt 1 (crash jumps, the other late-reading cases); the tests of both pass.
+
+    **Demo data.** You were right about the seven rooms "Late 2988-…": they are now out of use (the cleanup script reads every page). The containers are stopped.
+
+    **Outside this Task:** an agent note about `change.read()` after a done save, which can write "Done, but … could not be read" over a newer failure in the same way. Older than this Task, left as it is.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: A press now knows whether the same action of the panel was pressed again since (`overtaken()` in useStepAnswer, shared by all copies of the step). An overtaken "Try again" in useRoomChange and useHotelChange changes neither the message nor the address, whether the reading fails or succeeds. A panel built again without a newer press still gets the message of the failed reading. Tests for rooms and hotels failed before the correction; checked in Compose at 375 and 1440 px.
+      - id: F2
+        change: addressed
+        text: The tests rename another room in the made-up server before "Try again" and expect the new name in the list only after the held reading is answered. With the reading removed from readOnly, the "Take out of use" cases now fail.

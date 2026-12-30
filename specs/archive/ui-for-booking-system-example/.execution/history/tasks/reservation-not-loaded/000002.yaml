@@ -1,0 +1,133 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservation-not-loaded
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T01:31:21.105Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 91867db6-334e-4435-8309-9461d539f099
+hostData:
+  kind: agent-attempt
+  attemptId: 0c14b28a-c017-4109-a127-b88475e0bc71
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 0b5bc162bdd995899099450f9f716a38d9aba07920853d157c361ceca6e56250
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T01:34:57.500Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 91867db6-334e-4435-8309-9461d539f099
+requestDigest: 401a2161aa5b60523a514ea979974052e2198411ed2aed2aeb4014f333130873
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved, no findings.** Without a hotel every address of Reservations ends at "Hotels", and "Try again" in a panel no longer loses the focus. Everything in the scope of `task.md` holds.
+
+    I knew the reasons before I opened the screens, so this was no independent first look.
+
+    ## Checks I ran myself
+    - **Code:** the whole diff of `962e9bf5`, with `applicationState`, `placesFor`, `AppLayout`, `useActionBar`, `useJustHeld` and `useContentHotel`. The new early return in `redirectFor` cannot redirect in a circle, because Reservations is never a place without a hotel, and it is not asked while rights or hotels are still loading. The part is in `shared/panel` and has users in two features.
+    - **Browser:** headless Edge against Compose `ui`, which serves the same bundle as `web/dist` (`index-Dud_2vVI.js`). **In Polish**, which the implementer had not looked at, at 1440 and 375 px (light), 1024 and 320 px (dark). Signed in as `anna`, answers replaced in the browser. I chose cases the implementer had not reported. The same result at all four widths:
+
+    | Case | While read | After |
+    | --- | --- | --- |
+    | Reservation of Hotel A while Hotel B is chosen, 500, then a slow real answer | heading | state; the hotel changed to A |
+    | The same in "Change dates" | not looked at | heading |
+    | "Try again" with the mouse | heading, no focus ring | state, no focus ring |
+    | Mouse, then a click on an empty place | where the user clicked | not moved to the state |
+    | Opened from a row of the list, "Try again" at once | heading | state |
+    | "Back" of the browser while it is read | | focus on the row in the list, address `/reservations` |
+    | Summary of a new reservation, rooms 500, 500, then real | heading | "Try again", then heading |
+    | No hotel: `/reservations`, `/new`, `/{id}`, `/{id}/dates` | | `/hotels`; only rights and `/api/hotels` were asked |
+
+      In the pictures I looked at, the failed message, the loaded reservation and "Hotels" without a hotel are in order; no page with the failed message or without a hotel was wider than the window; no exceptions or `console.error` calls.
+    - **Document:** `development.booking-frontend` has both rules. The three resolved notes are rightly closed.
+
+    ## Accepted from the implementer, not repeated
+    `npm run typecheck`, `npm test` (40 files, 573 passed, 1 expected fail), `npm run build`, `nevo-specflow docs check`, and the keyboard walk in English at 1440 and 375 px, with 404, 403, "Room is held", the unread state after an action, the check of new days, the room and the free rooms.
+
+    I also accept the assumption about 403: "Try again" is still there, so it gets the focus.
+
+    ## Not checked by anybody
+    - A real screen reader. After a 404 the focus stays on the heading, so whether "This reservation is not here" is read out at once is not known; `task.md` and `ux.md` do not ask for it.
+    - A real user with a right for all hotels (no demo user has one).
+    - "Try again" of `RoomFailure` and `HotelFailure`: outside this Task, note 6c3d4987 stays open for the owner.
+
+    I started the Compose containers, which were stopped, and stopped them again.
+  artifacts: []

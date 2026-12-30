@@ -1,0 +1,33 @@
+schemaVersion: 1
+id: 48fab2c0-7cd3-8c64-9462-6051332d5ecf
+noteId: 0617d5f5-8c45-8553-822f-4796bbb6bed3
+previous: null
+at: 2026-12-27T14:24:58.740Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement in full
+  attempt: 3
+  attemptId: 4dd07879-02ac-42da-bdb0-7dd8ac4d12fa
+  sessionId: 396f54a7-82e2-4c42-8c7d-5fc14e4d991c
+  taskId: change-stay-dates
+actor:
+  archetype: implementer-ui
+  provider: antigravity
+  model: gemini-4-neon-medium
+change:
+  kind: resolve
+  resolution: implemented
+  reason: |-
+    Addressed all five minor findings of the review of reserve-room:
+    - F1: `useReserveRoom` now refreshes hotel reservation lists and invalidates free rooms after a failed hold so a hold whose answer was lost appears in Waiting and is not offered from cache; extended the test in `app/reservationPanel.test.ts`.
+    - F2: `useStay.chooseRoom` strips `refusal`/`room` from the current history entry state before navigating to summary so browser Back no longer replays the stale lost-room alert; added a test in `app/reservationPanel.test.ts`.
+    - F3: Added `reservations.heldHint` ("Until when could not be read. The reservation is waiting for confirmation." / PL) to `messages.ts` and rendered it in `UnreadState.tsx` when the room name is known; asserted in `app/reservationPanel.test.ts`.
+    - F4: Renamed `reservedAgain` / `useReservedAgain` / `useArrivalAfterReservingAgain` to `justHeld` / `useJustHeld` / `useArrivalAfterHold` (`details/useArrivalAfterHold.ts`) with comments covering first holds, Reserve again, and Change dates.
+    - F5: Documented in `docs/development/booking-frontend.md` that "Reserve room" is not sent in states with invented rooms or hotels and answers `room.unknown`.
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/reserve/useReserveRoom.ts
+    - path: examples/BookingSystem/web/features/reservations/reserve/useStay.ts
+    - path: examples/BookingSystem/web/features/reservations/details/UnreadState.tsx
+    - path: examples/BookingSystem/web/features/reservations/details/useArrivalAfterHold.ts
+    - path: docs/development/booking-frontend.md

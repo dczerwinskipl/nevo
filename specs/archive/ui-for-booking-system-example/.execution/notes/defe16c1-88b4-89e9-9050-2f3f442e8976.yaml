@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: defe16c1-88b4-89e9-9050-2f3f442e8976
+kind: issue
+title: Without a panel the layout of Nevo UI is still the stacked one below 840 px
+body: |-
+  The open point of the Task, read in the packed code (`@nevo/ui/dist/index.js`, `fm`, the layout of `AppWorkspace`), not seen in a browser. With `split="dynamic"` and **no open panel** the
+  mode is `supportsSplit ? 'split' : 'stacked'`. So between 730 and 839 px `useWorkspaceLayout().mode` says `stacked` for the list alone and `split` as soon as a panel is open.
+
+  - `mode` does not fit for the form of the list: it would change when a panel opens. The list needs the rule of its own that the Task describes.
+  - Nevo UI itself draws the page in its stacked form there while no panel is open. The booking UI cannot change that, so "nothing has its phone form" can only mean the parts of the booking UI.
+  - The floating name of the view (`ViewTabs`) belongs to the floating buttons of Nevo UI (`ux.md`, "Phone, after scrolling"). When these buttons appear at 780 px without a panel, the name has
+    to be there too, so it follows `mode` and not the rule of the list. Check it with a list that is scrolled down.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 6
+  attemptId: 3f1d90c5-bb16-4494-86d4-7abfa8b619ff
+  sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+target:
+  taskId: panel-from-730
+refs:
+  - path: examples/BookingSystem/web/shared/page/ViewTabs.tsx
+createdAt: 2026-12-29T20:02:57.640Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

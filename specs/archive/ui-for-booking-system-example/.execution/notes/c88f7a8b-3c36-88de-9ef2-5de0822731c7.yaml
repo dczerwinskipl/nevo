@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: c88f7a8b-3c36-88de-9ef2-5de0822731c7
+kind: issue
+title: "Walkthrough: two sentences do not know hotels yet"
+body: |-
+  `hotels-api` added hotels to RoomManagement. Two sentences of `docs/usage/example-app-walkthrough.md` do not know them yet:
+
+  - the table of modules (line 28) says RoomManagement keeps "Which rooms a hotel has"; it now also keeps the names of hotels;
+  - "Users, roles and modes" (line 366) says "Handlers that change rooms or maintenance are audited"; changes of hotels are audited too (`hotel.added`, `hotel.renamed`, `hotel.deleted`).
+
+  The Task already covers "hotels with a name" in the walkthrough. These two places are easy to miss, because they are not about the screens.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 0e9545ac-0a52-40ae-b98d-f19c551ab5b3
+  sessionId: d0af5075-cc36-4d4b-82d3-6cae1ff61526
+  taskId: hotels-api
+target:
+  taskId: document-the-ui
+refs:
+  - path: docs/usage/example-app-walkthrough.md
+    line: 28
+  - path: docs/usage/example-app-walkthrough.md
+    line: 366
+createdAt: 2026-12-26T15:44:55.122Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

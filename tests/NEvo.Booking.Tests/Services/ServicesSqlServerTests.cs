@@ -109,7 +109,8 @@ public sealed class ServicesSqlServerTests
             var context = (DbContext)scope.ServiceProvider.GetRequiredService(type);
             context.Database.HasPendingModelChanges().Should().BeFalse($"{type.Name} has a migration for its model");
             (await context.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
-            (await context.Database.GetAppliedMigrationsAsync()).Should().ContainSingle("each context has a history of its own");
+            (await context.Database.GetAppliedMigrationsAsync()).Should()
+                .HaveCount(type == typeof(RoomManagementDbContext) ? 2 : 1, "each context has a history of its own");
         }
     }
 }

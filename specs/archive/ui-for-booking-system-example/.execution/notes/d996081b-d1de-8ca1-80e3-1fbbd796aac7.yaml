@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: d996081b-d1de-8ca1-80e3-1fbbd796aac7
+kind: issue
+title: Front end documentation does not describe Hold new dates
+body: |-
+  `docs/development/booking-frontend.md` describes "Reserve room" and an action on a reservation, but not "Hold new dates", which works differently in three points that are easy to break:
+
+  - `useHoldNewDates` compares with the reservation as it was when the step opened, and leaves the step when it changes, when its time ends or when dates cannot be changed.
+  - After a lost answer the free rooms are not read again, because the user's own proposal holds the room.
+  - Opened from the panel, the step returns with `history.back()`. What it has to tell the panel goes through the context `ArrivalHandoff`, owned by `ReservationsPage` and read once by `ReservationDetails`. Opened by its address, it goes through the state of the new address.
+
+  Expected: a short paragraph beside "Reserve room".
+source:
+  step: review
+  stepTitle: Review
+  attempt: 3
+  attemptId: 5109e2f0-4eaa-403a-af85-07ab1c8f0cea
+  sessionId: b58bd6a1-31db-48b2-8e56-8a9c1afc80c8
+  taskId: change-stay-dates
+target:
+  taskId: describe-the-ui
+refs:
+  - path: docs/development/booking-frontend.md
+  - path: examples/BookingSystem/web/features/reservations/change-dates/useHoldNewDates.ts
+createdAt: 2026-12-27T14:53:01.010Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 7fba6304-6be2-8014-905f-817ae734c44c
+kind: issue
+title: Many made-up reservations can leave New stay without free rooms
+body: |-
+  `reservation-list` makes several hundred made-up reservations. By the rule of `ui-frame`, every made-up hold or confirmed stay takes its room away from the real free rooms. The demo has only two rooms in hotel A and one in hotel B, so many current rows would leave New stay without a free room, also for the first days it shows (tomorrow, one night).
+
+  Suggested: most of the rows are past or cancelled, as AC4 describes. The current ones do not overlap in one room, and they leave a free room in each hotel for the first days of New stay.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 2
+  attemptId: 3887b776-33b7-4c79-856e-292b0702bdd1
+  sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+target:
+  taskId: reservation-list
+refs:
+  - path: specs/active/ui-for-booking-system-example/tasks/ui-frame/task.md
+createdAt: 2026-12-26T15:07:53.319Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

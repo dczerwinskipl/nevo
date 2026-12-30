@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: 4c433fe7-d676-8ad3-9f39-41bbea96d7a1
+kind: issue
+title: Three minor findings of the review of hotels-place
+body: |-
+  The review of `hotels-place` (attempt 1) approved the Task with three minor findings, all in `features/hotels/edit`. Nobody works on
+  that Task any more, so they need a place. Their text and the expected fix are in
+  `nevo-specflow workflow findings list 88563820-f50e-4365-923b-3301b11cee96 --task hotels-place`. In short: the reason under "Delete hotel",
+  and two rare cases of "Add hotel".
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 2d7476e0-1385-4674-b3f8-a888a268727a
+  sessionId: 763b7185-88aa-4332-8713-942ce283c0da
+  taskId: hotels-place
+target:
+  taskId: whole-application-check
+refs:
+  - path: examples/BookingSystem/web/features/hotels/edit/HotelForm.tsx
+    line: 43
+  - path: examples/BookingSystem/web/features/hotels/edit/useAddHotel.ts
+    line: 20
+createdAt: 2026-12-27T09:46:25.776Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 4616cbbb-ca30-8819-87ab-c535498b8a8b
+noteId: c138d111-a251-86f4-b1c3-54bb2cf73d50
+previous: null
+at: 2026-12-29T20:58:01.814Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 09b62ecc-380c-4dfd-9918-18ba43188db6
+  sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+  taskId: left-panel-stays-left
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Both rules added to development.booking-frontend; nevo-specflow docs check passes. The guess about the cause was confirmed by the failing test.
+  refs:
+    - path: docs/development/booking-frontend.md

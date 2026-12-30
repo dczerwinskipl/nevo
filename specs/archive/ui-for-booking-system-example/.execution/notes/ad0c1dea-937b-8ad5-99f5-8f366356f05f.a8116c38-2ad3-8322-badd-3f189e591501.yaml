@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: a8116c38-2ad3-8322-badd-3f189e591501
+noteId: ad0c1dea-937b-8ad5-99f5-8f366356f05f
+previous: null
+at: 2026-12-27T11:08:11.695Z
+author:
+  kind: attempt
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: fdad6e01-db7a-45dd-8cb7-7961ce4abed0
+  sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
+  taskId: reservation-panel
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The name of the first Monday loses only the words of the library (a part without digits), so its date stays while an arrival waits. Test added in StayCalendar.test.ts.
+  refs:
+    - path: examples/BookingSystem/web/features/reservations/calendar/StayCalendar.tsx

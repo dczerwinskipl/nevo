@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 207472e6-636e-82c2-af48-4291bae8c289
+kind: issue
+title: Reserve room is there before it can be pressed
+body: |-
+  "Reserve room" is drawn at once but stays disabled until the rooms are read (`disabled: !room || !onSummary` in `reserve/Summary.tsx`). Waiting until the button is there is not enough: a press on a
+  disabled button does nothing, and `answer` then finds no waiting request. Wait until it is not disabled, as `app/newReservation.test.ts:215` does. This also concerns `reserve()`, which the first steps of
+  three tests use.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 7
+  attemptId: 4b6318a2-4f08-4f12-97da-0b53bb4bc7e1
+  sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+target:
+  taskId: wait-for-the-room
+refs:
+  - path: examples/BookingSystem/web/app/leftPanels.test.ts
+createdAt: 2026-12-30T06:54:02.992Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

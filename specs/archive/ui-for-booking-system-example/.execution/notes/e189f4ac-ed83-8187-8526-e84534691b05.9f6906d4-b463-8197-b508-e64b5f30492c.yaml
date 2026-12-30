@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9f6906d4-b463-8197-b508-e64b5f30492c
+noteId: e189f4ac-ed83-8187-8526-e84534691b05
+previous: e933b8f9-4764-83ee-9899-954079ad8e53
+at: 2026-12-29T09:39:56.856Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 22c29a98-dc8c-47bb-8ff1-d574ca184b57
+  sessionId: 096982d7-7276-41f4-8167-70673de86d51
+  taskId: describe-the-ui
+actor:
+  archetype: implementer
+  provider: codex
+  model: gpt-6.3-astra
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Proposed heading focus with the drawer closed from app/useNavigationFocus.ts.
+  refs:
+    - path: specs/active/ui-for-booking-system-example/tasks/describe-the-ui/nevo-ui-proposals.md

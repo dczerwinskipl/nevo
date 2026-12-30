@@ -1,0 +1,36 @@
+schemaVersion: 1
+id: steady-change-dates-test
+title: Find why a chosen departure is sometimes lost
+type: ui-implementation
+status: ready
+dependsOn:
+  - whole-application-check
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 5
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: ux
+    section: new-reservation
+    required: true
+  - kind: specification-document
+    id: ux
+    section: one-reservation
+    required: true
+  - kind: path
+    path: examples/BookingSystem/web
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    required: true
+  - kind: project-document
+    id: development.react-code
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true

@@ -1,0 +1,127 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: propose-toast-placement
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-29T14:49:54.527Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 69e478f3-aaf9-4b07-85c3-2504815b2475
+hostData:
+  kind: agent-attempt
+  attemptId: fdf05e1e-a7ae-4194-b6d0-fb772d410a36
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 30238ae7df2fc1bcda44f0ec68168a4fb32a4942853091ce571d798fd4c0f867
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T14:51:17.809Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 69e478f3-aaf9-4b07-85c3-2504815b2475
+requestDigest: 324f347356b7f5683cde2a8c3a578f006c5020246dffc8ac2804247556d97756
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** The issue is open, the comment names it, and the change stays in scope. One minor finding, which does not need another attempt.
+
+    ## Checks I ran myself
+
+    - `gh issue view 580`: OPEN, no comments; its body is the same text as the registered `toast-placement-proposal.md`. No names of people, e-mail addresses or computer paths in it.
+    - Statements about Nevo UI, in the packed `nevo-ui-0.0.0-gfc4f4838` and in `Toast.tsx` on nevo-specflow `main` (238fa3c1e8): both viewports have `fixed bottom-0 right-0 ... w-full ... sm:max-w-sm`, merge `className` with `cn`, and have no placement property or safe-area space. In the packed version the top and bottom `Drawer` use `env(safe-area-inset-*)`.
+    - Statement about the console: `RolePermissions.tsx:40-41` takes the message away for the reason the issue gives. Neither application sets a `duration`.
+    - Duplicates: issue searches (all states) for "toast", "ToastViewport", "notification placement" and "viewport", and a pull request search for "toast", show by their titles no other proposal for this.
+    - Commit 5e5990b5: outside SpecFlow's records only the comment in `notify.tsx` and the proposal changed; the code is the same. `git diff --check` is clean, and no later change touches them.
+    - Note `efafe253` is resolved correctly. No document under `docs/` needs a change: no behaviour or API changed.
+
+    ## Accepted from the implementer
+
+    - `npm run typecheck` in `examples/BookingSystem/web` (0 errors). Leaving out `npm test`, `npm run build` and `docs check` is right for a change of a comment.
+
+    ## Not checked
+
+    - The 5 seconds as the Radix default: not looked up in the Radix source; note `9b710327` observed about 5 seconds.
+    - No screen was opened, because nothing visible changed. The overlap at 1440 and 375 px is taken from note `9b710327`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: toast-placement-proposal.md, "Where it is seen", first bullet (same text in issue 580)
+        severity: minor
+        text: "The booking example is described only for a phone (\"on a phone the panel's action bar is fixed to the bottom edge\"). Note 9b710327 saw the same overlap in Edge at 1440 px, where the panel stands beside the list and its actions are also at the bottom. A reader of the issue could think that a solution for narrow screens is enough. The general \"Problem\" section is right, so this does not block. Expected, if the text is touched again: say that it happens on a wide screen and on a phone, in the issue and in the document."

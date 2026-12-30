@@ -1,0 +1,142 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: ui-frame
+kind: attempt
+step: review
+attempt: 1
+sequence: 4
+startedAt: 2026-12-26T18:32:58.474Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 161c2b4f-4f9e-4f25-82fe-8bc3929882d7
+hostData:
+  kind: agent-attempt
+  attemptId: 88b95966-a772-4a8f-bacb-a6720d4a095d
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 0a449843a47b2a6bc35a6e52002bced3e84a531301eaab0afb6137ab191f63a0
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 6c706ed8564aa9e0c5a4b82d27c64bd20371e5a9b5e82db53f830a2b1658f7e9
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-26T18:38:24.051Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 161c2b4f-4f9e-4f25-82fe-8bc3929882d7
+requestDigest: 85b4514fa836ee954b2b09d5cb227db275f76d176eeb1af90894ecd8700ce2a7
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** Two blocking findings, both about the user not knowing, or not keeping, the hotel they work in. Two minor ones, best corrected in the same round. The rest is good: the screens are the accepted ones, apart from the first finding.
+
+    **Reviewed and in order**
+    - Code of `examples/BookingSystem/web` (not the lock file; `importGraph.ts` is identical to the one of `web/iam`, and the architecture test is adapted to these features), its document, the CI steps and the settings of the client `booking`.
+    - Structure: slices, directions, read models and rules as functions follow `development.react-code`. The one exception is the owner of the chosen hotel (finding).
+    - Made-up data: only in `made-up.ts`, reached through read models and `api.ts`. Rights and hotels are replaced by `connect-rights-and-hotels`; reservations, and the free rooms they hold, by `connect-reservations`. Nothing is left without a Task.
+    - The differences from the mockup are those in `ux.md` of the Task, which the owner confirmed. Notes for `find-free-room` and `hold-and-confirm` cover New stay leaving the navigation.
+
+    **Checks I ran**
+    - The application on its development server in Edge, with a small stand-in for the identity host (not Aspire), users `anna`, `maria`, `piotr`: 11 pages and states, each in 6 combinations of 1440, 1024, 375 and 320 px, English and Polish, light and dark, and the user menu; 72 pictures, looked at as contact sheets. No sideways scroll, one `h1` on each page, no script errors.
+    - Hotel name at eight widths from 700 to 1120 px; focus after opening, "Add reservation", a change of hotel and "Try again"; reload with `?state=reset`.
+    - A temporary test of the hotel choice (1 passed, 1 failed, see the finding). It is removed; no project file is changed.
+    - I knew the reasons of the author before I opened the screens, so there was no unprejudiced first look.
+
+    **Evidence of the implementer I accepted and did not repeat:** `npm ci`, typecheck, 79 tests, build, `dotnet build`, 401 booking tests, `docs check`, and the sign-in and sign-out with Aspire.
+
+    **Not checked by anybody:** a really stopped service, a screen reader, GitHub CI. I did not check every state in every combination of width, language and theme, nor the real identity host.
+
+    Of note 0c3f10ff only the first gap (the width at which the navigation closes) still applies; the first finding is related to it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/shared/page/Page.tsx:53
+        severity: blocking
+        text: "New stay and the page of one reservation do not name the chosen hotel when the navigation is closed but the window is still fairly wide. Measured as `anna` (several hotels) on `/reservations/new` and `/reservations/x`: at 840, 900, 1024 and 1100 px there is a menu button and no name of a hotel anywhere; at 700 to 800 px and at 1120 px the name is there. The cause: `identityContent` (the trail) takes the place of title and `subtitle` as soon as `supportsSplit` is true, and the navigation closes only below 1108 px. `ux.md` asks for the name under the title of every page, also of one reservation, while the navigation is closed (AC9). The user would reserve without seeing in which hotel. This is not among the differences the owner accepted; picture `s3` shows 1024 px only for the list. Expected: whenever several hotels can be chosen and the navigation is closed, these pages name the hotel too, for example by showing the trail only when the navigation is open, or by naming the hotel beside it. Check at 840, 1024 and 1107 px, also with `?state=long-names`."
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/app/useApplication.ts:44
+        severity: blocking
+        text: "The user can still be moved to another hotel without choosing it. `remembered ?? opened?.hotelId` uses the opened hotel only when nothing is remembered. When the browser remembers a hotel that may no longer be chosen (deleted, right taken away, or chosen by another user of this browser), `chosenHotel` falls back to the first by name at every render, so the hotel changes when names arrive late or a rename changes the order. Confirmed with a temporary test: remembered \"gone\", hotels a \"K\" and b \"Z\", open in a; after b is renamed to \"C\" and the names are read again, the hotel is b. With nothing remembered the same test stays in a. The implementer's assumption (\"the user stays in the hotel they were in\") does not hold here, and a reservation would be made in the wrong hotel. `hotels-screen` makes it easy to reach: choose hotel C, delete it, rename another. Structural reason: the chosen hotel has two owners, `remembered` and `opened`, and `opened` is copied from the computed state during rendering. Expected: one owner of the choice, best a hook of its own beside the reading of the rights: the opened hotel while it may be chosen, then the remembered one, then the first by name; a choice of the user replaces it. Add the test with a remembered hotel that is gone, for late names and for a changed order."
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/app/useNavigationFocus.ts:26
+        severity: minor
+        text: 'The focus still ends on `body` in two cases, so a user of the keyboard or a screen reader starts again at the top. (1) At 375 px on `/reservations`: open the navigation, choose another hotel by mouse or keyboard; the drawer closes and the focus is on `body`. From `/hotels` it reaches the heading. (2) "Try again" works, in the line about a part of the rights or on "Your rights could not be checked": the button disappears and the focus is on `body`. `ux.md`: after a change of view the focus goes to its heading. Expected: the heading has the focus in both cases, with a test.'
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/app/start.ts:8
+        severity: minor
+        text: "`?state=reset` stays in the address, so every reload of that page deletes the made-up data again. Confirmed: open `/reservations?state=reset`, change the kept data, reload; the change is gone. `task.md` says that changes survive a reload, and in the next Tasks this will look like a lost reservation while examples 2 and 5 are checked. Expected: `state` is taken out of the address once it was applied (at least `reset`), with a test."

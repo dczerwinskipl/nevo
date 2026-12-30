@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 1e36fc49-aa88-80c8-9bb9-833a88b25cbc
+noteId: 732c3214-8572-84e2-a3c6-d2ae37faf65e
+previous: null
+at: 2026-12-29T20:00:16.712Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "The Task lets panels and lists follow the layout that is on the screen. Cause: Nevo UI splits from 730 px, supportsSplit changes at 840 px; useWorkspaceLayout has the real layout."
+  taskId: panel-from-730
+  taskTitle: Keep the actions in the panel from 730 px

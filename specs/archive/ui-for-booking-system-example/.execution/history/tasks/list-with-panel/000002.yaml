@@ -1,0 +1,144 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: list-with-panel
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-27T07:55:46.985Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 489f7daf-4f7a-463c-81db-3448f490c5a4
+hostData:
+  kind: agent-attempt
+  attemptId: 01c16985-ca27-4a19-9e55-3279639ffe42
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 13fe7f858de8d6f47a4a9ca54839aae8cfd3151a15d619721cb758fb9c78f083
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T08:00:20.132Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 489f7daf-4f7a-463c-81db-3448f490c5a4
+requestDigest: 234ddb6e6d82a1457dcdc1735725517623bf21d26a0ba17f94b77b758fe5edae
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** The list with its panel, the addresses, the rights and the change of hotel do what `task.md` asks. The bar of actions does not yet: in the usual order of an action (answer first, new state read afterwards) it loses the focus. One blocking finding, four minor ones; please correct them together.
+
+    **Read in the code:** the whole change of `examples/BookingSystem/web` and the document `development.booking-frontend`.
+
+    **Checks I ran**
+    - Temporary tests of the bar and of the panel, all deleted. Bar: 3 of 3 cases failed (the first two findings). Panel: an open question does not travel to another row's panel, the arrow pressed twice quickly, and many addresses quickly after each other: all passed.
+    - Edge, real sign-in as `anna`, the running Compose UI (its served files have the same names as `web/dist`), 1440, 390 and 320 px, with 60 rooms answered in the browser: open, arrow, browser back, double click on a row, "This room is not here" and "Back to rooms", a very long name; at 1440 also another row by keyboard, three rows quickly and a double click on the cross. The list kept its position each time, the focus went to the heading and back to the row, nothing scrolled sideways, no script error. One 404 is logged while signing in, not by the pages of this change.
+    - Pictures: mine of the above, and some of the implementer's (bar with question, failure and busy; second step; Polish and dark), compared with the mockup.
+
+    **Accepted from the implementer, not repeated:** typecheck, 167 tests, build, `docs check`, the run at 1024 px, and the bar in its temporary page at four widths and two themes.
+
+    **Assumptions of the implementer:** I accept them. Arrow and cross together on a first step follow `ux.md`.
+
+    **Note 0206ee46** (list behind a panel whose hotel is not known yet) is right. It belongs to `reservations-place`, which builds that list; it is recorded for the whole Specification, so I could not move it from this Task. The owner can give it to that Task.
+
+    **Not checked by anybody:** a screen reader, a real phone, GitHub CI. `dotnet build` and `dotnet test` were not run; no .NET file changed. I knew the reasons for the screens before I looked, so this was no fresh first look.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/shared/panel/useActionBar.ts:111
+        severity: blocking
+        text: 'The focus is lost to the page body when the new state is read after the answer. As soon as `busy` ends and the action is still in `actions`, the hook forgets the pressed button (`else if (answered) pressed.current = undefined`). But every action answers nothing and the state is read afterwards (`ux.md`, "Done, but the reading after it failed"), so the old actions are normally still there at that moment. When the reading then takes the button away, nobody moves the focus. After a question it is lost earlier: the answer closes the question, the focused final button goes, and the action itself still exists. I confirmed both with a temporary test of `ActionBar` (since deleted). "Confirm": busy, not busy with the same actions, then no actions and the state "Confirmed": the focus is on `body`, expected the state. The same with "Cancel reservation" and its question: on `body` right after the answer and also after the reading. The task names this under "What must be right", and every later panel uses this bar. Expected: the pressed button is remembered after a successful answer until it goes or the user presses or focuses something else. When the answer closes a question whose action still exists, the focus stays in the panel, for example on the button that opened it, and goes on to the new state when that button goes. Add tests for both orders. Requiring every caller to keep `busy` until the reading ends would also work, but then `ActionBarProps.busy` and `development.booking-frontend` have to say so, also for a reading that fails.'
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/shared/panel/useActionBar.ts:73
+        severity: minor
+        text: "An open question comes back by itself. `asked` keeps its id when the action disappears, for example because the state was read again, and only `asking` becomes undefined. When an action with the same id returns, the question with the destructive button is open again without a click; and while it is gone the focus is on `body`, because the safe button had it. Confirmed with a temporary test. Expected: an action that goes ends its question for good, and if the focus was in the question it goes to the state of the panel. Add a test."
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/shared/panel/ActionBar.tsx:94
+        severity: minor
+        text: "The spinner in the pressed primary button can hardly be seen: it has its own grey on the blue button, which is also at half opacity while busy (pictures of the bar at 390 px, light and dark). `ux.md` asks for a spinner in the pressed button. Expected: a spinner in the colour of the label, if Nevo UI's `Spinner` allows it by its `className`; otherwise a comment at this place that says what it waits for, and a note for Nevo UI."
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/shared/panel/PanelRow.tsx:23
+        severity: minor
+        text: 'The title of a row sets its weight by hand (`font-medium`) and inherits the size: 16 px and 500, measured at 1440 and 390 px. `development.ui-design` gives the title of a row the role `title-sm` (14 px, 600), the rows of the console and of the mockup look like that, and `development.nevo-ui` says that text goes through `Typography`. All later lists take this row. Expected: the name in `Typography` with `variant="title-sm"` inside the button. The text of the question in `ActionBar.tsx` is a bare `p` as well and needs a role too.'
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/app/AppLayout.tsx:3
+        severity: minor
+        text: "Left over from the change: `useRouter` (line 3) and `useState` (line 4) are imported and not used, and the text `location` in `shared/messages.ts` has had no user since the breadcrumbs went. Expected: delete them."

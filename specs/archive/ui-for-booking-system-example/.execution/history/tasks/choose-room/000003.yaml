@@ -1,0 +1,147 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: choose-room
+kind: attempt
+step: review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-27T09:10:54.851Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 129ba780-a298-4a24-8c0d-84fd50424762
+hostData:
+  kind: agent-attempt
+  attemptId: a1e4295d-8c01-4da5-81f0-efda86f78717
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 8dbfed47944ccf55ee8000c2f70aea658ac9d577b922ba5ee5032e163ac26a5d
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T09:17:54.866Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 129ba780-a298-4a24-8c0d-84fd50424762
+requestDigest: c55e9132148d169ef2df7f49e40c97becbf036e2814c68796fad001f32e46d61
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** The two steps look like the accepted screens and work with the real services. Two defects are blocking: a summary whose arrival has passed shows other days without a word, and a long name without spaces is cut off in the summary together with its note. Three minor findings are about dragging the arrival and names for a screen reader.
+
+    **What is right**
+    - Structure: the calendar knows nothing about rooms, the rules are functions with tests, the requests are in the read model, and `roomsInUse` moved up because it has a second user. No finding.
+    - Made-up data: only behind `?state=…` in the development server. The text of the made-up long room name and the key of the state are not in the build. `whole-application-check` deletes the file.
+    - The new 403 state follows the approved `backend.md`. The owner has not seen it on these screens yet: `?state=free-rooms-forbidden`.
+
+    **Checks I ran** (Edge, real sign-in, the running Compose UI, whose files have the same names as `web/dist`)
+    - `maria`, with answers replaced in the browser: 230 rooms in three pages with inactive ones among them, nobody large enough, nothing free, failed (502, not JSON), 403, slow, and the summary with a name of 100 characters. One combination for each width: 1440 Polish light, 1024 English dark, 375 Polish dark, 320 English light. Nothing scrolls sideways, days are 44 px high on a phone and 36 px otherwise, no script error.
+    - The calendar does not move when a day is pressed: 320, 360, 375, 390, 1024 and 1440 px in both languages, with short and long periods.
+    - Calendar with the mouse: dragging both ends, a new period dragged backwards.
+    - Midnight: the clock of the page moved from 23:16 to 00:01 with the summary open.
+    - `anna`: summary in Hotel A, change to Hotel B, "Back": Hotel B stays, the same days, B 201.
+
+    **Accepted from the implementer, not repeated:** typecheck, 229 tests, build, `docs check`, the runs with Availability and RoomManagement stopped, focus after "Choose another room".
+
+    **Not checked by anybody:** a screen reader (I read the names in the page only), a real phone, dragging by touch, GitHub CI. Not every state in every combination of language, theme and width. No .NET file changed, so no .NET build or tests.
+
+    I knew the UX document and the reasons before I opened the screens, so I had no unprejudiced first look.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/reserve/stayDays.ts:31 (used by useStay.ts:28 and Summary.tsx)
+        severity: blocking
+        text: 'When the chosen arrival is no longer possible, the summary shows other days than the guest chose and says nothing. Seen in Edge with the clock of the page moved over midnight: an open summary of 28 to 31 December, 3 nights, became "tomorrow, 29 December" to 30 December, 1 night, at the next rendering, while the address still had 28 to 31. The same happens when such an address is opened again, for example after signing in again. `stayOf` replaces the whole stay by the first night; that is right for an address without days, not for days that somebody chose. The comment in useStay.ts:50 ("still the same after midnight") says the opposite of what happens. As soon as `reserve-room` connects the button, it would hold a stay nobody agreed to, and the refusal `reservation.period-not-in-future` that `ux.md` plans for this case would never come. Expected: the summary never shows days that are not those of the address. Days that are no longer possible lead to step 1, as `ux.md` says ("The chosen arrival is no longer possible"), where the user sees that the days have to be chosen again; the text "The earliest possible arrival is {day}." exists for it. If the full error at the days stays with `reserve-room`, say so, but do not change the days silently here. A test with a summary whose arrival has passed, and a correct comment.'
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/reserve/Summary.tsx:49
+        severity: blocking
+        text: 'A room name of 100 characters without a space is cut off in the summary, and with it the note that the room is not reserved yet. Measured in Edge at 1440 px: the panel ends at 1441 px, the name and the note reach to 2477 px. The same at 1024, 375 and 320 px. The page itself does not scroll sideways, so that check does not show it. The column of the `grid` grows to the longest word, so `break-words` has no effect. `task.md` names 100 characters under "What must be right", and the state `long-names` has such a room; only the name with spaces was looked at in the summary. Expected: a column that may shrink (`grid-cols-[minmax(0,1fr)]`), so that the name breaks and the note is read whole, looked at with the room of 100 X at all four widths.'
+      - id: F3
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/calendar/choiceOf.ts:16
+        severity: minor
+        text: 'Dragging the arrival of the chosen stay loses the departure. The owner was told that a day can be dragged. With 6 to 9 January chosen, dragging the 6th to the 4th or to the 7th ends with only an arrival and "Now choose the day of departure."; dragging the departure works. The range calendar takes the other end, here the departure, as its anchor while an end is dragged, and `choiceOf` takes an anchor that is the later day for "the arrival chosen again". For the same reason the words above say "Sat 9 Jan, now choose the day of departure" while the 6th is only pressed. Expected: a dragged arrival gives the new arrival with the same departure, with a test; or dragging is not offered, and the UX document of the Task says so.'
+      - id: F4
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/reserve/ChooseRoom.tsx:35
+        severity: minor
+        text: 'The buttons of "Number of people" are called "Decrease" and "Increase" for a screen reader, also when the application is in Polish, because they follow the language of the browser. `ux.md` has the texts "Fewer people / More people" and "Mniej osób / Więcej osób"; they are not in `messages.ts`. Expected: these texts as `decrementAriaLabel` and `incrementAriaLabel` of `NumberInput`.'
+      - id: F5
+        change: raised
+        place: examples/BookingSystem/web/features/reservations/calendar/StayCalendar.tsx:74
+        severity: minor
+        text: 'A screen reader hears a wrong first day. `minValue` is the Monday of this week, so the name of 21 December ends with "First available date" ("Pierwsza dostępna data"), although it cannot be chosen and the first possible arrival is 28 December. The table of the five weeks is also called "Days of the stay, 21 to 31 December 2026" while it shows days to 24 January. Expected: no day that cannot be chosen is called available, and the name of the table covers all its days or no days; if the library does not allow it, a line for the owner in the UX document of the Task. The test helper `cell` in StayCalendar.test.ts, which accepts ", First", then needs no exception.'

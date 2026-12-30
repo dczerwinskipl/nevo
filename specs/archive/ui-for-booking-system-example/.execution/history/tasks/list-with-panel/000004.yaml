@@ -1,0 +1,137 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: list-with-panel
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-27T08:05:44.919Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 489f7daf-4f7a-463c-81db-3448f490c5a4
+hostData:
+  kind: agent-attempt
+  attemptId: 631690ad-ad49-45fa-8acc-b33f10976be6
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 309e4d4e6715bb2ac642f232ecd229a375beb5dd1cde20f1fb7ea4cdffafa700
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-27T08:07:58.156Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 489f7daf-4f7a-463c-81db-3448f490c5a4
+requestDigest: 9b290e58859290556ea654d778ccd11c5ff1d1ed711e2ed36219bac4dd4755d5
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved.** The bar now keeps the focus in the panel when the new state is read after the answer. The list with its panel, the addresses, the rights and the change of hotel already did what `task.md` asks. All five findings are verified. There is one new minor one; a note gives it to `reservation-panel`, the first Task with real actions in the bar.
+
+    I looked at the corrections and at what they could have broken, not at the whole change again.
+
+    **Checks I ran**
+    - Five temporary tests of the bar, deleted: four passed, the fifth is the new minor finding.
+    - Edge, real sign-in as `anna`, the running Compose UI (its files have the same names as `web/dist`), 1440, 390 and 320 px, 60 rooms answered in the browser: the same run as in attempt 1 with the same result. The list keeps its position, the focus goes to the heading and back to the row, nothing scrolls sideways, no script error. As `maria` at 1440 and 390 px: the text of the rows.
+    - The busy button with the styles of the build, light theme.
+
+    **Accepted from the implementer, not repeated:** typecheck, 173 tests, build, `docs check`, the bar in its temporary page in both themes.
+
+    **Not checked by anybody:** a screen reader, a real phone, GitHub CI. The focus after an answer is checked in tests only, because no screen has a real action yet; `reservation-panel` checks it in a browser. `dotnet build` and `dotnet test` were not run; no .NET file changed.
+
+    **For the owner:** note 0206ee46 belongs to `reservations-place`. I cannot move it from this Task.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: My temporary tests of attempt 1 pass now, in StrictMode, for "Confirm" and for a question. After the answer the focus is on the button, and after the reading on the state. Also a failed question that is tried again. The new tests cover both orders.
+      - id: F2
+        change: verified
+        text: My temporary test passes. The question does not come back with its action, and the focus goes to the state of the panel.
+      - id: F3
+        change: verified
+        text: I rendered the busy button with the styles of the build, with and without `text-current`. The spinner now has the white of the label and is easy to see.
+      - id: F4
+        change: verified
+        text: Measured in the running UI at 1440 and 390 px, 14 px and 600, in the middle of the row. The question is `Typography` `body-md`.
+      - id: F5
+        change: verified
+        text: The two imports and the text `location` are gone in the diff.
+      - id: F6
+        change: raised
+        place: examples/BookingSystem/web/shared/panel/useActionBar.ts:47
+        severity: minor
+        text: 'The focus is taken from a button of the bar that is still there. `hasFocus` counts every button of the bar as "the user has not gone elsewhere", and `usePressed` forgets the pressed one only for something outside the bar. Confirmed with a temporary test: "Confirm" is pressed and answered, the user goes with Tab to "Cancel reservation", then the reading takes only "Confirm" away: the focus jumps from "Cancel reservation" to the state. The same can happen long after a failed action, when the time runs out. It loses the place of somebody who uses the keyboard, but the focus stays in the panel. Expected: move the focus only when the focused element has gone. Add a test.'

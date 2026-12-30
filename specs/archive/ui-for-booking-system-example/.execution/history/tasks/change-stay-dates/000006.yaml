@@ -1,0 +1,148 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: change-stay-dates
+kind: attempt
+step: implement
+attempt: 4
+sequence: 6
+startedAt: 2026-12-27T14:32:47.335Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 396f54a7-82e2-4c42-8c7d-5fc14e4d991c
+hostData:
+  kind: agent-attempt
+  attemptId: d9489766-1312-4aea-aa68-de767e7963ad
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7013fb7f41444ad1b6806fc128e2e8ea45e9081a9737aa158fc811fecc618a15
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-medium
+endedAt: 2026-12-27T14:41:12.668Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-medium
+    modelTitle: Gemini Neon (Medium)
+    sessionId: 396f54a7-82e2-4c42-8c7d-5fc14e4d991c
+requestDigest: 707b341c5ce691cb2541c22ab4a16fe9af3b91f878ab49e2a10e03b22d1443e6
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Attempt 4 addresses all eight findings (F1–F8) from review attempt 1; each is answered in `--findings-file`. The accepted look is unchanged.
+
+    **Changes**
+    - **F1 (lost answer on Hold new dates)**: `useHoldNewDates` no longer invalidates `freeRoomsKey` when a hold fails with an unanswered write, tracks `unansweredPeriod` so `ChangeDates` keeps "Hold new dates" enabled and never displays the user's own held proposal as unavailable, and immediately returns to the reservation panel (without a "changed" alert) if a focus refetch brings back the user's own proposal (`matchesOwnProposal`). Updated `app/changeDates.test.ts` so its mock Availability excludes rooms held by confirmed stays, running holds, and running proposals, with tests for both retry and focus-refetch recovery.
+    - **F2 (ending scoped to sent days)**: `useHoldNewDates` stores each ending together with its sent `period` (`{ kind, period }`), and `endingFor(period)` matches only those days. Added a test for a late `room.not-available` refusal arriving after other days were chosen.
+    - **F3 (ineligible `/dates` addresses and live concurrent changes)**: Added `features/reservations/canChangeDates.ts`; `useHoldNewDates` redirects ineligible states (`Cancelled`, ended, expired hold, active proposal) immediately to `/reservations/{id}` without rendering the calendar or showing "changed". Captured the initial reservation snapshot (`shown`) on mount so `proposeDates` always compares against `shown` and a live `useEffect` detects changes on focus refetch and returns to the panel with "Somebody has just changed this reservation" (or held dates for an own unanswered proposal). Added tests for both.
+    - **F4 (cohesive hooks)**: Removed `useNewDates.ts` and split it into `useBlockedNights.ts`, `useRoomFreeInDays.ts`, and `useHoldNewDates.ts` (single `try/finally` reset).
+    - **F5 (no `details` ↔ `change-dates` cycle)**: Moved `takenNights.ts` and extracted `writeOutcome.ts`, `arrivalHandoff.ts`, and `canChangeDates.ts` to `features/reservations/`.
+    - **F6 & F7 (single owner for `changed` and `unread`)**: `useReservationActions` now owns both `changed` and `unread` initialized/synced from `useArrivalAfterHold`, so the next action clears "Somebody has just changed this reservation" (F6) and "Try again" after an unread hold moves focus to `data-panel-state` (F7). Added tests for both.
+    - **F8 (single Back after Hold new dates / changed)**: `ReservationContent` passes `fromPanel` when opening Change dates, and `useHoldNewDates` returns via `handOffArrival` + `router.history.back()` when opened from the panel (using `replace` only when `/dates` was opened directly). Added a test verifying one Back closes the panel to `/reservations`.
+
+    **Checks** (`examples/BookingSystem/web`, after the last code change)
+    - `npm run typecheck`: passed (0 errors).
+    - `npm test -- --reporter=dot`: 31 files, 495 passed, 0 failed, 0 skipped (32 architecture tests included).
+    - `npm run build`: passed (`dist/assets/index-B-viSJgF.js`); `Select-String` confirmed no `dates-unchecked`, `dates-inactive`, or `previewDates` in `dist/assets/*.js`.
+    - `nevo-specflow docs check`: OK — 70 documents, corpus valid, index current.
+    - `git diff --check`: clean.
+    - Rebuilt Compose `ui` container (`index-B-viSJgF.js`) with `--no-deps` preserving `compose.tailscale.yaml`.
+
+    **Not checked in this attempt**
+    - Live Edge run against the rebuilt Compose `ui` container (changes are covered by the 30 full-app integration tests in `app/changeDates.test.ts`; the real-services flow and responsive/theme checks ran in attempt 3).
+    - Real service expiry by shortening `Reservations__TimeToConfirm`, Availability stopped, screen reader, real phone, GitHub CI. No `.NET` files changed.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: "`useHoldNewDates` no longer invalidates `freeRoomsKey` on a failed/unanswered hold, tracks `unansweredPeriod` so `ChangeDates` keeps \"Hold new dates\" enabled and never shows the user's own held proposal as unavailable while retrying, and immediately returns to the reservation panel with the held dates (no \"changed\" alert) when a background/focus refetch brings back the user's own proposal (`matchesOwnProposal`). Updated `app/changeDates.test.ts` so its mock Availability excludes rooms held by confirmed stays, running holds, and running proposals, and added tests for both retry and focus-refetch recovery after a lost answer."
+      - id: F2
+        change: addressed
+        text: "`useHoldNewDates` stores each ending together with the sent `period` (`{ kind, period }`), and `endingFor(period)` returns it only when it matches the currently chosen days. Added a test in `app/changeDates.test.ts` verifying that a late `room.not-available` refusal for earlier sent days does not affect newly chosen days."
+      - id: F3
+        change: addressed
+        text: "Added `features/reservations/canChangeDates.ts` and guarded entry in `useHoldNewDates` so `/reservations/{id}/dates` for cancelled, ended, expired-hold, or active-proposal reservations immediately returns to `/reservations/{id}` without rendering the calendar or showing a \"changed\" alert. Captured the initial reservation snapshot (`shown`) on mount: `proposeDates` always compares against `shown`, and a live `useEffect` detects changes to `row` during focus refetches and returns to the reservation panel with \"Somebody has just changed this reservation\" (or with the held dates when it matches the user's own unanswered proposal). Added tests for both in `app/changeDates.test.ts`."
+      - id: F4
+        change: addressed
+        text: "Removed `useNewDates.ts` and split it into three cohesive hooks in `features/reservations/change-dates/`: `useBlockedNights.ts`, `useRoomFreeInDays.ts`, and `useHoldNewDates.ts` (which takes the period when called, stores its ending with the sent period, and resets `sending`/`busy` in a single `try/finally`)."
+      - id: F5
+        change: addressed
+        text: Moved `takenNights.ts` and extracted `writeOutcome.ts` (`ActionOutcome`, `answerOf`, `outcomeOf`, `contentOf`), `arrivalHandoff.ts`, and `canChangeDates.ts` up to `features/reservations/` so `change-dates` has no imports from `details`.
+      - id: F6
+        change: addressed
+        text: Made `useReservationActions` the single owner of `changed` (initialized and synced from `useArrivalAfterHold`), so the next action clears the "Somebody has just changed this reservation" alert. Verified in `app/changeDates.test.ts`.
+      - id: F7
+        change: addressed
+        text: Made `useReservationActions` the single owner of `unread` (initialized and synced from `arrived.unreadSince`), so when "Try again" succeeds after an unread hold, focus moves to the `data-panel-state` block ("New dates unconfirmed"). Added a test in `app/changeDates.test.ts`.
+      - id: F8
+        change: addressed
+        text: '`ReservationContent` passes `state: { fromPanel: reservation.reservationId }` when opening Change dates, and `useHoldNewDates` returns via `handOffArrival` + `router.history.back()` when opened from the panel (using `replace` only when `/dates` was opened directly by address). Added a test in `app/changeDates.test.ts` verifying that one browser Back after "Hold new dates" closes the panel back to `/reservations`.'

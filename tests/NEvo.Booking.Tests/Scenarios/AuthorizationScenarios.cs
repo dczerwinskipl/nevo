@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using FluentAssertions;
@@ -32,11 +33,23 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     private static readonly User ReceptionInA = new("reception-a-manager-b", "reception", Hotels.A);
     private static readonly User ManagerInB = new("reception-a-manager-b", "hotel-manager", Hotels.B);
 
+    // Both roles give some rights in hotel B.
+    private static readonly User ReceptionInAAndB = new("reception-a-b-manager-b", "reception", Hotels.A, Hotels.B);
+    private static readonly User AlsoManagerInB = new("reception-a-b-manager-b", "hotel-manager", Hotels.B);
+
+    private protected static readonly (Module Module, string Path)[] MyRights =
+    [
+        (Module.RoomManagement, "/api/rooms/my-rights"),
+        (Module.Availability, "/api/availability/my-rights"),
+        (Module.Reservations, "/api/reservations/my-rights")
+    ];
+
     protected IBookingSystem System { get; private set; } = default!;
 
     protected abstract Task<IBookingSystem> StartAsync(IReadOnlyList<User> users);
 
-    public async Task InitializeAsync() => System = await StartAsync([.. Users.All, Administrator, ReceptionInA, ManagerInB]);
+    public async Task InitializeAsync() => System = await StartAsync(
+        [.. Users.All, Administrator, ReceptionInA, ManagerInB, ReceptionInAAndB, AlsoManagerInB]);
 
     public async Task DisposeAsync() => await System.DisposeAsync();
 
@@ -65,6 +78,84 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
                 (await System.Client(module, token).GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, $"{module}: {token}");
             }
         }
+    }
+
+    [Fact]
+    public async Task MyRights_OfOneRole_AreThoseOfTheModuleInItsHotel()
+    {
+        await ShouldHaveRightsAsync(Users.ManagerOfA, Module.RoomManagement,
+            In("rooms.read", Hotels.A), In("rooms.manage", Hotels.A), In("hotels.manage", Hotels.A));
+        await ShouldHaveRightsAsync(Users.ManagerOfA, Module.Availability,
+            In("availability.read", Hotels.A), In("maintenance.manage", Hotels.A));
+        await ShouldHaveRightsAsync(Users.ManagerOfA, Module.Reservations,
+            In("reservations.read", Hotels.A), In("reservations.manage", Hotels.A));
+    }
+
+    [Fact]
+    public async Task MyRights_OfTwoRolesInTwoHotels_ArePutTogether()
+    {
+        await ShouldHaveRightsAsync(ReceptionInA, Module.RoomManagement,
+            In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B), In("hotels.manage", Hotels.B));
+        await ShouldHaveRightsAsync(ReceptionInA, Module.Availability,
+            In("availability.read", Hotels.A, Hotels.B), In("maintenance.manage", Hotels.B));
+        await ShouldHaveRightsAsync(ReceptionInA, Module.Reservations,
+            In("reservations.read", Hotels.A, Hotels.B), In("reservations.manage", Hotels.A, Hotels.B));
+    }
+
+    [Fact]
+    public async Task MyRights_NameAHotelOnce_WhenTwoRolesGiveItsRight()
+    {
+        await ShouldHaveRightsAsync(ReceptionInAAndB, Module.RoomManagement,
+            In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B), In("hotels.manage", Hotels.B));
+        await ShouldHaveRightsAsync(ReceptionInAAndB, Module.Reservations,
+            In("reservations.read", Hotels.A, Hotels.B), In("reservations.manage", Hotels.A, Hotels.B));
+    }
+
+    [Fact]
+    public async Task MyRights_WithoutARightInTheModule_AreEmpty()
+    {
+        foreach (var (module, path) in MyRights)
+        {
+            await ShouldHaveNoRightsAsync(System.Client(module, System.Token(module, Users.Nobody)), path);
+        }
+
+        await ShouldHaveNoRightsAsync(System.Reservations(Users.PlannerOfA), "/api/reservations/my-rights");
+    }
+
+    [Fact]
+    public async Task MyRights_WithoutAToken_Are401()
+    {
+        foreach (var (module, path) in MyRights)
+        {
+            (await System.Client(module, null).GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, $"{module}");
+        }
+    }
+
+    private protected sealed record RightView(string Permission, bool AllHotels, Guid[] Hotels);
+
+    private protected sealed record RightsView(RightView[] Rights);
+
+    private static RightView In(string permission, params Guid[] hotels) => new(permission, false, hotels);
+
+    private protected static async Task<RightView[]> RightsAsync(HttpClient client, string path)
+    {
+        var response = await client.GetAsync(path);
+        await response.ShouldBeOkAsync();
+        return (await response.Content.ReadFromJsonAsync<RightsView>())!.Rights;
+    }
+
+    private protected static async Task ShouldHaveNoRightsAsync(HttpClient client, string path)
+    {
+        var response = await client.GetAsync(path);
+        await response.ShouldBeOkAsync();
+        (await response.Content.ReadAsStringAsync()).Should().Be("""{"rights":[]}""", path);
+    }
+
+    private async Task ShouldHaveRightsAsync(User user, Module module, params RightView[] expected)
+    {
+        var path = MyRights.Single(address => address.Module == module).Path;
+        var client = System.Client(module, System.Token(module, user));
+        (await RightsAsync(client, path)).Should().BeEquivalentTo(expected, options => options.WithStrictOrdering(), $"{user.Name}: {module}");
     }
 
     [Fact]

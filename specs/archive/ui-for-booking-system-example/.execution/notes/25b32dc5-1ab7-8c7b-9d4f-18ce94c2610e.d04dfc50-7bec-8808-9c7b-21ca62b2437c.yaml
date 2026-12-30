@@ -1,0 +1,18 @@
+schemaVersion: 3
+id: d04dfc50-7bec-8808-9c7b-21ca62b2437c
+noteId: 25b32dc5-1ab7-8c7b-9d4f-18ce94c2610e
+previous: 41165347-7839-88a3-90e7-0e361c343883
+at: 2026-12-29T14:59:28.368Z
+author:
+  kind: session
+  sessionId: f283e5a0-ed93-416e-831f-1e2dfb0553a1
+actor:
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Created draft Task failure-seen-when-scrolled (after failure-after-leaving) and added the rule to ux.md. Small choice made here: on a phone with an open panel, the list is at its top when the user comes back to it; the panel's own scroll is not moved."
+  taskId: failure-seen-when-scrolled
+  decision: 41165347-7839-88a3-90e7-0e361c343883
+  taskTitle: Show a new failure in a scrolled-down list

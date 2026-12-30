@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 20f4b07a-945f-8e90-b900-cd0e48afb1b9
+noteId: 0231a64a-bb04-83e1-b084-80977f9c9572
+previous: 8c85f77c-d70d-858f-a8c7-ebabb421637e
+at: 2026-12-30T01:31:06.963Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 701ee198-9199-41d0-afc4-faaa6102b586
+  sessionId: 2a6b46e1-aec0-4df5-8de2-2de95f711229
+  taskId: reservation-not-loaded
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "RetryButton keeps the focus in the panel: heading while read, then the state, or Try again after another failure; app/tryAgain.test.ts and a keyboard walk in the browser."
+  refs:
+    - path: examples/BookingSystem/web/shared/panel/keepFocusAfterRetry.ts

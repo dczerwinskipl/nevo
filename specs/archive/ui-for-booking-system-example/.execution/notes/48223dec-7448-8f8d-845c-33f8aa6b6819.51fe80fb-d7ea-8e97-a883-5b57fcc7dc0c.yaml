@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 51fe80fb-d7ea-8e97-a883-5b57fcc7dc0c
+noteId: 48223dec-7448-8f8d-845c-33f8aa6b6819
+previous: 404645be-87f1-86d9-9e6d-1997baeddc04
+at: 2026-12-27T06:38:42.599Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "document-the-ui is replaced by describe-the-ui, which has this proposal in its scope, with the calendar the owner accepted later: always open, five weeks."
+  taskId: describe-the-ui
+  taskTitle: Describe the UI and how somebody new can try it

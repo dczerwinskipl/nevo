@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: ea3e1ba3-22c2-88e0-a841-1286d7485cfe
+noteId: e5a326e9-82c3-8686-bea4-aad33825d2d7
+previous: null
+at: 2026-12-29T13:34:25.701Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: aa0ce3f5-d002-4710-8a2b-8bd976d33bc9
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The Task reproduces the failure, finds the cause and corrects it in the calendar or in the test. The cause is not known yet.
+  taskId: steady-change-dates-test
+  taskTitle: Find why a chosen departure is sometimes lost

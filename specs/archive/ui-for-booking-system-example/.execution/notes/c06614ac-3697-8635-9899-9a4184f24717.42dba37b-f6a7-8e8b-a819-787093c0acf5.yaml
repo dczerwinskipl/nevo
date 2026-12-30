@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 42dba37b-f6a7-8e8b-a819-787093c0acf5
+noteId: c06614ac-3697-8635-9899-9a4184f24717
+previous: de689fda-3e39-8847-a8d4-746b307d2492
+at: 2026-12-30T00:33:21.074Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: cd2a5eb3-b29f-46e5-adef-b2778d5d2fee
+  sessionId: 78e6c734-34f2-4be8-8789-eef1e6fab7ab
+  taskId: one-failed-test-stays-one
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Cause found: a timed-out test goes on inside React act beside the next one, and React then draws nothing more in the file. test-support/application.ts now starts the next test only after the former function ended. Forced timeouts give exactly one failure in changeDates and reservationPanel (before: 36-37 of 37). Single timeouts under heavy load can still happen. The runs under load were not done, on the owner's word."
+  refs:
+    - path: examples/BookingSystem/web/test-support/application.ts
+    - path: examples/BookingSystem/web/app/testSupport.test.ts

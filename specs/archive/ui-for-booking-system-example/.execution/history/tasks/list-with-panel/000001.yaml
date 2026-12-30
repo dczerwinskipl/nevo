@@ -1,0 +1,136 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: list-with-panel
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-27T07:26:17.492Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 09ff3351-5f0c-4692-88d1-275596456dcb
+hostData:
+  kind: agent-attempt
+  attemptId: 6fbfdb81-b5c5-4108-bc5b-fb8352f0bb75
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 0f807e96773b49e064d4cd6f76f556d241397620da56e9514ea73ab41f006550
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-27T07:55:40.965Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 09ff3351-5f0c-4692-88d1-275596456dcb
+requestDigest: 84d41825db93598274a075725b6356f5e6001a6f1ebb67c3fe6fb7c1e9646594
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `shared/panel`: a list with a panel beside it, for /reservations, /rooms and /hotels. The address decides which panel is open. Open row marked, another row changes the panel, arrow and cross, full width on a phone with the hotel under the title, arrow at the end of each row that opens on a phone (S11).
+    - All panel addresses of backend.md with their rights; no right leads to the start page; /reservations/new/summary without a room leads to the first step.
+    - A panel can report the hotel of its content (`useContentHotel`); the app chooses it and keeps the panel open. A change of hotel in the navigation closes the panel in the same step. A room the chosen hotel lacks says "This room is not here".
+    - The bar of actions (`ActionBar`, `useActionBar`): message, slow line, question before a final action, double-click guard, focus.
+    - `new-stay` and the page of one reservation removed; the rooms read model reads all pages; Rooms and Hotels show plain rows; `docs/development/booking-frontend.md` and the docs index updated.
+
+    ## Checks (examples/BookingSystem/web, after the last code change)
+    - `npm run typecheck`: passed.
+    - `npm test`: 13 files, 167 passed, 0 failed, 0 skipped.
+    - `npm run build`: passed (Vite's chunk warning above 500 kB remains).
+    - `nevo-specflow docs check`: OK, 70 documents. `git diff --check`: clean.
+    - Edge, real sign-in, Compose UI with this build, 1440/1024/390/320: open, another row, Close, Back, browser back and forward, direct address, both steps, room of another hotel, change of hotel, no sideways scroll. Panel 400 px at 1440 and 1024, full width on phones.
+    - Polish with dark system scheme, same widths: panel headings and no sideways scroll.
+    - Bar: a temporary page (deleted, its Vite server stopped) at the four widths, light and dark: content longer than the window, failure message, question, double click, keyboard, busy and slow line.
+
+    ## Mistakes found in the browser and fixed
+    - The cross on a second step went back one step instead of to the list.
+    - Focus fell to the page body after the arrow on a directly opened second step.
+    - The panel was 330 px instead of about 400.
+    - The fixed bar on a phone had a blue tint.
+
+    ## Environment change the owner should know
+    My first `docker compose up -d --build --wait ui` left out the local override `.nevo/local/scratch/compose.tailscale.yaml` and recreated `identity` and `ui` without it, which broke sign-in. I restored both with both compose files; containers are healthy. `identity` was restarted, so an existing session may need a new sign-in. `ui` now serves the build of this change.
+
+    ## Assumptions
+    - The arrow and the cross together on a first step on a desktop come from Nevo UI and match the mockup.
+    - Panel width follows the mockup's formula; the 268 px navigation width is a constant because AppShell does not report it.
+    - List pages use `fit="available"` as the mockup does, so the list is no longer centred at 60rem.
+    - Query names of a new reservation: arrival, departure, people, stayRoom.
+    - A reservation address may open before its hotel is known if the right is not ruled out in some hotel (recorded as a note for the Specification; the reservation-list Task is cancelled).
+
+    ## Open risks
+    - Rooms rows show rooms in use only; hotel rows keep the navigation order, while UX wants unnamed first (hotels screen).
+    - "Add hotel" has no button yet. The room panel heading is "Room" while loading or not found.
+    - Not checked: screen reader, real phone, GitHub CI. `dotnet build` and `dotnet test` not run (no .NET change).
+  artifacts: []

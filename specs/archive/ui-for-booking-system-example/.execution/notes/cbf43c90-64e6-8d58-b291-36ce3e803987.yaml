@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: cbf43c90-64e6-8d58-b291-36ce3e803987
+kind: idea
+title: Nevo UI does not say which step of a panel is shown
+body: |-
+  Nevo UI does not tell the application from outside which step of a secondary panel is shown: `useSecondaryNavigation()` gives only `isOpen`, and `useWorkspace` with the depth is not exported. An application whose panels have
+  addresses therefore needs a wrapper around every step and a leave guard to notice Back and Close.
+
+  Proposal: export the shown step (or the depth) of the open panel, or let the application control the panel by its address.
+
+  Found while designing the panels of the booking UI, tried in a small page with the packed Nevo UI. The way the example does it is in `backend.md`, "Panels and addresses".
+source:
+  step: solution
+  stepTitle: Design the solution
+  attempt: 2
+  attemptId: d7ca9a88-04f0-4a38-8b41-471dc804dc14
+  sessionId: 55e9bce8-e3ac-4a7c-83fb-f772e94af6d3
+target: {}
+refs:
+  - path: specs/active/ui-for-booking-system-example/backend.md
+createdAt: 2026-12-27T06:32:41.006Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

@@ -1,0 +1,199 @@
+# node demo/prepare-compose.mjs          once: exports the development certificate and writes .env with random secrets
+# docker compose up --build --wait       starts the UI, the three services, identity, SQL Server and the mailbox
+# node demo/demo-data.mjs microservices  creates the demo users, hotels, rooms and coming reservations
+#
+#   UI              http://localhost:7209   booking screens, proxying /api/... to the three services
+#   identity        https://localhost:7204  login, sign-out and tokens
+#   RoomManagement  http://localhost:7211   rooms and hotels API and Swagger UI
+#   Availability    http://localhost:7212   availability and maintenance API and Swagger UI
+#   Reservations    http://localhost:7213   reservations API and Swagger UI
+#   mailbox         http://localhost:7208   every message identity sends; none leaves this computer
+#
+# Uses the same ports as the Aspire setup; run one at a time. A new .env needs an empty volume (`docker compose down -v`).
+name: booking-system
+
+services:
+  # Holds the shared localhost network and published ports for all four .NET hosts, so https://localhost:7204 is the
+  # same address for the browser and for the services, and the development settings work unchanged.
+  network:
+    image: alpine:3.21
+    command: ["sleep", "infinity"]
+    ports:
+      - "127.0.0.1:7204:7204"
+      - "127.0.0.1:7211:7211"
+      - "127.0.0.1:7212:7212"
+      - "127.0.0.1:7213:7213"
+    healthcheck:
+      test: ["CMD", "true"]
+      interval: 10s
+      timeout: 5s
+      retries: 1
+      start_period: 1s
+
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?Run node demo/prepare-compose.mjs first}
+    volumes:
+      - booking-sql:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:7208:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  identity:
+    image: nevo-booking-identity
+    build: { context: ../.., dockerfile: examples/BookingSystem/Dockerfile, target: identity }
+    network_mode: service:network
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: https://+:7204
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /cert/localhost.pem
+      ASPNETCORE_Kestrel__Certificates__Default__KeyPath: /cert/localhost.key
+      SSL_CERT_FILE: /cert/localhost.pem
+      ConnectionStrings__IdentitySql: "Server=sql,1433;Database=IdentitySql;User ID=sa;Password=${SQL_PASSWORD:?Run node demo/prepare-compose.mjs first};TrustServerCertificate=True;Persist Security Info=True"
+      Example__Smtp__Host: mail
+      Example__Smtp__Port: "1025"
+      Example__Setup__Clients__roommanagement__Secret: ${ROOMMANAGEMENT_CLIENT_SECRET:?Run node demo/prepare-compose.mjs first}
+      Example__Setup__Clients__reservations__Secret: ${RESERVATIONS_CLIENT_SECRET:?Run node demo/prepare-compose.mjs first}
+    volumes:
+      - ./cert:/cert:ro
+    depends_on:
+      network: { condition: service_healthy }
+      sql: { condition: service_healthy }
+      mail: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n'
+          | openssl s_client -quiet -ign_eof -connect 127.0.0.1:7204 -CAfile /cert/localhost.pem 2>/dev/null
+          | grep -q '^HTTP/1\.1 200 '
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  rooms:
+    image: nevo-booking-rooms
+    build: { context: ../.., dockerfile: examples/BookingSystem/Dockerfile, target: rooms }
+    network_mode: service:network
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:7211
+      Authorization__Mode: local-roles
+      SSL_CERT_FILE: /cert/localhost.pem
+      ConnectionStrings__BookingSql: "Server=sql,1433;Database=RoomManagementSql;User ID=sa;Password=${SQL_PASSWORD:?Run node demo/prepare-compose.mjs first};TrustServerCertificate=True;Persist Security Info=True"
+      ServiceCalls__ClientSecret: ${ROOMMANAGEMENT_CLIENT_SECRET:?Run node demo/prepare-compose.mjs first}
+    volumes:
+      - ./cert:/cert:ro
+    depends_on:
+      network: { condition: service_healthy }
+      sql: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/7211 &&
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '^HTTP/1\.1 200 ' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  availability:
+    image: nevo-booking-availability
+    build: { context: ../.., dockerfile: examples/BookingSystem/Dockerfile, target: availability }
+    network_mode: service:network
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:7212
+      Authorization__Mode: local-roles
+      SSL_CERT_FILE: /cert/localhost.pem
+      ConnectionStrings__BookingSql: "Server=sql,1433;Database=AvailabilitySql;User ID=sa;Password=${SQL_PASSWORD:?Run node demo/prepare-compose.mjs first};TrustServerCertificate=True;Persist Security Info=True"
+    volumes:
+      - ./cert:/cert:ro
+    depends_on:
+      network: { condition: service_healthy }
+      sql: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/7212 &&
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '^HTTP/1\.1 200 ' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  reservations:
+    image: nevo-booking-reservations
+    build: { context: ../.., dockerfile: examples/BookingSystem/Dockerfile, target: reservations }
+    network_mode: service:network
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:7213
+      Authorization__Mode: local-roles
+      SSL_CERT_FILE: /cert/localhost.pem
+      ConnectionStrings__BookingSql: "Server=sql,1433;Database=ReservationsSql;User ID=sa;Password=${SQL_PASSWORD:?Run node demo/prepare-compose.mjs first};TrustServerCertificate=True;Persist Security Info=True"
+      ServiceCalls__ClientSecret: ${RESERVATIONS_CLIENT_SECRET:?Run node demo/prepare-compose.mjs first}
+    volumes:
+      - ./cert:/cert:ro
+    depends_on:
+      network: { condition: service_healthy }
+      sql: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/7213 &&
+          printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '^HTTP/1\.1 200 ' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  ui:
+    image: nevo-booking-ui
+    build: { context: ../.., dockerfile: examples/BookingSystem/Dockerfile, target: ui }
+    ports:
+      - "127.0.0.1:7209:80"
+    depends_on:
+      network: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/config.json"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+volumes:
+  booking-sql:

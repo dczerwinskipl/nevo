@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: e189f4ac-ed83-8187-8526-e84534691b05
+kind: idea
+title: Nevo UI moves focus to the title only when it closes the drawer
+body: |-
+  `useAppNavigationFocus` moves the focus to the title of the new page only while the drawer is open: `closeNavigation` runs only then. In a split layout, or after a navigation from a button on a page with the drawer
+  closed, the focus stays on `body` or on the navigation row. The booking UI adds this itself in `examples/BookingSystem/web/app/useNavigationFocus.ts`; the hook of Nevo UI could do it for every application. The
+  console in `web/iam` was not checked.
+source:
+  step: implement
+  stepTitle: Implement in full
+  attempt: 1
+  attemptId: 609d1b14-3597-454c-8a3c-098367988b9d
+  sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+  taskId: ui-frame
+target: {}
+refs: []
+createdAt: 2026-12-26T18:10:53.354Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

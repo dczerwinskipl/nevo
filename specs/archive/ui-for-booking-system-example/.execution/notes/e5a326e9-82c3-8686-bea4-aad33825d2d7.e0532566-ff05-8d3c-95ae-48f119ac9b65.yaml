@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: e0532566-ff05-8d3c-95ae-48f119ac9b65
+noteId: e5a326e9-82c3-8686-bea4-aad33825d2d7
+previous: ea3e1ba3-22c2-88e0-a841-1286d7485cfe
+at: 2026-12-29T16:45:31.553Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: ad1ff233-f0ae-4317-bf5c-b21b9b793d3d
+  sessionId: c0ff91f7-55b7-42e5-8489-60de053edc44
+  taskId: steady-change-dates-test
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The first press could land before Nevo UI moved the focus to the heading of the step, so the calendar dropped the arrival. Reproduced by delaying only the animation frame; pickDays now waits for the focus in the panel and for the departure prompt. Test only.
+  refs:
+    - path: examples/BookingSystem/web/app/changeDates.test.ts

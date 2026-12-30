@@ -1,0 +1,134 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservation-panel
+kind: attempt
+step: implement
+attempt: 2
+sequence: 6
+startedAt: 2026-12-27T12:44:26.874Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
+hostData:
+  kind: agent-attempt
+  attemptId: 91272ccb-c47b-4040-860d-d142a241376e
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 5e179c784dc5943b8cbd5683c27f3b5dccc86e764528caf6803ed8f8bc06ed73
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-27T12:56:09.920Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: fd0294df-6bbd-4030-87d0-1e9e5188d542
+requestDigest: 564cdf01af33ef310e70104d4eb39657cb74ef9885b9bf6d9d97f400656b11c3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    All nine review findings (F1-F9) are fixed; the accepted look is unchanged except that a long room name now wraps.
+    Also: the "Done, but ..." block now takes the focus after Confirm and Cancel too, as the Task asks after an action that removes its button.
+    Checks: typecheck, build (no made-up data in dist), docs check and 418 tests pass. app/panels.test.ts "A 101" fails now and then in a full run (2 of 5 this time) and passes alone and in the other runs; it was already flaky before this correction.
+    Not run this time: the compose environment with the real services; the changes are covered by tests with a fake network, and the long names were looked at on made-up data.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: After "Reserve again", when the new reservation cannot be read, the panel shows "Done, but the present state could not be read" with "Try again" (only reads) and the old-not-cancelled message when it stayed; the focus goes there, and to the state after a successful reading. Tests for the failed reading after "Reserve again" (old cancelled and old kept) and after "Cancel reservation".
+      - id: F2
+        change: addressed
+        text: The free-room check is in details/useRoomStillFree.ts (answers free and checkAgain, reads again when the countdown ends); the choice is the plain roomFreeOf in roomFree.ts with a test including the hold just ending. The focus after "Try again" is in useReservationActions with the unread state.
+      - id: F3
+        change: addressed
+        text: The unread state is marked with the time of the last reading when the action was answered. Test with a window focus during a slow answer.
+      - id: F4
+        change: addressed
+        text: What the last action ended with is one value with a kind (failed, changed, forbidden, refused, unread) beside busy. What the server said about the reservation and holds beyond the next action (time over, arrival passed) is a second value, because a new action must not clear it.
+      - id: F5
+        change: addressed
+        text: "grid-cols-[minmax(0,1fr)] on the header grid. Looked at with 100-character names (?state=long-names) at 1440, 1024, 375 and 320: the name wraps and the number of people stays in sight."
+      - id: F6
+        change: addressed
+        text: A confirm or cancel that was sent from this panel and got no answer is taken as done when the next press reads the state it leads to. Tests for both.
+      - id: F7
+        change: addressed
+        text: After reservation.already-made the new reservation is read; when it is cancelled the id is forgotten and another one is made. Test.
+      - id: F8
+        change: addressed
+        text: After hold.expired the 1.5 s are counted from that answer, and free rooms are read again after it. Test with a clock far behind.
+      - id: F9
+        change: addressed
+        text: firstArrival and its test moved to features/reservations/arrivalDays.ts.

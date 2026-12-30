@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: e933b8f9-4764-83ee-9899-954079ad8e53
+noteId: e189f4ac-ed83-8187-8526-e84534691b05
+previous: null
+at: 2026-12-27T06:38:40.719Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "One of the proposals for Nevo UI in the scope of describe-the-ui: focus on the title after a navigation while the drawer is closed."
+  taskId: describe-the-ui
+  taskTitle: Describe the UI and how somebody new can try it

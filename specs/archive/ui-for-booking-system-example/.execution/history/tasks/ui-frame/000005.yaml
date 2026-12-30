@@ -1,0 +1,127 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: ui-frame
+kind: attempt
+step: implement
+attempt: 2
+sequence: 5
+startedAt: 2026-12-26T18:47:40.260Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+hostData:
+  kind: agent-attempt
+  attemptId: 0dc3d7e2-72e3-4664-a49c-8f50b97c125f
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 0a449843a47b2a6bc35a6e52002bced3e84a531301eaab0afb6137ab191f63a0
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: cb24bd5873ace8254a5310af69c61fb599bc5dfd56e4cb1902bd36ce0b9b6568
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-26T19:00:57.080Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+requestDigest: e15b3e0f168779ef4bf55a25db5fb68bbd3730120a9a7278abdad4d0a34c907d
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    The four findings of the review are fixed (answers on F1 to F4). One visible change: in a window of about 830 to 1107 px with several hotels, New stay and the page of one reservation now show the name of the hotel under the trail, as `ux.md` asks. The rest of the accepted look is unchanged. The Task's pictures were not retaken: none shows these pages at such a width.
+
+    **Checks after the last change**
+    - In `examples/BookingSystem/web`: `npm run typecheck`; `npm test` 9 files, 96 passed, 0 failed, 0 skipped; `npm run build` ok.
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - Edge with Aspire `microservices`: the cases of F1 to F4; again 288 loads of 18 pages and states (4 widths, 2 languages, 2 themes) without sideways scroll or errors besides the missing favicons; sign-out and sign-in, focus by keyboard, and no loading page on coming back to the window. After these runs only a comment changed.
+
+    **Not repeated:** `npm ci` (no package change), `dotnet build` and the booking tests (no .NET or settings change since attempt 1: 0 errors, 401 passed).
+
+    **Not checked:** a really stopped service, a screen reader, GitHub CI.
+
+    **For the review:** after a choice of a hotel in a wide window the focus stays on the picker (see F3).
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: With the navigation closed, the pages with a trail now name the hotel on a line under it (shared/page/Page.tsx, the same text as the subtitle of the other layouts). Test shared/page/Page.test.ts. In Edge as anna, /reservations/new, /reservations/x and /reservations at 700, 840, 900, 1024, 1100 and 1107 px show the name, at 1108 and 1440 px (navigation open) only the navigation does; also with long names, no sideways scroll.
+      - id: F2
+        change: addressed
+        text: "The choice has one owner, app/useChosenHotel.ts: the open hotel while it may be chosen, then the remembered one, then the first by name; a choice of the user replaces both. The open hotel is recorded in an effect, no longer copied during rendering. Tests in app/useApplication.test.ts: a remembered hotel that is gone and one never known, with a changed order; late names; the choice of the user."
+      - id: F3
+        change: addressed
+        text: 'useViewFocus (app/useNavigationFocus.ts) covers changes of view that keep the address: another hotel, and a view that changed while the focused button disappeared. Tests in app/useNavigationFocus.test.ts. In Edge at 375 px a hotel chosen in the drawer from /reservations and from /hotels, and "Try again" in the line and on the full page at 1440 and 375 px, end on the heading. In a wide window the focus stays on the hotel picker after a choice, because the picker takes it back; it is not lost, and I left it there.'
+      - id: F4
+        change: addressed
+        text: start.ts takes `state` out of the address once it named a made-up state (all of them, not only reset); the `state` of a sign-in answer is left alone. Tests in app/start.test.ts, and in Edge the data survive a reload after ?state=reset. booking-frontend.md says so.

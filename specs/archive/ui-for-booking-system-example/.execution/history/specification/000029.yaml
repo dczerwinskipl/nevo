@@ -1,0 +1,144 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+kind: attempt
+step: breakdown-review
+attempt: 5
+sequence: 29
+startedAt: 2026-12-29T13:36:09.343Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+hostData:
+  kind: agent-attempt
+  attemptId: f48bb39a-3d5f-405f-b8a7-dcc1aa7d9865
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-29T13:39:09.384Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 73fe75d6-3ba6-44e6-8023-3ebefc4534f6
+requestDigest: 7e6797c0986ceeee3c1c8fe94c35b156ebfd805e665c537bf7b366653c8dd94e
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Result:** the four new Tasks can be approved. There is no finding. Two hints for the implementers are agent notes of their Tasks.
+
+    **What the owner approves**
+
+    - `time-that-ran-out`: the day beside a time that did not run out today; after a refused confirmation the result, without "Try to confirm".
+    - `list-behind-a-panel`: no list of a hotel without the right to reservations behind an open reservation.
+    - `steady-change-dates-test`: the cause of the test that fails now and then, corrected in the calendar or in the test.
+    - `propose-toast-placement`: one issue in the repository nevo-specflow, outside this repository, and a comment that names it.
+    - The changes of `ux.md` that belong to them. Not yet confirmed by the owner:
+      - The way the day is written: "ran out on 26 Dec, 21:28", "minął 26 gru, 21:28".
+      - The two sentences after a refusal.
+      - The refusal counts the same after "Confirm reservation" and "Confirm new dates". This follows from the final answer of the service.
+      - What stands behind the panel: title and grey lines, or only the title.
+
+    `failure-after-leaving` is an older draft from another Session. The breakdown did not list it, and I propose no decision about it. I read it: it follows the owner's
+    decision and does not conflict with the new Tasks. While it is a draft the Specification cannot be closed.
+
+    **Checked in the documents and the code**
+
+    - The difference of `1b9f946b`, the four Tasks and the five notes they come from: each note is covered.
+    - The refusal is final: `Room.ConfirmClaim` and its handler answer `hold.expired` only when the hold is gone or over, and a firm claim succeeds again. `useReservationActions` ties the
+      answer to one countdown, so new dates start without it.
+    - Every value has a source: the moment is `confirmBy`, which the list and the panel already have. No API is missing.
+    - Both tests named in `time-that-ran-out` expect the old behaviour, as the Task says.
+    - The hotel of a reservation is unknown at first, and `ReservationList` reads list and number of the chosen hotel without asking for the right. The number in the navigation is asked only with the place.
+    - `anna` has rights to reservations in all three hotels, so changing the answer or the roles for the check is needed.
+    - The failing line, the fixed 150 ms and the 3 seconds in `changeDates.test.ts`, and the workaround in `notify.tsx`.
+    - `specs documents validate`: valid. `tasks inspect` of the four Tasks: only "draft" blocks them.
+
+    **Not checked:** no build and no test, because no project code changed. The failing test was not reproduced. The mockup shows neither the day nor the refusal; `ux.md` describes both.
+    Whether an issue about the place of short messages exists already was not looked up; the Task does it first.
+
+    **Risks**
+
+    - `time-that-ran-out` and `failure-after-leaving` change the same hook. Build them one after the other.
+    - The cause of the failing test may stay unknown. The Task says what to do then.
+    - `propose-toast-placement` needs access to nevo-specflow.
+  artifacts: []
+confirmation:
+  state: confirmed
+  at: 2026-12-29T13:43:12.111Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 7f4fdaa7cadb622541191388244e1ad1e93e5c1ab704f9b421d8225bcd803791

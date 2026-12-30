@@ -1,0 +1,139 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: reservation-not-loaded
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T01:06:17.564Z
+actor:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 2a6b46e1-aec0-4df5-8de2-2de95f711229
+hostData:
+  kind: agent-attempt
+  attemptId: 701ee198-9199-41d0-afc4-faaa6102b586
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 5758fe6a0018428c594140eef592effaa6283473dd23070e24492dd79fc3af04
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer-ui
+      title: UI implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer-ui/SKILL.md
+      sha256: adcfc2b83b79fcab5097af52400e8986a0766e99b4fe6eb6baed03183c1da7aa
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T01:31:14.145Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer-ui
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 2a6b46e1-aec0-4df5-8de2-2de95f711229
+requestDigest: 1dd64faed67b8103b29f844608feca5ff6f8e41fbbb12cee0777d6223772d9d0
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Both defects are fixed and were checked in the running application.
+
+    **Changes** (`examples/BookingSystem/web`)
+    - No hotel: `redirectFor` (`app/paths.ts`) sends every address of Reservations to the start page before it looks at rights.
+    - Focus: new `shared/panel/RetryButton.tsx` and `keepFocusAfterRetry.ts`. It watches the content of the panel after the press: "Try again" if there is one, else `data-panel-state`, else the heading; it ends on the state, or when the user focuses or presses something else, or the address changes.
+    - Used by `ReservationDetails`, `UnreadState`, `RoomPanel`, `RoomsUnreadable` (free rooms and summary) and the check of the chosen days in `ChangeDates`.
+    - `UnreadState` no longer takes the focus when drawn again after its retry, nor from its own button when its 300 ms timer fires late (this made an existing test fail now and then). The arrival focus of `ReservationContent` is off after a retry. The former focus effect in `useReservationActions` is removed; `RetryButton` does that now.
+    - `docs/development/booking-frontend.md`: both rules.
+    - Tests: new `app/tryAgain.test.ts` (reservation loaded, failed again, 404, focus moved to the list, "Change dates", room, free rooms, no hotel); cases in `app/places.test.ts`; two assertions tightened in `app/reservationPanel.test.ts`.
+
+    **Checks** (in `examples/BookingSystem/web`)
+    - `npm run typecheck`: passed.
+    - `npm test`, twice after the last change: 40 files, 573 passed, 1 expected fail, 0 failed, 0 skipped.
+    - `npm run build`: passed (the chunk size warning).
+    - `nevo-specflow docs check`: OK. No .NET code changed, so no `dotnet` commands.
+    - Browser: headless Edge against Compose with `ui` rebuilt from this code, 1440 and 375 px, answers replaced, writes faked. The stack is stopped again.
+
+    **Focus, keyboard only** (Tab to "Try again", Enter; the same at both widths)
+
+    | Case | While read | After |
+    | --- | --- | --- |
+    | 500, real answer (instant / slow) | state / heading | state "Confirmed" |
+    | 500, 500, then real | heading | "Try again"; at last the state |
+    | 500, 404 | heading | heading |
+    | 500, 403 | heading | "Try again" |
+    | Change dates, real answer | heading | heading |
+    | Shift+Tab to "Back" meanwhile, loaded or failed | stays there | stays there |
+    | "Room A 101 is held" | heading | "Try again" after 500; then state "Unconfirmed" |
+    | "Done, but the present state could not be read" | "Try again" | "Try again" after 500; then state "Confirmed" |
+    | Check of new days | heading | "Try again" after 500; then heading |
+    | Room panel, free rooms | heading | "Try again" after 500; then heading |
+
+    No hotel (right for all hotels, empty list), `/reservations/{id}` and `/dates`: ends at `/hotels` with "No hotels yet"; only rights and `/api/hotels` were asked.
+
+    The room and free rooms did have the same defect in the code and are corrected with the same part. No look changed, so Polish, the light theme, 1024 and 320 px were not looked at.
+
+    **Assumption** (note f4df46e4): after 403 the panel still offers "Try again", so the focus goes back to it, as `task.md` says for "failed again"; the heading takes it only where no button is left (404).
+
+    **Not changed:** the "Try again" of `RoomFailure` and `HotelFailure`; recorded as a note.
+  artifacts: []

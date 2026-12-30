@@ -72,6 +72,10 @@ dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj --
 The IAM login pages and admin console are in `web/iam` and need Node 24. `NEvo.sln` builds without it: the compiled login pages are
 in the repository, and no project of the solution needs the console to build. AppHost builds it in a container when it starts. See [IAM front end](iam-frontend.md#commands).
 
+The [booking front end](booking-frontend.md#commands) is a separate Node 24 project in `examples/BookingSystem/web`.
+Use Aspire's `microservices` profile with Vite for development, or [Docker Compose](#docker-compose) for the built UI.
+The monolith serves the API and Swagger. Neither Aspire profile starts Vite.
+
 ## Nevo SpecFlow (optional AI workflow)
 
 Specification management, documentation discovery, and AI sessions are provided externally
@@ -118,28 +122,60 @@ In `microservices` AppHost also generates the client secrets with which `RoomMan
 
 | Address | What answers |
 |---|---|
+| <http://localhost:7209> | Booking UI (Docker Compose, or `npm run dev` in `examples/BookingSystem/web`) |
 | <https://localhost:7204/health> | Identity; it also serves `/.well-known/openid-configuration` |
-| <http://localhost:7210/health> | Monolith |
+| <http://localhost:7210/health> | Monolith (Aspire `monolith` only) |
 | <http://localhost:7211/health> | RoomManagement |
 | <http://localhost:7212/health> | Availability |
 | <http://localhost:7213/health> | Reservations |
-| <http://localhost:7207> | Admin console of the identity host |
+| <http://localhost:7207> | Admin console of the identity host (Aspire only) |
 | <http://localhost:7208> | Test mailbox |
 
 Each booking host serves its Swagger UI at the root of its address. The solution builds
 Documents.Api (`examples/EventSourcing`), but AppHost does not launch it.
 
+### Docker Compose
+
+To run the booking UI together with the three services, identity host, SQL Server and test mailbox in containers without
+starting Aspire, run from `examples/BookingSystem` (with Docker, the trusted development certificate and Node 24):
+
+```bash
+node demo/prepare-compose.mjs          # once: exports ./cert/localhost.pem and writes ./.env
+docker compose up --build --wait       # waits until every container is healthy
+node demo/demo-data.mjs microservices  # creates the demo users, hotels, rooms and coming reservations
+```
+
+Aspire and Docker Compose use the same ports (7204, 7208, 7211–7213; and 7209 with `npm run dev`), so run one at a time.
+All Compose ports bind to `127.0.0.1` only.
+
+| Container | What it runs |
+|---|---|
+| `network` | Shared localhost network and published ports (`7204`, `7211`–`7213`) for the four .NET hosts |
+| `sql` | SQL Server 2022 with a persistent volume (`booking-sql`) |
+| `mail` | Test mailbox (`http://localhost:7208`) |
+| `identity` | `NEvo.Booking.Identity.Api` (`https://localhost:7204`) |
+| `rooms`, `availability`, `reservations` | The three booking services (`7211`–`7213`) with `local-roles` |
+| `ui` | Nginx serving the booking UI (`http://localhost:7209`), `/config.json` and reverse proxy for `/api/rooms`, `/api/hotels`, `/api/availability`, `/api/maintenance`, `/api/reservations` |
+
+`prepare-compose.mjs` writes random passwords and client secrets to `.env` once and keeps existing files; both `cert/`
+and `.env` are ignored by Git. Because SQL Server keeps the password it first initialized with inside its volume,
+regenerating `.env` requires an empty volume (`docker compose down -v` before `up`).
+
+Open <http://localhost:7209> and [confirm a first reservation](../../examples/BookingSystem/README.md#confirm-your-first-reservation).
+You can [stop and restart individual services](../usage/example-app-walkthrough.md#stop-one-service-while-using-the-screens)
+without restarting `ui`. A direct request through the proxy to a stopped service can return `502`.
+
 ### Demo data
 
-With a setup running, and Node 24 installed, create the users and a few rooms in two hotels:
+With a setup running, and Node 24 installed, create the users, two named hotels with a few rooms, and coming reservations:
 
 ```bash
 node examples/BookingSystem/demo/demo-data.mjs monolith       # or: microservices
 ```
 
 The script uses the same calls as a user: the administrator of the identity host creates the
-accounts, each user sets a password from the mailbox and signs in, and the hotel managers
-register the rooms. It can be run again.
+accounts, each user sets a password from the mailbox and signs in, the hotel managers name their
+hotels and register the rooms, and `rafal` reserves. It can be run again.
 
 | User | Role | Hotel |
 |---|---|---|
@@ -147,10 +183,23 @@ register the rooms. It can be run again.
 | `ewa` | `hotel-manager` | B (`00000000-0000-0000-0000-00000000000b`) |
 | `rafal` | `reception` | A |
 | `piotr` | `maintenance-planner` | A |
+| `anna` | `reception` in A, `hotel-manager` in the two others | A, B and C (`00000000-0000-0000-0000-00000000000c`) |
+
+| Demo data | What the script makes |
+|---|---|
+| Hotels | "Hotel A" (rooms A 101 and A 102) and "Hotel B" (room B 201). A name that somebody changed stays. C has no name and no rooms, so that `anna` can try out giving a name and deleting a hotel |
+| Reservations in hotel A, in the coming weeks | One waiting for its confirmation, one confirmed, one confirmed with a proposed period, one cancelled |
+
+Run again, the script makes only the reservations that are missing. A waiting one counts while it has time left (15 minutes),
+so a later run adds a new one. There are no past stays: the domain accepts only days after today.
 
 Their password is `Booking-demo-2026`, and so is the one of `admin` when the script sets it. It is
 for this local example only. If `admin` already has another password, set `ADMIN_PASSWORD`.
 The identity host limits sign-ins per minute, so wait a minute after several runs in a row.
+
+The IAM database of the monolith (`booking-iam.db` in its project folder) keeps the roles and the rights it was created
+with. One created before `hotels.manage` existed does not get the new right: stop the setup, delete the file and run the
+demo script again.
 
 ### Modes of the services
 
@@ -175,4 +224,4 @@ dotnet user-jwts create --project examples/BookingSystem/NEvo.Booking.RoomManage
 `Availability` takes `--audience http://localhost:7212` and `Reservations` `http://localhost:7213`.
 The command also rewrites the service's `appsettings.Development.json`; do not commit that change.
 To let the demo script register the rooms in this mode, pass the RoomManagement token as
-`ROOMS_TOKEN`.
+`ROOMS_TOKEN`. The script then leaves out the names of the hotels and the reservations.

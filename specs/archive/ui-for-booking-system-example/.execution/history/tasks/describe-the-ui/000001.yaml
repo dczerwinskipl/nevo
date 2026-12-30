@@ -1,0 +1,109 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: describe-the-ui
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-27T19:49:08.826Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 096982d7-7276-41f4-8167-70673de86d51
+hostData:
+  kind: agent-attempt
+  attemptId: 22c29a98-dc8c-47bb-8ff1-d574ca184b57
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 184ee2449c5786b9e9596023067ee1c41ffaad9c07ec06d570292a4cc3392a0d
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Full access
+  reportedModel: gpt-6.3-astra
+endedAt: 2026-12-29T13:01:55.723Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: codex
+    providerTitle: Codex
+    model: gpt-6.3-astra
+    modelTitle: GPT-6.3-Astra
+    sessionId: 096982d7-7276-41f4-8167-70673de86d51
+requestDigest: 4a4d619a10343d2d3448a4442fc53761257c5c044806eefe425d33758a251c1b
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    Updated the example README, walkthrough, local setup, testing, booking front end, Nevo UI guide and generated index. Registered nevo-ui-proposals.md (note) for the owner. All eight assigned notes resolved. Navigation now uses a horizontal logo and HotelSwitch uses Select, so the former two-line brand and MenuRadioItem issues no longer apply. No external issue or PR. No application or test changes.
+
+    Verification
+
+    - Clean local Git clone under .nevo/local/scratch/ac18 (core.longpaths=true after Windows rejected long archive paths). Isolated with COMPOSE_PROJECT_NAME=ac18demo to protect existing SQL data. dotnet dev-certs https --trust, node demo/prepare-compose.mjs, docker compose up --build --wait and node demo/demo-data.mjs microservices passed. All eight containers healthy. docker compose stop and docker compose start passed separately for rooms, availability and reservations, each healthy again with docker compose up --wait --no-build <service>. I checked the messages against code, without individually exercising each outage screen. docker compose down -v passed on the disposable project only.
+    - AC18 functional check by the implementing agent using node .nevo/local/scratch/try-readme.mjs in Edge. The script took URL, credentials and action labels from the updated README. On a fresh database rafal selected A 101 for 30–31 December, reserved and confirmed without an ID. The panel and Current list both showed Confirmed. Corrected the guide to use reception instead of a manager and keep the suggested dates. A repeat initially clicked before the page loaded, so the driver now waits for Add reservation and checks the panel separately from existing confirmed rows. The Edge helper ignores certificate errors. Separate newcomer sessions ended at process restarts without a report. Please independently repeat the README-only check in review for the unfamiliar-reader criterion.
+    - Booking web npm ci, npm install, npm run typecheck and npm run build passed. npm test initially failed one case at app/changeDates.test.ts:210 (note e5a326e9). npm test -- app/changeDates.test.ts -t "checks chosen days" passed 1, skipped 32. Full npm test rerun passed all 445 in 34 files, zero failed or skipped, two jsdom scrollTo warnings. In web/iam npm install, npm run typecheck, npm test (123 passed in 25 files, zero failed or skipped), npm run build and npm run build:login passed in the scratch clone. Vite warned about large chunks.
+    - nevo-specflow docs check initially reported a stale index. nevo-specflow docs check --write and nevo-specflow docs check passed, 70 documents. nevo-specflow specs documents validate passed. git diff --check passed.
+    - I interpreted command verification as the changed instructions. I did not repeat unrelated existing command examples, including Aspire, Vite dev servers, monolith API scripts, upstream packaging and .NET suites (zero .NET projects run). No changes to task.md.
+  artifacts: []

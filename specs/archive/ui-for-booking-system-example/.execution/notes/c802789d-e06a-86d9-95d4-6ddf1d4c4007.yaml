@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: c802789d-e06a-86d9-95d4-6ddf1d4c4007
+kind: idea
+title: Time that ran out on another day is shown without the day
+body: |-
+  The accepted text for a waiting reservation whose time is over is "ran out at {hh:mm}" (`ux.md`, "Texts"), and "Time ran out at {hh:mm}" in
+  the panel. Such reservations stay in "Waiting" until somebody handles them, so the moment can be days ago. In the running setup a row said
+  "ran out at 21:28" at 11:30 in the morning: it was the evening before, and it reads like a time that is still to come.
+
+  The code follows the accepted text, so this is not a finding of `reservations-place`. Idea: add the day when it is not today, for example
+  "ran out on 26 Dec, 21:28", the same way in the list and in the panel (`reservation-panel`).
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: 11449928-be54-4599-85ec-dfa7335a13db
+  sessionId: bb7dc2d7-655a-4081-8d1a-9423e1857b79
+  taskId: reservations-place
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/reservations/list/StateText.tsx
+    line: 26
+createdAt: 2026-12-27T10:31:37.901Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

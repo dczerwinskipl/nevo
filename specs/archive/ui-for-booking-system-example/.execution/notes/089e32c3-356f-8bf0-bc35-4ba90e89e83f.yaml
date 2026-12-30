@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: 089e32c3-356f-8bf0-bc35-4ba90e89e83f
+kind: issue
+title: A late reading after a done save can write over a newer failure
+body: |-
+  Read in the code, not tried.
+
+  After a done "Save changes" (room) or "Save name" and "Delete hotel" (hotel), the list is read again by `change.read()`. The bar is no longer busy during that reading, so another save can be pressed. When that newer save fails and the older reading then fails too, `read()` writes "Done, but the present state could not be read" over "Could not save …", so the failed save looks done.
+
+  Older than Task `left-panel-stays-left`, which corrected the same effect for "Try again" only (`readOnly`, finding F1). The same `press()` / `overtaken()` of `useStepAnswer` would serve here.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 2
+  attemptId: 3eca4097-7424-4c4c-944e-6b6240bd6d5d
+  sessionId: df291c72-0661-4b3b-8d5f-7a681f24df45
+  taskId: left-panel-stays-left
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/rooms/edit/useRoomChange.tsx
+  - path: examples/BookingSystem/web/features/hotels/edit/useHotelChange.tsx
+createdAt: 2026-12-29T21:14:53.297Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

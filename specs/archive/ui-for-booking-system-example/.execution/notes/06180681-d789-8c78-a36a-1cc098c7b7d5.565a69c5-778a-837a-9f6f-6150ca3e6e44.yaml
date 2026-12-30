@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 565a69c5-778a-837a-9f6f-6150ca3e6e44
+noteId: 06180681-d789-8c78-a36a-1cc098c7b7d5
+previous: null
+at: 2026-12-27T06:38:46.414Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: 33545240-d1df-4cb5-8bd4-7124cc09a55e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: already-addressed
+  reason: "The owner decided S2 in ux.md: what waits has its own tab on the start page, with the number and the shortest time in its name, and a number in the navigation on the other places. reservations-place builds it."
+  refs:
+    - path: specs/active/ui-for-booking-system-example/ux.md

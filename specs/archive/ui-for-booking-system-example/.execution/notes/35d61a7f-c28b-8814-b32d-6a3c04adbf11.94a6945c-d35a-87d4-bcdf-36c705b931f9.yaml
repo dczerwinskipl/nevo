@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 94a6945c-d35a-87d4-bcdf-36c705b931f9
+noteId: 35d61a7f-c28b-8814-b32d-6a3c04adbf11
+previous: null
+at: 2026-12-29T20:00:20.493Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Without a chosen hotel the addresses of Reservations lead to the start page, with tests in app/places.test.ts and in the whole application.
+  taskId: reservation-not-loaded
+  taskTitle: Say what happens when a reservation cannot be loaded

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 3c0619c4-80cb-8fe5-8cdd-8f99271fcae4
+kind: issue
+title: The UI container has to provide config.json and serve the page for every address
+body: |-
+  The booking UI reads `config.json` (`{ "authority": …, "clientId": "booking" }`) next to its page. The development server answers it (`examples/BookingSystem/web/vite.config.ts`); `npm run build`
+  writes no such file, so the container has to provide it. It also has to answer `/callback`, `/signed-out` and the addresses of the places with `index.html`.
+source:
+  step: screens
+  stepTitle: Build the screens
+  attempt: 1
+  attemptId: 7030cb70-d436-44be-ad30-e15114d262d5
+  sessionId: 15e05203-9c1d-4373-8520-dfe2c90ab807
+  taskId: ui-frame
+target:
+  taskId: compose-setup
+refs:
+  - path: examples/BookingSystem/web/vite.config.ts
+createdAt: 2026-12-26T17:15:23.318Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

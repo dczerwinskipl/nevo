@@ -36,7 +36,7 @@ public sealed class ServiceHostTests
         rooms.Should().Contain("/api/rooms/deactivate").And.Contain("/api/messages/dispatch").And.NotContain("/api/maintenance");
         availability.Should().Contain("/api/maintenance/cancel").And.Contain("/api/messages/dispatch").And.NotContain("/api/rooms");
         string[] ofEveryService = ["audit_records", "InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages"];
-        system.RoomsTables().Should().BeEquivalentTo([.. ofEveryService, "Rooms"]);
+        system.RoomsTables().Should().BeEquivalentTo([.. ofEveryService, "Rooms", "Hotels"]);
         system.AvailabilityTables().Should().BeEquivalentTo([.. ofEveryService, "KnownRooms", "Claims", "Maintenances"]);
         system.ReservationsTables().Should().BeEquivalentTo("InboxProcessedMessages", "InboxProcessedHandlers", "OutboxMessages", "Reservations");
     }
@@ -62,11 +62,14 @@ public sealed class ServiceHostTests
         });
     }
 
-    [Fact]
-    public async Task WithoutAnAnswerFromRoomManagement_TheListShowsTheRoomsWithoutNames()
+    [Theory]
+    [InlineData(BookingRoleSources.LocalRoles)]
+    [InlineData(BookingRoleSources.ClaimsRoles)]
+    public async Task WithoutAnAnswerFromRoomManagement_TheListShowsTheRoomsWithoutNames(string mode)
     {
         await using var system = await ServicesSystem.StartAsync(new(Users.All)
         {
+            Mode = mode,
             // The grant of the settings file goes to nobody, so the question is refused.
             Configure = (rooms, _) => rooms.Values["Authorization:LocalRoles:Grants:0:Principal"] = "service:nobody"
         });
@@ -75,10 +78,13 @@ public sealed class ServiceHostTests
         await Eventually.HoldsAsync(async () =>
             (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(Stay)).Should().Equal(roomId));
 
-        await reception.ReservedAsync(Hotels.A, roomId, Stay);
+        var reservationId = await reception.ReservedAsync(Hotels.A, roomId, Stay);
 
         var listed = (await reception.ReservationsAsync()).Items.Should().ContainSingle().Which;
         (listed.RoomId, listed.RoomName).Should().Be((roomId, null));
+        (await reception.FindAsync(Hotels.A, "Current")).Items.Should().ContainSingle().Which.RoomName.Should().BeNull();
+        var one = await reception.ReservationAsync(reservationId);
+        (one.RoomId, one.RoomName).Should().Be((roomId, null));
     }
 
     [Fact]

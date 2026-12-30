@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 732c3214-8572-84e2-a3c6-d2ae37faf65e
+kind: issue
+title: The bar of actions covers the list in a window of 730 to 800 px
+body: |-
+  In a window from 730 px (ux.md: a list with a panel beside it) to at least 800 px, the bar of actions of a panel still has its phone form: it is fixed over the whole width of the window, also over the list beside the panel.
+
+  Measured in the Compose setup at 731, 740, 750, 768 and 800 px, with a reservation open: the panel goes from 401 px to the right edge, the bar from 0 to the right edge, `position: fixed`. At 900 and 1024 px the bar is in the panel. The widths between 800 and 900 px were not measured. The same after a resize and after loading the page (740, 768 px).
+
+  What the user loses: "Reserve again" and "Cancel reservation" lie under the list as if they belonged to it, and cover its lower part.
+
+  `ActionBar.tsx` chooses the form by `supportsSplit` of `useWorkspaceCapabilities()`, which does not agree with the layout that is on the screen at these widths. The cause was not looked into further.
+
+  Older than Task `failure-seen-when-scrolled`, which did not touch this code.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: a808deb1-bd4d-4716-bb0a-6edce7343675
+  sessionId: 584d42f9-4961-4264-8758-689502f6b47e
+  taskId: failure-seen-when-scrolled
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/panel/ActionBar.tsx
+    line: 203
+createdAt: 2026-12-29T19:08:40.167Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

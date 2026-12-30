@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 884b5a9f-c2af-8ba0-8230-c73ac0493ab2
+kind: issue
+title: Three minor findings of the review of reservations-place
+body: |-
+  The review of `reservations-place` (attempt 2) approved the Task with three minor findings. Nobody works on that Task any more, and
+  `reservation-panel` is next in the same feature and needs a countdown as well. Text and expected fix:
+  `nevo-specflow workflow findings list 88563820-f50e-4365-923b-3301b11cee96 --task reservations-place`. In short:
+
+  - `useReadAgainWhenTimeRunsOut` reads once for every missed moment after a pause, up to 66 requests at once for eight reservations.
+    Fix this one before the panel uses the hook.
+  - "Start with the days and a room." is shown to a user who may not reserve.
+  - The focus is lost when the sheet with the filters is closed on a phone.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 2
+  attemptId: 4ddf5aac-1cdf-46ca-bf5e-2ff2bc2f4fd9
+  sessionId: bb7dc2d7-655a-4081-8d1a-9423e1857b79
+  taskId: reservations-place
+target:
+  taskId: reservation-panel
+refs:
+  - path: examples/BookingSystem/web/features/reservations/read-model/useReadAgainWhenTimeRunsOut.ts
+createdAt: 2026-12-27T10:44:00.283Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

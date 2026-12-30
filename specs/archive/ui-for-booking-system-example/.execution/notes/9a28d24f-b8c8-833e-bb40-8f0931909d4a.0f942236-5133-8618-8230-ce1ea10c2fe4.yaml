@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: 0f942236-5133-8618-8230-ce1ea10c2fe4
+noteId: 9a28d24f-b8c8-833e-bb40-8f0931909d4a
+previous: null
+at: 2026-12-29T20:00:23.694Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 6
+  attemptId: 8c444e70-71b4-4fc1-be3a-ad3bcc4c741e
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: The Task opens one issue in nevo-specflow, once the owner approves it, and names it at the workaround. As decided for the place of short messages.
+  taskId: propose-alert-dismiss
+  taskTitle: Propose an Alert that can be closed in Nevo UI

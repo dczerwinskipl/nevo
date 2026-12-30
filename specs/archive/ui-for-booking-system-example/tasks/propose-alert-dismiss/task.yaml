@@ -1,0 +1,28 @@
+schemaVersion: 1
+id: propose-alert-dismiss
+title: Propose an Alert that can be closed in Nevo UI
+type: documentation
+status: ready
+dependsOn:
+  - failure-after-leaving
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+  - id: note
+    path: alert-dismiss-proposal.md
+    type: note
+context:
+  - kind: path
+    path: examples/BookingSystem/web/shared/panel/FailureList.tsx
+    required: true
+  - kind: path
+    path: specs/active/ui-for-booking-system-example/tasks/propose-toast-placement/toast-placement-proposal.md
+    required: true
+  - kind: project-document
+    id: development.nevo-ui
+    required: true

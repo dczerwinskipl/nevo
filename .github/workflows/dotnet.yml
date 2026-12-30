@@ -67,7 +67,9 @@ jobs:
       with:
         node-version: 24
         cache: npm
-        cache-dependency-path: web/iam/package-lock.json
+        cache-dependency-path: |
+          web/iam/package-lock.json
+          examples/BookingSystem/web/package-lock.json
     - name: Install packages
       run: npm ci
       working-directory: web/iam
@@ -86,6 +88,19 @@ jobs:
         git add --all ../../src/NEvo.Iam.Identity/Login/Template
         git diff --cached --stat --exit-code || { echo "::error::Run 'npm run build:login' in web/iam and commit the result."; exit 1; }
       working-directory: web/iam
+    # The UI of the booking example, with the Nevo UI packages of web/iam.
+    - name: Install packages of the booking UI
+      run: npm ci
+      working-directory: examples/BookingSystem/web
+    - name: Check types of the booking UI
+      run: npm run typecheck
+      working-directory: examples/BookingSystem/web
+    - name: Test the booking UI
+      run: npm test
+      working-directory: examples/BookingSystem/web
+    - name: Build the booking UI
+      run: npm run build
+      working-directory: examples/BookingSystem/web
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
@@ -98,3 +113,7 @@ jobs:
       run: |
         docker build --file examples/IamConsole/Dockerfile --target admin --tag iam-console .
         docker run --rm iam-console nginx -t
+    - name: Build the image of the booking UI and check its nginx configuration
+      run: |
+        docker build --file examples/BookingSystem/Dockerfile --target ui --tag booking-ui .
+        docker run --rm booking-ui nginx -t

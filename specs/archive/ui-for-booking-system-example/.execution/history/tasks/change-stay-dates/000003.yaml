@@ -1,0 +1,16 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: change-stay-dates
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-27T14:04:34.857Z
+actor:
+  class: human
+  details:
+    actorId: user:dominikczerwinski
+    trust: authenticated
+endedAt: 2026-12-27T14:04:48.071Z
+outcome:
+  kind: taken-over
