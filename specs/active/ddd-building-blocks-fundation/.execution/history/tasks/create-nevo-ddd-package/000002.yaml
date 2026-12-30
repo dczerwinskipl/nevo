@@ -1,0 +1,127 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: create-nevo-ddd-package
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T12:18:35.519Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 713a2628-8c42-4507-859d-ec6ee229728f
+hostData:
+  kind: agent-attempt
+  attemptId: 0dcd8e5e-5770-45dc-a0d2-2bb59fb1fd10
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: dc5194de6974b1dd061cee4c30cf4afac80cf99e142ed2e216ac38a66a77ff45
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T12:19:33.164Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 713a2628-8c42-4507-859d-ec6ee229728f
+requestDigest: 69f99a287fab05e4bb7f3f914dced23b8889657e437319400311a2e1b3c106be
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. One minor finding, nothing blocking.
+
+    ## Reviewed
+    All 24 files of commit eaa27bdb, against task.md, D2, D14, D18, D24, D26, D29, api-draft section 1, the package boundary rules and the coding conventions.
+    - Public types and signatures of `NEvo.Ddd` match the API draft. The only additional type is the internal marker of D18.
+    - `NEvo.Ddd` has no project, package or framework reference. `Directory.Build.props` adds none, and the restored `project.assets.json` has no library.
+    - The move out of `NEvo.Ddd.EventSourcing` is pure: only the reference, one `using` and the two removed files. No `IProjectable` is left in the repository outside `specs`.
+    - The tests cover every item of the list in task.md, with three-part names and visible phases.
+    - The three assumptions of the implementer (marker name, live read-only view of `DomainEvents`, ignored format) agree with the design.
+
+    ## Evidence
+    - Accepted from the implementer, not run again: `dotnet build`, `dotnet test` of the whole solution (25 test projects, 0 failed, 0 skipped), and the build of the event sourcing test project that CI builds by path. No file outside SpecFlow's records changed since. The 23 reported tests of `NEvo.Ddd.Tests` agree with the count in the code.
+    - Checked by reading only: no command of the build or test suite was run in this review.
+
+    ## Durable docs
+    Not updated here, and planned: package reference, package graph and testing guide in `update-framework-architecture-docs`; `docs/usage/event-sourcing.md` in `write-ddd-usage-guides-and-walkthroughs`.
+
+    ## Not covered
+    Mapping of `AggregateRoot<TId>` and of typed ids by EF Core, and typed ids in audit and order keys, are not exercised by this Task's tests. This review did not check them either.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Ddd/ITypedId.cs:24
+        severity: minor
+        text: 'The default IFormattable.ToString ignores format and provider, as task.md asks, but the public XML documentation does not say so. A consumer who writes $"{id:N}" for a Guid id silently gets the "D" text with hyphens, without an error. Expected fix: one sentence in the remarks of ITypedId, that a format string has no effect and that id.Value is the one to format. No change of behaviour.'
