@@ -45,13 +45,21 @@ Expose internal transaction-context access in `NEvo.EntityFramework` and create 
 
 - Follow R8 / AC13 in `tests/NEvo.Ddd.EntityFramework.Tests/` (`UnitOfWork_StateUnderTest_ExpectedBehavior`, visible phases, plus automated three-part naming reflection test).
 - Include package boundary test confirming `NEvo.Ddd.EntityFramework` does not reach `NEvo.Messaging*`.
-- Cover all rows of the check table on SQLite and `Category=SqlServer` (deleted aggregate, multiple `DbContext` types, `RequiresNew` isolation and inner-failure rollback, transaction retry, outbox atomicity with `NEvo.Messaging.Ddd` + `NEvo.Messaging.EntityFramework`) (AC3, AC7, AC16).
+- Cover all rows of the check table on SQLite and `Category=SqlServer` (deleted aggregate, multiple `DbContext` types, `RequiresNew` isolation and inner-failure rollback, transaction retry) (AC7, AC16).
+- Cover all **four** AC3 atomicity cases end-to-end with `NEvo.Messaging.Ddd` + `NEvo.Messaging.EntityFramework` outbox (aggregate change, domain event handler effects, and outbox rows committed together or nothing stored):
+  1. **Success** (all three committed atomically),
+  2. **Failing domain event handler** (aggregate change, handler effects, and outbox rows all rolled back),
+  3. **Failing commit** (commit failure injected or database constraint/trigger error at commit -> nothing stored in aggregate tables, handler tables, or outbox),
+  4. **Lost race** (optimistic concurrency conflict on SQL Server — covered here and reinforced by Booking's `Category=SqlServer` race tests).
 - Cover both startup `DbContext` errors asserting `DomainEventConfigurationException` (D29/F20).
 - Cover all `ConvertTypedIds` + authorization + audit + order-key + hand-written `IDomainEventSource` cases (AC17).
 
 ### Verification commands
+Run each test project separately (`dotnet test` accepts a single project per invocation):
 ```bash
 dotnet build
-dotnet test tests/NEvo.Ddd.EntityFramework.Tests tests/NEvo.EntityFramework.Tests tests/NEvo.Messaging.EntityFramework.Tests
+dotnet test tests/NEvo.Ddd.EntityFramework.Tests
+dotnet test tests/NEvo.EntityFramework.Tests
+dotnet test tests/NEvo.Messaging.EntityFramework.Tests
 ```
 (When `NEVO_TEST_SQLSERVER` is configured, confirm `Category=SqlServer` tests pass; if SQL Server is unavailable locally, report that explicitly.)

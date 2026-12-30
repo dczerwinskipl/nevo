@@ -31,7 +31,7 @@ Introduce the internal in-process message concept in `NEvo.Messaging` (removing 
     - `AddDomainEvents(Action<DomainEventOptions>? configure = null)` (enables state-based transaction & check rules — D17)
     - Internal registration helper for `NEvo.Ddd.EventSourcing` (registers dispatcher without enabling state-based rules — D17)
     - `AddIntegrationEventMapper<TAggregate, TMapper>()` with `where TAggregate : class` and runtime validation (D28/F19)
-  - Startup validation (`IHostedService` / startup validator, with first-dispatch fallback when no Generic Host is used)
+  - Startup validation using `IValidateOptions<...>` + `.ValidateOnStart()` from `Microsoft.Extensions.Options` (matching `NEvo.Authorization` without adding `Microsoft.Extensions.Hosting.Abstractions`), with first-dispatch fallback when no Generic Host runs options validation on start
 - `tests/NEvo.Messaging.Tests/`: add non-DDD independence test confirming a standard messaging host loads no `NEvo.Ddd*` assembly (AC1), plus characterization tests as needed before editing `NEvo.Messaging`.
 - `tests/NEvo.Messaging.Ddd.Tests/` (new; added to `NEvo.sln`).
 
@@ -78,7 +78,12 @@ Introduce the internal in-process message concept in `NEvo.Messaging` (removing 
   - Non-DDD messaging host loads no `NEvo.Ddd*` assembly and existing `/dispatch` + messaging tests pass unchanged (AC1, AC6).
 
 ### Verification commands
+Run each test project separately (`dotnet test` accepts a single project/solution per invocation), then run the full solution suite before finishing to verify AC1 across all existing messaging, CQRS, audit, authorization, and IAM hosts:
 ```bash
 dotnet build
-dotnet test tests/NEvo.Messaging.Tests tests/NEvo.Messaging.Web.Tests tests/NEvo.Messaging.Ddd.Tests tests/NEvo.Messaging.EntityFramework.Tests
+dotnet test tests/NEvo.Messaging.Tests
+dotnet test tests/NEvo.Messaging.Web.Tests
+dotnet test tests/NEvo.Messaging.Ddd.Tests
+dotnet test tests/NEvo.Messaging.EntityFramework.Tests
+dotnet test
 ```

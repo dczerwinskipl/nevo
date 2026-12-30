@@ -24,16 +24,26 @@ Bring every test in `tests/NEvo.Booking.Tests` under the documented testing stan
    - Every business rule, integration contract, authorization check, transaction boundary, concurrency race, repeated-message check, and failure case covered by the 401 baseline tests (Monolith and Services, SQLite and SQL Server) remains covered.
    - Where tests are simplified, merged, or removed, include an explicit mapping table in the finish feedback listing each removed/merged test and the exact test that replaces it (AC8).
 3. **End-to-end Booking verification (AC10)**:
-   - Verify the demo script (`examples/BookingSystem/demo/demo-data.mjs` / `prepare-compose.mjs`) and Booking UI flow (make, change, and cancel a reservation on the screens if runnable in the environment, or report clearly what was run and any environment limits).
+   - Run the front-end checks in `examples/BookingSystem/web` (`npm run typecheck`, `npm test`, `npm run build`).
+   - Verify the demo script and end-to-end reservation flow in **both setups that support them** (per `examples/BookingSystem/README.md` and `docs/usage/example-app-walkthrough.md`):
+     1. **Docker Compose (UI + microservices):** from `examples/BookingSystem`, run `node demo/prepare-compose.mjs`, `docker compose up --build --wait`, and `node demo/demo-data.mjs microservices`, then sign in on `http://localhost:7209` as `rafal` and **make, confirm, change dates, and cancel** one reservation on the screens.
+     2. **.NET Aspire (`NEvo.Booking.AppHost`, monolith and microservices profiles):** start `--launch-profile monolith` + `node examples/BookingSystem/demo/demo-data.mjs monolith` (and `--launch-profile microservices` + `demo-data.mjs microservices` with the UI/Vite or API calls) and confirm the create/confirm/change/cancel scenario succeeds.
+   - **If Docker/Compose or browser UI verification cannot be executed in this environment, do NOT finish the Task silently with only a remark:** ask the owner in the session to perform the manual screen check or explicitly accept leaving AC10's screen check open.
 
 ## Testing & Verification
 
-Because the full `NEvo.Booking.Tests` suite took ~5m 44s at baseline (401 cases including `Category=SqlServer`), run it in logical filter parts during development, then run a final full verification pass covering all non-SQL-Server and `Category=SqlServer` tests (report explicitly if `NEVO_TEST_SQLSERVER` is unavailable locally).
+Because the full `NEvo.Booking.Tests` suite took ~5m 44s at baseline (401 cases including `Category=SqlServer`), run it in logical filter parts during development, then run both `NEvo.Booking.Tests` passes **and** the full solution suite (`dotnet test`) as the final implementation check (AC1, AC8). Report explicitly if `NEVO_TEST_SQLSERVER` is unavailable locally.
 
 ### Verification commands
 ```bash
 dotnet build
 dotnet test tests/NEvo.Booking.Tests --filter "Category!=SqlServer"
 dotnet test tests/NEvo.Booking.Tests --filter "Category=SqlServer"
+dotnet test
 ```
-(Also confirm `npm run typecheck`, `npm test`, `npm run build` in `examples/BookingSystem/web` if any UI/API check was touched, and verify demo script compatibility.)
+And in `examples/BookingSystem/web`:
+```bash
+npm run typecheck
+npm test
+npm run build
+```

@@ -9,7 +9,7 @@ dependsOn:
 origin:
   kind: produced
   step: breakdown
-  attempt: 1
+  attempt: 2
 documents:
   - id: task
     path: task.md
@@ -42,4 +42,7 @@ context:
     required: true
   - kind: path
     path: docs/templates/package-doc-template.md
+    required: true
+  - kind: path
+    path: README.md
     required: true

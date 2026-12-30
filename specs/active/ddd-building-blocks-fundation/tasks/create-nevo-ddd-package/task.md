@@ -57,7 +57,11 @@ Create the zero-dependency `NEvo.Ddd` package containing the core domain modelin
 - Confirm all existing `NEvo.Ddd.EventSourcing.Tests` and `NEvo.EventSourcingExample.Tests` continue passing unchanged in behavior.
 
 ### Verification commands
+Run each test project separately (`dotnet test` accepts a single project per invocation):
 ```bash
 dotnet build
-dotnet test tests/NEvo.Ddd.Tests tests/NEvo.Ddd.EventSourcing.Tests tests/NEvo.EventSourcingExample.Tests tests/NEvo.Authorization.Tests
+dotnet test tests/NEvo.Ddd.Tests
+dotnet test tests/NEvo.Ddd.EventSourcing.Tests
+dotnet test tests/NEvo.EventSourcingExample.Tests
+dotnet test tests/NEvo.Authorization.Tests
 ```

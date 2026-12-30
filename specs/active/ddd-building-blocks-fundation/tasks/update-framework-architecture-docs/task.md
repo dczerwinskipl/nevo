@@ -25,7 +25,8 @@ Promote all architectural, package-boundary, transaction, messaging, event-sourc
   - `docs/development/testing-strategy.md` (update Conventions to the three-part naming rule `UnitOfWork_StateUnderTest_ExpectedBehavior` and visible Arrange-Act-Assert / Given-When-Then phases per R8/F8/AC13; add `NEvo.Ddd.Tests`, `NEvo.Messaging.Ddd.Tests`, and `NEvo.Ddd.EntityFramework.Tests` to Required tests per subsystem).
 - **Known issues (owner decision 4A — note `6a83f246`):**
   - `docs/project/known-issues.md`: add an entry documenting that `/dispatch` currently accepts messages marked `[PrivateMessage]` (while domain events are refused per D11/R1 so non-DDD hosts do not change), including the caveat from note `6a83f246` that any future fix must check explicit attributes only because unmarked commands are treated as private by `DefaultCommandDispatchStrategyFactory` and refusing unmarked commands would break inter-service calls (`HoldRoom`, `ConfirmClaim`, `ReleaseHold`).
-- **Navigation & generated index:**
+- **Root repository README & navigation/generated index:**
+  - `README.md` (repository root: update package count from 21 to 24, add `NEvo.Ddd`, `NEvo.Messaging.Ddd`, and `NEvo.Ddd.EntityFramework` to the Packages tables, and update `NEvo.Ddd.EventSourcing` description and Roadmap).
   - `docs/README.md`, `docs/index.generated.md` (regenerated via `nevo-specflow docs check --write`).
 
 ### Out of scope

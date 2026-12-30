@@ -46,11 +46,13 @@ Refactor Booking's Reservations module (`NEvo.Booking.Reservations.Domain` and `
 ## Testing & Verification
 
 - Write any new tests (such as `ReservationEventMapperTests`) following R8 naming (`UnitOfWork_StateUnderTest_ExpectedBehavior`) and visible phases.
-- Run targeted `NEvo.Booking.Tests` filters covering Domain, ModuleReference, Host/pending model changes, Reservation scenarios (Monolith & Services), Failure tests, Repeated message tests, and SQL Server reservation race tests (when `NEVO_TEST_SQLSERVER` is configured).
+- Run targeted `NEvo.Booking.Tests` filters during iteration covering Domain, ModuleReference, Host/pending model changes, Reservation scenarios (Monolith & Services), Authorization, RefusalCode, Failure, Repeated messages, and SQL Server tests, then run the full `NEvo.Booking.Tests` suite once before finishing to catch any cross-module regression.
 
 ### Verification commands
 ```bash
 dotnet build
-dotnet test tests/NEvo.Booking.Tests --filter "FullyQualifiedName~Reservation|FullyQualifiedName~ModuleReference|FullyQualifiedName~Host|FullyQualifiedName~Failure|FullyQualifiedName~Repeated"
+dotnet test tests/NEvo.Booking.Tests --filter "FullyQualifiedName~Reservation|FullyQualifiedName~Authorization|FullyQualifiedName~RefusalCode|FullyQualifiedName~ModuleReference|FullyQualifiedName~Host|FullyQualifiedName~Failure|FullyQualifiedName~Repeated|Category=SqlServer"
+dotnet test tests/NEvo.Booking.Tests --filter "Category!=SqlServer"
+dotnet test tests/NEvo.Booking.Tests --filter "Category=SqlServer"
 ```
 (Report explicitly if `Category=SqlServer` tests could not run due to missing local SQL Server.)

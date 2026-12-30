@@ -1,0 +1,148 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown
+attempt: 2
+sequence: 11
+startedAt: 2026-12-30T11:32:37.064Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+hostData:
+  kind: agent-attempt
+  attemptId: 0b4f6e95-29bb-4c30-a0f0-28522a98282f
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-30T11:36:28.401Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+requestDigest: 1e00af54a86fca2a55939c658e256a02784cb2405e3f2d39690f9f38ec6112c5
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    # Breakdown Attempt 2 Summary
+
+    Addressed all nine findings from `breakdown-review` attempt 1 (F24 blocking; F25–F32 minor) without changing the 11-Task structure or dependency order:
+
+    ## Specification document updates
+    - `architecture.md`: added root `README.md` to Documentation table (F28), clarified rule I4 and the failure table so the 32-round loop guard explicitly applies within one dispatch call only (F32), and marked the publishing phase of I4 as not yet run (F31).
+    - `api-draft.md`: clarified Evidence so D21 (publishing phase), D27, D28, and D29 are explicitly marked as decided and not yet run in the prototype (F31), and clarified the 32-round error row as per single dispatch call (F32).
+
+    ## Task updates
+    - **F24 (blocking):** Replaced all multi-project `dotnet test` commands across `add-transaction-validators`, `create-nevo-ddd-package`, `create-nevo-messaging-ddd`, `create-nevo-ddd-ef`, and `migrate-event-sourcing-to-ddd` with one `dotnet test <project>` line per project; added `tests/NEvo.Messaging.EntityFramework.Tests` to `add-transaction-validators`; added full-solution `dotnet test` runs to `add-transaction-validators`, `create-nevo-messaging-ddd`, and `standardize-booking-tests` to verify AC1 across all non-DDD hosts.
+    - **F25:** Expanded filters in `migrate-booking-reservations` (`Authorization`, `RefusalCode`, `Category=SqlServer`) and `migrate-booking-availability` (`Reservation`, `Authorization`, `RefusalCode`, `Category=SqlServer`), plus full `NEvo.Booking.Tests` passes before each Task finishes.
+    - **F26:** Updated `standardize-booking-tests` to name both setups (Docker Compose UI + microservices; .NET Aspire monolith/microservices), list exact reservation create/confirm/change/cancel screen steps, and require asking the owner rather than finishing silently if Docker/UI cannot run.
+    - **F27:** Listed all four AC3 outbox atomicity cases explicitly in `create-nevo-ddd-ef` (success, failing handler, failing commit, lost race on SQL Server).
+    - **F28:** Added root `README.md` to `update-framework-architecture-docs` (`Owns` and `--context path:README.md`).
+    - **F29:** Replaced `IHostedService` with `IValidateOptions<...>` + `.ValidateOnStart()` from `Microsoft.Extensions.Options` in `create-nevo-messaging-ddd`.
+    - **F30:** Required `DocumentWasApproved` + `DocumentEventMapper` in `NEvo.EventSourcingExample.Documents.Api` and a test in `NEvo.EventSourcingExample.Tests` inside `migrate-event-sourcing-to-ddd`.
+    - **F32:** Included the per-dispatch 32-round limit note in `write-ddd-usage-guides-and-walkthroughs`.
+
+    ## Checks run
+    - `nevo-specflow specs documents validate 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b`: valid.
+    - `nevo-specflow notes list 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b --status open --specification`: none open.
+    - Verified all 10 updated `task.md` documents, `tasks edit` for `update-framework-architecture-docs` (`path:README.md`), and both updated Specification documents saved with exact expected revisions.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F24
+        change: addressed
+        text: Split every multi-project dotnet test line in add-transaction-validators, create-nevo-ddd-package, create-nevo-messaging-ddd, create-nevo-ddd-ef, and migrate-event-sourcing-to-ddd into one dotnet test <project> line per invocation. Added tests/NEvo.Messaging.EntityFramework.Tests to add-transaction-validators per testing-strategy.md, and added a full solution dotnet test pass to add-transaction-validators, create-nevo-messaging-ddd, and standardize-booking-tests to verify AC1 across all non-DDD hosts.
+      - id: F25
+        change: addressed
+        text: Expanded the targeted Booking test filters in migrate-booking-reservations (added Authorization, RefusalCode, Category=SqlServer) and migrate-booking-availability (added Reservation, Authorization, RefusalCode, Category=SqlServer), and added full NEvo.Booking.Tests runs (Category!=SqlServer and Category=SqlServer) before finishing each Task.
+      - id: F26
+        change: addressed
+        text: Updated standardize-booking-tests to name both setups that support the demo and screens (Docker Compose UI + microservices, and .NET Aspire monolith/microservices profiles), list the exact create/confirm/change/cancel steps from the walkthrough, and require asking the owner in the session (rather than finishing with a remark) if Docker/UI cannot be run in the environment.
+      - id: F27
+        change: addressed
+        text: Explicitly listed all four AC3 outbox atomicity cases in create-nevo-ddd-ef (success, failing domain event handler, failing commit, and lost optimistic concurrency race on SQL Server).
+      - id: F28
+        change: addressed
+        text: Added repository root README.md (package count 21 to 24, three new DDD packages, NEvo.Ddd.EventSourcing description, and Roadmap) to Task update-framework-architecture-docs (Owns and context path:README.md) and to the Documentation table in architecture.md.
+      - id: F29
+        change: addressed
+        text: Replaced IHostedService in create-nevo-messaging-ddd with IValidateOptions<...> + .ValidateOnStart() from Microsoft.Extensions.Options (matching NEvo.Authorization without adding Microsoft.Extensions.Hosting.Abstractions).
+      - id: F30
+        change: addressed
+        text: "Made the integration event and mapper mandatory in migrate-event-sourcing-to-ddd: Documents.Api adds DocumentWasApproved and DocumentEventMapper registered via AddIntegrationEventMapper<Document, DocumentEventMapper>(), with a verifying test in NEvo.EventSourcingExample.Tests, matching api-draft.md and WALKTHROUGH.md."
+      - id: F31
+        change: addressed
+        text: Updated the Evidence paragraph in api-draft.md to state explicitly that D21 (publishing-phase boundary), D27 (preserving IEventPublisher errors), D28 (AddIntegrationEventMapper class constraint and registration validation), and D29 (DomainEventConfigurationException placement in NEvo.Ddd) are decided by the owner and not yet run in the prototype.
+      - id: F32
+        change: addressed
+        text: Added an explicit sentence in architecture.md (rule I4 and When a dispatch fails), api-draft.md (error table), and Task write-ddd-usage-guides-and-walkthroughs stating that the 32-round loop guard counts rounds within a single dispatch call only, not across separate groups started from in-process integration event handlers.

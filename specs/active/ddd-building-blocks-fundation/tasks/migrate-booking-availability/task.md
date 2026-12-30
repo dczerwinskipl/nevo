@@ -42,13 +42,15 @@ Verify post-save audit behavior early, then refactor Booking's Availability modu
 ## Testing & Verification
 
 - Write any new tests (post-save audit, `MaintenanceAuditTrail`, domain rules) following R8 naming (`UnitOfWork_StateUnderTest_ExpectedBehavior`) and visible phases.
-- Run `NEvo.Booking.Tests` (targeted parts covering Availability, Domain, ModuleReference, Host, Monolith, Services, Failure, Repeated, and `Category=SqlServer` claims/races when `NEVO_TEST_SQLSERVER` is configured).
+- Run targeted `NEvo.Booking.Tests` filters during iteration covering Availability, Reservation, Claim, Authorization, RefusalCode, ModuleReference, Host, Failure, Repeated, and `Category=SqlServer`, then run the full `NEvo.Booking.Tests` suite before finishing so no hold, race, authorization, or refusal regression leaks into `standardize-booking-tests`.
 - Run front-end verification in `examples/BookingSystem/web`.
 
 ### Verification commands
 ```bash
 dotnet build
-dotnet test tests/NEvo.Booking.Tests --filter "FullyQualifiedName~Availability|FullyQualifiedName~Claim|FullyQualifiedName~ModuleReference|FullyQualifiedName~Host|FullyQualifiedName~Failure|FullyQualifiedName~Repeated"
+dotnet test tests/NEvo.Booking.Tests --filter "FullyQualifiedName~Availability|FullyQualifiedName~Reservation|FullyQualifiedName~Claim|FullyQualifiedName~Authorization|FullyQualifiedName~RefusalCode|FullyQualifiedName~ModuleReference|FullyQualifiedName~Host|FullyQualifiedName~Failure|FullyQualifiedName~Repeated|Category=SqlServer"
+dotnet test tests/NEvo.Booking.Tests --filter "Category!=SqlServer"
+dotnet test tests/NEvo.Booking.Tests --filter "Category=SqlServer"
 ```
 And in `examples/BookingSystem/web`:
 ```bash

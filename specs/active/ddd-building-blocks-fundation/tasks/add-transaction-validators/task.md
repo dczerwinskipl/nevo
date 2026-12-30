@@ -58,7 +58,13 @@ Add optional, general-purpose pre-commit transaction validation (`ITransactionVa
   - Next transaction in the same DI scope after a rolled-back operation runs cleanly with no stale state.
 
 ### Verification commands
+Run each test project separately (`dotnet test` accepts a single project/solution per invocation), then run the full solution suite before finishing to verify AC1 across all non-DDD hosts:
 ```bash
 dotnet build
-dotnet test tests/NEvo.Transactions.Tests tests/NEvo.Transactions.Independence.Tests tests/NEvo.Messaging.Tests tests/NEvo.EntityFramework.Tests
+dotnet test tests/NEvo.Transactions.Tests
+dotnet test tests/NEvo.Transactions.Independence.Tests
+dotnet test tests/NEvo.EntityFramework.Tests
+dotnet test tests/NEvo.Messaging.Tests
+dotnet test tests/NEvo.Messaging.EntityFramework.Tests
+dotnet test
 ```

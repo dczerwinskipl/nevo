@@ -10,7 +10,7 @@ New and changed public types for Model C ([decisions](decisions.md)). How the pa
 | 4 | Validators that run before a commit | `NEvo.Transactions` | R21 |
 | 5 | Event sourcing with the same events and mapper | `NEvo.Ddd.EventSourcing` | R9, R10 |
 
-**Evidence.** All signatures below compile and ran in a prototype: a copy of `src` with these packages (with small refinements from design review F17–F21 applied directly). *Run* means observed there, *read* means seen in the source, *inferred* means not tested yet.
+**Evidence.** The baseline signatures below compiled and ran in a prototype (a copy of `src` with these packages). Four post-design-review refinements — D21 (ending running-dispatch tracking before publishing), D27 (preserving `IEventPublisher` errors unchanged), D28 (`AddIntegrationEventMapper` class constraint and registration validation), and D29 (`DomainEventConfigurationException` placement in `NEvo.Ddd`) — are decided by the owner and **not yet run in the prototype**; they are verified by the implementation Tasks. *Run* means observed in the prototype, *read* means seen in the source, *inferred* means not tested yet.
 
 ## Package placement & dependencies
 
@@ -252,7 +252,7 @@ Every method returns an expected failure as `Left`. `DispatchAsync` never throws
 | A domain event handler refuses (`MessageRefusedException`) | The same exception, not wrapped | The same | 409 |
 | A domain event handler or the mapper fails | Its error, not wrapped | Its error. If the caller ignored it: `TransactionAbortedException` with the error inside | As today |
 | Publishing integration events (`IEventPublisher`) fails | The publisher's error unchanged (not unwrapped, so an in-process integration handler error stays `AggregateException` as today) | The same. If the caller ignored it: `TransactionAbortedException` with the error inside | As today (500 for in-process `AggregateException`) |
-| More than 32 rounds of events that cause events | `InvalidOperationException` | The same | 500 |
+| More than 32 rounds of events that cause events (within one dispatch call; a new dispatch started during in-process publishing has its own counter) | `InvalidOperationException` | The same | 500 |
 | No transaction, for an aggregate that collects events | `DomainEventConfigurationException` | The same | 500 |
 | An event that derives from `Event` | `DomainEventConfigurationException`. The event sourcing executor refuses it **before** it stores anything | The same | 500 |
 | An event was never dispatched | – | `UndispatchedDomainEventsException`, nothing stored | 500 |

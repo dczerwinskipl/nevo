@@ -19,7 +19,7 @@ Migrate `NEvo.Ddd.EventSourcing`, its test suite, and the Documents example so e
     - Add startup validation checking decision **and** `Apply` methods of every registered aggregate for any event deriving from `Event` (covers handwritten `IEventSourcedCommandHandler` aggregates too — D22, F14), throwing `DomainEventConfigurationException`.
 - `examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/`:
   - Migrate `Document` aggregate events to plain `IDomainEvent` records (remove `: Event`; add explicit business timestamp property where needed instead of `Event.CreatedAt`).
-  - Migrate any in-context event handlers to `IDomainEventHandler<T>` and add an `IIntegrationEventMapper<Document>` if public integration events are used.
+  - Add one public integration event (e.g., `DocumentWasApproved : Event`) and `DocumentEventMapper : IIntegrationEventMapper<Document>` registered with `AddIntegrationEventMapper<Document, DocumentEventMapper>()` (matching `api-draft.md`), and migrate any in-context handlers to `IDomainEventHandler<T>` so event sourcing has a real compiled mapper example for R10, AC4, and `WALKTHROUGH.md`.
   - Keep the host free of transactions and EF check to prove D17.
 - `tests/NEvo.Ddd.EventSourcing.Tests/` and `tests/NEvo.EventSourcingExample.Tests/`.
 
@@ -49,11 +49,13 @@ Migrate `NEvo.Ddd.EventSourcing`, its test suite, and the Documents example so e
   - Executor refusal of `Event`-derived event **before** storing to `IEventStreamStore` (D22).
   - Event-sourcing-only host starts and executes commands without transactions or `AddDomainEventCheck` (D17, AC7).
   - Host combining `AddEventSourcing` + `AddDomainEvents` without check fails startup (D17, AC7).
-  - `IIntegrationEventMapper<Document>` mapping 0/1/several events across `Document` subclasses (`EditableDocument`, `ApprovedDocument`) (AC4).
+  - `IIntegrationEventMapper<Document>` mapping 0/1/several events across `Document` subclasses (`EditableDocument`, `ApprovedDocument`) (AC4), including an end-to-end test in `NEvo.EventSourcingExample.Tests` verifying `DocumentEventMapper` publishes `DocumentWasApproved` when a document is approved while leaving unmapped domain events private.
   - Outbox route for an aggregate domain event refused at startup (AC14).
 
 ### Verification commands
+Run each test project separately (`dotnet test` accepts a single project per invocation):
 ```bash
 dotnet build
-dotnet test tests/NEvo.Ddd.EventSourcing.Tests tests/NEvo.EventSourcingExample.Tests
+dotnet test tests/NEvo.Ddd.EventSourcing.Tests
+dotnet test tests/NEvo.EventSourcingExample.Tests
 ```

@@ -115,7 +115,7 @@ sequenceDiagram
 | I1 | Events are handled in the order they were raised, one after the other. Each goes to all its handlers before the next one starts | *run* |
 | I2 | Events leave the aggregate when a round starts, before its first handler. They are never put back, not even after a failure | *run* |
 | I3 | A new event on the **same** aggregate joins the running dispatch. The mapper runs **once**, at the end, and sees all events of the call | *run* |
-| I4 | A handler that dispatches the aggregate **that is being dispatched** while its domain events are being handled joins the running dispatch: its call returns success at once, and the outer dispatch handles the new events. Once the mapper finishes and integration events are being published, the running dispatch for that aggregate has ended, so a dispatch during in-process publishing starts a new group of its own (still in the same transaction) | *run* for domain event phase; publishing phase settled by D21/F17 |
+| I4 | A handler that dispatches the aggregate **that is being dispatched** while its domain events are being handled joins the running dispatch: its call returns success at once, and the outer dispatch handles the new events. Once the mapper finishes and integration events are being published, the running dispatch for that aggregate has ended, so a dispatch during in-process publishing starts a new group of its own (still in the same transaction). The 32-round loop guard counts rounds within a single dispatch call only, not across separate groups started from integration event handlers | *run* for domain event phase; publishing phase settled by D21/F17 (not yet run) |
 | I5 | A handler that changes **another** aggregate dispatches that one itself, as a group of its own. If it forgets, the check reports it | *run* |
 | I6 | A second dispatch of the same aggregate finds nothing and does nothing. New events since then form a new group | *run* |
 | I7 | Handlers of domain events work in the transaction and the `DbContext` of the command. Nobody can configure that away | *run* |
@@ -157,7 +157,7 @@ The audit entry is now written after the save instead of before it, still inside
 | **The caller ignores the error** | Nothing is committed. The command ends with `TransactionAbortedException`, the cause inside | *run*, for a handler and for the mapper |
 | A domain event handler refuses | The refusal arrives unwrapped, so HTTP answers 409 | Unwrapped: *run*. 409: *read* |
 | Publishing integration events (`IEventPublisher`) fails | The publisher's error passes through unchanged (not unwrapped to 409; in the monolith an in-process integration handler error stays `AggregateException` as today). Transaction is marked for rollback | Settled by D27/F18 |
-| Events that cause events without end | Error after 32 rounds | *run* |
+| Events that cause events without end | Error after 32 rounds within one dispatch call (a new dispatch started from an in-process integration event handler starts its own counter) | *run* for single dispatch |
 | Cancelled | `OperationCanceledException`, rolled back | *run* |
 | **Retry of the transaction** | Every attempt has a new scope, loads new aggregates and raises its events again. Only the last attempt is stored | *run*, also on SQL Server |
 
@@ -234,6 +234,7 @@ in-memory store). A durable store has to take part in the NEvo transaction; that
 | `docs/usage/example-app-walkthrough.md`, `WALKTHROUGH.md` of the Documents example | Changed code; RoomManagement as the CRUD module without DDD |
 | `docs/development/testing-strategy.md` | Naming and phases (R8), new test projects |
 | `docs/project/known-issues.md` | Record that `/dispatch` accepts `[PrivateMessage]` (deferred outside code scope by D11/R1) |
+| `README.md` (repository root) | Update package count (21 to 24), add the three new DDD packages to the Packages tables, and update `NEvo.Ddd.EventSourcing` and Roadmap |
 | `samples/NEvo.Documentation.Samples` | Domain service, policy, factory, specification and value object, independent of Booking |
 
 ### Verification
