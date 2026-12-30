@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: ab41bcba-4c77-8f05-83c9-a869b2face56
+noteId: 5a63ff82-5f36-8dbd-82a2-4198a83818de
+previous: null
+at: 2026-12-30T06:50:37.129Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: bdef0783-6e3c-439b-a348-d1225bef2a38
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: "Not a defect, as far as the code and the types of Nevo UI say. The two values differ only while a second panel stands beside the page: then the split starts at 730 px instead of 840 px. The IAM console has no such panel: its only `AppWorkspace` is in `shared/page/Page.tsx` and has just `AppWorkspace.Primary`. Without a panel the layout is stacked below 840 px, which is what `supportsSplit` says. Not opened in a browser. To be looked at again when the console gets a panel beside a page."
+  refs:
+    - path: web/iam/admin/shared/page/Page.tsx

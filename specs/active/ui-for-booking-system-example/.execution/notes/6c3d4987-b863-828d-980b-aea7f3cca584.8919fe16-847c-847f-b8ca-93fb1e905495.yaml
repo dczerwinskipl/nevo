@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 8919fe16-847c-847f-b8ca-93fb1e905495
+noteId: 6c3d4987-b863-828d-980b-aea7f3cca584
+previous: null
+at: 2026-12-30T06:50:40.470Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: bdef0783-6e3c-439b-a348-d1225bef2a38
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: Not needed for an example application (the owner asked to check this first). It needs a done save whose reading afterwards fails, and then a "Try again" by keyboard that succeeds. The change is saved and shown; at most the focus has to be found again. The common cases, readings that fail when a panel opens, were corrected by reservation-not-loaded. When these files are changed anyway, `shared/panel/RetryButton.tsx` can take the place of the button.

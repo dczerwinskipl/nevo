@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 0751bcb4-b146-8965-b82d-cad576a555f3
+noteId: 8b75fb9b-db7e-8488-b161-cd0567356143
+previous: null
+at: 2026-12-30T06:50:34.913Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: bdef0783-6e3c-439b-a348-d1225bef2a38
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: "Not needed for an example application (the owner asked to check this first). It happens only when the window crosses 730 px while a panel is open. Nothing saved is lost: the user opens the question again or types the name again. The panel is drawn anew at that width since before panel-from-730, probably by Nevo UI; keeping the state here would mean holding all of it outside the panels, much code for a rare case."

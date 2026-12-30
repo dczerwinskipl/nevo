@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: a4635ff4-a684-8388-8cb2-218eda8924e8
+noteId: ea9326dc-46b5-882a-8263-8e854eda6673
+previous: null
+at: 2026-12-30T06:50:15.124Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: bdef0783-6e3c-439b-a348-d1225bef2a38
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Needed also for an example: the test failed in 2 of 6 full runs, and CI runs the same command. The Task makes the test wait for the button."
+  taskId: wait-for-the-room
+  taskTitle: Wait for the room before a test presses it

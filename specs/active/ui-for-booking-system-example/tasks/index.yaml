@@ -38,3 +38,4 @@ tasks:
   - id: reservation-not-loaded
   - id: one-failed-test-stays-one
   - id: propose-alert-dismiss
+  - id: wait-for-the-room

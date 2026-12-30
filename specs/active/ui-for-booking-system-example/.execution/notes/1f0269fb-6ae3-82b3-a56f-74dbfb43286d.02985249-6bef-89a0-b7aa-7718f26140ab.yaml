@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 02985249-6bef-89a0-b7aa-7718f26140ab
+noteId: 1f0269fb-6ae3-82b3-a56f-74dbfb43286d
+previous: null
+at: 2026-12-30T06:50:36.016Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 7
+  attemptId: bdef0783-6e3c-439b-a348-d1225bef2a38
+  sessionId: ad4bc542-6edd-4b04-8fc3-8c836e99d369
+actor:
+  archetype: task-planner
+  provider: claude
+  model: opus
+change:
+  kind: reject
+  reason: Not needed for an example application (the owner asked to check this first). Only in Polish, with an open panel, in a window of 730 to 839 px. Every tab can still be reached by scrolling the row, and the page does not move. ux.md gives the short name only to a phone, and that stays so.
