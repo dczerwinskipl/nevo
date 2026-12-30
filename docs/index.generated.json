@@ -537,7 +537,7 @@
         "assigning roles locally or through embedded IAM",
         "deciding where the IAM database lives and how it is migrated and monitored"
       ],
-      "summary": "Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled documentation samples.",
+      "summary": "Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled concept examples.",
       "related": []
     },
     {

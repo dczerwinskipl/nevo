@@ -61,12 +61,17 @@ tests/
                                profiles in embedded-iam, local-roles and claims-roles; module references,
                                /dispatch, a stopped service, migrations and overlaps on SQL Server
   NEvo.EventSourcingExample.Tests  The event-sourcing example (Documents.Api): approval in both authorization modes
-  NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
+  NEvo.Examples.Concepts.Tests  The concept examples under examples/Concepts that the usage guides link to
 ```
 
 The front end in `web/iam` has its own tests, run with `npm test`; see [IAM front end](iam-frontend.md#tests).
 
 `NEvo.Authorization.TestExecutor` under `tests/` is a helper project, not a test suite.
+
+All demonstration code lives under `examples/`. Show a capability in an application first (`BookingSystem`,
+`EventSourcing`, `IamConsole`). Add to `examples/Concepts/NEvo.Examples.Concepts` only an independent concept that no
+application shows naturally, and test it in `tests/NEvo.Examples.Concepts.Tests`. An integration event contract of an example takes no type
+of the domain.
 
 ## Relational coverage and limits
 

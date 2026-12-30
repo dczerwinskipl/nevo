@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: de9ec95e-7413-8b7b-9a1f-15939120dd99
+kind: issue
+title: "F1: ChangedOrderMapper announces a change for a cancelled order (replaces note 6b8dae81)"
+body: "Open minor finding F1 of the review of `consolidate-examples-and-fix-review-tests`: when a product is removed and the order is cancelled in one dispatch, `ChangedOrderMapper` announces `OrderWasChanged` last, although the order is off. No Task left changes code. The usage guide now states this behaviour (`docs/usage/domain-driven-design.md`); if the example is changed, change that paragraph too."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: c52a6f98-6baa-4c64-b3c1-dd6010e7ca8b
+  sessionId: 8330f55a-9f25-41a5-8535-14b62e0ac495
+  taskId: update-docs-for-consolidated-examples-and-pr-summary
+target: {}
+refs:
+  - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs
+createdAt: 2026-12-30T21:03:22.387Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

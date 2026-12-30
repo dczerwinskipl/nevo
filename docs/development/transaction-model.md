@@ -83,11 +83,11 @@ transaction owned by the same DI scope; joining one of another scope returns
 take part. The global `DefaultRetryMode` never applies to closures, so changing
 it never makes a closure call fail.
 
-The compiled examples live in `samples/NEvo.Documentation.Samples`
+The compiled examples live in `examples/Concepts/NEvo.Examples.Concepts`
 (`DirectTransactionalExecution.cs`): `InvoiceService` (closure),
 `LoginAuditService` (`RequiresNew` audit that survives the caller's rollback) and
 `ReservationJob` (`StockReservation` retried in a fresh scope).
-`tests/NEvo.Documentation.Samples.Tests` runs them on SQLite.
+`tests/NEvo.Examples.Concepts.Tests` runs them on SQLite.
 
 ## Composition
 

@@ -98,7 +98,7 @@ A Generic Host reports it at start; without one, the first dispatch does.
 | Message says | Do this |
 |---|---|
 | There is no check for undispatched domain events | Call `AddDomainEventCheck<TDbContext>()` or `AddCustomDomainEventCheck<TValidator>()`, or let the host set `RequireUndispatchedEventCheck = false` |
-| A context stores aggregates and has no check | Call `AddDomainEventCheck` for that context too |
+| A context stores aggregates and has no check | Call `AddDomainEventCheck` for that context too. A check of your own (`AddCustomDomainEventCheck`) does not cover EF Core |
 | A context has the check but takes part in no NEvo transaction | Register it with `AddTransactionalDbContext`, or remove the check |
 | Dispatched without a transaction | Run the command in one, or let the host set `RequireTransaction = false` |
 | An event derives from `Event`, or a domain event is handled as a message | Remove `: Event` and use `IDomainEventHandler<T>` |
@@ -109,6 +109,7 @@ A Generic Host reports it at start; without one, the first dispatch does.
 | A mapping or mapper is registered already | A module is registered twice, or a base and a derived class register the same thing |
 | A mapping or mapper is registered for a state of an event-sourced aggregate | Register it for the aggregate the error names |
 | A mapping asks for the aggregate, but only its events were dispatched | Dispatch the aggregate, or map the event alone |
+| A mapper asks for the aggregate, but only its events were dispatched | Dispatch the aggregate, or use an `IIntegrationEventMapper<TAggregate>` |
 | A mapping or mapper returned null | A mapping always announces its event. Use a mapper for a condition and leave the event out |
 
 **`UndispatchedDomainEventsException`:** an aggregate still had events at the commit. The message names the event and the

@@ -1,0 +1,182 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: update-docs-for-consolidated-examples-and-pr-summary
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T21:00:58.790Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 8330f55a-9f25-41a5-8535-14b62e0ac495
+hostData:
+  kind: agent-attempt
+  attemptId: c52a6f98-6baa-4c64-b3c1-dd6010e7ca8b
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: ac30abe41b1e63476e556fa35c0272c4ae3a786502e04bfddb6c583191428b66
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T21:03:28.996Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 8330f55a-9f25-41a5-8535-14b62e0ac495
+requestDigest: 1f25b00b62c7df445209916d5f9577a55216df1dba7410c07e8c439d51ff6832
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - Guide template: `type: guide` -> `type: product` (note 4e81f6db).
+    - `README.md` and `docs/`: every `samples/` and `*.Samples*` link now points at `examples/Concepts/NEvo.Examples.Concepts` or its tests. README lists the three applications and the concept examples. `testing-strategy.md` states the single-`examples/` guideline.
+    - D39, D40 and the decoupled Ordering contracts: `NEvo.Messaging.Ddd.md`, `NEvo.Ddd.EntityFramework.md`, `domain-driven-design.md` (building blocks, "I need / I use", snippets, new mapper section, custom-check limits), `troubleshooting.md`.
+    - `package-boundaries.md`: the D40 `InternalsVisibleTo` entries, checked against the `.csproj` files (notes 9937165f, 0b790177).
+
+    ## Checks
+    - `nevo-specflow docs check --write`, then `nevo-specflow docs check`: OK, 74 documents, index current.
+    - Search of `docs/` and `README.md` for `Documentation.Samples`, `samples/`, `SampleTests`: no match before the last two sentence edits, which add none.
+    - A script checked the relative links and the `examples/`, `tests/` paths in the changed Markdown files: none missing (anchors not checked).
+    - Not run: build and tests (docs only). The changed code snippets were compared with the example sources by reading, not compiled.
+
+    ## Assumptions and open risks
+    - Beyond the listed points, the guide now says that the `ChangedOrderMapper` example still announces `OrderWasChanged` when a removal and a cancellation share one dispatch (open minor finding F1 of `consolidate-examples-and-fix-review-tests`). The code is unchanged; a note records it ("F1: ChangedOrderMapper ..."). The earlier note 6b8dae81 has a wrong body (an old scratch file); this Task may not reject it, so the owner should.
+    - D40 as documented: the dispatcher's check needs `AddDomainEvents()` and `RequireUndispatchedEventCheck = true`; the EF package's own check needs at least one `AddDomainEventCheck`.
+
+    ## PR description (ready to paste)
+
+    ## Summary
+    Adds opt-in DDD building blocks to NEvo: aggregates that collect domain events, dispatch of those events in the transaction of the command, integration events made by mappings and mappers, typed ids, and a check that stops a commit with undispatched events. Booking and the Documents example use them. Demonstration code is consolidated under `examples/`.
+
+    ## Related artifacts
+    - Spec: `specs/active/ddd-building-blocks-fundation/`
+    - Task: all Tasks of the Specification (`tasks/`)
+    - ADR: none
+
+    ## Changes
+    - New packages `NEvo.Ddd`, `NEvo.Messaging.Ddd`, `NEvo.Ddd.EntityFramework`.
+    - `NEvo.Transactions`: public `ITransactionValidator`, run before a commit. `NEvo.Messaging`: internal in-process message that `/dispatch` refuses.
+    - Mappings (`AddIntegrationEventMapping`), batch mappers (`AddIntegrationEventMapper`, `AddAggregateIntegrationEventMapper`), custom checks (`AddCustomDomainEventCheck`).
+    - Start-up fails for a transactional `DbContext` that stores such aggregates without a check, also next to a custom check.
+    - `NEvo.Ddd.EventSourcing` and the Documents example use the same domain events and mappings.
+    - Booking Availability and Reservations moved to the building blocks, with typed ids; tests renamed and structured.
+    - `samples/` replaced by `examples/Concepts/NEvo.Examples.Concepts` and `tests/NEvo.Examples.Concepts.Tests`; Ordering contracts no longer use domain types.
+
+    ## Verification
+    No code, example or test file changed after commit 84d1168c (Task `consolidate-examples-and-fix-review-tests`), where these ran:
+    - `dotnet build`: 0 errors; 5 warnings in test projects (NU1510, CS8767, EF1001), none new.
+    - `dotnet test` (solution, unit and integration): 27 test projects, 0 failed, 0 skipped.
+    - `NEvo.Examples.Concepts.Tests`: 50 passed. `NEvo.EventSourcingExample.Tests`: 12 passed.
+    - `NEvo.Booking.Tests`: 392 passed without SQL Server, 26 passed with `Category=SqlServer`; 0 skipped.
+
+    From Task `add-aggregate-batch-mapper-and-close-ef-check-gap` (commit dfac793d): Ddd 23, Transactions 123, Transactions.Independence 3, EntityFramework 29, Messaging.Ddd 117, Ddd.EntityFramework 67, Ddd.EventSourcing 97, Authorization 209; 0 failed, 0 skipped.
+
+    Earlier, from Task `standardize-and-verify-booking-tests` (commit 425415e2), not repeated since, so before the last framework changes (batch mappers, start-up check):
+    - `examples/BookingSystem/web`: `npm run typecheck` and `npm run build` OK; `npm test` 573 passed, 1 expected fail.
+    - Booking on Docker Compose (screens driven by a script in a headless browser) and on Aspire, monolith and microservices (API scenario): as documented.
+
+    Docs: `nevo-specflow docs check` OK (Task `update-docs-for-consolidated-examples-and-pr-summary`).
+
+    Manual or environment-dependent, not done:
+    - No person looked at the screens; the screens were not exercised on Aspire.
+    - The walkthrough's failure sections (stopping services) were not run.
+    - `NEvo.Iam.AdminUi.Tests` (not in the solution) and the `web/iam` tests were not run; this branch changes nothing of theirs.
+    - SQL Server tests are skipped without LocalDB or `NEVO_TEST_SQLSERVER`.
+
+    ## Documentation impact
+    - New: usage guide `domain-driven-design.md`; package references for the three new packages.
+    - Updated: architecture, package-boundary, transaction, failure, testing and coding-convention docs (readability principles); package references; usage guides, troubleshooting, walkthroughs; known issues; `README.md`.
+    - Guide doc template: `type: product`.
+    - All links moved from `samples/` to `examples/`.
+
+    ## Breaking changes
+    | Change | What to do | If it is forgotten |
+    |---|---|---|
+    | `DomainEventAttribute` (`[DomainEvent]`) removed | `[PrivateMessage]` for a message that stays in the host, or a real domain event | Does not compile |
+    | `IAggregateRoot<TId>` moved from `NEvo.Ddd.EventSourcing` to `NEvo.Ddd` | `using NEvo.Ddd;` | Does not compile |
+    | `IProjectable<TId>` removed | `IEntity<TId>` | Does not compile |
+    | Event-sourced events are plain types and must not derive from `Event` | Remove `: Event` | The host does not start, or the executor refuses the event before storing it |
+    | `Id` and `CreatedAt` of aggregate events removed | Make a business time a property of the event; a serializing `IEventStreamStore` keeps both itself if needed | Does not compile |
+    | Aggregate events are no longer published; integration events need an explicit mapping or mapper | In the bounded context use `IDomainEventHandler<T>`; for others add an integration event and a mapping or mapper | `IEventHandler<T>` does not compile, an outbox route stops the start |
+    | `EventSourcedCommandExecutor` constructor takes `IDomainEventDispatcher` | Pass the dispatcher or a test double | Does not compile |
+
+    **Migration warning:** a receiver in another host of a former aggregate event gets no error. It simply hears nothing. Check such receivers by hand.
+
+    ## Follow-ups
+    - `examples/.../Ordering/ChangeOrder.cs`: a removal and a cancellation in one dispatch still announce `OrderWasChanged` after `OrderWasCancelled`.
+    - The race behind `Outbox_MissingTable_...` was never reproduced; its fix rests on reading the code.
+    - Known issue: an `[Audited]` domain event handler without a name is recorded under an internal name.
+
+    🤖 Generated with [Claude Code](https://claude.com/claude-code)
+  artifacts: []

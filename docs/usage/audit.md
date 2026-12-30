@@ -46,7 +46,7 @@ or uncertain operation leaves one failure record written after the final outcome
 5. Register the health check once: `AddHealthChecks().AddCheck<NevoAuditHealthCheck>(NevoAuditHealthCheck.Name)`.
 6. Read the trail with `authorizer.For<TPermission>().Query(db.AuditRecords())`.
 
-Compiled versions of the snippets of these steps live in `samples/NEvo.Documentation.Samples/ConfigurationAudit.cs`.
+Compiled versions of the snippets of these steps live in `examples/Concepts/NEvo.Examples.Concepts/ConfigurationAudit.cs`.
 
 ## One log for several modules
 

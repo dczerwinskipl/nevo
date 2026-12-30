@@ -114,7 +114,7 @@ curl -i -X POST http://localhost:5000/api/invoices \
   -d '{"number":"INV-001","amount":1250.00}'
 ```
 
-For `ProjectReference` setup and EF Core-backed handlers, see [Installation](docs/usage/installation.md), [Quick start](docs/usage/quick-start.md), and [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples).
+For `ProjectReference` setup and EF Core-backed handlers, see [Installation](docs/usage/installation.md), [Quick start](docs/usage/quick-start.md), and the applications under [`examples/`](#examples--documentation).
 
 ---
 
@@ -416,9 +416,10 @@ All 24 packages live under `src/` and target `net10.0`. See [Package classificat
 
 ## Examples & documentation
 
-- [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Runnable examples covering invoicing, transactions, scoped authorization, and auditing.
 - [`examples/BookingSystem`](examples/BookingSystem/README.md): a hotel booking system whose modules run as a monolith or as microservices. See the [walkthrough](docs/usage/example-app-walkthrough.md).
 - [`examples/EventSourcing`](examples/EventSourcing): a standalone Documents service on the experimental `NEvo.Ddd.EventSourcing`. See its [walkthrough](examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md).
+- [`examples/IamConsole`](examples/IamConsole): an IAM identity host with its login pages, the admin console and a mailbox, run in Docker.
+- [`examples/Concepts/NEvo.Examples.Concepts`](examples/Concepts/NEvo.Examples.Concepts/README.md): independent concepts that no application shows on its own, such as direct transactional execution, audit of a configuration tool and the ways to announce integration events.
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 
 Build and run the test suite locally:

@@ -5,7 +5,7 @@ title: Authorization
 status: current
 summary: >
   Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM,
-  built on the compiled documentation samples.
+  built on the compiled concept examples.
 read_when:
   - configuring authorization and permissions in NEvo
   - using [RequirePermission<T>], IAuthorizer or authorized queries
@@ -30,19 +30,19 @@ claims, local configuration or embedded IAM) without changing application code.
   [`NEvo.Web.Authorization`](../reference/packages/NEvo.Web.Authorization.md) and
   [`NEvo.Iam`](../reference/packages/NEvo.Iam.md).
 
-## The samples
+## The examples
 
 The code of this guide is not repeated here. It lives in
-[`samples/NEvo.Documentation.Samples`](../../samples/NEvo.Documentation.Samples/README.md), which is compiled with
-warnings as errors and run by `tests/NEvo.Documentation.Samples.Tests`.
+[`examples/Concepts/NEvo.Examples.Concepts`](../../examples/Concepts/NEvo.Examples.Concepts/README.md), which is compiled with
+warnings as errors and run by `tests/NEvo.Examples.Concepts.Tests`.
 
 | File | Shows |
 |---|---|
-| [`Domain.cs`](../../samples/NEvo.Documentation.Samples/Domain.cs) | Entities, the `company` scope dimension, permission definitions, scope bindings |
-| [`Registration.cs`](../../samples/NEvo.Documentation.Samples/Registration.cs) | `Common`, `LocalRoles`, `EmbeddedIam` and `Endpoints` |
-| [`Reports.cs`](../../samples/NEvo.Documentation.Samples/Reports.cs) | An unscoped permission on a message and in a service without Messaging |
-| [`InvoiceQueries.cs`](../../samples/NEvo.Documentation.Samples/InvoiceQueries.cs) | Paging, counting, grouping, sums, reading one resource |
-| [`InvoiceCommands.cs`](../../samples/NEvo.Documentation.Samples/InvoiceCommands.cs) | Create, update, move, delete, bulk delete and update |
+| [`Domain.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Domain.cs) | Entities, the `company` scope dimension, permission definitions, scope bindings |
+| [`Registration.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Registration.cs) | `Common`, `LocalRoles`, `EmbeddedIam` and `Endpoints` |
+| [`Reports.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Reports.cs) | An unscoped permission on a message and in a service without Messaging |
+| [`InvoiceQueries.cs`](../../examples/Concepts/NEvo.Examples.Concepts/InvoiceQueries.cs) | Paging, counting, grouping, sums, reading one resource |
+| [`InvoiceCommands.cs`](../../examples/Concepts/NEvo.Examples.Concepts/InvoiceCommands.cs) | Create, update, move, delete, bulk delete and update |
 
 ## Steps
 
@@ -66,7 +66,7 @@ Invalid definitions, a missing binding on a message and more than one access pro
 
 ### 3. Check a permission
 
-| Where | How | Sample |
+| Where | How | Example |
 |---|---|---|
 | On the message or handler | `[RequirePermission<T>]`; several are combined with AND. Enforced by `AddMessageAuthorization` at [handler stage 200](../development/messaging-pipeline.md#authorization-stages) | `CreateInvoice`, `ExportReport` |
 | In code, no resource | `authorizer.For<T>().EnsureGrantedAsync` | `ReportService` |
@@ -233,7 +233,7 @@ Further levels (an extensible IAM model, remote and standalone IAM) are designed
 ## Verification
 
 Call the endpoint as a principal with and without the grant: success, then `403`. Read a row outside the scope by id:
-the same `404` as an unknown id (`GetInvoiceHandler` in the samples). The scenario tests of the
+the same `404` as an unknown id (`GetInvoiceHandler` in the examples). The scenario tests of the
 [booking system](example-app-walkthrough.md) check success, `403`, and the same `404` for changing an object by id outside the
 scope and an unknown one (`tests/NEvo.Booking.Tests`).
 

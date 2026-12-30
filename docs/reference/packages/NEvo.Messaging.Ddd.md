@@ -66,6 +66,11 @@ public interface IIntegrationEventMapper<TAggregate>
     IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised);
 }
 
+public interface IAggregateIntegrationEventMapper<in TAggregate> where TAggregate : IDomainEventSource
+{
+    IEnumerable<Event> Map(TAggregate aggregate, IReadOnlyList<IDomainEvent> raised);
+}
+
 public sealed class DomainEventOptions              // one for the whole host
 {
     public bool RequireTransaction { get; set; } = true;
@@ -93,6 +98,9 @@ IServiceCollection AddIntegrationEventMapping<TAggregate, TDomainEvent, TIntegra
 
 IServiceCollection AddIntegrationEventMapper<TAggregate, TMapper>()
     where TAggregate : class where TMapper : class, IIntegrationEventMapper<TAggregate>;
+
+IServiceCollection AddAggregateIntegrationEventMapper<TAggregate, TMapper>()
+    where TAggregate : class, IDomainEventSource where TMapper : class, IAggregateIntegrationEventMapper<TAggregate>;
 
 IServiceCollection AddCustomDomainEventCheck<TValidator>() where TValidator : class, ITransactionValidator;
 ```
@@ -122,14 +130,18 @@ calls within one scope. The order of events, failures and retries is described i
 - `AddIntegrationEventMapper` registers a scoped class that sees all events of one dispatch and returns none, one or several
   integration events. A condition or a joining of events belongs in a mapper. Splitting one dispatch into several changes
   what such a mapper can join.
+- `AddAggregateIntegrationEventMapper` registers an `IAggregateIntegrationEventMapper<TAggregate>`: a scoped mapper that
+  also gets the aggregate, **as it is after the handlers** of its domain events. Use it when the result of several events
+  needs data that they do not carry. Only for aggregates that collect their events: event sourcing cannot use it, and a
+  dispatch of the events alone fails.
 - An aggregate can have any number of mappings and mappers, registered from any number of places; all apply.
 - **Registrations add up along inheritance.** What is registered for a base class also applies to every derived class.
 - **Order:** first the mappings, in the order the events were raised, and for each event those of the base class first, then
-  by registration; then the mappers, base class first, then by registration. So a mapper can announce something after a
+  by registration; then the mappers of both kinds together, base class first, then by registration. So a mapper can announce something after a
   mapping of a later event. When a receiver depends on the order, let one mapper announce both.
 - Registration **refuses** (`DomainEventConfigurationException`): an interface or a class that is no aggregate, an abstract
   or interface domain event in a mapping, and the same mapping (aggregate, domain event, integration event) or the same
-  mapper twice, also across a base and a derived class.
+  mapper (of either kind) twice, also across a base and a derived class.
 - A mapping or mapper that returns `null` fails the dispatch, and nothing is published.
 - For an event-sourced aggregate, [a mapping of a state is refused](NEvo.Ddd.EventSourcing.md#domain-events).
 
@@ -157,7 +169,9 @@ from the host; every call configures the same options. With `AddEventSourcing()`
 
 The host does not start when a domain event is handled as a message (`IEventHandler<T>` of an event that is both), a handler
 is for an abstract event or an interface, a handler asks for `RequiresNew` or `Suppress`, the outbox has a route for a
-domain event, or the required check is missing. A Generic Host reports all of these at start; without one, the first
+domain event, or the required check is missing. While `AddDomainEvents()` is active and `RequireUndispatchedEventCheck`
+is on, it also does not start when a `DbContext` in NEvo transactions stores aggregates that collect events and has no
+`AddDomainEventCheck`, also when a check of your own is registered. A Generic Host reports all of these at start; without one, the first
 dispatch does.
 
 ## Limitations
@@ -177,4 +191,4 @@ dispatch does.
 - `tests/NEvo.Messaging.Ddd.Tests`: dispatch rules and failures, mappings and mappers, start-up validation, the in-process
   message and a custom check.
 - `examples/BookingSystem/NEvo.Booking.Reservations` and `NEvo.Booking.Availability`: handlers, dispatch and mappings.
-- `samples/NEvo.Documentation.Samples`: the ways to announce events.
+- `examples/Concepts/NEvo.Examples.Concepts/Ordering`: the ways to announce events.

@@ -76,4 +76,4 @@ keyed, that tracked contexts share the store, and that exemptions are used only 
 ## Examples and tests
 
 `tests/NEvo.Audit.EntityFramework.Tests` (SQLite file database), `tests/NEvo.Audit.Independence.Tests`,
-`tests/NEvo.Documentation.Samples.Tests/ConfigurationAuditSampleTests.cs`.
+`tests/NEvo.Examples.Concepts.Tests/ConfigurationAuditExampleTests.cs`.

@@ -60,7 +60,7 @@ Regenerate with `nevo-specflow docs check --write`. Human-authored navigation li
 | ID | Title | Status | Summary |
 |---|---|---|---|
 | `guides.audit` | [Audit](usage/audit.md) | current | Auditing application operations with NEvo.Audit: one success record atomic with the change, one failure record after the final outcome, automatic change events for recorded entities, direct and message-handler use. |
-| `guides.authorization` | [Authorization](usage/authorization.md) | current | Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled documentation samples. |
+| `guides.authorization` | [Authorization](usage/authorization.md) | current | Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled concept examples. |
 | `guides.choosing-packages` | [Choosing packages](usage/choosing-packages.md) | current | Which NEvo packages to reference for a given use case, grounded in the package classification groupings. |
 | `guides.commands` | [Commands](usage/commands.md) | current | Dispatching a command via ICommandDispatcher and writing a command handler, using existing NEvo.Messaging.Cqrs extension points. |
 | `guides.cross-service-messaging` | [Cross-service messaging](usage/cross-service-messaging.md) | current | Dispatching a command or a query from one service to another over REST, generalized from the example app's cross-service scenario, and choosing between a command and an event. |

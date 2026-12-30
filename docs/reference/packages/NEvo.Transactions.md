@@ -189,9 +189,9 @@ now it was never retried.
 
 ## Examples and tests
 
-- `samples/NEvo.Documentation.Samples/DirectTransactionalExecution.cs`: compiled
+- `examples/Concepts/NEvo.Examples.Concepts/DirectTransactionalExecution.cs`: compiled
   `InvoiceService`, `LoginAuditService`, `StockReservation`, `ReservationJob`, run on
-  SQLite by `tests/NEvo.Documentation.Samples.Tests`.
+  SQLite by `tests/NEvo.Examples.Concepts.Tests`.
 - `tests/NEvo.Transactions.Tests`: equivalence with handlers, ownership, composition,
   rollback, guarantees, defaults, observers, single-engine checks.
 - `tests/NEvo.Transactions.Independence.Tests`: runs with only `NEvo.Transactions` and

@@ -108,4 +108,4 @@ before any SQL.
 
 `tests/NEvo.Authorization.EntityFramework.Tests/` runs the executor, the proof and the typed consumer API
 (typed operators, `Option` terminals, frame binding of request recipes, `AsNoTracking`/`Include`) on SQLite.
-`samples/NEvo.Documentation.Samples` holds the compiled consumer examples.
+`examples/Concepts/NEvo.Examples.Concepts` holds the compiled consumer examples.

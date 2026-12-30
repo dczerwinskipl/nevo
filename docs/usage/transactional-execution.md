@@ -23,18 +23,18 @@ Run application services and jobs with the same transaction rules as message han
 - [`NEvo.Transactions`](../reference/packages/NEvo.Transactions.md) and, for EF Core,
   [`NEvo.EntityFramework`](../reference/packages/NEvo.EntityFramework.md). Messaging is not needed.
 - A registered context: `AddEntityFrameworkTransactions<TDbContext>()`, as in `Registration.Common` of
-  [`Registration.cs`](../../samples/NEvo.Documentation.Samples/Registration.cs).
+  [`Registration.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Registration.cs).
 
 ## Steps
 
-The code is in the compiled samples, run by `tests/NEvo.Documentation.Samples.Tests`.
+The code is in the compiled concept examples, run by `tests/NEvo.Examples.Concepts.Tests`.
 
-| You want | Use | Sample |
+| You want | Use | Example |
 |---|---|---|
-| "Do this atomically here" | A closure: `ExecuteAsync(token => ..)`. It joins an active transaction or opens one, in your DI scope | `InvoiceService` in [`DirectTransactionalExecution.cs`](../../samples/NEvo.Documentation.Samples/DirectTransactionalExecution.cs) |
+| "Do this atomically here" | A closure: `ExecuteAsync(token => ..)`. It joins an active transaction or opens one, in your DI scope | `InvoiceService` in [`DirectTransactionalExecution.cs`](../../examples/Concepts/NEvo.Examples.Concepts/DirectTransactionalExecution.cs) |
 | Work that survives the caller's rollback | The service-resolved form with `TransactionPolicy.RequiresNew` | `LoginAuditService`, same file |
 | Retry on transient failures | The service-resolved form, with `DefaultRetryMode` or `Retry` enabled | `ReservationJob` and `StockReservation`, same file |
-| Commands inside one transaction | Dispatch them inside the closure; they join it | `InvoiceImport` in [`NestedExecution.cs`](../../samples/NEvo.Documentation.Samples/NestedExecution.cs) |
+| Commands inside one transaction | Dispatch them inside the closure; they join it | `InvoiceImport` in [`NestedExecution.cs`](../../examples/Concepts/NEvo.Examples.Concepts/NestedExecution.cs) |
 | A direct call inside a handler | Call it; it joins the message transaction | `IssueInvoiceHandler`, same file |
 
 `Right` commits when the call owns the transaction. `Left` rolls back, or marks a joined transaction rollback-only. A
@@ -73,7 +73,7 @@ The full semantics are in the [transaction model](../development/transaction-mod
 
 ## Verification
 
-`dotnet test tests/NEvo.Documentation.Samples.Tests` runs these samples on SQLite.
+`dotnet test tests/NEvo.Examples.Concepts.Tests` runs these examples on SQLite.
 
 ## Next steps
 

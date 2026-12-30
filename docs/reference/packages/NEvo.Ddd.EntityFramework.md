@@ -75,7 +75,10 @@ services.AddDomainEventCheck<ShopDbContext>();
 
 Call `AddDomainEventCheck` for **every** context that stores aggregates that collect events. Calling it again does nothing. A
 Generic Host does not start when a context has the check but takes part in no NEvo transaction, or when a context in NEvo
-transactions stores such aggregates without the check (once at least one context has it).
+transactions stores such aggregates without the check. This package finds such a context once at least one context has the
+check. A host with `AddDomainEvents()` finds it also when no context has one and only
+[a check of your own](NEvo.Messaging.Ddd.md#a-check-of-your-own) is registered, unless it sets
+`RequireUndispatchedEventCheck = false`.
 
 The check runs after open changes are saved and only asks: it changes no data. When the transaction rolls back, the waiting
 events of the noted and tracked aggregates are discarded, because their changes never happened.

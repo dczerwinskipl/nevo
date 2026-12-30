@@ -206,7 +206,7 @@ ASP.NET Core or EF dependency.
     explicit `Include` or a projection.
 
 Compiled consumer examples (api-draft §0-§4, §6, and the local-roles registration of §7) live in
-`samples/NEvo.Documentation.Samples` and run on SQLite in `tests/NEvo.Documentation.Samples.Tests`. The EF Core
+`examples/Concepts/NEvo.Examples.Concepts` and run on SQLite in `tests/NEvo.Examples.Concepts.Tests`. The EF Core
 executor is documented in [`NEvo.Authorization.EntityFramework`](NEvo.Authorization.EntityFramework.md).
 
 ## Limitations

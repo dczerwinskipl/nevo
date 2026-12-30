@@ -63,6 +63,7 @@ A CRUD module can still tell others what happened: an integration event needs no
 | `IDomainEventDispatcher` | Handles the waiting events of an aggregate and announces what others have to know |
 | `AddIntegrationEventMapping` | One domain event becomes one integration event |
 | `IIntegrationEventMapper<TAggregate>` | A class for everything else: join, sum up, choose |
+| `IAggregateIntegrationEventMapper<TAggregate>`, `AddAggregateIntegrationEventMapper` | A mapper class that also gets the aggregate ([example](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs)) |
 | `AddDomainEventCheck<TDbContext>` | Fails the transaction when an event was never dispatched (EF Core) |
 | `AddCustomDomainEventCheck<TValidator>` | The same for another store |
 | `ConvertTypedIds` | Stores typed ids as their plain values |
@@ -152,6 +153,7 @@ that reason as a comment.
 | One event becomes several, of different types | A mapping for each. They can stand in different slices |
 | The integration event needs data that the event does not carry | A mapping that also gets the aggregate |
 | Several events become one: a header with its lines, a summary, the last value | A mapper class |
+| Several events become one that needs data the events do not carry | A mapper class that also gets the aggregate |
 | One event becomes several of the same type; a condition; a service is needed | A mapper class |
 | Something only for one kind of aggregate | A mapping or mapper of the derived class. Those of the base class still apply. In event sourcing a derived class is a state: register for the aggregate |
 | A fixed order between two integration events of one dispatch | One mapper class that announces both. Otherwise those of mappings come before those of mappers |
@@ -184,14 +186,18 @@ Say why, where the reader looks for the announcement:
 #### Several integration events from one domain event
 
 Two calls, independent of each other, so they can stand in two slices
-([`CancelOrder.cs`](../../samples/NEvo.Documentation.Samples/Ordering/CancelOrder.cs)):
+([`CancelOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/CancelOrder.cs)):
 
 ```csharp
 // Two independent mappings of one event. The second needs the lines, which the event does not carry.
 public static IServiceCollection AddCancelOrder(this IServiceCollection services) => services
     .AddIntegrationEventMapping<Order, OrderCancelled, OrderWasCancelled>(e => new(e.Order))
-    .AddIntegrationEventMapping<Order, OrderCancelled, GoodsReleased>((order, e) => new(e.Order, [.. order.Lines]));
+    .AddIntegrationEventMapping<Order, OrderCancelled, GoodsReleased>(
+        (order, e) => new(e.Order, [.. order.Lines.Select(line => new OrderLineDto(line.Product, line.Quantity))]));
 ```
+
+A contract takes primitive values and types of its own, such as `OrderLineDto`, never a type of the domain
+([`Contracts.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/Contracts.cs)).
 
 A mapping that asks for the aggregate sees it **as it is after the handlers** of its domain events, not as it was when the
 event was raised. When the value of that moment matters, put it into the domain event. Event sourcing cannot use this form:
@@ -200,7 +206,7 @@ it does not compile. If an aggregate that collects events is dispatched by its e
 #### A mapper: join or summarize
 
 A mapper sees all events of one dispatch. It is an ordinary scoped class, so it can use services from its constructor
-([`PlaceOrder.cs`](../../samples/NEvo.Documentation.Samples/Ordering/PlaceOrder.cs)):
+([`PlaceOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/PlaceOrder.cs)):
 
 ```csharp
 /// <summary>A header with its lines: the warehouse can pack only a complete order, so it gets one event and not one per line.</summary>
@@ -208,7 +214,7 @@ internal sealed class OrderWithLinesMapper : IIntegrationEventMapper<Order>
 {
     public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
     {
-        var lines = raised.OfType<LineAdded>().Select(line => new OrderLine(line.Product, line.Quantity)).ToList();
+        var lines = raised.OfType<LineAdded>().Select(line => new OrderLineDto(line.Product, line.Quantity)).ToList();
         foreach (var placed in raised.OfType<OrderPlaced>())
         {
             yield return new OrderWasPlaced(placed.Order, placed.Customer, lines);
@@ -217,16 +223,41 @@ internal sealed class OrderWithLinesMapper : IIntegrationEventMapper<Order>
 }
 ```
 
+#### A mapper that also gets the aggregate
+
+Several products removed in one dispatch are one change for the warehouse, which needs the lines that are left. The events
+do not carry them ([`ChangeOrder.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs)):
+
+```csharp
+internal sealed class ChangedOrderMapper : IAggregateIntegrationEventMapper<Order>
+{
+    public IEnumerable<Event> Map(Order order, IReadOnlyList<IDomainEvent> raised)
+    {
+        if (raised.OfType<ProductRemoved>().Any())
+        {
+            yield return new OrderWasChanged(order.Id, [.. order.Lines.Select(line => new OrderLineDto(line.Product, line.Quantity))]);
+        }
+    }
+}
+```
+
+It is registered with `AddAggregateIntegrationEventMapper<Order, ChangedOrderMapper>()`. It sees the aggregate after the
+handlers, and like a mapping with the aggregate it does not work for event sourcing.
+
+The example does not leave out a cancelled order. Removing a product and cancelling the order in one dispatch announces
+`OrderWasChanged` after `OrderWasCancelled`, because mappers run after mappings, so dispatch the two separately.
+
 #### Registration, inheritance and order
 
 Each slice registers what it announces, any number of mappings and mappers, and the module puts the slices together
-([`OrderingModule.cs`](../../samples/NEvo.Documentation.Samples/Ordering/OrderingModule.cs)):
+([`OrderingModule.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/OrderingModule.cs)):
 
 ```csharp
 public static IServiceCollection AddOrdering(this IServiceCollection services) => services
     .AddDomainEvents()
     .AddPlaceOrder()      // PlaceOrder.cs: AddIntegrationEventMapper<Order, OrderWithLinesMapper>()
     .AddCancelOrder()
+    .AddChangeOrder()
     .AddMoveStock();
 ```
 
@@ -237,14 +268,14 @@ public static IServiceCollection AddOrdering(this IServiceCollection services) =
 - **The same registration twice is refused**, also across a base and a derived class, because it would publish twice. The
   usual cause is a module that is registered twice.
 - **Order:** first the mappings, in the order the events were raised (for one event: base class first, then by
-  registration), then the mappers, base class first, then by registration. So an order that is placed and cancelled in one
+  registration), then the mappers of both kinds, base class first, then by registration. So an order that is placed and cancelled in one
   dispatch announces `OrderWasCancelled`, a mapping, before `OrderWasPlaced`, from a mapper. When a receiver depends on the
   order, let one mapper announce both.
 - A mapping or mapper that returns `null` fails the dispatch, and nothing is published.
 
 #### The group of a mapper is one dispatch
 
-[`StockSummaryMapper`](../../samples/NEvo.Documentation.Samples/Ordering/MoveStock.cs) turns the `StockMoved` events of
+[`StockSummaryMapper`](../../examples/Concepts/NEvo.Examples.Concepts/Ordering/MoveStock.cs) turns the `StockMoved` events of
 one dispatch into one `StockLevelChanged`:
 
 | How you dispatch twenty moves | What others receive |
@@ -258,7 +289,7 @@ A summary **across commands**, such as "the last reading of a sensor in every ho
 domain event handler collect the readings in a state of its own, and let a job or a command announce the result.
 
 **Test what each module announces.** Dispatch the aggregate with a publisher that records, as
-[`OrderingSampleTests`](../../tests/NEvo.Documentation.Samples.Tests/OrderingSampleTests.cs) does. It is the contract
+[`OrderingExampleTests`](../../tests/NEvo.Examples.Concepts.Tests/OrderingExampleTests.cs) does. It is the contract
 other modules build on.
 
 ### 7. Rely on the life of a domain event
@@ -381,7 +412,9 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 ```
 
 - **A custom check does not cover EF Core.** Every `DbContext` that stores aggregates still needs
-  `AddDomainEventCheck<TDbContext>()`, also next to a custom check.
+  `AddDomainEventCheck<TDbContext>()`, also next to a custom check. The host does not start when a `DbContext` in NEvo
+  transactions stores such aggregates without it, while `AddDomainEvents()` is used and `RequireUndispatchedEventCheck`
+  is on.
 - **A validator only validates.** It changes no data, sends nothing and calls no other system.
 - **Its rollback is local.** It undoes what this transaction stored, not what another system did. That is compensation.
 - It is asked in the scope that opened the transaction. A repository of a nested scope has to share what it noted, for
@@ -394,8 +427,6 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 - Work outside a NEvo transaction, or a transaction opened directly on `IEfTransactionCoordinator`.
 - A host in which nothing of this is registered: aggregates work, but nobody dispatches and nobody checks.
 - Pooled `DbContext` types, which are not supported.
-- A `DbContext` without `AddDomainEventCheck` in a host that has only a custom check. The host starts, because it has a
-  check, but that check covers only its own store.
 
 ### 10. Pick patterns
 
@@ -403,15 +434,15 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 |---|---|---|---|
 | Entity | Plain class. `IEntity<TId>` is optional | Identity is a property; nothing in NEvo needs a base class | [`Claim`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Claim.cs), [`Maintenance`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Maintenance.cs) |
 | Aggregate root | Framework: `AggregateRoot<TId>` | It replaces the list of events, its reading and its emptying in every aggregate | [`Room`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Room.cs) |
-| Value object | Application code: a record | C# records already compare by value. Keep the constructor private and validate in a factory | [`Period`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Period.cs), [`Money`](../../samples/NEvo.Documentation.Samples/Patterns/Money.cs) |
+| Value object | Application code: a record | C# records already compare by value. Keep the constructor private and validate in a factory | [`Period`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Period.cs), [`Money`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Money.cs) |
 | Strongly typed id | Framework: `ITypedId`, `ConvertTypedIds` | It stops swapped ids and needs one converter for all of them | [`Ids.cs`](../../examples/BookingSystem/NEvo.Booking.Availability.Domain/Ids.cs) |
 | Domain event | Framework: `IDomainEvent`, dispatcher, check | Order, failures and forgotten events are the same work everywhere | [`ReservationEvents.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/ReservationEvents.cs) |
 | Integration event | Framework: `Event`, mappings, mappers | It keeps private events private and uses the delivery NEvo has | [`PeriodGivenUp`](../../examples/BookingSystem/NEvo.Booking.Reservations.Contracts/PeriodGivenUp.cs) |
-| Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../samples/NEvo.Documentation.Samples/Patterns/MoneyTransfer.cs) |
-| Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../samples/NEvo.Documentation.Samples/Patterns/TransferFeePolicy.cs) |
-| Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../samples/NEvo.Documentation.Samples/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
-| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load through the permission, so no caller forgets it | [`WalletPersistence.cs`](../../samples/NEvo.Documentation.Samples/Patterns/WalletPersistence.cs), [`ReservationPersistence.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationPersistence.cs) |
-| Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../samples/NEvo.Documentation.Samples/Patterns/WalletSpecifications.cs) |
+| Domain service | Application code: a plain class | For a rule of two aggregates that belongs to neither | [`MoneyTransfer`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/MoneyTransfer.cs) |
+| Domain policy | Application code: an interface of your own | For a rule that varies; the host picks one | [`TransferFeePolicy`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/TransferFeePolicy.cs) |
+| Factory | Application code: a static method | A class is worth it only when making the object needs services or other data | [`Wallet.Open`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/Wallet.cs), [`Reservation.Reserve`](../../examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs) |
+| Repository | Application code: extension methods on the `DbContext`. A generic repository is not recommended | The `DbContext` already is one. Load through the permission, so no caller forgets it | [`WalletPersistence.cs`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletPersistence.cs), [`ReservationPersistence.cs`](../../examples/BookingSystem/NEvo.Booking.Reservations/ReservationPersistence.cs) |
+| Specification | Application code: a named expression. A base class is not recommended | An expression translates to SQL as it is | [`WalletSpecifications`](../../examples/Concepts/NEvo.Examples.Concepts/Patterns/WalletSpecifications.cs) |
 
 ## Constraints and failure modes
 
@@ -427,7 +458,7 @@ services.AddCustomDomainEventCheck<RoomFilesCheck>();
 
 ## Verification
 
-`dotnet test tests/NEvo.Documentation.Samples.Tests` runs the shop and wallet samples, and
+`dotnet test tests/NEvo.Examples.Concepts.Tests` runs the shop and wallet examples, and
 `dotnet test tests/NEvo.Booking.Tests` the booking system. In your application, a test that dispatches an aggregate and
 checks the published events confirms the mappings.
 

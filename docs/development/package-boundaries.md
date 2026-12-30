@@ -87,8 +87,10 @@ reference each other. What they share, the exceptions and an internal marker say
 
 Internal access (`InternalsVisibleTo`) crosses packages in these places for domain events: `NEvo.Messaging` to
 `NEvo.Messaging.Ddd` (the in-process message), `NEvo.EntityFramework` to `NEvo.Ddd.EntityFramework` (contexts of a
-transaction), `NEvo.Ddd` to both (the marker) and `NEvo.Messaging.Ddd` to `NEvo.Ddd.EventSourcing` (registration of the
-dispatcher).
+transaction), `NEvo.Ddd` to both (the marker and `DomainEventCheckedStore`, the list of checked stores), `NEvo.Transactions`
+to `NEvo.EntityFramework` and `NEvo.Messaging.Ddd` (`ITransactionalStoreEntityTypes`, the entity types of the transactional
+stores, which the start-up check of the dispatcher reads) and `NEvo.Messaging.Ddd` to `NEvo.Ddd.EventSourcing`
+(registration of the dispatcher).
 
 ### Naming rule
 
@@ -147,6 +149,6 @@ require owner approval before being added to `Directory.Packages.props`.
 `NEvo.Messaging.EntityFramework.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Iam.Tests`,
 `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests`,
 `NEvo.Messaging.Audit.Tests`, `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Booking.Tests`, the `NEvo.Transactions*.Tests` projects and
-`NEvo.Documentation.Samples.Tests`. Outside tests it is used by the non-packable `samples/NEvo.Documentation.Samples`
+`NEvo.Examples.Concepts.Tests`. Outside tests it is used by the non-packable `examples/Concepts/NEvo.Examples.Concepts`
 project, by `NEvo.Booking.Monolith` (its IAM database) and by `examples/IamConsole`. Production EF packages use relational APIs
 and leave the provider to the application.

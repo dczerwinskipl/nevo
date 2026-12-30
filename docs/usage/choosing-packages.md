@@ -53,7 +53,7 @@ See [Cross-service messaging](cross-service-messaging.md).
   EF database provider in the application.
 
 Registration is in `Registration.Common` of the
-[samples](../../samples/NEvo.Documentation.Samples/Registration.cs); several contexts on one
+[concept examples](../../examples/Concepts/NEvo.Examples.Concepts/Registration.cs); several contexts on one
 connection are in [Persistence development](../development/persistence-development.md#transaction-ownership).
 
 ### Domain-driven design
