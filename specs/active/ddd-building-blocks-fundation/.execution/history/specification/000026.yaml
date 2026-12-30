@@ -1,0 +1,133 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown
+attempt: 4
+sequence: 26
+startedAt: 2026-12-30T19:25:46.675Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+hostData:
+  kind: agent-attempt
+  attemptId: ca76bfdd-5771-4301-89c4-57c15bbf976d
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-30T19:34:56.092Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+requestDigest: 3ce1ec9c4efbce3cb9e8316e3aac8b4026d71e805aabcf384accd3b5e9d8efb6
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    # Breakdown Attempt 4 Summary
+
+    Created three cohesive, dependency-ordered Tasks covering all four open agent notes (`51cc79bd`, `4e81f6db`, `872c8233`, `6b1ce8a7`) following owner approval of options **1A, 2A, and 3A**, without altering any completed Task.
+
+    ## Owner decisions recorded (D39–D41)
+    Updated `decisions.md`, `architecture.md`, and `api-draft.md`:
+    - **D39 (1A):** Add `IAggregateIntegrationEventMapper<in TAggregate>` (`where TAggregate : IDomainEventSource`) and `AddAggregateIntegrationEventMapper<TAggregate, TMapper>()` alongside `IIntegrationEventMapper<TAggregate>` with the same additive inheritance, ordering, duplicate detection, null refusal, and rollback handling.
+    - **D40 (2A):** Close the custom-check + unchecked EF Core `DbContext` startup gap via a minimal internal seam in `NEvo.Transactions` (zero new public API, no DDD or EF Core knowledge in `NEvo.Transactions`, implemented by `NEvo.EntityFramework`, consumed by `NEvo.Messaging.Ddd`) and an internal checked-store marker in `NEvo.Ddd`.
+    - **D41 (3A):** Retire `samples/` and consolidate non-redundant concept examples under `examples/Concepts/NEvo.Examples.Concepts` + `tests/NEvo.Examples.Concepts.Tests`, keeping existing application examples as primary references and separating public integration event contracts from domain types (`GoodsReleased`, `OrderWasPlaced`).
+
+    ## Drafted Tasks (3 total: 2 `implementation`, 1 `documentation`)
+
+    1. **`add-aggregate-batch-mapper-and-close-ef-check-gap`** (`implementation`, depends on completed `add-mapping-api-and-custom-check`) — implements D39 (`IAggregateIntegrationEventMapper<TAggregate>` + `AddAggregateIntegrationEventMapper`) and D40 (closing the custom-check unchecked-`DbContext` startup gap), with full unit, integration, and package-boundary tests.
+    2. **`consolidate-examples-and-fix-review-tests`** (`implementation`, depends on `add-aggregate-batch-mapper-and-close-ef-check-gap`) — consolidates `samples/` into `examples/Concepts/NEvo.Examples.Concepts` + `tests/NEvo.Examples.Concepts.Tests` (D41), decouples Ordering public integration events from domain `OrderLine` and adds an aggregate-aware batch mapper example, renames `DocumentsApprovalTests.DocumentEventMapper_DocumentApproved_PublishesOnlyDocumentWasApproved` (`6b1ce8a7`), and fixes the timing race in `ServicesFailureTests.Outbox_MissingTable_FailsPublishingRequestsAndDeliversLater` (`872c8233`).
+    3. **`update-docs-for-consolidated-examples-and-pr-summary`** (`documentation`, depends on `consolidate-examples-and-fix-review-tests`) — fixes `docs/templates/guide-doc-template.md` (`type: guide` -> `type: product`, `4e81f6db`), updates all `docs/` and root `README.md` links from `samples/` to `examples/`, documents D39 & D40 and consolidated example guidelines, refreshes `docs/index.generated.md`, and produces the complete PR description (verification results, documentation impact, breaking changes).
+
+    ## Agent notes resolved
+    - `51cc79bd-7740-82fa-ad2f-41c7eecd79da`: resolved `task-created` targeting `add-aggregate-batch-mapper-and-close-ef-check-gap` (spanning all three ordered Tasks `add-aggregate-batch-mapper-and-close-ef-check-gap` -> `consolidate-examples-and-fix-review-tests` -> `update-docs-for-consolidated-examples-and-pr-summary`).
+    - `6b1ce8a7-ba5a-816f-8e3c-dff0c013fd04`: resolved `task-created` targeting `consolidate-examples-and-fix-review-tests`.
+    - `872c8233-dacd-8506-8a6f-f44b94c90823`: resolved `task-created` targeting `consolidate-examples-and-fix-review-tests`.
+    - `4e81f6db-de2c-8dad-a6fe-ceed09a18124`: resolved `task-created` targeting `update-docs-for-consolidated-examples-and-pr-summary`.
+
+    ## Checks run
+    - `nevo-specflow specs documents validate 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b`: valid.
+    - `nevo-specflow notes list 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b --status open --specification`: none open.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F42
+        change: addressed
+        text: Task add-mapping-api-and-custom-check already completed after breakdown-review attempt 3 delivered note 1f05c002 directly to it, placing the non-host state-mapping check before store writes without changing public constructors.
+      - id: F43
+        change: addressed
+        text: Task simplify-framework-code-and-conventions already completed after breakdown-review attempt 3 delivered note 29818c19 directly to it, running full solution dotnet test.
+      - id: F44
+        change: addressed
+        text: Tasks A, B, and C already completed after breakdown-review attempt 3 delivered note 8cf57330. All new attempt 4 Tasks include exact targeted section references in their context.

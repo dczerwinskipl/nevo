@@ -1,0 +1,49 @@
+schemaVersion: 1
+id: add-aggregate-batch-mapper-and-close-ef-check-gap
+title: Add aggregate-aware batch mappers and close custom-check EF Core gap
+type: implementation
+status: draft
+dependsOn:
+  - add-mapping-api-and-custom-check
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: the-check-before-the-commit
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: 2-nevo-messaging-ddd
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: error-cancellation-contracts
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    section: package-boundaries/rules
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Ddd/ServiceCollectionExtensions.cs
+    required: true
+  - kind: path
+    path: src/NEvo.Messaging.Ddd/DomainEventStartupValidator.cs
+    required: true
+  - kind: path
+    path: src/NEvo.Ddd.EntityFramework/DomainEventCheckStartupValidator.cs
+    required: true

@@ -17,7 +17,7 @@ New and changed public types for Model C ([decisions](decisions.md)). How the pa
 | Package | Public types | References |
 |---|---|---|
 | **`NEvo.Ddd`** | `IDomainEvent`, `IEntity<TId>`, `IAggregateRoot<TId>`, `IDomainEventSource`, `AggregateRoot<TId>`, `ITypedId<TSelf, TValue>`, `Refusal`, `DomainEventConfigurationException`, `UndispatchedDomainEventsException` | **None**, neither project nor package |
-| **`NEvo.Messaging.Ddd`** | `IDomainEventHandler<TEvent>`, `IDomainEventDispatcher`, `IIntegrationEventMapper<TAggregate>`, `DomainEventOptions`, `RefusalExtensions`; registration | `NEvo.Ddd`, `NEvo.Messaging` |
+| **`NEvo.Messaging.Ddd`** | `IDomainEventHandler<TEvent>`, `IDomainEventDispatcher`, `IIntegrationEventMapper<TAggregate>`, `IAggregateIntegrationEventMapper<TAggregate>`, `DomainEventOptions`, `RefusalExtensions`; registration | `NEvo.Ddd`, `NEvo.Messaging` |
 | **`NEvo.Ddd.EntityFramework`** | Registration; `ConvertTypedIds` | `NEvo.Ddd`, `NEvo.EntityFramework` |
 | `NEvo.Transactions` | `ITransactionValidator` | Unchanged |
 | `NEvo.Messaging` | None added. `DomainEventAttribute` removed | Unchanged |
@@ -116,6 +116,12 @@ public interface IDomainEventHandler<in TEvent> where TEvent : IDomainEvent
 public interface IIntegrationEventMapper<TAggregate>
 {
     IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised);
+}
+
+/// <summary>Turns the domain events of one dispatch into integration events using both the aggregate (after handlers ran) and all raised events. For state-based aggregates.</summary>
+public interface IAggregateIntegrationEventMapper<in TAggregate> where TAggregate : IDomainEventSource
+{
+    IEnumerable<Event> Map(TAggregate aggregate, IReadOnlyList<IDomainEvent> raised);
 }
 
 public interface IDomainEventDispatcher
@@ -247,6 +253,11 @@ IServiceCollection AddIntegrationEventMapper<TAggregate, TMapper>(this IServiceC
     where TAggregate : class
     where TMapper : class, IIntegrationEventMapper<TAggregate>;
 
+// A batch mapper that also sees the aggregate (after domain event handlers ran). For aggregates that collect their events.
+IServiceCollection AddAggregateIntegrationEventMapper<TAggregate, TMapper>(this IServiceCollection services)
+    where TAggregate : class, IDomainEventSource
+    where TMapper : class, IAggregateIntegrationEventMapper<TAggregate>;
+
 // Your own check for undispatched events, when aggregates are not stored with EF Core.
 IServiceCollection AddCustomDomainEventCheck<TValidator>(this IServiceCollection services)
     where TValidator : class, ITransactionValidator;
@@ -259,16 +270,16 @@ IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection servi
 |---|---|---|
 | `AddDomainEvents()` | Once per module with aggregates that collect events (parameterless). Pass `configure` only from the host, because `DomainEventOptions` applies to the whole host. Not needed for event sourcing | Same options object, `configure` runs again |
 | `AddIntegrationEventMapping` | Once per integration event that a domain event becomes, from any place of the module, so each slice can add its own. The form with the aggregate gets it as it is after the handlers of its events, which can be later than the event | Throws `DomainEventConfigurationException` for the same three types, also across base and derived aggregate |
-| `AddIntegrationEventMapper` | Once per mapper, when a result depends on several events, or one event becomes several of the same type. An aggregate can have any number, next to its mappings. The mapper is scoped | Throws `DomainEventConfigurationException` for the same mapper, also across base and derived aggregate |
+| `AddIntegrationEventMapper` / `AddAggregateIntegrationEventMapper` | Once per mapper, when a result depends on several events, or one event becomes several of the same type (the aggregate-aware form also receives the post-handler aggregate for state-based aggregates). An aggregate can have any number, next to its mappings. Scoped | Throws `DomainEventConfigurationException` for the same mapper, also across base and derived aggregate |
 | `AddDomainEventCheck<TDbContext>()` | Once per `DbContext` that stores aggregates which collect events. The context must take part in NEvo transactions (`AddTransactionalDbContext`). Not for pooled contexts | No effect |
-| `AddCustomDomainEventCheck<TValidator>()` | Once per own check, for aggregates in another store. It covers only that store: every `DbContext` that stores aggregates still needs `AddDomainEventCheck`, and as long as no context has it, nothing reports that. The validator is scoped | No effect |
+| `AddCustomDomainEventCheck<TValidator>()` | Once per own check, for aggregates in another store. It covers only that store: every transactional `DbContext` that stores aggregates still needs `AddDomainEventCheck`, which startup validation enforces even when a custom check is registered (D40). The validator is scoped | No effect |
 | Domain event handler | Like every handler: `services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(X)))` | – |
 
-**Errors at start and registration.** Every mistake below throws `DomainEventConfigurationException` (from `NEvo.Ddd`, used by both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`). The host reports all problems of a startup group at once. Without a generic host, the first dispatch reports those of the first five startup rows, and event sourcing also checks its last two startup rows (events deriving from `Event`, and mappings or mappers for a state).
+**Errors at start and registration.** Every mistake below throws `DomainEventConfigurationException` (from `NEvo.Ddd`, used by both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`). The host reports all problems of a startup group at once. Without a generic host, the first dispatch reports those of the first five startup rows (plus unchecked transactional EF Core contexts when `AddDomainEvents()` is active — D40), and event sourcing also checks its last two startup rows (events deriving from `Event`, and mappings or mappers for a state).
 
 | Situation | Applies to |
 |---|---|
-| `AddIntegrationEventMapping` or `AddIntegrationEventMapper` with an aggregate that is an interface, or a class implementing neither `IDomainEventSource` nor `IAggregateRoot<TId>` | All (at registration) |
+| `AddIntegrationEventMapping`, `AddIntegrationEventMapper` or `AddAggregateIntegrationEventMapper` with an aggregate that is an interface, or a class implementing neither `IDomainEventSource` nor `IAggregateRoot<TId>` | All (at registration) |
 | `AddIntegrationEventMapping` for a domain event that is abstract or an interface | All (at registration) |
 | The same mapping (aggregate, domain event, integration event) or the same mapper of an aggregate twice; also when one is registered for a base class and one for a class derived from it | All (at registration) |
 | A domain event handler asks for `RequiresNew` or `Suppress`, by attribute or with `ForHandler<T>` | All (at start) |
@@ -276,7 +287,7 @@ IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection servi
 | A handler for an abstract event or an interface | All (at start) |
 | The outbox has a route for a domain event | All (at start) |
 | `AddDomainEvents()` without `AddDomainEventCheck` and without `AddCustomDomainEventCheck`, unless `RequireUndispatchedEventCheck = false` | Aggregates that collect events (at start) |
-| A `DbContext` in NEvo transactions stores an aggregate that collects events and has no check; or it has a check but takes part in no NEvo transaction | Hosts with at least one `AddDomainEventCheck` (at start) |
+| A `DbContext` in NEvo transactions stores an aggregate that collects events and has no `AddDomainEventCheck` (even when `AddCustomDomainEventCheck` is registered — D40); or it has a check but takes part in no NEvo transaction | Aggregates that collect events / hosts with `AddDomainEventCheck` (at start) |
 | A decision or `Apply` method uses an event that derives from `Event` | Aggregates registered with `AddEventSourcing` (at start) |
 | A mapping or mapper is registered for a class derived from an aggregate that is registered with `AddEventSourcing`, that is, for one of its states. Reported when no row above it applies | Aggregates registered with `AddEventSourcing` (at start) |
 

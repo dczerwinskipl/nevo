@@ -1,0 +1,24 @@
+schemaVersion: 3
+id: 6f1220e7-b171-800e-a9fa-7ecce08e4cc5
+noteId: 872c8233-dacd-8506-8a6f-f44b94c90823
+previous: null
+at: 2026-12-30T19:34:34.313Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 4
+  attemptId: ca76bfdd-5771-4301-89c4-57c15bbf976d
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Task consolidate-examples-and-fix-review-tests fixes the timing race before the outbox table rename in ServicesFailureTests.Outbox_MissingTable_FailsPublishingRequestsAndDeliversLater.
+  taskId: consolidate-examples-and-fix-review-tests
+  refs:
+    - path: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs
+  taskTitle: Consolidate samples into examples, decouple contracts, and fix review tests

@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: consolidate-examples-and-fix-review-tests
+title: Consolidate samples into examples, decouple contracts, and fix review tests
+type: implementation
+status: draft
+dependsOn:
+  - add-aggregate-batch-mapper-and-close-ef-check-gap
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: testing-strategy/conventions
+    required: true
+  - kind: path
+    path: samples/NEvo.Documentation.Samples/Ordering/CancelOrder.cs
+    required: true
+  - kind: path
+    path: samples/NEvo.Documentation.Samples/Ordering/Order.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.EventSourcingExample.Tests/DocumentsApprovalTests.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs
+    required: true

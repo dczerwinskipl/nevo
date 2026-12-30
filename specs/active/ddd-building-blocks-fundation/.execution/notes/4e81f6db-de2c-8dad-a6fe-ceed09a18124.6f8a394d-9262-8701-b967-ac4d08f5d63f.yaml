@@ -1,0 +1,24 @@
+schemaVersion: 3
+id: 6f8a394d-9262-8701-b967-ac4d08f5d63f
+noteId: 4e81f6db-de2c-8dad-a6fe-ceed09a18124
+previous: null
+at: 2026-12-30T19:34:35.026Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 4
+  attemptId: ca76bfdd-5771-4301-89c4-57c15bbf976d
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Task update-docs-for-consolidated-examples-and-pr-summary updates docs/templates/guide-doc-template.md from type: guide to type: product to match nevo-specflow docs check."
+  taskId: update-docs-for-consolidated-examples-and-pr-summary
+  refs:
+    - path: docs/templates/guide-doc-template.md
+  taskTitle: Update docs for consolidated examples, batch mappers, template fix, and PR summary

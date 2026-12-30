@@ -216,9 +216,9 @@ change tracker of a rolled back transaction anyway (*read*), so the next operati
 - an aggregate that no `DbContext` tracks or has saved, for example one loaded with `AsNoTracking`, or one kept in another store,
 - work outside a NEvo transaction, or a transaction opened directly on the EF coordinator,
 - a host in which nothing of this is registered. Aggregates work there, but nobody dispatches and nobody checks,
-- pooled `DbContext` types, which are not supported,
-- a `DbContext` without `AddDomainEventCheck` in a host that has only a custom check. The host starts, because it has a check, but that one covers only its own store. **Each `DbContext` that stores aggregates needs
-  `AddDomainEventCheck`, also next to a custom check.** As soon as one context has it, a missing one is reported at start.
+- pooled `DbContext` types, which are not supported.
+
+Any transactional `DbContext` storing `IDomainEventSource` aggregates without `AddDomainEventCheck<TDbContext>()` is caught at startup (and on first dispatch without a Generic Host) even when `AddCustomDomainEventCheck<TValidator>()` is registered (D40).
 
 **Aggregates in another store** (D37). The application writes its own check, an `ITransactionValidator`, and registers it with `AddCustomDomainEventCheck<TValidator>()`. The repository notes the aggregates it loads or
 saves; the check reports those that still have events, and takes the events off in `Abandon`. The host then starts without the EF Core check, and a host with both kinds of stores registers both (*run* with a
