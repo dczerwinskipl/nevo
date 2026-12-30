@@ -6,6 +6,7 @@ using NEvo.Booking.Reservations.Domain;
 using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Messaging.Ddd;
 
 namespace NEvo.Booking.Reservations;
 
@@ -43,8 +44,9 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
         FindReservations query, IMessageContext context, CancellationToken cancellationToken)
     {
         var found = authorizer.VisibleReservations(db, query.HotelId);
-        if (query.RoomId is { } roomId)
+        if (query.RoomId is { } id)
         {
+            var roomId = new RoomId(id);
             found = found.Where(reservation => reservation.RoomId == roomId);
         }
 
@@ -121,7 +123,7 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
                     .OrderBy(waiting => waiting.ConfirmBy <= now)
                     // Ascending for those that still have time, descending for those that ran out.
                     .ThenBy(waiting => waiting.ConfirmBy <= now ? -waiting.ConfirmBy.UtcTicks : waiting.ConfirmBy.UtcTicks)
-                    .ThenBy(waiting => waiting.Reservation.Id)
+                    .ThenBy(waiting => waiting.Reservation.Id.Value)
                     .Select(waiting => waiting.Reservation)
                     .Skip(Math.Max(query.Skip, 0))
                     .Take(ReservationList.PageSize(query.Take))
@@ -134,11 +136,14 @@ public sealed class GetReservationHandler(IAuthorizer authorizer, ReservationsDb
     : IQueryHandler<GetReservation, ReservationDto>
 {
     public Task<Either<Exception, ReservationDto>> HandleAsync(
-        GetReservation query, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.VisibleReservations(db, hotelId: null)
-            .Where(reservation => reservation.Id == query.ReservationId)
+        GetReservation query, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var id = new ReservationId(query.ReservationId);
+        return authorizer.VisibleReservations(db, hotelId: null)
+            .Where(reservation => reservation.Id == id)
             .SingleOrNoneAsync(cancellationToken)
             .RequireSome(() => new ReservationNotFoundException(query.ReservationId))
             .BindAsync(reservation => queries.ToPageAsync([reservation], total: 1, cancellationToken))
             .MapAsync(page => page.Items[0]);
+    }
 }

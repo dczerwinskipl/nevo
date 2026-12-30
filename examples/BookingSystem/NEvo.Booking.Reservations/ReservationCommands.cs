@@ -3,12 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Booking.Availability.Contracts;
-using NEvo.Booking.Reservations.Contracts;
 using NEvo.Booking.Reservations.Domain;
 using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
-using NEvo.Messaging.Events;
+using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Outbox;
 using static LanguageExt.Prelude;
 
@@ -42,17 +41,18 @@ public sealed class ReserveRoomHandler(
 {
     public async Task<Either<Exception, Unit>> HandleAsync(ReserveRoom command, IMessageContext context, CancellationToken cancellationToken)
     {
-        if (await db.Reservations.AnyAsync(reservation => reservation.Id == command.ReservationId, cancellationToken))
+        var id = new ReservationId(command.ReservationId);
+        if (await db.Reservations.AnyAsync(reservation => reservation.Id == id, cancellationToken))
         {
             return Refusals.ReservationAlreadyMade.ToException();
         }
 
-        var holdId = Guid.NewGuid();
+        var holdId = new HoldId(Guid.NewGuid());
         var timeToConfirm = options.Value.TimeToConfirm;
         return await Period.Create(command.Start, command.End)
             .Bind(period => Reservation.Reserve(
-                command.ReservationId, command.HotelId, command.RoomId, period, holdId, timeToConfirm, clock.GetUtcNow()))
-            .MapLeft(RefusalTranslation.ToException)
+                id, new HotelId(command.HotelId), new RoomId(command.RoomId), period, holdId, timeToConfirm, clock.GetUtcNow()))
+            .MapLeft(RefusalExtensions.ToException)
             .BindAsync(async reservation =>
             {
                 db.Reservations.Add(reservation);
@@ -60,7 +60,9 @@ public sealed class ReserveRoomHandler(
 
                 // The other module is asked last.
                 return await commands.HoldAsync(
-                    new HoldRoom(holdId, reservation.Id, reservation.HotelId, reservation.RoomId, command.Start, command.End, timeToConfirm),
+                    new HoldRoom(
+                        holdId.Value, reservation.Id.Value, reservation.HotelId.Value, reservation.RoomId.Value,
+                        command.Start, command.End, timeToConfirm),
                     () => UnitExt.DefaultEitherTask,
                     cancellationToken);
             });
@@ -68,50 +70,52 @@ public sealed class ReserveRoomHandler(
 }
 
 public sealed class ChangeReservationPeriodHandler(
-    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IEventPublisher events,
+    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IDomainEventDispatcher domainEvents,
     IOptions<ReservationOptions> options, TimeProvider clock)
     : ICommandHandler<ChangeReservationPeriod>
 {
     public Task<Either<Exception, Unit>> HandleAsync(ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken)
     {
-        var holdId = Guid.NewGuid();
+        var holdId = new HoldId(Guid.NewGuid());
         var timeToConfirm = options.Value.TimeToConfirm;
-        return authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+        return authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => Period.Create(command.Start, command.End)
                 .Bind(period => reservation.ProposePeriod(period, holdId, timeToConfirm, clock.GetUtcNow()))
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(earlier => db.SaveReservationAsync(cancellationToken)
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveReservationAsync(cancellationToken)
                     // The new period is held before an earlier proposal is given up. The other way round, a proposal that shares
                     // a day with the earlier one would be accepted in one host and refused between services.
                     .BindAsync(_ => commands.HoldAsync(
-                        new HoldRoom(holdId, reservation.Id, reservation.HotelId, reservation.RoomId, command.Start, command.End, timeToConfirm),
-                        () => events.GiveUpAsync(reservation.Id, earlier, cancellationToken),
+                        new HoldRoom(
+                            holdId.Value, reservation.Id.Value, reservation.HotelId.Value, reservation.RoomId.Value,
+                            command.Start, command.End, timeToConfirm),
+                        () => domainEvents.DispatchAsync(reservation, cancellationToken),
                         cancellationToken))));
     }
 }
 
-public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, ReservationsDbContext db, IEventPublisher events)
+public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, ReservationsDbContext db, IDomainEventDispatcher domainEvents)
     : ICommandHandler<WithdrawPeriodChange>
 {
     public Task<Either<Exception, Unit>> HandleAsync(WithdrawPeriodChange command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => reservation.WithdrawProposal()
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(withdrawn => db.SaveReservationAsync(cancellationToken)
-                    .BindAsync(_ => events.GiveUpAsync(reservation.Id, withdrawn, cancellationToken))));
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
+                .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken)));
 }
 
 public sealed class ConfirmReservationHandler(
-    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IEventPublisher events)
+    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IDomainEventDispatcher domainEvents)
     : ICommandHandler<ConfirmReservation>
 {
     public Task<Either<Exception, Unit>> HandleAsync(ConfirmReservation command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => reservation.Confirm()
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(confirmation => db.SaveReservationAsync(cancellationToken)
-                    .BindAsync(_ => events.GiveUpAsync(reservation.Id, confirmation.GivenUpHoldId, cancellationToken))
-                    .BindAsync(_ => ConfirmClaimAsync(new ConfirmClaim(confirmation.HoldId), cancellationToken))));
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
+                .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken))
+                .BindAsync(_ => ConfirmClaimAsync(new ConfirmClaim(reservation.HoldId.Value), cancellationToken)));
 
     private async Task<Either<Exception, Unit>> ConfirmClaimAsync(ConfirmClaim ask, CancellationToken cancellationToken)
     {
@@ -124,15 +128,15 @@ public sealed class ConfirmReservationHandler(
     }
 }
 
-public sealed class CancelReservationHandler(IAuthorizer authorizer, ReservationsDbContext db, IEventPublisher events)
+public sealed class CancelReservationHandler(IAuthorizer authorizer, ReservationsDbContext db, IDomainEventDispatcher domainEvents)
     : ICommandHandler<CancelReservation>
 {
     public Task<Either<Exception, Unit>> HandleAsync(CancelReservation command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => reservation.Cancel()
-                .MapLeft(RefusalTranslation.ToException)
+                .MapLeft(RefusalExtensions.ToException)
                 .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
-                .BindAsync(_ => events.PublishAsync(new ReservationCancelled(reservation.Id), cancellationToken)));
+                .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken)));
 }
 
 internal static class HoldingARoom
@@ -156,10 +160,4 @@ internal static class HoldingARoom
 
         return result;
     }
-
-    public static Task<Either<Exception, Unit>> GiveUpAsync(
-        this IEventPublisher events, Guid reservationId, Option<Guid> holdId, CancellationToken cancellationToken) =>
-        holdId.Match(
-            Some: id => events.PublishAsync(new PeriodGivenUp(reservationId, id), cancellationToken),
-            None: () => UnitExt.DefaultEitherTask);
 }

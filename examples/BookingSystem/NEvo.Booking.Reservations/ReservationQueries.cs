@@ -74,7 +74,13 @@ internal static class ReservationList
     public static AuthorizedQuery<Reservation> VisibleReservations(this IAuthorizer authorizer, ReservationsDbContext db, Guid? hotelId)
     {
         var visible = authorizer.For<ReadReservations>().Query(db.Reservations.AsNoTracking());
-        return hotelId is { } id ? visible.Where(reservation => reservation.HotelId == id) : visible;
+        if (hotelId is not { } id)
+        {
+            return visible;
+        }
+
+        var hotel = new HotelId(id);
+        return visible.Where(reservation => reservation.HotelId == hotel);
     }
 
     /// <summary>
@@ -84,7 +90,7 @@ internal static class ReservationList
     public static async Task<Either<Exception, ReservationPage>> ToPageAsync(
         this IQueryDispatcher queries, IReadOnlyList<Reservation> reservations, int total, CancellationToken cancellationToken)
     {
-        var names = await queries.RoomNamesAsync(reservations.Select(r => r.RoomId).Distinct().ToList(), cancellationToken);
+        var names = await queries.RoomNamesAsync(reservations.Select(r => r.RoomId.Value).Distinct().ToList(), cancellationToken);
         return new ReservationPage(reservations.Select(reservation => ToDto(reservation, names)).ToList(), total);
     }
 
@@ -103,10 +109,10 @@ internal static class ReservationList
     }
 
     private static ReservationDto ToDto(Reservation reservation, IReadOnlyDictionary<Guid, string> names) => new(
-        reservation.Id,
-        reservation.HotelId,
-        reservation.RoomId,
-        names.GetValueOrDefault(reservation.RoomId),
+        reservation.Id.Value,
+        reservation.HotelId.Value,
+        reservation.RoomId.Value,
+        names.GetValueOrDefault(reservation.RoomId.Value),
         reservation.Period.Start,
         reservation.Period.End,
         reservation.Status.ToString(),

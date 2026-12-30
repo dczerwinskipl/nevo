@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Xml.Linq;
 using FluentAssertions;
+using NEvo.Ddd;
 
 namespace NEvo.Booking.Tests;
 
@@ -18,15 +20,36 @@ public sealed class ModuleReferenceTests
     public void TheModules_AreFound() => Modules.Should().Contain(["RoomManagement", "Availability", "Reservations"]);
 
     [Fact]
-    public void ADomain_ReferencesOnlyLanguageExt()
+    public void ADomain_ReferencesOnlyLanguageExt_AndAtMostNEvoDdd()
     {
         foreach (var module in Modules)
         {
             var domain = Project.Of($"NEvo.Booking.{module}.Domain")!;
 
             domain.Packages.Should().Equal(["LanguageExt.Core"], domain.Name);
-            domain.Projects.Should().BeEmpty(domain.Name);
+            domain.Projects.Select(p => p.Name).Should().BeSubsetOf(["NEvo.Ddd"], domain.Name);
             domain.Frameworks.Should().BeEmpty(domain.Name);
+        }
+    }
+
+    [Fact]
+    public void TheDomainOfReservations_ReferencesNEvoDdd() =>
+        Project.Of("NEvo.Booking.Reservations.Domain")!.Projects.Select(p => p.Name).Should().Equal("NEvo.Ddd");
+
+    [Fact]
+    public void TheDomainOfRoomManagement_UsesNoDddPackage() =>
+        Project.Of("NEvo.Booking.RoomManagement.Domain")!.WithEverythingItReferences()
+            .SelectMany(p => p.Projects.Select(r => r.Name).Concat(p.Packages))
+            .Should().NotContain(name => name.Contains("Ddd"));
+
+    [Fact]
+    public void AContractsProject_HasNoDomainEvent()
+    {
+        foreach (var module in Modules)
+        {
+            var contracts = Assembly.Load($"NEvo.Booking.{module}.Contracts");
+
+            contracts.GetTypes().Where(typeof(IDomainEvent).IsAssignableFrom).Should().BeEmpty(contracts.GetName().Name);
         }
     }
 

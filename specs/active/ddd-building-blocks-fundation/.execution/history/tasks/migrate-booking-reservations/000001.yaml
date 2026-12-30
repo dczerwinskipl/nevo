@@ -1,0 +1,117 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: migrate-booking-reservations
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T13:00:02.094Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: faed9a01-8a5e-48f9-82e2-a241a8b8c800
+hostData:
+  kind: agent-attempt
+  attemptId: 479a3132-ee73-4310-b7d5-91a8c18bb46b
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: b391b8da6ace502c1f65e9d213fb8e3b757995b194ddc946644181075a21c44e
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T13:17:39.737Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: faed9a01-8a5e-48f9-82e2-a241a8b8c800
+requestDigest: 848ab6f8602028849f94ce0af00adc018884316f390e238bfdd250374ef241b3
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - Domain: references `NEvo.Ddd` only besides `LanguageExt.Core`. New `Ids.cs` (`ReservationId`, `HotelId`, `RoomId`, `HoldId`) and `ReservationEvents.cs` (`HoldGivenUp`, `Cancelled`). `Reservation : AggregateRoot<ReservationId>` raises them; the local `Refusal` is deleted.
+    - Module: references `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`; handlers dispatch in the order of the task's table; new `ReservationEventMapper`; `AddReservations` registers domain events, the check and the mapper; `ConvertTypedIds`; permission binding casts to `Guid`. `RefusalTranslation` and `GiveUpAsync` are gone.
+    - F22 audit: the one in-memory sort by id (`WaitingPageAsync`) sorts by `.Value`. The other `OrderBy(Id)` calls run in the database, and `MyReservationRights` orders plain `Guid`s. No `Where` uses `.Value`.
+    - Tests: `ReservationTests` asserts domain events (one new case, cancel without a proposal), new `ReservationEventMapperTests` (3), `ModuleReferenceTests` updated. No change to Contracts, Api or migrations.
+
+    ## Verification (after the last change)
+    - `dotnet build`: 0 errors, 4 warnings, none from a file I changed.
+    - `dotnet test` of the whole solution: exit 0, 27 test projects, 2536 passed, 0 failed, 0 skipped. `NEvo.Booking.Tests` 408 passed.
+    - It contains the three filtered `NEvo.Booking.Tests` commands of task.md, which I did not run separately. `Category=SqlServer` tests ran, none skipped, including the pending-model-changes checks: no new migration needed.
+    - Not run: `nevo-specflow docs check` (no docs change), front-end checks (no front-end change).
+
+    ## Assumptions
+    1. `ProposePeriod`, `Confirm` and `WithdrawProposal` now return `Unit`; the `Confirmation` record is deleted. `ConfirmReservation` reads `reservation.HoldId` after the dispatch.
+    2. `Cancel` raises `HoldGivenUp` for the current hold and for a proposed one, then `Cancelled`, as the architecture table says.
+    3. The mapper stays `internal`, so the module has `InternalsVisibleTo NEvo.Booking.Tests` to test it.
+    4. `ModuleReferenceTests` lets every module domain reference at most `NEvo.Ddd` (so `migrate-booking-availability` needs no change of that rule), requires it for Reservations and forbids any DDD reference for RoomManagement.
+  artifacts: []
