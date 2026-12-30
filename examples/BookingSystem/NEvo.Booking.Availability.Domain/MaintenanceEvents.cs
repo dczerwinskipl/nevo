@@ -1,5 +1,8 @@
 namespace NEvo.Booking.Availability.Domain;
 
+// None of these is announced to other modules: maintenance claims a period in Availability itself, so no other module has
+// anything to do. Inside the module the audit trail listens.
+
 /// <summary>New maintenance claims a period of a room.</summary>
 public sealed record MaintenancePlanned(RoomId Room, MaintenanceId Maintenance) : IDomainEvent;
 

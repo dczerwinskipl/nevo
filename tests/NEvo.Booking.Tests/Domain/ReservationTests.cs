@@ -151,13 +151,11 @@ public class ReservationTests
     public void Cancel_EndsTheReservationAndItsProposal()
     {
         var reservation = AReservation();
-        var proposed = Propose(reservation);
+        Propose(reservation);
 
         reservation.Cancel().ShouldSucceed();
 
-        reservation.DomainEvents.Should().Equal(
-            new HoldGivenUp(reservation.Id, Hold), new HoldGivenUp(reservation.Id, proposed), new Cancelled(reservation.Id));
-
+        reservation.DomainEvents.Should().Equal(new Cancelled(reservation.Id));
         reservation.Status.Should().Be(ReservationStatus.Cancelled);
         reservation.Proposal.Should().BeNull();
     }
@@ -185,7 +183,7 @@ public class ReservationTests
 
         reservation.Cancel().ShouldSucceed();
 
-        reservation.DomainEvents.Should().Equal(new HoldGivenUp(reservation.Id, Hold), new Cancelled(reservation.Id));
+        reservation.DomainEvents.Should().Equal(new Cancelled(reservation.Id));
     }
 
     [Fact]

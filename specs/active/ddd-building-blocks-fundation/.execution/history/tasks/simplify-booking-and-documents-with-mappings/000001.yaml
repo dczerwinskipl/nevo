@@ -1,0 +1,119 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: simplify-booking-and-documents-with-mappings
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T17:56:00.244Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b2c4db84-efeb-48bb-8c7b-9c9c4107ba49
+hostData:
+  kind: agent-attempt
+  attemptId: e896bcdf-eada-4bc7-92cc-1ab2081c8136
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 33bb4060ab5222988efc1e27f251abfe070484dbd7eafbb5611580389ae4524a
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T18:05:31.915Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b2c4db84-efeb-48bb-8c7b-9c9c4107ba49
+requestDigest: b91162ab6c33d62fc0c2b128670be0c3a0fe11be30830cf37deeb98d7cbd2d98
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - B-1: `ReservationEventMapper.cs` replaced by `ReservationIntegrationEvents.cs` (called from `AddReservations()`); `Cancel()` raises only `Cancelled`.
+    - B-2: four `Reservation` methods use early returns; `EnsureNotCancelled` removed.
+    - B-3: `ProposeAsync`, `HoldAndGiveUpEarlierAsync`, `SaveAndHoldAsync`, `AskToHold`, `ReleaseOnFailureAsync` as in Example 4.
+    - B-4: `stillHaveTime` / `ranOut`, with a private `WaitsUntil`. B-5: `PlanAsync`, `isUsedElsewhere`. B-6: three ids named, early return in `FindRoomOfHoldAsync`.
+    - B-7: `DocumentIntegrationEvents.cs` already existed (with `DocumentEventMapper` in it); it now holds `AddDocumentIntegrationEvents()` with the comment. A `cref` in `DocumentEvents.cs` follows.
+    - Tests: the two named `ReservationTests` expect only `Cancelled`; `ReservationEventMapperTests` (3) replaced by `ReservationIntegrationEventTests` (1 test, both events through `AddReservations()`). No other existing test changed.
+
+    ## Added beyond the B list
+    - A comment in `Availability.Domain/MaintenanceEvents.cs` saying why its four events are not announced (checklist item 12 / D32). Comment only.
+
+    ## Verification
+    - `dotnet build --no-incremental`: 0 errors, 5 warnings, none in `examples`.
+    - `dotnet test` (whole solution, so it covers the task.md commands, `Category=SqlServer` included): 27 test projects, 0 failed, 0 skipped. `NEvo.Booking.Tests` 414, `NEvo.EventSourcingExample.Tests` 12. The filtered commands of task.md were not run separately.
+    - After that run only the `MaintenanceEvents.cs` comment changed; `dotnet build` again: 0 errors. Tests were not repeated.
+    - No file under `docs/` changed, so `docs check` was not run. `NEvo.Iam.AdminUi.Tests` (not in the solution) and front-end tests were not run.
+
+    ## Open
+    - `DocumentsApprovalTests.DocumentEventMapper_DocumentApproved_PublishesOnlyDocumentWasApproved` still names the removed class. It passes; D31 and the scope forbid editing it (recorded as a note).
+  artifacts: []

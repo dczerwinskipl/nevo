@@ -27,11 +27,15 @@ public sealed class HoldRoomHandler(AvailabilityDbContext db, TimeProvider clock
             return Refusals.RoomUnknown.ToException();
         }
 
+        var holdId = new HoldId(command.HoldId);
+        var reservationId = new ReservationId(command.ReservationId);
+        var hotelId = new HotelId(command.HotelId);
+
         // The sender has checked its period with its own rules, so an invalid one is its fault and not a business "no".
         return await Period.Create(command.Start, command.End)
             .MapLeft(refusal => (Exception)new ArgumentException(refusal.Message))
             .Bind(period => room
-                .Hold(new HoldId(command.HoldId), new ReservationId(command.ReservationId), new HotelId(command.HotelId), period, command.Duration, clock.GetUtcNow())
+                .Hold(holdId, reservationId, hotelId, period, command.Duration, clock.GetUtcNow())
                 .MapLeft(RefusalExtensions.ToException))
             .BindAsync(_ => db.SaveRoomAsync(cancellationToken));
     }
@@ -79,6 +83,11 @@ internal static class HoldLookup
             .Select(room => (RoomId?)room.Id)
             .SingleOrDefaultAsync(cancellationToken);
 
-        return roomId is { } found ? await db.RoomsWithClaims.SingleAsync(room => room.Id == found, cancellationToken) : null;
+        if (roomId is null)
+        {
+            return null;
+        }
+
+        return await db.RoomsWithClaims.SingleAsync(room => room.Id == roomId, cancellationToken);
     }
 }

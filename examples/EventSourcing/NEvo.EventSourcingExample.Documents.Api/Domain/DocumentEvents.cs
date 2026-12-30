@@ -4,7 +4,7 @@ namespace NEvo.EventSourcingExample.Documents.Api.Domain;
 
 /// <summary>
 /// A domain event of the document: a plain type, private to this service. What others have to know is an integration
-/// event, made by <see cref="DocumentEventMapper"/>.
+/// event, made by <see cref="DocumentIntegrationEvents"/>.
 /// </summary>
 public abstract record DocumentDomainEvent(Guid DocumentId) : IAggregateEvent<Document, Guid>
 {

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Booking.Availability.Contracts;
 using NEvo.Booking.Reservations.Domain;
-using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Ddd;
@@ -53,19 +52,19 @@ public sealed class ReserveRoomHandler(
             .Bind(period => Reservation.Reserve(
                 id, new HotelId(command.HotelId), new RoomId(command.RoomId), period, holdId, timeToConfirm, clock.GetUtcNow()))
             .MapLeft(RefusalExtensions.ToException)
-            .BindAsync(async reservation =>
-            {
-                db.Reservations.Add(reservation);
-                await db.SaveChangesAsync(cancellationToken);
+            .BindAsync(reservation => SaveAndHoldAsync(reservation, timeToConfirm, cancellationToken));
+    }
 
-                // The other module is asked last.
-                return await commands.HoldAsync(
-                    new HoldRoom(
-                        holdId.Value, reservation.Id.Value, reservation.HotelId.Value, reservation.RoomId.Value,
-                        command.Start, command.End, timeToConfirm),
-                    () => UnitExt.DefaultEitherTask,
-                    cancellationToken);
-            });
+    private async Task<Either<Exception, Unit>> SaveAndHoldAsync(
+        Reservation reservation, TimeSpan timeToConfirm, CancellationToken cancellationToken)
+    {
+        db.Reservations.Add(reservation);
+        await db.SaveChangesAsync(cancellationToken);
+
+        // The other module is asked last.
+        var hold = reservation.AskToHold(reservation.HoldId, reservation.Period, timeToConfirm);
+        return await commands.DispatchAsync(hold, cancellationToken)
+            .ReleaseOnFailureAsync(hold, commands);
     }
 }
 
@@ -74,24 +73,31 @@ public sealed class ChangeReservationPeriodHandler(
     IOptions<ReservationOptions> options, TimeProvider clock)
     : ICommandHandler<ChangeReservationPeriod>
 {
-    public Task<Either<Exception, Unit>> HandleAsync(ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken)
+    public Task<Either<Exception, Unit>> HandleAsync(ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken) =>
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
+            .BindAsync(reservation => Period.Create(command.Start, command.End)
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(period => ProposeAsync(reservation, period, cancellationToken)));
+
+    private Task<Either<Exception, Unit>> ProposeAsync(Reservation reservation, Period period, CancellationToken cancellationToken)
     {
         var holdId = new HoldId(Guid.NewGuid());
         var timeToConfirm = options.Value.TimeToConfirm;
-        return authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
-            .BindAsync(reservation => Period.Create(command.Start, command.End)
-                .Bind(period => reservation.ProposePeriod(period, holdId, timeToConfirm, clock.GetUtcNow()))
-                .MapLeft(RefusalExtensions.ToException)
-                .BindAsync(_ => db.SaveReservationAsync(cancellationToken)
-                    // The new period is held before an earlier proposal is given up. The other way round, a proposal that shares
-                    // a day with the earlier one would be accepted in one host and refused between services.
-                    .BindAsync(_ => commands.HoldAsync(
-                        new HoldRoom(
-                            holdId.Value, reservation.Id.Value, reservation.HotelId.Value, reservation.RoomId.Value,
-                            command.Start, command.End, timeToConfirm),
-                        () => domainEvents.DispatchAsync(reservation, cancellationToken),
-                        cancellationToken))));
+        var hold = reservation.AskToHold(holdId, period, timeToConfirm);
+
+        return reservation.ProposePeriod(period, holdId, timeToConfirm, clock.GetUtcNow())
+            .MapLeft(RefusalExtensions.ToException)
+            .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
+            .BindAsync(_ => HoldAndGiveUpEarlierAsync(hold, reservation, cancellationToken));
     }
+
+    // The new period is held before an earlier proposal is given up. The other way round, a proposal that shares a day with the
+    // earlier one would be accepted in one host and refused between services.
+    private Task<Either<Exception, Unit>> HoldAndGiveUpEarlierAsync(
+        HoldRoom hold, Reservation reservation, CancellationToken cancellationToken) =>
+        commands.DispatchAsync(hold, cancellationToken)
+            .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken))
+            .ReleaseOnFailureAsync(hold, commands);
 }
 
 public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, ReservationsDbContext db, IDomainEventDispatcher domainEvents)
@@ -144,14 +150,18 @@ internal static class HoldingARoom
     // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
     private static readonly TimeSpan CleanupTime = TimeSpan.FromSeconds(5);
 
+    /// <summary>What Availability is asked, so that nobody else gets the room in this period.</summary>
+    public static HoldRoom AskToHold(this Reservation reservation, HoldId holdId, Period period, TimeSpan duration) => new(
+        holdId.Value, reservation.Id.Value, reservation.HotelId.Value, reservation.RoomId.Value, period.Start, period.End, duration);
+
     /// <summary>
-    /// Holds the room, then runs <paramref name="then"/>. An error of either releases the hold, also when no answer says whether
-    /// there is one, and the first error is returned. A release that fails changes nothing: the hold ends by itself.
+    /// Releases the hold when it, or what followed it, failed, also when no answer says whether there is one. The failure is
+    /// returned unchanged. A release that fails changes nothing: the hold ends by itself.
     /// </summary>
-    public static async Task<Either<Exception, Unit>> HoldAsync(
-        this ICommandDispatcher commands, HoldRoom hold, Func<Task<Either<Exception, Unit>>> then, CancellationToken cancellationToken)
+    public static async Task<Either<Exception, Unit>> ReleaseOnFailureAsync(
+        this Task<Either<Exception, Unit>> holding, HoldRoom hold, ICommandDispatcher commands)
     {
-        var result = await commands.DispatchAsync(hold, cancellationToken).BindAsync(_ => then());
+        var result = await holding;
         if (result.IsLeft)
         {
             using var cleanup = new CancellationTokenSource(CleanupTime);

@@ -33,26 +33,30 @@ public sealed class PlanMaintenanceHandler(
     public Task<Either<Exception, Unit>> HandleAsync(PlanMaintenance command, IMessageContext context, CancellationToken cancellationToken)
     {
         var roomId = new RoomId(command.RoomId);
-        var maintenanceId = new MaintenanceId(command.MaintenanceId);
         return authorizer.For<ManageMaintenance>().Query(db.RoomsWithClaims)
             .Where(room => room.Id == roomId)
             .SingleOrNoneAsync(cancellationToken)
             .RequireSome(() => new RoomNotFoundException(command.RoomId))
-            .BindAsync(async room =>
-            {
-                // The domain sees the maintenance of this room only; an id is used once in all of them.
-                if (await db.Rooms.AnyAsync(
-                        other => other.Id != room.Id && other.Maintenances.Any(m => m.Id == maintenanceId), cancellationToken))
-                {
-                    return Refusals.MaintenanceAlreadyPlanned.ToException();
-                }
+            .BindAsync(room => PlanAsync(room, command, cancellationToken));
+    }
 
-                return await Period.Create(command.Start, command.End)
-                    .Bind(period => room.PlanMaintenance(maintenanceId, period, clock.GetUtcNow()))
-                    .MapLeft(RefusalExtensions.ToException)
-                    .BindAsync(_ => db.SaveRoomAsync(cancellationToken))
-                    .BindAsync(_ => domainEvents.DispatchAsync(room, cancellationToken));
-            });
+    private async Task<Either<Exception, Unit>> PlanAsync(Room room, PlanMaintenance command, CancellationToken cancellationToken)
+    {
+        var maintenanceId = new MaintenanceId(command.MaintenanceId);
+
+        // The domain sees the maintenance of this room only; an id is used once in all of them.
+        var isUsedElsewhere = await db.Rooms.AnyAsync(
+            other => other.Id != room.Id && other.Maintenances.Any(m => m.Id == maintenanceId), cancellationToken);
+        if (isUsedElsewhere)
+        {
+            return Refusals.MaintenanceAlreadyPlanned.ToException();
+        }
+
+        return await Period.Create(command.Start, command.End)
+            .Bind(period => room.PlanMaintenance(maintenanceId, period, clock.GetUtcNow()))
+            .MapLeft(RefusalExtensions.ToException)
+            .BindAsync(_ => db.SaveRoomAsync(cancellationToken))
+            .BindAsync(_ => domainEvents.DispatchAsync(room, cancellationToken));
     }
 }
 

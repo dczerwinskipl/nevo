@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: da3a0a13-22d9-8b66-bac4-22b75ddcecd3
+noteId: 8cf57330-8726-87ff-892f-5735a23ff828
+previous: null
+at: 2026-12-30T18:05:27.990Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e896bcdf-eada-4bc7-92cc-1ab2081c8136
+  sessionId: b2c4db84-efeb-48bb-8c7b-9c9c4107ba49
+  taskId: simplify-booking-and-documents-with-mappings
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Read Examples 3 to 5 of code-readability.md before the work and applied their target code and Must stay lists for B-2, B-3 and B-4.
+  refs:
+    - path: examples/BookingSystem/NEvo.Booking.Reservations.Domain/Reservation.cs
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs
+    - path: examples/BookingSystem/NEvo.Booking.Reservations/ScreenReservationQueries.cs

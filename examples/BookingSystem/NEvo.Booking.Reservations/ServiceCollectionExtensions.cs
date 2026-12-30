@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NEvo.Authorization;
 using NEvo.Booking.Reservations;
-using NEvo.Booking.Reservations.Domain;
 using NEvo.Messaging.Handling;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -20,7 +19,7 @@ public static class ReservationsServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddDomainEvents();
         services.AddDomainEventCheck<ReservationsDbContext>();
-        services.AddIntegrationEventMapper<Reservation, ReservationEventMapper>();
+        services.AddReservationIntegrationEvents();
         return services.Configure<MessageHandlerExtractorConfiguration>(extractor =>
         {
             extractor.Handlers.Add(typeof(ReserveRoomHandler));

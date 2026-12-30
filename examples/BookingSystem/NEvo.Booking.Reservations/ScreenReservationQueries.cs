@@ -118,18 +118,21 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
             .ToListAsync(cancellationToken)
             .BindAsync(open =>
             {
-                var page = open
-                    .Select(reservation => (Reservation: reservation, ConfirmBy: reservation.Proposal?.ConfirmBy ?? reservation.ConfirmBy))
-                    .OrderBy(waiting => waiting.ConfirmBy <= now)
-                    // Ascending for those that still have time, descending for those that ran out.
-                    .ThenBy(waiting => waiting.ConfirmBy <= now ? -waiting.ConfirmBy.UtcTicks : waiting.ConfirmBy.UtcTicks)
-                    .ThenBy(waiting => waiting.Reservation.Id.Value)
-                    .Select(waiting => waiting.Reservation)
+                var stillHaveTime = open.Where(reservation => WaitsUntil(reservation) > now)
+                    .OrderBy(WaitsUntil)
+                    .ThenBy(reservation => reservation.Id.Value);
+                var ranOut = open.Where(reservation => WaitsUntil(reservation) <= now)
+                    .OrderByDescending(WaitsUntil)
+                    .ThenBy(reservation => reservation.Id.Value);
+
+                var page = stillHaveTime.Concat(ranOut)
                     .Skip(Math.Max(query.Skip, 0))
                     .Take(ReservationList.PageSize(query.Take))
                     .ToList();
                 return queries.ToPageAsync(page, open.Count, cancellationToken);
             });
+
+    private static DateTimeOffset WaitsUntil(Reservation reservation) => reservation.Proposal?.ConfirmBy ?? reservation.ConfirmBy;
 }
 
 public sealed class GetReservationHandler(IAuthorizer authorizer, ReservationsDbContext db, IQueryDispatcher queries)
