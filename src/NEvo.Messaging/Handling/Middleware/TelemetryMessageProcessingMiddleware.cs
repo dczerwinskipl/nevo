@@ -11,8 +11,8 @@ public class TelemetryMessageProcessingMiddleware() : IMessageProcessingMiddlewa
     public async Task<Either<Exception, object>> ExecuteAsync(IMessage message, IMessageContext context, Func<Task<Either<Exception, object>>> next, CancellationToken cancellationToken)
     {
         var stopwatch = new Stopwatch();
-        using var activity = MessageProcessingSource.StartActivity($"Processing message: {message.GetType().FullName}", ActivityKind.Server);
-        activity?.SetTag("message", message.GetType().FullName);
+        using var activity = MessageProcessingSource.StartActivity($"Processing message: {InProcessMessage.TypeOf(message).FullName}", ActivityKind.Server);
+        activity?.SetTag("message", InProcessMessage.TypeOf(message).FullName);
 
         stopwatch.Start();
         var result = await next();

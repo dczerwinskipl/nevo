@@ -21,7 +21,8 @@ public sealed class EventProcessingOptions
         return this;
     }
 
-    public EventExecutionMode ResolveMode(Event @event) => ResolveMode(Check.Null(@event).GetType());
+    public EventExecutionMode ResolveMode(Event @event)
+        => Check.Null(@event) is IInProcessMessage ? EventExecutionMode.Sequential : ResolveMode(@event.GetType());
 
     private EventExecutionMode ResolveMode(Type eventType)
     {

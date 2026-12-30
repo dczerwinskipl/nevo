@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\NEvo.Ddd\NEvo.Ddd.csproj" />
+    <ProjectReference Include="..\NEvo.Messaging\NEvo.Messaging.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Event sourcing registers the dispatcher without the rules of aggregates that collect their events. -->
+    <InternalsVisibleTo Include="NEvo.Ddd.EventSourcing" />
+    <InternalsVisibleTo Include="NEvo.Messaging.Ddd.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,11 @@
+global using FluentAssertions;
+global using LanguageExt;
+global using Microsoft.Extensions.DependencyInjection;
+global using Moq;
+global using NEvo.Ddd;
+global using NEvo.Messaging.Context;
+global using NEvo.Messaging.Events;
+global using NEvo.Messaging.Handling;
+global using NEvo.Transactions;
+global using NEvo.Transactions.Extensibility;
+global using Xunit;

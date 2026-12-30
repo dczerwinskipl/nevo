@@ -1,0 +1,26 @@
+schemaVersion: 1
+id: ef34a343-2163-8d14-9ace-5afc9f2383a1
+kind: issue
+title: Audited domain event handlers are recorded under the internal envelope name
+body: |-
+  A domain event handler marked `[Audited]` without an operation name is recorded under the operation `DomainEventMessage\`1`, the internal envelope, not under the event type.
+
+  `AuditedHandlerSelector.Select` (`src/NEvo.Messaging.Audit/MessageAudit.cs`) takes `attribute?.Operation ?? message.GetType().Name`. `create-nevo-messaging-ddd` names the event type in telemetry and in execution scope names, but `NEvo.Messaging.Audit` is outside its scope and has no access to the internal in-process message.
+
+  Found by reading the code; not run. Until it is changed, give the operation a name: `[Audited("room.moved")]`. Booking does not need it for the planned maintenance audit if that handler writes its entry itself.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: bf19a5c0-a4cb-4c9c-9e93-e4480b41d3c9
+  sessionId: 06e8b7d6-38f6-4a90-85f3-4a6224291d24
+  taskId: create-nevo-messaging-ddd
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Audit/MessageAudit.cs
+    line: 69
+createdAt: 2026-12-30T12:36:11.753Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

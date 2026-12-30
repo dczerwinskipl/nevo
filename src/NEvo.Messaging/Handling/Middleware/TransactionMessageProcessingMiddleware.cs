@@ -87,7 +87,7 @@ public sealed class TransactionMessageProcessingMiddleware : IMessageProcessingM
         CancellationToken cancellationToken)
         => _engine.ExecuteBoundaryAsync(
             new BoundaryRequest(
-                message.GetType().Name,
+                InProcessMessage.TypeOf(message).Name,
                 policy,
                 active,
                 IsolateSuppress: !isParallelEvent,

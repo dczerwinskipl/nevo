@@ -53,7 +53,7 @@ public sealed class TransactionRetryMessageProcessingMiddleware : IMessageProces
         {
             var host = MessagingExecutionHost.ForMessage(message, context, next, MessageProcessingStage.TransactionRetry, _accessor,
                 prepareChild: child => child.GetFeature<PendingTransactionPolicy>().Value = (message, policy, parallel));
-            return await _engine.ExecuteChainAsync(message.GetType().Name, policy, ownsTransaction, host, cancellationToken);
+            return await _engine.ExecuteChainAsync(InProcessMessage.TypeOf(message).Name, policy, ownsTransaction, host, cancellationToken);
         }
         finally
         {
