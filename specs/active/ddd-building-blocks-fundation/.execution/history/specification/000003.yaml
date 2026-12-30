@@ -1,0 +1,233 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: options-review
+attempt: 1
+sequence: 3
+startedAt: 2026-12-30T08:29:50.882Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: 331fcd01-28c8-4346-a7f7-c75200f6d0b9
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T08:34:09.442Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: e3d658d8424f54487733aa2d01623e800b179c47f4556602c9e1ba394dd97adb
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: revise.** The core of the analysis holds, and I found nothing against Model C as the direction. Three blocking findings concern what the owner would approve at the gate. All of them can be corrected in `solution-options.md`.
+
+    **Blocking, in short**
+    1. The rule "`/dispatch` refuses every private message" is undefined. With the meaning NEvo has for commands, it refuses the calls between the Booking services.
+    2. The hook in the transaction code may not be needed: the check also works as a decorator of the public `ITransactionProvider`.
+    3. For event sourcing, question 4 leaves out that old event handlers can stop running without an error, and that events lose their id and time.
+
+    The seven minor findings do not block. Please handle them in the same revision.
+
+    **Confirmed in the code**
+    - The order in ChangeReservationPeriod and ConfirmReservation, and why models A and B break it. The cited test exists.
+    - F3: `/dispatch` does not look at the visibility.
+    - The coordinator commits only without an error and without a rollback mark. Lifecycle observers run after the transaction and cannot change a result.
+    - `Version++` in 15 places, and eight handlers that would dispatch (four in Reservations, four for maintenance).
+    - No code in this repository handles an event of an event-sourced aggregate.
+    - The package directions and names follow `development.package-boundaries`, and the domain projects stay free of Messaging and EF Core.
+
+    **Checks**
+    - Accepted without running again: the results of `probe` and `probe2`. I read both programs, and they test what the document says.
+    - Run by me: `dotnet run --project .nevo/local/scratch/probe3/Probe3.csproj` (SQLite, no repository code changed). A decorator of `ITransactionProvider` refused the commit for a forgotten event in all six cases: command and `ITransactionalExecutor`, each with a new, a deleted and a nested aggregate. Without open events both paths committed. A first run failed with ObjectDisposedException because my program shared the message context between runs; I corrected the program and repeated it.
+    - By reading only, not run: the refusal of unmarked commands and the event handler that is no longer called.
+
+    **Not covered**
+    - SQL Server, retries, `RequiresNew` and several contexts with the decorator.
+    - The audit entry written after the save. The document already lists it as a risk.
+    - The licence statements about MediatR and MassTransit, and the other external links.
+    - No repository tests were run, because no code changed.
+
+    **Notes:** the two open notes about the leftover event sourcing test project stay open. They are outside this step.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: solution-options.md:165 (What a domain event is, "/dispatch refuses every private message")
+        severity: blocking
+        text: |-
+          The rule has no definition of "private", and the one that exists in NEvo for commands would break the services.
+
+          - For commands, `DefaultCommandDispatchStrategyFactory.IsPrivateMessage` (src/NEvo.Messaging.Cqrs/Commands/DefaultCommandDispatchStrategyFactory.cs:43-50) treats a command WITHOUT any attribute as private. For events (DefaultEventPublishStrategyFactory.cs:21-25) an unmarked one is public. `HoldRoom`, `ConfirmClaim` and `ReleaseHold` are unmarked and arrive in Availability through `/dispatch`. Read with the existing meaning, the rule refuses every call between the Booking services.
+          - Read as "marked with an attribute", it still changes hosts that use no DDD: a `[PrivateMessage]` event or command that `/dispatch` accepts today is refused. R1 and AC1 promise no changed behaviour for them. R16 and AC6 ask only for domain events.
+          - It is a change of message processing, which needs the owner's approval, and none of the six direction questions names it.
+
+          Expected fix: say exactly which types are refused, for events and for commands. Compare the narrow rule (only the envelope of a domain event) with the wide one (everything explicitly marked private), including what each means for R1. If the wide one stays recommended, ask the owner for it.
+      - id: F2
+        change: raised
+        place: solution-options.md:257, 262, 270, 303 (hook before the commit in NEvo.EntityFramework)
+        severity: blocking
+        text: |-
+          The document presents a new hook in `EfTransactionCoordinator` as a necessary price of Model C and as its largest open risk. It does not examine the public seam that already exists. "Existing solutions" (line 27) names only the coordinator and the lifecycle observers.
+
+          `ITransactionProvider` (src/NEvo.Transactions/Extensibility/ITransactionProvider.cs) is a public extension point and receives the whole action. It is registered with TryAdd so that a consumer can override it, and both message handlers and `ITransactionalExecutor` open their transaction through it (`TransactionEngine.OpenAsync`). A decorator in `NEvo.Ddd.EntityFramework` can check after the action and return `Left`.
+
+          I ran this (.nevo/local/scratch/probe3, SQLite, no change in NEvo). A forgotten event ended in an error with nothing stored for a command, for `ITransactionalExecutor`, for a nested command and for a deleted aggregate. A transaction without open events committed.
+
+          Limits to weigh: the decorator depends on the order of registration, it does not see code that calls `IEfTransactionCoordinator` directly, and it runs before the last checkpoint, so it must look at tracked aggregates too. Not tried: retries, `RequiresNew`, several contexts, SQL Server.
+
+          Why it matters: without the hook, a host without DDD runs unchanged transaction code, and the owner need not approve a change of it.
+
+          Expected fix: compare both places for the check, recommend one with its reason, and correct the trade-off table, the risk and "The price". If the hook stays, ask the owner for it by name in the direction questions.
+      - id: F3
+        change: raised
+        place: solution-options.md:187-189 and 288 (event sourcing, direction question 4)
+        severity: blocking
+        text: |-
+          The owner is asked only whether event-sourced events may stop being public by default. The proposal changes more, and two consequences are missing.
+
+          1. Silent loss after an upgrade. A user's `DocumentApproved : Event, IAggregateEvent<...>` can still compile, and so can its `IEventHandler<DocumentApproved>`. The event then travels in the envelope, and `MessageHandlerRegistry` finds handlers by the exact message type, so the old handler is never called and no error is reported. A receiver in another host also gets nothing until a mapper exists. Today, with outbox delivery, an event with neither a handler nor a receiver is an error (`EventWithoutReceiverException`). This is the kind of loss R17 forbids.
+          2. Without `Event` as its base, an aggregate event loses `Id` and `CreatedAt`. The Q2 table counts that as an advantage, which holds for state-based aggregates. In event sourcing the event is what gets stored, and docs/development/event-sourcing.md ("Persistence-metadata layering") describes it as deriving from `Event : Message`. An own `IEventStreamStore` that stores these values loses them.
+
+          An alternative is also missing: aggregate events may keep deriving from `Event`, and only the executor's publishing changes. The non-goal says event sourcing changes only as far as sharing and mapping requires.
+
+          Expected fix: compare these two ways. Say how the old form is reported loudly, for example at discovery, where `RequireEventDerivedType` checks the opposite today, or at start for an `IEventHandler<T>` of an aggregate event. Say where id and time come from. Put the consequences into question 4.
+      - id: F4
+        change: raised
+        place: solution-options.md:245, 254, 298, 305 (AC7 and the rejection of Model D)
+        severity: minor
+        text: |-
+          "Yes, by the check" is true only when `NEvo.Ddd.EntityFramework` is registered and the work runs in a NEvo transaction. A module with `NEvo.Ddd` and `NEvo.Messaging.Ddd` that forgets the third package, or has no EF Core, loses a forgotten event silently, exactly what Model D is rejected for. Line 254 mentions the EF dependency, but the coverage table and the decision basis do not.
+
+          Expected fix: qualify AC7 and the decision basis, and say what happens without the third package, for example an error at start or a documented limit of R17.
+      - id: F5
+        change: raised
+        place: solution-options.md:127-130, 284 (Why not the others, direction question 1)
+        severity: minor
+        text: |-
+          The strongest alternative has no column: explicit dispatch as in C where the order matters, and automatic dispatch of the rest at the end of the handler. It keeps the order of both critical handlers, nothing can be forgotten, and six of the eight handlers need no line. The document judges B only without explicit dispatch, and calls the two lines "exceptions", although they are the same lines Model C has.
+
+          The argument for C over this mix is missing: when the explicit call in ConfirmReservation or ChangeReservationPeriod is forgotten, the mix sends the events at the wrong moment without an error, while C reports it. The mix also needs the list per handler.
+
+          Expected fix: name the mix as an option and give this reason, so that question 1 offers the owner the real alternative.
+      - id: F6
+        change: raised
+        place: solution-options.md:23, 153, 158-162, 257 (envelope in the event pipeline)
+        severity: minor
+        text: |-
+          The coupling of the envelope to `NEvo.Messaging` is understated. "Without a change in NEvo" was observed without an inbox. Rule 2 (no inbox row) does need a change there: `AddInbox` registers its middleware without a condition, and `InboxMessageProcessingMiddleware` can recognise the envelope only by something defined in `NEvo.Messaging`, because that package may not reference `NEvo.Messaging.Ddd`. The row "Change in existing packages" says "None" for A, B and D, although all four models use the envelope.
+
+          Expected fix: name the concept that `NEvo.Messaging` gets for this, correct the row, and mention it in question 2, because it is the real cost of the envelope against a dispatcher of its own.
+      - id: F7
+        change: raised
+        place: solution-options.md:146, 211 (IAggregateRoot moves to NEvo.Ddd)
+        severity: minor
+        text: |-
+          `IAggregateRoot<TId>` derives from `IProjectable<TId>`, which stays unmentioned and would have to move or be separated. It is also unclear whether the state-based root, which collects events, and the event-sourced root, which returns them, share this type. If they do, an event-sourced aggregate gets a list it never uses.
+
+          Expected fix: one or two sentences on both points.
+      - id: F8
+        change: raised
+        place: solution-options.md:195-203, 224 (typed ids)
+        severity: minor
+        text: |-
+          "Five of the six places in F5 do not change" holds for Booking, but not for the building block.
+
+          - The audit writes keys and values with `ToString` (`ChangeCapture.Format`, src/NEvo.Audit.EntityFramework/ChangeCapture.cs:148-153). An application that records changes of an entity with a typed id gets `RoomId { Value = ... }` in its audit log. Booking records no entity changes, so its tests would not show it.
+          - The proposed handler for the maintenance entries gets a typed `MaintenanceId`, so `maintenance:{id}` changes unless it uses `.Value`. The test at AvailabilityScenarios.cs:194 covers this one.
+          - Availability and Reservations both use `RoomId`, `ReservationId` and `HoldId`, and their domains may not reference each other. The document does not say that each module defines its own.
+
+          Expected fix: state the rule for the text of a typed id in the building block, and that ids are defined per module.
+      - id: F9
+        change: raised
+        place: solution-options.md:119-121, 169 (dispatch call)
+        severity: minor
+        text: |-
+          The text covers a domain event handler that changes another aggregate, but not one that raises a new event on the aggregate being dispatched. It is open whether that event joins the running group, starts a new one, or stays and fails the commit. This decides what the mapper sees (AC4).
+
+          Expected fix: state the intended rule, or list it as an open point for the architecture.
+      - id: F10
+        change: raised
+        place: solution-options.md:280-290 (direction questions)
+        severity: minor
+        text: |-
+          Some changes of public API or behaviour that the text decides appear in no question: removing the public `[DomainEvent]` attribute (line 164), and `Refusal` as a framework type (line 214). "As recommended" would approve them without the owner seeing them.
+
+          Expected fix: list them briefly in the questions, together with the points of the blocking findings.
