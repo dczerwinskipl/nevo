@@ -150,4 +150,11 @@ outcome:
 
           Expected, in the Task that builds N-6: run the check for states there as well, with a test. Otherwise say in the table that this row needs a generic host.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T17:00:00.855Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 41c7851a3e1003532ebceeb94683df439fefbb5a8e33c5d2ed53593fca07982c
