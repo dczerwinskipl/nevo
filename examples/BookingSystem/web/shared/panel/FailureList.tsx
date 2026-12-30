@@ -26,8 +26,8 @@ function Failure({ failure, onClose }: { failure: ToldFailure; onClose: () => vo
   return (
     <Alert className="relative min-w-0 break-words pr-14" data-failure={failure.id} title={failure.title} tone="danger">
       {/* `Alert` of Nevo UI cannot be closed, and its `actions` go under the text in a narrow one. Until it has a
-          dismiss of its own, the cross is placed in the corner here. Several messages have the same button: the
-          description says which one it closes. */}
+          dismiss of its own (https://github.com/dczerwinskipl/nevo-specflow/issues/587), the cross is placed in the
+          corner here. Several messages have the same button: the description says which one it closes. */}
       <IconButton
         aria-describedby={about}
         aria-label={t('dismiss')}

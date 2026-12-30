@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: dccd0a59-60cd-82a1-a870-7eee847374de
+kind: idea
+title: "Nevo UI now has a place setting for ToastViewport: drop the workaround with the next package"
+body: |-
+  Seen while checking `nevo-specflow` for Task `propose-alert-dismiss`: issue 580 is closed, and `ToastViewport` on `main` (53d595f) has `placement`, `offsetTop` and `offsetBottom`. The packed Nevo UI in `web/iam/vendor` (fc4f4838) does not have them yet, so the workaround `className="bottom-auto top-14"` is still needed today.
+
+  With the next tarball: replace the workaround in `examples/BookingSystem/web/shared/notify.tsx` with the setting (for example `placement="top-end"` with `offsetTop`), and look at what the IAM console does to keep a message off its buttons.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: b7fa5e37-f1e3-4e76-9e75-0fda1af90c89
+  sessionId: dab245a2-5aba-4d06-8867-ecc94a6aa603
+  taskId: propose-alert-dismiss
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/notify.tsx
+createdAt: 2026-12-30T01:04:53.432Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: ba8d064a-7ac3-86ee-a9d9-2c7d0a025dc6
+noteId: 9a28d24f-b8c8-833e-bb40-8f0931909d4a
+previous: 0f942236-5133-8618-8230-ce1ea10c2fe4
+at: 2026-12-30T01:04:54.382Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: b7fa5e37-f1e3-4e76-9e75-0fda1af90c89
+  sessionId: dab245a2-5aba-4d06-8867-ecc94a6aa603
+  taskId: propose-alert-dismiss
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Opened https://github.com/dczerwinskipl/nevo-specflow/issues/587 proposing onDismiss and dismissLabel on Alert, and named it in the comment of the workaround. The workaround stays until a new Nevo UI package has the setting.
+  refs:
+    - path: examples/BookingSystem/web/shared/panel/FailureList.tsx

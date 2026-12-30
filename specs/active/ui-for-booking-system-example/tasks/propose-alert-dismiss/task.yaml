@@ -13,6 +13,9 @@ documents:
   - id: task
     path: task.md
     type: task
+  - id: note
+    path: alert-dismiss-proposal.md
+    type: note
 context:
   - kind: path
     path: examples/BookingSystem/web/shared/panel/FailureList.tsx
