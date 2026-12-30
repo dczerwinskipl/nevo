@@ -1,0 +1,123 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: api-and-design
+attempt: 2
+sequence: 14
+startedAt: 2026-12-30T14:28:25.039Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+hostData:
+  kind: agent-attempt
+  attemptId: fbbd027d-ad92-4cd5-9827-24d3f005590b
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: 7fda86fe793da64d75baa5078c9943b0248b395c5cb8c80d061863c06fc25e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T14:47:05.711Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+requestDigest: d5c2397583fe0c7493d4ba1e6b481d27b467c04ef0951aa0115d25801660582b
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    **Task of this attempt:** the owner's decision on note 73dc074f: review the solution, propose more readable examples also beyond the mapper, fix the documents, prepare the fix.
+
+    ## Done
+    - **New `code-readability.md`**: eight rules (the exact text for `docs/development/coding-conventions.md`), eight examples before and after, the list of all changes (F-1 to F-9 framework, B-1 to B-7 Booking and Documents), what was looked at and stays, a split for the breakdown, evidence.
+    - `api-draft.md`: the examples of `Reservation`, `ReservationEventMapper` and `DocumentEventMapper` are rewritten; the evidence paragraph says that D21, D27, D28 and D29 are now implemented and tested. **No public type, signature or behaviour changed.**
+    - `solution-options.md`: same mapper. `decisions.md`: D30 to D32. `overview.md`: R25, AC18. `architecture.md`: guideline in the documentation table, verification row, step 7 in the order of work.
+    - **The code in the repository is not fixed yet.** This step may not create Tasks.
+
+    ## Checks
+    All proposed changes were applied to a copy of commit 58bf77fb under `.nevo/local/scratch/readable/`, no test file changed.
+    - `dotnet build NEvo.sln`: 0 errors. `dotnet format whitespace --verify-no-changes` on the changed folders: clean, and again for the two projects edited last.
+    - `dotnet test --no-build`, all passed, none skipped: Booking 416 (SQL Server included), Messaging.EntityFramework 267, Messaging 226, Transactions 123, Messaging.Cqrs 109, Ddd.EventSourcing 87, Messaging.Ddd 73, Ddd.EntityFramework 59, EntityFramework 29, Core 24, Ddd 23, Documentation.Samples 18, Messaging.Audit 15, EventSourcingExample 12, Transactions.Independence 3.
+    - After the last edits (F-2, F-5): Messaging.Ddd, Ddd.EntityFramework, EventSourcingExample and 26 start and claim tests of Booking ran again and passed; the rest did not.
+    - Not run: tests of IAM, web, authorization and audit projects other than Messaging.Audit (built only).
+    - `specs documents validate`: valid. Links and anchors in the documents: checked.
+
+    ## For the breakdown
+    1. Two new Tasks: "framework and guideline" (F-1 to F-9, coding conventions) and "Booking and Documents" (B-1 to B-7). They share no file. Existing tests must pass unedited; a test that has to change means changed behaviour: stop.
+    2. Order: after the review of `migrate-event-sourcing-to-ddd` (F-7 and B-7 touch its files), before `standardize-booking-tests`, `add-ddd-documentation-samples`, `update-framework-architecture-docs` and `write-ddd-usage-guides-and-walkthroughs`. The last three must follow the rules (AC18).
+    3. `ef34a343` (audit records an audited domain event handler under the internal envelope name): small fix. `NEvo.Messaging` already gives `NEvo.Messaging.Audit` internal access, so `MessageAudit.cs` can use `InProcessMessage.TypeOf(message).Name`; the note says otherwise. It changes behaviour, so not in the cleanup Tasks. Left open.
+    4. `b06baad4` (message context stays in the caller's flow) existed before this work. Left open; a row in the known issues is my recommendation.
+
+    ## Assumptions
+    - Two `Cancelled` events in one group made the old mapper throw; the new one returns the first. It cannot happen: `Cancel()` refuses the second time.
+    - Code from before this Specification that does not follow the rules stays as it is.
+    - F11 to F23 keep their answers; nothing new to say about them.
+  artifacts: []

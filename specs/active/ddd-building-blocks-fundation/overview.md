@@ -67,6 +67,7 @@ the code, from earlier decisions and from the owner's review; the owner confirme
 | R22 | Ids are typed where that improves the domain model, `HotelId` included. Authorization and persistence do not dictate the type. The public contracts and the HTTP API of Booking keep `Guid`. | R2, owner review. Narrows R12 |
 | R23 | Domain services, policies, factories and specifications need no base class and no marker interface. The guide shows them in short, independent examples, also when Booking does not need them. | R4, owner review |
 | R24 | The guide says what one group of events is for the mapping, and that splitting a dispatch can change the integration events. | R10, owner review |
+| R25 | The framework code and the examples of this work are easy to read: a business rule is visible in plain control flow, and functional composition is used where it helps. The code written so far is simplified without changing its behaviour, and the coding conventions say how to do it. | Owner, 2026-12-30, after the first implementation |
 
 ## Non-goals
 
@@ -158,6 +159,7 @@ of the last review; the owner sees them again with the API.
 | AC15 | Tested with their documented results: the third of five handlers fails; the caller ignores the error; a handler raises a new event on the same aggregate, or without end; a handler dispatches the aggregate that is being dispatched; the same aggregate is dispatched twice; the transaction is retried; the host has other defaults for the transaction of events. | R14, R20 | Framework tests |
 | AC16 | The check before a commit works, and raises no false alarm, for commands, `ITransactionalExecutor`, nested transactions, `RequiresNew`, several `DbContext` types, retries, and for the next operation in the same scope after one that was rolled back. A host without a check behaves as before. | R1, R21 | Framework tests, some on SQL Server |
 | AC17 | A typed id filters queries, also as the scope of a permission, and audit, order keys and interpolated text show its plain value. The JSON of Booking's contracts and HTTP API does not change because of typed ids. | R22 | Framework tests; contract tests of Booking |
+| AC18 | Every change listed in [Readable code](code-readability.md#all-changes) is made, no test file changes for it, and all tests pass. The coding conventions contain the rules, and samples and guides follow them. | R25 | Existing tests; review against the rules |
 
 **Baseline.** On 2026-12-30, before any change, `dotnet test tests/NEvo.Booking.Tests` passed: 401 cases, none failed, none skipped, SQL
 Server tests included. It took 5 min 44 s, so the Tasks should run it in parts.

@@ -233,6 +233,7 @@ in-memory store). A durable store has to take part in the NEvo transaction; that
 | `docs/usage/events.md`, `cross-service-messaging.md`, `troubleshooting.md`, `choosing-packages.md` | Domain event or integration event; the new errors; when to take which package |
 | `docs/usage/example-app-walkthrough.md`, `WALKTHROUGH.md` of the Documents example | Changed code; RoomManagement as the CRUD module without DDD |
 | `docs/development/testing-strategy.md` | Naming and phases (R8), new test projects |
+| `docs/development/coding-conventions.md` | New section "Readable code" (D30). The text is in [Readable code](code-readability.md#the-rules) |
 | `docs/project/known-issues.md` | Record that `/dispatch` accepts `[PrivateMessage]` (deferred outside code scope by D11/R1) |
 | `README.md` (repository root) | Update package count (21 to 24), add the three new DDD packages to the Packages tables, and update `NEvo.Ddd.EventSourcing` and Roadmap |
 | `samples/NEvo.Documentation.Samples` | Domain service, policy, factory, specification and value object, independent of Booking |
@@ -252,6 +253,7 @@ New test projects: `NEvo.Ddd.Tests`, `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.Entit
 | Errors at start & registration | One test per row of the start/registration table in the [API draft](api-draft.md#di-registration--configuration), asserting `DomainEventConfigurationException` | AC7, AC14 |
 | Event sourcing | Existing tests with migrated events; old event class, handler and route are reported | AC14 |
 | Typed ids | Filter, permission scope in a query and on one object, audit, order key, text; JSON of the contracts | AC17 |
+| Readable code | Each change of the [list](code-readability.md#all-changes) is made; the existing tests pass and no test file changes; the reviewer checks later code against the eight rules | AC18 |
 | Booking | All scenarios in both setups; pending model changes; references of the projects | AC5, AC8, AC9, AC10 |
 
 ### Suggested order of work
@@ -264,7 +266,9 @@ Each step leaves the build green. Moves are separate from changes of behaviour.
 4. `NEvo.Ddd.EntityFramework`.
 5. Event sourcing uses the dispatcher; events become plain.
 6. Booking: Reservations, then Availability. The test for audit entries after the save comes first in Availability.
-7. Tests of Booking by the new standard, samples, guide.
+7. [Readable code](code-readability.md#preparing-the-fix): the guideline and the framework, then or in parallel Booking and Documents. No test changes. Steps 1 to 6 are implemented; this one comes before the rest,
+   because samples and guides copy the code.
+8. Tests of Booking by the new standard, samples, guide.
 
 ### Risks that remain
 

@@ -52,3 +52,9 @@ documents:
     path: api-draft.md
     type: api-draft
     baselineRevision: 80be6eed1128881153421d90f2605b030cd23cef5fc27047c81bac617b46bd35
+  - authoring:
+      state: draft
+      generation: 5abacdc7d24b05efac6b0fb6f3ab63bf6ee01d533976e19ffc0a2dbca8de4a1c
+    id: note
+    path: code-readability.md
+    type: note

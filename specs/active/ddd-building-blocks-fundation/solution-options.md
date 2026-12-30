@@ -261,10 +261,25 @@ mention stays private.
 
 ```csharp
 // Not binding. Cancelling gives up up to two holds; other modules hear one event, as today.
-public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised) =>
-    raised.OfType<Cancelled>().SingleOrDefault() is { } cancelled
-        ? [new ReservationCancelled(cancelled.Reservation.Value)]
-        : raised.OfType<HoldGivenUp>().Select(e => new PeriodGivenUp(e.Reservation.Value, e.Hold.Value));
+public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
+{
+    var published = new List<Event>();
+    foreach (var domainEvent in raised)
+    {
+        switch (domainEvent)
+        {
+            case HoldGivenUp givenUp:
+                published.Add(new PeriodGivenUp(givenUp.Reservation.Value, givenUp.Hold.Value));
+                break;
+
+            case Cancelled cancelled:
+                // Says everything: whoever hears it gives up all periods of the reservation.
+                return [new ReservationCancelled(cancelled.Reservation.Value)];
+        }
+    }
+
+    return published;
+}
 ```
 
 **Splitting the call changes the result.** With this mapper and the events `HoldGivenUp` and `Cancelled`:

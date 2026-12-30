@@ -45,7 +45,7 @@ Two handlers of Booking made the choice: `ChangeReservationPeriod` needs its eve
 
 ### Worked out in the design
 
-These follow from the decisions above and from the findings of the reviews. D16 to D26 were approved with the API; D27 to D29 and the clarification of D21 were confirmed by the owner during breakdown to settle F17–F20.
+These follow from the decisions above and from the findings of the reviews. D16 to D26 were approved with the API; D27 to D29 and the clarification of D21 were confirmed by the owner during breakdown to settle F17–F20. D30 to D32 answer the owner's request of 2026-12-30 for more readable code.
 
 | Id | Decision | Reason |
 |---|---|---|
@@ -63,6 +63,9 @@ These follow from the decisions above and from the findings of the reviews. D16 
 | D27 | `IDomainEventDispatcher` unwraps errors only from domain event handlers; errors from `IEventPublisher` pass through unchanged (still marking the transaction for rollback) | F18. Keeps a downstream module's failure distinct from a refusal of the command itself (R6) |
 | D28 | `AddIntegrationEventMapper<TAggregate, TMapper>` requires `where TAggregate : class` and refuses at registration any interface or class that implements neither `IDomainEventSource` nor `IAggregateRoot<TId>` | F19. Prevents silent never-matching mapper registrations |
 | D29 | `DomainEventConfigurationException` lives in `NEvo.Ddd` so both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework` throw the same exception type for configuration errors | F20. Zero new dependencies; consistent public exception type across both packages |
+| D30 | **A business decision is written with statements** (`foreach`, `switch`, early return). `Bind` and `Map` stay for steps that can fail, with at most one lambda inside another. The [eight rules](code-readability.md#the-rules) go into `docs/development/coding-conventions.md` | Owner request. Today's guideline prefers composition and does not say when to stop |
+| D31 | The code written so far is changed to these rules **without a change of behaviour or public API**. The existing tests prove it and are not edited. The [list](code-readability.md#all-changes) is complete: what is not on it stays | Owner request. A cleanup that needs a changed test is no cleanup |
+| D32 | `Cancel()` still raises `HoldGivenUp` for each hold and `Cancelled`; the mapper joins them | Raising only `Cancelled` makes the mapper shorter, but changes approved events and removes Booking's example for R10 |
 
 ## Accepted trade-offs & deferred decisions
 

@@ -10,7 +10,7 @@ New and changed public types for Model C ([decisions](decisions.md)). How the pa
 | 4 | Validators that run before a commit | `NEvo.Transactions` | R21 |
 | 5 | Event sourcing with the same events and mapper | `NEvo.Ddd.EventSourcing` | R9, R10 |
 
-**Evidence.** The baseline signatures below compiled and ran in a prototype (a copy of `src` with these packages). Four post-design-review refinements — D21 (ending running-dispatch tracking before publishing), D27 (preserving `IEventPublisher` errors unchanged), D28 (`AddIntegrationEventMapper` class constraint and registration validation), and D29 (`DomainEventConfigurationException` placement in `NEvo.Ddd`) — are decided by the owner and **not yet run in the prototype**; they are verified by the implementation Tasks. *Run* means observed in the prototype, *read* means seen in the source, *inferred* means not tested yet.
+**Evidence.** The signatures below compiled and ran in a prototype, and are now implemented in `src` and tested there, with the later refinements D21, D27, D28 and D29. *Run* means observed in the prototype, *read* means seen in the source, *inferred* means not tested yet.
 
 ## Package placement & dependencies
 
@@ -267,6 +267,8 @@ Every method returns an expected failure as `Left`. `DispatchAsync` never throws
 
 The sketches follow the Booking System. The compiled versions live there and in `samples/NEvo.Documentation.Samples`.
 
+The examples follow the [rules for readable code](code-readability.md#the-rules): a business decision is written with statements, and at most one lambda stands inside another.
+
 ### Domain project: only NEvo.Ddd
 
 ```csharp
@@ -288,18 +290,22 @@ public sealed record Cancelled(ReservationId Reservation) : IDomainEvent;
 
 public sealed class Reservation : AggregateRoot<ReservationId>
 {
-    public Either<Refusal, Unit> WithdrawProposal() =>
-        EnsureNotCancelled().Map(_ =>
+    public Either<Refusal, Unit> WithdrawProposal()
+    {
+        if (Status == ReservationStatus.Cancelled)
         {
-            if (Proposal is { } proposal)
-            {
-                Raise(new HoldGivenUp(Id, proposal.HoldId));                // was: the return value
-                Proposal = null;
-                Version++;
-            }
+            return Refusals.ReservationCancelled;
+        }
 
-            return unit;
-        });
+        if (Proposal is { } proposal)
+        {
+            Raise(new HoldGivenUp(Id, proposal.HoldId));                    // was: the return value
+            Proposal = null;
+            Version++;
+        }
+
+        return unit;
+    }
 }
 ```
 
@@ -336,10 +342,25 @@ public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, Reservat
 internal sealed class ReservationEventMapper : IIntegrationEventMapper<Reservation>
 {
     // Cancelling gives up up to two holds. Other modules hear one event, as today.
-    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised) =>
-        raised.OfType<Cancelled>().SingleOrDefault() is { } cancelled
-            ? [new ReservationCancelled(cancelled.Reservation.Value)]
-            : raised.OfType<HoldGivenUp>().Select(e => new PeriodGivenUp(e.Reservation.Value, e.Hold.Value));
+    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
+    {
+        var published = new List<Event>();
+        foreach (var domainEvent in raised)
+        {
+            switch (domainEvent)
+            {
+                case HoldGivenUp givenUp:
+                    published.Add(new PeriodGivenUp(givenUp.Reservation.Value, givenUp.Hold.Value));
+                    break;
+
+                case Cancelled cancelled:
+                    // Says everything: whoever hears it gives up all periods of the reservation.
+                    return [new ReservationCancelled(cancelled.Reservation.Value)];
+            }
+        }
+
+        return published;
+    }
 }
 
 // AddReservations()
@@ -389,8 +410,16 @@ public sealed record DocumentWasApproved(Guid DocumentId) : Event;
 
 public sealed class DocumentEventMapper : IIntegrationEventMapper<Document>
 {
-    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised) =>
-        raised.OfType<DocumentApproved>().Select(e => new DocumentWasApproved(e.DocumentId));
+    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised)
+    {
+        foreach (var domainEvent in raised)
+        {
+            if (domainEvent is DocumentApproved approved)
+            {
+                yield return new DocumentWasApproved(approved.DocumentId);
+            }
+        }
+    }
 }
 
 services.AddEventSourcing(typeof(Document));                          // no transaction and no check needed
