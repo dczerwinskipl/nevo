@@ -1,0 +1,138 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-mapping-api-and-custom-check
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T17:39:37.804Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 86c08d8c-93b8-45ae-8b6c-7b3865531d84
+hostData:
+  kind: agent-attempt
+  attemptId: fa5fc05c-d251-499e-90fd-aa4fe9c77496
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 2cc57b1a25c01f6b3b41448b3e52c124bdeebd196a5a4790d1f7fa864f052459
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T17:41:56.473Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 86c08d8c-93b8-45ae-8b6c-7b3865531d84
+requestDigest: 48e95aa2f548f040c7946aaf2fddf02d6eeea92137d8087b652a0d597075ee05
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. Two minor findings, nothing blocking.
+
+    ## Reviewed
+    The whole commit c5897021 (production code and tests) against task.md, D18, D28, D33-D38, the architecture sections on the flow and on the check before the commit, API draft sections 1, 2 and 4, the DI and error tables, N-1, N-2, N-4, N-5, N-6, and the coding, testing and package-boundary documents.
+    - Signatures and constraints of the two `AddIntegrationEventMapping` overloads, `AddIntegrationEventMapper` and `AddCustomDomainEventCheck` match the draft. No project reference was added.
+    - Refused registrations, additive inheritance and the fixed order are right. Everything is mapped before the first publish, so an error publishes nothing.
+    - The dispatcher keeps its behaviour outside the mapping part. An empty dispatch still does nothing.
+    - N-5 changes comments only, with the text of the draft.
+    - F41: without a host the state check fails before the append. No public constructor changed.
+    - Checklist items 1-7 hold for code and tests. Their documentation part belongs to `update-framework-and-ddd-reference-docs` and `write-ddd-guide-and-walkthroughs`; the task.md of the first one names the new methods and the moved exception.
+    - Among existing tests only the named one changed, plus the two named helpers.
+
+    ## Choices of the implementer
+    1. Check at the executor: accepted. All framework paths that store events go through it. An application that replaces `IEventSourcedCommandExecutor`, or calls repository and dispatcher itself without a host, is not covered.
+    2. State error after the errors of the domain event dispatch: accepted. The draft says "when no row above it applies", which also includes the two rows of the EF Core check. Against those, the order of registration decides which error is shown (run). The start is refused either way, and event sourcing does not know the EF Core package.
+    3. Every class derived from a registered aggregate is a state: accepted, it is the wording of D36 and of the draft.
+
+    ## Evidence accepted, not run again
+    `dotnet build` (0 errors) and `dotnet test` of the solution (27 projects, 2595 passed, 0 failed, 0 skipped). By the implementer's account only an XML comment changed after the test run, followed by a build. No file under src, tests, examples or docs changed since the commit.
+
+    ## Run by me
+    A throwaway probe in `.nevo/local/scratch/review-mapping`, with public API only: two mappers of one class in both orders, a mapper that returns null instead of a list, and a state registration together with an unchecked `DbContext` in both orders of registration. Results are above and in the findings.
+
+    ## Not checked
+    The whole test suite by me, and an upgrade of a real application.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging.Ddd/IntegrationEventMappings.cs:40
+        severity: minor
+        text: 'A mapper whose Map returns null instead of a list ends the dispatch with a bare NullReferenceException that does not name the mapper (run in a probe). Nothing is published and the transaction is doomed, so it is safe, but the table in architecture.md ("What if a mapping or a mapper returns null?") promises an error that names the mapper. The API draft and task.md only name null among the events, and the signature is not nullable, so this does not block. Expected fix: treat a null result like a null event and throw DomainEventConfigurationException with the name of the mapper, with one test.'
+      - id: F2
+        change: raised
+        place: tests/NEvo.Messaging.Ddd.Tests/IntegrationEventMappingTests.cs:130
+        severity: minor
+        text: 'No test registers two different mappers for the same aggregate class. That is the rule D34 introduced in place of "one mapper per aggregate", and D36 fixes their order (registration within a class). The tests have one mapper per class only, so a return of the old refusal would not be noticed. The code is right: a probe published m1,m2 and m2,m1 by order of registration. Expected fix: one test with two mappers of Room, in both orders of registration.'

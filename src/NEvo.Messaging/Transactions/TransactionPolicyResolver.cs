@@ -183,6 +183,13 @@ internal sealed class TransactionPolicyResolver(
         var storeKey = _options.DefaultStoreKey;
         var retry = TransactionRetryMode.Default;
 
+        // An in-process message always joins the transaction of its publisher, whatever the host configured (D16). Without
+        // one it opens its own, which is never retried: replaying belongs to the publisher.
+        if (message is IInProcessMessage)
+        {
+            return (TransactionPropagation.Required, isolation, storeKey, TransactionRetryMode.Disabled);
+        }
+
         if (message is Event)
         {
             propagation = mode == EventExecutionMode.Parallel ? TransactionPropagation.Suppress : _options.DefaultSequentialEventPropagation;

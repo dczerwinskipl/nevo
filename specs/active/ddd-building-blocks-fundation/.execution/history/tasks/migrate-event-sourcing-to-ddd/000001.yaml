@@ -1,0 +1,121 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: migrate-event-sourcing-to-ddd
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T13:52:19.990Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 2d38e86c-b96e-4e1a-8847-064544ef37be
+hostData:
+  kind: agent-attempt
+  attemptId: a0d572cb-a673-4ee8-90a4-bf899e69f4d8
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 4de7dbf64066dab23954b4546d4c4a484bef6633b6454378d6e06800369272d5
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T14:05:51.640Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 2d38e86c-b96e-4e1a-8847-064544ef37be
+requestDigest: b27e810b30b1cb172e61294a317689301238395924f2e4e51420c37daea2d7cd
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `NEvo.Ddd.EventSourcing`: references `NEvo.Messaging.Ddd`; `IAggregateEvent<,> : IDomainEvent`; `EventSourcedCommandExecutor` takes `IDomainEventDispatcher`, refuses an `Event`-derived event with `DomainEventConfigurationException` before the append, then calls `DispatchAsync<TAggregate>`.
+    - The decider and evolver extractors refuse `Event`-derived events. `AddEventSourcing` calls `AddDomainEventDispatching()` and adds a start-up check of decision and `Apply` methods (`EventSourcingStartupValidator`, `MessageEvents`).
+    - `AggregateDeciderProvider` runs the same whole-host check. Without it the report listed only the first offender: `DomainEventStartupValidator` builds the handler providers when it is constructed, before any check runs.
+    - Documents example: plain events, `DocumentWasApproved` and `DocumentEventMapper`, registered in `AddDocumentsDomain`. No transactions and no EF check.
+    - Tests: migrated; `FakeEventPublisher` became `FakeDomainEventDispatcher`; new `DomainEventHostTests` (start refusals, outbox route, ES-only host, with `AddDomainEvents`, handler failure keeps the stored events, mapper) and an end-to-end mapper test in `NEvo.EventSourcingExample.Tests`. Two old tests that required events to derive from `Event` now assert the opposite.
+
+    ## Verification (after the last change)
+    - Baseline before the change: `NEvo.Ddd.EventSourcing.Tests` 75 passed, `NEvo.EventSourcingExample.Tests` 10 passed.
+    - `dotnet build`: 0 errors, 2 warnings (NU1510 on a package reference of the ES test project, which I did not change).
+    - `dotnet test` (solution): exit 0, 27 test projects, 2558 passed, 0 failed, 0 skipped. Includes ES tests 87 and example tests 12.
+    - Not run: `nevo-specflow docs check` (no docs change), front-end checks (no front-end change).
+
+    ## Assumptions (please check)
+    1. No business timestamp property was added: nothing in the example read `CreatedAt`.
+    2. The example gets `NEvo.Messaging.Ddd` transitively; no new project reference there.
+    3. A decision method declared as returning `IAggregateEvent<,>` itself hides the concrete type from the start-up check; the executor refuses such an event before storing it.
+    4. Without a Generic Host there is no start-up check for event sourcing; discovery and the executor still refuse.
+
+    ## Open
+    - `docs/` and `WALKTHROUGH.md` still describe events that derive from `Event` and publication by the executor. They are in the scope of `update-framework-architecture-docs` and `write-ddd-usage-guides-and-walkthroughs`.
+  artifacts: []

@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 6b1ce8a7-ba5a-816f-8e3c-dff0c013fd04
+kind: issue
+title: Documents example test still names the removed DocumentEventMapper
+body: "`DocumentsApprovalTests.DocumentEventMapper_DocumentApproved_PublishesOnlyDocumentWasApproved` in `tests/NEvo.EventSourcingExample.Tests` names `DocumentEventMapper`, which B-7 removed. The test passes and checks behaviour that did not change. It was not renamed: D31 allows only the named tests to change. A later test clean-up can rename it, for example to `Approve_DocumentApproved_PublishesOnlyDocumentWasApproved`."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e896bcdf-eada-4bc7-92cc-1ab2081c8136
+  sessionId: b2c4db84-efeb-48bb-8c7b-9c9c4107ba49
+  taskId: simplify-booking-and-documents-with-mappings
+target: {}
+refs:
+  - path: tests/NEvo.EventSourcingExample.Tests/DocumentsApprovalTests.cs
+    line: 87
+createdAt: 2026-12-30T18:05:27.201Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

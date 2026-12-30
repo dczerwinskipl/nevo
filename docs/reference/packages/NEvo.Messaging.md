@@ -61,8 +61,8 @@ all through the `Either<Exception, T>` convention inherited from
 
 ## Dependencies
 
-Depends only on `NEvo.Core` — see `src/NEvo.Messaging/NEvo.Messaging.csproj`'s single
-`ProjectReference` and `docs/development/package-boundaries.md`. `NEvo.Messaging` does
+Depends on `NEvo.Core` and `NEvo.Transactions` — see `src/NEvo.Messaging/NEvo.Messaging.csproj`'s
+`ProjectReference` entries and `docs/development/package-boundaries.md`. `NEvo.Messaging` does
 not depend on any of its own extension packages (`*.Cqrs`, `*.Authorization`, `*.Web`,
 `*.EntityFramework`) — dependencies flow the other way (package-boundaries.md rule 4).
 
@@ -166,6 +166,16 @@ registered by `AddEvents()` below) — see `docs/development/messaging-pipeline.
 how the processing strategy is selected per message, and
 `docs/development/failure-semantics.md` for what happens when one of several handlers
 fails.
+
+The `[DomainEvent]` attribute (`DomainEventAttribute`) has been **removed**. Use `[PrivateMessage]` for a message that stays
+in the host, or a domain event of [`NEvo.Ddd`](NEvo.Ddd.md), handled through
+[`NEvo.Messaging.Ddd`](NEvo.Messaging.Ddd.md).
+
+**The in-process message** is internal to NEvo: it carries a domain event through the pipeline and changes its behaviour
+in seven places (sequential, stops at the first failure, joins the publisher's transaction, no inbox, handlers get the
+content, no envelope in or out, so `/dispatch` refuses it, and telemetry names the content). See
+[the pipeline](../../development/messaging-pipeline.md#the-in-process-message) and how
+[domain and integration events fail](../../development/failure-semantics.md#domain-events-and-integration-events).
 
 ### Outbox delivery storage (`NEvo.Messaging.Outbox`)
 

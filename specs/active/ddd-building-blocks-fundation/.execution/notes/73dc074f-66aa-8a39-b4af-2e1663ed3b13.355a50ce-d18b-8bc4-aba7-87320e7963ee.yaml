@@ -1,0 +1,16 @@
+schemaVersion: 2
+id: 355a50ce-d18b-8bc4-aba7-87320e7963ee
+noteId: 73dc074f-66aa-8a39-b4af-2e1663ed3b13
+previous: ee7bac1f-36e4-404e-8673-4f1647a38fe2
+at: 2026-12-30T14:28:09.080Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: decide
+  instruction: Review current solution and Propose better, human reqdable examples. Dont focus only on that one example from note, find other, fix docs and prepare to fix
+  route:
+    kind: return
+    step: api-and-design
+  stepTitle: Draft public API & design

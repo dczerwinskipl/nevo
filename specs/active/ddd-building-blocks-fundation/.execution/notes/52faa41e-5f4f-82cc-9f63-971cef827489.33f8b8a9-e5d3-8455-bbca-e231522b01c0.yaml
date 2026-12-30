@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 33f8b8a9-e5d3-8455-bbca-e231522b01c0
+noteId: 52faa41e-5f4f-82cc-9f63-971cef827489
+previous: null
+at: 2026-12-30T10:51:52.505Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 1
+  attemptId: cd31b376-fff5-42c3-bcdf-0aeb0ff66178
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: reject
+  reason: "Deferred outside this Specification per decisions.md and owner confirmation (option 4A): removing tests/NEvo.Ddd.EventSourcing requires modifying .github/workflows/dotnet.yml, which stays untouched in this Specification."
+  refs:
+    - path: tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj

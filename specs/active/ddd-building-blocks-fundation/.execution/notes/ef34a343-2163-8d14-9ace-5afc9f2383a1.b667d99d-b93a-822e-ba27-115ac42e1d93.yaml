@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: b667d99d-b93a-822e-ba27-115ac42e1d93
+noteId: ef34a343-2163-8d14-9ace-5afc9f2383a1
+previous: b4e041a3-8129-82d0-90f9-427d571e0de6
+at: 2026-12-30T19:05:27.438Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e84f5e05-75ee-49b7-af4a-f3a4cf8f6927
+  sessionId: 37e2b20e-cd51-4304-8b00-f52fad2e97e6
+  taskId: update-framework-and-ddd-reference-docs
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Added the known issue with the explicit operation name as the workaround. No code change, as planned. The troubleshooting.md entry belongs to write-ddd-guide-and-walkthroughs.
+  refs:
+    - path: docs/project/known-issues.md

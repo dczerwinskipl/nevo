@@ -10,11 +10,11 @@ namespace NEvo.Booking.Reservations;
 internal static class ReservationPersistence
 {
     public static Task<Either<Exception, Reservation>> LoadForChangeAsync(
-        this IAuthorizer authorizer, ReservationsDbContext db, Guid reservationId, CancellationToken cancellationToken) =>
+        this IAuthorizer authorizer, ReservationsDbContext db, ReservationId reservationId, CancellationToken cancellationToken) =>
         authorizer.For<ManageReservations>().Query(db.Reservations)
             .Where(reservation => reservation.Id == reservationId)
             .SingleOrNoneAsync(cancellationToken)
-            .RequireSome(() => new ReservationNotFoundException(reservationId));
+            .RequireSome(() => new ReservationNotFoundException(reservationId.Value));
 
     /// <summary>
     /// A change of a reservation that was changed meanwhile stores nothing. NEvo answers the conflict with 409 and its general code:

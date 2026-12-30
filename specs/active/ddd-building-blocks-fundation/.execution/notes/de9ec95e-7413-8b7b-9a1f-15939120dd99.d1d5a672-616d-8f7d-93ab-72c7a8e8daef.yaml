@@ -1,0 +1,25 @@
+schemaVersion: 3
+id: d1d5a672-616d-8f7d-93ab-72c7a8e8daef
+noteId: de9ec95e-7413-8b7b-9a1f-15939120dd99
+previous: null
+at: 2026-12-30T21:16:59.998Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 5
+  attemptId: 88e0bf29-7194-4f62-8eba-176650da8a55
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Task fix-changed-order-mapper-cancelled-check updates ChangedOrderMapper in ChangeOrder.cs to skip OrderWasChanged when order.IsCancelled is true, adds a covering test in OrderingExampleTests.cs, and updates the matching snippet and paragraph in docs/usage/domain-driven-design.md.
+  taskId: fix-changed-order-mapper-cancelled-check
+  refs:
+    - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs
+    - path: docs/usage/domain-driven-design.md
+  taskTitle: Guard ChangedOrderMapper against cancelled orders and update DDD guide

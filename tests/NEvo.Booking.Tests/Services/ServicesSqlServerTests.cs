@@ -16,8 +16,9 @@ public sealed class ServicesSqlServerTests
 {
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task EachService_MigratesItsDatabase_AndAnEventGetsFromOneToTheOther()
+    public async Task Services_OnSqlServer_MigrateTheirDatabasesAndDeliverAnEvent()
     {
+        // Arrange
         await using var rooms = await SqlServerDatabase.CreateAsync();
         await using var availability = await SqlServerDatabase.CreateAsync();
         await using var reservations = await SqlServerDatabase.CreateAsync();
@@ -30,6 +31,7 @@ public sealed class ServicesSqlServerTests
         var manager = system.RoomManagement(Users.ManagerOfA);
         var days = new Days(10, 15);
 
+        // Act & Assert
         var roomId = await manager.RegisteredAsync(Hotels.A, "101");
         await Eventually.HoldsAsync(async () =>
             (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(days)).Should().Equal(roomId));
@@ -44,8 +46,9 @@ public sealed class ServicesSqlServerTests
 
     [SqlServerFact]
     [Trait("Category", "SqlServer")]
-    public async Task OfTwoSimultaneousReservations_ExactlyOneIsConfirmed()
+    public async Task Reserve_TwoSimultaneous_ExactlyOneIsConfirmed()
     {
+        // Arrange
         await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var reservations = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -58,6 +61,7 @@ public sealed class ServicesSqlServerTests
             Configure = (_, settings) => settings.Interceptors = [.. settings.Interceptors, together]
         });
 
+        // Act & Assert
         await SimultaneousReservationScenarios.ExactlyOneIsConfirmedAsync(system, together);
     }
 
@@ -66,8 +70,9 @@ public sealed class ServicesSqlServerTests
     [InlineData("withdraw")]
     [InlineData("change")]
     [InlineData("cancel")]
-    public async Task DuringASlowConfirmation_AnotherOperation_IsRefused_AndTheClaimStays(string secondOperation)
+    public async Task Confirm_SlowWithAnotherOperation_RefusesTheOtherAndKeepsTheClaim(string secondOperation)
     {
+        // Arrange
         // Row versions are what a database that EF creates has, so a reader does not wait for a writer.
         await using var rooms = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
@@ -79,6 +84,7 @@ public sealed class ServicesSqlServerTests
             SqlServerForReservations = reservations.ConnectionString
         });
 
+        // Act & Assert
         await OverlappingReservationScenarios.DuringASlowConfirmationAsync(system, secondOperation);
     }
 
@@ -88,15 +94,18 @@ public sealed class ServicesSqlServerTests
     [InlineData("cancel")]
     [InlineData("withdraw")]
     [InlineData("confirm")]
-    public async Task AnOperation_WhoseEventLosesARace_Succeeds_AndTheEventArrives(string operation)
+    public async Task Operation_WhoseEventLosesARace_SucceedsAndTheEventArrives(string operation)
     {
+        // Arrange
         // Only Availability has two writers here.
         await using var availability = await SqlServerDatabase.CreateAsync(readCommittedSnapshot: true);
         await using var system = await ServicesSystem.StartAsync(new(Users.All) { SqlServerForAvailability = availability.ConnectionString });
         var race = await EventRaceScenario.PrepareAsync(system, operation);
 
+        // Act
         await (await race.RunAsync()).ShouldBeOkAsync();
 
+        // Assert
         await Eventually.HoldsAsync(race.ShouldBeDoneAsync);
     }
 

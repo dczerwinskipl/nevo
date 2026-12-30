@@ -1,0 +1,17 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: return
+sequence: 25
+at: 2026-12-30T19:25:36.836Z
+from:
+  state: ready
+  step: acceptance
+to: breakdown
+feedback: |-
+  Create Tasks for the agent notes below. Group notes that belong together into one Task. Resolve each note as `task-created` with the Task that handles it. Do not change finished Tasks. The owner left the other open notes out: when one of them holds your finish, ask the owner in the Session what to do with it.
+
+  Notes:
+  - 51cc79bd-7740-82fa-ad2f-41c7eecd79da
+  - 4e81f6db-de2c-8dad-a6fe-ceed09a18124
+  - 872c8233-dacd-8506-8a6f-f44b94c90823
+  - 6b1ce8a7-ba5a-816f-8e3c-dff0c013fd04

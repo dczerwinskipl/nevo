@@ -42,6 +42,9 @@ middleware chain. Parallel handlers use `Suppress` or `RequiresNew`.
 Sequential handlers inherit the event boundary by default. See
 [failure semantics](failure-semantics.md) for short-circuiting and partial success.
 
+The envelope of a domain event is processed by `SequentialEventProcessingStrategy` regardless of these options and stops at
+its first failing handler, see [the in-process message](messaging-pipeline.md#the-in-process-message).
+
 There is no `ICommand`/`ICommand<TResult>` interface in NEvo — commands are modeled as
 the concrete `Command` record type (a `Message` subclass) provided by
 `NEvo.Messaging.Cqrs`, not an interface.

@@ -1,0 +1,134 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: migrate-event-sourcing-to-ddd
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T17:24:59.322Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3e952b6c-6c87-452f-80dc-413cea334694
+hostData:
+  kind: agent-attempt
+  attemptId: 9d8e72b4-84fe-4ba1-826e-4e6de5e73380
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 2f28ff831103463f24bc16c9a00309d84919ec75e8483b2346a83b06968a620f
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T17:27:23.074Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 3e952b6c-6c87-452f-80dc-413cea334694
+requestDigest: 7906f5cb7a6d55ae094fa7ef523d00d68d3f9dc1d519370724d6844f4331edfa
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. One minor finding, nothing blocking.
+
+    ## Reviewed
+    The whole commit f49c632c (production code, example, tests, project file) against task.md, D7, D12, D13, D16, D17, D22, D25, D27-D29, D36, the table "Which rules apply to which style", API draft section 5, the DI and migration sections, and the coding, testing and package-boundary documents.
+    - `IAggregateEvent<,>`, the executor constructor and `AddEventSourcing` match the draft. The only new reference is `NEvo.Messaging.Ddd`, as approved.
+    - `Event`-derived events are refused at start (decision and `Apply` methods, all aggregates in one report), at discovery, and by the executor before the append.
+    - An event-sourcing-only host needs no transaction and no check; with `AddDomainEvents()` the check is required again.
+    - The added `IsGenericType` guard in `WithValidReturnType` is right: a method returning `Either<Exception, Unit>` made discovery throw before.
+    - Every test row of task.md is there, and the new tests follow the naming and phase rules.
+
+    ## Assumptions of the implementer
+    All four accepted. On 3: a method declared as returning `IAggregateEvent<,>` itself was never discovered as a decider, before or after this change.
+
+    ## Evidence accepted, not run again
+    `dotnet build` (0 errors) and `dotnet test` of the solution (27 projects, 2558 passed, 0 failed, 0 skipped; event sourcing 87, example 12). No file under src, tests, examples or docs changed since.
+
+    ## Run by me
+    A throwaway probe in `.nevo/local/scratch/review-es`, 4 cases, 3 passed:
+    - The Documents example with the **real** publisher, because its tests replace it: creating and approving return 200, with and without handlers. The `IDomainEventHandler<DocumentApproved>` ran first, then the `IEventHandler<DocumentWasApproved>`.
+    - Without a Generic Host, a registered aggregate with a hand-written handler and an old event: refused with `DomainEventConfigurationException`, nothing stored. It is thrown, not returned as `Left`.
+    - The failed case was a wrong expectation of mine, not a defect: an aggregate that was never given to `AddEventSourcing` fails with "No evolver found" instead of the configuration error. Nothing is stored there either.
+
+    ## Not covered
+    - Refusing mappers for a state such as `EditableDocument` (D36) came into the design after this work and belongs to `add-mapping-api-and-custom-check`.
+    - `docs/` and `WALKTHROUGH.md` still describe the old events. This is planned in `update-framework-and-ddd-reference-docs` and `write-ddd-guide-and-walkthroughs`, the Tasks that now carry that scope.
+    - Event sourcing inside a NEvo transaction with a durable store: nobody ran it; it is outside this Specification.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.EventSourcingExample.Tests/DocumentsApprovalTests.cs:129
+        severity: minor
+        text: "DocumentsHost replaces IEventPublisher with RecordingPublisher for every test of the class, not only for the new mapper test. Before this change the approval tests ran the example with the real publisher; now no test does, so a change that breaks publishing of DocumentWasApproved in the real host (a missing registration, a strategy that refuses it) would not be seen. It works today: I ran the same host with the real publisher. Expected: keep the real publisher in the approval tests and use the recording one only in DocumentEventMapper_DocumentApproved_PublishesOnlyDocumentWasApproved, or observe the event there with a test IEventHandler<DocumentWasApproved> on the real publisher."

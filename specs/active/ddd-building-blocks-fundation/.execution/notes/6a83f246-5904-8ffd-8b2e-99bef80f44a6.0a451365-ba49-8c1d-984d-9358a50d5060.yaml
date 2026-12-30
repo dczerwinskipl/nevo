@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 0a451365-ba49-8c1d-984d-9358a50d5060
+noteId: 6a83f246-5904-8ffd-8b2e-99bef80f44a6
+previous: edc54f62-a5b1-8da4-a82f-8dee96b2488f
+at: 2026-12-30T19:05:21.460Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e84f5e05-75ee-49b7-af4a-f3a4cf8f6927
+  sessionId: 37e2b20e-cd51-4304-8b00-f52fad2e97e6
+  taskId: update-framework-and-ddd-reference-docs
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Documented as a known issue, which is what this Task's scope asks: /dispatch accepts [PrivateMessage] messages, only the domain event envelope is refused (D11, R1), and a future fix must check explicit attributes only. The behaviour itself is unchanged."
+  refs:
+    - path: docs/project/known-issues.md

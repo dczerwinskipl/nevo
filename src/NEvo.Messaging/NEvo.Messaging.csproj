@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="NEvo.Messaging.Tests" />
+    <!-- The dispatcher of domain events carries them as in-process messages. -->
+    <InternalsVisibleTo Include="NEvo.Messaging.Ddd" />
     <InternalsVisibleTo Include="NEvo.Messaging.Cqrs.Tests" />
     <!-- Audited handlers resolve their store with the same transaction policy resolver the transaction stages use. -->
     <InternalsVisibleTo Include="NEvo.Messaging.Audit" />

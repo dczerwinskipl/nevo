@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: 872c8233-dacd-8506-8a6f-f44b94c90823
+kind: issue
+title: "A Booking outbox test failed once: the room was free while the table was missing"
+body: |-
+  `ServicesFailureTests.Outbox_MissingTable_FailsPublishingRequestsAndDeliversLater` (before this attempt: `WhileTheOutboxTableIsMissing_RequestsThatPublishFail_AndTheHostKeepsRunning_AndEventsArriveLater`) failed once on 2026-12-30, in `dotnet test tests/NEvo.Booking.Tests --filter "Category!=SqlServer"`:
+
+  ```
+  Expected ... FreeRoomsAsync(days) ... to not contain {roomId} because 10.03-15.03 is taken.
+    at FailureSteps.ShouldBeTakenAsync
+    at ServicesFailureTests.Outbox_MissingTable_FailsPublishingRequestsAndDeliversLater
+  ```
+
+  It passed 6 of 6 runs alone, in the full `dotnet test` and in a repeat of the same filtered pass. The body of the test did not change in that attempt, only its name and phase comments.
+
+  Likely cause, from reading the test, not proven: the event of the first cancellation is stored while Availability is stopped, and the outbox worker may be in the middle of a delivery (the HTTP client repeats it) when the table is renamed. If Availability is back while that call still runs, the event arrives and the room is free although the table is missing. A fix would wait until no delivery is under way before the rename.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: d0789d10-ad1f-454a-a2ab-afe595a050ff
+  sessionId: 6e4a3964-5384-471e-8df2-6f81fba96741
+  taskId: standardize-and-verify-booking-tests
+target: {}
+refs:
+  - path: tests/NEvo.Booking.Tests/Services/ServicesFailureTests.cs
+createdAt: 2026-12-30T18:59:16.038Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

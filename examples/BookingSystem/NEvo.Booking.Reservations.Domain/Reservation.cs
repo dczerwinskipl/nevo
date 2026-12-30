@@ -11,7 +11,7 @@ public enum ReservationStatus
 
 /// <summary>A changed period that is not confirmed yet, with its own hold on the room.</summary>
 /// <param name="ConfirmBy">For display and for the list of overdue ones: only Availability decides whether a hold is valid.</param>
-public sealed record ProposedPeriod(Period Period, Guid HoldId, DateTimeOffset ConfirmBy)
+public sealed record ProposedPeriod(Period Period, HoldId HoldId, DateTimeOffset ConfirmBy)
 {
     // For persistence, which cannot pass a period to a constructor.
     private ProposedPeriod()
@@ -20,16 +20,12 @@ public sealed record ProposedPeriod(Period Period, Guid HoldId, DateTimeOffset C
     }
 }
 
-/// <param name="HoldId">The claim to make firm.</param>
-/// <param name="GivenUpHoldId">The claim of the old period, when a proposed one took its place.</param>
-public sealed record Confirmation(Guid HoldId, Option<Guid> GivenUpHoldId);
-
 /// <summary>A reservation of one room. A cancelled one cannot change.</summary>
-public sealed class Reservation
+public sealed class Reservation : AggregateRoot<ReservationId>
 {
-    private Reservation(Guid id, Guid hotelId, Guid roomId, Period period, Guid holdId, DateTimeOffset confirmBy)
+    private Reservation(ReservationId id, HotelId hotelId, RoomId roomId, Period period, HoldId holdId, DateTimeOffset confirmBy)
+        : base(id)
     {
-        Id = id;
         HotelId = hotelId;
         RoomId = roomId;
         Period = period;
@@ -43,16 +39,14 @@ public sealed class Reservation
         Period = null!;
     }
 
-    public Guid Id { get; private set; }
+    public HotelId HotelId { get; private set; }
 
-    public Guid HotelId { get; private set; }
-
-    public Guid RoomId { get; private set; }
+    public RoomId RoomId { get; private set; }
 
     public Period Period { get; private set; }
 
     /// <summary>The hold of <see cref="Period"/>.</summary>
-    public Guid HoldId { get; private set; }
+    public HoldId HoldId { get; private set; }
 
     /// <summary>Until when a pending reservation waits for its confirmation. For display.</summary>
     public DateTimeOffset ConfirmBy { get; private set; }
@@ -65,79 +59,98 @@ public sealed class Reservation
     public int Version { get; private set; }
 
     public static Either<Refusal, Reservation> Reserve(
-        Guid id, Guid hotelId, Guid roomId, Period period, Guid holdId, TimeSpan timeToConfirm, DateTimeOffset now) =>
+        ReservationId id, HotelId hotelId, RoomId roomId, Period period, HoldId holdId, TimeSpan timeToConfirm, DateTimeOffset now) =>
         period.StartsAfter(now)
             ? new Reservation(id, hotelId, roomId, period, holdId, now + timeToConfirm)
             : Refusals.PeriodNotInFuture;
 
-    /// <summary>Proposes another period. The status and the period stay until it is confirmed.</summary>
-    /// <returns>The hold of an earlier proposal, which is given up.</returns>
-    public Either<Refusal, Option<Guid>> ProposePeriod(Period period, Guid holdId, TimeSpan timeToConfirm, DateTimeOffset now) =>
-        EnsureNotCancelled().Bind<Option<Guid>>(_ =>
+    /// <summary>Proposes another period. The status and the period stay until it is confirmed. An earlier proposal is given up.</summary>
+    public Either<Refusal, Unit> ProposePeriod(Period period, HoldId holdId, TimeSpan timeToConfirm, DateTimeOffset now)
+    {
+        if (Status == ReservationStatus.Cancelled)
         {
-            if (!period.StartsAfter(now))
-            {
-                return Refusals.PeriodNotInFuture;
-            }
+            return Refusals.ReservationCancelled;
+        }
 
-            var givenUp = Optional(Proposal).Map(earlier => earlier.HoldId);
-            Proposal = new ProposedPeriod(period, holdId, now + timeToConfirm);
-            Version++;
-            return givenUp;
-        });
-
-    /// <summary>Takes over the proposed period, if there is one. Confirming a confirmed reservation succeeds again.</summary>
-    public Either<Refusal, Confirmation> Confirm() =>
-        EnsureNotCancelled().Map(_ =>
+        if (!period.StartsAfter(now))
         {
-            if (Status == ReservationStatus.Confirmed && Proposal is null)
-            {
-                return new Confirmation(HoldId, None);
-            }
+            return Refusals.PeriodNotInFuture;
+        }
 
-            Option<Guid> givenUp = None;
-            if (Proposal is { } proposal)
-            {
-                givenUp = HoldId;
-                Period = proposal.Period;
-                HoldId = proposal.HoldId;
-                Proposal = null;
-            }
+        if (Proposal is { } earlier)
+        {
+            Raise(new HoldGivenUp(Id, earlier.HoldId));
+        }
 
-            Status = ReservationStatus.Confirmed;
-            Version++;
-            return new Confirmation(HoldId, givenUp);
-        });
+        Proposal = new ProposedPeriod(period, holdId, now + timeToConfirm);
+        Version++;
+        return unit;
+    }
+
+    /// <summary>
+    /// Takes over the proposed period, if there is one, and gives up the old one. Confirming a confirmed reservation succeeds again.
+    /// </summary>
+    public Either<Refusal, Unit> Confirm()
+    {
+        if (Status == ReservationStatus.Cancelled)
+        {
+            return Refusals.ReservationCancelled;
+        }
+
+        if (Status == ReservationStatus.Confirmed && Proposal is null)
+        {
+            return unit;
+        }
+
+        if (Proposal is { } proposal)
+        {
+            Raise(new HoldGivenUp(Id, HoldId));
+            Period = proposal.Period;
+            HoldId = proposal.HoldId;
+            Proposal = null;
+        }
+
+        Status = ReservationStatus.Confirmed;
+        Version++;
+        return unit;
+    }
 
     /// <summary>Gives up the proposed period. The status and the period stay. Without a proposal nothing happens.</summary>
-    /// <returns>The hold of the proposal, which is given up.</returns>
-    public Either<Refusal, Option<Guid>> WithdrawProposal() =>
-        EnsureNotCancelled().Map(_ =>
+    public Either<Refusal, Unit> WithdrawProposal()
+    {
+        if (Status == ReservationStatus.Cancelled)
         {
-            var givenUp = Optional(Proposal).Map(proposal => proposal.HoldId);
-            if (Proposal is not null)
-            {
-                Proposal = null;
-                Version++;
-            }
+            return Refusals.ReservationCancelled;
+        }
 
-            return givenUp;
-        });
-
-    public Either<Refusal, Unit> Cancel() =>
-        EnsureNotCancelled().Map(_ =>
+        if (Proposal is { } proposal)
         {
-            Status = ReservationStatus.Cancelled;
+            Raise(new HoldGivenUp(Id, proposal.HoldId));
             Proposal = null;
             Version++;
-            return unit;
-        });
+        }
+
+        return unit;
+    }
+
+    /// <summary>Cancels for good, which gives up every hold.</summary>
+    public Either<Refusal, Unit> Cancel()
+    {
+        if (Status == ReservationStatus.Cancelled)
+        {
+            return Refusals.ReservationCancelled;
+        }
+
+        // No HoldGivenUp: "cancelled" already says that every hold is given up.
+        Raise(new Cancelled(Id));
+        Status = ReservationStatus.Cancelled;
+        Proposal = null;
+        Version++;
+        return unit;
+    }
 
     /// <summary>Whether the time to confirm the reservation or its proposal is over.</summary>
     public bool IsOverdue(DateTimeOffset now) =>
         (Status == ReservationStatus.Pending && ConfirmBy <= now)
         || (Proposal is { } proposal && proposal.ConfirmBy <= now);
-
-    private Either<Refusal, Unit> EnsureNotCancelled() =>
-        Status == ReservationStatus.Cancelled ? Refusals.ReservationCancelled : unit;
 }

@@ -1,0 +1,123 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: document-cancelled-order-goods-released-limit
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T22:03:54.553Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e5452852-9f9e-4336-8d68-01714e4c8dc3
+hostData:
+  kind: agent-attempt
+  attemptId: 799fadc8-8c6f-4941-8f94-9606c1839ce2
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: a7f89aff84c04d880376a72ee3cfdf9736b635c6267eadd4699e924bf97a845b
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T22:04:29.055Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e5452852-9f9e-4336-8d68-01714e4c8dc3
+requestDigest: 972d94fe3e9aefb99c0425e9f881e01208ef4e6c6396047db1005e135bb8798c
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. No findings.
+
+    ## Reviewed
+    The whole commit 025bd7a4 (one file besides SpecFlow's records, three added lines) against task.md, D32, D35, the source and both notes.
+
+    - **`GoodsReleased` does not name the removed product:** right. `CancelOrder.cs` reads `order.Lines`, and `Order.RemoveProduct` has taken the line out by then. The test `RemoveProduct_OrderCancelledInTheSameDispatch_AnnouncesNoChange` pins it.
+    - **Dispatch the removal first:** right. The order is not cancelled yet, so `ChangedOrderMapper` announces `OrderWasChanged` with the lines that are left. `Order` refuses a removal after the cancellation, so this is also the only possible order.
+    - **Wording:** "after the handlers" agrees with the rest of the guide. The existing text is unchanged.
+    - **Scope:** only the guide; no code or project file.
+    - **Notes:** the resolutions of 60f20152 and f13137d5 are right.
+
+    ## Choices of the implementer
+    - Did not copy the reason in the Goal of task.md (separate dispatches would make `GoodsReleased` list every removed line): accepted. That statement is wrong; "Owns" and note f13137d5 give the right one.
+    - Three sentences instead of one: accepted, easier to read.
+
+    ## Checks
+    - Run by me: comparison of the text with `CancelOrder.cs`, `ChangeOrder.cs`, `Order.cs` and the tests by reading; a search for `GoodsReleased` in the docs, examples and tests (nothing else needs the sentence); `git show --check` (clean).
+    - Accepted from the implementer, not run again: `nevo-specflow docs check` (OK, 74 documents, index current).
+    - Not run by anyone for this change: `dotnet build` and `dotnet test`; not required for a docs-only Task.
+
+    ## Left as it is
+    The Goal of task.md still has the wrong reason. It has no effect on the delivered guide.
+  artifacts: []

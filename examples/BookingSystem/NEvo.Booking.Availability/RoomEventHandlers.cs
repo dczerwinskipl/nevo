@@ -16,9 +16,10 @@ public sealed class RoomRegisteredHandler(AvailabilityDbContext db) : IEventHand
 {
     public async Task<Either<Exception, Unit>> HandleAsync(RoomRegistered message, IMessageContext context, CancellationToken cancellationToken)
     {
-        if (!await db.Rooms.AnyAsync(room => room.Id == message.RoomId, cancellationToken))
+        var roomId = new RoomId(message.RoomId);
+        if (!await db.Rooms.AnyAsync(room => room.Id == roomId, cancellationToken))
         {
-            db.Rooms.Add(Room.Register(message.RoomId, message.HotelId));
+            db.Rooms.Add(Room.Register(roomId, new HotelId(message.HotelId)));
             await db.SaveChangesAsync(cancellationToken);
         }
 
@@ -30,11 +31,12 @@ public sealed class RoomDeactivatedHandler(AvailabilityDbContext db) : IEventHan
 {
     public async Task<Either<Exception, Unit>> HandleAsync(RoomDeactivated message, IMessageContext context, CancellationToken cancellationToken)
     {
-        var room = await db.RoomsWithClaims.SingleOrDefaultAsync(x => x.Id == message.RoomId, cancellationToken);
+        var roomId = new RoomId(message.RoomId);
+        var room = await db.RoomsWithClaims.SingleOrDefaultAsync(x => x.Id == roomId, cancellationToken);
         if (room is null)
         {
             // Not heard of yet: it is remembered as inactive, so that a registration which arrives later does not open it.
-            room = Room.Register(message.RoomId, message.HotelId);
+            room = Room.Register(roomId, new HotelId(message.HotelId));
             db.Rooms.Add(room);
         }
 

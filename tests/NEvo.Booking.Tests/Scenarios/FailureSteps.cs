@@ -2,7 +2,7 @@ using FluentAssertions;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
-/// <summary>What the tests of failures in both setups do and check.</summary>
+/// <summary>Steps that the scenarios and the tests of failures in both setups share.</summary>
 internal static class FailureSteps
 {
     public static readonly Days Stay = new(10, 15);
@@ -12,12 +12,14 @@ internal static class FailureSteps
     // Long enough for the repetitions of the resilience handler against a stopped service.
     public static readonly TimeSpan ARestart = TimeSpan.FromSeconds(90);
 
-    /// <summary>A room of hotel A that Availability has heard of.</summary>
-    public static async Task<Guid> ARoomAsync(this IBookingSystem system, string name = "101")
+    /// <summary>A room that Availability has heard of; of hotel A without <paramref name="hotelId"/>.</summary>
+    public static async Task<Guid> ARoomAsync(this IBookingSystem system, string name = "101", Guid? hotelId = null)
     {
-        var roomId = await system.RoomManagement(Users.ManagerOfA).RegisteredAsync(Hotels.A, name);
+        var hotel = hotelId ?? Hotels.A;
+        var manager = hotel == Hotels.A ? Users.ManagerOfA : Users.ManagerOfB;
+        var roomId = await system.RoomManagement(manager).RegisteredAsync(hotel, name);
         await Eventually.HoldsAsync(async () =>
-            (await system.Availability(Users.ManagerOfA).FreeRoomsAsync(Stay)).Should().Contain(roomId));
+            (await system.Availability(manager).FreeRoomsAsync(Stay)).Should().Contain(roomId));
         return roomId;
     }
 

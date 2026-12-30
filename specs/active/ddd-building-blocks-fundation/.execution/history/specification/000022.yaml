@@ -1,0 +1,162 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown
+attempt: 3
+sequence: 22
+startedAt: 2026-12-30T17:00:12.931Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+hostData:
+  kind: agent-attempt
+  attemptId: cfbbbe96-aaab-4a54-9c48-f9834a674807
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-30T17:04:58.155Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+requestDigest: cd63e2722d847bc6b1bea8a053e1d2d0298313d1f5233a47bae0dbf6b46059a6
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    # Breakdown Attempt 3 Summary
+
+    Incorporated the approved mapping API, custom check, and readability design (`code-readability.md`, D30–D38, R25, AC18, and F41) while leaving all six completed Tasks and the in-review `migrate-event-sourcing-to-ddd` Task untouched.
+
+    ## Specification update
+    - `api-draft.md`: updated line 267 ("Errors at start and registration") to state that without a generic host, first dispatch also runs the event-sourcing startup checks (including mappings/mappers for a state — F41).
+
+    ## New draft Tasks (7 total: 5 `implementation`, 2 `documentation`)
+
+    Ordered cleanly after `migrate-event-sourcing-to-ddd` per `code-readability.md#preparing-the-fix`:
+
+    1. **`add-mapping-api-and-custom-check`** (`implementation`, depends on `migrate-event-sourcing-to-ddd`) — New Task A: N-1, N-2, N-4, N-5, N-6, and F41 (state-mapping refusal also without a Generic Host + test), `IntegrationEventMappingTests`, `CustomDomainEventCheckTests`, `MappingInheritanceTests`. Only the named derived-mapper test and two test helpers change.
+    2. **`simplify-framework-code-and-conventions`** (`implementation`, depends on `add-mapping-api-and-custom-check`) — New Task B: F-1 through F-9 without behavior/API changes or existing-test edits, two F-7 decider tests, and `docs/development/coding-conventions.md` ("Readable code" principles).
+    3. **`simplify-booking-and-documents-with-mappings`** (`implementation`, depends on `simplify-framework-code-and-conventions`) — New Task C: B-1 through B-7 (`ReservationIntegrationEvents.cs`, `Cancel()` raising only `Cancelled`, `DocumentIntegrationEvents.cs`, and readability refactorings), updating only the named tests.
+    4. **`standardize-and-verify-booking-tests`** (`implementation`, depends on `simplify-booking-and-documents-with-mappings`) — replaces not-started `standardize-booking-tests` so Booking test standardization, AC10 verification in both setups, and full-solution `dotnet test` run after Tasks A–C.
+    5. **`add-ddd-and-ordering-samples`** (`implementation`, depends on `simplify-booking-and-documents-with-mappings`) — replaces not-started `add-ddd-documentation-samples` with DDD pattern samples plus N-3 (`samples/NEvo.Documentation.Samples/Ordering/`).
+    6. **`update-framework-and-ddd-reference-docs`** (`documentation`, depends on `simplify-booking-and-documents-with-mappings`) — replaces not-started `update-framework-architecture-docs` with D33–D38 package/maintainer doc updates, root `README.md`, and `docs/project/known-issues.md` entries for notes `6a83f246`, `b06baad4`, and `ef34a343`.
+    7. **`write-ddd-guide-and-walkthroughs`** (`documentation`, depends on `standardize-and-verify-booking-tests`, `add-ddd-and-ordering-samples`, `update-framework-and-ddd-reference-docs`) — replaces not-started `write-ddd-usage-guides-and-walkthroughs` with D30–D38 guide progression, `StockMoved` split example, custom check & EF Core limits (including note `30cfd6a9`), and updated walkthroughs.
+
+    ## Proposed Task cancellations (`--task-decisions-file`)
+    Proposed cancelling the four superseded, not-started `ready` Tasks (all pending owner confirmation):
+    - `standardize-booking-tests` -> superseded by `standardize-and-verify-booking-tests`
+    - `add-ddd-documentation-samples` -> superseded by `add-ddd-and-ordering-samples`
+    - `update-framework-architecture-docs` -> superseded by `update-framework-and-ddd-reference-docs`
+    - `write-ddd-usage-guides-and-walkthroughs` -> superseded by `write-ddd-guide-and-walkthroughs`
+
+    ## Agent notes handled
+    - `b06baad4-f1c4-83a4-8552-8866560478f3` (dispatcher leaving `MessageContext` in caller's `AsyncLocal`): resolved `task-created` targeting `update-framework-and-ddd-reference-docs` to document in `docs/project/known-issues.md`, and noted the `Task.Run`/`BeginScope` test-isolation warning in `add-mapping-api-and-custom-check`.
+    - `ef34a343-2163-8d14-9ace-5afc9f2383a1` (`[Audited]` without operation name recording internal envelope name): resolved `task-created` targeting `update-framework-and-ddd-reference-docs` to document the limitation and `[Audited("name")]` workaround in `docs/project/known-issues.md` (and `troubleshooting.md` in `write-ddd-guide-and-walkthroughs`).
+    - `46921c2f-3c7d-8e6d-896f-21e150ac7df9` (`OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` 1-minute timeout under concurrent load): rejected as out of scope (pre-existing timing in untouched outbox tests per R13/Non-goals); added rerun guidance to `simplify-framework-code-and-conventions` and `standardize-and-verify-booking-tests`.
+    - Moved previously planned Task notes `6a83f246` -> `update-framework-and-ddd-reference-docs` and `30cfd6a9` -> `write-ddd-guide-and-walkthroughs` so they remain attached to active replacement Tasks when the old Tasks are cancelled.
+
+    ## Checks run
+    - `nevo-specflow specs documents validate 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b`: valid.
+    - `nevo-specflow notes list 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b --status open --specification`: none open.
+    - Verified all `spec-doc:note#<section>` and `project-doc:<id>#<section>` context references against SpecFlow CLI.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F41
+        change: addressed
+        text: Added the non-host (plain ServiceProvider) state-mapping validation requirement and dedicated MappingInheritanceTests test case directly to Task add-mapping-api-and-custom-check (N-6), and updated api-draft.md line 267 so it explicitly states that without a generic host, first dispatch also runs the event-sourcing startup checks (events deriving from Event and mappings or mappers for a state).
+confirmation:
+  state: confirmed
+  hostData:
+    kind: owner-decisions
+    taskDecisions:
+      - taskId: standardize-booking-tests
+        status: cancelled
+        reason: Superseded by standardize-and-verify-booking-tests, which depends on simplify-booking-and-documents-with-mappings so Booking test standardization runs after Tasks A, B, and C per code-readability.md.
+      - taskId: add-ddd-documentation-samples
+        status: cancelled
+        reason: Superseded by add-ddd-and-ordering-samples, which depends on simplify-booking-and-documents-with-mappings and includes N-3 (Ordering shop mapping samples) and readability principles.
+      - taskId: update-framework-architecture-docs
+        status: cancelled
+        reason: Superseded by update-framework-and-ddd-reference-docs, which depends on simplify-booking-and-documents-with-mappings, covers D33-D38 API/validator changes, and incorporates known-issues notes 6a83f246, b06baad4, and ef34a343.
+      - taskId: write-ddd-usage-guides-and-walkthroughs
+        status: cancelled
+        reason: Superseded by write-ddd-guide-and-walkthroughs, which depends on the replacement Tasks and updates the guide for D30-D38, the StockMoved split example, custom check limits, and note 30cfd6a9.
+  at: 2026-12-30T17:18:05.105Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 1cd39b066b519b31fca4f966056ba1b1f50140a6906151a6053020d2a626dd62

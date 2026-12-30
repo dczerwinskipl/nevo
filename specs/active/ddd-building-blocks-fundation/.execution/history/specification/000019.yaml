@@ -1,0 +1,179 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: design-review
+attempt: 4
+sequence: 19
+startedAt: 2026-12-30T16:37:11.719Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: 68317a6b-2951-477f-a802-ba8232a209f5
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T16:42:18.208Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: 07cc1a23651ee3d9387e437a17106b850f1c36863e64f402083717ad9e523663
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested, for one blocking reason: in event sourcing, a mapping registered for a derived class is accepted but never used, without any error. The owner asked that inheritance must not lose mappings silently, and the documents promise that it works. The correction is small; the design does not have to change.
+
+    **Verdict on the rest.** I compared the result with every point of the owner's review of attempt 3. All are answered: the new name, any number of mappings and mappers from several slices, one event to several, the form with the aggregate, the refusal of duplicates, the custom check, validators that only validate, principles instead of limits, the Tasks and the checklist. For aggregates that collect their events, inheritance works as documented. F33 to F36 are solved. Three new findings are minor.
+
+    **For the owner, with the later approval.** Three consequences are written down in the documents and worth knowing:
+    - The mapping method has a third type, the integration event, so that duplicates can be recognized.
+    - Two integration events of the same type from one domain event need a mapper class.
+    - A derived aggregate cannot switch off a mapping of its base class.
+
+    **What I did**
+    - Read `code-readability.md` and `api-draft.md` in full, the changes in the other four documents, and the changed code in the author's copy (mapping API, dispatcher, custom check, event sourcing, `Reservation`, samples, tests).
+    - Reviewed the public API completely again, because the mapping methods are new.
+    - Ran the tests in the copy, all passed, none skipped: Messaging.Ddd 95, event sourcing 89, Ddd.EntityFramework 59, Messaging 226, transactions 123, samples 22, Documents example 12, Booking reservations and mappings 118.
+    - Ran own probes against the copy: derived classes in event sourcing, null from a mapping, a custom check next to an unchecked EF Core context, a custom check with a domain event handler (it sees what the handler saved).
+    - `specs documents validate`: valid.
+
+    **Not covered**
+    - The rest of the Booking tests, the races on SQL Server, the web, authorization, audit and IAM tests. The author reports all but IAM as passed.
+    - The recommended refusal at start for event sourcing was not built.
+    - F-2 to F-6, F-8, F-9 and B-3 to B-6 were reviewed in attempt 2; I did not compare them line by line again.
+
+    **For the implementation.** In the copy, the helpers `TestHost.cs` and `TestDomain.cs` of `NEvo.Messaging.Ddd.Tests` also changed. They contain no tests, but the list of files that may change should mention them, so that the stop rule does not trigger.
+
+    **Open notes** `b06baad4` and `ef34a343` are outside this step and stay open.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F33
+        change: verified
+        text: Read in all documents and in the changed copy. Cancel() raises only Cancelled; each event of Booking has one mapping line; nothing is dropped because of another event. Documents gives the reason for its private events in a comment. The guide goes from one line to a mapper, and joining is shown in the shop sample with its business reason. D31 and AC18 name the six tests that change, and in the copy these are the only existing tests that changed. No text about the old joining mapper is left. The three Tasks that must follow are listed for the breakdown.
+      - id: F34
+        change: verified
+        text: "Both extractors call ThrowOnMessageEvent() before the filter on the command. The new test has both of my cases (no command, command in second place) and passes in the copy: NEvo.Ddd.EventSourcing.Tests 89 of 89."
+      - id: F35
+        change: verified
+        text: Both errors are returned with an early return, and handled.Case is gone. NEvo.Messaging.Ddd.Tests passes in the copy, 95 of 95.
+      - id: F36
+        change: verified
+        text: I4 and the audit entry name the tests that prove them, and the entry in the list of risks is gone.
+      - id: F37
+        change: raised
+        place: "api-draft.md:155 (Inheritance), decisions.md D36, overview.md AC4: derived classes in event sourcing"
+        severity: blocking
+        text: |-
+          For an event-sourced aggregate, a mapping or mapper registered for a derived class is accepted and then never used. No error, no event. This is the silent loss that the owner asked to prevent, and the documents promise the opposite: api-draft.md:155 explains inheritance with `Document`, `EditableDocument` and `ApprovedDocument`, which are event-sourced, and AC4 says "the same works for an event-sourced aggregate".
+
+          I ran this with the author's copy and the real classes of the Documents example. `CreateDocument` and `ChangeDocument` went through the real pipeline, with one mapping of `DocumentChanged` for `Document` and a second one:
+          - second mapping registered for `Document`: both integration events are published;
+          - second mapping registered for `EditableDocument`: both commands succeed, only the event of the first mapping is published.
+
+          Cause: `EventSourcedCommandExecutor` calls `DispatchAsync<TAggregate>(events)`, and `TAggregate` is the type named by the command, `Document`. The class of the loaded object is not used. The tests of inheritance use only aggregates that collect their events.
+
+          Expected: decide the rule for event sourcing and write it into D36, the lookup table and AC4, with a test. I recommend: the host does not start when a mapping or mapper is registered for a class derived from an aggregate that is registered with `AddEventSourcing`; the error says to register it for the aggregate itself. Using the class of the object instead is less clear, because the derived class there is a state: `Approve` turns an `EditableDocument` into an `ApprovedDocument`, and at `Create` there is no object yet. Take another example for line 155, for instance `Payment` and `CardPayment`.
+      - id: F38
+        change: raised
+        place: decisions.md D36, api-draft.md:156 (Order), samples Ordering
+        severity: minor
+        text: |-
+          All mappings are published before all mappers, whatever the order of the domain events. So the result of a mapping can overtake the result of a mapper that belongs to an earlier event. The shop sample shows it: an order that is placed and cancelled in one dispatch announces `OrderWasCancelled`, `GoodsReleased` and only then `OrderWasPlaced`. Its test expects exactly this order (`Dispatch_EventsOfTwoSlicesOnOneAggregate_AnnouncesBoth`). A receiver that handles them in order gets a cancelled order it does not know, and then an order that looks active.
+
+          The fixed order itself is fine, because a mapper has no single place among the events. But no document names this consequence.
+
+          Expected: say it in the lookup rules and the guide, with the way out: when the order between them matters, one mapper produces both. Change the sample so that it does not present the wrong order as normal.
+      - id: F39
+        change: raised
+        place: architecture.md "What the check does not see", api-draft.md:277-278 (AddCustomDomainEventCheck)
+        severity: minor
+        text: |-
+          One custom check switches off the protection for forgotten EF Core contexts. I ran it: a host with a transactional `DbContext` that stores aggregates, with `AddCustomDomainEventCheck` and without `AddDomainEventCheck`, starts. Without the custom check the same host is refused. Events forgotten in that context are then lost without an error.
+
+          It follows from the table ("Hosts with at least one `AddDomainEventCheck`"), but a reader does not see it, and it is new with this method.
+
+          Expected: name it in "What the check does not see", in the XML documentation of `AddCustomDomainEventCheck` and in the guide: a custom check covers only its own store, and each EF Core context still needs `AddDomainEventCheck`.
+      - id: F40
+        change: raised
+        place: api-draft.md, AddIntegrationEventMapping and the error table
+        severity: minor
+        text: |-
+          A mapping that returns null, the obvious way to try "only under a condition", ends in a `NullReferenceException` inside `DefaultEventPublishStrategyFactory` (run). The error names neither the mapping nor the domain event. The compiler warns only where nullable types are switched on. Mappings before it may be published already.
+
+          Expected: the dispatcher refuses null while mapping, before anything is published, with an error that names both event types and points to a mapper class for conditions. Add the row and a test.

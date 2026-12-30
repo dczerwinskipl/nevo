@@ -1,0 +1,43 @@
+schemaVersion: 1
+id: add-ddd-and-ordering-samples
+title: Add compiled DDD pattern and Ordering mapping samples to NEvo.Documentation.Samples
+type: implementation
+status: ready
+dependsOn:
+  - simplify-booking-and-documents-with-mappings
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 3
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: requirements
+    required: true
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: documentation
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: consumer-usage-examples
+    required: true
+  - kind: specification-document
+    id: note
+    section: 2-announcing-events-when-one-line-is-not-enough
+    required: true
+  - kind: specification-document
+    id: note
+    section: the-principles
+    required: true
+  - kind: path
+    path: samples/NEvo.Documentation.Samples/NEvo.Documentation.Samples.csproj
+    required: true

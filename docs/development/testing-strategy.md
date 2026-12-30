@@ -39,6 +39,9 @@ tests/
   NEvo.EntityFramework.Tests   Local transactions, shared connections and migrations
   NEvo.Messaging.EntityFramework.Tests  Inbox, outbox and transactional dispatch scenarios
   NEvo.Messaging.Authorization.Tests    Permission checks and middleware stage ordering
+  NEvo.Ddd.Tests               Aggregate base class, typed ids, refusals, no references
+  NEvo.Messaging.Ddd.Tests     Domain event dispatch and failures, mappings and mappers, start-up rules, in-process message
+  NEvo.Ddd.EntityFramework.Tests  Check for forgotten events (SQLite and SQL Server), typed ids
   NEvo.Ddd.EventSourcing.Tests Aggregate reconstruction, event folding
   NEvo.Orchestrating.Tests     Step execution, compensation on failure
   NEvo.Web.Authorization.Tests HTTP identity and endpoint permission policies
@@ -58,12 +61,17 @@ tests/
                                profiles in embedded-iam, local-roles and claims-roles; module references,
                                /dispatch, a stopped service, migrations and overlaps on SQL Server
   NEvo.EventSourcingExample.Tests  The event-sourcing example (Documents.Api): approval in both authorization modes
-  NEvo.Documentation.Samples.Tests  The compiled code the usage guides link to
+  NEvo.Examples.Concepts.Tests  The concept examples under examples/Concepts that the usage guides link to
 ```
 
 The front end in `web/iam` has its own tests, run with `npm test`; see [IAM front end](iam-frontend.md#tests).
 
 `NEvo.Authorization.TestExecutor` under `tests/` is a helper project, not a test suite.
+
+All demonstration code lives under `examples/`. Show a capability in an application first (`BookingSystem`,
+`EventSourcing`, `IamConsole`). Add to `examples/Concepts/NEvo.Examples.Concepts` only an independent concept that no
+application shows naturally, and test it in `tests/NEvo.Examples.Concepts.Tests`. An integration event contract of an example takes no type
+of the domain.
 
 ## Relational coverage and limits
 
@@ -81,13 +89,14 @@ Server, and `NEvo.Iam.Identity.Tests` runs protocol flows, revocation, pruning a
 its own SQL Server composition. `NEvo.Messaging.EntityFramework.Tests` runs there the outbox: the order of publishing and the
 upgrade of the table (`OutboxTableTests`), leases taken at the same time (`OutboxDeliveryStoreTests`), the worker
 (`OutboxDeliveryWorkerTests`), delivery over REST (`OutboxOverRestTests`) and isolated event handlers. All have the trait `Category=SqlServer` and a new database per test, dropped afterwards. The races include role concurrency, startup synchronization and the system-role upgrade
-(`SystemRoleUpgradeSqlServerTests`):
+(`SystemRoleUpgradeSqlServerTests`). `NEvo.Ddd.EntityFramework.Tests` runs the check for forgotten events there too:
 
 ```bash
 dotnet test tests/NEvo.Iam.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Iam.Identity.Tests --filter Category=SqlServer
 dotnet test tests/NEvo.Booking.Tests --filter Category=SqlServer      # ExampleHostTests, MonolithSqlServer*Tests, ServicesSqlServerTests
 dotnet test tests/NEvo.Messaging.EntityFramework.Tests --filter Category=SqlServer
+dotnet test tests/NEvo.Ddd.EntityFramework.Tests --filter Category=SqlServer
 ```
 
 EF Core's `ManyServiceProvidersCreatedWarning` is an error after more than twenty internal service providers in one process,
@@ -151,6 +160,7 @@ subsystem documented under `docs/development/`:
 | IAM | `NEvo.Iam.Tests`, `NEvo.Iam.Web.Tests`, `NEvo.Iam.Identity.Tests`, `NEvo.Booking.Tests` | Verify durable state from a fresh scope; run the SQL Server tests for concurrency changes. |
 | IAM login pages and admin console (`web/iam`) | `npm test` in `web/iam`, `NEvo.Iam.AdminUi.Tests` | Rules, saves and refusals, allowed dependencies between features; see [IAM front end](iam-frontend.md#tests). |
 | Booking screens (`examples/BookingSystem/web`) | [Front-end checks](booking-frontend.md#commands) including `npm test` | Check feature dependencies, panel navigation, retries and expired holds. Use the [running example](../usage/example-app-walkthrough.md#try-the-screens) for real sign-in, service failures and browser Back on desktop and phone. The .NET suite does not exercise the screens. |
+| Domain events and aggregates | `NEvo.Ddd.Tests`, `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.EntityFramework.Tests` | Verify order, failures and rollback, mappings, start-up refusals and the check before the commit; run the SQL Server tests for changes of the check. A change of the in-process message also needs `NEvo.Messaging.Tests`. |
 | Inbox/outbox | `NEvo.Messaging.EntityFramework.Tests` | Verify duplicate handling, header round trips and atomicity with business writes; run the SQL Server tests for changes of the outbox. |
 | Persistence / transactions | `NEvo.EntityFramework.Tests`, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests` | Check enlistment, checkpoints, visibility, rollback, cancellation, retry and commit outcomes. |
 | Orchestration (`docs/development/orchestration.md`) | `tests/NEvo.Orchestrating.Tests` (full-success and fail-then-compensate scenarios) | No test project for `NEvo.Orchestrating.EntityFramework` (which currently has no real implementation to test — see that doc's "Persistence"). |
@@ -159,9 +169,13 @@ subsystem documented under `docs/development/`:
 ## Conventions
 
 - Test class names: `<SubjectClass>Tests`
-- Test method names: describe the behavior, not the implementation — e.g.,
-  `ExecutesMiddlewaresInCorrectOrder`, not `Test_Run_Order`
-- Arrange/Act/Assert structure (no explicit comments needed)
+- Test method names have three parts, `UnitOfWork_StateUnderTest_ExpectedBehavior`: what is called, in which situation and
+  what happens, for example `Dispatch_HandlerDispatchesTheSameAggregate_ReturnsAtOnceAndTheOuterDispatchHandles`. They
+  describe behavior, not implementation
+- The phases Arrange, Act and Assert (or Given, When, Then) are visible in every test: separate them by blank lines or
+  comments, so that a reader sees where the setup ends and what is called
+- The naming and phase rules apply to new tests, to `NEvo.Booking.Tests` and to the tests of the DDD packages; older tests
+  of other projects follow them when somebody works on them
 - Use `FluentAssertions` for all assertions
 - Use `Either<Exception, T>` assertion extensions from `FluentAssertions.LanguageExt`
   when testing pipeline results

@@ -1,0 +1,121 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-mapping-api-and-custom-check
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T17:27:28.586Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 21404b04-6091-4f9f-8a20-04c3cde1b488
+hostData:
+  kind: agent-attempt
+  attemptId: 4a742015-6b53-43d5-82d5-be998d0d93d7
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 2cc57b1a25c01f6b3b41448b3e52c124bdeebd196a5a4790d1f7fa864f052459
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T17:39:31.484Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 21404b04-6091-4f9f-8a20-04c3cde1b488
+requestDigest: 4bd9e6d91a5086b1925d12a362f66ab4177c2a27a8c7d17297262525f6da0c11
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - Mapping API (N-1, N-2): both `AddIntegrationEventMapping` overloads, any number of mappings and mappers, inheritance adds up, fixed order. Internal `IntegrationEventRegistration.cs` and `IntegrationEventMappings.cs` replace `IntegrationEventMapperRegistration.cs`. Refused: non-aggregate, abstract or interface domain event, duplicates (also base/derived, naming both classes), null results, and a mapping that needs the aggregate when only events are dispatched.
+    - N-4: `AddCustomDomainEventCheck<TValidator>()`, internal `CustomDomainEventCheckMarker`, the missing-check message names both methods, `UndispatchedDomainEventsException` moved to `NEvo.Ddd`.
+    - N-5: comments of `ITransactionValidator` only.
+    - N-6 + F41: internal `StateRegistrationCheck`. It runs at host start (`EventSourcingStartupValidator`) and in the factory that now creates `IEventSourcedCommandExecutor`, so without a host it fails before anything is stored. No public constructor or signature changed.
+    - Tests: new `IntegrationEventMappingTests`, `CustomDomainEventCheckTests`, `MappingInheritanceTests`, and `CustomCheckStartupTests` (EF project, proves the D37 cases with a `DbContext`). The only existing test changed is the named one, renamed to `..._UsesTheMapperOfItsBaseAndItsOwn`; helpers `TestHost.cs` and `TestDomain.cs`.
+
+    ## Verification
+    - `dotnet build`: 0 errors, 2 warnings (NU1510 in the ES test project, there before this Task).
+    - `dotnet test` (solution): 27 test projects, 2595 passed, 0 failed, 0 skipped. It contains the six projects of task.md (Ddd 23, Messaging.Ddd 102, Ddd.EntityFramework 61, Ddd.EventSourcing 93, Transactions 123, example 12).
+    - After that run only one XML doc comment changed; `dotnet build` again: 0 errors.
+    - Not run: `nevo-specflow docs check` (no docs change), front-end checks (no front-end change).
+
+    ## Choices to check
+    1. F41 is checked at the executor, not in an `AggregateDeciderProvider` factory: the provider is not built when hand-written handlers do not use a decider, and a factory there would report the state error before the other start-up errors. Not covered: application code that, without a host, stores events and calls `IDomainEventDispatcher` itself, bypassing the executor.
+    2. At host start the state error is reported only when the domain event dispatch has no error (api-draft: "when no row above it applies"). Without a host the executor reports it first.
+    3. Every class derived from a registered aggregate counts as a state, also one that is itself passed to `AddEventSourcing` (literal reading of D36).
+
+    ## Open
+    - `docs/` does not yet describe the new methods or the moved exception; the documentation Tasks own that.
+    - F-1 to F-9 are untouched; the dispatcher changed only where the mappings need it.
+  artifacts: []

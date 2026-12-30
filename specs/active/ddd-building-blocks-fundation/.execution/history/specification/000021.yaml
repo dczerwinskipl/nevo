@@ -1,0 +1,160 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: design-review
+attempt: 5
+sequence: 21
+startedAt: 2026-12-30T16:57:02.134Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: c569a9e8-01a6-4cf7-997f-992d6c404ee3
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T16:59:27.675Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: 9582c2f77eacf16ff4a1ffa0367c6be306a379dc8340d2a2e272503c0e189eca
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    The design is ready for the breakdown. F37 to F40 are solved, and nothing blocking is left. One new finding is minor and can be settled in the Task that builds N-6.
+
+    **What the owner approves with this result**
+    - The mapping API: `AddIntegrationEventMapping<TAggregate, TDomainEvent, TIntegrationEvent>`, with the event alone or with the aggregate, next to `AddIntegrationEventMapper`. Any number of both, from any slice (D33 to D35).
+    - Inheritance adds up; the same registration twice is refused; a mapping for a state of an event-sourced aggregate stops the start (D36).
+    - `AddCustomDomainEventCheck<TValidator>()` for stores without EF Core, and validators that only validate (D37, D38).
+    - `Cancel()` raises only `Cancelled`; other modules hear the same as today (D32).
+    - The readability changes and principles, and three new Tasks A, B and C before the Booking tests are standardized.
+
+    **Accepted limits to know**
+    - Mappings are announced before mappers. When the order matters, one mapper announces both.
+    - Two integration events of the same type from one domain event need a mapper class.
+    - A derived aggregate cannot switch off a mapping of its base class.
+    - A custom check does not cover EF Core contexts.
+
+    **What I did**
+    - Read all changes of attempt 5 in the documents and in the author's copy of the code.
+    - Ran tests in the copy, all passed, none skipped: Messaging.Ddd 97, event sourcing 94, Ddd.EntityFramework 59, samples 21, Documents example 12, Booking reservations and mappings 118.
+    - Ran my probes of attempt 4 again: null from a mapping, a custom check next to an unchecked context, derived classes in event sourcing.
+    - `specs documents validate`: valid.
+
+    **Not covered**
+    - The rest of the Booking tests, the races on SQL Server, and the messaging, transactions, web, authorization, audit and IAM tests on this version of the copy. The author reports all but IAM as passed.
+    - The repository itself has no code changes yet; everything above was run on the copy.
+
+    **For the breakdown.** The list in `code-readability.md`, "Preparing the fix", is complete for the three new and the three changed Tasks. Please add the new minor finding to Task A.
+
+    **Open notes** `b06baad4`, `ef34a343` and `46921c2f` are outside this step and stay open.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F37
+        change: verified
+        text: "The rule is in D36, the lookup table, the start errors, the architecture and AC4, and the example is now Payment and CardPayment. Read the new check in EventSourcingStartupValidator and MappingInheritanceTests: a mapping and a mapper for a state stop the start with an error that names the aggregate; mappings of a base class still apply, in both orders of registration. NEvo.Ddd.EventSourcing.Tests passes in the copy, 94 of 94. What remains without a generic host is a new minor finding."
+      - id: F38
+        change: verified
+        text: The consequence and the way out are in the lookup rules, the architecture, the trade-offs and the table "I need / I use", and the guide Task lists them. The sample test with the wrong order is gone; NEvo.Documentation.Samples.Tests passes, 21 of 21.
+      - id: F39
+        change: verified
+        text: Named in "What the check does not see", D37, AC7, the registration table, the example and the XML comment in the copy. The behaviour is as described (run again).
+      - id: F40
+        change: verified
+        text: "Run again with my probe: null now gives a DomainEventConfigurationException that names both event types and points to a mapper class. The tests for a mapping and for a mapper also show that nothing is published. NEvo.Messaging.Ddd.Tests passes, 97 of 97."
+      - id: F41
+        change: raised
+        place: api-draft.md:267 and 281 (start errors, mapping for a state), N-6
+        severity: minor
+        text: |-
+          Without a generic host, a mapping for a state of an event-sourced aggregate is still lost without an error. I ran my probe of F37 again on the new copy, with a plain service provider and the classes of the Documents example: the mapping for `EditableDocument` is accepted, `ChangeDocument` succeeds, and its integration event is not published. The check of N-6 runs only when a host starts.
+
+          api-draft.md:267 says that the first dispatch reports "the first five startup rows" in this case, so the new row is not promised there, but nobody would notice that it is missing. The row above it, for events that derive from `Event`, is reported without a host too, because `AggregateDeciderProvider` runs that check itself.
+
+          Expected, in the Task that builds N-6: run the check for states there as well, with a test. Otherwise say in the table that this row needs a generic host.
+confirmation:
+  state: confirmed
+  at: 2026-12-30T17:00:00.855Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 41c7851a3e1003532ebceeb94683df439fefbb5a8e33c5d2ed53593fca07982c

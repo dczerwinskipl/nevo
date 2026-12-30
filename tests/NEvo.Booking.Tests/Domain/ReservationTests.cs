@@ -1,6 +1,7 @@
 using FluentAssertions;
 using LanguageExt;
 using NEvo.Booking.Reservations.Domain;
+using NEvo.Ddd;
 
 namespace NEvo.Booking.Tests.Domain;
 
@@ -8,28 +9,36 @@ public class ReservationTests
 {
     private static readonly DateTimeOffset Now = new(2027, 1, 10, 23, 30, 0, TimeSpan.Zero);
     private static readonly TimeSpan TimeToConfirm = TimeSpan.FromMinutes(15);
-    private static readonly Guid Hold = Guid.NewGuid();
+    private static readonly HoldId Hold = new(Guid.NewGuid());
 
     private static Period Days(int from, int to) =>
         Period.Create(new DateOnly(2027, 1, from), new DateOnly(2027, 1, to)).ShouldSucceed();
 
     private static Either<Refusal, Reservation> Reserve(Period period) =>
-        Reservation.Reserve(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), period, Hold, TimeToConfirm, Now);
+        Reservation.Reserve(
+            new ReservationId(Guid.NewGuid()), new HotelId(Guid.NewGuid()), new RoomId(Guid.NewGuid()), period, Hold, TimeToConfirm, Now);
 
     private static Reservation AReservation() => Reserve(Days(20, 25)).ShouldSucceed();
 
-    private static Guid Propose(Reservation reservation, int from = 22, int to = 28)
+    private static HoldId NewHold() => new(Guid.NewGuid());
+
+    // As a handler does after each command, so that a test sees only the events of what it does next.
+    private static void Dispatched(Reservation reservation) => ((IDomainEventSource)reservation).TakeDomainEvents();
+
+    private static HoldId Propose(Reservation reservation, int from = 22, int to = 28)
     {
-        var holdId = Guid.NewGuid();
+        var holdId = NewHold();
         reservation.ProposePeriod(Days(from, to), holdId, TimeToConfirm, Now).ShouldSucceed();
         return holdId;
     }
 
     [Fact]
-    public void NewReservation_IsPending_ForALimitedTime()
+    public void Reserve_FuturePeriod_IsPendingForALimitedTime()
     {
+        // Act
         var reservation = AReservation();
 
+        // Assert
         reservation.Status.Should().Be(ReservationStatus.Pending);
         reservation.HoldId.Should().Be(Hold);
         reservation.ConfirmBy.Should().Be(Now + TimeToConfirm);
@@ -39,28 +48,37 @@ public class ReservationTests
     [Theory]
     [InlineData(9)]
     [InlineData(10)]
-    public void Period_ThatDoesNotStartInTheFuture_IsRefused(int from)
+    public void Reservation_PeriodNotStartingInTheFuture_IsRefused(int from)
     {
+        // Act & Assert
         Reserve(Days(from, 25)).ShouldBeRefused().Code.Should().Be("reservation.period-not-in-future");
 
         var reservation = AReservation();
-        reservation.ProposePeriod(Days(from, 25), Guid.NewGuid(), TimeToConfirm, Now)
+        reservation.ProposePeriod(Days(from, 25), NewHold(), TimeToConfirm, Now)
             .ShouldBeRefused().Should().Be(Refusals.PeriodNotInFuture);
         reservation.Proposal.Should().BeNull();
     }
 
     [Fact]
-    public void Period_MayStartTomorrow() => Reserve(Days(11, 12)).ShouldSucceed();
+    public void Reserve_PeriodStartingTomorrow_IsAccepted()
+    {
+        // Act & Assert
+        Reserve(Days(11, 12)).ShouldSucceed();
+    }
 
     [Fact]
-    public void Period_EndsAfterItStarts() =>
+    public void PeriodCreate_EndOnTheStartDay_IsRefused()
+    {
+        // Act & Assert
         Period.Create(new DateOnly(2027, 1, 20), new DateOnly(2027, 1, 20)).ShouldBeRefused().Code.Should().Be("period.invalid");
+    }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Proposal_LeavesStatusAndPeriod(bool confirmed)
+    public void ProposePeriod_PendingOrConfirmed_LeavesStatusAndPeriod(bool confirmed)
     {
+        // Arrange
         var reservation = AReservation();
         if (confirmed)
         {
@@ -69,56 +87,72 @@ public class ReservationTests
 
         var status = reservation.Status;
 
-        var holdId = Guid.NewGuid();
-        reservation.ProposePeriod(Days(22, 28), holdId, TimeToConfirm, Now).ShouldSucceed().IsNone.Should().BeTrue();
+        // Act
+        var holdId = NewHold();
+        reservation.ProposePeriod(Days(22, 28), holdId, TimeToConfirm, Now).ShouldSucceed();
 
+        // Assert
         reservation.Status.Should().Be(status);
         reservation.Period.Should().Be(Days(20, 25));
         reservation.HoldId.Should().Be(Hold);
         reservation.Proposal.Should().Be(new ProposedPeriod(Days(22, 28), holdId, Now + TimeToConfirm));
+        reservation.DomainEvents.Should().BeEmpty();
     }
 
     [Fact]
-    public void SecondProposal_GivesUpTheFirstOne()
+    public void ProposePeriod_WithAnEarlierProposal_GivesUpTheEarlierOne()
     {
+        // Arrange
         var reservation = AReservation();
         var first = Propose(reservation);
-        var second = Guid.NewGuid();
+        var second = NewHold();
 
-        var givenUp = reservation.ProposePeriod(Days(12, 14), second, TimeToConfirm, Now).ShouldSucceed();
+        // Act
+        reservation.ProposePeriod(Days(12, 14), second, TimeToConfirm, Now).ShouldSucceed();
 
-        Assert.Equal(Option<Guid>.Some(first), givenUp);
+        // Assert
+        reservation.DomainEvents.Should().Equal(new HoldGivenUp(reservation.Id, first));
         reservation.Proposal!.HoldId.Should().Be(second);
         reservation.HoldId.Should().Be(Hold);
     }
 
     [Fact]
-    public void Confirm_WithoutProposal_ClaimsThePeriod_AndGivesNothingUp()
+    public void Confirm_WithoutProposal_GivesNothingUp()
     {
+        // Arrange
         var reservation = AReservation();
 
-        var confirmation = reservation.Confirm().ShouldSucceed();
+        // Act
+        reservation.Confirm().ShouldSucceed();
 
-        confirmation.Should().Be(new Confirmation(Hold, Option<Guid>.None));
+        // Assert
+        reservation.HoldId.Should().Be(Hold);
+        reservation.DomainEvents.Should().BeEmpty();
         reservation.Status.Should().Be(ReservationStatus.Confirmed);
     }
 
     [Fact]
-    public void Confirm_CanBeRepeated()
+    public void Confirm_Repeated_Succeeds()
     {
+        // Arrange
         var reservation = AReservation();
         reservation.Confirm().ShouldSucceed();
 
-        reservation.Confirm().ShouldSucceed().Should().Be(new Confirmation(Hold, Option<Guid>.None));
+        // Act
+        reservation.Confirm().ShouldSucceed();
 
+        // Assert
+        reservation.HoldId.Should().Be(Hold);
+        reservation.DomainEvents.Should().BeEmpty();
         reservation.Status.Should().Be(ReservationStatus.Confirmed);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Confirm_WithProposal_TakesItOver_AndGivesUpTheOldPeriod(bool confirmed)
+    public void Confirm_WithProposal_TakesItOverAndGivesUpTheOldPeriod(bool confirmed)
     {
+        // Arrange
         var reservation = AReservation();
         if (confirmed)
         {
@@ -127,9 +161,11 @@ public class ReservationTests
 
         var proposed = Propose(reservation);
 
-        var confirmation = reservation.Confirm().ShouldSucceed();
+        // Act
+        reservation.Confirm().ShouldSucceed();
 
-        confirmation.Should().Be(new Confirmation(proposed, Option<Guid>.Some(Hold)));
+        // Assert
+        reservation.DomainEvents.Should().Equal(new HoldGivenUp(reservation.Id, Hold));
         reservation.Status.Should().Be(ReservationStatus.Confirmed);
         reservation.Period.Should().Be(Days(22, 28));
         reservation.HoldId.Should().Be(proposed);
@@ -137,37 +173,60 @@ public class ReservationTests
     }
 
     [Fact]
-    public void Cancel_EndsTheReservationAndItsProposal()
+    public void Cancel_WithAProposal_EndsBoth()
     {
+        // Arrange
         var reservation = AReservation();
         Propose(reservation);
 
+        // Act
         reservation.Cancel().ShouldSucceed();
 
+        // Assert
+        reservation.DomainEvents.Should().Equal(new Cancelled(reservation.Id));
         reservation.Status.Should().Be(ReservationStatus.Cancelled);
         reservation.Proposal.Should().BeNull();
     }
 
     [Fact]
-    public void CancelledReservation_CannotChange()
+    public void Reservation_Cancelled_RefusesEveryChange()
     {
+        // Arrange
         var reservation = AReservation();
         reservation.Cancel().ShouldSucceed();
+        Dispatched(reservation);
 
+        // Act & Assert
         reservation.Cancel().ShouldBeRefused().Code.Should().Be("reservation.cancelled");
         reservation.Confirm().ShouldBeRefused().Should().Be(Refusals.ReservationCancelled);
-        reservation.ProposePeriod(Days(22, 28), Guid.NewGuid(), TimeToConfirm, Now)
+        reservation.ProposePeriod(Days(22, 28), NewHold(), TimeToConfirm, Now)
             .ShouldBeRefused().Should().Be(Refusals.ReservationCancelled);
         reservation.Status.Should().Be(ReservationStatus.Cancelled);
         reservation.Period.Should().Be(Days(20, 25));
+        reservation.DomainEvents.Should().BeEmpty();
     }
 
     [Fact]
-    public void EveryChange_RaisesTheVersion()
+    public void Cancel_WithoutAProposal_RaisesOnlyCancelled()
     {
+        // Arrange
+        var reservation = AReservation();
+
+        // Act
+        reservation.Cancel().ShouldSucceed();
+
+        // Assert
+        reservation.DomainEvents.Should().Equal(new Cancelled(reservation.Id));
+    }
+
+    [Fact]
+    public void Version_EveryChange_IsRaised()
+    {
+        // Arrange
         var reservation = AReservation();
         var version = reservation.Version;
 
+        // Act & Assert
         reservation.Confirm().ShouldSucceed();
         reservation.Version.Should().Be(++version);
         Propose(reservation);
@@ -181,39 +240,46 @@ public class ReservationTests
     }
 
     [Fact]
-    public void RefusedOrRepeatedOperation_DoesNotRaiseTheVersion()
+    public void Version_RefusedOrRepeatedOperation_IsNotRaised()
     {
+        // Arrange
         var reservation = AReservation();
         reservation.Confirm().ShouldSucceed();
         var version = reservation.Version;
 
+        // Act & Assert
         reservation.Confirm().ShouldSucceed();
-        reservation.ProposePeriod(Days(10, 25), Guid.NewGuid(), TimeToConfirm, Now).ShouldBeRefused();
+        reservation.ProposePeriod(Days(10, 25), NewHold(), TimeToConfirm, Now).ShouldBeRefused();
         reservation.Version.Should().Be(version);
 
         reservation.Cancel().ShouldSucceed();
         version = reservation.Version;
         reservation.Cancel().ShouldBeRefused();
         reservation.Confirm().ShouldBeRefused();
-        reservation.ProposePeriod(Days(22, 28), Guid.NewGuid(), TimeToConfirm, Now).ShouldBeRefused();
+        reservation.ProposePeriod(Days(22, 28), NewHold(), TimeToConfirm, Now).ShouldBeRefused();
 
         reservation.Version.Should().Be(version);
     }
 
     [Fact]
-    public void PendingReservation_IsOverdue_FromTheEndOfItsTime()
+    public void IsOverdue_PendingReservation_IsTrueFromTheEndOfItsTime()
     {
+        // Arrange
         var reservation = AReservation();
 
+        // Act & Assert
         reservation.IsOverdue(Now + TimeToConfirm - TimeSpan.FromTicks(1)).Should().BeFalse();
         reservation.IsOverdue(Now + TimeToConfirm).Should().BeTrue();
     }
 
     [Fact]
-    public void ConfirmedReservation_IsOverdue_OnlyThroughItsProposal()
+    public void IsOverdue_ConfirmedReservation_FollowsOnlyItsProposal()
     {
+        // Arrange
         var reservation = AReservation();
         reservation.Confirm().ShouldSucceed();
+
+        // Act & Assert
         reservation.IsOverdue(Now.AddDays(1)).Should().BeFalse();
 
         Propose(reservation);
@@ -223,46 +289,58 @@ public class ReservationTests
     }
 
     [Fact]
-    public void CancelledReservation_IsNotOverdue()
+    public void IsOverdue_CancelledReservation_IsFalse()
     {
+        // Arrange
         var reservation = AReservation();
         reservation.Cancel().ShouldSucceed();
 
+        // Act & Assert
         reservation.IsOverdue(Now.AddDays(1)).Should().BeFalse();
     }
 
     [Fact]
-    public void Withdrawing_GivesUpTheProposal_AndKeepsStatusAndPeriod()
+    public void WithdrawProposal_WithAProposal_KeepsStatusAndPeriod()
     {
+        // Arrange
         var reservation = AReservation();
         reservation.Confirm().ShouldSucceed();
         var holdId = Propose(reservation);
         var version = reservation.Version;
 
-        reservation.WithdrawProposal().ShouldSucceed().Equals(Prelude.Some(holdId)).Should().BeTrue();
+        // Act
+        reservation.WithdrawProposal().ShouldSucceed();
 
+        // Assert
+        reservation.DomainEvents.Should().Equal(new HoldGivenUp(reservation.Id, holdId));
         reservation.Proposal.Should().BeNull();
         (reservation.Status, reservation.Period, reservation.HoldId).Should().Be((ReservationStatus.Confirmed, Days(20, 25), Hold));
         reservation.Version.Should().Be(version + 1);
     }
 
     [Fact]
-    public void Withdrawing_WithoutAProposal_ChangesNothing()
+    public void WithdrawProposal_WithoutAProposal_ChangesNothing()
     {
+        // Arrange
         var reservation = AReservation();
         var version = reservation.Version;
 
-        reservation.WithdrawProposal().ShouldSucceed().IsNone.Should().BeTrue();
+        // Act
+        reservation.WithdrawProposal().ShouldSucceed();
 
+        // Assert
+        reservation.DomainEvents.Should().BeEmpty();
         reservation.Version.Should().Be(version);
     }
 
     [Fact]
-    public void ACancelledReservation_RefusesToWithdraw()
+    public void WithdrawProposal_CancelledReservation_IsRefused()
     {
+        // Arrange
         var reservation = AReservation();
         reservation.Cancel().ShouldSucceed();
 
+        // Act & Assert
         reservation.WithdrawProposal().ShouldBeRefused().Should().Be(Refusals.ReservationCancelled);
     }
 }

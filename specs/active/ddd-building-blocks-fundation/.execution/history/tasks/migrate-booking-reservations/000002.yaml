@@ -1,0 +1,141 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: migrate-booking-reservations
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T13:17:45.860Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a1d64f93-fe0b-457d-8140-27c0d6aff9cd
+hostData:
+  kind: agent-attempt
+  attemptId: 8e1a95cd-3e20-464c-ab15-7a206431de03
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: b391b8da6ace502c1f65e9d213fb8e3b757995b194ddc946644181075a21c44e
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T13:26:58.971Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a1d64f93-fe0b-457d-8140-27c0d6aff9cd
+requestDigest: cf008e5be18331b7c8ae9df7aaf9335c59f8b354c2650d00087b002d91cc2930
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. Three minor findings about tests, nothing blocking; no defect found in the production code.
+
+    ## Reviewed
+    The whole commit 225394fb against task.md, the constraints, the order table and typed-id rules of the architecture, the API draft examples and the coding conventions, together with the dispatcher, `AggregateRoot` and `ConvertTypedIds` it uses.
+    - The order in all five handlers is the one of the table. Events, mapper and registration match the API draft.
+    - Typed ids: no `.Value` inside a database `Where`; the only in-memory sort by id uses `.Value`; the permission binding casts to `Guid`.
+    - Contracts, Api and migrations are unchanged. The domain references only `NEvo.Ddd` and LanguageExt.
+    - Docs: updates of the usage guides and the walkthrough are planned in `write-ddd-usage-guides-and-walkthroughs`.
+
+    ## Assumptions of the implementer
+    All four accepted. `InternalsVisibleTo NEvo.Booking.Tests` already exists in `NEvo.Booking.Identity.Api`.
+
+    ## Evidence accepted, not run again
+    `dotnet build` as reported, and `dotnet test` of the solution. I read the saved test log: 27 test projects, 0 failed, 0 skipped, `NEvo.Booking.Tests` 408 passed. It includes `Category=SqlServer` and the checks for pending model changes. No code changed since.
+
+    ## Run by me
+    In a throwaway copy of the commit under `.nevo/local/scratch`, removed afterwards; no project file was touched:
+    - Two probe tests pass on the delivered code: a failing domain event handler after the new hold (services) gives 500, sends `ReleaseHold` and keeps the old proposal; the Waiting view with equal times is ordered by id.
+    - Two deliberate mistakes, to see whether the existing tests notice them. They do not, only the probes do (findings 1 and 2).
+    - My first versions of both probes failed because of the probes themselves: an outbox row is written only at the next save, after the handler, and the test clock keeps running.
+
+    ## Not covered
+    The UI, the demo script, Docker Compose and Aspire (AC10, planned in `standardize-booking-tests`). The two deliberate mistakes were not run against the SQL Server tests.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/ReservationCommands.cs, ChangeReservationPeriodHandler (dispatch inside HoldAsync)
+        severity: minor
+        text: 'The code is right, but no test protects the rule "if the dispatch fails, the new hold is released" (task.md, order table of the architecture). With the dispatch moved behind HoldAsync, all 165 existing reservation, failure and repeated-message tests without SQL Server still passed. Between services such a change would leave the room held until the hold ends by itself. Expected: a test in ServicesFailureTests that registers a failing IDomainEventHandler<HoldGivenUp> in the Reservations host, changes the period of a reservation that has a proposal, and asserts 500, a sent ReleaseHold, the old proposal still there and the new days free. A probe written this way passes on the delivered code and fails on the changed one.'
+      - id: F2
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/ScreenReservationQueries.cs:126
+        severity: minor
+        text: "The code is right, but no test protects the in-memory sort by Id.Value (F22). Find_OrdersEqualPlacesById covers only Current and Past, which sort in the database. With ThenBy(waiting => waiting.Reservation.Id) the existing Find tests still pass, and the Waiting view fails only when two reservations have the same ConfirmBy. Expected: a test of the Waiting view with equal ConfirmBy values (TestClock keeps running, so set them in the database) that asserts the order by id."
+      - id: F3
+        change: raised
+        place: tests/NEvo.Booking.Tests/ModuleReferenceTests.cs:36-54
+        severity: minor
+        text: "Style. The three new tests (TheDomainOfReservations_ReferencesNEvoDdd, TheDomainOfRoomManagement_UsesNoDddPackage, AContractsProject_HasNoDomainEvent) have two name parts and no visible phases, although task.md asks for the R8 form in new tests. No effect on behaviour. Expected: three-part names and phases, at the latest with the renaming in standardize-booking-tests."

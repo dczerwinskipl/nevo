@@ -50,6 +50,9 @@ NEvo.Iam.Identity               Pre-alpha Accounts, sign-in, MFA and OAuth 2 tok
 NEvo.Web                        Pre-alpha Outbound HTTP client library
 NEvo.Web.Authorization          Pre-alpha HTTP identity and endpoint permission policies
 NEvo.EntityFramework            Pre-alpha Shared EF base (migrations, resilience)
+NEvo.Ddd                        Pre-alpha Aggregates, domain events, typed ids; no dependencies
+NEvo.Messaging.Ddd              Pre-alpha Dispatch of domain events, mapping to integration events
+NEvo.Ddd.EntityFramework        Pre-alpha Check for forgotten domain events, typed ids in EF Core
 NEvo.Ddd.EventSourcing          Experimental  Event-sourced aggregates (see event-sourcing.md)
 NEvo.Orchestrating              Experimental  Saga orchestration (see orchestration.md)
 NEvo.Orchestrating.EntityFramework Experimental  EF persistence for orchestration state
@@ -80,7 +83,9 @@ on SQLite and SQL Server, and the booking system (`examples/BookingSystem`) runs
 scenarios over HTTP as a monolith and as separate services.
 
 Event sourcing and orchestration are explicitly experimental and should not drive refactoring
-priorities until the messaging and persistence layers are stabilized.
+priorities until the messaging and persistence layers are stabilized. Concepts that event sourcing shares with the other
+DDD packages (domain events, aggregate roots, mappings to integration events) are the exception: they are changed
+together, so that both styles keep one model.
 
 ## Intended engineering direction
 

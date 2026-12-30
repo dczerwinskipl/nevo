@@ -18,17 +18,20 @@ namespace NEvo.Booking.Tests.Monolith;
 public sealed class MonolithHostTests
 {
     [Fact]
-    public async Task OtherModules_HearOfARegisteredAndADeactivatedRoom()
+    public async Task RoomEvents_RegisteredAndDeactivatedRoom_ReachOtherModules()
     {
+        // Arrange
         var subscriber = new Subscriber();
         await using var system = Start(subscriber);
         var manager = system.ClientOf(Users.ManagerOfA);
 
+        // Act
         var roomId = await manager.RegisteredAsync(Hotels.A, "101");
         await (await manager.ChangeAsync(roomId, "Suite")).ShouldBeOkAsync();
         await (await manager.DeactivateAsync(roomId)).ShouldBeOkAsync();
         await (await manager.DeactivateAsync(roomId)).ShouldBeRefusedAsync("room.inactive");
 
+        // Assert
         await Eventually.HoldsAsync(() =>
         {
             subscriber.Events.Should().HaveCount(2);
@@ -39,43 +42,52 @@ public sealed class MonolithHostTests
     }
 
     [Fact]
-    public async Task WhenAnotherModuleFails_TheRoomIsNotStored()
+    public async Task RegisterRoom_AnotherModuleFailing_DoesNotStoreTheRoom()
     {
+        // Arrange
         var subscriber = new Subscriber { Failure = new InvalidOperationException("The other module fails.") };
         await using var system = Start(subscriber);
         var manager = system.ClientOf(Users.ManagerOfA);
 
+        // Act
         var response = await manager.RegisterAsync(Guid.NewGuid(), Hotels.A, "101");
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         (await manager.RoomsAsync()).Total.Should().Be(0);
     }
 
     [Fact]
-    public async Task OtherModules_GetTheNamesOfRooms_WithoutAPermission()
+    public async Task GetRoomNames_FromAnotherModule_NeedsNoPermission()
     {
+        // Arrange
         await using var system = new MonolithSystem(Users.All);
         var manager = system.ClientOf(Users.ManagerOfA);
         var first = await manager.RegisteredAsync(Hotels.A, "101");
         var second = await manager.RegisteredAsync(Hotels.A, "102");
 
+        // Act
         await using var scope = system.Services.CreateAsyncScope();
         var names = await scope.ServiceProvider.GetRequiredService<IQueryDispatcher>()
             .DispatchAsync(new GetRoomNames([first, second, Guid.NewGuid()]), CancellationToken.None);
 
+        // Assert
         names.Match(value => value, error => throw error)
             .Should().BeEquivalentTo([new RoomName(first, "101"), new RoomName(second, "102")]);
     }
 
     [Fact]
-    public async Task TheHost_IsHealthy_HasSwagger_AndNoInboxOrOutbox()
+    public async Task Host_Started_IsHealthyWithSwaggerAndNoInboxOrOutbox()
     {
+        // Arrange
         await using var system = new MonolithSystem(Users.All);
         var client = system.ClientOf(null);
 
+        // Act
         await (await client.GetAsync("/health")).ShouldBeOkAsync();
         var swagger = await client.GetStringAsync("/swagger/v1/swagger.json");
 
+        // Assert
         swagger.Should().Contain("/api/rooms/deactivate").And.Contain("/api/maintenance/cancel")
             .And.Contain("/api/availability/free-rooms").And.Contain("/api/reservations/withdraw-change").And.Contain("/iam/assignments")
             .And.Contain("Bearer").And.Contain("https://localhost:7204/connect/authorize");

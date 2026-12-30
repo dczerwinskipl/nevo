@@ -1,0 +1,120 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: simplify-framework-code-and-conventions
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T17:42:01.635Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b9839317-9117-41cf-8ef5-5e052fa7d4db
+hostData:
+  kind: agent-attempt
+  attemptId: 9856eb54-5623-4b86-9b18-374c45b6d938
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 5ccd979872986d1c99651a822dc73d8131dcae16b4f25d362d5777b1963cf843
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T17:53:53.503Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: b9839317-9117-41cf-8ef5-5e052fa7d4db
+requestDigest: 2ef20aa80c3a84eb188d20a89efe1665a92f8464c1af2943fc732fe6867609a4
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - F-1 to F-9 as listed in `code-readability.md#all-changes`, after Examples 6, 7 and 8. No public type, signature, message text or log entry changed.
+    - `docs/development/coding-conventions.md`: the last `Either` bullet is replaced and "Readable code" is added, copied by script from `code-readability.md#the-principles`.
+    - Two F-7 tests in a new file, `tests/NEvo.Ddd.EventSourcing.Tests/Deciding/AggregateDeciderExtractorMessageEventTests.cs`, with its own private fixtures. They also passed on the code before the change (95 of 95). No existing test or fixture changed.
+
+    ## Choices to check (none changes a tested behaviour)
+    - F-2: unlike Example 7, the outbox routes are still read after the handlers, so the services are resolved in the same order as before.
+    - F-9: the condition is `!outcome.IsRight`, not Example 8's `outcome.IsLeft`, so an uninitialised `Either` is treated as before.
+    - F-3: `ThrowIfNoAggregate` and `IsAggregate` existed already; `Meets` did not, so I added it for the inheritance condition in `RegisteredFor`.
+    - F-1: `DispatchAsync<TAggregate>` now hands mappers the array of events, where they got a `List` copy before (as in Example 6).
+
+    ## Verification
+    - `dotnet build`: 0 errors, 5 warnings, none in a changed file.
+    - Each project of task.md on its own, all passed: Transactions 123, Transactions.Independence 3, Messaging 226, Messaging.Ddd 102, Ddd.EntityFramework 61, Ddd.EventSourcing 95, Messaging.EntityFramework 267.
+    - `dotnet test` for the whole solution, after the last change (agent note): 27 test projects, 2597 passed, 0 failed, 0 skipped; `NEvo.Booking.Tests` 416. The load-sensitive outbox test did not fail.
+    - `nevo-specflow docs check`: OK, 70 documents.
+    - Not run: `NEvo.Iam.AdminUi.Tests` (not in the solution; no front end changed).
+
+    ## Checklist 8-11 (F part)
+    8: every F item is made; B-1 to B-7 belong to another Task. 9: no existing test changed. 10: for the reviewer to judge, mainly `DomainEventDispatcher.cs`. 11: the added section states principles and says that nobody counts lambdas or lines.
+  artifacts: []

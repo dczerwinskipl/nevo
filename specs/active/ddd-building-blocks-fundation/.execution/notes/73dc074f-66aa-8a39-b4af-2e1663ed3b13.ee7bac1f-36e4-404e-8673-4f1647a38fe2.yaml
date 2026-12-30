@@ -1,0 +1,19 @@
+schemaVersion: 2
+id: ee7bac1f-36e4-404e-8673-4f1647a38fe2
+noteId: 73dc074f-66aa-8a39-b4af-2e1663ed3b13
+previous: null
+at: 2026-12-30T14:26:31.849Z
+author:
+  kind: owner
+  actorId: user:dominikczerwinski
+  trust: authenticated
+change:
+  kind: escalate
+  reason: |-
+    During the implementation or final code review, review the readability of the new framework code and the refactored Booking example.
+
+    A concrete example is "ReservationEventMapper.Map", which currently combines LINQ, pattern matching and a ternary operator to express a simple business rule. Prefer a single "foreach" with a "switch" and explicit control flow.
+
+    Look for similar cases throughout the changed code. Simplify unnecessarily complex expressions and avoid redundant collection traversals. Preserve functional error handling and monadic composition where they genuinely improve readability.
+
+    Do not change business behavior as part of this cleanup, and update the development guidelines if necessary to prevent similar issues in future implementations.

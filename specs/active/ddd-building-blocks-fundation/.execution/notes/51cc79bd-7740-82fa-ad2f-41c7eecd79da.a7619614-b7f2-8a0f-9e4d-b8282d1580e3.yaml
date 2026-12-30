@@ -1,0 +1,22 @@
+schemaVersion: 3
+id: a7619614-b7f2-8a0f-9e4d-b8282d1580e3
+noteId: 51cc79bd-7740-82fa-ad2f-41c7eecd79da
+previous: null
+at: 2026-12-30T19:34:32.908Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 4
+  attemptId: ca76bfdd-5771-4301-89c4-57c15bbf976d
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: "Created three ordered Tasks covering every point of the final DDD review per owner approvals 1A, 2A, and 3A (D39-D41): add-aggregate-batch-mapper-and-close-ef-check-gap (aggregate-aware batch mappers and closing the custom-check EF Core startup gap), consolidate-examples-and-fix-review-tests (consolidating samples/ into examples/Concepts/NEvo.Examples.Concepts and decoupling Ordering integration contracts from domain OrderLine), and update-docs-for-consolidated-examples-and-pr-summary (updating all docs/README links, documenting D39/D40, and completing the PR summary)."
+  taskId: add-aggregate-batch-mapper-and-close-ef-check-gap
+  taskTitle: Add aggregate-aware batch mappers and close custom-check EF Core gap

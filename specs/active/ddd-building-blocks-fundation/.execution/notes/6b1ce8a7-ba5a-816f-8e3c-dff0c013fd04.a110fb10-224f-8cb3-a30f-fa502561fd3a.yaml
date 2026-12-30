@@ -1,0 +1,25 @@
+schemaVersion: 3
+id: a110fb10-224f-8cb3-a30f-fa502561fd3a
+noteId: 6b1ce8a7-ba5a-816f-8e3c-dff0c013fd04
+previous: null
+at: 2026-12-30T19:34:33.610Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 4
+  attemptId: ca76bfdd-5771-4301-89c4-57c15bbf976d
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: resolve
+  resolution: task-created
+  reason: Task consolidate-examples-and-fix-review-tests renames DocumentsApprovalTests.DocumentEventMapper_DocumentApproved_PublishesOnlyDocumentWasApproved to Approve_DocumentApproved_PublishesOnlyDocumentWasApproved.
+  taskId: consolidate-examples-and-fix-review-tests
+  refs:
+    - path: tests/NEvo.EventSourcingExample.Tests/DocumentsApprovalTests.cs
+      line: 87
+  taskTitle: Consolidate samples into examples, decouple contracts, and fix review tests

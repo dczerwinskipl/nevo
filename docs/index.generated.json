@@ -79,7 +79,8 @@
         "adding a new handler-type kind (not just a new handler)",
         "implementing a custom IMessageHandlerFactory",
         "evaluating whether an extension approach is safe",
-        "plugging storage or audit into NEvo.Transactions"
+        "plugging storage or audit into NEvo.Transactions",
+        "adding a check that runs before a commit"
       ],
       "summary": "The IMessageHandlerFactory contract a third-party handler-type author must implement, and a consolidated list of extension approaches that look plausible but are unsafe or unsupported today.",
       "related": [
@@ -536,7 +537,7 @@
         "assigning roles locally or through embedded IAM",
         "deciding where the IAM database lives and how it is migrated and monitored"
       ],
-      "summary": "Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled documentation samples.",
+      "summary": "Permissions, registration, message and handler checks, authorized queries and updates, local roles and embedded IAM, built on the compiled concept examples.",
       "related": []
     },
     {
@@ -573,6 +574,21 @@
         "sending messages across services over HTTP with NEvo.Messaging.Web"
       ],
       "summary": "Dispatching a command or a query from one service to another over REST, generalized from the example app's cross-service scenario, and choosing between a command and an event.",
+      "related": []
+    },
+    {
+      "id": "guides.domain-driven-design",
+      "type": "product",
+      "title": "Domain-driven design",
+      "status": "current",
+      "file": "docs/usage/domain-driven-design.md",
+      "read_when": [
+        "deciding whether a module needs aggregates and domain events",
+        "raising, handling or announcing domain events",
+        "using strongly typed ids",
+        "choosing how to write a domain service, policy, factory, repository or specification"
+      ],
+      "summary": "When to use domain-driven design with NEvo and when not to: aggregates, domain events, integration events made from them, typed ids, the check for forgotten events, and a verdict for each common DDD pattern.",
       "related": []
     },
     {
@@ -725,7 +741,7 @@
       "read_when": [
         "checking package groups, maturity, and responsibilities across NEvo"
       ],
-      "summary": "Groups the 21 packages under src/ into functional categories, as the entry point for the per-package documentation under docs/reference/packages/.",
+      "summary": "Groups the 24 packages under src/ into functional categories, as the entry point for the per-package documentation under docs/reference/packages/.",
       "related": []
     },
     {
@@ -792,6 +808,32 @@
         "inspecting NEvo.Core primitives, Either/Option patterns, and pipeline abstractions"
       ],
       "summary": "Root of the dependency graph: functional primitives (Either-based error handling, argument checks) and the generic middleware-pipeline abstraction every processing pipeline in NEvo (messaging, and by extension its extensions) is built on.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-ddd",
+      "type": "reference",
+      "title": "NEvo.Ddd",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Ddd.md",
+      "read_when": [
+        "writing an aggregate, a domain event or a typed id",
+        "inspecting the types of NEvo.Ddd"
+      ],
+      "summary": "The building blocks of a domain model: aggregate roots that collect domain events, typed ids, refusals and the errors of the domain event rules. References nothing, so a domain project that uses it takes nothing else.",
+      "related": []
+    },
+    {
+      "id": "packages.nevo-ddd-entityframework",
+      "type": "reference",
+      "title": "NEvo.Ddd.EntityFramework",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Ddd.EntityFramework.md",
+      "read_when": [
+        "storing aggregates or typed ids with EF Core",
+        "inspecting the check for undispatched domain events"
+      ],
+      "summary": "EF Core support for NEvo.Ddd: a check that fails a transaction when an aggregate still has domain events, and a model convention that stores typed ids as their plain values.",
       "related": []
     },
     {
@@ -919,6 +961,19 @@
       "related": []
     },
     {
+      "id": "packages.nevo-messaging-ddd",
+      "type": "reference",
+      "title": "NEvo.Messaging.Ddd",
+      "status": "current",
+      "file": "docs/reference/packages/NEvo.Messaging.Ddd.md",
+      "read_when": [
+        "handling domain events or publishing integration events made from them",
+        "inspecting IDomainEventDispatcher, the mapping registrations or DomainEventOptions"
+      ],
+      "summary": "Dispatches the domain events of an aggregate to their handlers in the transaction of the command, and publishes the integration events that mappings and mappers make of them.",
+      "related": []
+    },
+    {
       "id": "packages.nevo-messaging-entityframework",
       "type": "reference",
       "title": "NEvo.Messaging.EntityFramework",
@@ -981,7 +1036,8 @@
       "read_when": [
         "running transactional work outside a message handler",
         "inspecting transaction policy types, defaults or the provider contract",
-        "writing an ITransactionProvider or IExecutionLifecycleObserver"
+        "writing an ITransactionProvider or IExecutionLifecycleObserver",
+        "writing an ITransactionValidator"
       ],
       "summary": "Transaction policy model, shared defaults, ITransactionalExecutor for direct execution without Messaging, and the single transaction engine (propagation, checkpoint, retry, ambient scope tree, lifecycle observers).",
       "related": []

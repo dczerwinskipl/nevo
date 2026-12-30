@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: be811a58-d896-8baf-ac6d-3d12c43fa904
+noteId: b06baad4-f1c4-83a4-8552-8866560478f3
+previous: 55927a03-9049-8ac2-ac6b-ffe0f7286d0e
+at: 2026-12-30T19:05:26.655Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e84f5e05-75ee-49b7-af4a-f3a4cf8f6927
+  sessionId: 37e2b20e-cd51-4304-8b00-f52fad2e97e6
+  taskId: update-framework-and-ddd-reference-docs
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: Added the known issue with its cause, effect and workaround (Task.Run or BeginScope). No code change, as planned (R1).
+  refs:
+    - path: docs/project/known-issues.md

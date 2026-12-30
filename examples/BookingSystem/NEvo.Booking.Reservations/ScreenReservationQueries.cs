@@ -6,6 +6,7 @@ using NEvo.Booking.Reservations.Domain;
 using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Queries;
+using NEvo.Messaging.Ddd;
 
 namespace NEvo.Booking.Reservations;
 
@@ -43,8 +44,9 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
         FindReservations query, IMessageContext context, CancellationToken cancellationToken)
     {
         var found = authorizer.VisibleReservations(db, query.HotelId);
-        if (query.RoomId is { } roomId)
+        if (query.RoomId is { } id)
         {
+            var roomId = new RoomId(id);
             found = found.Where(reservation => reservation.RoomId == roomId);
         }
 
@@ -116,29 +118,35 @@ public sealed class FindReservationsHandler(IAuthorizer authorizer, Reservations
             .ToListAsync(cancellationToken)
             .BindAsync(open =>
             {
-                var page = open
-                    .Select(reservation => (Reservation: reservation, ConfirmBy: reservation.Proposal?.ConfirmBy ?? reservation.ConfirmBy))
-                    .OrderBy(waiting => waiting.ConfirmBy <= now)
-                    // Ascending for those that still have time, descending for those that ran out.
-                    .ThenBy(waiting => waiting.ConfirmBy <= now ? -waiting.ConfirmBy.UtcTicks : waiting.ConfirmBy.UtcTicks)
-                    .ThenBy(waiting => waiting.Reservation.Id)
-                    .Select(waiting => waiting.Reservation)
+                var stillHaveTime = open.Where(reservation => WaitsUntil(reservation) > now)
+                    .OrderBy(WaitsUntil)
+                    .ThenBy(reservation => reservation.Id.Value);
+                var ranOut = open.Where(reservation => WaitsUntil(reservation) <= now)
+                    .OrderByDescending(WaitsUntil)
+                    .ThenBy(reservation => reservation.Id.Value);
+
+                var page = stillHaveTime.Concat(ranOut)
                     .Skip(Math.Max(query.Skip, 0))
                     .Take(ReservationList.PageSize(query.Take))
                     .ToList();
                 return queries.ToPageAsync(page, open.Count, cancellationToken);
             });
+
+    private static DateTimeOffset WaitsUntil(Reservation reservation) => reservation.Proposal?.ConfirmBy ?? reservation.ConfirmBy;
 }
 
 public sealed class GetReservationHandler(IAuthorizer authorizer, ReservationsDbContext db, IQueryDispatcher queries)
     : IQueryHandler<GetReservation, ReservationDto>
 {
     public Task<Either<Exception, ReservationDto>> HandleAsync(
-        GetReservation query, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.VisibleReservations(db, hotelId: null)
-            .Where(reservation => reservation.Id == query.ReservationId)
+        GetReservation query, IMessageContext context, CancellationToken cancellationToken)
+    {
+        var id = new ReservationId(query.ReservationId);
+        return authorizer.VisibleReservations(db, hotelId: null)
+            .Where(reservation => reservation.Id == id)
             .SingleOrNoneAsync(cancellationToken)
             .RequireSome(() => new ReservationNotFoundException(query.ReservationId))
             .BindAsync(reservation => queries.ToPageAsync([reservation], total: 1, cancellationToken))
             .MapAsync(page => page.Items[0]);
+    }
 }

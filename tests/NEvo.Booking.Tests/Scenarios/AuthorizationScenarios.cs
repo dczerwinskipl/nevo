@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NEvo.Authorization;
 using NEvo.Authorization.EntityFramework;
 using NEvo.Booking.Availability;
+using RoomId = NEvo.Booking.Availability.Domain.RoomId;
 
 namespace NEvo.Booking.Tests.Scenarios;
 
@@ -54,11 +55,13 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     public async Task DisposeAsync() => await System.DisposeAsync();
 
     [Fact]
-    public async Task AMissingUnsignedOrForeignToken_Is401()
+    public async Task Api_MissingUnsignedOrForeignToken_Is401()
     {
+        // Arrange
         string[] roles = [$"hotel-manager;hotel={Hotels.A}"];
         var foreignKey = RandomNumberGenerator.GetBytes(32);
 
+        // Act & Assert
         foreach (var (module, path) in Lists)
         {
             var (issuer, audience) = System.Trusted(module);
@@ -83,6 +86,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     [Fact]
     public async Task MyRights_OfOneRole_AreThoseOfTheModuleInItsHotel()
     {
+        // Act & Assert
         await ShouldHaveRightsAsync(Users.ManagerOfA, Module.RoomManagement,
             In("rooms.read", Hotels.A), In("rooms.manage", Hotels.A), In("hotels.manage", Hotels.A));
         await ShouldHaveRightsAsync(Users.ManagerOfA, Module.Availability,
@@ -94,6 +98,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     [Fact]
     public async Task MyRights_OfTwoRolesInTwoHotels_ArePutTogether()
     {
+        // Act & Assert
         await ShouldHaveRightsAsync(ReceptionInA, Module.RoomManagement,
             In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B), In("hotels.manage", Hotels.B));
         await ShouldHaveRightsAsync(ReceptionInA, Module.Availability,
@@ -103,8 +108,9 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task MyRights_NameAHotelOnce_WhenTwoRolesGiveItsRight()
+    public async Task MyRights_TwoRolesGivingOneRight_NameTheHotelOnce()
     {
+        // Act & Assert
         await ShouldHaveRightsAsync(ReceptionInAAndB, Module.RoomManagement,
             In("rooms.read", Hotels.A, Hotels.B), In("rooms.manage", Hotels.B), In("hotels.manage", Hotels.B));
         await ShouldHaveRightsAsync(ReceptionInAAndB, Module.Reservations,
@@ -114,6 +120,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     [Fact]
     public async Task MyRights_WithoutARightInTheModule_AreEmpty()
     {
+        // Act & Assert
         foreach (var (module, path) in MyRights)
         {
             await ShouldHaveNoRightsAsync(System.Client(module, System.Token(module, Users.Nobody)), path);
@@ -125,6 +132,7 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     [Fact]
     public async Task MyRights_WithoutAToken_Are401()
     {
+        // Act & Assert
         foreach (var (module, path) in MyRights)
         {
             (await System.Client(module, null).GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, $"{module}");
@@ -159,8 +167,9 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AClientHeader_CannotAddARole()
+    public async Task Api_ClientHeaderClaimingARole_IsStillForbidden()
     {
+        // Act & Assert
         foreach (var (module, path) in Lists)
         {
             var client = System.Client(module, System.Token(module, Users.Nobody));
@@ -173,8 +182,9 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheAdministratorRole_GivesNoBusinessAccess()
+    public async Task Api_AdministratorRole_GivesNoBusinessAccess()
     {
+        // Act & Assert
         foreach (var (module, path) in Lists)
         {
             (await System.Client(module, System.Token(module, Administrator)).GetAsync(path))
@@ -188,12 +198,14 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ARoomThatMayBeReadButNotChanged_IsNotFoundForAChange()
+    public async Task ChangeRoom_ReadableButNotChangeable_IsNotFound()
     {
+        // Arrange
         var user = System.RoomManagement(ReceptionInA);
         var ofA = await System.RoomManagement(Users.ManagerOfA).RegisteredAsync(Hotels.A, "101");
         await user.RegisteredAsync(Hotels.B, "201");
 
+        // Act & Assert
         (await user.RoomsAsync()).Total.Should().Be(2);
         (await user.ChangeAsync(ofA, "Suite")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await user.DeactivateAsync(ofA)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -204,19 +216,21 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
 
     /// <summary>A condition of one permission: a deactivated room is not among the rooms read for the free ones.</summary>
     [Fact]
-    public async Task TheConditionOfAPermission_AppliesToTheListAndToOneObjectAlike()
+    public async Task Permission_WithACondition_AppliesToTheListAndToOneObjectAlike()
     {
+        // Arrange
         var manager = System.RoomManagement(Users.ManagerOfA);
         var active = await manager.RegisteredAsync(Hotels.A, "101");
         var inactive = await manager.RegisteredAsync(Hotels.A, "102");
         await (await manager.DeactivateAsync(inactive)).ShouldBeOkAsync();
 
+        // Act & Assert
         await Eventually.HoldsAsync(async () =>
         {
             await using var scope = System.ServicesOf(Module.Availability).CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AvailabilityDbContext>();
             var rooms = await db.Rooms.AsNoTracking().ToListAsync();
-            rooms.Should().HaveCount(2).And.ContainSingle(room => room.Id == inactive && !room.IsActive);
+            rooms.Should().HaveCount(2).And.ContainSingle(room => room.Id == new RoomId(inactive) && !room.IsActive);
 
             var claims = new Claim("role", $"reception;hotel={Hotels.A}");
             using var identity = scope.ServiceProvider.GetRequiredService<IExecutionIdentityScope>().Begin(ExecutionIdentity.For(
@@ -225,11 +239,11 @@ public abstract class AuthorizationScenarios : IAsyncLifetime
             var permission = scope.ServiceProvider.GetRequiredService<IAuthorizer>().For<ReadAvailability>();
             var listed = await permission.Query(db.Rooms).AsNoTracking().Select(room => room.Id).ToListAsync(CancellationToken.None);
 
-            listed.Match(value => value, error => throw error).Should().Equal(active);
+            listed.Match(value => value, error => throw error).Should().Equal(new RoomId(active));
             foreach (var room in rooms)
             {
                 (await permission.IsAllowedAsync(room, CancellationToken.None)).Match(value => value, error => throw error)
-                    .Should().Be(room.Id == active);
+                    .Should().Be(room.Id == new RoomId(active));
             }
         });
     }

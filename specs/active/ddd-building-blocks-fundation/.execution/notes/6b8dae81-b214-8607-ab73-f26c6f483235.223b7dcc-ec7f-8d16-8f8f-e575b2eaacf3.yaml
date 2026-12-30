@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 223b7dcc-ec7f-8d16-8f8f-e575b2eaacf3
+noteId: 6b8dae81-b214-8607-ab73-f26c6f483235
+previous: 2917b11a-d77c-8531-bd40-09b557cf73d2
+at: 2026-12-30T21:47:49.684Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: a8f1f26f-afef-4965-98f5-97ead5afe45d
+  sessionId: 36cbe8b3-c5c6-44f1-8a85-356937cb0d85
+  taskId: fix-changed-order-mapper-cancelled-check
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The F1 issue of its title is fixed, as for de9ec95e which replaces it. Its body is about the guide template type, which Task update-docs-for-consolidated-examples-and-pr-summary already changed to product (note 4e81f6db).
+  refs:
+    - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs

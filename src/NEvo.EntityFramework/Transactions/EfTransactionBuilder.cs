@@ -98,6 +98,9 @@ internal sealed class EfStoreRegistry
     /// <summary>The normalized store key a context type is registered under; null when it is not registered.</summary>
     public string? FindStoreKey(Type contextType) => _contextStores.TryGetValue(contextType, out var key) ? key : null;
 
+    /// <summary>Every context type registered for any store.</summary>
+    public IReadOnlyCollection<Type> ContextTypes => [.. _contextStores.Keys];
+
     public EfStoreDescriptor? Find(string? storeKey) =>
         _stores.TryGetValue(Normalize(storeKey), out var store) ? store : null;
 

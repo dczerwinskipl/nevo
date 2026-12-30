@@ -26,27 +26,18 @@ public class EventSourcedCommandExecutorTests
         return (repository, decider);
     }
 
-    private class RecordingPublisher(Func<Event, CancellationToken, Task> onPublish) : IEventPublisher
-    {
-        public async Task<Either<Exception, Unit>> PublishAsync(Event @event, CancellationToken cancellationToken)
-        {
-            await onPublish(@event, cancellationToken);
-            return Unit.Default;
-        }
-    }
-
     [Fact]
-    public async Task ExecuteAsync_AppendHappensBeforePublish_SoASynchronousPublishHandlerObservesAppendedState()
+    public async Task ExecuteAsync_AppendHappensBeforeDispatch_SoASynchronousHandlerObservesAppendedState()
     {
         var (repository, decider) = CreateRealDependencies();
         var id = Guid.NewGuid();
-        (Document Aggregate, int Version)? observedDuringPublish = null;
-        var publisher = new RecordingPublisher(async (_, ct) =>
+        (Document Aggregate, int Version)? observedDuringDispatch = null;
+        var dispatcher = new FakeDomainEventDispatcher(async ct =>
         {
             var loaded = await repository.LoadAggregateAsync<Document, Guid>(id, ct);
-            loaded.IfRight(option => option.IfSome(value => observedDuringPublish = value));
+            loaded.IfRight(option => option.IfSome(value => observedDuringDispatch = value));
         });
-        var executor = new EventSourcedCommandExecutor(repository, publisher);
+        var executor = new EventSourcedCommandExecutor(repository, dispatcher);
         var command = new CreateDocument(id, "Data");
 
         var result = await executor.ExecuteAsync<CreateDocument, Document, Guid>(
@@ -58,9 +49,9 @@ public class EventSourcedCommandExecutorTests
         );
 
         result.Should().BeRight();
-        observedDuringPublish.Should().NotBeNull();
-        observedDuringPublish!.Value.Aggregate.Should().BeOfType<EditableDocument>().Which.Data.Should().Be("Data");
-        observedDuringPublish.Value.Version.Should().Be(1);
+        observedDuringDispatch.Should().NotBeNull();
+        observedDuringDispatch!.Value.Aggregate.Should().BeOfType<EditableDocument>().Which.Data.Should().Be("Data");
+        observedDuringDispatch.Value.Version.Should().Be(1);
     }
 
     [Fact]
@@ -78,8 +69,8 @@ public class EventSourcedCommandExecutorTests
             .Returns(Option<(Document, int)>.None);
         repositoryMock.Setup(r => r.AppendEventsAsync(id, It.IsAny<IEnumerable<IAggregateEvent<Document, Guid>>>(), It.IsAny<ExpectedStreamState>(), It.IsAny<CancellationToken>()))
             .Returns((EitherAsync<Exception, Unit>)conflict);
-        var publisher = new FakeEventPublisher();
-        var executor = new EventSourcedCommandExecutor(repositoryMock.Object, publisher);
+        var dispatcher = new FakeDomainEventDispatcher();
+        var executor = new EventSourcedCommandExecutor(repositoryMock.Object, dispatcher);
         var createCommand = new CreateDocument(id, "Data");
 
         Func<Task> act = async () => await executor.ExecuteAsync<DocumentCommand, Document, Guid>(
@@ -96,7 +87,7 @@ public class EventSourcedCommandExecutorTests
         );
 
         result.Should().BeLeft().Which.Should().BeSameAs(conflict);
-        publisher.PublishedEvents.Should().BeEmpty();
+        dispatcher.DispatchedEvents.Should().BeEmpty();
     }
 
     [Fact]
@@ -104,8 +95,8 @@ public class EventSourcedCommandExecutorTests
     {
         var (repository, decider) = CreateRealDependencies();
         var id = Guid.NewGuid();
-        var publisher = new FakeEventPublisher();
-        var executor = new EventSourcedCommandExecutor(repository, publisher);
+        var dispatcher = new FakeDomainEventDispatcher();
+        var executor = new EventSourcedCommandExecutor(repository, dispatcher);
 
         var receivedStates = new List<Option<Document>>();
         var authorizationMock = new Mock<IAggregateAuthorization<DocumentCommand, Document, Guid>>();
@@ -136,8 +127,8 @@ public class EventSourcedCommandExecutorTests
     {
         var (repository, decider) = CreateRealDependencies();
         var id = Guid.NewGuid();
-        var publisher = new FakeEventPublisher();
-        var executor = new EventSourcedCommandExecutor(repository, publisher);
+        var dispatcher = new FakeDomainEventDispatcher();
+        var executor = new EventSourcedCommandExecutor(repository, dispatcher);
         var denial = new Exception("denied");
         var authorizationMock = new Mock<IAggregateAuthorization<DocumentCommand, Document, Guid>>();
         authorizationMock
@@ -193,8 +184,8 @@ public class EventSourcedCommandExecutorTests
     public async Task ExecuteAsync_MapsExpectedStreamState_NoStreamOnCreatePath_ExactOnMutatePath()
     {
         var repositoryMock = new Mock<IAggregateRepository>();
-        var publisher = new FakeEventPublisher();
-        var executor = new EventSourcedCommandExecutor(repositoryMock.Object, publisher);
+        var dispatcher = new FakeDomainEventDispatcher();
+        var executor = new EventSourcedCommandExecutor(repositoryMock.Object, dispatcher);
         var id = Guid.NewGuid();
         DocumentDomainEvent[] events = [new DocumentChanged(id, "Data")];
 
@@ -226,38 +217,35 @@ public class EventSourcedCommandExecutorTests
         repositoryMock.Verify(r => r.AppendEventsAsync(id, events, ExpectedStreamState.Exact(3), It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // IAggregateEvent<,> only requires StreamId, so nothing stops a hand-written Level 2
-    // handler from producing one that isn't also an Event — this fixture is exactly
-    // that case, deliberately not derived from Event.
-    private record NonEventAggregateEvent(Guid StreamId) : IAggregateEvent<Document, Guid>;
+    // Nothing stops a hand-written Level 2 handler from producing an event of the old
+    // form, which derives from Event — this fixture is exactly that case.
+    private record MessageAggregateEvent(Guid StreamId) : Event, IAggregateEvent<Document, Guid>;
 
     [Fact]
-    public async Task ExecuteAsync_ProducedEventIsNotAnEvent_ReturnsLeftWithClearError_NeverThrows()
+    public async Task ExecuteAsync_ProducedEventDerivesFromEvent_ReturnsLeftBeforeAppending()
     {
+        // arrange
         var repositoryMock = new Mock<IAggregateRepository>();
         var id = Guid.NewGuid();
         repositoryMock.Setup(r => r.LoadAggregateAsync<Document, Guid>(id, It.IsAny<CancellationToken>()))
             .Returns(Option<(Document, int)>.None);
-        repositoryMock.Setup(r => r.AppendEventsAsync(id, It.IsAny<IEnumerable<IAggregateEvent<Document, Guid>>>(), It.IsAny<ExpectedStreamState>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.FromResult(Unit.Default));
-        var publisher = new FakeEventPublisher();
-        var executor = new EventSourcedCommandExecutor(repositoryMock.Object, publisher);
+        var dispatcher = new FakeDomainEventDispatcher();
+        var executor = new EventSourcedCommandExecutor(repositoryMock.Object, dispatcher);
         var command = new CreateDocument(id, "Data");
-        IAggregateEvent<Document, Guid>[] badEvents = [new NonEventAggregateEvent(id)];
+        IAggregateEvent<Document, Guid>[] badEvents = [new MessageAggregateEvent(id)];
 
-        Func<Task> act = async () => await executor.ExecuteAsync<DocumentCommand, Document, Guid>(
-            command, new Mock<IMessageContext>().Object, new AlwaysAllowAuthorization<DocumentCommand, Document, Guid>(),
-            _ => (EitherAsync<Exception, IEnumerable<IAggregateEvent<Document, Guid>>>)badEvents, CancellationToken.None
-        );
-        await act.Should().NotThrowAsync();
-
+        // act
         var result = await executor.ExecuteAsync<DocumentCommand, Document, Guid>(
             command, new Mock<IMessageContext>().Object, new AlwaysAllowAuthorization<DocumentCommand, Document, Guid>(),
             _ => (EitherAsync<Exception, IEnumerable<IAggregateEvent<Document, Guid>>>)badEvents, CancellationToken.None
         );
 
-        result.Should().BeLeft().Which.Should().BeOfType<InvalidOperationException>()
-            .Which.Message.Should().Contain(nameof(NonEventAggregateEvent));
-        publisher.PublishedEvents.Should().BeEmpty();
+        // assert
+        result.Should().BeLeft().Which.Should().BeOfType<DomainEventConfigurationException>()
+            .Which.Message.Should().Contain(nameof(MessageAggregateEvent));
+        repositoryMock.Verify(
+            r => r.AppendEventsAsync(id, It.IsAny<IEnumerable<IAggregateEvent<Document, Guid>>>(), It.IsAny<ExpectedStreamState>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        dispatcher.DispatchedEvents.Should().BeEmpty();
     }
 }

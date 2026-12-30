@@ -21,17 +21,6 @@ public abstract class ReservationScenarios : IAsyncLifetime
 
     private HttpClient Reception => _system.Reservations(Users.ReceptionOfA);
 
-    /// <summary>A room that Availability has heard of.</summary>
-    private async Task<Guid> ARoomAsync(Guid? hotelId = null, string name = "101")
-    {
-        var hotel = hotelId ?? Hotels.A;
-        var manager = hotel == Hotels.A ? Users.ManagerOfA : Users.ManagerOfB;
-        var roomId = await _system.RoomManagement(manager).RegisteredAsync(hotel, name);
-        await Eventually.HoldsAsync(async () =>
-            (await _system.Availability(manager).FreeRoomsAsync(Stay)).Should().Contain(roomId));
-        return roomId;
-    }
-
     /// <summary>A hold takes effect at once in both setups.</summary>
     private async Task ShouldBeTakenAsync(Guid roomId, params Days[] periods)
     {
@@ -54,13 +43,6 @@ public abstract class ReservationScenarios : IAsyncLifetime
     private async Task<ReservationView> ReadAsync(Guid reservationId) =>
         (await Reception.ReservationsAsync("?take=100")).Items.Single(r => r.ReservationId == reservationId);
 
-    private async Task ShouldBeAsync(Guid reservationId, string status, Days days, Days? proposed = null)
-    {
-        var reservation = await ReadAsync(reservationId);
-        (reservation.Status, reservation.Start, reservation.End).Should().Be((status, days.Start, days.End));
-        (reservation.Proposal?.Start, reservation.Proposal?.End).Should().Be((proposed?.Start, proposed?.End));
-    }
-
     private async Task<Guid> AReservationAsync(Guid roomId, bool confirmed, Days? days = null)
     {
         var reservationId = await Reception.ReservedAsync(Hotels.A, roomId, days ?? Stay);
@@ -75,35 +57,46 @@ public abstract class ReservationScenarios : IAsyncLifetime
     private static string StatusOf(bool confirmed) => confirmed ? "Confirmed" : "Pending";
 
     [Fact]
-    public async Task ARoom_IsReserved_Confirmed_AndCancelled()
+    public async Task Reservation_ReservedConfirmedAndCancelled_FreesTheRoomAgain()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
 
+        // Act
         var reservationId = await Reception.ReservedAsync(Hotels.A, roomId, Stay);
 
+        // Assert
         var pending = await ReadAsync(reservationId);
         (pending.HotelId, pending.RoomId, pending.RoomName, pending.Status).Should().Be((Hotels.A, roomId, "101", "Pending"));
         pending.ConfirmBy.Should().BeCloseTo(DateTimeOffset.UtcNow.AddMinutes(15), TimeSpan.FromMinutes(1));
         await ShouldBeTakenAsync(roomId, Stay);
 
+        // Act
         await (await Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
         await (await Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
-        await ShouldBeAsync(reservationId, "Confirmed", Stay);
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, "Confirmed", Stay);
         (await ReadAsync(reservationId)).ConfirmBy.Should().BeNull();
 
+        // Act
         await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
-        await ShouldBeAsync(reservationId, "Cancelled", Stay);
+
+        // Assert
+        await _system.ShouldBeAsync(reservationId, "Cancelled", Stay);
         await ShouldBecomeFreeAsync(roomId, Stay);
         await Reception.ReservedAsync(Hotels.A, roomId, Stay);
     }
 
     [Fact]
-    public async Task ACancelledReservation_CannotChange()
+    public async Task Reservation_Cancelled_RefusesEveryChange()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: false);
         await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
 
+        // Act & Assert
         foreach (var response in new[]
                  {
                      await Reception.ConfirmAsync(reservationId),
@@ -117,14 +110,16 @@ public abstract class ReservationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ATakenRoom_OneInMaintenance_OrAnUnknownOne_IsRefused_AndNothingIsStored()
+    public async Task Reserve_TakenOrUnknownRoom_IsRefusedAndNothingIsStored()
     {
-        var roomId = await ARoomAsync();
-        var roomOfB = await ARoomAsync(Hotels.B, "201");
+        // Arrange
+        var roomId = await _system.ARoomAsync();
+        var roomOfB = await _system.ARoomAsync("201", Hotels.B);
         await AReservationAsync(roomId, confirmed: false);
         var planner = _system.Availability(Users.PlannerOfA);
         await planner.PlannedAsync(roomId, Later);
 
+        // Act & Assert
         await (await Reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, new(14, 18))).ShouldBeRefusedAsync("room.not-available");
         await (await Reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, new(18, 22))).ShouldBeRefusedAsync("room.not-available");
         await (await planner.PlanAsync(Guid.NewGuid(), roomId, new(12, 18))).ShouldBeRefusedAsync("room.not-available");
@@ -132,39 +127,48 @@ public abstract class ReservationScenarios : IAsyncLifetime
         // A room of another hotel cannot be reserved through one's own.
         await (await Reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomOfB, Stay)).ShouldBeRefusedAsync("room.unknown");
 
+        // Assert
         (await Reception.ReservationsAsync()).Total.Should().Be(1);
     }
 
     [Fact]
-    public async Task AnInvalidPeriod_OrAnIdThatIsUsed_IsRefused()
+    public async Task Reservation_InvalidPeriodOrUsedId_IsRefused()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: false);
 
+        // Act & Assert
         await (await Reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, new(20, 20))).ShouldBeRefusedAsync("period.invalid");
         await (await Reception.ReserveAsync(reservationId, Hotels.A, roomId, Later)).ShouldBeRefusedAsync("reservation.already-made");
         await (await Reception.ChangePeriodAsync(reservationId, new(20, 20))).ShouldBeRefusedAsync("period.invalid");
 
+        // Assert
         (await Reception.ReservationsAsync()).Total.Should().Be(1);
-        await ShouldBeAsync(reservationId, "Pending", Stay);
+        await _system.ShouldBeAsync(reservationId, "Pending", Stay);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AChangedPeriod_IsOnlyAProposal_UntilItIsConfirmed(bool confirmed)
+    public async Task ChangePeriod_BeforeConfirmation_IsOnlyAProposal(bool confirmed)
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed);
 
+        // Act
         await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
 
-        await ShouldBeAsync(reservationId, StatusOf(confirmed), Stay, proposed: Later);
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay, proposed: Later);
         await ShouldBeTakenAsync(roomId, Stay, Later);
 
+        // Act
         await (await Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
 
-        await ShouldBeAsync(reservationId, "Confirmed", Later);
+        // Assert
+        await _system.ShouldBeAsync(reservationId, "Confirmed", Later);
         await ShouldBecomeFreeAsync(roomId, Stay);
         await ShouldBeTakenAsync(roomId, Later);
     }
@@ -173,58 +177,70 @@ public abstract class ReservationScenarios : IAsyncLifetime
     [InlineData(8, 17)]     // longer
     [InlineData(11, 14)]    // shorter
     [InlineData(12, 18)]    // shifted
-    public async Task AChangedPeriod_ThatSharesADayWithTheHeldOne_IsRefused(int from, int to)
+    public async Task ChangePeriod_SharingADayWithTheHeldOne_IsRefused(int from, int to)
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: true);
 
+        // Act
         await (await Reception.ChangePeriodAsync(reservationId, new(from, to))).ShouldBeRefusedAsync("room.not-available");
 
-        await ShouldBeAsync(reservationId, "Confirmed", Stay);
+        // Assert
+        await _system.ShouldBeAsync(reservationId, "Confirmed", Stay);
         await ShouldBeTakenAsync(roomId, Stay);
     }
 
     [Fact]
-    public async Task AChangedPeriod_ThatOnlyTouchesTheHeldOne_IsAccepted()
+    public async Task ChangePeriod_OnlyTouchingTheHeldOne_IsAccepted()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: true);
 
+        // Act
         await (await Reception.ChangePeriodAsync(reservationId, new(15, 20))).ShouldBeOkAsync();
         await (await Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
 
-        await ShouldBeAsync(reservationId, "Confirmed", new(15, 20));
+        // Assert
+        await _system.ShouldBeAsync(reservationId, "Confirmed", new(15, 20));
         await ShouldBecomeFreeAsync(roomId, Stay);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AChange_ThatIsRefused_LeavesTheReservationAndItsClaim(bool confirmed)
+    public async Task ChangePeriod_RefusedForATakenPeriod_LeavesTheReservationAndItsClaim(bool confirmed)
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed);
         await AReservationAsync(roomId, confirmed: false, Later);
 
+        // Act
         await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeRefusedAsync("room.not-available");
 
-        await ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
         await ShouldBeTakenAsync(roomId, Stay);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AChange_ThatFails_LeavesTheReservationAndItsClaim(bool confirmed)
+    public async Task ChangePeriod_FailingSave_LeavesTheReservationAndItsClaim(bool confirmed)
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed);
 
+        // Act
         _system.Saves.FailClaims = true;
         (await Reception.ChangePeriodAsync(reservationId, Later)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         _system.Saves.FailClaims = false;
 
-        await ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
         await ShouldBeTakenAsync(roomId, Stay);
         await ShouldBecomeFreeAsync(roomId, Later);
     }
@@ -233,16 +249,19 @@ public abstract class ReservationScenarios : IAsyncLifetime
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AChange_ThatIsNotConfirmedInTime_ChangesNothing_AndIsWithdrawn(bool confirmed)
+    public async Task ChangePeriod_NotConfirmedInTime_ChangesNothingAndCanBeWithdrawn(bool confirmed)
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed);
         await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
 
+        // Act
         _system.Clock.Advance(MoreThanTheTimeToConfirm);
 
+        // Assert
         await (await Reception.ConfirmAsync(reservationId)).ShouldBeRefusedAsync("hold.expired");
-        await ShouldBeAsync(reservationId, StatusOf(confirmed), Stay, proposed: Later);
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay, proposed: Later);
         await ShouldBecomeFreeAsync(roomId, Later);
         if (confirmed)
         {
@@ -251,91 +270,108 @@ public abstract class ReservationScenarios : IAsyncLifetime
 
         (await Reception.OverdueAsync()).Items.Select(r => r.ReservationId).Should().Equal(reservationId);
 
+        // Act
         await (await Reception.WithdrawChangeAsync(reservationId)).ShouldBeOkAsync();
 
-        await ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
         (await Reception.OverdueAsync()).Total.Should().Be(confirmed ? 0 : 1, "a pending reservation is overdue itself");
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AWithdrawnChange_FreesItsDays_AndKeepsStatusAndPeriod(bool confirmed)
+    public async Task WithdrawChange_Repeated_FreesItsDaysAndKeepsStatusAndPeriod(bool confirmed)
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed);
         await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
 
+        // Act
         await (await Reception.WithdrawChangeAsync(reservationId)).ShouldBeOkAsync();
         await (await Reception.WithdrawChangeAsync(reservationId)).ShouldBeOkAsync();
 
-        await ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
+        // Assert
+        await _system.ShouldBeAsync(reservationId, StatusOf(confirmed), Stay);
         await ShouldBecomeFreeAsync(roomId, Later);
         await ShouldBeTakenAsync(roomId, Stay);
         await Reception.ReservedAsync(Hotels.A, roomId, Later);
     }
 
     [Fact]
-    public async Task AnotherChange_GivesUpTheEarlierProposal_UnlessTheyShareADay()
+    public async Task ChangePeriod_WithAnEarlierProposal_GivesItUpUnlessTheyShareADay()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: true);
         await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
 
+        // Act & Assert
         await (await Reception.ChangePeriodAsync(reservationId, new(22, 27))).ShouldBeRefusedAsync("room.not-available");
-        await ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: Later);
+        await _system.ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: Later);
         await ShouldBeTakenAsync(roomId, Stay, Later);
 
         await (await Reception.ChangePeriodAsync(reservationId, Latest)).ShouldBeOkAsync();
-        await ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: Latest);
+        await _system.ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: Latest);
         await ShouldBecomeFreeAsync(roomId, Later);
         await ShouldBeTakenAsync(roomId, Stay, Latest);
     }
 
     [Fact]
-    public async Task Cancelling_FreesThePeriod_AndTheProposedOne()
+    public async Task Cancel_WithAProposal_FreesBothPeriods()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: true);
         await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
 
+        // Act
         await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
 
+        // Assert
         await ShouldBecomeFreeAsync(roomId, Stay, Later);
     }
 
     [Fact]
-    public async Task AHold_EndsAfterItsTime_AndTheReservationIsOverdue()
+    public async Task Hold_NotConfirmedInTime_EndsAndTheReservationIsOverdue()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: false);
         var confirmedInTime = await AReservationAsync(roomId, confirmed: true, Later);
         (await Reception.OverdueAsync()).Total.Should().Be(0);
 
+        // Act
         _system.Clock.Advance(MoreThanTheTimeToConfirm);
 
+        // Assert
         await ShouldBecomeFreeAsync(roomId, Stay);
         await ShouldBeTakenAsync(roomId, Later);
         await (await Reception.ConfirmAsync(reservationId)).ShouldBeRefusedAsync("hold.expired");
-        await ShouldBeAsync(reservationId, "Pending", Stay);
+        await _system.ShouldBeAsync(reservationId, "Pending", Stay);
         var overdue = await Reception.OverdueAsync();
         overdue.Items.Should().ContainSingle().Which.RoomName.Should().Be("101");
         overdue.Items.Single().ReservationId.Should().Be(reservationId).And.NotBe(confirmedInTime);
 
+        // Act & Assert
         await (await Reception.CancelAsync(reservationId)).ShouldBeOkAsync();
         (await Reception.OverdueAsync()).Total.Should().Be(0);
     }
 
     [Fact]
-    public async Task Lists_AreOrderedByArrival_AndPaged()
+    public async Task ReservationList_Paged_IsOrderedByArrival()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var second = await AReservationAsync(roomId, confirmed: false, Later);
         var first = await AReservationAsync(roomId, confirmed: false, Stay);
 
+        // Act
         var all = await Reception.ReservationsAsync();
         var page = await Reception.ReservationsAsync("?skip=1&take=1");
 
+        // Assert
         all.Items.Select(r => r.ReservationId).Should().Equal(first, second);
         (page.Total, page.Items.Single().ReservationId).Should().Be((2, second));
     }
@@ -357,11 +393,12 @@ public abstract class ReservationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Find_GivesEachViewItsReservations_InItsOrder()
+    public async Task Find_EachView_GivesItsReservationsInItsOrder()
     {
-        var first = await ARoomAsync();
-        var second = await ARoomAsync(name: "102");
-        var roomOfB = await ARoomAsync(Hotels.B, "201");
+        // Arrange
+        var first = await _system.ARoomAsync();
+        var second = await _system.ARoomAsync("102");
+        var roomOfB = await _system.ARoomAsync("201", Hotels.B);
 
         // Made before the clock moves to 8 March: some of them are over then, and what was not confirmed has run out.
         var over = await AReservationAsync(first, confirmed: true, new(2, 4));
@@ -387,6 +424,7 @@ public abstract class ReservationScenarios : IAsyncLifetime
         AMinuteLater();
         await (await Reception.ChangePeriodAsync(changing, new(24, 26))).ShouldBeOkAsync();
 
+        // Act & Assert
         await ShouldFindAsync("Current", arriving, changing, runningShortest, runningLonger, ranOutLater, changedWhilePending);
         await ShouldFindAsync("Waiting", runningShortest, runningLonger, changedWhilePending, changing, ranOutLater, overAndUnconfirmed);
         await ShouldFindAsync("Past", cancelled, endingToday, overAndUnconfirmed, over);
@@ -429,14 +467,16 @@ public abstract class ReservationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Find_OrdersEqualPlacesById()
+    public async Task Find_EqualPlaces_AreOrderedById()
     {
+        // Arrange
         var reservations = new List<Guid>();
         foreach (var name in new[] { "101", "102", "103" })
         {
-            reservations.Add(await AReservationAsync(await ARoomAsync(name: name), confirmed: true));
+            reservations.Add(await AReservationAsync(await _system.ARoomAsync(name), confirmed: true));
         }
 
+        // Act & Assert
         var expected = reservations.OrderBy(id => id.ToString(), StringComparer.Ordinal).ToArray();
         await ShouldFindAsync("Current", expected);
         MoveClockTo(20);
@@ -444,10 +484,12 @@ public abstract class ReservationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Find_RefusesAWrongPeriod_AndAWrongParameter()
+    public async Task Find_WrongPeriodOrParameter_IsRefused()
     {
+        // Arrange
         var find = $"/api/reservations/find?hotelId={Hotels.A}&view=Current";
 
+        // Act & Assert
         foreach (var period in new[] { "&start=2030-03-01", "&end=2030-03-05", "&start=2030-03-05&end=2030-03-05", "&start=2030-03-05&end=2030-03-01" })
         {
             await (await Reception.GetAsync(find + period)).ShouldBeRefusedAsync("period.invalid");
@@ -470,14 +512,17 @@ public abstract class ReservationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task OneReservation_IsReadById_OnlyWithTheRightInItsHotel()
+    public async Task ReadReservation_ById_NeedsTheRightInItsHotel()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: true);
         await (await Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
 
+        // Act
         var reservation = await Reception.ReservationAsync(reservationId);
 
+        // Assert
         reservation.Should().BeEquivalentTo(await ReadAsync(reservationId));
         (reservation.RoomName, reservation.Status, reservation.Proposal!.Start).Should().Be(("101", "Confirmed", Later.Start));
         var receptionOfB = _system.Reservations(Users.ReceptionOfB);
@@ -490,11 +535,13 @@ public abstract class ReservationScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WithoutAToken_OrWithoutTheRole_NothingIsDone()
+    public async Task Reservation_WithoutATokenOrTheRole_IsNotReadOrChanged()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: false);
 
+        // Act & Assert
         var anonymous = _system.Reservations(null);
         (await anonymous.GetAsync("/api/reservations")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await anonymous.GetAsync($"/api/reservations/find?hotelId={Hotels.A}&view=Current"))
@@ -522,17 +569,19 @@ public abstract class ReservationScenarios : IAsyncLifetime
             }
         }
 
-        await ShouldBeAsync(reservationId, "Pending", Stay);
+        await _system.ShouldBeAsync(reservationId, "Pending", Stay);
     }
 
     [Fact]
-    public async Task ReceptionOfOneHotel_SeesAndChangesNothingOfAnother()
+    public async Task Reservation_ReceptionOfAnotherHotel_SeesAndChangesNothing()
     {
-        var roomId = await ARoomAsync();
+        // Arrange
+        var roomId = await _system.ARoomAsync();
         var reservationId = await AReservationAsync(roomId, confirmed: false);
         var receptionOfB = _system.Reservations(Users.ReceptionOfB);
         _system.Clock.Advance(MoreThanTheTimeToConfirm);
 
+        // Act & Assert
         (await receptionOfB.ReservationsAsync()).Total.Should().Be(0);
         (await receptionOfB.ReservationsAsync($"?hotelId={Hotels.A}")).Total.Should().Be(0);
         (await receptionOfB.OverdueAsync()).Total.Should().Be(0);
@@ -551,6 +600,6 @@ public abstract class ReservationScenarios : IAsyncLifetime
             }
         }
 
-        await ShouldBeAsync(reservationId, "Pending", Stay);
+        await _system.ShouldBeAsync(reservationId, "Pending", Stay);
     }
 }

@@ -1,0 +1,50 @@
+schemaVersion: 1
+id: migrate-booking-availability
+title: Migrate Booking Availability module to DDD building blocks
+type: implementation
+status: ready
+dependsOn:
+  - migrate-booking-reservations
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: which-parts-of-booking-are-crud
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: order-in-the-booking-handlers
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: typed-ids
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: risks-that-remain
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: one-handler-for-several-domain-events
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: typed-ids-in-ef-core-and-permissions
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    section: booking-example-front-end/commands
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Availability/MaintenanceCommands.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests/ModuleReferenceTests.cs
+    required: true

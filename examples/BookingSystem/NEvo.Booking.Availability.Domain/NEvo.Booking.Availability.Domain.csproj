@@ -5,7 +5,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\NEvo.Ddd\NEvo.Ddd.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="LanguageExt" />
+    <Using Include="NEvo.Ddd" />
   </ItemGroup>
 
 </Project>

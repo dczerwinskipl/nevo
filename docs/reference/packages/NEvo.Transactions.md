@@ -13,6 +13,7 @@ read_when:
   - running transactional work outside a message handler
   - inspecting transaction policy types, defaults or the provider contract
   - writing an ITransactionProvider or IExecutionLifecycleObserver
+  - writing an ITransactionValidator
 ---
 
 # NEvo.Transactions
@@ -31,7 +32,8 @@ engine with the same policies, defaults, checkpoints and retry rules. See the
 - Code that composes with handlers: executor work may dispatch messages, and handlers
   may call the executor; both see one scope tree.
 - Writing a storage adapter (`ITransactionProvider`) or an audit/diagnostic observer
-  (`IExecutionLifecycleObserver`).
+  (`IExecutionLifecycleObserver`), or a check that runs before a commit
+  (`ITransactionValidator`).
 
 ## When not to use
 
@@ -47,7 +49,7 @@ engine with the same policies, defaults, checkpoints and retry rules. See the
   forwards its shared properties here.
 - `ITransactionalExecutor`: closure and service-resolved execution.
 - The engine: resolve defaults, open/join/isolate/suppress, checkpoint on join, retry
-  in fresh scopes, one `AsyncLocal` scope tree, lifecycle notifications.
+  in fresh scopes, one `AsyncLocal` scope tree, lifecycle notifications, validators before a commit.
 - Exceptions: `TransactionGuaranteeException`, `TransactionConfigurationException`,
   `TransactionAbortedException`, `TransactionCommitOutcomeUncertainException`,
   `ConcurrencyConflictException`.
@@ -71,7 +73,7 @@ Namespace `NEvo.Transactions.Extensibility` (library authors): `ITransactionProv
 `TransactionCompletionState`, `IExecutionScope`, `IExecutionScopeAccessor`,
 `ExecutionScopeKind`, `ExecutionItems`, `IExecutionLifecycleObserver` and its event
 records (`TransactionCompleted`, `AttemptCompleted`, `OperationCompleted`,
-`ExecutionOutcomeTree`, `ExecutionScopeOutcome`).
+`ExecutionOutcomeTree`, `ExecutionScopeOutcome`) and `ITransactionValidator`.
 
 `ITransactionalExecutor` has four overloads:
 
@@ -89,6 +91,28 @@ A closure policy asking for `RequiresNew`, `Suppress` or `RetryMode.Enabled` thr
 another DI scope returns `Left(TransactionGuaranteeException)`. `Right` commits when the
 call owns the transaction; `Left` rolls back or marks a joined transaction
 rollback-only; a thrown exception becomes `Left`.
+
+## Validators before a commit
+
+```csharp
+namespace NEvo.Transactions.Extensibility;
+
+public interface ITransactionValidator
+{
+    Task<Either<Exception, Unit>> ValidateAsync(ITransactionBoundary transaction, CancellationToken cancellationToken);
+
+    void Abandon(ITransactionBoundary transaction) { }
+}
+```
+
+Register any number as scoped services. `ValidateAsync` runs after open changes are saved and before the commit, in the
+scope that opened the transaction; an error rolls back this local transaction and becomes the result of the operation.
+`Abandon` runs when the transaction is about to roll back, but not when the commit itself fails. Without a validator the
+engine does nothing extra.
+
+A validator **only reads and answers**: it changes no data, sends nothing and calls no other system. A local rollback is not
+compensation of what other systems did, and `Abandon` only forgets what the validator noted. The exact order is in the
+[transaction model](../../development/transaction-model.md#validators-before-a-commit).
 
 ## Concurrency conflicts
 
@@ -165,9 +189,9 @@ now it was never retried.
 
 ## Examples and tests
 
-- `samples/NEvo.Documentation.Samples/DirectTransactionalExecution.cs`: compiled
+- `examples/Concepts/NEvo.Examples.Concepts/DirectTransactionalExecution.cs`: compiled
   `InvoiceService`, `LoginAuditService`, `StockReservation`, `ReservationJob`, run on
-  SQLite by `tests/NEvo.Documentation.Samples.Tests`.
+  SQLite by `tests/NEvo.Examples.Concepts.Tests`.
 - `tests/NEvo.Transactions.Tests`: equivalence with handlers, ownership, composition,
   rollback, guarantees, defaults, observers, single-engine checks.
 - `tests/NEvo.Transactions.Independence.Tests`: runs with only `NEvo.Transactions` and

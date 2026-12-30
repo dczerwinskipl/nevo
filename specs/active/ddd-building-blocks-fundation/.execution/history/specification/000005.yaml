@@ -1,0 +1,207 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: options-review
+attempt: 2
+sequence: 5
+startedAt: 2026-12-30T09:14:07.692Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: dca3e11b-dc14-40fe-b6b8-a601a08a9c70
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T09:16:44.012Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: 8c63a704f667d03f3445d6dc08ba163445eac6f75cb5f42f13ecc3761d057c84
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: passed.** All ten earlier findings are solved. Model C, the packages and the validator list are sound choices with evidence. The six new findings are minor: none changes the direction, and the architecture document can settle them.
+
+    **For the owner at the gate**
+    - **Question 4:** please confirm it for state-based aggregates only. As written, it would also stop event sourcing in hosts without transactions, the Documents example among them.
+    - **Question 2:** "always in the transaction of the caller" should be part of the in-process message. Today one setting of the host can take domain event handlers out of the transaction.
+    - Questions 1, 3, 5 and 6: I found nothing against the recommendations.
+
+    **For the architecture step:** the check must forget its notes when a transaction ends. In the prototype a refused operation makes the next correct one in the same scope fail.
+
+    **What I reviewed:** the whole document again, not only the corrections, because the revision adds a public interface, changes the transaction engine and adds new rules. Also the changes in `overview.md`.
+
+    **Checks**
+    - Accepted without running again: the 22 cases, the SQL Server cases and the typed id cases of the prototype. I read its programs and compared its copy of `src` with the repository.
+    - Run by me: `dotnet run --project .nevo/local/scratch/proto/review/review.csproj` (SQLite, no repository code changed). It showed the false alarm after a refused operation, and that `DefaultSequentialEventPropagation = Suppress` takes domain event handlers out of the transaction.
+    - `specs documents validate`: valid.
+    - By reading only: the effect of question 4 on the Documents example, and when the discovery of event sourcing runs.
+
+    **Not covered**
+    - The four rules of the in-process message, the loud report of old event-sourced events and the audit entry after the save. Nobody has run them; the document says so.
+    - Lost races on SQL Server with the new parts.
+    - What the owner answered in the review of 2026-12-30: I know it only from the document.
+    - No repository tests were run, because no code changed.
+
+    **Notes:** the three open notes stay open. They are outside this step.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: Three rules are compared. The recommended one refuses only the envelope, so commands and hosts without DDD do not change. It is gate question 2, and R16 and AC6 say the same.
+      - id: F2
+        change: verified
+        text: "Coordinator, wrapper and validator list are compared, and the list is recommended with a sound reason. I read the prototype: the copy differs from src only in the engine, the new interface and one trial overload in NEvo.Authorization, and its cases match the table. Trade-offs, risk, price and gate question 1 are corrected."
+      - id: F3
+        change: verified
+        text: Both ways are compared, the loss of Id and CreatedAt is explained, and the consequences are in gate question 3 and AC14. How far the loud report reaches today is a separate, minor finding.
+      - id: F4
+        change: verified
+        text: AC7 and the decision basis name the check package and the NEvo transaction, and the limits are listed. The new rule for a host without the check has a minor finding of its own.
+      - id: F5
+        change: verified
+        text: "B+C is a model of its own in every table, with the reason against it: a forgotten call sends the events at the wrong moment without an error."
+      - id: F6
+        change: verified
+        text: The internal in-process message is named with its four rules, the trade-off table shows the change for every model, and question 2 asks for it. InternalsVisibleTo between NEvo packages is existing practice.
+      - id: F7
+        change: verified
+        text: IAggregateRoot is only an identity, IEntity replaces IProjectable, and collecting events is separate. I confirmed that only IAggregateRoot uses IProjectable.
+      - id: F8
+        change: verified
+        text: Each module defines its own ids, and the text of an id is its value through IFormattable. The code of the audit and of the order key uses IFormattable, as the document says. AC17 covers it.
+      - id: F9
+        change: verified
+        text: A new event on the same aggregate joins the running dispatch and the mapper runs once. The prototype code does this. R20 and AC15 cover it.
+      - id: F10
+        change: verified
+        text: Gate question 5 names the removal of [DomainEvent], the replacement of IProjectable and Refusal as a framework type.
+      - id: F11
+        change: raised
+        place: "solution-options.md:140, 176-177, 433 (gate question 4: dispatch without a transaction or without the check)"
+        severity: minor
+        text: |-
+          The rule about the transaction is not limited to state-based aggregates, but event sourcing will use the same dispatcher. The Documents example registers no transactions at all (examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Program.cs), and `AddEventSourcing` does not ask for them. With the recommended default, every command there that produces an event would fail until the host switches the rule off. Question 4 does not say so.
+
+          It is also open how the host notices at start that the check is missing. `NEvo.Messaging.Ddd` does not reference `NEvo.Ddd.EntityFramework`, and "some validator is registered" is not enough, because the list is meant for other rules too. A host with only event sourcing must not be asked for the check.
+
+          Expected fix: limit both rules to state-based aggregates, or state the consequence for event sourcing and decide it on purpose. Name what tells the dispatcher that the check is there.
+      - id: F12
+        change: raised
+        place: solution-options.md:155-170 (the check before the commit, "No false alarm")
+        severity: minor
+        text: |-
+          The check, as built in the prototype, raises a false alarm after an operation that was refused. It keeps the aggregates it noted for the life of the DI scope. When a first transaction raises an event and ends with an error before the dispatch, the aggregate stays noted with its event. The next, correct transaction in the same scope is then refused.
+
+          I ran this with the prototype code (.nevo/local/scratch/proto/review, SQLite): two `ITransactionalExecutor` closures in one scope, the first ending with a business refusal. The second one dispatched correctly and still ended with "undispatched" and nothing stored. A job that works through a list in one scope would hit this.
+
+          Expected fix: the notes belong to one transaction and end with it, also after a rollback. Add the case to AC16.
+      - id: F13
+        change: raised
+        place: solution-options.md:132-134, 226 (in-process message, transaction of the handlers)
+        severity: minor
+        text: |-
+          A setting of the host can still take domain event handlers out of the transaction. `TransactionalMessagingOptions.DefaultSequentialEventPropagation` applies to every sequential event. Run with `Suppress` (same program as above): the handler of a domain event saw no transaction, and after the third of five handlers failed, the fourth and fifth still ran. That breaks R14 and the contract in "Life of a domain event". `RequiresNew` in this option was not run. The text names only the attribute on the handler. `ForHandler<T>(...)` is a second way to set the same rule for a handler.
+
+          Expected fix: a rule that the in-process message always joins the transaction of the caller, whatever the host has configured. The refusal at start covers `ForHandler` as well as the attribute.
+      - id: F14
+        change: raised
+        place: 'solution-options.md:291 (old event class: "Does not start")'
+        severity: minor
+        text: |-
+          This is not true for every host. `RequireEventDerivedType` looks only at the declared result of aggregate methods, so an explicit `IEventSourcedCommandHandler` is not covered; docs/development/event-sourcing.md says this about today's check. Nothing in `NEvo.Ddd.EventSourcing` runs the discovery at start either: it is a lazily created singleton, so the error appears with the first message.
+
+          Expected fix: plan a validation at start, and let the dispatcher refuse an event that derives from `Event`, for the explicit handlers.
+      - id: F15
+        change: raised
+        place: solution-options.md:135, 137 (events raised by handlers)
+        severity: minor
+        text: |-
+          One case is missing: a domain event handler changes the aggregate that is being dispatched and calls the dispatcher for it, as the rule for another aggregate tells it to. The inner call would take the new event, and the mapper would run twice with two groups.
+
+          Expected fix: say whether such an inner call joins the running dispatch, and add it to AC15.
+      - id: F16
+        change: raised
+        place: overview.md, "Packages, code and documents" (row NEvo.EntityFramework, NEvo.Messaging.EntityFramework)
+        severity: minor
+        text: |-
+          The row still says that these two packages collect and dispatch events inside the transaction. After the revision the check is in `NEvo.Transactions` and the new package, and nothing changes in these two.
+
+          Expected fix: correct the row.

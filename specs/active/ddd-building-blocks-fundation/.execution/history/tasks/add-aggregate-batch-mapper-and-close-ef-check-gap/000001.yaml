@@ -1,0 +1,122 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-aggregate-batch-mapper-and-close-ef-check-gap
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T20:07:29.480Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ed8c2280-09f9-4f3b-84d0-28c56c57c6ea
+hostData:
+  kind: agent-attempt
+  attemptId: 5b6d9324-4439-461b-8b95-53ffa678294e
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 3a3929fb814644dbbc65b7c09c2a9f8e324e92bbb229fed897522215bd6cc57a
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T20:20:57.979Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: ed8c2280-09f9-4f3b-84d0-28c56c57c6ea
+requestDigest: e20732428151efe32038e60f0cfecd8f9ecd97ce3f045d9ff4bd6edffc4a4db5
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - **D39:** public `IAggregateIntegrationEventMapper<in TAggregate>` and `AddAggregateIntegrationEventMapper<TAggregate, TMapper>()`. Both kinds of batch mapper share `IntegrationEventMapperRegistration`, so tier, order, inheritance, duplicate detection and the event-sourcing state check apply to both. `StateRegistrationCheck` is unchanged.
+    - **D40:** internal `ITransactionalStoreEntityTypes` (`NEvo.Transactions`), implemented by `EfStoreEntityTypes` (`NEvo.EntityFramework`), and internal `DomainEventCheckedStore` (`NEvo.Ddd`). `DomainEventStartupValidator` now reports unchecked contexts, also next to a custom check, at host start and on the first dispatch without a host. `DomainEventCheckStartupValidator` keeps both of its checks. No new public API for this and no new project reference.
+    - **Tests:** new `AggregateIntegrationEventMapperTests`; `CustomCheckStartupTests` rewritten (`..._Succeeds` became `Start_CustomCheckNextToAnUncheckedContext_NamesTheContextAndItsAggregate`); two hybrid-state cases in `MappingInheritanceTests` (at start and without a host).
+
+    ## Verification
+    - `dotnet build`: 0 errors. Warnings (NU1510, CS8767, EF1001) are in test projects, in files this Task did not change.
+    - One by one: Ddd 23, Transactions 123, Transactions.Independence 3, EntityFramework 29, Messaging.Ddd 117, Ddd.EntityFramework 67, Ddd.EventSourcing 97, Authorization 209; 0 failed, 0 skipped.
+    - `dotnet test` (solution, after the last change): 27 test projects, 0 failed, 0 skipped.
+    - Not run: `nevo-specflow docs check` (no docs changed), front-end checks (no front-end change).
+
+    ## Choices to check
+    1. A class that implements both mapper interfaces and is registered with both methods on one line of inheritance is refused, as the same mapper.
+    2. The store inspection is registered by `AddEntityFrameworkTransactions`, not only by `AddTransactionalDbContext`, so it covers every context in NEvo transactions, as the existing EF check does. A context that is not a service is skipped (tested).
+    3. `DomainEventCheckRegistration` was the same shape as `DomainEventCheckedStore`, so the latter replaces it; the file left with the marker is now `DomainEventCheckMarker.cs`.
+
+    ## Behaviour to know
+    - A host with `AddDomainEvents()` and the check required now builds the models of its transactional contexts at start, also without any `AddDomainEventCheck`.
+    - The two start-up validators throw separately. If a host has both an unchecked context and a checked context outside transactions, the first start may name only the first mistake, and the next start the second.
+
+    ## Handed on
+    A note for `update-docs-for-consolidated-examples-and-pr-summary`: the `InternalsVisibleTo` paragraph of `package-boundaries.md` needs the new entries.
+  artifacts: []

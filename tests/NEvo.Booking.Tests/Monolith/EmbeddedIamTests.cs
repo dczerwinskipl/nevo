@@ -20,6 +20,7 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
     [Fact]
     public async Task MyRights_OfTheAdministrator_AreForAllHotels()
     {
+        // Arrange
         var admin = new User("admin", null);
         string[][] permissions =
         [
@@ -28,6 +29,7 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
             ["reservations.read", "reservations.manage"]
         ];
 
+        // Act & Assert
         foreach (var ((module, path), expected) in MyRights.Zip(permissions))
         {
             var rights = await RightsAsync(System.Client(module, System.Token(module, admin)), path);
@@ -38,12 +40,14 @@ public sealed class EmbeddedIamAuthorizationTests : AuthorizationScenarios
     }
 
     [Fact]
-    public async Task ARoleClaim_GrantsNothing()
+    public async Task Api_RoleClaimInAToken_GrantsNothing()
     {
+        // Arrange
         // A correctly signed token of a user without a role, which claims one.
         var monolith = (MonolithSystem)System;
         var client = monolith.ClientWith(monolith.TokenWithClaimedRoles(Users.Nobody.Name, $"hotel-manager;hotel={Hotels.A}"));
 
+        // Act & Assert
         (await client.GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
@@ -92,8 +96,9 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
         });
 
     [Fact]
-    public async Task TheAdministrator_GivesRoles_WhichTheStaffThenWorkWith()
+    public async Task Assignment_ByTheAdministrator_LetsTheStaffWork()
     {
+        // Act & Assert
         await (await AssignAsync(_admin, "maria", "hotel-manager", Hotels.A)).ShouldBeOkAsync();
         await (await AssignAsync(_admin, "rafal", "reception", Hotels.A)).ShouldBeOkAsync();
         var maria = await SignedInAsync("maria");
@@ -109,14 +114,18 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheFirstAdministrator_HasBusinessAccessFromTheBootstrapGrants_NotFromTheRole()
+    public async Task FirstAdministrator_BusinessAccess_ComesFromTheBootstrapGrants()
     {
+        // Act
         var roles = await _admin.GetFromJsonAsync<List<JsonElement>>("/iam/roles");
 
+        // Assert
         roles!.Select(r => r.GetProperty("roleId").GetString())
             .Should().BeEquivalentTo("iam-administrator", "hotel-manager", "reception", "maintenance-planner");
         roles!.Single(r => r.GetProperty("roleId").GetString() == "iam-administrator").GetProperty("permissions")
             .EnumerateArray().Select(p => p.GetString()).Should().OnlyContain(p => p!.StartsWith("iam."));
+
+        // Act & Assert
         // The grants are for every hotel.
         await _admin.RegisteredAsync(Hotels.A, "101");
         await _admin.RegisteredAsync(Hotels.B, "201");
@@ -124,12 +133,14 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ASecondAdministratorWithOnlyTheRole_SeesNothing_AndCannotAssignReception_WhichIsAudited()
+    public async Task SecondAdministrator_WithOnlyTheRole_SeesNothingAndItsRefusedAssignmentIsAudited()
     {
+        // Arrange
         await (await AssignAsync(_admin, "second", "iam-administrator")).ShouldBeOkAsync();
         var second = await SignedInAsync("second");
         var before = (await DenialsAsync()).Count;
 
+        // Act & Assert
         foreach (var path in new[] { "/api/rooms", "/api/reservations", "/api/availability/free-rooms?start=2030-03-10&end=2030-03-15" })
             (await second.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
@@ -144,19 +155,23 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ATokenOfADevelopmentKey_Is401_EvenForTheAdministrator()
+    public async Task Iam_TokenOfADevelopmentKey_Is401()
     {
+        // Arrange
         var key = global::System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
         var token = UserJwts.Sign(key, UserJwts.Issuer, "admin", [], ExampleIdentityHost.Audience);
 
+        // Act & Assert
         (await _monolith.ClientWith(token).GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task Iam_AndTheModules_HaveSeparateDatabases_AndTheMigrationsOfIamAreComplete()
+    public async Task Databases_OfIamAndTheModules_AreSeparateAndIamMigrationsComplete()
     {
+        // Arrange
         await _admin.RegisteredAsync(Hotels.A, "101");
 
+        // Act & Assert
         _monolith.SqliteTables().Should().Contain("Rooms").And.NotContain(["IamRoles", "RoleAssignments"]);
         _monolith.IamTables().Should().Contain(["IamRoles", "RoleAssignments", "audit_records", "__EFMigrationsHistory"])
             .And.NotContain("Rooms");
@@ -165,16 +180,21 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheSwaggerUi_SignsInAtTheIdentityHost_WithATrustedRedirectUri()
+    public async Task SwaggerUi_SignIn_UsesTheIdentityHostWithATrustedRedirectUri()
     {
+        // Arrange
         var client = _monolith.CreateClient();
 
+        // Act & Assert
         var document = JsonDocument.Parse(await client.GetStringAsync("/swagger/v1/swagger.json")).RootElement;
         document.GetProperty("components").GetProperty("securitySchemes").GetProperty("Identity").GetProperty("flows")
             .GetProperty("authorizationCode").GetProperty("authorizationUrl").GetString().Should().Be("https://localhost:7204/connect/authorize");
         (await client.GetAsync("/oauth2-redirect.html")).StatusCode.Should().Be(HttpStatusCode.OK);
 
+        // Arrange
         var browser = new IdentityBrowser(_identity.Client(), SwaggerRedirect);
+
+        // Act & Assert
         await browser.PasswordAsync("admin");
         (await _monolith.ClientWith(await browser.TokenAsync()).GetAsync("/api/rooms")).StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -196,21 +216,27 @@ public sealed class EmbeddedIamTests : IAsyncLifetime
 public sealed class EmbeddedIamProductionTests
 {
     [Fact]
-    public async Task Management_NeedsATokenOfAnMfaSession()
+    public async Task Management_WithoutAnMfaSession_IsForbidden()
     {
+        // Arrange
         await using var identity = await ExampleIdentityHost.StartAsync(development: false);
         await using var monolith = new MonolithSystem([]) { Identity = identity, EnvironmentName = Environments.Production };
 
         // The first administrator: password by mail, then the bootstrap enrollment code. The password alone gives no session.
         await identity.SetPasswordAsync("admin");
         var admin = identity.Browser();
+
+        // Act
         var (enroll, _) = await admin.PasswordAsync("admin");
+
+        // Assert
         enroll.Headers.Location!.ToString().Should().Be("/Account/Mfa");
         (await admin.AuthorizeAsync()).Location.ToString().Should().Contain("/Account/Login");
         var key = await admin.EnrollAsync(ExampleIdentityHost.BootstrapCode);
         await admin.TwoFactorAsync("admin", key);
         var adminToken = await admin.TokenAsync();
 
+        // Arrange
         // A second administrator of the monolith only: the identity host does not know that role, so it issues a token for the
         // password alone.
         await identity.CreateAccountAsync(adminToken, "manager");
@@ -221,14 +247,17 @@ public sealed class EmbeddedIamProductionTests
         await manager.PasswordAsync("manager");
         var passwordOnly = await manager.TokenAsync();
 
+        // Act & Assert
         (await monolith.ClientWith(passwordOnly).GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await monolith.ClientWith(passwordOnly).PostAsJsonAsync("/iam/roles", NewRole)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
+        // Arrange
         var managerKey = await manager.EnrollAsync();
         var withMfa = identity.Browser();
         await withMfa.TwoFactorAsync("manager", managerKey);
         var mfaToken = await withMfa.TokenAsync();
 
+        // Act & Assert
         (await monolith.ClientWith(mfaToken).GetAsync("/iam/roles")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await monolith.ClientWith(mfaToken).PostAsJsonAsync("/iam/roles", NewRole)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -240,14 +269,16 @@ public sealed class EmbeddedIamProductionTests
 public sealed class IamIsolationTests
 {
     [Fact]
-    public void OnlyTheIamFolderAndTheMigrations_NameTheIamContext()
+    public void ModuleSources_OutsideTheIamFolderAndMigrations_DoNotNameTheIamContext()
     {
+        // Arrange
         var root = ExampleRepository.BookingSystem();
         var files = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
             .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))
             .Where(f => !Regex.IsMatch(f, "(^|/)(bin|obj)/") && !f.StartsWith("NEvo.Booking.Identity.Api/"))
             .ToList();
 
+        // Act & Assert
         files.Should().HaveCountGreaterThan(50);
         files.Where(f => File.ReadAllText(Path.Combine(root, f)).Contains("IamDbContext", StringComparison.Ordinal))
             .Should().OnlyContain(f => f.StartsWith("NEvo.Booking.Monolith/Iam/") || f.StartsWith("NEvo.Booking.Monolith/Migrations/Iam/"))

@@ -8,6 +8,8 @@ public class AggregateDeciderProvider : IAggregateDeciderProvider
 
     public AggregateDeciderProvider(IOptions<AggregateExtractorConfiguration> options)
     {
+        // Start-up checks of other packages may build this before the one of event sourcing runs.
+        MessageEvents.ThrowIfUsed(options.Value.AggregateTypes);
         _deciders = options.Value.AggregateTypes
             .SelectMany(AggregateDeciderExtractor.ExtractDeciders)
             .GroupBy(

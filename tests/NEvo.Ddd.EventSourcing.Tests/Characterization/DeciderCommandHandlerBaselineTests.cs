@@ -31,7 +31,7 @@ public class DeciderCommandHandlerBaselineTests
         var evolver = new AggregateEvolver(Options.Create(configuration));
         var evolverRegistry = new EvolverRegistry([evolver]);
         _repository = new AggregateRepository(new FakeEventStore(), evolverRegistry);
-        _executor = new EventSourcedCommandExecutor(_repository, new FakeEventPublisher());
+        _executor = new EventSourcedCommandExecutor(_repository, new FakeDomainEventDispatcher());
     }
 
     private DeciderCommandHandler<TCommand, Document, Guid> CreateHandler<TCommand>()

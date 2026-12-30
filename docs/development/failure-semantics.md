@@ -59,6 +59,25 @@ failures can check its publish error with
 If the check passes, the publisher can return `Right` to allow commit or
 propagate `Left` to roll back. Propagate other errors, including mixed failures.
 
+## Domain events and integration events
+
+A domain event handler runs in the transaction of its command. A failure while domain events are handled cannot be ignored.
+
+| Situation | Result |
+|---|---|
+| One of several handlers of a domain event fails | The later handlers and events do not run, nothing is mapped or published |
+| A domain event handler returns a refusal or another error | The dispatch returns that error itself, not an `AggregateException`, so HTTP answers a refusal with 409 |
+| Publishing an integration event fails | The error of `IEventPublisher` passes through unchanged; a failing in-process handler stays an `AggregateException`, so a failure of another module does not look like a refusal of this command |
+| A mapping or mapper fails or returns `null` | Nothing is published |
+| The caller ignores the error and returns `Right` | Nothing is committed: `TransactionAbortedException` with the cause inside |
+| Handlers keep raising events | Error after 32 rounds of one dispatch |
+| The transaction is retried | Each attempt loads new aggregates and raises its events again |
+
+**After any failed dispatch the transaction can only roll back**: the dispatcher marks it itself. After a rollback, a check
+for forgotten events discards the events still waiting on the aggregates it knows, so a later operation of the same scope
+neither reports nor publishes them. Do not use an object of a failed operation again. Events of an event-sourced aggregate
+are stored before they are dispatched; see [event sourcing](event-sourcing.md#dispatch-after-the-append).
+
 ## Inbox races and redelivery
 
 A committed inbox key lets a later delivery skip processing successfully.

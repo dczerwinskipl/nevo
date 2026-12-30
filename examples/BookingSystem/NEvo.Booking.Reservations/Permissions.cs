@@ -26,7 +26,7 @@ internal sealed class ReservationsBindings : IScopeBindingProvider
 {
     public void Configure(ScopeBindingBuilder bindings)
     {
-        bindings.For<Reservation>().Dimension(HotelScope.Hotel, reservation => reservation.HotelId);
+        bindings.For<Reservation>().Dimension(HotelScope.Hotel, reservation => (Guid)reservation.HotelId);
         bindings.For<ReserveRoom>().Dimension(HotelScope.Hotel, command => command.HotelId);
     }
 }

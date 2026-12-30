@@ -55,7 +55,7 @@ public class MessageHandlerAdapter(MessageHandlerDescription messageHandlerDescr
             }
 
             var handler = ActivatorUtilities.CreateInstance(context.ServiceProvider, HandlerDescription.HandlerType);
-            var resultTask = (Task<Either<Exception, TResult>>)HandlerDescription.Method!.Invoke(handler, [message, context, cancellationToken])!;
+            var resultTask = (Task<Either<Exception, TResult>>)HandlerDescription.Method!.Invoke(handler, [InProcessMessage.ContentOf(message), context, cancellationToken])!;
             var result = await resultTask;
 
             return result.Map(value => (object)value!);

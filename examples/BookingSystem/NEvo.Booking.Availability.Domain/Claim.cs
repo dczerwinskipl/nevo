@@ -3,7 +3,7 @@ namespace NEvo.Booking.Availability.Domain;
 /// <summary>The claim of a reservation on a room: a hold with an end, or firm.</summary>
 public sealed class Claim
 {
-    internal Claim(Guid holdId, Guid reservationId, Period period, DateTimeOffset? holdEndsAt)
+    internal Claim(HoldId holdId, ReservationId reservationId, Period period, DateTimeOffset? holdEndsAt)
     {
         HoldId = holdId;
         ReservationId = reservationId;
@@ -17,9 +17,9 @@ public sealed class Claim
         Period = null!;
     }
 
-    public Guid HoldId { get; private set; }
+    public HoldId HoldId { get; private set; }
 
-    public Guid ReservationId { get; private set; }
+    public ReservationId ReservationId { get; private set; }
 
     public Period Period { get; private set; }
 

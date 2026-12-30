@@ -64,4 +64,4 @@ Queries and events are not audited by `AuditAllCommands`.
 
 ## Examples and tests
 
-`tests/NEvo.Messaging.Audit.Tests`; `samples/NEvo.Documentation.Samples/ConfigurationAudit.cs`.
+`tests/NEvo.Messaging.Audit.Tests`; `examples/Concepts/NEvo.Examples.Concepts/ConfigurationAudit.cs`.

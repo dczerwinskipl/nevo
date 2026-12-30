@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 31eaae50-8f54-862c-a875-be9fc8134360
+noteId: de9ec95e-7413-8b7b-9a1f-15939120dd99
+previous: d1d5a672-616d-8f7d-93ab-72c7a8e8daef
+at: 2026-12-30T21:47:48.729Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: a8f1f26f-afef-4965-98f5-97ead5afe45d
+  sessionId: 36cbe8b3-c5c6-44f1-8a85-356937cb0d85
+  taskId: fix-changed-order-mapper-cancelled-check
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "ChangedOrderMapper leaves OrderWasChanged out for a cancelled order; covered by RemoveProduct_OrderCancelledInTheSameDispatch_AnnouncesNoChange, which failed before the fix; snippet and paragraph of the guide updated. dotnet test: 27 projects, 0 failed."
+  refs:
+    - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs
+    - path: tests/NEvo.Examples.Concepts.Tests/OrderingExampleTests.cs
+    - path: docs/usage/domain-driven-design.md

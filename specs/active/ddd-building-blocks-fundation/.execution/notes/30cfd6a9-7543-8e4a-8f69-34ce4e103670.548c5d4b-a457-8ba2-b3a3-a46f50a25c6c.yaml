@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 548c5d4b-a457-8ba2-b3a3-a46f50a25c6c
+noteId: 30cfd6a9-7543-8e4a-8f69-34ce4e103670
+previous: null
+at: 2026-12-30T17:04:32.802Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: cfbbbe96-aaab-4a54-9c48-f9834a674807
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: retarget
+  targetTaskId: write-ddd-guide-and-walkthroughs
+  reason: Moved to replacement Task write-ddd-guide-and-walkthroughs (superseding write-ddd-usage-guides-and-walkthroughs).

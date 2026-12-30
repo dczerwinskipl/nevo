@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using FluentAssertions;
 using NEvo.Audit;
 
@@ -26,8 +25,9 @@ public abstract class HotelScenarios : IAsyncLifetime
     private HttpClient ManagerOfB => _system.RoomManagement(Users.ManagerOfB);
 
     [Fact]
-    public async Task AHotel_GetsAName_IsRenamed_Deleted_AndNamedAgain()
+    public async Task Hotel_AddedRenamedAndDeleted_CanBeAddedAgain()
     {
+        // Act & Assert
         (await ManagerOfA.HotelsAsync()).Total.Should().Be(0);
 
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
@@ -46,10 +46,12 @@ public abstract class HotelScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AWrongName_OrAHotelThatIsThere_IsRefused_AndNothingChanges()
+    public async Task Hotel_WrongNameOrAlreadyAdded_IsRefusedAndNothingChanges()
     {
+        // Arrange
         var longest = new string('a', 100);
 
+        // Act & Assert
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "  ")).ShouldBeRefusedAsync("hotel.invalid-name");
         await (await ManagerOfA.AddHotelAsync(Hotels.A, longest + "a")).ShouldBeRefusedAsync("hotel.name-too-long");
         (await ManagerOfA.HotelsAsync()).Total.Should().Be(0);
@@ -65,33 +67,40 @@ public abstract class HotelScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AHotelWithARoom_AlsoOneOutOfUse_IsNotDeleted()
+    public async Task DeleteHotel_WithARoomAlsoOneOutOfUse_IsRefused()
     {
+        // Arrange
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
 
+        // Act
         await (await ManagerOfA.DeleteHotelAsync(Hotels.A)).ShouldBeRefusedAsync("hotel.has-rooms");
         await (await ManagerOfA.DeactivateAsync(roomId)).ShouldBeOkAsync();
         await (await ManagerOfA.DeleteHotelAsync(Hotels.A)).ShouldBeRefusedAsync("hotel.has-rooms");
 
+        // Assert
         (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, "Hotel A"));
     }
 
     [Fact]
-    public async Task ARoom_IsRegistered_InAHotelThatIsNotInTheList()
+    public async Task RegisterRoom_InAHotelThatIsNotInTheList_Succeeds()
     {
+        // Act
         var roomId = await ManagerOfA.RegisteredAsync(Hotels.A, "101");
 
+        // Assert
         (await ManagerOfA.RoomsAsync()).Items.Should().ContainSingle().Which.RoomId.Should().Be(roomId);
         (await ManagerOfA.HotelsAsync()).Total.Should().Be(0);
     }
 
     [Fact]
-    public async Task Reception_ReadsTheName_AndNobodyWithoutTheRightChangesIt()
+    public async Task Hotel_UserWithoutTheRightToManage_CannotChangeIt()
     {
+        // Arrange
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
         var expected = new HotelView(Hotels.A, "Hotel A");
 
+        // Act & Assert
         foreach (var user in new[] { Users.ReceptionOfA, Users.PlannerOfA })
         {
             var client = _system.RoomManagement(user);
@@ -109,10 +118,12 @@ public abstract class HotelScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnotherHotel_IsForbiddenToAdd_AndNotFoundToRenameOrDelete()
+    public async Task Hotel_OfAnotherHotelsManager_IsForbiddenToAddAndNotFoundToChange()
     {
+        // Arrange
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
 
+        // Act & Assert
         (await ManagerOfB.AddHotelAsync(Hotels.A, "Mine")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await ManagerOfB.AddHotelAsync(Guid.NewGuid(), "New")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await ManagerOfB.HotelsAsync()).Total.Should().Be(0);
@@ -126,20 +137,22 @@ public abstract class HotelScenarios : IAsyncLifetime
         {
             foreign.StatusCode.Should().Be(HttpStatusCode.NotFound);
             unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
-            (await DetailAsync(foreign)).Replace(Hotels.A.ToString(), "{id}")
-                .Should().Be((await DetailAsync(unknown)).Replace(absent.ToString(), "{id}"));
+            (await foreign.ProblemDetailAsync()).Replace(Hotels.A.ToString(), "{id}")
+                .Should().Be((await unknown.ProblemDetailAsync()).Replace(absent.ToString(), "{id}"));
         }
 
         (await ManagerOfA.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.A, "Hotel A"));
     }
 
     [Fact]
-    public async Task TheList_IsByName_AndShowsAndCountsOnlyTheHotelsOfTheCaller()
+    public async Task HotelList_ForTheCaller_IsByNameWithOnlyOwnHotels()
     {
+        // Arrange
         var both = _system.RoomManagement(ManagerOfAAndB);
         await (await both.AddHotelAsync(Hotels.A, "Zenith")).ShouldBeOkAsync();
         await (await both.AddHotelAsync(Hotels.B, "Baltic")).ShouldBeOkAsync();
 
+        // Act & Assert
         (await both.HotelsAsync()).Items.Should().Equal(new HotelView(Hotels.B, "Baltic"), new HotelView(Hotels.A, "Zenith"));
         var page = await both.HotelsAsync("?skip=1&take=1");
         page.Total.Should().Be(2);
@@ -151,12 +164,14 @@ public abstract class HotelScenarios : IAsyncLifetime
     }
 
     [Fact]
-    public async Task EveryChangeOfAHotel_IsAudited_WithWhoMadeIt()
+    public async Task Hotel_EveryChange_IsAuditedWithWhoMadeIt()
     {
+        // Act
         await (await ManagerOfA.AddHotelAsync(Hotels.A, "Hotel A")).ShouldBeOkAsync();
         await (await ManagerOfA.RenameHotelAsync(Hotels.A, "Hotel Baltic")).ShouldBeOkAsync();
         await (await ManagerOfA.DeleteHotelAsync(Hotels.A)).ShouldBeOkAsync();
 
+        // Assert
         await Eventually.HoldsAsync(async () =>
         {
             var records = await _system.RoomManagementAuditAsync();
@@ -170,7 +185,4 @@ public abstract class HotelScenarios : IAsyncLifetime
                 ]);
         });
     }
-
-    private static async Task<string> DetailAsync(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("detail").GetString()!;
 }

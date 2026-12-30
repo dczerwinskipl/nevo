@@ -1,10 +1,13 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using NEvo.Ddd;
 using NEvo.Ddd.EventSourcing;
 using NEvo.Ddd.EventSourcing.Deciding;
 using NEvo.Ddd.EventSourcing.Evolving;
 using NEvo.Ddd.EventSourcing.Executing;
 using NEvo.Ddd.EventSourcing.Handling;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Handling;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -114,9 +117,23 @@ public static class ServiceCollectionExtensions
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessageHandlerProvider, DeciderCommandHandlerProvider>());
         }
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessageHandlerFactory, EventSourcedCommandHandlerAdapterFactory>());
+        // Refuses aggregate events of the old form at start, also for aggregates with hand-written handlers only.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EventSourcingStartup>, EventSourcingStartupValidator>());
+        services.AddOptions<EventSourcingStartup>().ValidateOnStart();
+        // The dispatcher alone: the rules of AddDomainEvents() are for aggregates that collect their events.
+        services.AddDomainEventDispatching();
         services.TryAddSingleton<IEvolverRegistry, EvolverRegistry>();
         services.TryAddSingleton<IDeciderRegistry, DeciderRegistry>();
-        services.TryAddScoped<IEventSourcedCommandExecutor, EventSourcedCommandExecutor>();
+        // The executor stores events before it dispatches them, and without a Generic Host nothing is checked at start.
+        // So a mapping of a state is refused here, before anything is stored.
+        services.TryAddSingleton<StateRegistrationCheck>();
+        services.TryAddScoped<IEventSourcedCommandExecutor>(provider =>
+        {
+            provider.GetRequiredService<StateRegistrationCheck>().ThrowIfAny();
+            return new EventSourcedCommandExecutor(
+                provider.GetRequiredService<IAggregateRepository>(),
+                provider.GetRequiredService<IDomainEventDispatcher>());
+        });
         services.TryAddTransient(typeof(IAggregateAuthorization<,,>), typeof(AllowAllAggregateAuthorization<,,>));
 
         // aggregate based deciders/evolvers

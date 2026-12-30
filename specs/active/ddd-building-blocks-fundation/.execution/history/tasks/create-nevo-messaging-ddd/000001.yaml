@@ -1,0 +1,129 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: create-nevo-messaging-ddd
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T12:19:38.097Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 06e8b7d6-38f6-4a90-85f3-4a6224291d24
+hostData:
+  kind: agent-attempt
+  attemptId: bf19a5c0-a4cb-4c9c-9e93-e4480b41d3c9
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: fd99cabc7ba8772540e0e07b099fad1748bb474fe1a05b3e1ca6065da3f0e25b
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T12:36:17.306Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 06e8b7d6-38f6-4a90-85f3-4a6224291d24
+requestDigest: 5b7cbdd01264580d530b39ed330f8e780567483221ed6dfc14bca091b7fdab31
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - `NEvo.Messaging`: internal `IInProcessMessage` (`IInProcessMessage.cs`, with `Content`) and its seven rules; `DomainEventAttribute` removed; `InternalsVisibleTo` for `NEvo.Messaging.Ddd`.
+    - New `src/NEvo.Messaging.Ddd` (references only `NEvo.Ddd` and `NEvo.Messaging`): handler, mapper and dispatcher contracts, `DomainEventOptions`, `RefusalExtensions`, internal envelope, adapter factory, dispatcher, startup validator, `AddDomainEvents`, `AddIntegrationEventMapper`, internal `AddDomainEventDispatching` for event sourcing.
+    - New `tests/NEvo.Messaging.Ddd.Tests` (73 tests). In `NEvo.Messaging.Tests`: `OrdinaryMessageCharacterizationTests` (4, passed before the production code was changed) and `NonDddHostTests` (AC1). Both new projects are in `NEvo.sln`.
+
+    ## Verification (after the last change)
+    - `dotnet build`: 0 errors.
+    - `dotnet test tests/NEvo.Messaging.Tests`: 226 passed. `.Web.Tests`: 238. `.Ddd.Tests`: 73. `.EntityFramework.Tests`: 267. No failed or skipped.
+    - `dotnet test` (solution): exit 0, 26 test projects, 2470 passed, 0 failed, 0 skipped.
+    - Baseline before the change: `NEvo.Messaging.Tests` 221 passed.
+    - Not run: `nevo-specflow docs check` (no docs change), front-end checks (no front-end change). Docs are planned in `update-framework-architecture-docs`.
+
+    ## Assumptions (please check)
+    1. A transaction that an in-process message opens itself (only possible without an active one) is never retried: a retry runs in a new scope, where the dispatcher no longer knows which aggregate it is dispatching.
+    2. "The host has transactions" means `AddTransactionalMessaging()`.
+    3. A domain event handler is refused at start when either its `[Transactional]` or its `ForHandler` rule says `RequiresNew` or `Suppress`, also if the other one would win.
+    4. An event deriving from `Event` is checked for a whole round before any of its events is handled.
+    5. Dispatch without a transaction returns the error before it takes the events: no handler runs and they stay on the aggregate.
+    6. The envelope mapper refuses an incoming in-process message after deserializing it; nothing is processed.
+    7. Execution scope names use the event type name too, like telemetry.
+    8. The public registration class is named `DomainEventServiceCollectionExtensions` (not named in the API draft).
+    9. The "check is registered" test registers the internal marker of `NEvo.Ddd` by reflection, so `NEvo.Ddd` needed no change.
+
+    ## For the dependent Tasks
+    - Event sourcing calls `services.AddDomainEventDispatching()` and `DispatchAsync<TAggregate>(events, ct)`.
+    - The EF check registers `NEvo.Ddd.IDomainEventCheckMarker`; the dispatcher only asks whether it is registered.
+
+    ## Open
+    - Note added: an `[Audited]` domain handler without an operation name is audited as ``DomainEventMessage`1`` (outside this scope).
+  artifacts: []

@@ -81,7 +81,7 @@ public record MutateParameterInjectingAggregateWithUnresolvedDependency(Guid Par
 public record MutateParameterInjectingAggregateWithActivationThrowingDependency(Guid ParameterInjectingAggregateId) : ParameterInjectingAggregateCommand(ParameterInjectingAggregateId);
 public record MutateParameterInjectingAggregateWithCurrentIdentity(Guid ParameterInjectingAggregateId) : ParameterInjectingAggregateCommand(ParameterInjectingAggregateId);
 
-public abstract record ParameterInjectingAggregateDomainEvent(Guid ParameterInjectingAggregateId) : Event, IAggregateEvent<ParameterInjectingAggregate, Guid>
+public abstract record ParameterInjectingAggregateDomainEvent(Guid ParameterInjectingAggregateId) : IAggregateEvent<ParameterInjectingAggregate, Guid>
 {
     public Guid StreamId => ParameterInjectingAggregateId;
 }
@@ -108,4 +108,4 @@ public record MisplacedCommandParameterAggregateCommand(Guid MisplacedCommandPar
 
 public record CreateMisplacedCommandParameterAggregate(Guid MisplacedCommandParameterAggregateId) : MisplacedCommandParameterAggregateCommand(MisplacedCommandParameterAggregateId);
 
-public record MisplacedCommandParameterAggregateCreated(Guid StreamId) : Event, IAggregateEvent<MisplacedCommandParameterAggregate, Guid>;
+public record MisplacedCommandParameterAggregateCreated(Guid StreamId) : IAggregateEvent<MisplacedCommandParameterAggregate, Guid>;

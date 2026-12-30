@@ -1,0 +1,29 @@
+schemaVersion: 2
+id: dee3d624-382b-81ff-90e3-49f64242dabe
+noteId: 73dc074f-66aa-8a39-b4af-2e1663ed3b13
+previous: 355a50ce-d18b-8bc4-aba7-87320e7963ee
+at: 2026-12-30T14:46:49.011Z
+author:
+  kind: attempt
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 2
+  attemptId: fbbd027d-ad92-4cd5-9827-24d3f005590b
+  sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
+change:
+  kind: resolve
+  resolution: implemented
+  reason: |-
+    Your decision asked for a review, better examples, other cases of the same kind, corrected documents and a prepared fix. All of that is done in the documents; the repository code itself is not changed yet.
+    - Review: 16 places in the framework, Booking and the Documents example, with the rule each one breaks, and a list of code that was looked at and stays (`code-readability.md`).
+    - Better examples: eight cases with before and after. The mapper is now one foreach with a switch. All "after" code was built in a copy of the repository, and the existing tests pass there without a change.
+    - Documents: the examples in `api-draft.md` and `solution-options.md` are replaced; decisions D30 to D32, requirement R25 and criterion AC18 are new; `architecture.md` has the step in the order of work.
+    - Guideline: the new text for `docs/development/coding-conventions.md` is written in `code-readability.md`.
+    - Fix: the breakdown creates the Tasks from "Preparing the fix" in `code-readability.md`.
+  refs:
+    - path: specs/active/ddd-building-blocks-fundation/code-readability.md
+  decision: 355a50ce-d18b-8bc4-aba7-87320e7963ee

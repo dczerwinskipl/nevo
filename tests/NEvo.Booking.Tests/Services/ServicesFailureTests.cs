@@ -17,16 +17,19 @@ namespace NEvo.Booking.Tests.Services;
 public sealed class ServicesFailureTests
 {
     [Fact]
-    public async Task AnErrorAfterTheHold_ReleasesIt_AndNothingIsStored()
+    public async Task Reserve_ErrorAfterTheHold_ReleasesItAndStoresNothing()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
         broken.Commands.FailAfter = typeof(HoldRoom);
 
+        // Act
         (await broken.Reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, Stay))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         (await broken.Reception.ReservationsAsync()).Total.Should().Be(0);
         await system.ShouldBeFreeAsync(roomId, Stay);
     }
@@ -34,8 +37,9 @@ public sealed class ServicesFailureTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AnErrorAfterTheHoldOfAChangedPeriod_ReleasesIt_AndTheReservationStays(bool confirmed)
+    public async Task ChangePeriod_ErrorAfterTheHold_ReleasesItAndKeepsTheReservation(bool confirmed)
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
@@ -47,8 +51,10 @@ public sealed class ServicesFailureTests
 
         broken.Commands.FailAfter = typeof(HoldRoom);
 
+        // Act
         (await broken.Reception.ChangePeriodAsync(reservationId, Later)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeAsync(reservationId, confirmed ? "Confirmed" : "Pending", Stay);
         await system.ShouldBeTakenAsync(roomId, Stay);
         await system.ShouldBeFreeAsync(roomId, Later);
@@ -56,36 +62,44 @@ public sealed class ServicesFailureTests
 
     /// <summary>The crash: Reservations fails after the hold, and the release is skipped on purpose.</summary>
     [Fact]
-    public async Task ACrashAfterTheHold_LeavesTheHold_UntilItsTimeIsOver()
+    public async Task Reserve_CrashAfterTheHold_LeavesTheHoldUntilItsTimeIsOver()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (typeof(HoldRoom), true);
 
+        // Act
         (await broken.Reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, Stay))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         (await broken.Reception.ReservationsAsync()).Total.Should().Be(0);
         await system.ShouldBeTakenAsync(roomId, Stay);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
         await system.ShouldBeFreeAsync(roomId, Stay);
+
+        // Act & Assert
         broken.Commands.FailAfter = null;
         await broken.Reception.ReservedAsync(Hotels.A, roomId, Stay);
     }
 
     /// <summary>The crash: as above, while a period is changed.</summary>
     [Fact]
-    public async Task ACrashAfterTheHoldOfAChangedPeriod_KeepsTheReservationAndItsClaim()
+    public async Task ChangePeriod_CrashAfterTheHold_KeepsTheReservationAndItsClaim()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
         var reservationId = await system.AConfirmedReservationAsync(roomId, Stay);
         (broken.Commands.FailAfter, broken.Commands.SkipRelease) = (typeof(HoldRoom), true);
 
+        // Act
         (await broken.Reception.ChangePeriodAsync(reservationId, Later)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeAsync(reservationId, "Confirmed", Stay);
         await system.ShouldBeTakenAsync(roomId, Later);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
@@ -94,24 +108,28 @@ public sealed class ServicesFailureTests
     }
 
     [Fact]
-    public async Task WhenTheAnswerToANewHoldIsLost_NothingIsStored_AndTheHoldIsReleased()
+    public async Task Reserve_LostAnswerToTheHold_ReleasesItAndStoresNothing()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
         broken.Network.Rule = type => type == nameof(HoldRoom) ? Answer.Lost : Answer.Arrives;
 
+        // Act
         (await broken.Reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, Stay))
             .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         broken.Network.SentOf(nameof(HoldRoom)).Should().NotBeEmpty();
         (await broken.Reception.ReservationsAsync()).Total.Should().Be(0);
         await system.ShouldBeFreeAsync(roomId, Stay);
     }
 
     [Fact]
-    public async Task WhileAvailabilityIsStopped_NothingNewIsStored_AndWhatIsGivenUpIsFreeAfterTheRestart()
+    public async Task Reservations_WhileAvailabilityIsStopped_StoreNothingNewAndFreeGivenUpDaysAfterTheRestart()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var reception = broken.Reception;
@@ -124,6 +142,7 @@ public sealed class ServicesFailureTests
         var pending = await reception.ReservedAsync(Hotels.A, pendingRoom, Stay);
         await system.StopAvailabilityAsync();
 
+        // Act & Assert
         foreach (var response in new[]
                  {
                      await reception.ReserveAsync(Guid.NewGuid(), Hotels.A, pendingRoom, Later),
@@ -142,8 +161,10 @@ public sealed class ServicesFailureTests
         await (await reception.CancelAsync(cancelled)).ShouldBeOkAsync();
         await (await reception.WithdrawChangeAsync(withdrawn)).ShouldBeOkAsync();
 
+        // Act
         system.StartAvailability();
 
+        // Assert
         await system.ShouldBecomeFreeAsync(cancelledRoom, Stay, ARestart);
         await system.ShouldBecomeFreeAsync(withdrawnRoom, Later, ARestart);
         await system.ShouldBeTakenAsync(withdrawnRoom, Stay);
@@ -151,24 +172,28 @@ public sealed class ServicesFailureTests
 
     /// <summary>The HTTP client repeats the request by itself, inside the one call of the handler.</summary>
     [Fact]
-    public async Task OneLostAnswerToAConfirmation_StillEndsInConfirmed()
+    public async Task Confirm_OneLostAnswer_StillEndsInConfirmed()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var reservationId = await broken.Reception.ReservedAsync(Hotels.A, await system.ARoomAsync(), Stay);
         var lost = 0;
         broken.Network.Rule = type => type == nameof(ConfirmClaim) && Interlocked.Increment(ref lost) == 1 ? Answer.Lost : Answer.Arrives;
 
+        // Act
         await (await broken.Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
 
+        // Assert
         broken.Network.SentOf(nameof(ConfirmClaim)).Should().HaveCount(2);
         broken.Commands.Count<ConfirmClaim>().Should().Be(1);
         await system.ShouldBeAsync(reservationId, "Confirmed", Stay);
     }
 
     [Fact]
-    public async Task WhenTheFirstCallOfAConfirmationGetsNoAnswer_TheSecondOneConfirms_WithTheSameMessage()
+    public async Task Confirm_FirstCallWithoutAnAnswer_IsConfirmedByTheSecondWithTheSameMessage()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var reservationId = await broken.Reception.ReservedAsync(Hotels.A, await system.ARoomAsync(), Stay);
@@ -177,8 +202,10 @@ public sealed class ServicesFailureTests
             ? Answer.Lost
             : Answer.Arrives;
 
+        // Act
         await (await broken.Reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
 
+        // Assert
         broken.Commands.Count<ConfirmClaim>().Should().Be(2);
         broken.Network.SentOf(nameof(ConfirmClaim)).Select(m => m.MessageId).Distinct().Should().ContainSingle();
         await system.ShouldBeAsync(reservationId, "Confirmed", Stay);
@@ -193,16 +220,19 @@ public sealed class ServicesFailureTests
     [InlineData("lost", "cancel")]
     [InlineData("crash", "confirm")]
     [InlineData("crash", "cancel")]
-    public async Task AConfirmationThatReservationsDoesNotLearnOf_IsFoundAsOverdue_AndSolved(string failure, string remedy)
+    public async Task Confirm_NotLearnedByReservations_IsFoundAsOverdueAndSolved(string failure, string remedy)
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
         var reservationId = await broken.Reception.ReservedAsync(Hotels.A, roomId, Stay);
         Fail(broken, failure);
 
+        // Act
         (await broken.Reception.ConfirmAsync(reservationId)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeAsync(reservationId, "Pending", Stay);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
         await system.ShouldBeTakenAsync(roomId, Stay); // firm: a hold would have ended
@@ -210,6 +240,7 @@ public sealed class ServicesFailureTests
         // The list shows the hotels of the user only.
         (await system.Reservations(Users.ReceptionOfB).OverdueAsync()).Total.Should().Be(0);
 
+        // Act
         Repair(broken);
         if (remedy == "confirm")
         {
@@ -223,6 +254,7 @@ public sealed class ServicesFailureTests
             await system.ShouldBecomeFreeAsync(roomId, Stay);
         }
 
+        // Assert
         (await system.OverdueIdsAsync()).Should().BeEmpty();
     }
 
@@ -232,8 +264,9 @@ public sealed class ServicesFailureTests
     [InlineData("crash", "confirm")]
     [InlineData("crash", "withdraw")]
     [InlineData("lost", "withdraw while Availability is stopped")]
-    public async Task AConfirmedChangeThatReservationsDoesNotLearnOf_KeepsStatusAndPeriod_AndIsSolved(string failure, string remedy)
+    public async Task ConfirmChange_NotLearnedByReservations_KeepsStatusAndPeriodAndIsSolved(string failure, string remedy)
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
@@ -241,14 +274,17 @@ public sealed class ServicesFailureTests
         await (await broken.Reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
         Fail(broken, failure);
 
+        // Act
         (await broken.Reception.ConfirmAsync(reservationId)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: Later);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
         await system.ShouldBeTakenAsync(roomId, Stay);
         await system.ShouldBeTakenAsync(roomId, Later);
         (await system.OverdueIdsAsync()).Should().Equal(reservationId);
 
+        // Act
         Repair(broken);
         if (remedy == "confirm")
         {
@@ -276,13 +312,15 @@ public sealed class ServicesFailureTests
             await system.ShouldBeTakenAsync(roomId, Stay);
         }
 
+        // Assert
         (await system.OverdueIdsAsync()).Should().BeEmpty();
     }
 
     /// <summary>The time limit, measured with the resilience handler of ServiceDefaults in place.</summary>
     [Fact]
-    public async Task ASlowAvailability_EndsOneCallAfterFiveSeconds_AndAConfirmationAfterTen()
+    public async Task Confirm_SlowAvailability_EndsEachCallAfterFiveSeconds()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
@@ -290,10 +328,12 @@ public sealed class ServicesFailureTests
         broken.System.ReservationsSettings.ProductCallLimits = true;
         broken.Network.Rule = type => type == nameof(ConfirmClaim) ? Answer.Never : Answer.Arrives;
 
+        // Act
         var watch = Stopwatch.StartNew();
         var response = await broken.Reception.ConfirmAsync(reservationId);
         watch.Stop();
 
+        // Assert
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         // The token for Availability is kept from the reservation above. The upper bounds leave room for a loaded machine and
         // stay below those of the resilience handler, 10 seconds an attempt.
@@ -306,8 +346,9 @@ public sealed class ServicesFailureTests
     [Theory]
     [InlineData("Down")]
     [InlineData("Slow")]
-    public async Task WithATokenKept_AStoppedIdentityHost_ChangesNothingBetweenServices(string identity)
+    public async Task IdentityHost_StoppedWithATokenKept_ChangesNothingBetweenServices(string identity)
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var reception = broken.Reception;
@@ -318,11 +359,13 @@ public sealed class ServicesFailureTests
         system.ReservationsSettings.ProductTokenLimit = true;
         broken.Identity.Now = Enum.Parse<IdentityConnection.State>(identity);
 
+        // Act
         var pending = await reception.ReservedAsync(Hotels.A, roomId, Later);
         await (await reception.ConfirmAsync(pending)).ShouldBeOkAsync();
         await (await reception.ChangePeriodAsync(confirmed, new(26, 30))).ShouldBeOkAsync();
         await (await reception.ConfirmAsync(confirmed)).ShouldBeOkAsync();
 
+        // Assert
         (await reception.ReservationsAsync()).Items.Should().OnlyContain(r => r.RoomName != null);
         await system.ShouldBecomeFreeAsync(roomId, Stay, ARestart); // the event of the given up days arrives
     }
@@ -330,8 +373,9 @@ public sealed class ServicesFailureTests
     [Theory]
     [InlineData("Down")]
     [InlineData("Slow")]
-    public async Task WithoutTheIdentityHost_NothingThatAsksIsStored_AndTheRestWorks_AndEventsWait(string identity)
+    public async Task IdentityHost_UnavailableWithoutAToken_StoresNothingThatAsksAndEventsWait(string identity)
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var reception = broken.Reception;
@@ -349,6 +393,7 @@ public sealed class ServicesFailureTests
         // The first request of a host is slow by itself, and the calls below are timed.
         await reception.ReservationsAsync();
 
+        // Act & Assert
         foreach (var send in new Func<Task<HttpResponseMessage>>[]
                  {
                      () => reception.ReserveAsync(Guid.NewGuid(), Hotels.A, withdrawnRoom, new(26, 30)),
@@ -364,6 +409,8 @@ public sealed class ServicesFailureTests
 
         (await reception.ReservationsAsync()).Total.Should().Be(3);
         await system.ShouldBeAsync(pending, "Pending", Later);
+
+        // Act & Assert
         await (await reception.CancelAsync(cancelled)).ShouldBeOkAsync();
         await (await reception.WithdrawChangeAsync(withdrawn)).ShouldBeOkAsync();
         // RoomManagement is asked for the names with a token too.
@@ -373,17 +420,20 @@ public sealed class ServicesFailureTests
         (await OutboxAsync(system)).Should().OnlyContain(row => row.Attempts == 0 && row.Status != Status.Published);
         await system.ShouldBeTakenAsync(cancelledRoom, Stay);
 
+        // Act
         system.ReservationsSettings.ProductTokenLimit = false;
         broken.Identity.Now = IdentityConnection.State.Up;
 
+        // Assert
         await system.ShouldBecomeFreeAsync(cancelledRoom, Stay, ARestart);
         await system.ShouldBecomeFreeAsync(withdrawnRoom, Later, ARestart);
     }
 
     /// <summary>The list asks RoomManagement for names only, so it must not wait long for them.</summary>
     [Fact]
-    public async Task ASilentRoomManagement_DoesNotHoldUpTheList()
+    public async Task ReservationList_SilentRoomManagement_IsNotHeldUp()
     {
+        // Arrange
         // Accepts the connection and never answers.
         using var silent = new TcpListener(IPAddress.Loopback, 0);
         silent.Start();
@@ -393,17 +443,20 @@ public sealed class ServicesFailureTests
         await broken.Reception.ReservedAsync(Hotels.A, roomId, Stay);
         broken.System.ReservationsSettings.ProductCallLimits = true;
 
+        // Act
         var watch = Stopwatch.StartNew();
         var list = await broken.Reception.ReservationsAsync();
         watch.Stop();
 
+        // Assert
         list.Items.Should().ContainSingle().Which.RoomName.Should().BeNull();
         watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(8)); // the token and the 2 seconds of the names
     }
 
     [Fact]
-    public async Task WhileTheOutboxTableIsMissing_RequestsThatPublishFail_AndTheHostKeepsRunning_AndEventsArriveLater()
+    public async Task Outbox_MissingTable_FailsPublishingRequestsAndDeliversLater()
     {
+        // Arrange
         await using var broken = await ServicesFailureSystem.StartAsync();
         var system = broken.System;
         var roomId = await system.ARoomAsync();
@@ -412,24 +465,30 @@ public sealed class ServicesFailureTests
         // The first event is stored while its receiver is stopped, so that it is still there when the table is back.
         await system.StopAvailabilityAsync();
         await (await broken.Reception.CancelAsync(first)).ShouldBeOkAsync();
-        await RenameAsync(system, "OutboxMessages", "OutboxAway");
+        await TakeOutboxAwayWhenNothingIsSentAsync(system);
         system.StartAvailability();
 
+        // Act
         (await broken.Reception.CancelAsync(second)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+
+        // Assert
         await system.ShouldBeAsync(second, "Confirmed", Later);
         await Task.Delay(TimeSpan.FromSeconds(2)); // the worker meets the missing table many times
         await (await system.Reservations(null).GetAsync("/health")).ShouldBeOkAsync();
         await system.ShouldBeTakenAsync(roomId, Stay);
 
+        // Act
         await RenameAsync(system, "OutboxAway", "OutboxMessages");
 
+        // Assert
         await system.ShouldBecomeFreeAsync(roomId, Stay, ARestart);
     }
 
     /// <summary>The database of the service cannot be reached when it starts.</summary>
     [Fact]
-    public async Task AServiceWithoutItsDatabase_DoesNotStart()
+    public async Task Service_WithoutItsDatabase_DoesNotStart()
     {
+        // Arrange
         var start = () => ServicesFailureSystem.StartAsync(settings =>
         {
             settings.Sqlite = null;
@@ -437,6 +496,7 @@ public sealed class ServicesFailureTests
                 "Server=tcp:127.0.0.1,1;Database=none;User Id=none;Password=none;Connect Timeout=1;ConnectRetryCount=0";
         });
 
+        // Act & Assert
         await start.Should().ThrowAsync<SqlException>();
     }
 
@@ -459,6 +519,21 @@ public sealed class ServicesFailureTests
         await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<MessagingDbContext>().OutboxMessages.AsNoTracking().ToListAsync();
     }
+
+    /// <summary>
+    /// A delivery that is under way while the table disappears could still reach the restarted Availability. A row is leased for
+    /// as long as it is sent, and the transaction holds the write lock of the database: with no leased row in it, nothing is
+    /// under way, and no row can be taken before the table is gone.
+    /// </summary>
+    private static Task TakeOutboxAwayWhenNothingIsSentAsync(ServicesSystem system) => Eventually.HoldsAsync(async () =>
+    {
+        await using var scope = system.ReservationsHost.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<MessagingDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        (await db.OutboxMessages.CountAsync(row => row.LeasedUntil != null)).Should().Be(0, "a leased row is being sent");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE OutboxMessages RENAME TO OutboxAway");
+        await transaction.CommitAsync();
+    });
 
     private static async Task RenameAsync(ServicesSystem system, string table, string to)
     {

@@ -36,7 +36,7 @@ against it, authorize access to it, and read it back through Query — without r
 to **decide** what happened (a command produces zero or more domain events) and a way to
 **evolve** state from what happened (an event folds into the next state). Everything
 around that — loading the aggregate's event stream, replaying it, calling your decision
-method, appending the new events, and publishing them — is the framework's job.
+method, appending the new events, and dispatching them — is the framework's job.
 
 ```
 command -> decide -> domain event(s) -> evolve -> new aggregate state
@@ -44,8 +44,8 @@ command -> decide -> domain event(s) -> evolve -> new aggregate state
 
 What you own: the aggregate type(s), the decision methods, the evolution methods, and
 the commands/events themselves. What the framework owns: stream load/replay, optimistic
-concurrency, append ordering, and publishing the resulting events through the same
-`IEventPublisher` any other command handler uses.
+concurrency, append ordering, and giving the resulting events to the domain event dispatcher. The events are private to the
+service; what others have to know is an [integration event](#domain-events-and-integration-events).
 
 The style this guide documents — aggregate state as immutable, object-oriented types,
 with decision/evolution methods discovered by convention — is the **currently
@@ -104,6 +104,12 @@ public abstract class Document(Guid id, string data) : IAggregateRoot<Guid>
         => new EditableDocument(@event.DocumentId, @event.Data);
 }
 
+// The events are plain records. Only the approval is announced to others: see "Domain events and integration events".
+public abstract record DocumentDomainEvent(Guid DocumentId) : IAggregateEvent<Document, Guid>
+{
+    public Guid StreamId => DocumentId;
+}
+
 public sealed class EditableDocument(Guid id, string data) : Document(id, data)
 {
     public Either<Exception, IEnumerable<DocumentDomainEvent>> Change(ChangeDocument command)
@@ -114,15 +120,15 @@ public sealed class EditableDocument(Guid id, string data) : Document(id, data)
     public ApprovedDocument Apply(DocumentApproved @event) => new(Id, Data, @event.ApprovedBy);
 }
 
-public sealed class ApprovedDocument(Guid id, string data, Guid approvedBy) : Document(id, data)
+public sealed class ApprovedDocument(Guid id, string data, string approvedBy) : Document(id, data)
 {
-    public Guid ApprovedBy { get; } = approvedBy;
+    public string ApprovedBy { get; } = approvedBy;
 }
 ```
 
 **Decision methods** (`Create`, `Change`, `Approve`) return
 `Either<Exception, IEnumerable<TEvent>>`, where `TEvent` implements
-`IAggregateEvent<TAggregate, TId>` and derives from `Event`. There is no marker
+`IAggregateEvent<TAggregate, TId>`, which is an `IDomainEvent`. It must **not** derive from `Event`. There is no marker
 attribute or base-class requirement beyond that return-type shape:
 
 - A `static` method with no aggregate instance is the **creation** decision — it is
@@ -168,6 +174,51 @@ impossibility, not a runtime check. If every command your aggregate accepts is v
 every state, a single type is simpler; you are not required to carve out a state type
 for every conceptual stage.
 
+### Id and time of an event
+
+An event has no `Id` and no `CreatedAt`. What matters to the business is a property of the event, filled from the command
+or a decision parameter: `DocumentApproved.ApprovedBy`, or an `ApprovedAt` from a clock. Technical values, such as a record
+id or the time of storing, belong to the record of your `IEventStreamStore`. A store that serializes events must keep them
+itself if it needs them.
+
+## Domain events and integration events
+
+After the append, the events go to the [domain event dispatcher](domain-driven-design.md#7-rely-on-the-life-of-a-domain-event):
+`IDomainEventHandler<T>` handlers of the same service run, and mappings and mappers make integration events
+([`DocumentIntegrationEvents.cs`](../../examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Domain/DocumentIntegrationEvents.cs)):
+
+```csharp
+public sealed record DocumentWasApproved(Guid DocumentId) : Event;
+
+internal static class DocumentIntegrationEvents
+{
+    // Others may rely on an approved document only, so a draft and its changes are not announced.
+    public static IServiceCollection AddDocumentIntegrationEvents(this IServiceCollection services) => services
+        .AddIntegrationEventMapping<Document, DocumentApproved, DocumentWasApproved>(e => new(e.DocumentId));
+}
+```
+
+- To join or summarize events, write an [`IIntegrationEventMapper<Document>`](domain-driven-design.md#a-mapper-join-or-summarize).
+- A mapping cannot ask for the aggregate: it does not compile, because the executor has only the events.
+- **Register for the aggregate, not for a state.** `ApprovedDocument` is a state of `Document`. A mapping or mapper for it
+  would never run, so the host does not start and the error names `Document`.
+- `AddEventSourcing` needs no transaction and no check. `AddDomainEvents()` adds those rules for aggregates that collect
+  their events.
+
+## Migrating from published aggregate events
+
+Aggregate events used to derive from `Event`, and each was published. Now:
+
+| Change | What to do | If it is forgotten |
+|---|---|---|
+| Events must not derive from `Event` | Remove `: Event` | The host does not start, or the event is refused before it is stored |
+| `Id` and `CreatedAt` are gone | Move what matters into properties of the event | Does not compile |
+| Events are no longer published | In the same service use `IDomainEventHandler<T>`; for others add an integration event and a mapping or mapper | `IEventHandler<T>` does not compile and an outbox route stops the start. **A receiver in another host simply hears nothing**: check them by hand |
+| `IAggregateRoot<TId>` moved to `NEvo.Ddd` | `using NEvo.Ddd;` | Does not compile |
+
+The [package reference](../reference/packages/NEvo.Ddd.EventSourcing.md#migrating-from-published-aggregate-events) lists the
+remaining changes.
+
 ## 4. Command handling: choosing an approach
 
 | Need | Use |
@@ -201,7 +252,7 @@ public class SomeHandler(ISomeExternalService external)
 The current state arrives as `Option<TAggregate>` — `Some` when an existing
 aggregate/stream was rehydrated, `None` on the creation path — **never** a bare
 `TAggregate`, never `null`. The framework still owns load, version tracking, append,
-and publish; the explicit handler manages exactly one Event Sourced write target per
+and dispatch; the explicit handler manages exactly one Event Sourced write target per
 command — it has no way to write a second, independently-versioned stream in the same
 invocation. A use case genuinely needing that belongs to an ordinary `ICommandHandler<T>`.
 
@@ -350,7 +401,7 @@ There is no way to force an append regardless of the current version.
 
 **Append/flush/commit.** When an append completes successfully, the newly appended
 event is visible to synchronous downstream processing inside the same invocation — a
-synchronous event handler triggered by the same command, reloading the aggregate, sees
+domain event handler triggered by the same command, reloading the aggregate, sees
 the new state. This does not by itself mean the outer application/message-processing
 transaction has committed — for the in-memory default store, append is immediately
 visible; a future EF/SQL-backed store may need to flush before its append call returns
@@ -358,7 +409,7 @@ while still participating in the ambient transaction, the same pattern NEvo's in
 outbox implementations already use.
 
 **Three distinct concerns, not one envelope.** The domain event itself (e.g.
-`DocumentApproved`, deriving from `Event`), the runtime message-processing context
+`DocumentApproved`, a plain record), the runtime message-processing context
 (`IMessageContext` — correlation id, causation id, headers), and a future real
 provider's own persisted representation are kept separate. There is no persisted
 "Event Envelope" type in this version, and none is coming imminently — stream version

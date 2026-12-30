@@ -1,0 +1,39 @@
+schemaVersion: 1
+id: standardize-booking-tests
+title: Standardize NEvo.Booking.Tests naming, phases, and full verification
+type: implementation
+status: cancelled
+statusChange:
+  source: decision
+  at: 2026-12-30T17:18:05.105Z
+  reason: Superseded by standardize-and-verify-booking-tests, which depends on simplify-booking-and-documents-with-mappings so Booking test standardization runs after Tasks A, B, and C per code-readability.md.
+dependsOn:
+  - migrate-booking-availability
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: acceptance-criteria-verification
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: testing-strategy/relational-coverage-and-limits
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: testing-strategy/conventions
+    required: true
+  - kind: project-document
+    id: development.booking-frontend
+    section: booking-example-front-end/commands
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests/NEvo.Booking.Tests.csproj
+    required: true

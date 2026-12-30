@@ -35,6 +35,8 @@ public static partial class ServiceCollectionExtensions
         var registry = services.GetOrAddRegistry();
         configure?.Invoke(new EfTransactionBuilder(registry, services));
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITransactionalStoreEntityTypes, EfStoreEntityTypes>(
+            sp => new EfStoreEntityTypes(sp.GetRequiredService<EfStoreRegistry>(), sp)));
         services.TryAddScoped<IEfConnectionScope>(sp =>
             new EfConnectionScope(sp, sp.GetRequiredService<EfStoreRegistry>()));
         services.TryAddScoped<IEfTransactionCoordinator>(sp =>

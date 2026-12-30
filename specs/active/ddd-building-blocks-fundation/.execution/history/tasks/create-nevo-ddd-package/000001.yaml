@@ -1,0 +1,119 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: create-nevo-ddd-package
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T12:07:17.883Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 4a24ee16-49ab-47f2-84dc-aa0ae271ea6c
+hostData:
+  kind: agent-attempt
+  attemptId: e356dd0a-6c22-4a25-b913-19b40a4a911c
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: dc5194de6974b1dd061cee4c30cf4afac80cf99e142ed2e216ac38a66a77ff45
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T12:18:28.474Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 4a24ee16-49ab-47f2-84dc-aa0ae271ea6c
+requestDigest: 0113837862beaa0fed793e007686b18c69ae3e90b7b60097b3d1dc6162205e02
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    - New `src/NEvo.Ddd` (no project, package or framework reference): `IDomainEvent`, `IEntity<TId>`, `IAggregateRoot<TId>`, `IDomainEventSource`, `AggregateRoot<TId>`, `ITypedId<TSelf, TValue>`, `Refusal`, `DomainEventConfigurationException`, internal `IDomainEventCheckMarker`; `InternalsVisibleTo` for `NEvo.Messaging.Ddd`, `NEvo.Ddd.EntityFramework`, `NEvo.Ddd.Tests`.
+    - `NEvo.Ddd.EventSourcing`: references `NEvo.Ddd`; `IAggregateRoot.cs` and `IProjectable.cs` removed; `using NEvo.Ddd;` in `ServiceCollectionExtensions.cs`. No change of event sourcing behaviour.
+    - Documents example: `using NEvo.Ddd;` in `Domain/Document.cs`. The two existing test projects needed no change.
+    - New `tests/NEvo.Ddd.Tests` (23 tests); both new projects added to `NEvo.sln`.
+
+    ## Verification (after the last change)
+    - `dotnet build`: succeeded, 0 errors.
+    - `dotnet test` (whole solution, replaces the per-project commands of task.md, includes all four): exit 0, 25 test projects, 0 failed, 0 skipped. Among them `NEvo.Ddd.Tests` 23, `NEvo.Ddd.EventSourcing.Tests` 75, `NEvo.EventSourcingExample.Tests` 10, `NEvo.Authorization.Tests` 209.
+    - `dotnet build tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj` (CI builds it by path): succeeded.
+    - Not run: front-end checks (no front-end change) and `nevo-specflow docs check` (no docs change).
+
+    ## Assumptions
+    - The marker of D18 is named `IDomainEventCheckMarker` (no name in the design).
+    - `AggregateRoot.DomainEvents` is a read-only view of the waiting events, not a copy; `TakeDomainEvents()` returns a copy.
+    - The default `IFormattable.ToString` of `ITypedId` ignores format and provider and returns `Value.ToString()`.
+
+    ## Open
+    - `docs/reference/packages/NEvo.Ddd.EventSourcing.md` still shows the old `IAggregateRoot<TId>`, and the package graph does not list `NEvo.Ddd`. Both files are in the scope of `update-framework-architecture-docs`.
+  artifacts: []

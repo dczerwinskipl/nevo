@@ -11,17 +11,20 @@ namespace NEvo.Booking.Tests;
 public sealed class OwnProfileTests
 {
     [Fact]
-    public async Task EveryUserSeesTheOwnAccountAndPermissionsOnly()
+    public async Task OwnProfile_AnyUser_ShowsOnlyTheOwnAccountAndPermissions()
     {
+        // Arrange
         await using var host = await ExampleIdentityHost.StartAsync();
         await host.SetPasswordAsync("admin");
         var adminToken = await host.PasswordTokenAsync("admin");
         await host.CreateAccountAsync(adminToken, "bob");
         var bobToken = await host.PasswordTokenAsync("bob");
 
+        // Act
         var admin = await ProfileAsync(host, adminToken);
         var bob = await ProfileAsync(host, bobToken);
 
+        // Assert
         admin.GetProperty("userName").GetString().Should().Be("admin");
         Permissions(admin).Should().Contain(["iam.accounts.read", "iam.accounts.manage", "iam.roles.manage"]);
         bob.GetProperty("userName").GetString().Should().Be("bob");
@@ -29,20 +32,25 @@ public sealed class OwnProfileTests
         bob.GetProperty("mfaEnabled").GetBoolean().Should().BeFalse();
         Permissions(bob).Should().BeEmpty();
 
+        // Act
         var grant = await SendAsync(host, HttpMethod.Post, "/iam/grants", adminToken, new
         {
             grantId = Guid.NewGuid(), subject = new { kind = "user", id = "bob" }, permission = "iam.accounts.read",
             constraints = new Dictionary<string, object>()
         });
+
+        // Assert
         grant.StatusCode.Should().Be(HttpStatusCode.OK, await grant.Content.ReadAsStringAsync());
         Permissions(await ProfileAsync(host, bobToken)).Should().Equal("iam.accounts.read");
     }
 
     [Fact]
-    public async Task ThereIsNoProfileWithoutAUser()
+    public async Task OwnProfile_WithoutAUser_IsNotAnswered()
     {
+        // Arrange
         await using var host = await ExampleIdentityHost.StartAsync();
 
+        // Act & Assert
         (await SendAsync(host, HttpMethod.Get, "/iam/me", null)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await SendAsync(host, HttpMethod.Get, "/iam/me", await host.ServiceTokenAsync())).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

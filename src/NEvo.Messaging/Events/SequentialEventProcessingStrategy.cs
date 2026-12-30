@@ -50,7 +50,10 @@ public class SequentialEventProcessingStrategy : EventProcessingStrategyBase
                 yield break;
             }
 
-            if (_options.StopOnFirstFailureWhenNonTransactional && result.IsLeft && context.GetActiveTransaction() is null)
+            // An in-process message stops at the first failure whatever the host configured, also without a transaction.
+            var stopsOnFailure = message is IInProcessMessage
+                || (_options.StopOnFirstFailureWhenNonTransactional && context.GetActiveTransaction() is null);
+            if (result.IsLeft && stopsOnFailure)
             {
                 yield break;
             }

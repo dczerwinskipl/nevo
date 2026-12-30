@@ -1,4 +1,5 @@
 using LanguageExt;
+using NEvo.Ddd;
 using NEvo.Ddd.EventSourcing;
 using NEvo.Authorization;
 

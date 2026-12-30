@@ -14,7 +14,7 @@ public class InboxMessageProcessingMiddleware(IMessageInbox messageInbox, InboxO
 
     public async Task<Either<Exception, object>> ExecuteAsync(IMessage message, IMessageContext context, Func<Task<Either<Exception, object>>> next, CancellationToken cancellationToken)
     {
-        if (!_options.EnableMessageLevel || ReturnsResult(message) || IsParallelEvent(message))
+        if (message is IInProcessMessage || !_options.EnableMessageLevel || ReturnsResult(message) || IsParallelEvent(message))
         {
             return await next();
         }
@@ -29,7 +29,7 @@ public class InboxMessageProcessingMiddleware(IMessageInbox messageInbox, InboxO
 
     public async Task<Either<Exception, object>> ExecuteAsync(IMessageHandler messageHandler, IMessage message, IMessageContext context, Func<Task<Either<Exception, object>>> next, CancellationToken cancellationToken)
     {
-        if (!HandlerLevelEnabled(message) || ReturnsResult(message))
+        if (message is IInProcessMessage || !HandlerLevelEnabled(message) || ReturnsResult(message))
         {
             return await next();
         }

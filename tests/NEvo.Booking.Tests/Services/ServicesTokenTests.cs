@@ -9,11 +9,13 @@ namespace NEvo.Booking.Tests.Services;
 public sealed class ServicesTokenTests
 {
     [Fact]
-    public async Task MoreMessagesThanTheDefaultTokenLimit_AllSucceed()
+    public async Task Messages_MoreThanTheDefaultTokenLimit_AllSucceed()
     {
+        // Arrange
         await using var system = await ServicesSystem.StartAsync(new(Users.All) { DefaultTokenRequestLimit = true });
         var reception = system.Reservations(Users.ReceptionOfA);
 
+        // Act & Assert
         // 35 rooms: each reservation and confirmation sends a message of its own, 70 in all.
         for (var room = 0; room < 35; room++)
         {
@@ -22,6 +24,7 @@ public sealed class ServicesTokenTests
             await (await reception.ConfirmAsync(reservationId)).ShouldBeOkAsync();
         }
 
+        // Act
         // The limit is in effect: of 60 more requests from the same address, some are refused.
         using var identity = system.Identity.Client();
         var statuses = new List<HttpStatusCode>();
@@ -31,6 +34,7 @@ public sealed class ServicesTokenTests
             statuses.Add((await identity.PostAsync("/connect/token", content)).StatusCode);
         }
 
+        // Assert
         statuses.Should().Contain(HttpStatusCode.TooManyRequests);
     }
 }

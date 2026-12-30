@@ -1,0 +1,124 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: fix-changed-order-mapper-cancelled-check
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T21:48:02.176Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c04b0773-4891-4de6-8b42-4ebb1282f791
+hostData:
+  kind: agent-attempt
+  attemptId: e066f330-de83-4c69-85d9-72c6b16f5e35
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: a11aaf43a2fa6de42c726ff4a811ac87b906019c9a201b8d67f58995af21fac9
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T21:49:11.084Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c04b0773-4891-4de6-8b42-4ebb1282f791
+requestDigest: 1339c0e0c03b0efcc219654cb7e31b8fd36fdefdf3347f84087636c016381e6f
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. No findings.
+
+    ## Reviewed
+    The whole commit a0147bc7 (3 files besides SpecFlow's records) against task.md, D32, R8 and "Readable code".
+
+    - **Mapper:** announces nothing for a cancelled order; for an active order the condition and the event are unchanged. No other place in `src/`, `examples/` or `docs/` describes the old behaviour.
+    - **Test:** three-part name, visible phases, goes through the real dispatcher and registration. It expects exactly two events, so a trailing `OrderWasChanged` would fail it. The existing tests are not edited.
+    - **Guide:** the snippet has the same code as the source. The new paragraph matches the mapper and the documented order of mappings and mappers.
+    - **Scope:** only the three files the Task owns; nothing under `src/`.
+    - **Notes:** the resolutions of 07d7cefc, de9ec95e and 6b8dae81 are right.
+    - **PR description:** the three replacement lines fit the text they replace, and the figures agree with the reported runs.
+
+    ## Choices of the implementer
+    - The comment gives the reason of D32 (nobody packs a cancelled order), not the one task.md suggests: accepted. D32 and note 07d7cefc settle it.
+
+    ## Checks
+    - Run by me: a diff of the guide snippet against `ChangeOrder.cs` (same); a search for other mentions of the mapper and its events; `git show --check` on the commit (clean).
+    - Accepted from the implementer, not run again: `dotnet build` (0 errors, 5 known warnings), `dotnet test` of the solution (27 projects, 0 failed, 0 skipped), the new test failing before the fix, `nevo-specflow docs check` (OK). They ran on the final state of the change.
+    - Checked by nobody: the guide snippet was not compiled from the guide.
+
+    ## For the owner
+    - A new note, "A product removed together with the cancellation is in no event", describes a side effect of the exception in D32 in the shop example. It blocks nothing, and leaving it as it is would be fine.
+    - The PR description still needs the three replacement lines from the feedback of Implement, attempt 1.
+  artifacts: []

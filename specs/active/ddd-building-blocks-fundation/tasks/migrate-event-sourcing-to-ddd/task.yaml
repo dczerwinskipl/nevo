@@ -1,0 +1,47 @@
+schemaVersion: 1
+id: migrate-event-sourcing-to-ddd
+title: Migrate NEvo.Ddd.EventSourcing and Documents example to DDD events and mapper
+type: implementation
+status: ready
+dependsOn:
+  - create-nevo-messaging-ddd
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: which-rules-apply-to-which-style
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: 5-nevo-ddd-eventsourcing
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: compatibility-migration-notes
+    required: true
+  - kind: project-document
+    id: development.event-sourcing
+    section: event-sourcing/the-executor-shared-lifecycle-convention-agnostic
+    required: true
+  - kind: project-document
+    id: development.event-sourcing
+    section: event-sourcing/convention-discovery-aggregatedecider-aggregateevolver
+    required: true
+  - kind: path
+    path: examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/Program.cs
+    required: true

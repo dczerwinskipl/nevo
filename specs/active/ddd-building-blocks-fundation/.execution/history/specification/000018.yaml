@@ -1,0 +1,146 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: api-and-design
+attempt: 4
+sequence: 18
+startedAt: 2026-12-30T16:19:18.163Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+hostData:
+  kind: agent-attempt
+  attemptId: 2b05b8ac-4420-49a9-b427-e3f5c450fafe
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: 7fda86fe793da64d75baa5078c9943b0248b395c5cb8c80d061863c06fc25e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T16:32:44.941Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+requestDigest: ca68255728cda7a4c0a0c684f8eb3287895ad4be1f8327e5e9f62cfb4c3ee6c0
+outcome:
+  kind: transition
+  transition: designed
+  feedback: |-
+    All refinements of the owner's review are in the documents. I built them in a copy of the repository and tested them there; the repository has no code changes yet. The other decisions and the scope are unchanged.
+
+    **What changed, point by point**
+
+    | Request | Result | Where |
+    |---|---|---|
+    | Better name | `AddIntegrationEventMapping<TAggregate, TDomainEvent, TIntegrationEvent>(e => new(...))`. The third type is new: the line reads "from, to", and a duplicate can be recognized | D33 |
+    | Keep `AddIntegrationEventMapper` | Kept, the interface `IIntegrationEventMapper` did not change | D33 |
+    | Any number, from different slices | Every mapping and every mapper is registered on its own | D34 |
+    | One domain event, several integration events | One mapping for each, no shared class | D35 |
+    | Overload with the aggregate | `(order, e) => new(...)`. It sees the aggregate after the handlers of its events. Not for event sourcing, where it does not compile, because the executor has only the events | D35 |
+    | Inheritance | Registrations of base and derived class add up, in a fixed order | D36 |
+    | Accidental duplicates | The same aggregate, domain event and integration event, or the same mapper, is refused, also across base and derived class | D36 |
+    | Check for stores other than EF Core | `AddCustomDomainEventCheck<TValidator>()` with the existing `ITransactionValidator`. `UndispatchedDomainEventsException` moves to `NEvo.Ddd` | D37 |
+    | Validators | Validation only. Local rollback and compensation between systems are described as two different things | D38 |
+    | Readability | Principles, not limits. The text for the coding conventions is rewritten | D30 |
+    | Tasks and final review | List of Tasks and a checklist with 12 questions | `code-readability.md`, "Preparing the fix" |
+
+    **Consequences to know**
+
+    - A derived aggregate cannot switch off a mapping of its base class. Who needs a difference registers for the derived classes only.
+    - Several integration events of the **same** type from one domain event need a mapper class.
+    - One more existing test changes, six in total: it expected that a mapper of a derived aggregate replaces the one of its base class.
+
+    **Checks.** The copy builds, and all test projects except those of IAM passed, SQL Server included (Booking 414, Messaging.Ddd 95). The numbers are in `code-readability.md`, "Evidence". The IAM projects were only built. The documents are valid and all links work.
+
+    **For the breakdown**
+
+    1. Three new Tasks, after the review of `migrate-event-sourcing-to-ddd` and before `standardize-booking-tests`, in this order: A mapping API and custom check (N-1, N-2, N-4, N-5); B readable framework code and the guideline (F-1 to F-9); C Booking and Documents (B-1 to B-7). Finished Tasks stay as history.
+    2. `add-ddd-documentation-samples`: the shop (N-3) replaces the optional "mapper snippet" (line 19).
+    3. `write-ddd-usage-guides-and-walkthroughs`: lines 12, 15, 25 and 28. The split example `[HoldGivenUp, Cancelled]` is no longer true; use `StockMoved`.
+    4. `update-framework-architecture-docs`: lines 23 and 38, the new methods and the place of the exception.
+
+    **Open notes, not part of this step.** `ef34a343` (name of the event in the message audit) is a small fix with the internal access that exists already. `b06baad4` existed before this work; I recommend a row in the known issues.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F33
+        change: addressed
+        text: "The owner approved the direction and refined it. Final form: Cancel() raises only Cancelled; AddIntegrationEventMapping<TAggregate, TDomainEvent, TIntegrationEvent>(e => new(...)) is one line per mapping, any number of independent mappings and mapper classes per aggregate, from any slice; a derived aggregate also uses those of its base class, in a fixed order; the same registration twice is refused. Decisions D32 to D36; examples 1 and 2 in code-readability.md, in samples with a shop. Documents says in a comment why a draft is not announced. D31 and AC18 name the six tests that change."
+      - id: F34
+        change: addressed
+        text: "The check is before the filter again: both extractors pass their methods through MessageEvents.ThrowOnMessageEvent(), a foreach with an if, so there is no throw inside Select. A new test with your two cases (no command, command in second place) passes on today's code and on the proposal."
+      - id: F35
+        change: addressed
+        text: 'Both errors are now returned with an early return, and nothing is thrown to be caught by the wrapper. The form "handled.Case is Exception" is gone: handling and mapping are two methods. Example 6 shows the new code.'
+      - id: F36
+        change: addressed
+        text: architecture.md names the tests as evidence in I4 and for the audit entry after the save. The entry in the list of risks is removed.

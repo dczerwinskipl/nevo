@@ -1,0 +1,101 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: document-cancelled-order-goods-released-limit
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T22:03:08.188Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 786a80db-cce1-40c3-8ebc-7cd7bbc6c6ed
+hostData:
+  kind: agent-attempt
+  attemptId: e9b8369f-2359-4ddc-a112-c08a4e83a6b6
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: a7f89aff84c04d880376a72ee3cfdf9736b635c6267eadd4699e924bf97a845b
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T22:03:43.517Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 786a80db-cce1-40c3-8ebc-7cd7bbc6c6ed
+requestDigest: 60082cf11d1f37481c6761b65c5135fd7f5d4885616c808fa2ec22a3e8a8f97f
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Done: added three lines to docs/usage/domain-driven-design.md, below the paragraph on the cancelled-order check of ChangedOrderMapper: GoodsReleased lists the lines left after the handlers, so it does not name a product removed in the same dispatch; a receiver that frees the whole order on OrderWasCancelled needs no more; a receiver that has to be told about the product gets it by dispatching the removal first, whose OrderWasChanged shows the order without it. Checks: nevo-specflow docs check: OK, 74 documents, index current. Not run: dotnet build and dotnet test (docs-only, no code or project change). Assumption: the Goal of task.md says to dispatch separately when a receiver needs GoodsReleased to list every removed line. That is wrong (after two dispatches GoodsReleased still lists only the remaining lines), so I followed note f13137d5, which agrees with the wording under Owns ('needs that removed product reported'). task.md is unchanged. Text is three sentences, not the one the scope names, for readability."
+  artifacts: []

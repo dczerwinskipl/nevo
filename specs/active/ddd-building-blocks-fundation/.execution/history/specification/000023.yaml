@@ -1,0 +1,160 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown-review
+attempt: 3
+sequence: 23
+startedAt: 2026-12-30T17:18:21.286Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: 8a314364-e980-4280-9e7e-39d05ea95beb
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T17:20:16.128Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: abfc6925351fc68e2bd2ffb1c30dca9bc7633127225866d04a4787cb83dfcf09
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: passed.** The seven new Tasks cover the approved design, their order is right, and nothing blocks the work. I found three minor points. They do not need another round: I also gave them as notes to the three Tasks, so that the implementers see them (`1f05c002`, `29818c19`, `8cf57330`).
+
+    **What the owner approves with this result**
+    - Seven new Tasks. In this order: `add-mapping-api-and-custom-check`, `simplify-framework-code-and-conventions`, `simplify-booking-and-documents-with-mappings`. Then `standardize-and-verify-booking-tests`, `add-ddd-and-ordering-samples` and `update-framework-and-ddd-reference-docs`, and at the end `write-ddd-guide-and-walkthroughs`.
+    - They replace the four Tasks that are already cancelled. I compared old and new texts: nothing of the old scope is lost.
+    - Two known limits are only documented, not fixed: the message context that stays in the flow of the caller, and the name of domain events in the message audit. The gap of `/dispatch` for `[PrivateMessage]` stays documented only, as decided before.
+    - The outbox test that is sensitive to load is not changed. Its note was rejected as out of scope; two Tasks say to run the project again when only this test fails.
+
+    **Good to know**
+    - `migrate-event-sourcing-to-ddd` still waits for its review. The first new Task depends on it.
+    - `standardize-and-verify-booking-tests` may ask you to check the screens yourself when Docker or a browser is not available.
+    - `code-readability.md`, "Preparing the fix", still names the cancelled Tasks. The Tasks themselves are right.
+
+    **Coverage.** Every item is in a Task: N-1 to N-6, F-1 to F-9, B-1 to B-7, F41, the six named tests with the two helpers, the document list of the architecture, and the 12 questions of the checklist.
+
+    **Checks**
+    - Read all seven Tasks with their context, compared them with `code-readability.md`, D30 to D38, the acceptance criteria and the four old Tasks. Checked the suggestions for F41 against the code of the event sourcing package.
+    - `specs documents validate`: valid.
+    - `notes list --status all`: the four planned notes belong to Tasks that will be worked on.
+    - No tests ran in this step: it changed no code.
+
+    **F11 to F16:** I still consider them solved. F41 is covered by the first Task; the design review has to close it.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F42
+        change: raised
+        place: tasks/add-mapping-api-and-custom-check/task.md, N-6 + F41 ("inside AggregateDeciderProvider or on first event-sourced dispatch")
+        severity: minor
+        text: |-
+          Both places named for the check without a host have a trap (read in the code, not built).
+          - "On first event-sourced dispatch" is too late. `EventSourcedCommandExecutor` stores the events first and dispatches afterwards. The command would fail, but its events would stay in the store.
+          - "Inside `AggregateDeciderProvider`" does not compile as it stands: its constructor is public, and the registrations of mappings and mappers are internal. Changing the constructor to something else would change public API that nobody approved.
+
+          Expected: the check fails before anything is stored, and no public constructor changes. A possible way is the registration of `IAggregateDeciderProvider` in `AddEventSourcing`: a factory that runs the check and then creates the provider. The provider is built with the handler registry, so it runs before the first command is handled. The test without a host also asserts that the stream is empty.
+      - id: F43
+        change: raised
+        place: tasks/simplify-framework-code-and-conventions/task.md, Verification commands
+        severity: minor
+        text: |-
+          F-8 and F-9 change the event strategy and the transaction engine, which every host uses, also without DDD. The Tasks that changed this code before (add-transaction-validators, create-nevo-messaging-ddd) run the whole solution at the end. This one runs seven projects, without Booking, Cqrs, Audit, Authorization and Orchestrating. An error would show only in the next Task, which may not touch framework code, or in the one after it.
+
+          Expected: a plain `dotnet test` for the solution as the last command.
+      - id: F44
+        change: raised
+        place: task.yaml (context) of the three new Tasks A, B and C
+        severity: minor
+        text: |-
+          The Tasks refer to examples of code-readability.md that are not in their context. B builds Examples 6, 7 and 8, C builds Examples 3, 4 and 5, and A uses the code of `IntegrationEventMappings` from Example 6 and items 1 to 7 of the checklist. These sections hold the target code and the "Must stay" lists.
+
+          The Task texts repeat most of the rules, so an agent can still find its way, but it has to open the document itself.
+
+          Expected: add the sections `6-the-dispatcher`, `7-the-checks-at-start` and `8-validators-around-the-body-of-a-transaction` to B; `3-rules-of-an-aggregate`, `4-changing-a-period` and `5-the-waiting-list` to C; `6-the-dispatcher` and `checklist-for-the-final-review` to A.
+confirmation:
+  state: confirmed
+  at: 2026-12-30T17:20:39.605Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: ef456a804b5405c5c16edc35159ce862390a4b87628b6a9ea3a4870ba733e019

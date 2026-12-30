@@ -148,6 +148,49 @@ code-fix backlog.
 - **Severity / usage recommendation:** Follow the example's shape.
 - **Source:** `NEvo.Web`.
 
+## `/dispatch` accepts messages marked `[PrivateMessage]`
+
+- **Affected feature:** `NEvo.Messaging.Web`'s `/dispatch` endpoint.
+- **Current behavior:** `[PrivateMessage]` keeps a command or event inside the process only on the sending side. `/dispatch`
+  does not look at it: a `[PrivateMessage]` event sent by a caller with access is answered with 200 and its handler runs.
+  Only the envelope of a [domain event](../development/messaging-pipeline.md#the-in-process-message) is refused.
+- **Practical consequence:** Access to `/dispatch` is access to the handlers of private messages too.
+- **Intended behavior:** Not decided. It was left open so that hosts without DDD do not change. A future fix must refuse only
+  types that are **explicitly** marked: `DefaultCommandDispatchStrategyFactory` treats a command without any visibility
+  attribute as private, so refusing unmarked commands would break calls between services such as `HoldRoom`,
+  `ConfirmClaim` and `ReleaseHold`.
+- **Severity / usage recommendation:** Do not rely on `[PrivateMessage]` as protection; restrict who can call `/dispatch`.
+- **Source:** `NEvo.Messaging.Web` (`RoutesExtensions.cs`), `NEvo.Messaging.Cqrs`
+  (`DefaultCommandDispatchStrategyFactory.cs`).
+- **Related spec/task:** Found during the `ddd-building-blocks-fundation` specification.
+
+## A dispatcher leaves its message context in the caller's flow
+
+- **Affected feature:** `ICommandDispatcher`, `IEventPublisher` and `IQueryDispatcher`.
+- **Current behavior:** `CommandDispatcher.DispatchAsync`, `EventPublisher.PublishAsync` and `QueryDispatcher.DispatchAsync`
+  are not `async` methods and set `messageContextAccessor.MessageContext ??= …CreateContext()`. The accessor is a static
+  `AsyncLocal`, so the context stays in the flow of the caller.
+- **Practical consequence:** When one async flow dispatches from two DI scopes or two hosts one after the other, without a
+  context of its own, the second dispatch uses the context of the first, and with it its service provider. This mainly
+  affects tests and tools that run several hosts.
+- **Intended behavior:** Not decided.
+- **Severity / usage recommendation:** Isolate each host or scope in its own `Task.Run`, or use
+  `IMessageContextAccessor.BeginScope`.
+- **Source:** `NEvo.Messaging`, `NEvo.Messaging.Cqrs`.
+- **Related spec/task:** Found during the `ddd-building-blocks-fundation` specification, which does not repair it.
+
+## An `[Audited]` domain event handler is recorded under an internal name
+
+- **Affected feature:** `NEvo.Messaging.Audit` with `IDomainEventHandler<T>`.
+- **Current behavior:** `[Audited]` without an operation name records the operation ``DomainEventMessage`1``, the internal
+  envelope, not the event type. `AuditedHandlerSelector.Select` uses `message.GetType().Name`, and `NEvo.Messaging.Audit`
+  has no access to the internal in-process message.
+- **Practical consequence:** Audit records of different domain event handlers have the same operation name.
+- **Intended behavior:** Not decided.
+- **Severity / usage recommendation:** Name the operation, for example `[Audited("room.moved")]`.
+- **Source:** `NEvo.Messaging.Audit` (`MessageAudit.cs`).
+- **Related spec/task:** Found during the `ddd-building-blocks-fundation` specification, which does not repair it.
+
 ## `MapQueryEndpoint` cannot take a query without parameters
 
 - **Affected feature:** `NEvo.Messaging.Web`'s `MapQueryEndpoint<TQuery, TResult>`.

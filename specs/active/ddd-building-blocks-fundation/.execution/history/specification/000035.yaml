@@ -1,0 +1,145 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown-review
+attempt: 6
+sequence: 35
+startedAt: 2026-12-30T21:56:08.438Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: 9c60fe39-e1e0-4f2b-821f-cfdf995cd999
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T21:56:44.377Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: 91883bd9f964b7c2a68839c4a90c45805b444ebdf1e869dfebc8511da20bf18d
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: passed.** The one new Task adds one sentence to the usage guide, as the note `60f20152` suggests. It changes no code. My three open findings are solved. One new minor finding: the Goal of the Task contains a wrong statement. The right one, with a suggested sentence, is in a note to the Task, so its agent sees it.
+
+    **What the owner approves with this result**
+    - The Task `document-cancelled-order-goods-released-limit`: one sentence in `docs/usage/domain-driven-design.md`.
+    - One corrected property name in the example of the API draft. No new API, requirement or decision.
+
+    **Good to know**
+    - The PR description still needs the three replacement lines from the feedback of `fix-changed-order-mapper-cancelled-check` (Implement, attempt 1). The new Task does not change them.
+
+    **Checks**
+    - Read the commit b0ca04e9, the Task with its context, the note, both mappings, `Order.RemoveProduct` and the section of the guide.
+    - Searched `docs/`, `examples/` and `tests/` for `GoodsReleased`: no other text needs the sentence.
+    - `specs documents validate`: valid.
+
+    **Not covered**
+    - No build and no tests ran; the statement about two dispatches is read from the code.
+    - F11 to F16 and F41 were raised by other steps, so I gave no verdict.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F49
+        change: verified
+        text: "Read in ChangeOrder.cs and in the guide: both give the reason that OrderWasChanged tells the warehouse what to pack, and nobody packs a cancelled order."
+      - id: F50
+        change: verified
+        text: The feedback of Implement, attempt 1, of that Task has the three replacement lines (commit, 51 tests, follow-up deleted).
+      - id: F51
+        change: verified
+        text: api-draft.md now has OrderLineDto(Guid Product, int Quantity), the same as Ordering/Contracts.cs.
+      - id: F52
+        change: raised
+        place: tasks/document-cancelled-order-goods-released-limit/task.md, Goal
+        severity: minor
+        text: |-
+          The Goal says that separate dispatches help "when a receiver depends on `GoodsReleased` listing every removed line". That is wrong. `RemoveProduct` deletes the line, and the mapping in `CancelOrder.cs` reads the lines that are left. So `GoodsReleased` does not contain the removed product after two dispatches either. Only the `OrderWasChanged` of the first dispatch shows that the product is gone. The Task writes one sentence, so this mistake would be the sentence. The wording under Scope is open enough to be right.
+
+          Expected: the guide says that `GoodsReleased` lists only the lines that are left, and that a separate dispatch of the removal announces it with `OrderWasChanged`.
+confirmation:
+  state: confirmed
+  at: 2026-12-30T22:02:49.645Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 81b842eb900d8ab1663e980ea300b502298b0f9fdd73c0612c231cd233d3ba9c

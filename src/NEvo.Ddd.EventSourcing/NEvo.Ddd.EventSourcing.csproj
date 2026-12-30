@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="../NEvo.Ddd/NEvo.Ddd.csproj" />
     <ProjectReference Include="../NEvo.Messaging.Cqrs/NEvo.Messaging.Cqrs.csproj" />
+    <ProjectReference Include="../NEvo.Messaging.Ddd/NEvo.Messaging.Ddd.csproj" />
     <ProjectReference Include="../NEvo.Messaging/NEvo.Messaging.csproj" />
   </ItemGroup>
 

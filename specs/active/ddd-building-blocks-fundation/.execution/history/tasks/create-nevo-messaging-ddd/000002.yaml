@@ -1,0 +1,146 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: create-nevo-messaging-ddd
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T12:36:23.404Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c9a6f833-2d29-4af6-8e26-f61b918bf706
+hostData:
+  kind: agent-attempt
+  attemptId: 43d5fb79-8ace-42ad-8b82-1ed5e52cc5b8
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: fd99cabc7ba8772540e0e07b099fad1748bb474fe1a05b3e1ca6065da3f0e25b
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T12:40:02.078Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c9a6f833-2d29-4af6-8e26-f61b918bf706
+requestDigest: c479bf1619789c175ca1b1147930b85b8ee6f789bfbe48d189f9613266028477
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. Two minor findings, nothing blocking.
+
+    ## Reviewed
+    The whole commit fc435e62 (production code, tests, project files, solution), against task.md, D3-D6, D11, D13-D18, D21-D23, D25, D27-D29, I1-I8, the failure table, API draft section 2, the DI and error contracts, the package boundaries and the coding conventions.
+    - All seven rules of the in-process message are in place, and each condition applies to `IInProcessMessage` only, so other messages keep their behaviour.
+    - The public API matches the draft. `NEvo.Messaging.Ddd` references only `NEvo.Ddd` and `NEvo.Messaging`. `[DomainEvent]` has no use left in code or docs.
+    - All five startup checks run at start and at the first dispatch; an event-sourcing-only host needs neither the check nor transactions.
+    - The tests cover the rows task.md lists.
+    - I also read the authorization and audit integrations for effects of the new message type. Only the known audit name came up (note ef34a343, left open).
+
+    ## Assumptions of the implementer
+    All nine accepted; they follow the design or are easy to change later.
+
+    ## Evidence accepted, not run again
+    `dotnet build`; the four separate test projects (226, 238, 73, 267 passed); `dotnet test` of the solution (26 projects, 2470 passed, 0 failed, 0 skipped). No file outside SpecFlow's records changed since.
+
+    ## Run by me
+    A throwaway probe in `.nevo/local/scratch/review-ddd`, because the new tests use a fake transaction provider: 12 passed. With real EF Core on SQLite:
+    - handlers write in the transaction of the command, also with host defaults `Parallel`, `RequiresNew` and retry enabled, for messages and for `ITransactionalExecutor`;
+    - an ignored handler or mapper failure stores nothing and ends with `TransactionAbortedException`;
+    - a dispatch inside `RequiresNew` uses the inner transaction.
+
+    With the fake provider:
+    - a forged domain event message deserializes and is then refused by the in-process rule, not by a parsing error;
+    - the `AggregateException` of a nested publisher arrives unchanged;
+    - a re-entrant dispatch joins although the host enables retry;
+    - a handler that ignores a nested failure: see the first finding.
+
+    ## Not covered
+    SQL Server, HTTP 409 for a refusal end to end (read only), `nevo-specflow docs check` (no docs change).
+
+    ## Durable docs
+    Not updated here; planned in `update-framework-architecture-docs` and `write-ddd-usage-guides-and-walkthroughs`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Messaging.Ddd/DomainEventDispatcher.cs:127
+        severity: minor
+        text: 'A dispatch goes on in a transaction that can no longer commit. When a domain event handler ignores the failed dispatch of another aggregate and returns Right, the sequential strategy skips the remaining handlers of that event because the transaction is rollback-only, but reports success. The dispatcher then handles the later events, runs the mapper, publishes and returns Right. Seen in a probe: "second" never ran for either event, and the integration event was still published. Nothing is stored and the command ends with TransactionAbortedException, so D5 holds. But a host that publishes directly (REST, without an outbox) sends an integration event about a change already known to be rolled back, and the caller gets Right although handlers were skipped. Expected: after each event, and before publishing, stop when the active transaction is rollback-only and return a Left with its cause; add a test for it.'
+      - id: F2
+        change: raised
+        place: src/NEvo.Messaging/Transactions/TransactionPolicyResolver.cs:188
+        severity: minor
+        text: "The rule that an in-process message never retries the transaction it opens itself has no test. A retry would run the handlers in a new scope with a new dispatcher, so a re-entrant dispatch of the same aggregate would no longer join the running one (I4). Expected: a test in NEvo.Messaging.Ddd.Tests with DefaultRetryMode = Enabled, RequireTransaction = false and no active transaction, in which a handler dispatches the same aggregate again and the mapper still runs once with all events."

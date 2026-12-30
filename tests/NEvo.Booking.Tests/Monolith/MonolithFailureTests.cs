@@ -24,15 +24,18 @@ public sealed class MonolithFailureTests
     [Theory]
     [InlineData("error")]
     [InlineData("crash")]
-    public async Task AFailureAfterTheHold_RollsEverythingBack(string failure)
+    public async Task Reserve_FailureAfterTheHold_RollsEverythingBack(string failure)
     {
+        // Arrange
         await using var system = Start();
         var reception = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync();
         (_commands.FailAfter, _commands.SkipRelease) = (typeof(HoldRoom), failure == "crash");
 
+        // Act
         (await reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, Stay)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         (await reception.ReservationsAsync()).Total.Should().Be(0);
         await system.ShouldBeFreeAsync(roomId, Stay);
     }
@@ -40,16 +43,19 @@ public sealed class MonolithFailureTests
     [Theory]
     [InlineData("error")]
     [InlineData("crash")]
-    public async Task AFailureAfterTheHoldOfAChangedPeriod_RollsEverythingBack(string failure)
+    public async Task ChangePeriod_FailureAfterTheHold_RollsEverythingBack(string failure)
     {
+        // Arrange
         await using var system = Start();
         var reception = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync();
         var reservationId = await system.AConfirmedReservationAsync(roomId, Stay);
         (_commands.FailAfter, _commands.SkipRelease) = (typeof(HoldRoom), failure == "crash");
 
+        // Act
         (await reception.ChangePeriodAsync(reservationId, Later)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeAsync(reservationId, "Confirmed", Stay);
         await system.ShouldBeTakenAsync(roomId, Stay);
         await system.ShouldBeFreeAsync(roomId, Later);
@@ -57,24 +63,28 @@ public sealed class MonolithFailureTests
 
     /// <summary>The crash: Reservations fails after the confirmation of the claim, before the commit.</summary>
     [Fact]
-    public async Task ACrashWhileConfirming_RollsTheConfirmationBack()
+    public async Task Confirm_CrashBeforeTheCommit_RollsTheConfirmationBack()
     {
+        // Arrange
         await using var system = Start();
         var reception = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync();
         var reservationId = await reception.ReservedAsync(Hotels.A, roomId, Stay);
         _commands.FailAfter = typeof(ConfirmClaim);
 
+        // Act
         (await reception.ConfirmAsync(reservationId)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeAsync(reservationId, "Pending", Stay);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
         await system.ShouldBeFreeAsync(roomId, Stay); // still a hold, which has ended
     }
 
     [Fact]
-    public async Task ACrashWhileConfirmingAChange_KeepsBothClaimsAsTheyWere()
+    public async Task ConfirmChange_CrashBeforeTheCommit_KeepsBothClaimsAsTheyWere()
     {
+        // Arrange
         await using var system = Start();
         var reception = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync();
@@ -82,8 +92,10 @@ public sealed class MonolithFailureTests
         await (await reception.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
         _commands.FailAfter = typeof(ConfirmClaim);
 
+        // Act
         (await reception.ConfirmAsync(reservationId)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeAsync(reservationId, "Confirmed", Stay, proposed: Later);
         system.Clock.Advance(MoreThanTheTimeToConfirm);
         await system.ShouldBeTakenAsync(roomId, Stay); // the old claim was not given up
@@ -96,22 +108,26 @@ public sealed class MonolithFailureTests
     [InlineData("cancel")]
     [InlineData("withdraw")]
     [InlineData("confirm")]
-    public async Task AnEventThatFailsForAnotherReason_IsStillAnError_AndNothingIsStored(string operation)
+    public async Task Operation_EventFailingForAnotherReason_IsAnErrorAndStoresNothing(string operation)
     {
+        // Arrange
         await using var system = Start();
         var scenario = await EventRaceScenario.PrepareAsync(system, operation);
         system.Saves.FailClaims = true;
 
+        // Act
         (await scenario.OperateAsync()).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         system.Saves.FailClaims = false;
         await scenario.ShouldBeUnchangedAsync();
     }
 
     /// <summary>The identity host is stopped after the user has signed in there. Nobody can sign in then; that is not tested.</summary>
     [Fact]
-    public async Task WithoutTheIdentityHost_ASignedInUserGoesOnWorking()
+    public async Task IdentityHost_StoppedAfterSignIn_SignedInUserGoesOnWorking()
     {
+        // Arrange
         var identity = await ExampleIdentityHost.StartAsync();
         await using var system = new MonolithSystem([]) { Identity = identity };
         await identity.SetPasswordAsync("admin");
@@ -119,8 +135,10 @@ public sealed class MonolithFailureTests
         var admin = system.ClientWith(await identity.PasswordTokenAsync("admin"));
         var roomId = await admin.RegisteredAsync(Hotels.A, "101"); // the monolith reads the keys of the identity host here
 
+        // Act
         await identity.DisposeAsync();
 
+        // Act & Assert
         var reservationId = await admin.ReservedAsync(Hotels.A, roomId, Stay);
         await (await admin.ConfirmAsync(reservationId)).ShouldBeOkAsync();
         await (await admin.ChangePeriodAsync(reservationId, Later)).ShouldBeOkAsync();
@@ -130,15 +148,18 @@ public sealed class MonolithFailureTests
     }
 
     [Fact]
-    public async Task WhileATableIsMissing_ARequestFails_AndNothingIsStored()
+    public async Task Reserve_WithAMissingTable_FailsAndStoresNothing()
     {
+        // Arrange
         await using var system = Start();
         var reception = system.Reservations(Users.ReceptionOfA);
         var roomId = await system.ARoomAsync();
         await RenameAsync(system, "Reservations", "ReservationsAway");
 
+        // Act
         (await reception.ReserveAsync(Guid.NewGuid(), Hotels.A, roomId, Stay)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
+        // Assert
         await system.ShouldBeFreeAsync(roomId, Stay);
         await RenameAsync(system, "ReservationsAway", "Reservations");
         (await reception.ReservationsAsync()).Total.Should().Be(0);
@@ -146,13 +167,16 @@ public sealed class MonolithFailureTests
     }
 
     [Fact]
-    public async Task WithoutItsDatabase_TheHostDoesNotStart()
+    public async Task Host_WithoutItsDatabase_DoesNotStart()
     {
+        // Arrange
         await using var system = Start(
             "Server=tcp:127.0.0.1,1;Database=none;User Id=none;Password=none;Connect Timeout=1;ConnectRetryCount=0");
 
+        // Act
         var start = () => system.Reservations(Users.ReceptionOfA);
 
+        // Assert
         start.Should().Throw<SqlException>();
     }
 

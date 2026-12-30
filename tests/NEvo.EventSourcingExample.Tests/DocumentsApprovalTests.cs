@@ -4,9 +4,13 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using FluentAssertions;
+using LanguageExt;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using NEvo.EventSourcingExample.Documents.Api.Domain;
+using NEvo.Messaging.Events;
 using Xunit;
 
 namespace NEvo.EventSourcingExample.Tests;
@@ -79,9 +83,41 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
         document.GetProperty("approvedBy").GetString().Should().Be($"user:{ApproverSub}");
     }
 
+    [Fact]
+    public async Task Approve_DocumentApproved_PublishesOnlyDocumentWasApproved()
+    {
+        // arrange
+        var (client, id) = await CreatedDocumentAsync(Token(ApproverSub, mode == "claims-roles" ? ["approver"] : []));
+        (await client.PostAsJsonAsync("/api/documents/change", new { documentId = id, data = "updated" })).StatusCode.Should().Be(HttpStatusCode.OK);
+        var publishedBeforeApproval = _host.Publisher.Published.ToArray();
+
+        // act
+        var response = await client.PostAsJsonAsync("/api/documents/approve", new { documentId = id });
+
+        // assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        publishedBeforeApproval.Should().BeEmpty();
+        _host.Publisher.Published.Should().ContainSingle()
+            .Which.Should().BeOfType<DocumentWasApproved>().Which.DocumentId.Should().Be(id);
+    }
+
+    private sealed class RecordingPublisher : IEventPublisher
+    {
+        public List<Event> Published { get; } = [];
+
+        public Task<Either<Exception, Unit>> PublishAsync(Event @event, CancellationToken cancellationToken)
+        {
+            Published.Add(@event);
+            return Task.FromResult(Either<Exception, Unit>.Right(Unit.Default));
+        }
+    }
+
     private sealed class DocumentsHost(string mode, byte[] key) : WebApplicationFactory<CreateDocument>
     {
         public byte[] Key { get; } = key;
+
+        /// <summary>Takes the place of the publisher, so a test sees what leaves the domain.</summary>
+        public RecordingPublisher Publisher { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -90,6 +126,7 @@ public abstract class DocumentsApprovalTests(string mode) : IDisposable
             builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Issuer", UserJwts.Issuer);
             builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Value", Convert.ToBase64String(Key));
             builder.UseSetting("Authentication:Schemes:Bearer:SigningKeys:0:Length", "32");
+            builder.ConfigureTestServices(services => services.AddSingleton<IEventPublisher>(Publisher));
         }
     }
 }

@@ -114,7 +114,7 @@ curl -i -X POST http://localhost:5000/api/invoices \
   -d '{"number":"INV-001","amount":1250.00}'
 ```
 
-For `ProjectReference` setup and EF Core-backed handlers, see [Installation](docs/usage/installation.md), [Quick start](docs/usage/quick-start.md), and [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples).
+For `ProjectReference` setup and EF Core-backed handlers, see [Installation](docs/usage/installation.md), [Quick start](docs/usage/quick-start.md), and the applications under [`examples/`](#examples--documentation).
 
 ---
 
@@ -330,7 +330,7 @@ See [Audit](docs/usage/audit.md) and [`NEvo.Audit`](docs/reference/packages/NEvo
 
 ## Packages
 
-All 21 packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
+All 24 packages live under `src/` and target `net10.0`. See [Package classification](docs/reference/packages/classification.md) and [Package boundaries](docs/development/package-boundaries.md).
 
 <details>
   <summary><strong>Core &amp; Transactions</strong> (2 packages)</summary>
@@ -383,11 +383,22 @@ All 21 packages live under `src/` and target `net10.0`. See [Package classificat
 </details>
 
 <details>
+  <summary><strong>Domain-driven design</strong> (3 packages)</summary>
+
+| Package | Responsibility | Reference |
+| --- | --- | --- |
+| [`NEvo.Ddd`](src/NEvo.Ddd) | Aggregate roots that collect domain events, typed ids and refusals. No dependencies at all. | [Docs](docs/reference/packages/NEvo.Ddd.md) |
+| [`NEvo.Messaging.Ddd`](src/NEvo.Messaging.Ddd) | Domain event handlers in the transaction of the command, and mappings from domain events to integration events. | [Docs](docs/reference/packages/NEvo.Messaging.Ddd.md) |
+| [`NEvo.Ddd.EntityFramework`](src/NEvo.Ddd.EntityFramework) | Fails a commit that would lose domain events, and stores typed ids as plain values. | [Docs](docs/reference/packages/NEvo.Ddd.EntityFramework.md) |
+
+</details>
+
+<details>
   <summary><strong>Experimental</strong> (3 packages)</summary>
 
 | Package | Responsibility | Reference |
 | --- | --- | --- |
-| [`NEvo.Ddd.EventSourcing`](src/NEvo.Ddd.EventSourcing) | Experimental event-sourced aggregates, decidable command handling, and sequential event processing (default store is a stub). | [Docs](docs/reference/packages/NEvo.Ddd.EventSourcing.md) |
+| [`NEvo.Ddd.EventSourcing`](src/NEvo.Ddd.EventSourcing) | Experimental event-sourced aggregates with decidable command handling, on the domain events and mappings of the DDD packages (the default store is in-memory). | [Docs](docs/reference/packages/NEvo.Ddd.EventSourcing.md) |
 | [`NEvo.Orchestrating`](src/NEvo.Orchestrating) | Experimental process orchestration and saga coordination. Depends only on `NEvo.Core`. | [Docs](docs/reference/packages/NEvo.Orchestrating.md) |
 | [`NEvo.Orchestrating.EntityFramework`](src/NEvo.Orchestrating.EntityFramework) | EF Core entity configuration for orchestration state (schema/mapping only; no repository implementation yet). | [Docs](docs/reference/packages/NEvo.Orchestrating.EntityFramework.md) |
 
@@ -397,7 +408,7 @@ All 21 packages live under `src/` and target `net10.0`. See [Package classificat
 
 ## Roadmap
 
-- **Available today:** `NEvo.Core`, `NEvo.Messaging` (+ CQRS, Web, Entity Framework), `NEvo.Transactions`, `NEvo.Authorization` (+ Entity Framework, Web), `NEvo.Iam` (permission catalog, roles, assignments, anti-escalation, bootstrap/recovery), and `NEvo.Audit` (+ Entity Framework, Messaging).
+- **Available today:** `NEvo.Core`, `NEvo.Messaging` (+ CQRS, Web, Entity Framework), `NEvo.Transactions`, `NEvo.Authorization` (+ Entity Framework, Web), `NEvo.Iam` (permission catalog, roles, assignments, anti-escalation, bootstrap/recovery), `NEvo.Ddd` (+ Messaging, Entity Framework), and `NEvo.Audit` (+ Entity Framework, Messaging).
 - **Planned:** Architectural archetype presets and fluent capability builders (such as `AddNevoModularMonolith` or `AddNevoMicroservice`) to reduce DI boilerplate, simplified handler registration, Identity module extensions (users, OAuth/OIDC integration), and NuGet distribution. Confirmed gaps are in [Known issues](docs/project/known-issues.md).
 - **Experimental:** `NEvo.Ddd.EventSourcing`, `NEvo.Orchestrating`, `NEvo.Orchestrating.EntityFramework`.
 
@@ -405,9 +416,10 @@ All 21 packages live under `src/` and target `net10.0`. See [Package classificat
 
 ## Examples & documentation
 
-- [`samples/NEvo.Documentation.Samples`](samples/NEvo.Documentation.Samples): Runnable examples covering invoicing, transactions, scoped authorization, and auditing.
 - [`examples/BookingSystem`](examples/BookingSystem/README.md): a hotel booking system whose modules run as a monolith or as microservices. See the [walkthrough](docs/usage/example-app-walkthrough.md).
 - [`examples/EventSourcing`](examples/EventSourcing): a standalone Documents service on the experimental `NEvo.Ddd.EventSourcing`. See its [walkthrough](examples/EventSourcing/NEvo.EventSourcingExample.Documents.Api/WALKTHROUGH.md).
+- [`examples/IamConsole`](examples/IamConsole): an IAM identity host with its login pages, the admin console and a mailbox, run in Docker.
+- [`examples/Concepts/NEvo.Examples.Concepts`](examples/Concepts/NEvo.Examples.Concepts/README.md): independent concepts that no application shows on its own, such as direct transactional execution, audit of a configuration tool and the ways to announce integration events.
 - [Documentation hub](docs/README.md) · [Usage guides](docs/usage/README.md) · [Maintainer docs](docs/development/README.md) · [Known issues](docs/project/known-issues.md)
 
 Build and run the test suite locally:

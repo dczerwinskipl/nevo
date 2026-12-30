@@ -1,0 +1,136 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown
+attempt: 5
+sequence: 30
+startedAt: 2026-12-30T21:14:54.583Z
+actor:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+hostData:
+  kind: agent-attempt
+  attemptId: 88e0bf29-7194-4f62-8eba-176650da8a55
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+  configuration:
+    archetype:
+      id: task-planner
+      title: Task planner
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-task-planner/SKILL.md
+      sha256: 94b10f761277f0b20ddc529d2977ec412ef474c248f7b6dcd45509f96830aeb4
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: unrestricted
+      providerModeId: unrestricted
+      title: Unrestricted (local host)
+  reportedModel: gemini-4-neon-high
+endedAt: 2026-12-30T21:17:12.220Z
+finishedBy:
+  class: agent
+  details:
+    archetype: task-planner
+    provider: antigravity
+    providerTitle: Antigravity
+    model: gemini-4-neon-high
+    modelTitle: Gemini Neon (High)
+    sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+requestDigest: 41ff891780875c0dd78285732a4ce06642fbbaafeafb706ad4fb8a1960814730
+outcome:
+  kind: transition
+  transition: proposed
+  feedback: |-
+    # Breakdown Attempt 5 Summary
+
+    Grouped the two duplicate/replacement open notes (`de9ec95e-7413-8b7b-9a1f-15939120dd99` and `6b8dae81-b214-8607-ab73-f26c6f483235`) into one focused Task and aligned the remaining Specification document references flagged by F46 with D39–D41. No finished Tasks were altered.
+
+    ## Drafted Task (1 total: `implementation`)
+    - **`fix-changed-order-mapper-cancelled-check`** (`implementation`, depends on completed `update-docs-for-consolidated-examples-and-pr-summary`):
+      - Updates `ChangedOrderMapper` in `examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs` to skip `OrderWasChanged` when `order.IsCancelled` is true (with a brief business-reason comment per D32).
+      - Adds a test in `tests/NEvo.Examples.Concepts.Tests/OrderingExampleTests.cs` covering product removal + cancellation in one dispatch.
+      - Updates the matching snippet and paragraph in `docs/usage/domain-driven-design.md`.
+      - Verifies with `dotnet build`, `dotnet test tests/NEvo.Examples.Concepts.Tests`, and `nevo-specflow docs check`.
+
+    ## Specification document alignment (F46)
+    - `overview.md`: updated AC7 to note that startup validation catches unchecked transactional EF Core contexts even when a custom check is registered (D40).
+    - `decisions.md`: updated public-type count from 14 to 15 (adding `IAggregateIntegrationEventMapper<in TAggregate>`, D39).
+    - `architecture.md`: documented the minimal internal transactional store list in `NEvo.Transactions` (D40) and replaced `samples/NEvo.Documentation.Samples` with `examples/Concepts/NEvo.Examples.Concepts` in the Documentation table (D41).
+    - `api-draft.md`: added `IAggregateIntegrationEventMapper<T>` to the AC11 table, included aggregate-aware mappers in the events-only dispatch error row, replaced `samples/NEvo.Documentation.Samples` with `examples/Concepts/NEvo.Examples.Concepts`, and updated `GoodsReleased` / `OrderWasPlaced` examples to use contract DTO `OrderLineDto`.
+
+    ## Agent notes resolved
+    - `de9ec95e-7413-8b7b-9a1f-15939120dd99`: resolved `task-created` targeting `fix-changed-order-mapper-cancelled-check`.
+    - `6b8dae81-b214-8607-ab73-f26c6f483235`: resolved `task-created` targeting `fix-changed-order-mapper-cancelled-check` (superseded by `de9ec95e` for the same `ChangedOrderMapper` fix).
+
+    ## Checks run
+    - `nevo-specflow specs documents validate 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b`: valid.
+    - `nevo-specflow notes list 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b --status open --specification`: none open.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F45
+        change: addressed
+        text: Task add-aggregate-batch-mapper-and-close-ef-check-gap already completed after breakdown-review attempt 4 delivered note b520707b directly to it (covering the updated CustomCheckStartupTests expectation, keeping DomainEventCheckStartupValidator's missing-check half, and adding aggregate-aware mapper state-check tests with and without a host).
+      - id: F46
+        change: addressed
+        text: Aligned overview.md (AC7 custom-check note), decisions.md (15 new public types), architecture.md (internal store list in NEvo.Transactions and examples/Concepts/NEvo.Examples.Concepts in Documentation table), and api-draft.md (OrderLineDto in GoodsReleased/OrderWasPlaced, examples/Concepts/NEvo.Examples.Concepts path, IAggregateIntegrationEventMapper row in AC11 table, and mapper mention in the events-only dispatch error row) with D39-D41.
+      - id: F47
+        change: addressed
+        text: Task consolidate-examples-and-fix-review-tests already completed after breakdown-review attempt 4 delivered note 9e4160cb directly to it (interpreting the build gate as no errors and no new warnings).
+      - id: F48
+        change: addressed
+        text: Task update-docs-for-consolidated-examples-and-pr-summary already completed after breakdown-review attempt 4 delivered note 0b790177 directly to it (updating package-boundaries.md internal-access list for D40 and aligning the PR description with .github/pull_request_template.md and Task/commit attributions).

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No project, package or framework reference (R18, D24): a domain project that uses this package takes nothing else. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Messaging.Ddd" />
+    <InternalsVisibleTo Include="NEvo.Ddd.EntityFramework" />
+    <InternalsVisibleTo Include="NEvo.Ddd.Tests" />
+  </ItemGroup>
+
+</Project>

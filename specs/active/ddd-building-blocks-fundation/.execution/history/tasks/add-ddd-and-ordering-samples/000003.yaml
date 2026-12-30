@@ -1,0 +1,123 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-ddd-and-ordering-samples
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-30T18:20:53.149Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 48268c6b-5ed7-426b-877a-3d35ec52f5f2
+hostData:
+  kind: agent-attempt
+  attemptId: adf6f3a7-5ae3-4e4c-afb8-1a8b84fd4bf0
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: e9743693fcd928f73f4e5d09a22df8e23167f291fcd1bf022e8191d6cf308226
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T18:21:55.702Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 48268c6b-5ed7-426b-877a-3d35ec52f5f2
+requestDigest: 43103ebdcc45bf6d45506c43b720252ccf00b7d79f20ead3c482eed7b3adeb62
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    F1, F2 and F3 fixed in the wallet example (`Patterns/`) with their tests; details in the findings. The Ordering shop is unchanged. No file added, so the README stays.
+
+    ## Verification (after the last change)
+    - `dotnet build`: 0 errors, 5 warnings, none in the samples or their tests.
+    - `dotnet test tests/NEvo.Documentation.Samples.Tests`: 46 passed, 0 failed, 0 skipped.
+    - `git diff --check`: clean.
+    - Not run again: the rest of the solution (attempt 1 ran it whole; since then only the samples and their tests changed, which only this test project references). The wallet example was not run on SQL Server.
+
+    ## Limit
+    The new concurrency test works on two DbContexts directly. It does not show what a `TransferMoney` command returns when its save is refused.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: "Wallet has a Version that Withdraw and Deposit advance, mapped with IsConcurrencyToken(). New test SaveChanges_WalletPaidFromMeanwhile_IsRefusedAndKeepsTheFirstPayment: two contexts load the payer, the second save throws DbUpdateConcurrencyException and all three balances stay right."
+      - id: F2
+        change: addressed
+        text: "TransferMoney(PayerId, ReceiverId, decimal Amount, string Currency); the handler makes Money with Money.Create and passes its refusal on. The constructor of Money stays private. Tests: the command read back from JSON, and an unknown currency refused."
+      - id: F3
+        change: addressed
+        text: Create also requires ASCII letters; "123" added to Money_InvalidValues_IsRefused.

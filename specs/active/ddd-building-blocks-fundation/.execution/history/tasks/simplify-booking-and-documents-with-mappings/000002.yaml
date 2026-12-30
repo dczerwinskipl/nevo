@@ -1,0 +1,130 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: simplify-booking-and-documents-with-mappings
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T18:05:36.554Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: cc799252-d5e6-4768-86f8-ca314dffee3f
+hostData:
+  kind: agent-attempt
+  attemptId: f1ff09c8-c0a9-4199-b36f-7c13d14ba4ab
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 33bb4060ab5222988efc1e27f251abfe070484dbd7eafbb5611580389ae4524a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T18:07:23.839Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: cc799252-d5e6-4768-86f8-ca314dffee3f
+requestDigest: 76a77a9715d9270993b80a6cb16fc7fa708edb78e690c4b2e5154f27a68c6dc1
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. One minor finding (a leftover project setting); nothing blocking.
+
+    ## Reviewed
+    The whole commit e65faa61 (12 example files, 3 test files) against task.md, D30 to D36, the list B-1 to B-7, Examples 1, 3, 4 and 5 with "Must stay", and checklist items 8, 9, 10 and 12. I compared old and new code path by path.
+
+    - B-1: both mappings as approved, called from `AddReservations()`. `Cancel()` raises only `Cancelled`. No domain event handler listens to `HoldGivenUp`, and the old mapper already dropped it when `Cancelled` was in the group, so Availability still gets one `ReservationCancelled`, whose handler removes all claims of the reservation.
+    - B-2: same refusals in the same order, same events, same `Version` steps. `EnsureNotCancelled` is gone.
+    - B-3: save before hold, hold before dispatch. The release covers only the hold and the dispatch, with 5 seconds of its own. An exception that is thrown still skips the release, as before. "Not found" comes before "invalid period". `Period.Create` keeps the dates, so the `HoldRoom` message is the same.
+    - B-4: same order, also at the exact moment `now` and for equal times (`Id.Value`).
+    - B-5, B-6: naming and extraction only. The check for the id still runs before the period is checked.
+    - B-7: one mapping, with the reason for the private events. The existing test still proves that create and change publish nothing.
+    - Checklist 8: all of B-1 to B-7 done. 9: only the named tests changed. 10: every changed method reads without decoding. 12: every domain event in the examples is announced or has a comment with the reason.
+    - The added comment in `MaintenanceEvents.cs` is right and needed for item 12 / D32. Accepted.
+    - No document names the removed classes. The DDD guide and walkthroughs have their own Tasks.
+
+    ## Verification
+    - Accepted from the implementer: `dotnet build` with 0 errors; `dotnet test` of the whole solution with 0 failed and 0 skipped, `NEvo.Booking.Tests` 414 (SQL Server included) and `NEvo.EventSourcingExample.Tests` 12. Both numbers match the evidence in `code-readability.md`. Only a comment changed after that run, so I did not repeat it.
+    - Run by me: reading and searching code, tests and documents, and `git diff --check` (clean). No build and no tests.
+    - Checked by nobody: `NEvo.Iam.AdminUi.Tests` and the front-end tests; no code of theirs changed.
+
+    ## Open
+    Note 6b1ce8a7 (a test of the Documents example still names the removed class) is correct and stays open for the owner: D31 does not allow the rename in this Task.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/BookingSystem/NEvo.Booking.Reservations/NEvo.Booking.Reservations.csproj:24
+        severity: minor
+        text: '`InternalsVisibleTo Include="NEvo.Booking.Tests"` is probably no longer needed. Commit 225394fb added it when the tests used the internal `ReservationEventMapper`, which this change removes. A search finds no other internal type or method of this module in the tests (not confirmed by a build). Impact: an example that people copy shows an access nobody uses. Expected fix: remove the item group the next time this module or `NEvo.Booking.Tests` is changed, and build.'

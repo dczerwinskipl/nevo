@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: document-cancelled-order-goods-released-limit
+title: Document GoodsReleased post-handler state limit for same-dispatch cancellation
+type: documentation
+status: ready
+dependsOn:
+  - fix-changed-order-mapper-cancelled-check
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 6
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: path
+    path: docs/usage/domain-driven-design.md
+    required: true
+  - kind: path
+    path: examples/Concepts/NEvo.Examples.Concepts/Ordering/CancelOrder.cs
+    required: true
+  - kind: path
+    path: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs
+    required: true

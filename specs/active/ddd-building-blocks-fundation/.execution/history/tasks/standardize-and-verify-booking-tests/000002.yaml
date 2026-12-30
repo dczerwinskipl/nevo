@@ -1,0 +1,137 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: standardize-and-verify-booking-tests
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T18:59:25.633Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e1544a28-dbec-4978-8156-317bffe40e81
+hostData:
+  kind: agent-attempt
+  attemptId: cde0b2d6-df18-4126-bfd7-9cd63ea7e97f
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: d9f11dbc6e2d31f8c8d705fb4796e6c361d5f9fa1886924af14401ebd29fe224
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T19:02:11.519Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: e1544a28-dbec-4978-8156-317bffe40e81
+requestDigest: a5bc7606ca8fae1dc21ab3e1d5f421e0cb2f05d0b123fb45e5e57623cf1ec143
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. Two minor findings, nothing blocking.
+
+    ## Reviewed
+    The whole commit 425415e2 (31 files, all in `tests/NEvo.Booking.Tests`) against task.md, AC5, AC8, AC10, AC13 and the testing guide. No production code changed.
+
+    - AC13, names: all 233 test methods have three parts. The new check sees facts, theories and the SQL Server attributes, private methods included, and its theory shows that it refuses two, four and empty parts.
+    - AC13, phases: a script found a phase comment for Act and for Assert (or Act & Assert) in all 233 methods, and no empty phase. I read every changed test: the new names say what the tests check.
+    - AC8: only names, phase comments, block bodies and helpers changed. No assertion or `InlineData` of a test was removed. The shared `ARoomAsync` and `ShouldBeAsync` do the same as the removed private copies. In `ServiceHostTests` two setups now wait for `Contain` in place of `Equal`; the tests do not check that. So no mapping table is needed.
+    - Against the state before the Specification (fbbb95f1): every test method of then was still there before this Task, one of them renamed (`ADomain_ReferencesOnlyLanguageExt`).
+    - Old test names are left only in documents of the Specifications, as history.
+
+    ## Checks I ran
+    - `dotnet test tests/NEvo.Booking.Tests` filtered to TestNamingTests, ServiceHostTests and the Domain tests (naming check, changed setups): 101 passed, 0 failed, 0 skipped.
+    - `--list-tests`: 418 cases, as reported.
+
+    ## Evidence I accepted from the implementer, not repeated
+    `dotnet build`, both passes of `NEvo.Booking.Tests`, the full `dotnet test`, the front-end commands, and AC10 on Docker Compose and Aspire. The Compose screens were driven by a script in a browser, which covers make, confirm, change and cancel as task.md asks.
+
+    ## Open risks
+    - `Outbox_MissingTable_FailsPublishingRequestsAndDeliversLater` failed once in the implementer's runs (note 872c8233). This Task changed only its name and comments, and `Services/` had no change earlier in this Specification. The cause in the note (a delivery already under way when the table is renamed) fits the code but is not proven. The test can fail again in CI.
+    - `testing-strategy.md` still says that phase comments are not needed; the new rule is planned in Task update-framework-and-ddd-reference-docs.
+
+    ## Not covered
+    No person looked at the screens, and the failure sections of the walkthrough (stopping services) were not run. I did not start Compose or Aspire.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Booking.Tests/Monolith/EmbeddedIamTests.cs:235
+        severity: minor
+        text: 'In Management_WithoutAnMfaSession_IsForbidden the lines 235 to 237 (enrollment, sign-in with the second factor and the token of the administrator) stand under "// Assert" but are setup for the next part, so the phase comment misleads the reader. Expected fix: move the following "// Arrange" from line 239 above line 235.'
+      - id: F2
+        change: raised
+        place: tests/NEvo.Booking.Tests/Services/ServiceDispatchTests.cs:89
+        severity: minor
+        text: "Dispatch_CommandOfAUserFromAService_IsForbidden still writes out what the shared FailureSteps.ARoomAsync now does: register a room and wait until Availability knows it. The same steps were replaced in ServiceHostTests, so one copy is left to keep in step. Expected fix: use `await _system.ARoomAsync()` here too."

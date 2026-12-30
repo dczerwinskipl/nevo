@@ -1,0 +1,60 @@
+id: ddd-building-blocks-fundation
+key: nevo-8
+title: Ddd building blocks fundation
+priority: 10
+created: 2026-12-30
+spec_id: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+archetype:
+  id: architecture
+  version: 1
+  requirements:
+    - documentType: overview
+      minCount: 1
+    - documentType: solution-options
+      minCount: 1
+    - documentType: decisions
+      minCount: 1
+    - documentType: architecture
+      minCount: 1
+documents:
+  - authoring:
+      state: draft
+      generation: f9144f830e66dc6d73f8f2696658642d7d08e1314b24a7bff24abc4b93647240
+    id: overview
+    path: overview.md
+    type: overview
+    baselineRevision: da27ff6b278d7d4d6963c980f904f33e2134720636bcb9a8f1cfe8ccd67217be
+  - authoring:
+      state: draft
+      generation: 5da9f86ef38edcd32d331fa07e695889afb0588beed40cef525ef546b3e88e87
+    id: solution-options
+    path: solution-options.md
+    type: solution-options
+    baselineRevision: edd4c00a30572eaeb50580242d45322965b77442d92fdff6b69cb6e366dfd3d9
+  - authoring:
+      state: draft
+      generation: e0aa18996fbf273613b39add34853da51c5856b6a65d03ef0d5c541c73feeea7
+    id: decisions
+    path: decisions.md
+    type: decisions
+    baselineRevision: b96ac27b4954a6124e052731edc36875819c9526ea66594e05abe77491f94adf
+  - authoring:
+      state: draft
+      generation: 4ec0688118abe59288399bc7a7fe52170999703646ef2c17da7569650afffe14
+    id: architecture
+    path: architecture.md
+    type: architecture
+    baselineRevision: 6d89fef4e73efa64723be168ff01ae5e6ffeded2e9f0a7c15f24760583ad70fd
+  - authoring:
+      state: draft
+      generation: ca3dcabed3bf0d5a36e6d54941717216f34be1e03fee7eaa1eee56aa51e2ac9e
+    id: api-draft
+    path: api-draft.md
+    type: api-draft
+    baselineRevision: 80be6eed1128881153421d90f2605b030cd23cef5fc27047c81bac617b46bd35
+  - authoring:
+      state: draft
+      generation: 5abacdc7d24b05efac6b0fb6f3ab63bf6ee01d533976e19ffc0a2dbca8de4a1c
+    id: note
+    path: code-readability.md
+    type: note

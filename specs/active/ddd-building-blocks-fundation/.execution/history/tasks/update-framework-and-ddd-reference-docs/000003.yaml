@@ -1,0 +1,115 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: update-framework-and-ddd-reference-docs
+kind: attempt
+step: implement
+attempt: 2
+sequence: 3
+startedAt: 2026-12-30T19:07:56.770Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 37e2b20e-cd51-4304-8b00-f52fad2e97e6
+hostData:
+  kind: agent-attempt
+  attemptId: 0aaf0e6e-7827-4630-8fd3-3f95a56cbf99
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 40308c95d76dd1819fa4e6f5f4b0f6360824403d1f6323799dcb7fd5f0914d90
+  launch:
+    session: reuse
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T19:08:23.079Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 37e2b20e-cd51-4304-8b00-f52fad2e97e6
+requestDigest: b3d166e1f4adacbd56860e622d2f4d903b14683d70c9cb8e0971c2c5c4fadcfc
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: "Fixed F1 to F4 (documentation only, three files: event-sourcing.md, NEvo.Messaging.Ddd.md, NEvo.Messaging.md). nevo-specflow docs check: OK, 73 documents, index current. git diff --check: clean. No line number references are left in event-sourcing.md. dotnet build and dotnet test not run (docs only)."
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: addressed
+        text: The authorization section of event-sourcing.md now names all four project references (NEvo.Ddd, NEvo.Messaging.Cqrs, NEvo.Messaging.Ddd, NEvo.Messaging) and still says there is none to NEvo.Messaging.Authorization.
+      - id: F2
+        change: addressed
+        text: Removed all 16 line numbers from event-sourcing.md, including those that were still right, so that none goes stale again. File and member names stay.
+      - id: F3
+        change: addressed
+        text: The Dispatch section of NEvo.Messaging.Ddd.md now says that joining ends when the mapping is done, and that an in-process integration event handler which dispatches the same aggregate starts a dispatch of its own with its own count of 32 rounds.
+      - id: F4
+        change: addressed
+        text: NEvo.Messaging.md now says it depends on NEvo.Core and NEvo.Transactions.

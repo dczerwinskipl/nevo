@@ -19,6 +19,8 @@
     <InternalsVisibleTo Include="NEvo.Audit.EntityFramework" />
     <!-- Inbox/outbox participation maps EF-layer failures with the same exception mapper as EfTransactionProvider. -->
     <InternalsVisibleTo Include="NEvo.Messaging.EntityFramework" />
+    <!-- The check for undispatched domain events reads the registered contexts and those of the active transaction. -->
+    <InternalsVisibleTo Include="NEvo.Ddd.EntityFramework" />
   </ItemGroup>
 
 </Project>

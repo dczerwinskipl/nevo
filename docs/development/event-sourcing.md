@@ -31,7 +31,7 @@ executor lifecycle, Primary/Fallback roles, decision-method parameter injection,
 aggregate-aware authorization, and the typed 403 mapping are all safe to build on. The
 **persistence layer stays experimental** — the only `IEventStreamStore` implementation
 is an in-memory `FakeEventStore`
-(`src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs:12-81`); no real
+(`src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs`); no real
 PostgreSQL/Marten/Kurrent-style provider ships in this repository. Do not use the
 absence of a real provider as a reason to redesign the command-handling API surface — a
 real `IEventStreamStore` provider is expected to implement the existing contract, not
@@ -46,7 +46,7 @@ implementation architecture instead, deliberately not task-oriented guidance.
 `NEvo.Ddd.EventSourcing` gives an aggregate two things to implement and nothing else: a
 **decider** (command [+ current state] → domain events) and an **evolver** (state +
 event → next state). Everything else — loading/replaying a stream, resolving which
-decision/evolution method applies, appending, and publishing — is this package's job.
+decision/evolution method applies, appending, and dispatching — is this package's job.
 Decider-backed commands dispatch through the normal `NEvo.Messaging` pipeline exactly
 like any other command; this package supplies `IMessageHandlerProvider`/
 `IMessageHandlerFactory` implementations, not a parallel dispatch path.
@@ -54,7 +54,7 @@ like any other command; this package supplies `IMessageHandlerProvider`/
 ## The executor: shared lifecycle, convention-agnostic
 
 `EventSourcedCommandExecutor.ExecuteAsync`
-(`src/NEvo.Ddd.EventSourcing/Executing/EventSourcedCommandExecutor.cs:11-24`) is the one
+(`src/NEvo.Ddd.EventSourcing/Executing/EventSourcedCommandExecutor.cs`) is the one
 lifecycle both ways of handling a command (below) go through:
 
 ```
@@ -62,17 +62,17 @@ load (IAggregateRepository.LoadAggregateAsync)
   -> aggregate-aware authorization (IAggregateAuthorization.AuthorizeAsync)
   -> decide (a Func<Option<TAggregate>, EitherAsync<...>> supplied by the caller)
   -> append (IAggregateRepository.AppendEventsAsync, ExpectedStreamState computed by the executor)
-  -> synchronous publish (IEventPublisher, one event at a time, first failure short-circuits)
+  -> synchronous dispatch (IDomainEventDispatcher: domain event handlers, then mappings and mappers)
 ```
 
 `decide` is a delegate parameter, not something the executor derives itself — this is
 what makes the executor equally usable by the aggregate-method convention
 (`DeciderCommandHandler.HandleAsync` supplies `decider.DecideAsync` as `decide`,
-`src/NEvo.Ddd.EventSourcing/Handling/DeciderCommandHandler.cs:19-28`) and by an explicit
+`src/NEvo.Ddd.EventSourcing/Handling/DeciderCommandHandler.cs`) and by an explicit
 `IEventSourcedCommandHandler<...>` (`EventSourcedCommandHandlerAdapter` supplies
 `handler.HandleAsync` as `decide`,
-`src/NEvo.Ddd.EventSourcing/Handling/EventSourcedCommandHandlerAdapter.cs:39-45`). Both
-routes get load/authorize/append/publish for free and neither can bypass the aggregate-
+`src/NEvo.Ddd.EventSourcing/Handling/EventSourcedCommandHandlerAdapter.cs`). Both
+routes get load/authorize/append/dispatch for free and neither can bypass the aggregate-
 aware authorization hook.
 
 **The executor performs no reflection and no state-method discovery itself** — that
@@ -86,35 +86,42 @@ today** — this is a documented compatibility property of the boundary, not an 
 feature (see "Compatibility constraints for future work").
 
 **Expected-stream-state mapping.** The executor derives `ExpectedStreamState` from the
-loaded state it already has, once, in `AppendAndPublish`
-(`EventSourcedCommandExecutor.cs:28-45`): `None -> ExpectedStreamState.NoStream`,
+loaded state it already has, once, in `AppendAndDispatch`
+(`EventSourcedCommandExecutor.cs`): `None -> ExpectedStreamState.NoStream`,
 `Some(loaded) -> ExpectedStreamState.Exact(loaded.Version)`
 (`src/NEvo.Ddd.EventSourcing/ExpectedStreamState.cs`). Every way of handling a command
 gets this mapping identically because all of them go through this one executor — none
 constructs an `ExpectedStreamState` by hand, and no call site anywhere uses a bare
 integer literal to mean "create."
 
-**Append-before-publish ordering** is enforced structurally, not by convention: append
-happens first inside `AppendAndPublish`, and publish only runs if append returned
-`Right` (LanguageExt `EitherAsync`'s `from`/`select` short-circuits on the first `Left`).
-A synchronous downstream handler triggered by the same command's publish therefore always
-sees the just-appended state if it reloads the aggregate.
+### Dispatch after the append
 
-**Publish requires `Event`.** `IAggregateEvent<TAggregate, TId>` alone only guarantees a
-`StreamId` — nothing stops a hand-written type from implementing it without deriving
-from `NEvo.Messaging.Events.Event`. The aggregate-method convention rejects this at
-discovery time (`RequireEventDerivedType`, next section); an explicit
-`IEventSourcedCommandHandler<...>` has no such compile/discovery-time check, so
-`PublishAllAsync` (`EventSourcedCommandExecutor.cs:52-79`) checks again at publish time
-and fails with a clear `InvalidOperationException` naming the offending type, rather
-than an unchecked cast blowing up opaquely.
+**Append-before-dispatch ordering** is enforced structurally: the append happens first inside `AppendAndDispatch`, and the
+dispatch only runs if it returned `Right`. A handler that reloads the aggregate therefore sees the just-appended state. A
+failed handler makes the command fail, but events in a store outside the transaction **stay stored**, as with the in-memory
+store; a durable store has to take part in the NEvo transaction.
+
+**Events are plain and private.** `IAggregateEvent<TAggregate, TId>` extends `IDomainEvent`. The executor calls
+[`IDomainEventDispatcher.DispatchAsync<TAggregate>`](../reference/packages/NEvo.Messaging.Ddd.md#dispatch) with the events:
+`IDomainEventHandler<T>` handlers run, and what other contexts hear is an integration event of
+`AddIntegrationEventMapping` or an `IIntegrationEventMapper<TAggregate>`. `AddEventSourcing` registers the dispatcher
+without the transaction and check rules of `AddDomainEvents()`. Events have no `Id` or `CreatedAt`: business values are
+properties of the event, technical ones belong to the record of the store.
+
+**Refusals.** An event that derives from `Event` (the old form) is refused in three places: at start for every aggregate
+registered with `AddEventSourcing` (`EventSourcingStartupValidator`, and also when deciders and evolvers are built), by the
+executor before it stores anything, which covers handwritten handlers, and by the dispatcher. A mapping or mapper for a
+state of a registered aggregate (a derived class) would never run and is refused by `StateRegistrationCheck`, at start and,
+without a Generic Host, when the executor is created. The
+[package reference](../reference/packages/NEvo.Ddd.EventSourcing.md#migrating-from-published-aggregate-events) has the
+migration table.
 
 ## Convention discovery: `AggregateDecider`/`AggregateEvolver`
 
 `AggregateDecider` (`src/NEvo.Ddd.EventSourcing/Deciding/AggregateDecider.cs`) is the
 current implementation of **two distinct public roles**, registered as two separate
 singletons of the same concrete type
-(`src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs:136-137`) rather than one
+(`src/NEvo.Ddd.EventSourcing/ServiceCollectionExtensions.cs`) rather than one
 instance shared via a factory alias:
 
 - `IAggregateMethodDecider` — the stable capability an explicit
@@ -125,13 +132,13 @@ instance shared via a factory alias:
   method convention's own `DeciderCommandHandler` resolves through.
 
 Both roles resolve through the same `GetDeciderDelegate` → `MostSpecificCandidateResolver.Resolve`
-path (`AggregateDecider.cs:36-54`, `src/NEvo.Ddd.EventSourcing/MostSpecificCandidateResolver.cs`):
+path (`AggregateDecider.cs`, `src/NEvo.Ddd.EventSourcing/MostSpecificCandidateResolver.cs`):
 candidates are already filtered to "declaring type is assignable from the runtime
 aggregate type," then the most-specific declaring type wins; two or more candidates tied
 at the most-specific level — including two candidates sharing the exact same declaring
 type — fail deterministically, naming every tied candidate. Enumeration order is never a
 tiebreaker. `AggregateEvolver.GetEvolverDelegate`
-(`src/NEvo.Ddd.EventSourcing/Evolving/AggregateEvolver.cs:40-58`) uses the identical
+(`src/NEvo.Ddd.EventSourcing/Evolving/AggregateEvolver.cs`) uses the identical
 resolver for evolution methods.
 
 **Discovery** (`AggregateDeciderExtractor.ExtractDeciders`,
@@ -140,14 +147,13 @@ assignable to a registered aggregate root type, `DeclaredOnly` (so an inherited 
 method is not re-extracted once per subclass, which would otherwise produce spurious
 same-declaring-type ties three or more levels deep), for public methods whose return
 type is `Either<Exception, IEnumerable<TEvent>>` where `TEvent` implements
-`IAggregateEvent<,>`. A candidate whose event type implements `IAggregateEvent<,>` but
-does not derive from `Event` fails loudly at discovery time
-(`RequireEventDerivedType`, `AggregateDeciderExtractor.cs:54-67`) instead of being
-silently excluded and failing later at publish. A `static` method with no aggregate
+`IAggregateEvent<,>`. A candidate whose event derives from `Event` fails loudly at
+discovery time (`MessageEvents.ThrowOnMessageEvent`), also in `AggregateEvolverExtractor`.
+A `static` method with no aggregate
 instance is the creation decider — only invoked when no aggregate currently exists;
 an instance method is invoked against the rehydrated instance. The command must be the
 method's first parameter; a command parameter present but not first is a discovery-time
-error (`AggregateDeciderExtractor.cs:92-99`), not a silent skip.
+error (`AggregateDeciderExtractor.cs`), not a silent skip.
 
 `AggregateDeciderProvider`/`EvolverRegistry` build the `Type -> candidates` dictionaries
 once, from `AggregateExtractorConfiguration.AggregateTypes` (populated by
@@ -171,7 +177,7 @@ project reference). `AggregateDecider` constructs one resolver instance per
 `AggregateDecider` (itself a singleton) but the resolver reads the *current invocation's*
 scope on every call, not a value captured once at construction — this is what lets a
 singleton-held resolver still observe the current request's DI scope instead of the root
-container (`AggregateDecider.cs:20-24`).
+container (`AggregateDecider.cs`).
 
 This stays inside `AggregateDeciderExtractor`/`AggregateDecider`/`AggregateDeciderProvider`
 — the convention's own discovery/invocation path — rather than the shared executor,
@@ -180,7 +186,7 @@ of "how the convention invokes a decision method," not part of the executor's ge
 lifecycle.
 
 **Resolution order and failure semantics** (`AggregateDeciderExtractor.ResolveArguments`,
-`AggregateDeciderExtractor.cs:180-202`): argument `0` is always the command; each
+`AggregateDeciderExtractor.cs`): argument `0` is always the command; each
 subsequent parameter is resolved in declaration order via
 `parameterResolver.Resolve(parameters[index])`, short-circuiting to `Left` on the first
 failure. The decision method is **never invoked** unless every declared parameter
@@ -193,13 +199,13 @@ method is already running. `DecisionMethodParameterResolver.Resolve` distinguish
 failure modes, each producing a `DecisionMethodParameterResolutionException`
 (`src/NEvo.Ddd.EventSourcing/Deciding/DecisionMethodParameterResolutionException.cs`):
 no current message context available, resolving/activating the service threw, or no
-service is registered for that type (`DecisionMethodParameterResolver.cs:14-40`). A
+service is registered for that type (`DecisionMethodParameterResolver.cs`). A
 service that resolves successfully as a *type* but only discovers it has no meaningful
 value once something inside the decision method reads it is explicitly not this
 package's concern to prevent generically — it is the concrete dependency's own
 responsibility to fail during construction/activation, not lazily. `ICurrentIdentity`
 (below) is the concrete example of this invariant.
-`AggregateDeciderExtractor.Invoke` (`AggregateDeciderExtractor.cs:165-178`) unwraps
+`AggregateDeciderExtractor.Invoke` (`AggregateDeciderExtractor.cs`) unwraps
 `TargetInvocationException` from the reflection call so such a failure — should a
 dependency violate the invariant — surfaces as the same typed `Left` shape the resolver
 itself uses, never an uncontrolled reflection exception escaping the call.
@@ -230,7 +236,7 @@ to pick the applicable state-specific method at execution time. Registering one 
 per description would instead produce several competing `Fallback` candidates for what
 is really a single convention route — the grouping exists specifically to prevent that.
 Every handler this provider creates has `Role = HandlerRole.Fallback`
-(`DeciderCommandHandlerProvider.cs:34`).
+(`DeciderCommandHandlerProvider.cs`).
 
 **An explicit `IEventSourcedCommandHandler<TCommand, TAggregate, TId>`**
 (`src/NEvo.Ddd.EventSourcing/Handling/IEventSourcedCommandHandler.cs`). Adapted by
@@ -271,10 +277,10 @@ Two distinct interfaces, `src/NEvo.Ddd.EventSourcing/IAggregateRepository.cs`:
   collapsed into the same `(events: [], version: 0)` shape, and a store implementation
   must not create a backing entry merely by being read (`FakeEventStore` fixes exactly
   this — reading a nonexistent key returns `None` without a `TryGetValue`-triggered
-  side effect, `ServiceCollectionExtensions.cs:61-80`).
+  side effect, `ServiceCollectionExtensions.cs`).
 - **`IAggregateRepository`** — composes an `IEventStreamStore` with `IEvolverRegistry` to
   load and rehydrate an aggregate to its current state *and* observed version
-  (`AggregateRepository.LoadAggregateAsync`, `IAggregateRepository.cs:52-60`), and to
+  (`AggregateRepository.LoadAggregateAsync`, `IAggregateRepository.cs`), and to
   append new events. Application code (explicit handlers, query handlers) depends on
   `IAggregateRepository`, never `IEventStreamStore` directly.
 
@@ -290,7 +296,7 @@ concurrency-conflict contract described below.
 `Either<Exception, Unit>.Left`, **never thrown**. It derives from
 [`ConcurrencyConflictException`](../reference/packages/NEvo.Transactions.md#concurrency-conflicts),
 so it is also an `InvalidOperationException` and is never retried by a transaction. `FakeEventStore.AppendEventsAsync`
-(`ServiceCollectionExtensions.cs:28-59`) is the concrete, current demonstration: the
+(`ServiceCollectionExtensions.cs`) is the concrete, current demonstration: the
 version check and mutation happen under one lock as a single atomic unit — a
 `TryGetValue -> compare -> mutate` sequence is not safe under concurrent access alone,
 and `List<dynamic>` itself is not thread-safe for concurrent mutation, so both the read
@@ -299,7 +305,7 @@ and the write side of the check must share the same critical section.
 **Append/flush/commit** is a storage-contract ordering guarantee, not an EF-specific
 implementation note: when append completes successfully, the appended event is visible
 to synchronous downstream processing inside the same supported consistency boundary —
-the executor publishes only after a successful append (enforced structurally, see
+the executor dispatches only after a successful append (enforced structurally, see
 above). If a concrete provider needs an explicit flush/save to satisfy that guarantee,
 the provider performs it before its own append call returns — the same pattern
 `EntityFrameworkMessageInbox`/`EntityFrameworkMessageOutbox` already use for their own
@@ -314,7 +320,7 @@ ownership" already states for inbox/outbox.
 Two layers, never crossing the `NEvo.Ddd.EventSourcing` → `NEvo.Messaging.Authorization`
 package boundary — confirmed directly against
 `src/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.csproj`'s `ProjectReference` entries
-(`NEvo.Messaging.Cqrs`, `NEvo.Messaging` only; **no** reference to
+(`NEvo.Ddd`, `NEvo.Messaging.Cqrs`, `NEvo.Messaging.Ddd` and `NEvo.Messaging`; **no** reference to
 `NEvo.Messaging.Authorization`):
 
 ```
@@ -325,7 +331,7 @@ Messaging pipeline (NEvo.Messaging.Authorization, before the executor runs at al
 Event Sourcing execution (NEvo.Ddd.EventSourcing, the executor's own hook):
   load/rehydrate
   IAggregateAuthorization<TCommand,TAggregate,TId>.AuthorizeAsync   <- the one hook
-  decide / append / publish
+  decide / append / dispatch
 ```
 
 `PermissionEnforcementMiddleware` collects **both** the `[RequirePermission<T>]` attributes
@@ -359,7 +365,7 @@ construction**, throwing `IdentityUnavailableException` immediately if none is a
 Combined with the required-contextual-dependency invariant above: a missing identity becomes a
 decision-method parameter-*resolution* failure (the DI activation itself throws, which
 `DecisionMethodParameterResolver.Resolve`'s `catch` converts to a typed `Left`,
-`DecisionMethodParameterResolver.cs:23-31`) before the decision method is ever entered —
+`DecisionMethodParameterResolver.cs`) before the decision method is ever entered —
 never a value the aggregate code has to null-check, and never a substitute for the two
 authorization layers above (it answers "who," not "are they allowed").
 
@@ -377,7 +383,7 @@ authentication/authorization gate returns 401 first, before any NEvo check runs.
 
 ## Query and read side
 
-`RequireSome<TLeft, TRight>` (`src/NEvo.Core/EitherAsyncExtensions.cs:15-21`) turns
+`RequireSome<TLeft, TRight>` (`src/NEvo.Core/EitherAsyncExtensions.cs`) turns
 `EitherAsync<TLeft, Option<TRight>>` into `EitherAsync<TLeft, TRight>` in one step: an
 existing `Left` passes through unchanged, `Some` becomes `Right`, `None` becomes a
 `Left` built from the caller-supplied factory. It replaced an older, more confusingly
@@ -397,9 +403,9 @@ from `IAggregateRepository` rather than left half-implemented (it previously thr
 
 Three concerns, kept distinct, none conflated:
 
-1. **Domain event** — e.g. `DocumentApproved`, deriving from `Event : Message`. No
-   storage revision, provider serialization metadata, or global log position was added
-   to it.
+1. **Domain event** — e.g. `DocumentApproved`, a plain `IDomainEvent` record. No id,
+   creation time, storage revision, provider serialization metadata, or global log position
+   is added to it.
 2. **Runtime message-processing context** — `IMessageContext`/`MessageContextHeaders`,
    already carrying correlation id, causation id, and headers. The executor may access
    `IMessageContext` because it participates in the messaging lifecycle.

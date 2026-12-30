@@ -32,8 +32,7 @@ public class AmbiguityResolutionTests
         // ReviewableDocument is a subtype of EditableDocument, so it is strictly more
         // specific and must win over EditableDocument's own Change decider.
         result.Should().BeRight().Which.Should().BeEquivalentTo(
-            [new DocumentChanged(id, "NewData-Reviewable")],
-            options => options.Excluding(e => e.Id).Excluding(e => e.CreatedAt)
+            [new DocumentChanged(id, "NewData-Reviewable")]
         );
     }
 

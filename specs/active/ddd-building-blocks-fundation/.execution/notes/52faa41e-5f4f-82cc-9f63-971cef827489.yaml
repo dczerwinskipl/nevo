@@ -1,0 +1,22 @@
+schemaVersion: 1
+id: 52faa41e-5f4f-82cc-9f63-971cef827489
+kind: issue
+title: Leftover test project file tests/NEvo.Ddd.EventSourcing
+body: |-
+  `tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj` is a leftover. The folder holds only this project file, no test code. `NEvo.sln` contains the real project of the same name in `tests/NEvo.Ddd.EventSourcing.Tests`. The leftover compiles nothing, but two project files with one name are easy to mix up.
+
+  Suggestion: delete the folder when the event sourcing tests are touched.
+source:
+  step: requirements
+  stepTitle: Gather requirements & impact
+  attempt: 1
+  attemptId: ffa6376a-1403-4cb0-b226-0b98ab2fc916
+  sessionId: 82ee5cd0-95d9-411f-8f7d-2d0c1e4bb9c9
+target: {}
+refs:
+  - path: tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
+createdAt: 2026-12-30T08:03:28.990Z
+actor:
+  archetype: spec-writer
+  provider: claude
+  model: opus

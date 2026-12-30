@@ -38,6 +38,10 @@ public static class RoomApi
     public static async Task ShouldBeOkAsync(this HttpResponseMessage response) =>
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
 
+    /// <summary>The text of a problem answer.</summary>
+    public static async Task<string> ProblemDetailAsync(this HttpResponseMessage response) =>
+        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("detail").GetString()!;
+
     public static async Task ShouldBeRefusedAsync(this HttpResponseMessage response, string code)
     {
         var body = await response.Content.ReadAsStringAsync();

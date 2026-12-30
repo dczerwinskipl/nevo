@@ -1,0 +1,46 @@
+schemaVersion: 1
+id: migrate-booking-reservations
+title: Migrate Booking Reservations module to DDD building blocks
+type: implementation
+status: ready
+dependsOn:
+  - create-nevo-ddd-ef
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: overview
+    section: constraints
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: order-in-the-booking-handlers
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: typed-ids
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: domain-project-only-nevo-ddd
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: module-handler-mapper-registration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: typed-ids-in-ef-core-and-permissions
+    required: true
+  - kind: path
+    path: examples/BookingSystem/NEvo.Booking.Reservations/ScreenReservationQueries.cs
+    required: true
+  - kind: path
+    path: tests/NEvo.Booking.Tests/ModuleReferenceTests.cs
+    required: true

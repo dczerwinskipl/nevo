@@ -1,0 +1,40 @@
+schemaVersion: 1
+id: update-docs-for-consolidated-examples-and-pr-summary
+title: Update docs for consolidated examples, batch mappers, template fix, and PR summary
+type: documentation
+status: ready
+dependsOn:
+  - consolidate-examples-and-fix-review-tests
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 4
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: compatibility-migration-notes
+    required: true
+  - kind: project-document
+    id: development.testing
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    required: true
+  - kind: path
+    path: docs/templates/guide-doc-template.md
+    required: true
+  - kind: path
+    path: README.md
+    required: true

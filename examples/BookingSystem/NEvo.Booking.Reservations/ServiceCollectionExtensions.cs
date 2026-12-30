@@ -17,6 +17,9 @@ public static class ReservationsServiceCollectionExtensions
             .Validate(o => o.TimeToConfirm > TimeSpan.Zero, "The time to confirm a reservation must be positive.")
             .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
+        services.AddDomainEvents();
+        services.AddDomainEventCheck<ReservationsDbContext>();
+        services.AddReservationIntegrationEvents();
         return services.Configure<MessageHandlerExtractorConfiguration>(extractor =>
         {
             extractor.Handlers.Add(typeof(ReserveRoomHandler));

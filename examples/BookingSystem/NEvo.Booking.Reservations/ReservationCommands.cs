@@ -3,12 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NEvo.Authorization;
 using NEvo.Booking.Availability.Contracts;
-using NEvo.Booking.Reservations.Contracts;
 using NEvo.Booking.Reservations.Domain;
-using NEvo.Core;
 using NEvo.Messaging.Context;
 using NEvo.Messaging.Cqrs.Commands;
-using NEvo.Messaging.Events;
+using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Outbox;
 using static LanguageExt.Prelude;
 
@@ -42,76 +40,88 @@ public sealed class ReserveRoomHandler(
 {
     public async Task<Either<Exception, Unit>> HandleAsync(ReserveRoom command, IMessageContext context, CancellationToken cancellationToken)
     {
-        if (await db.Reservations.AnyAsync(reservation => reservation.Id == command.ReservationId, cancellationToken))
+        var id = new ReservationId(command.ReservationId);
+        if (await db.Reservations.AnyAsync(reservation => reservation.Id == id, cancellationToken))
         {
             return Refusals.ReservationAlreadyMade.ToException();
         }
 
-        var holdId = Guid.NewGuid();
+        var holdId = new HoldId(Guid.NewGuid());
         var timeToConfirm = options.Value.TimeToConfirm;
         return await Period.Create(command.Start, command.End)
             .Bind(period => Reservation.Reserve(
-                command.ReservationId, command.HotelId, command.RoomId, period, holdId, timeToConfirm, clock.GetUtcNow()))
-            .MapLeft(RefusalTranslation.ToException)
-            .BindAsync(async reservation =>
-            {
-                db.Reservations.Add(reservation);
-                await db.SaveChangesAsync(cancellationToken);
+                id, new HotelId(command.HotelId), new RoomId(command.RoomId), period, holdId, timeToConfirm, clock.GetUtcNow()))
+            .MapLeft(RefusalExtensions.ToException)
+            .BindAsync(reservation => SaveAndHoldAsync(reservation, timeToConfirm, cancellationToken));
+    }
 
-                // The other module is asked last.
-                return await commands.HoldAsync(
-                    new HoldRoom(holdId, reservation.Id, reservation.HotelId, reservation.RoomId, command.Start, command.End, timeToConfirm),
-                    () => UnitExt.DefaultEitherTask,
-                    cancellationToken);
-            });
+    private async Task<Either<Exception, Unit>> SaveAndHoldAsync(
+        Reservation reservation, TimeSpan timeToConfirm, CancellationToken cancellationToken)
+    {
+        db.Reservations.Add(reservation);
+        await db.SaveChangesAsync(cancellationToken);
+
+        // The other module is asked last.
+        var hold = reservation.AskToHold(reservation.HoldId, reservation.Period, timeToConfirm);
+        return await commands.DispatchAsync(hold, cancellationToken)
+            .ReleaseOnFailureAsync(hold, commands);
     }
 }
 
 public sealed class ChangeReservationPeriodHandler(
-    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IEventPublisher events,
+    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IDomainEventDispatcher domainEvents,
     IOptions<ReservationOptions> options, TimeProvider clock)
     : ICommandHandler<ChangeReservationPeriod>
 {
-    public Task<Either<Exception, Unit>> HandleAsync(ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken)
-    {
-        var holdId = Guid.NewGuid();
-        var timeToConfirm = options.Value.TimeToConfirm;
-        return authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+    public Task<Either<Exception, Unit>> HandleAsync(ChangeReservationPeriod command, IMessageContext context, CancellationToken cancellationToken) =>
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => Period.Create(command.Start, command.End)
-                .Bind(period => reservation.ProposePeriod(period, holdId, timeToConfirm, clock.GetUtcNow()))
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(earlier => db.SaveReservationAsync(cancellationToken)
-                    // The new period is held before an earlier proposal is given up. The other way round, a proposal that shares
-                    // a day with the earlier one would be accepted in one host and refused between services.
-                    .BindAsync(_ => commands.HoldAsync(
-                        new HoldRoom(holdId, reservation.Id, reservation.HotelId, reservation.RoomId, command.Start, command.End, timeToConfirm),
-                        () => events.GiveUpAsync(reservation.Id, earlier, cancellationToken),
-                        cancellationToken))));
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(period => ProposeAsync(reservation, period, cancellationToken)));
+
+    private Task<Either<Exception, Unit>> ProposeAsync(Reservation reservation, Period period, CancellationToken cancellationToken)
+    {
+        var holdId = new HoldId(Guid.NewGuid());
+        var timeToConfirm = options.Value.TimeToConfirm;
+        var hold = reservation.AskToHold(holdId, period, timeToConfirm);
+
+        return reservation.ProposePeriod(period, holdId, timeToConfirm, clock.GetUtcNow())
+            .MapLeft(RefusalExtensions.ToException)
+            .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
+            .BindAsync(_ => HoldAndGiveUpEarlierAsync(hold, reservation, cancellationToken));
     }
+
+    // The new period is held before an earlier proposal is given up. The other way round, a proposal that shares a day with the
+    // earlier one would be accepted in one host and refused between services.
+    private Task<Either<Exception, Unit>> HoldAndGiveUpEarlierAsync(
+        HoldRoom hold, Reservation reservation, CancellationToken cancellationToken) =>
+        commands.DispatchAsync(hold, cancellationToken)
+            .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken))
+            .ReleaseOnFailureAsync(hold, commands);
 }
 
-public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, ReservationsDbContext db, IEventPublisher events)
+public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, ReservationsDbContext db, IDomainEventDispatcher domainEvents)
     : ICommandHandler<WithdrawPeriodChange>
 {
     public Task<Either<Exception, Unit>> HandleAsync(WithdrawPeriodChange command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => reservation.WithdrawProposal()
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(withdrawn => db.SaveReservationAsync(cancellationToken)
-                    .BindAsync(_ => events.GiveUpAsync(reservation.Id, withdrawn, cancellationToken))));
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
+                .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken)));
 }
 
 public sealed class ConfirmReservationHandler(
-    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IEventPublisher events)
+    IAuthorizer authorizer, ReservationsDbContext db, ICommandDispatcher commands, IDomainEventDispatcher domainEvents)
     : ICommandHandler<ConfirmReservation>
 {
     public Task<Either<Exception, Unit>> HandleAsync(ConfirmReservation command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => reservation.Confirm()
-                .MapLeft(RefusalTranslation.ToException)
-                .BindAsync(confirmation => db.SaveReservationAsync(cancellationToken)
-                    .BindAsync(_ => events.GiveUpAsync(reservation.Id, confirmation.GivenUpHoldId, cancellationToken))
-                    .BindAsync(_ => ConfirmClaimAsync(new ConfirmClaim(confirmation.HoldId), cancellationToken))));
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
+                .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken))
+                .BindAsync(_ => ConfirmClaimAsync(new ConfirmClaim(reservation.HoldId.Value), cancellationToken)));
 
     private async Task<Either<Exception, Unit>> ConfirmClaimAsync(ConfirmClaim ask, CancellationToken cancellationToken)
     {
@@ -124,15 +134,15 @@ public sealed class ConfirmReservationHandler(
     }
 }
 
-public sealed class CancelReservationHandler(IAuthorizer authorizer, ReservationsDbContext db, IEventPublisher events)
+public sealed class CancelReservationHandler(IAuthorizer authorizer, ReservationsDbContext db, IDomainEventDispatcher domainEvents)
     : ICommandHandler<CancelReservation>
 {
     public Task<Either<Exception, Unit>> HandleAsync(CancelReservation command, IMessageContext context, CancellationToken cancellationToken) =>
-        authorizer.LoadForChangeAsync(db, command.ReservationId, cancellationToken)
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), cancellationToken)
             .BindAsync(reservation => reservation.Cancel()
-                .MapLeft(RefusalTranslation.ToException)
+                .MapLeft(RefusalExtensions.ToException)
                 .BindAsync(_ => db.SaveReservationAsync(cancellationToken))
-                .BindAsync(_ => events.PublishAsync(new ReservationCancelled(reservation.Id), cancellationToken)));
+                .BindAsync(_ => domainEvents.DispatchAsync(reservation, cancellationToken)));
 }
 
 internal static class HoldingARoom
@@ -140,14 +150,18 @@ internal static class HoldingARoom
     // The cleanup has a time of its own: the one of the request may be over, which can be why it failed.
     private static readonly TimeSpan CleanupTime = TimeSpan.FromSeconds(5);
 
+    /// <summary>What Availability is asked, so that nobody else gets the room in this period.</summary>
+    public static HoldRoom AskToHold(this Reservation reservation, HoldId holdId, Period period, TimeSpan duration) => new(
+        holdId.Value, reservation.Id.Value, reservation.HotelId.Value, reservation.RoomId.Value, period.Start, period.End, duration);
+
     /// <summary>
-    /// Holds the room, then runs <paramref name="then"/>. An error of either releases the hold, also when no answer says whether
-    /// there is one, and the first error is returned. A release that fails changes nothing: the hold ends by itself.
+    /// Releases the hold when it, or what followed it, failed, also when no answer says whether there is one. The failure is
+    /// returned unchanged. A release that fails changes nothing: the hold ends by itself.
     /// </summary>
-    public static async Task<Either<Exception, Unit>> HoldAsync(
-        this ICommandDispatcher commands, HoldRoom hold, Func<Task<Either<Exception, Unit>>> then, CancellationToken cancellationToken)
+    public static async Task<Either<Exception, Unit>> ReleaseOnFailureAsync(
+        this Task<Either<Exception, Unit>> holding, HoldRoom hold, ICommandDispatcher commands)
     {
-        var result = await commands.DispatchAsync(hold, cancellationToken).BindAsync(_ => then());
+        var result = await holding;
         if (result.IsLeft)
         {
             using var cleanup = new CancellationTokenSource(CleanupTime);
@@ -156,10 +170,4 @@ internal static class HoldingARoom
 
         return result;
     }
-
-    public static Task<Either<Exception, Unit>> GiveUpAsync(
-        this IEventPublisher events, Guid reservationId, Option<Guid> holdId, CancellationToken cancellationToken) =>
-        holdId.Match(
-            Some: id => events.PublishAsync(new PeriodGivenUp(reservationId, id), cancellationToken),
-            None: () => UnitExt.DefaultEitherTask);
 }

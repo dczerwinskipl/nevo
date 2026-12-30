@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 60f20152-18d5-8c49-a3c7-cb1f3d855363
+kind: idea
+title: A product removed together with the cancellation is in no event (shop example)
+body: |-
+  Shop example, a consequence of the exception in D32, not a defect of the Task `fix-changed-order-mapper-cancelled-check` (it does what D32 and task.md ask).
+
+  An order was placed with tea and cups, and the warehouse knows both from `OrderWasPlaced`. Now the tea is removed and the order is cancelled in one dispatch. Others hear `OrderWasCancelled` and `GoodsReleased` with the **cups only**, because the mapping in `CancelOrder.cs` reads the lines that are left. Until this Task a trailing `OrderWasChanged` showed that the tea was gone; now no event says so. A warehouse that puts back exactly what `GoodsReleased` lists ("these goods can go back on the shelf") keeps the tea aside. One that frees the whole order on `OrderWasCancelled` is not affected.
+
+  The new test `RemoveProduct_OrderCancelledInTheSameDispatch_AnnouncesNoChange` pins the cups only. Dispatching the removal and the cancellation separately avoids the gap.
+
+  Only an example is affected, no framework package. If it should be closed: one sentence in the guide below the `ChangedOrderMapper` snippet (the removed product is not in `GoodsReleased`; dispatch separately when the receiver needs it) is the smallest change. Leaving it is fine too.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: e066f330-de83-4c69-85d9-72c6b16f5e35
+  sessionId: c04b0773-4891-4de6-8b42-4ebb1282f791
+  taskId: fix-changed-order-mapper-cancelled-check
+target: {}
+refs:
+  - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/CancelOrder.cs
+    line: 11
+  - path: docs/usage/domain-driven-design.md
+    line: 248
+createdAt: 2026-12-30T21:49:04.828Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

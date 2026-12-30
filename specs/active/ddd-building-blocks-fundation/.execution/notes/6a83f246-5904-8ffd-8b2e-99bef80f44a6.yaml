@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 6a83f246-5904-8ffd-8b2e-99bef80f44a6
+kind: issue
+title: /dispatch accepts messages marked [PrivateMessage]
+body: |-
+  `[PrivateMessage]` keeps an event or command inside the process only on the sending side. The endpoint `/dispatch` does not look at it: a `[PrivateMessage]` event sent there by a caller with access returned HTTP 200 and its handler ran (temporary program, 2026-12-30).
+
+  This Specification closes the gap only for domain events, so that hosts without DDD do not change (R1). For all other messages it stays open.
+
+  If it is fixed later, refuse only types that are marked explicitly. The rule for outgoing commands counts a command *without* any attribute as private. Used here, it would refuse `HoldRoom`, `ConfirmClaim` and `ReleaseHold`, the calls between the Booking services.
+source:
+  step: options-analysis
+  stepTitle: Analyze solution models
+  attempt: 2
+  attemptId: 1ac5a8af-963b-4e58-a259-05d690a515d3
+  sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Web/RoutesExtensions.cs
+  - path: src/NEvo.Messaging.Cqrs/Commands/DefaultCommandDispatchStrategyFactory.cs
+createdAt: 2026-12-30T09:09:48.106Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

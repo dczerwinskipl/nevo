@@ -1,0 +1,146 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: update-framework-and-ddd-reference-docs
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T19:05:35.817Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c72a3133-0992-4b52-8394-11e901665a50
+hostData:
+  kind: agent-attempt
+  attemptId: 188a1025-9333-46c1-8666-b8401692367b
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 40308c95d76dd1819fa4e6f5f4b0f6360824403d1f6323799dcb7fd5f0914d90
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T19:07:50.901Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c72a3133-0992-4b52-8394-11e901665a50
+requestDigest: a99ace007af866803164ccfeee0a09776967bdc6236c661fc59dfe5bd6f63247
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Verdict: changes requested. One blocking finding, a wrong dependency list in a maintainer document; three minor ones. The rest is correct and complete, and the fix is a few sentences.
+
+    ## Reviewed
+    The whole commit 03833ab1 (21 files, documentation only) against task.md, D1 to D38, the API draft and the source.
+
+    - **New package references:** types, constraints, registration methods, lookup and order rules, refusals and options match `src/NEvo.Ddd`, `src/NEvo.Messaging.Ddd` and `src/NEvo.Ddd.EntityFramework`. Both exceptions are placed in `NEvo.Ddd`.
+    - **Boundaries, classification, overview, root README:** 24 packages is right (25 folders without `NEvo.Iam.AdminUi`). Graph and internal access match the project files. The F9 sentence is limited to shared concepts.
+    - **Transactions:** order, checkpoint, `Abandon` and the path without validators match `TransactionEngine`. D38 is stated.
+    - **Messaging:** the seven behaviours, the narrow `/dispatch` refusal and D27 match the code.
+    - **Event sourcing:** the refusals match the code. The migration table has all seven breaking changes, with the warning about a receiver that hears nothing.
+    - **Testing strategy:** naming rule, visible phases, three test projects; the example name is a real test.
+    - **Known issues:** the three entries match the code and their notes, which are rightly resolved.
+    - **Checklist items 5, 6 and 7** (reference and maintainer part): satisfied.
+
+    ## Accepted as assumptions
+    - `type: reference` instead of the `type: package` of the template, because `docs check` rejects the latter.
+    - `docs/README.md` unchanged: it has no count or package list.
+    - `docs/usage/event-sourcing.md` still describes the old events. That belongs to `write-ddd-guide-and-walkthroughs`.
+
+    ## Checks
+    - Accepted from the implementer: `nevo-specflow docs check` (OK, 73 documents), the check of links and anchors, `git diff --check`.
+    - Done by me: reading the source and project files, and looking up every line reference in `event-sourcing.md`.
+    - Checked by nobody: the code blocks of the documents are not compiled. `dotnet build` and `dotnet test` were not run, which is right for a documentation Task.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: docs/development/event-sourcing.md:320-324
+        severity: blocking
+        text: 'The section "Authorization ownership split" still says that the ProjectReference entries of NEvo.Ddd.EventSourcing are "NEvo.Messaging.Cqrs, NEvo.Messaging only", and that this was "confirmed directly against" the project file. The project file has four: NEvo.Ddd, NEvo.Messaging.Cqrs, NEvo.Messaging.Ddd and NEvo.Messaging. The new dependency graph is part of this Task, and this maintainer document now contradicts package-boundaries.md and the package reference, both updated in the same commit. No later Task owns the file, so the wrong list would stay. Expected: name all four references and keep the point of the sentence, that there is no reference to NEvo.Messaging.Authorization.'
+      - id: F2
+        change: raised
+        place: docs/development/event-sourcing.md:34, 156, 189, 208, 280, 299
+        severity: minor
+        text: "Line references that the code changes of this Specification moved now point at other code. FakeEventStore is at ServiceCollectionExtensions.cs:15-84 (document: 12-81), its LoadEventsStreamAsync starts at 64 (61-80) and its AppendEventsAsync at 31 (28-59). In AggregateDeciderExtractor.cs the error for a misplaced command starts at 78 (92-99, which is now the comment of InternalExtractDeciders), ResolveArguments at 166 (180-202) and Invoke at 151 (165-178). A maintainer who follows them reads the wrong method. Expected: drop the line numbers and keep file and member name, as already done in the other places of this document. The references to AggregateDecider, AggregateEvolver, the parameter resolver, the repository and the handler adapters are still right."
+      - id: F3
+        change: raised
+        place: docs/reference/packages/NEvo.Messaging.Ddd.md, section "Dispatch"
+        severity: minor
+        text: "The section says that a handler which dispatches the aggregate being handled joins the running dispatch, but not when that ends. By D21 it ends when the mapping is done: an in-process handler of a published integration event that dispatches the same aggregate starts a group of its own, with its own count of 32 rounds (DispatchRulesTests.Dispatch_IntegrationHandlerDispatchesTheSameAggregate_StartsAGroupOfItsOwn). R20 asks for repeated dispatch as a documented contract, and a reader would now expect the call to return at once there too. Expected: one sentence that says so."
+      - id: F4
+        change: raised
+        place: docs/reference/packages/NEvo.Messaging.md:64-65
+        severity: minor
+        text: 'Not caused by this change, but in a file of this Task: "Depends only on NEvo.Core", with a "single ProjectReference". The project file also references NEvo.Transactions, as package-boundaries.md says. Expected: name both references.'

@@ -1,0 +1,161 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown-review
+attempt: 2
+sequence: 12
+startedAt: 2026-12-30T11:39:42.197Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: bf471869-9bf6-4e72-a0c8-083247361d26
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T11:40:35.039Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: 727bb49bb55d8ac76626b86b6a1b96558c3048ee782fb6b1959c670daace872b
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: passed.** All nine findings of the last review are solved, and I found no new ones. The corrections changed only texts. The 11 Tasks, their order and the design are the same as before.
+
+    **What the owner approves with this result**
+    - The 11 Tasks with their scope, order and checks.
+    - The decisions added during the breakdown: D27, D28, D29 and the change of D21. The documents say that you confirmed them; I know this only from there.
+    - That CI and the leftover project `tests/NEvo.Ddd.EventSourcing` stay as they are, and that the gap in `/dispatch` for `[PrivateMessage]` is only documented.
+
+    **Good to know**
+    - D21 (publishing phase), D27, D28 and D29 have not run in a prototype. `create-nevo-messaging-ddd` is the first Task that tests all four. It is also the largest one, so its review deserves the most care.
+    - `standardize-booking-tests` may ask you to check the screens yourself, or to accept that this check stays open, when Docker or a browser is not available there.
+    - I propose no status for single Tasks. All 11 are drafts.
+
+    **F11 to F23:** I still consider them solved.
+
+    **Checks**
+    - Read: every change since the last review in the Tasks, `architecture.md` and `api-draft.md`, compared with the findings, `examples/BookingSystem/README.md` and the code of the Documents example.
+    - `dotnet test <NEvo.Booking.Tests.dll> --list-tests --filter "FullyQualifiedName~RefusalCode|Category=SqlServer"`: accepted, 28 cases.
+    - `specs documents validate`: valid.
+    - Open notes: one, about `/dispatch`. It is given to `update-framework-architecture-docs`.
+
+    **Not covered**
+    - I reviewed the corrections and their effects, not everything again.
+    - No test suite was run, because no code changed.
+    - Whether Docker Compose, Aspire and the screens run in this environment.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F24
+        change: verified
+        text: "Read in all five Tasks: one project per `dotnet test` line. The transactions Task now includes NEvo.Messaging.EntityFramework.Tests. It, the messaging Task and the last implementation Task also run the whole solution, so AC1 is covered. The root has one solution file, so a plain `dotnet test` works."
+      - id: F25
+        change: verified
+        text: "Both filters contain Authorization, RefusalCode and Category=SqlServer, and the one of Availability also Reservation. I compared the Availability filter with the list of current tests: it leaves out only hotels, rooms, IAM, profile, password mail, token and three /dispatch classes. Both Tasks run the whole Booking suite before they finish. The test runner accepts a filter that joins a name and Category=SqlServer."
+      - id: F26
+        change: verified
+        text: Both setups and the screen steps are named. The commands match examples/BookingSystem/README.md. When the check cannot run, the Task must ask the owner.
+      - id: F27
+        change: verified
+        text: create-nevo-ddd-ef lists all four cases of AC3 with aggregate, handler effects and outbox rows, the failing commit included.
+      - id: F28
+        change: verified
+        text: The root README.md is in the scope and the context of update-framework-architecture-docs and in the document table of the architecture.
+      - id: F29
+        change: verified
+        text: The Task names IValidateOptions with ValidateOnStart and no longer IHostedService. No new package reference is needed.
+      - id: F30
+        change: verified
+        text: The integration event, the mapper and an end-to-end test in the Documents example are now required. The example already has the event DocumentApproved that the mapper needs.
+      - id: F31
+        change: verified
+        text: The API draft says that D21 (publishing phase), D27, D28 and D29 are decided and not run yet. The architecture says the same for I4.
+      - id: F32
+        change: verified
+        text: The architecture, the API draft and the guide Task say that the limit of 32 rounds holds within one dispatch call only.
+confirmation:
+  state: confirmed
+  at: 2026-12-30T11:51:24.156Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: b3bee0503ea9bb3b54b6c2ad7f720297389a22f5c1ba57f67da06b74e8fc9f88

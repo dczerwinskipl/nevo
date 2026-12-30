@@ -42,8 +42,7 @@ public class AmbiguityResolutionBaselineTests
         // ambiguity resolution becomes deterministic (most-specific wins, tie fails
         // loudly).
         result.Should().BeRight().Which.Should().BeEquivalentTo(
-            [new DocumentChanged(id, "NewData-Reviewable")],
-            options => options.Excluding(e => e.Id).Excluding(e => e.CreatedAt)
+            [new DocumentChanged(id, "NewData-Reviewable")]
         );
     }
 }

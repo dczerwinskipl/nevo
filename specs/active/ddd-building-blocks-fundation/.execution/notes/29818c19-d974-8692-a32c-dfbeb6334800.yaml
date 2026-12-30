@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 29818c19-d974-8692-a32c-dfbeb6334800
+kind: issue
+title: Run the whole solution at the end, and read Examples 6 to 8
+body: |-
+  From the breakdown review:
+
+  - After the listed projects, run `dotnet test` for the whole solution. F-8 and F-9 change the event strategy and the transaction engine, which every host uses. Booking, Cqrs, Audit, Authorization and Orchestrating are not in the list of the Task.
+  - Read also in `code-readability.md` the examples "6. The dispatcher", "7. The checks at start" and "8. Validators around the body of a transaction". They hold the target code and the "Must stay" lists, and are not in the context of the Task.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 3
+  attemptId: 8a314364-e980-4280-9e7e-39d05ea95beb
+  sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+target:
+  taskId: simplify-framework-code-and-conventions
+refs: []
+createdAt: 2026-12-30T17:19:57.250Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

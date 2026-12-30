@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NEvo.Ddd.EventSourcing.Handling;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
@@ -17,13 +18,13 @@ namespace NEvo.Ddd.EventSourcing.Tests.Characterization;
 // ServiceCollection/IMessageHandlerRegistry, the same way a real application would.
 public class EventSourcedCommandHandlerDiscoveryTests
 {
-    private static ServiceProvider BuildProvider(FakeEventPublisher publisher, FakeReviewNotesProvider notesProvider)
+    private static ServiceProvider BuildProvider(FakeDomainEventDispatcher dispatcher, FakeReviewNotesProvider notesProvider)
     {
         var services = new ServiceCollection();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddMessages();
         services.AddEventSourcing(typeof(Document));
-        services.AddSingleton<IEventPublisher>(publisher);
+        services.AddSingleton<IDomainEventDispatcher>(dispatcher);
         services.AddSingleton<IReviewNotesProvider>(notesProvider);
         services.AddScoped<IEventSourcedCommandHandler<ApproveDocument, Document, Guid>, ApproveDocumentEventSourcedHandler>();
         services.Configure<MessageHandlerExtractorConfiguration>(options =>
@@ -37,7 +38,7 @@ public class EventSourcedCommandHandlerDiscoveryTests
     [Fact]
     public void GetMessageHandler_ForCommandWithARegisteredLevel2Handler_ResolvesToItAsPrimary_NotTheConventionFallback()
     {
-        var provider = BuildProvider(new FakeEventPublisher(), new FakeReviewNotesProvider());
+        var provider = BuildProvider(new FakeDomainEventDispatcher(), new FakeReviewNotesProvider());
         var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
 
         var result = registry.GetMessageHandler(typeof(ApproveDocument));
@@ -51,7 +52,7 @@ public class EventSourcedCommandHandlerDiscoveryTests
     [Fact]
     public void GetMessageHandler_ForCommandWithOnlyAConventionDecider_StillResolvesToTheFallback()
     {
-        var provider = BuildProvider(new FakeEventPublisher(), new FakeReviewNotesProvider());
+        var provider = BuildProvider(new FakeDomainEventDispatcher(), new FakeReviewNotesProvider());
         var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
 
         // CreateDocument has no registered Level 2 handler in this setup — only
@@ -66,9 +67,9 @@ public class EventSourcedCommandHandlerDiscoveryTests
     [Fact]
     public async Task Dispatch_ApproveDocumentThroughTheRealPipeline_InvokesLevel2HandlerAndAppendsTheApprovedEvent()
     {
-        var publisher = new FakeEventPublisher();
+        var dispatcher = new FakeDomainEventDispatcher();
         var notesProvider = new FakeReviewNotesProvider();
-        var provider = BuildProvider(publisher, notesProvider);
+        var provider = BuildProvider(dispatcher, notesProvider);
         var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
         var repository = provider.GetRequiredService<IAggregateRepository>();
         var contextMock = new Mock<IMessageContext>();
@@ -90,7 +91,7 @@ public class EventSourcedCommandHandlerDiscoveryTests
         notesProvider.RequestedFor.Should().ContainSingle().Which.Should().Be(id);
         var loaded = await repository.LoadAggregateAsync<Document, Guid>(id, CancellationToken.None);
         loaded.Should().BeRight().Which.Should().BeSome().Which.Aggregate.Should().BeOfType<ApprovedDocument>();
-        publisher.PublishedEvents.Should().Contain(e => e is DocumentApproved);
+        dispatcher.DispatchedEvents.Should().Contain(e => e is DocumentApproved);
     }
 
     // AggregateDecider can report one decider description per concrete state type that
@@ -103,7 +104,7 @@ public class EventSourcedCommandHandlerDiscoveryTests
     [Fact]
     public void GetMessageHandler_ForACommandWithMultipleStateSpecificDeciders_StillResolvesToOneFallbackRoute()
     {
-        var provider = BuildProvider(new FakeEventPublisher(), new FakeReviewNotesProvider());
+        var provider = BuildProvider(new FakeDomainEventDispatcher(), new FakeReviewNotesProvider());
         var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
 
         var result = registry.GetMessageHandler(typeof(ChangeDocument));
@@ -115,8 +116,8 @@ public class EventSourcedCommandHandlerDiscoveryTests
     [Fact]
     public async Task Dispatch_ChangeDocumentAgainstARehydratedReviewableDocument_SelectsTheMostSpecificDeciderThroughTheRealPipeline()
     {
-        var publisher = new FakeEventPublisher();
-        var provider = BuildProvider(publisher, new FakeReviewNotesProvider());
+        var dispatcher = new FakeDomainEventDispatcher();
+        var provider = BuildProvider(dispatcher, new FakeReviewNotesProvider());
         var registry = provider.GetRequiredService<IMessageHandlerRegistry>();
         var contextMock = new Mock<IMessageContext>();
         contextMock.Setup(c => c.ServiceProvider).Returns(provider);
@@ -135,7 +136,7 @@ public class EventSourcedCommandHandlerDiscoveryTests
         var changeResult = await changeHandler.HandleAsync(new ChangeDocument(id, "Updated"), contextMock.Object, CancellationToken.None);
 
         changeResult.Should().BeRight();
-        publisher.PublishedEvents.OfType<DocumentChanged>().Should().ContainSingle().Which.Data.Should().Be("Updated-Reviewable");
+        dispatcher.DispatchedEvents.OfType<DocumentChanged>().Should().ContainSingle().Which.Data.Should().Be("Updated-Reviewable");
     }
 
     [Fact]
@@ -146,7 +147,7 @@ public class EventSourcedCommandHandlerDiscoveryTests
         services.AddMessages();
         services.AddCommands();
         services.AddEventSourcing(typeof(Document));
-        services.AddSingleton<IEventPublisher>(new FakeEventPublisher());
+        services.AddSingleton<IDomainEventDispatcher>(new FakeDomainEventDispatcher());
         services.AddSingleton<IReviewNotesProvider>(new FakeReviewNotesProvider());
         services.AddScoped<IEventSourcedCommandHandler<ApproveDocument, Document, Guid>, ApproveDocumentEventSourcedHandler>();
         services.AddScoped<ICommandHandler<ApproveDocument>, OrdinaryApproveDocumentCommandHandler>();

@@ -18,6 +18,9 @@
   <ItemGroup>
     <!-- Messaging is an execution host of the internal transaction engine (message stages 400/500, handler stage 300). -->
     <InternalsVisibleTo Include="NEvo.Messaging" />
+    <!-- The EF store says which types its contexts keep; the domain event dispatch checks them at start. -->
+    <InternalsVisibleTo Include="NEvo.EntityFramework" />
+    <InternalsVisibleTo Include="NEvo.Messaging.Ddd" />
     <InternalsVisibleTo Include="NEvo.Transactions.Tests" />
     <InternalsVisibleTo Include="NEvo.Messaging.Tests" />
   </ItemGroup>

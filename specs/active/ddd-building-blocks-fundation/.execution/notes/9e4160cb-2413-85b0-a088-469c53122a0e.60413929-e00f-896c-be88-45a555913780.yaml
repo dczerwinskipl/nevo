@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 60413929-e00f-896c-be88-45a555913780
+noteId: 9e4160cb-2413-85b0-a088-469c53122a0e
+previous: null
+at: 2026-12-30T20:45:27.958Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e04a4d7e-6d0b-4205-a6bd-c16d1f633a0f
+  sessionId: 6454cbc7-bd66-4282-8959-f79101bfdb9d
+  taskId: consolidate-examples-and-fix-review-tests
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Followed D41 and task.md instead of the outdated draft example: contract types of their own and examples/Concepts/NEvo.Examples.Concepts. The draft text itself was not edited. No new warnings: 5 before and 5 after, all in test projects or the solution. Docs and README links are left to the next Task and named in the handoff."
+  refs:
+    - path: examples/Concepts/NEvo.Examples.Concepts/Ordering/Contracts.cs

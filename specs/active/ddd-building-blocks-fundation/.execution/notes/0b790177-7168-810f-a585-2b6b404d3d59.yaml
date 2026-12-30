@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 0b790177-7168-810f-a585-2b6b404d3d59
+kind: issue
+title: Internal access list, PR template and source of the test results
+body: |-
+  From breakdown-review attempt 4:
+
+  1. `docs/development/package-boundaries.md`, the paragraph on internal access (`InternalsVisibleTo`) for domain events: add the two new places of D40, `NEvo.Transactions` to `NEvo.EntityFramework` and to `NEvo.Messaging.Ddd`. Check the names against the code.
+  2. Write the PR description with the headings of `.github/pull_request_template.md`: Summary, Related artifacts, Changes, Verification, Documentation impact, Breaking changes, Follow-ups.
+  3. This Task runs no tests. For each test result in the description, name the Task and commit it comes from, and what was not run.
+  4. The owner's note `51cc79bd` belongs to the first of the three Tasks, but its points on documentation and the PR description are yours. Read it before you finish.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 4
+  attemptId: c6d78d63-838d-4e87-8f84-05495e2b8e58
+  sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+target:
+  taskId: update-docs-for-consolidated-examples-and-pr-summary
+refs: []
+createdAt: 2026-12-30T19:59:19.112Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

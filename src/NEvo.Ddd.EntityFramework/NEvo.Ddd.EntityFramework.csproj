@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Only these two: the check knows nothing about messages (R18). -->
+  <ItemGroup>
+    <ProjectReference Include="..\NEvo.Ddd\NEvo.Ddd.csproj" />
+    <ProjectReference Include="..\NEvo.EntityFramework\NEvo.EntityFramework.csproj" />
+  </ItemGroup>
+
+</Project>

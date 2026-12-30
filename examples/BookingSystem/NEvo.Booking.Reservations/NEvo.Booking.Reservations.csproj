@@ -12,10 +12,16 @@
     <ProjectReference Include="..\..\..\src\NEvo.Authorization\NEvo.Authorization.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging\NEvo.Messaging.csproj" />
     <ProjectReference Include="..\..\..\src\NEvo.Messaging.Cqrs\NEvo.Messaging.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Messaging.Ddd\NEvo.Messaging.Ddd.csproj" />
+    <ProjectReference Include="..\..\..\src\NEvo.Ddd.EntityFramework\NEvo.Ddd.EntityFramework.csproj" />
     <ProjectReference Include="..\NEvo.Booking.Availability.Contracts\NEvo.Booking.Availability.Contracts.csproj" />
     <ProjectReference Include="..\NEvo.Booking.RoomManagement.Contracts\NEvo.Booking.RoomManagement.Contracts.csproj" />
     <ProjectReference Include="..\NEvo.Booking.Reservations.Contracts\NEvo.Booking.Reservations.Contracts.csproj" />
     <ProjectReference Include="..\NEvo.Booking.Reservations.Domain\NEvo.Booking.Reservations.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NEvo.Booking.Tests" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,57 @@
+schemaVersion: 1
+id: create-nevo-messaging-ddd
+title: Add in-process message to NEvo.Messaging and create NEvo.Messaging.Ddd
+type: implementation
+status: ready
+dependsOn:
+  - add-transaction-validators
+  - create-nevo-ddd-package
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: chosen-structure
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: runtime-flow-invariants
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: when-a-dispatch-fails
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: which-rules-apply-to-which-style
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: 2-nevo-messaging-ddd
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: di-registration-configuration
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: error-cancellation-contracts
+    required: true
+  - kind: project-document
+    id: development.messaging-pipeline
+    section: messaging-pipeline/pipeline-execution-order
+    required: true
+  - kind: project-document
+    id: development.testing
+    section: testing-strategy/characterization-tests
+    required: true

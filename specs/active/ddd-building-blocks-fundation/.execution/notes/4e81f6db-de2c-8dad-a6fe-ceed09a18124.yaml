@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: 4e81f6db-de2c-8dad-a6fe-ceed09a18124
+kind: issue
+title: Guide doc template names a document type the docs check rejects
+body: "`docs/templates/guide-doc-template.md` tells authors to set `type: guide`, but `nevo-specflow docs check` rejects that type (allowed: hub, engineering, product, architecture, reference, instruction, adr). The existing usage guides use `product`, and so does the new `domain-driven-design.md`. The template should say `product`, or the type should be added."
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 5a1831e7-f5da-4bde-bab4-0bae222974ce
+  sessionId: 350c560c-7d6e-4608-89a7-0815ea36bb87
+  taskId: write-ddd-guide-and-walkthroughs
+target: {}
+refs:
+  - path: docs/templates/guide-doc-template.md
+createdAt: 2026-12-30T19:12:17.818Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

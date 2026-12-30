@@ -1,0 +1,42 @@
+schemaVersion: 1
+id: create-nevo-ddd-package
+title: Create NEvo.Ddd package and move shared aggregate contracts
+type: implementation
+status: ready
+dependsOn: []
+origin:
+  kind: produced
+  step: breakdown
+  attempt: 2
+documents:
+  - id: task
+    path: task.md
+    type: task
+context:
+  - kind: specification-document
+    id: decisions
+    section: approved-decision-basis
+    required: true
+  - kind: specification-document
+    id: architecture
+    section: package-boundaries-dependencies
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: package-placement-dependencies
+    required: true
+  - kind: specification-document
+    id: api-draft
+    section: 1-nevo-ddd
+    required: true
+  - kind: project-document
+    id: development.package-boundaries
+    section: package-boundaries/rules
+    required: true
+  - kind: project-document
+    id: development.coding-conventions
+    section: coding-conventions/dependency-direction-between-packages
+    required: true
+  - kind: path
+    path: src/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.csproj
+    required: true

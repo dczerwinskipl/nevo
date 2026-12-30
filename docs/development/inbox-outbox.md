@@ -37,6 +37,12 @@ default external strategy. Register storage separately with
 [Outbox delivery](#outbox-delivery).
 See the [consumer guide](../usage/inbox-outbox.md) for registration and migrations.
 
+Domain events never reach either store. Their in-process envelope skips the inbox at both levels, and the envelope
+mapper refuses to put it into an outbox row. An outbox route for a domain event stops the start of a host with
+`NEvo.Messaging.Ddd`. What goes to other hosts is the integration event of a
+[mapping or mapper](../reference/packages/NEvo.Messaging.Ddd.md#what-an-aggregate-announces), stored in the transaction of
+the command like any other event. See [the in-process message](messaging-pipeline.md#the-in-process-message).
+
 ## Persistence contracts
 
 Forward the caller's `CancellationToken` and propagate `Left` before processing

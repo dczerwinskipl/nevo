@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: edc54f62-a5b1-8da4-a82f-8dee96b2488f
+noteId: 6a83f246-5904-8ffd-8b2e-99bef80f44a6
+previous: 0a3c056c-50ce-8754-8881-ea965e8914fc
+at: 2026-12-30T17:04:32.131Z
+author:
+  kind: attempt
+  step: breakdown
+  stepTitle: Break the solution down
+  attempt: 3
+  attemptId: cfbbbe96-aaab-4a54-9c48-f9834a674807
+  sessionId: 93530df3-a4f6-4fed-8b34-2b8013f3faa5
+actor:
+  archetype: task-planner
+  provider: antigravity
+  model: gemini-4-neon-high
+change:
+  kind: retarget
+  targetTaskId: update-framework-and-ddd-reference-docs
+  reason: Moved to replacement Task update-framework-and-ddd-reference-docs (superseding update-framework-architecture-docs).

@@ -1,0 +1,126 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: update-framework-and-ddd-reference-docs
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-30T19:08:28.164Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c72a3133-0992-4b52-8394-11e901665a50
+hostData:
+  kind: agent-attempt
+  attemptId: 573398d9-87d4-47f9-997f-797bd805b27f
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 40308c95d76dd1819fa4e6f5f4b0f6360824403d1f6323799dcb7fd5f0914d90
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T19:08:49.386Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: c72a3133-0992-4b52-8394-11e901665a50
+requestDigest: 673550810656e0a90846c19ba7cd43b0dbef4f72aac16a7a3a8d2d6e43c4385c
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. All four findings are solved and no new one was found.
+
+    ## Reviewed
+    The whole commit ec60fc78 (three documents) against the findings, the two project files and the dispatcher. Its changes are limited to the findings. The rest of the Task was reviewed in full in attempt 1 and has not changed since, so I did not review it again.
+
+    ## Checks
+    - Accepted from the implementer: `nevo-specflow docs check` (OK, 73 documents, index current) and `git diff --check`.
+    - Done by me: reading the diff, comparing the dependency lists with the project files, and a search for leftover line numbers in `event-sourcing.md` (none).
+    - Checked by nobody: the code blocks of the documents are not compiled. `dotnet build` and `dotnet test` were not run, which is right for a documentation Task.
+
+    `docs/usage/` still describes the old events; that belongs to `write-ddd-guide-and-walkthroughs`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: The section names NEvo.Ddd, NEvo.Messaging.Cqrs, NEvo.Messaging.Ddd and NEvo.Messaging, the same four references as the project file, and still says there is none to NEvo.Messaging.Authorization.
+      - id: F2
+        change: verified
+        text: A search for line numbers after .cs in event-sourcing.md finds none. File and member names stayed. Removing the ones that were still right is a sound choice.
+      - id: F3
+        change: verified
+        text: The Dispatch section says that joining ends when the mapping is done and that a later dispatch from an in-process integration event handler is one of its own with its own count of 32 rounds. This matches DomainEventDispatcher and DispatchRulesTests.Dispatch_IntegrationHandlerDispatchesTheSameAggregate_StartsAGroupOfItsOwn.
+      - id: F4
+        change: verified
+        text: The document names NEvo.Core and NEvo.Transactions, as the project file and its own front matter do.

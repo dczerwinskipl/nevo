@@ -1,0 +1,194 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: design-review
+attempt: 1
+sequence: 8
+startedAt: 2026-12-30T10:13:17.647Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: b21720e0-00e0-44bb-903f-a8152ba18ff1
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T10:18:43.973Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: cf73bf7cf2d43dc87d41d0328edfaa837a86b1884c342b9a865c462256874fa6
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: passed.** Architecture and API draft match the decisions, and the signatures match the prototype. The seven findings are minor. None changes a package or the model, but the first three concern behaviour and should be settled before `NEvo.Messaging.Ddd` is built.
+
+    **What the owner approves with this result**
+    - **The public API** of the three new packages, and `ITransactionValidator` in `NEvo.Transactions`.
+    - **D16 to D26**, which the design added after the gate. The most important ones:
+      - Domain event handlers always run in the transaction of the command, and a host with other settings for them does not start (D16).
+      - After a rollback, waiting events are discarded (D19), which needs the second method `Abandon` (D20).
+      - The rules about transaction and check do not apply to event sourcing (D17).
+    - **The breaking changes for event sourcing.** Most stop the build or the start. One is silent: a receiver in another host hears nothing after the upgrade.
+
+    **Please look at** the first two findings. They are choices about behaviour: what a dispatch does while integration events are being published, and whether a refusal by another module in the monolith becomes a 409.
+
+    **F11 to F16:** I consider all six solved. The first finding below is a rest of F15, for a phase that F15 did not mention.
+
+    **Checks**
+    - Run by me: `dotnet run` in `.nevo/local/scratch/proto2/review` (SQLite, against the prototype; no repository code changed). It confirmed four of the findings. It also showed that queries with typed ids work with `==`, `Contains`, `Find`, `OrderBy` and the cast to `Guid`, and that EF Core ignores the event list of a hand-written `IDomainEventSource`.
+    - `specs documents validate`: valid.
+    - Accepted without running again: the cases of the prototype on SQLite and SQL Server, and its tests (110, 221, 267 and 85 passed). I read the saved outputs, the prototype source and its differences from `src`.
+
+    **Not covered**
+    - Audit entries after the save. By reading, the audit should accept them; nobody has run it. The planned early test is needed.
+    - The event name in telemetry, and the refusal toward the outbox and REST dispatch.
+    - Lost races on SQL Server with the longer transaction.
+    - The Booking changes themselves: the examples in the API draft are sketches. I compiled only the shape of the mapper.
+
+    **Notes:** the three open notes stay open. They are outside this step.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F17
+        change: raised
+        place: architecture.md:117 (I4), decisions.md:57 (D21)
+        severity: minor
+        text: |-
+          The rule "a dispatch of the same aggregate joins the running one, and the outer dispatch handles the new events" is not true for the whole dispatch. It holds while domain events are handled. Once the mapper has run and the integration events are being published, the outer dispatch does not look at the aggregate again.
+
+          I ran this with the prototype (.nevo/local/scratch/proto2/review): the integration event is handled in the same host, its handler raises a second event on the same aggregate and dispatches it. The inner call returned success, no handler or mapper saw the second event, and the command ended with `UndispatchedDomainEventsException`, although the code did dispatch. With `RequireUndispatchedEventCheck = false` nothing would report the lost event (from the code, not run). Only a host that handles its own integration events in process is affected. No handler of Booking does this today.
+
+          Expected fix: decide the rule for the publishing phase. For example, the running dispatch ends when the mapper has run, so a dispatch from there starts a group of its own; or that inner call returns an error that names the reason. It must not return success. Add the case to the tests of I4.
+      - id: F18
+        change: raised
+        place: api-draft.md:246-257 (error table)
+        severity: minor
+        text: |-
+          The table has no row for an error of the publishing, and the behaviour changes there. The dispatcher unwraps the error of `IEventPublisher` too. Run with SQLite: when the handler of an integration event refuses in the same host, `IEventPublisher` returns an `AggregateException` today, and through the dispatcher the command gets the plain `MessageRefusedException`. By the rule of this table that is 409 instead of the error of today. In the Booking monolith, a refusal by a handler in Availability would then reach the client as if the command itself had been refused. The two handlers there refuse nothing today, so this is about the contract, not about a broken scenario.
+
+          Expected fix: add the row and choose on purpose. Either unwrap only errors of domain event handlers and pass on the publisher's error unchanged, which keeps the behaviour of today (R6), or name the change.
+      - id: F19
+        change: raised
+        place: api-draft.md:109, 149, 218 (AddIntegrationEventMapper<TAggregate, TMapper>)
+        severity: minor
+        text: |-
+          A mapper for a type that can never match is accepted and never called. The lookup goes through the class of the aggregate and its base classes, but `TAggregate` has no constraint. Run: a mapper registered for `IAggregateRoot<AggId>`, and one for `string`. Both registrations succeeded, the command succeeded, and no integration event was made. Other modules hear nothing, and no check reports it. For handlers the same mistake stops the start (D23).
+
+          Expected fix: refuse an interface at registration, and limit `TAggregate` to something that can be an aggregate (`where TAggregate : class` at least). Add the row to the table of errors at start or at registration.
+      - id: F20
+        change: raised
+        place: api-draft.md:241, 410 (type of the start errors)
+        severity: minor
+        text: |-
+          Line 410 says that `DomainEventConfigurationException` covers the mistakes of the start table. The row about a `DbContext` without a check cannot throw it: that check is in `NEvo.Ddd.EntityFramework`, which does not reference `NEvo.Messaging.Ddd`. The prototype throws a plain `InvalidOperationException` there.
+
+          Expected fix: name the type for this row, or move the exception to a package that both know. The type is public, so this is cheaper to settle now than after the release.
+      - id: F21
+        change: raised
+        place: api-draft.md:122-132, 227 (DomainEventOptions, "Once per module")
+        severity: minor
+        text: |-
+          `AddDomainEvents(configure)` is called per module, but the options belong to the whole host. When one module of a monolith sets `RequireTransaction = false` or `RequireUndispatchedEventCheck = false`, the protection is gone for all modules, and their authors do not see it.
+
+          Expected fix: say so in the XML comment and in the guide, and let the host set these options, not a module.
+      - id: F22
+        change: raised
+        place: api-draft.md:81 (ITypedId)
+        severity: minor
+        text: |-
+          A typed id cannot be sorted in memory. `OrderBy(x => x.Id)` works in an EF Core query, but on a list it throws `InvalidOperationException` ("Failed to compare two elements in the array", run). A `Guid` sorts in both, so code that is moved from `Guid` to a typed id compiles and then fails at run time.
+
+          Expected fix: name it in the limits of typed ids in the guide, next to `Id.Value` in a `Where`. Look for in-memory sorting by an id when Booking is changed.
+      - id: F23
+        change: raised
+        place: architecture.md:30
+        severity: minor
+        text: |-
+          "Its effect in six places": the table in the next section has seven rows. The tests are planned per row, so the number should be right.
+
+          Expected fix: seven, or no number.
+confirmation:
+  state: confirmed
+  at: 2026-12-30T10:24:42.347Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 5bfee56c6348e16c0eec73b74cbe71934aa61bf54b437d237ddcfacb97c4d559

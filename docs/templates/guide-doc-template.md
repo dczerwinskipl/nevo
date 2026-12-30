@@ -8,7 +8,7 @@ matter block of its own, so `tools/docs.mjs`'s scanner skips it — do not add o
 
 ```yaml
 id: guides.<slug>
-type: guide
+type: product
 title: <Guide title>
 status: <planned | current | deprecated>
 summary: >
