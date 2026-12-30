@@ -50,16 +50,25 @@ public static class AggregateEvolverExtractor
         // otherwise be re-extracted once per subclass, producing duplicate candidates
         // that all report the same (base) DeclaringType — a spurious same-type tie for
         // most-specific-wins resolution once a state type is three or more levels deep.
-        => GetAllAggregateImplementations(typeof(TAggregate))
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            .WithValidReturnType(typeof(TAggregate))
-            .WithEventInputParameter()
+        => FindEventMethods(typeof(TAggregate))
             .Select(input => ToEvolver<TAggregate, TId>(input.Method, input.EventType));
+
+    /// <summary>The <c>Apply</c> methods of the aggregate and its state types, with the event type each takes.</summary>
+    internal static IEnumerable<(MethodInfo Method, Type EventType)> FindEventMethods(Type aggregateType)
+        => GetAllAggregateImplementations(aggregateType)
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .WithValidReturnType(aggregateType)
+            .WithEventInputParameter();
 
     private static (Type EventType, Type DeclaringType, Delegate Decider) ToEvolver<TAggregate, TId>(MethodInfo method, Type eventType)
         where TAggregate : IAggregateRoot<TId>
         where TId : notnull
     {
+        if (MessageEvents.IsMessage(eventType))
+        {
+            throw new DomainEventConfigurationException(MessageEvents.Refusal(method, eventType));
+        }
+
         var createEvolver = CreateDecideMethod.MakeGenericMethod([typeof(TAggregate), typeof(TId)]);
         var evolver = (Delegate)createEvolver.Invoke(null, [method])!;
         return (eventType, method.DeclaringType!, evolver);

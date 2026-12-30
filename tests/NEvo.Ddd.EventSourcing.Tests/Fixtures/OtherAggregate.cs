@@ -21,7 +21,7 @@ public record OtherAggregateCommand(Guid OtherAggregateId) : Command, IAggregate
 
 public record CreateOtherAggregate(Guid OtherAggregateId) : OtherAggregateCommand(OtherAggregateId);
 
-public abstract record OtherAggregateEvent(Guid OtherAggregateId) : Event, IAggregateEvent<OtherAggregate, Guid>
+public abstract record OtherAggregateEvent(Guid OtherAggregateId) : IAggregateEvent<OtherAggregate, Guid>
 {
     public Guid StreamId => OtherAggregateId;
 }

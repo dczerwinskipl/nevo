@@ -37,8 +37,7 @@ public class AggregateDeciderTests
         // assert
         result.Should().BeRight().Which
             .Should().BeEquivalentTo(
-                [new DocumentCreated(id, data)],
-                options => options.Excluding(e => e.Id).Excluding(e => e.CreatedAt)
+                [new DocumentCreated(id, data)]
             );
     }
 
@@ -80,8 +79,7 @@ public class AggregateDeciderTests
         // assert
         result.Should().BeRight().Which
             .Should().BeEquivalentTo(
-                [new DocumentChanged(id, data)],
-                options => options.Excluding(e => e.Id).Excluding(e => e.CreatedAt)
+                [new DocumentChanged(id, data)]
             );
     }
 

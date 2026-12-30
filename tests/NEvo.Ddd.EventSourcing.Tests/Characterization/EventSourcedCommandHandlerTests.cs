@@ -7,6 +7,7 @@ using NEvo.Ddd.EventSourcing.Evolving;
 using NEvo.Ddd.EventSourcing.Executing;
 using NEvo.Ddd.EventSourcing.Handling;
 using NEvo.Messaging.Context;
+using NEvo.Messaging.Ddd;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 
@@ -26,12 +27,12 @@ public class EventSourcedCommandHandlerTests
         return new AggregateDecider(deciderProvider, new MessageContextAccessor());
     }
 
-    private static AggregateRepository CreateRepository(out FakeEventPublisher publisher)
+    private static AggregateRepository CreateRepository(out FakeDomainEventDispatcher dispatcher)
     {
         var configuration = new AggregateExtractorConfiguration { AggregateTypes = { typeof(Document) } };
         var evolver = new AggregateEvolver(Options.Create(configuration));
         var evolverRegistry = new EvolverRegistry([evolver]);
-        publisher = new FakeEventPublisher();
+        dispatcher = new FakeDomainEventDispatcher();
         return new AggregateRepository(new FakeEventStore(), evolverRegistry);
     }
 
@@ -50,8 +51,7 @@ public class EventSourcedCommandHandlerTests
 
         level1Result.Should().BeRight();
         level2Result.Should().BeRight().Which.Should().BeEquivalentTo(
-            (IEnumerable<IAggregateEvent<Document, Guid>>)level1Result.IfLeft([]),
-            options => options.Excluding(e => ((DocumentDomainEvent)e).Id).Excluding(e => ((DocumentDomainEvent)e).CreatedAt)
+            (IEnumerable<IAggregateEvent<Document, Guid>>)level1Result.IfLeft([])
         );
     }
 
@@ -80,16 +80,15 @@ public class EventSourcedCommandHandlerTests
         var result = await handler.HandleAsync(command, Option<Document>.None, CancellationToken.None);
 
         result.Should().BeRight().Which.Should().BeEquivalentTo(
-            [new DocumentCreated(id, "Data")],
-            options => options.Excluding(e => e.Id).Excluding(e => e.CreatedAt)
+            [new DocumentCreated(id, "Data")]
         );
     }
 
     [Fact]
     public void Adapter_ResolvesTheHandlerThroughDI_WithOnlyIAggregateMethodDeciderRegistered_NoConcreteAggregateDeciderNeeded()
     {
-        var repository = CreateRepository(out var publisher);
-        var provider = BuildServiceProvider(repository, publisher);
+        var repository = CreateRepository(out var dispatcher);
+        var provider = BuildServiceProvider(repository, dispatcher);
 
         // BuildServiceProvider registers only IAggregateMethodDecider, never the
         // concrete AggregateDecider type — this proves CreateDocumentEventSourcedHandler
@@ -103,8 +102,8 @@ public class EventSourcedCommandHandlerTests
     [Fact]
     public async Task Adapter_CreatePath_ExecutesThroughSharedExecutor_PersistingTheNewStream()
     {
-        var repository = CreateRepository(out var publisher);
-        var provider = BuildServiceProvider(repository, publisher);
+        var repository = CreateRepository(out var dispatcher);
+        var provider = BuildServiceProvider(repository, dispatcher);
         var contextMock = new Mock<IMessageContext>();
         contextMock.Setup(c => c.ServiceProvider).Returns(provider);
         var handlerDescription = new MessageHandlerDescription("create-document", typeof(EventSourcedCommandHandlerAdapter<CreateDocument, Document, Guid>), typeof(CreateDocument), null, typeof(Unit));
@@ -116,22 +115,22 @@ public class EventSourcedCommandHandlerTests
         result.Should().BeRight();
         var loaded = await repository.LoadAggregateAsync<Document, Guid>(id, CancellationToken.None);
         loaded.Should().BeRight().Which.Should().BeSome().Which.Aggregate.Should().BeOfType<EditableDocument>().Which.Data.Should().Be("Data");
-        publisher.PublishedEvents.Should().ContainSingle().Which.Should().BeOfType<DocumentCreated>();
+        dispatcher.DispatchedEvents.Should().ContainSingle().Which.Should().BeOfType<DocumentCreated>();
     }
 
     [Fact]
-    public async Task Adapter_AppendHappensBeforePublish_SameOrderingGuaranteeAsLevel1()
+    public async Task Adapter_AppendHappensBeforeDispatch_SameOrderingGuaranteeAsLevel1()
     {
         var repository = CreateRepository(out _);
         AggregateRepository? capturedRepository = repository;
-        Document? observedDuringPublish = null;
+        Document? observedDuringDispatch = null;
         var id = Guid.NewGuid();
-        var recordingPublisher = new RecordingEventPublisher(async (_, ct) =>
+        var recordingDispatcher = new FakeDomainEventDispatcher(async ct =>
         {
             var loaded = await capturedRepository!.LoadAggregateAsync<Document, Guid>(id, ct);
-            loaded.IfRight(option => option.IfSome(value => observedDuringPublish = value.Aggregate));
+            loaded.IfRight(option => option.IfSome(value => observedDuringDispatch = value.Aggregate));
         });
-        var provider = BuildServiceProvider(repository, recordingPublisher);
+        var provider = BuildServiceProvider(repository, recordingDispatcher);
         var contextMock = new Mock<IMessageContext>();
         contextMock.Setup(c => c.ServiceProvider).Returns(provider);
         var handlerDescription = new MessageHandlerDescription("create-document", typeof(EventSourcedCommandHandlerAdapter<CreateDocument, Document, Guid>), typeof(CreateDocument), null, typeof(Unit));
@@ -140,23 +139,14 @@ public class EventSourcedCommandHandlerTests
         var result = await adapter.HandleAsync(new CreateDocument(id, "Data"), contextMock.Object, CancellationToken.None);
 
         result.Should().BeRight();
-        observedDuringPublish.Should().BeOfType<EditableDocument>().Which.Data.Should().Be("Data");
+        observedDuringDispatch.Should().BeOfType<EditableDocument>().Which.Data.Should().Be("Data");
     }
 
-    private class RecordingEventPublisher(Func<Event, CancellationToken, Task> onPublish) : IEventPublisher
-    {
-        public async Task<Either<Exception, Unit>> PublishAsync(Event @event, CancellationToken cancellationToken)
-        {
-            await onPublish(@event, cancellationToken);
-            return Unit.Default;
-        }
-    }
-
-    private static IServiceProvider BuildServiceProvider(AggregateRepository repository, IEventPublisher publisher)
+    private static IServiceProvider BuildServiceProvider(AggregateRepository repository, IDomainEventDispatcher dispatcher)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IAggregateRepository>(repository);
-        services.AddSingleton(publisher);
+        services.AddSingleton(dispatcher);
         services.AddSingleton<IEventSourcedCommandExecutor, EventSourcedCommandExecutor>();
         services.AddSingleton<IAggregateMethodDecider>(CreateLevel1Decider());
         services.AddSingleton<IEventSourcedCommandHandler<CreateDocument, Document, Guid>, CreateDocumentEventSourcedHandler>();

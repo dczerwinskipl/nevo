@@ -8,6 +8,7 @@ using NEvo.Messaging.Cqrs.Commands;
 using NEvo.Messaging.Events;
 using NEvo.Messaging.Handling;
 using NEvo.Messaging.Handling.Exceptions;
+using NEvo.Messaging.Ddd;
 
 namespace NEvo.Ddd.EventSourcing.Tests;
 
@@ -26,7 +27,7 @@ public class ServiceCollectionExtensionsOptionsTests
         {
             services.AddEventSourcing(configure, typeof(Document));
         }
-        services.AddSingleton<IEventPublisher>(new FakeEventPublisher());
+        services.AddSingleton<IDomainEventDispatcher>(new FakeDomainEventDispatcher());
         services.AddSingleton<IReviewNotesProvider>(new FakeReviewNotesProvider());
         services.AddScoped<IEventSourcedCommandHandler<ApproveDocument, Document, Guid>, ApproveDocumentEventSourcedHandler>();
         services.Configure<MessageHandlerExtractorConfiguration>(options =>

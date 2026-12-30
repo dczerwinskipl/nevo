@@ -33,6 +33,12 @@ public static class AggregateDeciderExtractor
         => aggregateType.Assembly.GetTypes()
             .Where(aggregateType.IsAssignableFrom);
 
+    /// <summary>The decision methods of the aggregate and its state types, with the event type each declares.</summary>
+    internal static IEnumerable<(MethodInfo Method, Type EventType)> FindEventMethods(Type aggregateType)
+        => GetAllAggregateImplementations(aggregateType)
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .WithValidReturnType();
+
     private static IEnumerable<(MethodInfo Method, Type EventType)> WithValidReturnType(this IEnumerable<MethodInfo> methods)
         => methods
             .Where(m =>
@@ -40,31 +46,17 @@ public static class AggregateDeciderExtractor
                 && m.ReturnType.GetGenericTypeDefinition() == typeof(Either<,>)
                 && m.ReturnType.GenericTypeArguments[0].IsAssignableFrom(typeof(Exception))
                 //TODO: allow other implementations and single event
+                && m.ReturnType.GenericTypeArguments[1].IsGenericType
                 && m.ReturnType.GenericTypeArguments[1].GetGenericTypeDefinition() == typeof(IEnumerable<>)
                 && m.ReturnType.GenericTypeArguments[1].GetGenericArguments()[0].IsEvent()
             )
-            .Select(m => (m, EventType: m.ReturnType.GenericTypeArguments[1].GetGenericArguments()[0]))
-            .Select(RequireEventDerivedType);
+            .Select(m => (m, EventType: m.ReturnType.GenericTypeArguments[1].GetGenericArguments()[0]));
 
-    // IAggregateEvent<,> alone doesn't guarantee Event — a decision method producing a
-    // type that implements IAggregateEvent<,> but doesn't derive from Event would
-    // otherwise be silently excluded here (indistinguishable from "not a decider at
-    // all") and only fail much later, opaquely, when the executor tries to publish it.
-    // Reject it loudly, at discovery time, naming exactly what's wrong.
-    private static (MethodInfo Method, Type EventType) RequireEventDerivedType((MethodInfo Method, Type EventType) candidate)
-    {
-        if (!typeof(Event).IsAssignableFrom(candidate.EventType))
-        {
-            throw new InvalidOperationException(
-                $"'{candidate.Method.DeclaringType!.Name}.{candidate.Method.Name}' is discovered as an " +
-                $"aggregate-method convention decider producing '{candidate.EventType.Name}', which implements " +
-                $"IAggregateEvent<,> but does not derive from NEvo.Messaging.Events.Event. The current NEvo " +
-                $"Messaging integration requires publishable aggregate events to derive from Event — make " +
-                $"'{candidate.EventType.Name}' derive from Event.");
-        }
-
-        return candidate;
-    }
+    // Loud, not skipped: an excluded method would look like "not a decider at all".
+    private static (MethodInfo Method, Type EventType) RefuseMessageEvent((MethodInfo Method, Type EventType) candidate)
+        => MessageEvents.IsMessage(candidate.EventType)
+            ? throw new DomainEventConfigurationException(MessageEvents.Refusal(candidate.Method, candidate.EventType))
+            : candidate;
 
     // A candidate's parameter list is: exactly one command-typed parameter, always
     // first, followed by zero or more additional, framework-resolved parameters. A
@@ -111,9 +103,8 @@ public static class AggregateDeciderExtractor
         // otherwise be re-extracted once per subclass, producing duplicate candidates
         // that all report the same (base) DeclaringType — a spurious same-type tie for
         // most-specific-wins resolution once a state type is three or more levels deep.
-        => GetAllAggregateImplementations(typeof(TAggregate))
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            .WithValidReturnType()
+        => FindEventMethods(typeof(TAggregate))
+            .Select(RefuseMessageEvent)
             .WithCommandInputParameter()
             .Select(input => ToDecider<TAggregate, TId>(input.Method, input.EventType, input.CommandType));
 

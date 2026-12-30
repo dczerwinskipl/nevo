@@ -90,7 +90,7 @@ public class DeciderCommandHandlerTests
         public int Id { get; set; } = id;
     }
 
-    public record MockEvent(int StreamId) : Event, IAggregateEvent<MockAggregate, int>;
+    public record MockEvent(int StreamId) : IAggregateEvent<MockAggregate, int>;
     public record MockCommand(int StreamId) : Command, IAggregateCommand<MockAggregate, int>;
     public record MockCreateCommand(int StreamId) : MockCommand(StreamId), ICreateAggregateCommand<MockAggregate, int>;
 }

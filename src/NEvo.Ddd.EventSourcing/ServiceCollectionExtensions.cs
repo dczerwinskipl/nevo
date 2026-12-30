@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using NEvo.Ddd;
 using NEvo.Ddd.EventSourcing;
 using NEvo.Ddd.EventSourcing.Deciding;
@@ -115,6 +116,11 @@ public static class ServiceCollectionExtensions
             services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessageHandlerProvider, DeciderCommandHandlerProvider>());
         }
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessageHandlerFactory, EventSourcedCommandHandlerAdapterFactory>());
+        // Refuses aggregate events of the old form at start, also for aggregates with hand-written handlers only.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EventSourcingStartup>, EventSourcingStartupValidator>());
+        services.AddOptions<EventSourcingStartup>().ValidateOnStart();
+        // The dispatcher alone: the rules of AddDomainEvents() are for aggregates that collect their events.
+        services.AddDomainEventDispatching();
         services.TryAddSingleton<IEvolverRegistry, EvolverRegistry>();
         services.TryAddSingleton<IDeciderRegistry, DeciderRegistry>();
         services.TryAddScoped<IEventSourcedCommandExecutor, EventSourcedCommandExecutor>();

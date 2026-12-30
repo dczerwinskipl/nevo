@@ -20,9 +20,10 @@ public static class ServiceCollectionExtensions
     /// <summary>Roles are assigned to the token's <c>sub</c> from configuration (<c>Authorization:LocalRoles</c>); role claims are ignored.</summary>
     public const string LocalRolesMode = "local-roles";
 
-    /// <summary>Registers the Documents example's application-specific handlers.</summary>
+    /// <summary>Registers the Documents example's application-specific handlers and its integration event mapper.</summary>
     public static IServiceCollection AddDocumentsDomain(this IServiceCollection serviceCollection)
     {
+        serviceCollection.AddIntegrationEventMapper<Document, DocumentEventMapper>();
         serviceCollection.Configure<MessageHandlerExtractorConfiguration>(options =>
         {
             options.Handlers.Add(typeof(GetDocumentQueryHandler));
