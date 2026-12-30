@@ -1,0 +1,132 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-aggregate-batch-mapper-and-close-ef-check-gap
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T20:21:03.966Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a588ebbc-a493-425b-8bde-94d06a089157
+hostData:
+  kind: agent-attempt
+  attemptId: 98ea83b4-3677-4bba-acab-1f3019af5174
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 3a3929fb814644dbbc65b7c09c2a9f8e324e92bbb229fed897522215bd6cc57a
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T20:23:23.562Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: a588ebbc-a493-425b-8bde-94d06a089157
+requestDigest: 4c1846b71324f60b79c1047931b2d5b0ea1cade0f46732357cf0ccea35070296
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. One minor finding (a missing test), nothing blocking.
+
+    ## Reviewed
+    The whole commit dfac793d (code and tests) against task.md, D34-D40, the architecture section on the check before the commit, API draft section 2, the DI and error tables, the package boundary rules, the coding and testing conventions, and the breakdown-review note b520707b.
+
+    - **D39:** interface, constraints and method match the draft. Both kinds of batch mapper share one registration type, so order, inheritance, duplicate refusal, null refusal and the event-sourcing state check are the same code. Everything is mapped before the first publish, and an events-only dispatch is refused before anything is published.
+    - **D40:** the seam is internal, no project reference was added, and `NEvo.Transactions` names neither DDD nor EF Core. The dispatcher's validator finds unchecked contexts next to a custom check, at start and on the first dispatch. `DomainEventCheckStartupValidator` keeps both checks.
+    - **Tests:** they cover the cases of task.md. Only the existing test that asserted the removed behaviour was reversed. All four points of b520707b are done.
+
+    ## Choices of the implementer
+    1. One class registered as both kinds of mapper is refused: accepted, it follows the duplicate rule.
+    2. Inspection registered by `AddEntityFrameworkTransactions`: accepted, it covers every context in NEvo transactions, as D40 asks. Skipping a context that is not a service is acceptable: there is no model to read.
+    3. `DomainEventCheckedStore` replaces `DomainEventCheckRegistration`: accepted.
+    4. Two validators that throw separately: accepted, each reports its own group at once. The similar inspection code in both is the price of packages that do not reference each other.
+
+    ## Evidence
+    - Accepted from the implementer, not run again: `dotnet build` (0 errors), the eight test projects one by one, and `dotnet test` of the solution after the last change (27 projects, 0 failed, 0 skipped).
+    - Own probe, a scratch console program outside the solution, on SQLite with default options and no Generic Host. The first dispatch ran inside an open transaction after `SaveChanges`, with a custom check, an aggregate-aware mapper and a second context without aggregates:
+      - unchecked context: `DomainEventConfigurationException` naming context and aggregate, 0 rows stored, nothing published;
+      - with `AddDomainEventCheck`: committed, 1 row, the mapper's event published; the context without aggregates was not reported.
+
+    ## Not covered
+    - The same probe on SQL Server.
+    - `docs/` is not updated here, as planned: `update-docs-for-consolidated-examples-and-pr-summary` names D39 and D40, and note 9937165f gives it the `InternalsVisibleTo` paragraph.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Ddd.EntityFramework.Tests/CustomCheckStartupTests.cs:42
+        severity: minor
+        text: "The tests without a Generic Host set RequireTransaction = false, and every other host of the project validates before its first command. So no test inspects the stores while a transaction is open, although that is the default case without a host. It works today (see the probe in the feedback). A later change that reads the models from the scope of the command, or opens a connection, would go unnoticed. Expected: one test that dispatches inside ITransactionalExecutor after a SaveChanges, with an unchecked context and default options, and expects DomainEventConfigurationException and no stored row. Nothing has to change in production code."
