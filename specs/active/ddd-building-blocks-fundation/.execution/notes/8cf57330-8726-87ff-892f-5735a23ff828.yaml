@@ -1,0 +1,19 @@
+schemaVersion: 1
+id: 8cf57330-8726-87ff-892f-5735a23ff828
+kind: issue
+title: Read Examples 3 to 5 for the target code
+body: 'From the breakdown review: read also in `code-readability.md` the examples "3. Rules of an aggregate", "4. Changing a period" and "5. The waiting list". They hold the target code and the "Must stay" list for B-2, B-3 and B-4, and are not in the context of the Task.'
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 3
+  attemptId: 8a314364-e980-4280-9e7e-39d05ea95beb
+  sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+target:
+  taskId: simplify-booking-and-documents-with-mappings
+refs: []
+createdAt: 2026-12-30T17:19:58.208Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

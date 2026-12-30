@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: 1f05c002-24e9-837f-8e33-52d87ca21598
+kind: issue
+title: "State check without a host: fail before storing, keep public constructors"
+body: |-
+  For N-6 + F41, from the breakdown review (read in the code, not built):
+
+  - The check without a host must fail **before anything is stored**. `EventSourcedCommandExecutor` appends the events first and dispatches afterwards, so a check at the dispatch is too late.
+  - Do not change a public constructor. `AggregateDeciderProvider` has a public one and cannot take the internal registrations of mappings and mappers. A possible way: in `AddEventSourcing`, register `IAggregateDeciderProvider` with a factory that runs the check and then creates the provider. It is built with the handler registry, before the first command is handled.
+  - The test without a host also asserts that the stream is empty.
+
+  Read also in `code-readability.md`: "6. The dispatcher" (it contains the code of `IntegrationEventMappings`) and "Checklist for the final review". They are not in the context of the Task.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 3
+  attemptId: 8a314364-e980-4280-9e7e-39d05ea95beb
+  sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+target:
+  taskId: add-mapping-api-and-custom-check
+refs:
+  - path: src/NEvo.Ddd.EventSourcing/Deciding/AggregateDeciderProvider.cs
+    line: 9
+  - path: src/NEvo.Ddd.EventSourcing/Executing/EventSourcedCommandExecutor.cs
+createdAt: 2026-12-30T17:19:56.320Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
