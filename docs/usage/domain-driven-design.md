@@ -248,6 +248,9 @@ handlers, and like a mapping with the aggregate it does not work for event sourc
 The mapper checks `!order.IsCancelled`: `OrderWasChanged` tells the warehouse what to pack, and nobody packs a cancelled
 order. So removing a product and cancelling the order in one dispatch announces `OrderWasCancelled` and `GoodsReleased`,
 and no `OrderWasChanged`.
+`GoodsReleased` lists the lines that are left after the handlers, so it does not name the removed product. A receiver that
+frees the whole order on `OrderWasCancelled` needs no more. When a receiver has to be told about that product, dispatch
+the removal first: its `OrderWasChanged` shows the order without it.
 
 #### Registration, inheritance and order
 

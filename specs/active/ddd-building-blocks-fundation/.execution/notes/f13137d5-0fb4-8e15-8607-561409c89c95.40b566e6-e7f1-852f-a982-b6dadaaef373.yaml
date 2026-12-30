@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 40b566e6-e7f1-852f-a982-b6dadaaef373
+noteId: f13137d5-0fb4-8e15-8607-561409c89c95
+previous: null
+at: 2026-12-30T22:03:34.599Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e9b8369f-2359-4ddc-a112-c08a4e83a6b6
+  sessionId: 786a80db-cce1-40c3-8ebc-7cd7bbc6c6ed
+  taskId: document-cancelled-order-goods-released-limit
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: The guide does not copy the wrong statement of the Goal. It says GoodsReleased does not name the removed product and that dispatching the removal first shows the order without it through OrderWasChanged; it says 'after the handlers'.
+  refs:
+    - path: docs/usage/domain-driven-design.md
+      line: 251
+      endLine: 253

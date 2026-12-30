@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 9d9c8926-394d-84d8-abc7-f738368a4d60
+noteId: 60f20152-18d5-8c49-a3c7-cb1f3d855363
+previous: dc7d86b4-11c3-8f06-93f6-18c3caa2ef81
+at: 2026-12-30T22:03:39.213Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: e9b8369f-2359-4ddc-a112-c08a4e83a6b6
+  sessionId: 786a80db-cce1-40c3-8ebc-7cd7bbc6c6ed
+  taskId: document-cancelled-order-goods-released-limit
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: docs/usage/domain-driven-design.md now says below ChangedOrderMapper that GoodsReleased does not name a product removed in the same dispatch as the cancellation, and that dispatching the removal first shows the order without it.
+  refs:
+    - path: docs/usage/domain-driven-design.md
+      line: 251
+      endLine: 253
