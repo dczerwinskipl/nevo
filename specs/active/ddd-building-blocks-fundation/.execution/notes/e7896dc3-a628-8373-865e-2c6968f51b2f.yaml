@@ -1,0 +1,29 @@
+schemaVersion: 1
+id: e7896dc3-a628-8373-865e-2c6968f51b2f
+kind: issue
+title: CI builds the leftover event sourcing test project by its path
+body: |-
+  Addition to the note "Leftover test project file tests/NEvo.Ddd.EventSourcing".
+
+  The leftover project is still used: `.github/workflows/dotnet.yml` restores and builds `tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj` by its path, in the steps "Restore standalone event sourcing project" and "Build standalone event sourcing project". Deleting only the folder makes the CI job fail.
+
+  The real tests are not affected: `NEvo.sln` contains `tests/NEvo.Ddd.EventSourcing.Tests`, and the step "Test" runs them.
+
+  Suggestion: remove the folder and the two CI steps in the same change. A change of the CI pipeline needs the owner's approval.
+source:
+  step: options-analysis
+  stepTitle: Analyze solution models
+  attempt: 1
+  attemptId: 79aaefe9-31ff-40b9-9052-19067bc6f723
+  sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+target: {}
+refs:
+  - path: .github/workflows/dotnet.yml
+    line: 53
+    endLine: 56
+  - path: tests/NEvo.Ddd.EventSourcing/NEvo.Ddd.EventSourcing.Tests.csproj
+createdAt: 2026-12-30T08:25:29.477Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus
