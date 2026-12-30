@@ -1,0 +1,133 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-transaction-validators
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T12:04:22.212Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 69aa56b4-9384-4bbf-896d-9ce755845771
+hostData:
+  kind: agent-attempt
+  attemptId: a375eded-ba2c-4fea-8dcf-6fcb6c8e0550
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: b9fc51a5a1e635193ab0cfd6a0e5c8c7a5d0423e02ed31a897440c8fbdc1383b
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T12:07:12.649Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 69aa56b4-9384-4bbf-896d-9ce755845771
+requestDigest: 739ccf997b12842a5ec2e9848fb78d7972cbb7e6c291919d8930c152241b1747
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Approved. The change matches task.md, D10, D19, D20 and section 4 of the API draft. It stays within the owned files, and adds no package reference and no DDD or EF Core type. Two minor findings, none blocking.
+
+    **Read against the code**
+    - Validators come from the DI scope that opens the transaction and run once per attempt. Joined work never reaches this code.
+    - Order: save, validators in registration order, stop at the first error or exception, Abandon on all, rollback. Abandon runs while the transaction is still visible.
+    - Without a validator there is no additional checkpoint. A commit failure happens in the provider, after the callback, so Abandon is not called.
+    - Accepted assumption of the implementer: a transaction that is already rollback-only skips the validation and is abandoned. It can never commit, so this follows from strict AbortOnly.
+
+    **Evidence accepted from the implementer, not repeated**
+    - dotnet build; the five separate test projects; root dotnet test with 2369 passed, 0 failed, 0 skipped; the two baseline cases run before the engine was changed.
+
+    **Run by me**
+    - dotnet test tests/NEvo.Transactions.Tests --filter FullyQualifiedName~TransactionValidatorTests: 13 passed.
+    - A throwaway probe in .nevo/local/scratch/review-validators, because the new tests use only a recording provider: real EF Core on SQLite, 11 passed. For direct execution and for commands: validators see the saved rows, an error or exception rolls back, the next transaction in the same scope is clean, a failed checkpoint, a failed commit. For commands also a joined command and RequiresNew.
+    - One probe case failed at first. The cause was the probe (two hosts in one async flow), not this change; the behaviour behind it is recorded as a note.
+    - git diff --check on the commit: clean.
+
+    **Not covered**
+    - Validators on SQL Server, with several DbContext types, or in event handlers that own their transaction. SQL Server and several contexts belong to create-nevo-ddd-ef.
+    - The documentation of ITransactionValidator is planned in update-framework-architecture-docs and write-ddd-usage-guides-and-walkthroughs.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: tests/NEvo.Transactions.Tests/TransactionValidatorTests.cs:280
+        severity: minor
+        text: "The checkpoint of the recording provider always succeeds, so no test covers a save that fails before the validation (operation Right, checkpoint Left). The engine handles it correctly today: a review probe on EF Core and SQLite got the same error as without a validator, no validator was asked and Abandon ran, for direct execution and for a command. Without a test a later change can break this unnoticed. Expected: a case in which CheckpointAsync returns an error, asserting that error, no ValidateAsync call, and Abandon before the rollback."
+      - id: F2
+        change: raised
+        place: src/NEvo.Transactions/Engine/TransactionEngine.cs:364
+        severity: minor
+        text: "The summary of OpenAsync lists what the method guarantees but not the new steps: save and validate before the commit, and Abandon before a rollback. A maintainer does not learn from it that a commit failure is left out on purpose. Expected: one sentence about the validators and when Abandon is called."

@@ -1,0 +1,31 @@
+schemaVersion: 1
+id: b06baad4-f1c4-83a4-8552-8866560478f3
+kind: issue
+title: A dispatcher leaves its message context in the caller's flow, so a second host or scope can be bypassed
+body: |-
+  `CommandDispatcher.DispatchAsync` is not an `async` method and sets `messageContextAccessor.MessageContext ??= CreateContext()`. The accessor is a static `AsyncLocal`, so the value stays in the flow of the caller. `EventPublisher` and `QueryDispatcher` have the same assignment (read, not run).
+
+  **Effect:** when one async flow dispatches from two DI scopes or two hosts, one after the other, without a context of its own, the second dispatch uses the context, and with it the service provider, of the first.
+
+  **Seen:** a review probe of `add-transaction-validators` ran two hosts in one test method. The command sent to the second host did not call its validators. With each dispatch in its own `Task.Run` it did.
+  Two DI scopes of one host were not tried; it follows from the code.
+
+  This existed before this Specification. It matters for the tests of the coming Tasks (`create-nevo-messaging-ddd`, `create-nevo-ddd-ef`): a test that compares two hosts or scopes in one method can check the wrong one and pass. Use one flow per host, or `IMessageContextAccessor.BeginScope`.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: a375eded-ba2c-4fea-8dcf-6fcb6c8e0550
+  sessionId: 69aa56b4-9384-4bbf-896d-9ce755845771
+  taskId: add-transaction-validators
+target: {}
+refs:
+  - path: src/NEvo.Messaging.Cqrs/Commands/CommandDispatcher.cs
+    line: 15
+  - path: src/NEvo.Messaging/Context/MessageContextAccessor.cs
+    line: 5
+createdAt: 2026-12-30T12:07:06.630Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
