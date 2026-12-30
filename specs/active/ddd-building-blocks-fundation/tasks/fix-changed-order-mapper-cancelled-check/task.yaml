@@ -2,7 +2,7 @@ schemaVersion: 1
 id: fix-changed-order-mapper-cancelled-check
 title: Guard ChangedOrderMapper against cancelled orders and update DDD guide
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - update-docs-for-consolidated-examples-and-pr-summary
 origin:

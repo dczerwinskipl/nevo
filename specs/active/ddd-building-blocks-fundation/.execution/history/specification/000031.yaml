@@ -156,4 +156,11 @@ outcome:
         severity: minor
         text: "The draft names the property `ProductId`; the code in `Ordering/Contracts.cs` names it `Product`. Expected: `Product` in the draft. It is only a sketch of the example, no framework API."
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T21:34:47.922Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 62785df108eaeec3122f333254a9fdff3d2404bf632d6b7b583dd84afc89056e
