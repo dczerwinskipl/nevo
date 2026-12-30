@@ -169,4 +169,11 @@ outcome:
           - The PR description does not follow `.github/pull_request_template.md`. Missing are Summary, Related artifacts, Changes and Follow-ups.
           - The PR description reports test results, but this Task runs no tests. Expected: it says from which Task and commit each result comes.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T20:07:05.012Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: bec3c22c6efd0f232921a257a1e80e73ca8a1005dab14b16c6e50aa84c9485a6

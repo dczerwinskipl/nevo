@@ -2,7 +2,7 @@ schemaVersion: 1
 id: add-aggregate-batch-mapper-and-close-ef-check-gap
 title: Add aggregate-aware batch mappers and close custom-check EF Core gap
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - add-mapping-api-and-custom-check
 origin:

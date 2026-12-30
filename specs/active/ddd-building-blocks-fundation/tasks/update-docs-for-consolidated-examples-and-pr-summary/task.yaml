@@ -2,7 +2,7 @@ schemaVersion: 1
 id: update-docs-for-consolidated-examples-and-pr-summary
 title: Update docs for consolidated examples, batch mappers, template fix, and PR summary
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - consolidate-examples-and-fix-review-tests
 origin:
