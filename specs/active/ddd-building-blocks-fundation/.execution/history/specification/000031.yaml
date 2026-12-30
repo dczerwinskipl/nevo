@@ -1,0 +1,159 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown-review
+attempt: 5
+sequence: 31
+startedAt: 2026-12-30T21:17:31.582Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: 0c937066-995e-451d-ab60-24d293020c0e
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T21:32:45.353Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: c2e03fc53cb0acbb47f9fe47fbe0b9d36e251814682142f1ddef63f09c8822c7
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: passed.** The one new Task fixes what the two notes ask for, is small and touches no framework code. All four open findings of this step are solved. Three new minor findings remain; the two about the Task are also in note `07d7cefc`, so its agent sees them.
+
+    **Decision of the owner in this attempt**
+    The Task leaves out an event, and D32 allows that only for a business reason. I asked, and the owner chose: leave `OrderWasChanged` out for a cancelled order, with the reason in the comment. I added this exception to D32 in `decisions.md`. That is my only change to a document.
+
+    **What the owner approves with this result**
+    - The Task `fix-changed-order-mapper-cancelled-check`: the mapper, one test and one paragraph of the guide.
+    - The exception in D32.
+    - The aligned documents. They describe what is already built; no new API or requirement.
+
+    **Good to know**
+    - The Task `add-aggregate-batch-mapper-and-close-ef-check-gap` ended with an open minor finding (F1) that no Task covers: no test runs the start check during the first dispatch inside an open transaction. Its reviewer tried this case by hand on SQLite and it works.
+    - The body of note `6b8dae81` is about another subject (the guide template, already fixed). Its title and note `de9ec95e` describe the right problem.
+
+    **Checks**
+    - Read the commit ca79559c, the Task with its context, both notes, the mapper, its tests and the guide.
+    - Searched for other places that describe this mapper: only the example, its README (stays right) and the guide.
+    - `specs documents validate`: valid, also after my change. `docs check`: OK, 74 documents.
+
+    **Not covered**
+    - No build and no tests ran in this step; it changed no code. The test results of the finished Tasks are from their handoffs.
+    - F11 to F16 and F41 were raised by other steps, so I gave no verdict.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F45
+        change: verified
+        text: "Read in the code: CustomCheckStartupTests now expects the error for an unchecked context, at start and without a host; DomainEventCheckStartupValidator keeps both checks; MappingInheritanceTests has an aggregate-aware mapper for a state, at start and without a host with nothing stored."
+      - id: F46
+        change: verified
+        text: Read the changes in all four documents. A search finds no samples/ path or domain OrderLine in a contract any more, and counting the public types in the three packages gives 15.
+      - id: F47
+        change: verified
+        text: The Task is completed. Its review records a build with 0 errors and no new warnings; the 5 known ones are named in the PR description.
+      - id: F48
+        change: verified
+        text: package-boundaries.md lists the two new places and matches the project files. The PR description has the headings of the template and names Task and commit for its test results.
+      - id: F49
+        change: raised
+        place: tasks/fix-changed-order-mapper-cancelled-check/task.md, Scope (comment in ChangedOrderMapper)
+        severity: minor
+        text: |-
+          The Task gives as the business reason that a cancelled order "already announces `OrderWasCancelled` / `GoodsReleased`". That is what D32 forbids: an event is never dropped because another one is in the group. Readers copy this example, so the wrong reason would teach the wrong rule.
+
+          Expected: the comment and the guide say that `OrderWasChanged` tells the warehouse what to pack, and nobody packs a cancelled order. The owner confirmed this exception; D32 names it now.
+      - id: F50
+        change: raised
+        place: tasks/fix-changed-order-mapper-cancelled-check/task.md, Goal and Scope (PR description)
+        severity: minor
+        text: |-
+          The Task makes three statements of the finished PR description wrong: that no code changed after commit 84d1168c, that `NEvo.Examples.Concepts.Tests` has 50 tests, and the follow-up about `ChangeOrder.cs`. The Task does not mention it.
+
+          Expected: its feedback gives the owner the new lines.
+      - id: F51
+        change: raised
+        place: api-draft.md:462 (OrderLineDto)
+        severity: minor
+        text: "The draft names the property `ProductId`; the code in `Ordering/Contracts.cs` names it `Product`. Expected: `Product` in the draft. It is only a sketch of the example, no framework API."
+confirmation:
+  state: pending

@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 07d7cefc-7169-8a91-a825-29561a8e9505
+kind: issue
+title: The reason for the comment, and the outdated lines of the PR description
+body: |-
+  From breakdown-review attempt 5. The owner decided: leave `OrderWasChanged` out for a cancelled order, as an exception to the rule of D32 (D32 now names it).
+
+  1. The comment in `ChangedOrderMapper` and the paragraph in the guide give **this** reason: `OrderWasChanged` tells the warehouse what to pack, and nobody packs a cancelled order. Do not write that the cancellation is announced already, as task.md suggests: D32 says that an event is never dropped because another one is in the group, and readers copy this example.
+  2. The PR description in the feedback of `update-docs-for-consolidated-examples-and-pr-summary` becomes outdated in three places. Give the owner the new lines in your feedback: "No code, example or test file changed after commit 84d1168c", the number of `NEvo.Examples.Concepts.Tests` (50), and the first follow-up, which this Task removes.
+source:
+  step: breakdown-review
+  stepTitle: Review the breakdown
+  attempt: 5
+  attemptId: 0c937066-995e-451d-ab60-24d293020c0e
+  sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+target:
+  taskId: fix-changed-order-mapper-cancelled-check
+refs: []
+createdAt: 2026-12-30T21:32:20.289Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus
