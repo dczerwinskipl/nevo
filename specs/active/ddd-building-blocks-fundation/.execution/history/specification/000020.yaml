@@ -1,0 +1,170 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: api-and-design
+attempt: 5
+sequence: 20
+startedAt: 2026-12-30T16:42:38.822Z
+actor:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+hostData:
+  kind: agent-attempt
+  attemptId: 0819af27-6eff-4ef2-a0c1-430d117781a4
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: solution-designer
+      title: Solution designer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-solution-designer/SKILL.md
+      sha256: 7fda86fe793da64d75baa5078c9943b0248b395c5cb8c80d061863c06fc25e1b
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T16:52:48.467Z
+finishedBy:
+  class: agent
+  details:
+    archetype: solution-designer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+requestDigest: 1930476b3511f9ec60d9bcbf20b581e4c5bdb0e1fe6d99bd7421b250badb319f
+outcome:
+  kind: transition
+  transition: designed
+  feedback: "The blocking finding F37 and the three minor ones F38 to F40 are fixed in the documents and proven in the copy of the repository. The design, the public signatures and the scope did not change. The repository has no code changes yet.\r
+
+    \r
+
+    **What changed**\r
+
+    \r
+
+    | Finding | Result | Where |\r
+
+    |---|---|---|\r
+
+    | F37 | A mapping or mapper for a state of an event-sourced aggregate (`ApprovedDocument` of `Document`) stops the start. The error names the aggregate to use. Mappings of a base class of the aggregate still apply | D36, AC4, N-6, `MappingInheritanceTests` |\r
+
+    | F38 | Named as a consequence and an accepted trade-off: mappers announce after mappings. When the order matters, one mapper announces both. The sample test that showed the wrong order is gone | Lookup rules, D36 trade-offs, example 2 |\r
+
+    | F39 | A custom check covers only its own store; every `DbContext` still needs `AddDomainEventCheck` | \"What the check does not see\", D37, AC7, XML comment |\r
+
+    | F40 | Null from a mapping or a mapper is refused before anything is published, with an error that names the source | Error table, N-2, tests |\r
+
+    \r
+
+    **Assumptions**\r
+
+    \r
+
+    - The start check looks at the types given to `AddEventSourcing`. An aggregate that is not registered there is not covered; the discovery of its methods does not work either.\r
+
+    - A derived class with commands and events of its own, below a registered aggregate, is refused too. That is no new limit: I tried it, and today's discovery of decision methods already fails for it at start (`ArgumentException`).\r
+
+    - F40 uses `DomainEventConfigurationException`, like the other mistakes in a mapping, and not a new type.\r
+
+    \r
+
+    **Checks.** On the copy, with all changes: the build has no errors, and all test projects except those of IAM passed, SQL Server included (Booking 414, Messaging.EntityFramework 267, Messaging.Ddd 97, event sourcing 94, samples 21). One SQL Server test of the outbox worker failed in the first run, under load, because of its limit of one minute; the repeated run of its whole project passed. It is the second time, so I recorded a note. All numbers are in `code-readability.md`, \"Evidence\". The IAM projects were only built. `specs documents validate` is valid, and all links work.\r
+
+    \r
+
+    **For the breakdown**\r
+
+    \r
+
+    1. Three new Tasks, after the review of `migrate-event-sourcing-to-ddd` and before `standardize-booking-tests`, in this order: A mapping API and custom check (N-1, N-2, N-4 to N-6); B readable framework code and the guideline (F-1 to F-9); C Booking and Documents (B-1 to B-7). Finished Tasks stay as history.\r
+
+    2. The list of files that may change now also names the helpers `TestHost.cs` and `TestDomain.cs`, as you asked.\r
+
+    3. `add-ddd-documentation-samples`: the shop (N-3) replaces the optional \"mapper snippet\" (line 19).\r
+
+    4. `write-ddd-usage-guides-and-walkthroughs`: lines 12, 15, 25 and 28. The split example `[HoldGivenUp, Cancelled]` is no longer true; use `StockMoved`. New topics: states in event sourcing, the order between mappings and mappers, what a custom check does not cover.\r
+
+    5. `update-framework-architecture-docs`: lines 23 and 38, the new methods, the place of the exception, the refusal for states.\r
+
+    \r
+
+    **For the owner, with the later approval.** The three consequences the review named are unchanged: the mapping method has a third type, two integration events of the same type from one domain event need a mapper class, and a derived aggregate cannot switch off a mapping of its base class.\r
+
+    \r
+
+    **Open notes, not part of this step.** `ef34a343` is a small fix with the internal access that exists already. `b06baad4` existed before this work; I recommend a row in the known issues."
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F37
+        change: addressed
+        text: 'I took your recommendation. The host does not start when a mapping or mapper is registered for a class derived from an aggregate that is registered with AddEventSourcing; the error names the aggregate to register it for. The check is in EventSourcingStartupValidator (N-6). Mappings of a base class of the aggregate still apply. Written into D36, the lookup table (new row "Event sourcing", the example is now Payment and CardPayment), the table of start errors, architecture.md, AC4 and the checklist. New tests: MappingInheritanceTests (base class and aggregate in both orders of registration, through the real pipeline; mapping and mapper for a state refused, also when the state itself is given to AddEventSourcing).'
+      - id: F38
+        change: addressed
+        text: 'The consequence is named in the lookup rules, in architecture.md, as an accepted trade-off in decisions.md and in the table "I need / I use": what a mapper announces comes after what mappings announce, also for an earlier domain event. When a receiver depends on the order, one mapper announces both. The guide Task lists it. The sample test that expected cancelled before placed is removed; two slices on one aggregate are still shown by placing and then cancelling an order in two dispatches.'
+      - id: F39
+        change: addressed
+        text: 'Named in "What the check does not see", in the XML documentation of AddCustomDomainEventCheck, in the registration table, in D37, AC7, the example and the guide Task: a custom check covers only its own store, and every DbContext that stores aggregates still needs AddDomainEventCheck.'
+      - id: F40
+        change: addressed
+        text: Null is refused while mapping, before anything is published. The error is a DomainEventConfigurationException that names both event types and points to a mapper class for conditions. The same holds for a null among the events of a mapper; there the error names the mapper. Row in the error table and tests for both cases.

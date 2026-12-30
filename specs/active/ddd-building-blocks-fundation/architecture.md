@@ -128,11 +128,14 @@ twenty. The guide says: dispatch once, unless something must happen in between. 
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Which registrations count? | Those of the class of the aggregate **and of all its base classes**. A derived class only adds. A base class never gets what a derived class registered | *run* |
+| Which registrations count? | Those of the class of the aggregate **and of all its base classes**. A derived class only adds. A base class never gets what a derived class registered | *run*, in both styles |
+| What about the states of an event-sourced aggregate, such as `ApprovedDocument` of `Document`? | Events are dispatched for the aggregate that the command names, `Document`. A mapping or mapper for a class derived from an aggregate registered with `AddEventSourcing` would never run: **the host does not start**, and the error names the aggregate to use | *run* |
 | In which order? | 1. Mappings, in the order the events were raised. For one event: base class first, then order of registration. 2. Mappers: base class first, then order of registration | *run*, with both orders of registration |
+| What follows from this order? | The result of a mapper can come after the result of a mapping that belongs to a **later** domain event. An order that is placed and cancelled in one dispatch would announce `OrderWasCancelled` before `OrderWasPlaced`, when the first is a mapping and the second a mapper. When a receiver depends on the order, one mapper announces both | *run* |
 | What does a mapping see? | One event; if it asks for it, also the aggregate as it is when all handlers are done | *run* |
 | What if only events are dispatched, without an aggregate? | An event-sourced aggregate cannot register a mapping that asks for the aggregate: it does not compile. If an aggregate that collects events is dispatched by its events only, the dispatch fails with `DomainEventConfigurationException` and nothing is published | *run*, both |
 | What is refused? | The same mapping (aggregate, domain event, integration event) or the same mapper twice, also across base and derived class: it would be published twice. The error names both classes | *run* |
+| What if a mapping or a mapper returns null? | The dispatch fails before anything is published, and the error names the mapping or the mapper. A condition belongs in a mapper, which leaves the event out | *run* |
 
 All of it stands in the slices of the module, and the module registers itself with one call.
 
@@ -213,7 +216,9 @@ change tracker of a rolled back transaction anyway (*read*), so the next operati
 - an aggregate that no `DbContext` tracks or has saved, for example one loaded with `AsNoTracking`, or one kept in another store,
 - work outside a NEvo transaction, or a transaction opened directly on the EF coordinator,
 - a host in which nothing of this is registered. Aggregates work there, but nobody dispatches and nobody checks,
-- pooled `DbContext` types, which are not supported.
+- pooled `DbContext` types, which are not supported,
+- a `DbContext` without `AddDomainEventCheck` in a host that has only a custom check. The host starts, because it has a check, but that one covers only its own store. **Each `DbContext` that stores aggregates needs
+  `AddDomainEventCheck`, also next to a custom check.** As soon as one context has it, a missing one is reported at start.
 
 **Aggregates in another store** (D37). The application writes its own check, an `ITransactionValidator`, and registers it with `AddCustomDomainEventCheck<TValidator>()`. The repository notes the aggregates it loads or
 saves; the check reports those that still have events, and takes the events off in `Abandon`. The host then starts without the EF Core check, and a host with both kinds of stores registers both (*run* with a
@@ -228,6 +233,7 @@ for example by `TransactionId`, as the EF Core check does it.
 | The host needs a check, the one for EF Core or its own | Yes, unless `RequireUndispatchedEventCheck = false` | No (*run*) |
 | Every context that stores such aggregates has the check | Yes, as soon as one context has it | – |
 | No handler with its own transaction, no handler or outbox route of the old form | Yes | Yes |
+| No mapping or mapper for a class derived from the aggregate | – (they add up) | At start, for every aggregate registered with `AddEventSourcing` |
 | An event that derives from `Event` is refused | At the dispatch | At start, for every aggregate registered with `AddEventSourcing`, and by the executor before it stores anything |
 
 **How the host knows:** `AddDomainEvents()` switches on the rules for aggregates that collect events. `AddEventSourcing()` registers the same dispatcher without them. A host may use both.
@@ -249,7 +255,7 @@ in-memory store). A durable store has to take part in the NEvo transaction; that
 
 | Document | Change |
 |---|---|
-| **New:** `docs/usage/domain-driven-design.md` | When to use DDD and when not; the building blocks; host-level `DomainEventOptions`; life of an event; integration events from the simplest case (one line), through leaving events out and several results of one event, to joining them, with the split example and the limit of one dispatch; when a mapping should ask for the aggregate; base and derived aggregates; registration in the slice; a check for another store; typed ids and their limits (including in-memory sorting); what the check does not see; every pattern of R4 with a verdict and a compiled example |
+| **New:** `docs/usage/domain-driven-design.md` | When to use DDD and when not; the building blocks; host-level `DomainEventOptions`; life of an event; integration events from the simplest case (one line), through leaving events out and several results of one event, to joining them, with the split example and the limit of one dispatch; when a mapping should ask for the aggregate; the order between mappings and mappers, and what to do when it matters; base and derived aggregates, and states in event sourcing; registration in the slice; a check for another store, which does not cover EF Core; typed ids and their limits (including in-memory sorting); what the check does not see; every pattern of R4 with a verdict and a compiled example |
 | **New:** package references `NEvo.Ddd.md`, `NEvo.Messaging.Ddd.md`, `NEvo.Ddd.EntityFramework.md` | |
 | `docs/development/package-boundaries.md`, `architecture-overview.md`, `docs/reference/packages/classification.md` | New packages in the graph. `NEvo.Ddd` references nothing. The sentence that event sourcing should not drive refactoring |
 | `docs/development/event-sourcing.md`, `docs/usage/event-sourcing.md`, reference of `NEvo.Ddd.EventSourcing` | Events are plain and private; the mapper; where id and time come from; migration note |
@@ -272,7 +278,7 @@ New test projects: `NEvo.Ddd.Tests`, `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.Entit
 | Hosts without DDD | Existing tests of Transactions, Messaging and both EF packages stay unchanged and pass; a test that no DDD assembly is loaded | AC1, AC16 |
 | Rules and events of the aggregates | Unit tests of the Booking domain projects, `DomainEvents.Should().Equal(...)` | AC2 |
 | Life of an event | One test per rule I1 to I8 (including I4 during publishing) and per row of the failure table (including D27 publisher error preservation) | AC3, AC15 |
-| Integration events | None, one and several events; one and two dispatches; several mappings of one event; with and without the aggregate; mappings and mappers together, and their order; base and derived aggregate, registered in both orders; every refused registration (D28, D36); both styles | AC4 |
+| Integration events | None, one and several events; one and two dispatches; several mappings of one event; with and without the aggregate; mappings and mappers together, and their order; base and derived aggregate, registered in both orders; every refused registration (D28, D36); null from a mapping and from a mapper; both styles, with a base class and a state of an event-sourced aggregate | AC4 |
 | In-process message | One test per row of its seven-row table, with host defaults that would break it | AC6 |
 | Validators | One test per row of the check table, some with `Category=SqlServer`; a validator that throws; two validators; none; a check of the application without EF Core (D37) | AC7, AC16 |
 | Errors at start & registration | One test per row of the start/registration table in the [API draft](api-draft.md#di-registration--configuration), asserting `DomainEventConfigurationException` | AC7, AC14 |

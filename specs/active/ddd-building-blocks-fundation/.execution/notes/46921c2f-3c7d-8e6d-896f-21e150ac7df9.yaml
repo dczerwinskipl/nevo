@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 46921c2f-3c7d-8e6d-896f-21e150ac7df9
+kind: issue
+title: An outbox test on SQL Server runs into its one-minute limit under load
+body: |-
+  `OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` failed in two of the full runs of this Specification: "Expected watch.Elapsed to be less than 1m". Both times five test processes ran at the same time. The whole project passed when it was repeated, 267 of 267.
+
+  `Eventually` gives up after 60 seconds. Which of its three waits ran out, and how long it would have needed, is not known: the message is the same for all.
+
+  Seen on a copy of the repository with the proposed changes. They do not touch the outbox, so I expect the same on the code of the branch, but I did not try it there under load.
+
+  Possible fix, not tried: a longer limit for this one test, or a message that names the condition. Until then: when only this test fails, run the project again before looking for a cause in the change.
+source:
+  step: api-and-design
+  stepTitle: Draft public API & design
+  attempt: 5
+  attemptId: 0819af27-6eff-4ef2-a0c1-430d117781a4
+  sessionId: f7dfaaa2-f68c-4eed-85f5-f48f532e63f9
+target: {}
+refs:
+  - path: tests/NEvo.Messaging.EntityFramework.Tests/OutboxDeliveryWorkerTests.cs
+    line: 266
+createdAt: 2026-12-30T16:52:39.449Z
+actor:
+  archetype: solution-designer
+  provider: claude
+  model: opus

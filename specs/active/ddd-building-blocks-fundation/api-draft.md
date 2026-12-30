@@ -152,8 +152,9 @@ public static class RefusalExtensions
 | Handler | By the **exact** type of the event, as for every NEvo message. A handler for an abstract type or an interface would never run, so the host does not start (*run*) |
 | Mapping | By the **exact** type of the domain event. Every mapping of that event is used, so one event can become several |
 | Mapper | Every mapper is used. Each gets all events of the dispatch, also those a mapping announces |
-| Inheritance | A registration for a class also serves every class derived from it, so one for `Document` serves `EditableDocument` and `ApprovedDocument`. **They add up:** a registration for `EditableDocument` never disables those of `Document` |
-| Order | Always the same. First the mappings, in the order the events were raised; for one event those of the base class first, then the order of registration. Then the mappers, those of the base class first, then the order of registration |
+| Inheritance | A registration for a class also serves every class derived from it, so one for `Payment` serves `CardPayment`. **They add up:** a registration for `CardPayment` never disables those of `Payment` |
+| Event sourcing | The same, for the aggregate that the command names and its base classes. A class derived from it is a **state**: `EditableDocument` and `ApprovedDocument` are states of `Document`. Register for `Document`; a mapping or mapper for a state would never run, so the host does not start |
+| Order | Always the same. First the mappings, in the order the events were raised; for one event those of the base class first, then the order of registration. Then the mappers, those of the base class first, then the order of registration. So a mapper's event can come **after** a mapping's event that belongs to a later domain event. When a receiver depends on the order between them, let one mapper announce both |
 | Event without a handler, a mapping or a mapper | Success. It stays private |
 
 ### 3. NEvo.Ddd.EntityFramework
@@ -260,7 +261,7 @@ IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection servi
 | `AddIntegrationEventMapping` | Once per integration event that a domain event becomes, from any place of the module, so each slice can add its own. The form with the aggregate gets it as it is after the handlers of its events, which can be later than the event | Throws `DomainEventConfigurationException` for the same three types, also across base and derived aggregate |
 | `AddIntegrationEventMapper` | Once per mapper, when a result depends on several events, or one event becomes several of the same type. An aggregate can have any number, next to its mappings. The mapper is scoped | Throws `DomainEventConfigurationException` for the same mapper, also across base and derived aggregate |
 | `AddDomainEventCheck<TDbContext>()` | Once per `DbContext` that stores aggregates which collect events. The context must take part in NEvo transactions (`AddTransactionalDbContext`). Not for pooled contexts | No effect |
-| `AddCustomDomainEventCheck<TValidator>()` | Once per own check, for aggregates in another store. Alone or next to `AddDomainEventCheck`. The validator is scoped | No effect |
+| `AddCustomDomainEventCheck<TValidator>()` | Once per own check, for aggregates in another store. It covers only that store: every `DbContext` that stores aggregates still needs `AddDomainEventCheck`, and as long as no context has it, nothing reports that. The validator is scoped | No effect |
 | Domain event handler | Like every handler: `services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(X)))` | – |
 
 **Errors at start and registration.** Every mistake below throws `DomainEventConfigurationException` (from `NEvo.Ddd`, used by both `NEvo.Messaging.Ddd` and `NEvo.Ddd.EntityFramework`). The host reports all problems of a startup group at once. Without a generic host, the first dispatch reports those of the first five startup rows.
@@ -277,6 +278,7 @@ IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection servi
 | `AddDomainEvents()` without `AddDomainEventCheck` and without `AddCustomDomainEventCheck`, unless `RequireUndispatchedEventCheck = false` | Aggregates that collect events (at start) |
 | A `DbContext` in NEvo transactions stores an aggregate that collects events and has no check; or it has a check but takes part in no NEvo transaction | Hosts with at least one `AddDomainEventCheck` (at start) |
 | A decision or `Apply` method uses an event that derives from `Event` | Aggregates registered with `AddEventSourcing` (at start) |
+| A mapping or mapper is registered for a class derived from an aggregate that is registered with `AddEventSourcing`, that is, for one of its states. Reported when no row above it applies | Aggregates registered with `AddEventSourcing` (at start) |
 
 ## Error & cancellation contracts
 
@@ -289,6 +291,7 @@ Every method returns an expected failure as `Left`. `DispatchAsync` never throws
 | Publishing integration events (`IEventPublisher`) fails | The publisher's error unchanged (not unwrapped, so an in-process integration handler error stays `AggregateException` as today) | The same. If the caller ignored it: `TransactionAbortedException` with the error inside | As today (500 for in-process `AggregateException`) |
 | More than 32 rounds of events that cause events (within one dispatch call; a new dispatch started during in-process publishing has its own counter) | `InvalidOperationException` | The same | 500 |
 | A mapping asks for the aggregate, but only its events were dispatched | `DomainEventConfigurationException`, nothing published | The same | 500 |
+| A mapping returns null, or a mapper returns null among its events | `DomainEventConfigurationException` that names the mapping (both event types) or the mapper; nothing published | The same | 500 |
 | No transaction, for an aggregate that collects events | `DomainEventConfigurationException` | The same | 500 |
 | An event that derives from `Event` | `DomainEventConfigurationException`. The event sourcing executor refuses it **before** it stores anything | The same | 500 |
 | An event was never dispatched | – | `UndispatchedDomainEventsException`, nothing stored | 500 |
@@ -495,7 +498,7 @@ is registered for the kinds that do, and not for `Payment`.
 
 ### A check for another store
 
-Only for hosts that keep aggregates outside EF Core. `RoomFiles` is a repository of the application, scoped, that remembers what it saved.
+Only for aggregates that are kept outside EF Core. It does not replace `AddDomainEventCheck` for a `DbContext` in the same host. `RoomFiles` is a repository of the application, scoped, that remembers what it saved.
 
 ```csharp
 internal sealed class RoomFilesCheck(RoomFiles files) : ITransactionValidator

@@ -112,7 +112,8 @@ An aggregate can have **any number of mappings and mappers**, each independent o
 | The integration event needs data that the event does not carry | A mapping that also gets the aggregate |
 | Several events become one: a header with its lines, a summary, the last value | A mapper class |
 | One event becomes several of the same type; a condition; a service is needed | A mapper class |
-| Something only for one kind of aggregate | A mapping or mapper of the derived class. Those of the base class still apply |
+| Something only for one kind of aggregate | A mapping or mapper of the derived class. Those of the base class still apply. In event sourcing a derived class is a state: register for the aggregate |
+| A fixed order between two integration events of one dispatch | One mapper class that announces both. Otherwise those of mappings come before those of mappers |
 
 One event, two results, no class. The second mapping asks for the aggregate:
 
@@ -194,7 +195,7 @@ public static class OrderingModule
 ```
 
 **Mistakes that are caught.** Two mappings with the same three types, or the same mapper twice, stop the registration, also when one is for a base class and one for a derived class: the event would be published twice. The
-usual cause is a module that is registered twice.
+usual cause is a module that is registered twice. A mapping for a state of an event-sourced aggregate, which would never run, stops the start. A mapping that returns null fails the dispatch before anything is published.
 
 **The limit is one dispatch.** "The last reading of a sensor in every hour" crosses many commands, so no mapper sees it. There a domain event handler collects the readings in a state of its own, and a
 job or a command announces the result. That is application code; the guide says so.
@@ -522,11 +523,28 @@ public Event[] Map(IServiceProvider scope, Type aggregateType, IDomainEventSourc
         return [];
     }
 
+    var announced = new List<Event>();
     var ofAggregate = For(mappings, aggregateType).ToLookup(mapping => mapping.DomainEvent);
-    var ofSingleEvents = raised.SelectMany(domainEvent => ofAggregate[domainEvent.GetType()].Select(mapping => mapping.Map(aggregate, domainEvent)));
-    var ofAllEvents = For(mappers, aggregateType).SelectMany(mapper => mapper.Map(scope, raised));
+    foreach (var domainEvent in raised)
+    {
+        foreach (var mapping in ofAggregate[domainEvent.GetType()])
+        {
+            announced.Add(mapping.Map(aggregate, domainEvent) ?? throw new DomainEventConfigurationException(
+                $"The mapping of '{mapping.DomainEvent.FullName}' to '{mapping.IntegrationEvent.FullName}' returned null. "
+                + "A mapping always announces its event; use a mapper class for a condition."));
+        }
+    }
 
-    return [.. ofSingleEvents, .. ofAllEvents];
+    foreach (var mapper in For(mappers, aggregateType))
+    {
+        foreach (var integrationEvent in mapper.Map(scope, raised))
+        {
+            announced.Add(integrationEvent ?? throw new DomainEventConfigurationException(
+                $"The mapper '{mapper.Mapper.FullName}' returned null as an integration event. Leave the event out instead."));
+        }
+    }
+
+    return [.. announced];
 }
 
 // The sort keeps the order of registration within a class.
@@ -622,10 +640,11 @@ private async Task<Either<Exception, T>> RunAndValidateAsync<T>(
 |---|---|---|---|
 | **Mapping API and the refinements around it** | | | |
 | N-1 | `src/NEvo.Messaging.Ddd/ServiceCollectionExtensions.cs`, `IntegrationEventRegistration.cs` (new, internal, instead of `IntegrationEventMapperRegistration.cs`) | – | `AddIntegrationEventMapping<TAggregate, TDomainEvent, TIntegrationEvent>`, with the event alone or with the aggregate. Any number of mappings and mappers; duplicates are refused, also across base and derived class |
-| N-2 | `IntegrationEventMappings.cs` (new, internal), `DomainEventDispatcher.cs` | – | Everything registered for the class and its base classes applies, in the fixed order. The dispatcher no longer looks for one mapper |
+| N-2 | `IntegrationEventMappings.cs` (new, internal), `DomainEventDispatcher.cs` | – | Everything registered for the class and its base classes applies, in the fixed order. Null is refused before anything is published. The dispatcher no longer looks for one mapper |
 | N-3 | `samples/NEvo.Documentation.Samples/Ordering/` (new) | – | Example 2, with tests |
 | N-4 | `ServiceCollectionExtensions.cs`, `CustomDomainEventCheckMarker.cs` (new, internal), text in `DomainEventStartupValidator.cs`; `UndispatchedDomainEventsException` from `NEvo.Ddd.EntityFramework` to `NEvo.Ddd` | – | `AddCustomDomainEventCheck<TValidator>()`, the extension point for stores without EF Core |
 | N-5 | `src/NEvo.Transactions/Extensibility/ITransactionValidator.cs` | – | The comments say: validation only, rollback is local, `Abandon` is no compensation. No change of code |
+| N-6 | `src/NEvo.Ddd.EventSourcing/EventSourcingStartupValidator.cs` | – | The host does not start when a mapping or mapper is registered for a state of an event-sourced aggregate |
 | **Framework** | | | |
 | F-1 | `src/NEvo.Messaging.Ddd/DomainEventDispatcher.cs` | 4, 5, 8 | Example 6 |
 | F-2 | `src/NEvo.Messaging.Ddd/DomainEventStartupValidator.cs` | 2, 8 | Example 7. `Validate` throws from an `if`, not from a ternary |
@@ -646,7 +665,7 @@ private async Task<Either<Exception, T>> RunAndValidateAsync<T>(
 | B-7 | `examples/EventSourcing/…/Domain/DocumentIntegrationEvents.cs` | 1 | Example 1. The class `DocumentEventMapper` goes, the reason for the private events is a comment |
 
 F-1 to F-9 and B-2 to B-6 change no public type, signature, message text, log entry, event, HTTP answer or table. N-1 and N-4 add public methods and move one exception, N-1 and N-2 allow what was refused before,
-and N-2 lets a derived aggregate use the mappers of its base class too; no aggregate in this repository has both. B-1 changes the domain
+and N-2 lets a derived aggregate use the mappers of its base class too; no aggregate in this repository has both. N-6 refuses a start that was accepted before; nothing in this repository registers for a state. B-1 changes the domain
 events of `Cancel()`. In all of them the messages between the modules of Booking and those of Documents stay the same.
 
 ### Tests that change
@@ -658,7 +677,9 @@ events of `Cancel()`. In all of them the messages between the modules of Booking
 | `ReservationEventMapperTests` (3 tests) | The class is gone. `ReservationIntegrationEventTests` replaces it: it dispatches both events through `AddReservations()` and reads what is published |
 
 New tests: `IntegrationEventMappingTests` (one and several mappings of an event, with the aggregate, events without the aggregate, base and derived class in both orders, mappers next to mappings, a mapping that throws,
-every refused registration), `CustomDomainEventCheckTests` (a store without EF Core, with public types only), the samples, and the two cases of F-7. No other test changes.
+null from a mapping and a mapper, every refused registration), `MappingInheritanceTests` in the tests of event sourcing (base class and aggregate, a state refused), `CustomDomainEventCheckTests` (a store without EF Core, with public types only), the samples, and the two cases of F-7. No other test changes.
+
+Helpers without tests that may change too: `TestHost.cs` (a switch for its default mapper) and `TestDomain.cs` (one more event with its handler, a name for `Room`) in `NEvo.Messaging.Ddd.Tests`.
 
 ### Looked at and kept
 
@@ -679,7 +700,7 @@ For the breakdown. Finished Tasks stay as they are; these come after the review 
 
 | Task | Contains | Proof |
 |---|---|---|
-| **New A: mapping API and custom check** | N-1, N-2, N-4, N-5 | New `IntegrationEventMappingTests`, `CustomDomainEventCheckTests`; `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.EventSourcing.Tests`, `NEvo.Transactions.Tests` |
+| **New A: mapping API and custom check** | N-1, N-2, N-4, N-5, N-6 | New `IntegrationEventMappingTests`, `CustomDomainEventCheckTests`, `MappingInheritanceTests`; `NEvo.Messaging.Ddd.Tests`, `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.EventSourcing.Tests`, `NEvo.Transactions.Tests` |
 | **New B: readable framework code and the guideline** | F-1 to F-9, and the new text of `docs/development/coding-conventions.md` | The tests of A, `NEvo.Messaging.Tests`, `NEvo.Messaging.EntityFramework.Tests`: existing tests unchanged, new ones for F-7 |
 | **New C: readable Booking and Documents, with the new mappings** | B-1 to B-7 | `NEvo.Booking.Tests` with `Category=SqlServer`, `NEvo.EventSourcingExample.Tests`: only the [named tests](#tests-that-change) change |
 
@@ -688,10 +709,10 @@ A comes first because it adds what C uses, and because A and B both change the d
 | Task | Change |
 |---|---|
 | `add-ddd-documentation-samples` | N-3 replaces its optional "mapper snippet": the shop with one event to one, one to several, with the aggregate, a header with lines, a summary |
-| `write-ddd-usage-guides-and-walkthroughs` | The guide goes from one line per event, through leaving events out and several results of one event, to a mapper. New: the table "I need / I use", inheritance, the custom check, validation is no compensation. The split example is `StockMoved`, because Booking no longer joins events |
-| `update-framework-architecture-docs` | `AddIntegrationEventMapping` and `AddCustomDomainEventCheck` in the reference of `NEvo.Messaging.Ddd`; both exceptions in the one of `NEvo.Ddd`; `ITransactionValidator` validates only, local rollback and compensation are different things |
+| `write-ddd-usage-guides-and-walkthroughs` | The guide goes from one line per event, through leaving events out and several results of one event, to a mapper. New: the table "I need / I use", inheritance and states, the order between mappings and mappers, the custom check and that it does not cover EF Core, validation is no compensation. The split example is `StockMoved`, because Booking no longer joins events |
+| `update-framework-architecture-docs` | `AddIntegrationEventMapping` and `AddCustomDomainEventCheck` in the reference of `NEvo.Messaging.Ddd`; the refusal of mappings for states in the one of `NEvo.Ddd.EventSourcing`; both exceptions in the one of `NEvo.Ddd`; `ITransactionValidator` validates only, local rollback and compensation are different things |
 
-- Only the named tests may change in A to C. If another one has to, behaviour changed: stop and report it.
+- Only the named tests and helpers may change in A to C. If another one has to, behaviour changed: stop and report it.
 - Code written later (samples, guide, walkthroughs) is written in the spirit of the principles.
 
 ### Checklist for the final review
@@ -702,16 +723,16 @@ The final review answers these questions one by one, with the place in the code 
 |---|---|
 | 1 | Is the simplest case one line, and does it read "from, to"? |
 | 2 | Can one domain event become several integration events from two slices, without a shared class? |
-| 3 | Does a derived aggregate announce what its base class registered, also when both have registrations, and in the documented order whichever is registered first? |
+| 3 | Does a derived aggregate announce what its base class registered, also when both have registrations, and in the documented order whichever is registered first? Does a mapping for a state of an event-sourced aggregate stop the start? |
 | 4 | Is the same mapping or mapper refused, with an error that names both places, while different mappings of one event are allowed? |
-| 5 | Is it documented what a mapping with the aggregate sees, and that event sourcing cannot use it? |
-| 6 | Does a host without EF Core start and find a forgotten event with its own check, with public types only? |
+| 5 | Is it documented what a mapping with the aggregate sees, that event sourcing cannot use it, and that mappers announce after mappings? |
+| 6 | Does a host without EF Core start and find a forgotten event with its own check, with public types only? Do comment and guide say that this check does not cover a `DbContext`? |
 | 7 | Do code comments and documents say that a validator only validates, and that rollback is local? |
 
 | # | Readability |
 |---|---|
 | 8 | Is every change F-1 to F-9 and B-1 to B-7 made, or is there a reason why not? |
-| 9 | Did only the named tests change? |
+| 9 | Did only the named tests and helpers change? |
 | 10 | Can a reader follow each changed method without decoding it? A departure from a principle that reads well is fine |
 | 11 | Does `coding-conventions.md` present principles, without limits to count? |
 | 12 | Does every example announce its domain events, or say in a comment why not? |
@@ -727,14 +748,14 @@ On 2026-12-30, on a copy of the code of commit `58bf77fb` with all changes above
 | `NEvo.Messaging.Tests` | 226 |
 | `NEvo.Transactions.Tests`, `NEvo.Transactions.Independence.Tests` | 123, 3 |
 | `NEvo.Messaging.Cqrs.Tests`, `NEvo.Messaging.Audit.Tests` | 109, 15 |
-| `NEvo.Ddd.EventSourcing.Tests` (87 + 2 new), `NEvo.EventSourcingExample.Tests` | 89, 12 |
-| `NEvo.Messaging.Ddd.Tests` (73 + 22 new), `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.Tests` | 95, 59, 23 |
-| `NEvo.EntityFramework.Tests`, `NEvo.Core.Tests`, `NEvo.Documentation.Samples.Tests` (18 + 4 new) | 29, 24, 22 |
+| `NEvo.Ddd.EventSourcing.Tests` (87 + 7 new), `NEvo.EventSourcingExample.Tests` | 94, 12 |
+| `NEvo.Messaging.Ddd.Tests` (73 + 24 new), `NEvo.Ddd.EntityFramework.Tests`, `NEvo.Ddd.Tests` | 97, 59, 23 |
+| `NEvo.EntityFramework.Tests`, `NEvo.Core.Tests`, `NEvo.Documentation.Samples.Tests` (18 + 3 new) | 29, 24, 21 |
 | `NEvo.Messaging.Web.Tests`, `NEvo.Messaging.Authorization.Tests`, `NEvo.Web.Authorization.Tests` | 238, 29, 25 |
 | `NEvo.Authorization.Tests`, `NEvo.Authorization.EntityFramework.Tests`, `NEvo.Orchestrating.Tests` | 209, 39, 5 |
 | `NEvo.Audit.Tests`, `NEvo.Audit.EntityFramework.Tests`, `NEvo.Audit.Independence.Tests` | 30, 51, 2 |
 
-No test was skipped. In an earlier run `OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` failed once, when five test processes ran at the same time: it waits at most one minute and was 4 ms late.
-Alone it passed three times, and it passed in this run.
+No test was skipped. One test is sensitive to load: `OutboxDeliveryWorkerTests.ADatabaseThatGoesAwayAndComesBack_OnSqlServer` failed twice, both times while five test processes ran at the same time: a condition was not
+met within its limit of one minute. The repeated run of the whole project passed each time, and no code of the outbox changed.
 A mapping that asks for the aggregate `Document`, which is event-sourced, was tried and does not compile (`CS0311`).
 The two new tests of F-7 also pass on today's code, so nothing changed there. The projects for IAM were built but their tests did not run: no code they use changed, except the dispatch and transaction code tested above.
