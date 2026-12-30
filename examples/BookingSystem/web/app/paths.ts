@@ -48,9 +48,12 @@ export function redirectFor(
     return start;
   }
   const rest = address.slice(PATHS[place].length + 1);
-  const may_ = (permission: Permission) => (hotelId ? may(rights, permission, hotelId) : false);
-
   if (place === 'reservations') {
+    // Without a hotel there are no reservations to show, and the hotel of one is never asked for.
+    if (!hotelId) {
+      return start;
+    }
+    const may_ = (permission: Permission) => may(rights, permission, hotelId);
     const needed = rest ? reservationRights(rest) : [];
     if (!needed) {
       return start;

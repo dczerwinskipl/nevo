@@ -8,6 +8,7 @@ import { useHotel } from '../../../shared/hotel';
 import { localeOf } from '../../../shared/i18n';
 import { ActionBar } from '../../../shared/panel/ActionBar';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RetryButton } from '../../../shared/panel/RetryButton';
 import { mayReserve } from '../../../shared/rights';
 import { firstArrival } from '../arrivalDays';
 import type { StayDays } from '../calendar/choiceOf';
@@ -133,11 +134,7 @@ export function ChangeDates({ reservation: row }: { reservation: Reservation }) 
             <Alert
               tone="danger"
               title={t('dates.unknown')}
-              actions={
-                <Button variant="secondary" size="sm" onClick={() => void check.refetch()}>
-                  {t('retry')}
-                </Button>
-              }
+              actions={<RetryButton onRetry={() => void check.refetch()} />}
             >
               {t('dates.notHeld', { dates: day.range(days.arrival, days.departure) })}
             </Alert>

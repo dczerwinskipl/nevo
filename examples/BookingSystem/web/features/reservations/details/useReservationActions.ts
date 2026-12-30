@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHotel, useHotelLabel } from '../../../shared/hotel';
@@ -47,12 +47,11 @@ const endingOfArrival = (arrived?: JustHeld): Ending | undefined =>
 
 /**
  * The action of a reservation that is under way, and what its answer means for the panel. `readAt`: when the shown
- * reservation was read. `state`: the block that says the state, for the focus.
+ * reservation was read.
  */
 export function useReservationActions(
   reservation: Reservation,
   readAt: number,
-  state: RefObject<HTMLElement | null>,
   arrived?: JustHeld,
 ) {
   const { t } = useTranslation();
@@ -94,15 +93,6 @@ export function useReservationActions(
   const hotelLabel = useHotelLabel();
 
   const unread = ending?.kind === 'unread' && ending.since === readAt;
-  // "Try again" after an unread action goes away: the state that takes its place gets the focus.
-  const readingAfterAll = useRef(false);
-  useEffect(() => {
-    if (!unread && readingAfterAll.current) {
-      readingAfterAll.current = false;
-      state.current?.focus();
-    }
-  }, [unread, state]);
-
   const { reservationId, hotelId } = reservation;
   /** Lists, numbers and free rooms: what an action may have changed beside the reservation. */
   const readAround = () => {
@@ -223,7 +213,6 @@ export function useReservationActions(
     run,
     /** After an action whose new state could not be read: reads, and does not repeat the action. */
     readAfterAll: () => {
-      readingAfterAll.current = true;
       void readOne(queries, reservationId);
       readAround();
     },

@@ -8,6 +8,7 @@ import { isForbidden } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
 import type { PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useRooms } from '../read-model';
 import { RoomEditForm } from './RoomEditForm';
 
@@ -53,11 +54,7 @@ export function RoomPanel({ params }: { params: PanelParams }) {
         />
       ) : rooms.isError ? (
         <Alert
-          actions={
-            <Button size="sm" variant="secondary" onClick={() => void rooms.refetch()}>
-              {t('retry')}
-            </Button>
-          }
+          actions={<RetryButton onRetry={() => void rooms.refetch()} />}
           role="alert"
           title={t(isForbidden(rooms.error) ? 'noLongerAllowed.title' : 'rooms.failed')}
           tone="danger"

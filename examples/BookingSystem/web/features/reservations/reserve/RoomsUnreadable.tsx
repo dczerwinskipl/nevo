@@ -1,5 +1,7 @@
-import { Alert, Button } from '@nevo/ui';
+import { Alert } from '@nevo/ui';
 import { useTranslation } from 'react-i18next';
+
+import { RetryButton } from '../../../shared/panel/RetryButton';
 
 /** Why no free room is shown: the rooms cannot be read now, or the right to read them was taken away. */
 export function RoomsUnreadable({ forbidden, onRetry }: { forbidden: boolean; onRetry: () => void }) {
@@ -7,11 +9,7 @@ export function RoomsUnreadable({ forbidden, onRetry }: { forbidden: boolean; on
 
   return (
     <Alert
-      actions={
-        <Button size="sm" variant="secondary" onClick={onRetry}>
-          {t('retry')}
-        </Button>
-      }
+      actions={<RetryButton onRetry={onRetry} />}
       role="alert"
       title={t(forbidden ? 'noLongerAllowed.title' : 'reservations.cannotCheck')}
       tone="danger"

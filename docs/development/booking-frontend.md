@@ -120,7 +120,7 @@ Every place is a list, and beside it one panel. `shared/panel` has what all of t
 | `/hotels/new`, `/hotels/{id}` | hotel | `hotels.manage` for all hotels, or for this hotel |
 
 `app/paths.ts` decides who may open an address (`redirectFor`); any other leads to the start page. The tab, filters and
-search of a list are parameters and stay when a panel opens. A new reservation has its own: `arrival`, `departure`,
+search of a list are parameters and stay when a panel opens. Without a chosen hotel no address of Reservations is open. A new reservation has its own: `arrival`, `departure`,
 `people`, `stayRoom`, which go when its panel is closed.
 
 **The address decides which panel is open.** A list is one route and a panel a route inside it that draws nothing, so
@@ -144,6 +144,12 @@ hotel and leaves the panel open. `not-here` means the hotel cannot be chosen. Wh
 reservations, the list behind the panel is neither read nor shown (`reservations/list/ListToCome.tsx`); an unknown right
 is not a missing one. A room is different: one that the chosen
 hotel does not have is not there, and the hotel stays.
+
+**"Try again" of a reading in a panel** is `RetryButton` of `shared/panel`, so that the focus is not lost when its
+message goes. While it is read, the heading of the panel has the focus, or the button when it stays; then
+`data-panel-state`, or the heading where there is no state; after another failure the button again. It does not move once
+the user has gone elsewhere. So content that is drawn anew after it must not take the focus on a timer of its own
+(`takesFocus` of `UnreadState`).
 
 A list with views has them as tabs made with `ViewTabs` of `shared/page`: on a phone, once the tabs have scrolled
 away, the name of the present view floats between the floating buttons and opens the others.

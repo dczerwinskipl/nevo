@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 6c3d4987-b863-828d-980b-aea7f3cca584
+kind: issue
+title: Focus after Try again in the unread message of a room or hotel is not checked
+body: |-
+  `features/rooms/edit/RoomFailure.tsx` and `features/hotels/edit/HotelFailure.tsx` have their own "Try again" for an action that is done while the list could not be read back. Read from the code, not tried: when that reading succeeds, the message goes with its button, so the focus may fall to the page.
+
+  Task reservation-not-loaded named only the panel of a reservation, `RoomPanel` and `RoomsUnreadable`, so these two were not changed. `shared/panel/RetryButton.tsx` is the part to try on them.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 701ee198-9199-41d0-afc4-faaa6102b586
+  sessionId: 2a6b46e1-aec0-4df5-8de2-2de95f711229
+  taskId: reservation-not-loaded
+target: {}
+refs:
+  - path: examples/BookingSystem/web/features/rooms/edit/RoomFailure.tsx
+  - path: examples/BookingSystem/web/features/hotels/edit/HotelFailure.tsx
+createdAt: 2026-12-30T01:31:04.410Z
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet

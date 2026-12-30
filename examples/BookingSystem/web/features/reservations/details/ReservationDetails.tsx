@@ -1,11 +1,13 @@
 import { Alert, Button, EmptyState, Skeleton } from '@nevo/ui';
 import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isForbidden, isNotFound } from '../../../shared/api/refusal';
 import { useHotel } from '../../../shared/hotel';
 import { searchWithout, type PanelParams } from '../../../shared/panel/panel';
 import { PanelBody } from '../../../shared/panel/PanelBody';
+import { RetryButton } from '../../../shared/panel/RetryButton';
 import { useContentHotel } from '../../../shared/panel/useContentHotel';
 import { useReservation } from '../read-model';
 import { ChangeDates } from '../change-dates/ChangeDates';
@@ -22,6 +24,13 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   const { reservation, error, readAt, retry } = useReservation(params.id!, hotelId);
   const hotel = useContentHotel(reservation?.hotelId);
   const justHeld = useJustHeld(params.id!, !dates);
+  // After "Try again" its button says where the focus goes: what is drawn anew does not take it by itself.
+  const [retried, setRetried] = useState<typeof justHeld>();
+  const takesFocus = justHeld !== retried;
+  const readAgain = () => {
+    setRetried(justHeld);
+    retry();
+  };
 
   if (isNotFound(error) || hotel === 'not-here') {
     return (
@@ -49,7 +58,15 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
   }
   if (reservation && hotel === 'shown') {
     if (dates) return <ChangeDates key={reservation.reservationId} reservation={reservation} />;
-    return <ReservationContent arrived={justHeld} key={reservation.reservationId} readAt={readAt} reservation={reservation} />;
+    return (
+      <ReservationContent
+        arrived={justHeld}
+        key={reservation.reservationId}
+        readAt={readAt}
+        reservation={reservation}
+        takesFocus={takesFocus}
+      />
+    );
   }
 
   // A first hold or "Reserve again" is done, although the new reservation cannot be shown: say that, not only that loading failed.
@@ -58,7 +75,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
       <PanelBody>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {justHeld.oldKept ? <OldKeptAlert /> : null}
-          <UnreadState onRetry={retry} room={justHeld.room} />
+          <UnreadState onRetry={readAgain} room={justHeld.room} takesFocus={takesFocus} />
         </div>
       </PanelBody>
     );
@@ -68,11 +85,7 @@ export function ReservationDetails({ params, dates }: { params: PanelParams; dat
     <PanelBody>
       {error && !reservation ? (
         <Alert
-          actions={
-            <Button onClick={retry} size="sm" variant="secondary">
-              {t('retry')}
-            </Button>
-          }
+          actions={<RetryButton onRetry={readAgain} />}
           role="alert"
           title={t(isForbidden(error) ? 'noLongerAllowed.title' : 'reservation.loadFailed')}
           tone="danger"

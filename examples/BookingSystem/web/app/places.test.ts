@@ -160,6 +160,15 @@ describe('an address', () => {
 
   const reader: Given[] = [['reservations.read', A]];
 
+  it.each(['/reservations', '/reservations/new', '/reservations/abc', '/reservations/abc/dates'])(
+    '%s leads to "Hotels" while there is no hotel to choose',
+    (address) => {
+      const everywhere = rights(manager());
+
+      expect(redirectFor(address, { places: ['hotels'], rights: everywhere, search: {} })).toEqual({ to: '/hotels' });
+    },
+  );
+
   it.each([
     '/reservations',
     '/reservations/new',

@@ -34,17 +34,20 @@ export function ReservationContent({
   reservation,
   readAt,
   arrived,
+  takesFocus,
 }: {
   reservation: Reservation;
   readAt: number;
   arrived?: JustHeld;
+  /** Whether the arrival moves the focus to the state. */
+  takesFocus: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { hotelId, may } = useHotel();
   const stateBlock = useRef<HTMLDivElement>(null);
-  useArrivalFocus(arrived, stateBlock);
-  const action = useReservationActions(reservation, readAt, stateBlock, arrived);
+  useArrivalFocus(takesFocus ? arrived : undefined, stateBlock);
+  const action = useReservationActions(reservation, readAt, arrived);
   const clock = useClock(confirmByOf(reservation));
   // A countdown that the server says is over is over, also when the clock here is behind.
   const now = action.expiredAt === undefined ? clock : Math.max(clock, confirmByOf(reservation) ?? 0);

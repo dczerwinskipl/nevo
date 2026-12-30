@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: dbbd6377-dadc-83b5-8924-88029f6bd901
+noteId: 35d61a7f-c28b-8814-b32d-6a3c04adbf11
+previous: 94a6945c-d35a-87d4-bcdf-36c705b931f9
+at: 2026-12-30T01:31:05.519Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 701ee198-9199-41d0-afc4-faaa6102b586
+  sessionId: 2a6b46e1-aec0-4df5-8de2-2de95f711229
+  taskId: reservation-not-loaded
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: redirectFor sends every address of Reservations to the start page without a chosen hotel; tests in app/places.test.ts and app/tryAgain.test.ts; checked in the browser at 1440 and 375 px.
+  refs:
+    - path: examples/BookingSystem/web/app/paths.ts

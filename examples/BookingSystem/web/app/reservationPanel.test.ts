@@ -453,6 +453,7 @@ describe('confirming', () => {
 
     await press('Try again');
     expect(state()).toContain('Done, but the present state could not be read');
+    expect(document.activeElement).toBe(button('Try again'));
 
     instead.delete('GET /reservations/{id}');
     await press('Try again');
@@ -866,7 +867,10 @@ describe('reserving again', () => {
 
     // It failed again: the focus stays where the user can try once more.
     await seesState('Done, but the present state could not be read');
-    await sees(() => expect(focusedState() || document.activeElement?.textContent === 'Try again').toBe(true));
+    await sees(() => expect(document.activeElement).toBe(button('Try again')));
+    // The message is drawn anew and does not take the focus from its button.
+    await act(() => new Promise((done) => setTimeout(done, 400)));
+    expect(document.activeElement).toBe(button('Try again'));
     instead.delete('GET /reservations/{id}');
     await press('Try again');
 
