@@ -1,0 +1,187 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: design-review
+attempt: 2
+sequence: 15
+startedAt: 2026-12-30T14:51:17.160Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: b9620aed-c1d7-4d05-adce-421ff72a58a1
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T15:12:08.729Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: 6294f218670e6935ae239400eee24a14e5cf27493324405858a36df449633de8
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Changes requested, for one reason: the owner does not want the proposed mapper. They answered during this review that `foreach` with `yield return`, one event to one event, is the basis, and that an exception needs a business reason in a comment. This replaces D32, so the author has to change the documents and let the owner choose what `Cancel()` raises. I recommend that it raises only `Cancelled`.
+
+    **What is good and can stay:** the rules in general, the before/after form, and the rest of the change list. In the author's changed copy I found one difference in behaviour, in F-7. F17 to F23 are solved.
+
+    **What I did**
+    - Read `code-readability.md`, the changes in the other documents, and the whole diff between the author's copy and the repository.
+    - Ran tests in the copy: event sourcing 87, messaging DDD 73, transactions 123, Booking reservations and mappers 120. All passed, none skipped.
+    - Ran small probes for the event check of the deciders, against the old and the new code.
+
+    **Not covered**
+    - The other test suites in the copy, including the SQL Server races, authorization, IAM and web.
+    - Neither way of changing the mapper was built or run.
+    - MonolithMaintenanceAuditTests: I saw that the test exists, but did not run it.
+    - The implementation of the event sourcing Task has its own review.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F17
+        change: verified
+        text: src/NEvo.Messaging.Ddd/DomainEventDispatcher.cs ends the tracking after the mapper and before publishing. Test Dispatch_IntegrationHandlerDispatchesTheSameAggregate_StartsAGroupOfItsOwn passes; D21 and I4 describe it.
+      - id: F18
+        change: verified
+        text: Only errors of handlers are unwrapped. Test Dispatch_InProcessIntegrationHandlerFails_KeepsTheAggregateException passes; D27 and the error table say so.
+      - id: F19
+        change: verified
+        text: Registration refuses an interface, a class that is no aggregate and a second mapper. Three tests in IntegrationEventMapperTests pass; D28.
+      - id: F20
+        change: verified
+        text: DomainEventConfigurationException is in NEvo.Ddd and both start validators throw it; D29.
+      - id: F21
+        change: verified
+        text: The XML documentation of DomainEventOptions and AddDomainEvents says that the options are host-wide and are set only by the host. The Booking modules call AddDomainEvents() without options.
+      - id: F22
+        change: verified
+        text: The limit is in the remarks of ITypedId and in the architecture. ScreenReservationQueries sorts by Id.Value.
+      - id: F23
+        change: verified
+        text: architecture.md:30 says seven places.
+      - id: F33
+        change: raised
+        place: code-readability.md (Example 1, rule 1), decisions.md D31 and D32, api-draft.md and solution-options.md (mapper examples)
+        severity: blocking
+        text: |-
+          The proposed ReservationEventMapper is not what the owner wants. It collects into a list, uses a switch, and on `Cancelled` returns early, which throws away the `PeriodGivenUp` events it had collected.
+
+          The owner answered during this review (2026-12-30), in short:
+          - One event in, one event out, with `foreach` and `yield return`, is the basis.
+          - In `examples/` every event is mapped, unless there is a business reason to skip or join. An exception says why in a comment.
+          - Cutting events off because `Cancelled` came last is bad.
+          - The documentation goes from the simplest case (1:1), through skipping events (shown as an option, not as a rule), to joining several events into one.
+          - A simpler form for trivial mappings is welcome, but without reflection.
+
+          Expected:
+          1. Write this as a rule and as a decision of the owner. Replace D32 and the text "considered and rejected".
+          2. Change the mapper in all documents. Two ways fit the rule, and the choice is the owner's, because both change something approved:
+             A (recommended): `Cancel()` raises only `Cancelled`, and the mapper is a plain `foreach` with `yield return`. Other modules hear the same as today, one `ReservationCancelled`, whose handler already removes all claims of the reservation. The domain events of `Cancel()` change.
+             B: `Cancel()` stays and every event is sent. Other modules then get `PeriodGivenUp` for each hold as well as `ReservationCancelled`. By reading, their handlers accept that, but the messages between modules change.
+          3. D31 and AC18 say that no existing test is edited. Both ways need a named exception: with A at least ReservationTests.cs:159 and :188, and with both the two cancellation tests of ReservationEventMapperTests.
+          4. Update what is built on the joining example: architecture.md:124 and the `CancelReservation` row at :137, R10, R24, AC4, api-draft.md, and the Tasks write-ddd-usage-guides-and-walkthroughs (line 15) and add-ddd-documentation-samples (line 19). Joining needs another example, in the guide or the samples, with a business reason.
+          5. DocumentEventMapper skips two events. Add a comment with the business reason, or map them too.
+          6. If a helper for trivial mappings is proposed, it is new public API and needs the owner's approval. "No helper, `yield return` is enough" is a valid answer; say which.
+      - id: F34
+        change: raised
+        place: code-readability.md F-7 (AggregateDeciderExtractor)
+        severity: minor
+        text: |-
+          The document promises no change of behaviour, but moving the event check into `ToDecider` puts it behind the filter on the command parameter. I ran both versions:
+          - A decision method without a command that produces an old `Event`: refused before, accepted now.
+          - A command in second place together with an old `Event`: `DomainEventConfigurationException` before, `InvalidOperationException` now.
+
+          By reading, an application does not notice, because AggregateDeciderProvider and the start validator call `MessageEvents.ThrowIfUsed` first. A direct call of `ExtractDeciders` does. The throw also still happens inside a `Select`, against rule 7.
+
+          Expected: keep the check before the filter, or name the difference and why it is accepted.
+      - id: F35
+        change: raised
+        place: code-readability.md F-1 (DomainEventDispatcher)
+        severity: minor
+        text: |-
+          `ThrowIfMisconfigured` and `ThrowIfTransactionIsMissing` throw only so that the wrapper catches them and returns `Left`. Rule 4 of the same document and the Either convention ask for an early return. The first one also throws the same stored exception object on every call. `handled.Case is Exception error` is a form used nowhere else in src or examples.
+
+          Expected: return the error as `Left`, or say in the document why throwing is easier to read here.
+      - id: F36
+        change: raised
+        place: architecture.md:118, 140, 277
+        severity: minor
+        text: |-
+          Old evidence notes. I4 says the publishing phase is "not yet run", and the audit after the save is "read" and "needs an early test". Both tests exist now: Dispatch_IntegrationHandlerDispatchesTheSameAggregate_StartsAGroupOfItsOwn and MonolithMaintenanceAuditTests.PlanMaintenance_EntryRecordedAfterTheSave_IsStoredWithTheCommit.
+
+          Expected: name the tests as evidence.
