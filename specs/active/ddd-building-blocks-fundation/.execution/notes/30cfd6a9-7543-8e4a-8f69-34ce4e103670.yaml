@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: 30cfd6a9-7543-8e4a-8f69-34ce4e103670
+kind: idea
+title: Two limits of the EF Core package for the DDD guide
+body: |-
+  Two details of `NEvo.Ddd.EntityFramework` for the DDD guide, seen in the review of `create-nevo-ddd-ef`:
+
+  - A hand-written `IDomainEventSource` must expose `DomainEvents` without a setter (also no private one), or mark it `[NotMapped]`. With a setter EF Core refuses the model: "The property 'X.DomainEvents' is of an interface type" (run in a probe).
+  - What the check does not see: an aggregate that was added and removed again before any save. EF Core stops tracking it, and nothing of it is stored (read, also an assumption of the implementer).
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: e4a9b3f5-7bab-4cc7-981e-e172f25d436f
+  sessionId: f1087340-1e7d-4200-848d-327b24e74e1a
+  taskId: create-nevo-ddd-ef
+target:
+  taskId: write-ddd-usage-guides-and-walkthroughs
+refs: []
+createdAt: 2026-12-30T12:59:48.331Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

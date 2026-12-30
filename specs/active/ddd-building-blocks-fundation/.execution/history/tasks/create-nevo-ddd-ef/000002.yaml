@@ -1,0 +1,142 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: create-nevo-ddd-ef
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T12:56:44.882Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f1087340-1e7d-4200-848d-327b24e74e1a
+hostData:
+  kind: agent-attempt
+  attemptId: e4a9b3f5-7bab-4cc7-981e-e172f25d436f
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: d3915a8dd5b8c43718d504b57443181238ac3f16f4baa4382a87b667975dac35
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T12:59:55.084Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: f1087340-1e7d-4200-848d-327b24e74e1a
+requestDigest: cbc2046d489edf8d99595741c5389619fb09956c375a7e760dab823777e04cb8
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. Three minor findings, nothing blocking.
+
+    ## Reviewed
+    The whole commit cc2a8e18 (production code, tests, project files, solution), against task.md, D1, D2, D18-D20, D29, the check table and typed-id rules of the architecture, API draft section 3 and the registration table, the package boundaries and the coding conventions. I also read the transaction engine, the EF coordinator and the ownership interceptor it builds on.
+    - The public API is the three members of the draft. References are only `NEvo.Ddd` and `NEvo.EntityFramework`; `NEvo.EntityFramework` got one `InternalsVisibleTo` and one internal property, and knows nothing of domain events.
+    - Notes are held per transaction, so they cannot leak into the next one, nested work or `RequiresNew`.
+    - The tests cover the rows task.md lists, the four AC3 cases and both startup errors.
+
+    ## Assumptions of the implementer
+    2, 3 and 4 accepted. 1 accepted for a single context; for several contexts see the finding on the startup validator.
+
+    ## Evidence accepted, not run again
+    `dotnet build`; `dotnet test` of the solution (27 projects, 2529 passed, 0 failed, 0 skipped, `Category=SqlServer` on LocalDB); the mutation check. No file outside SpecFlow's records changed since.
+
+    ## Run by me
+    A throwaway probe in `.nevo/local/scratch/review-ddd-ef` (SQLite, and SQL Server create scripts without a server), 7 cases, 3 passed and 4 failed:
+    - Passed: the check with plain `AddDbContext` and with a pooled context for a deleted and saved aggregate, registered before the context and with DI validation on; the same schema for Guid, foreign key, nullable and string typed ids.
+    - Failed: three are the findings. The fourth is a hand-written `IDomainEventSource` whose `DomainEvents` has a setter: EF Core refuses the model with an error that names the fix. The getter-only form of the task works, so this is only a line for the guide.
+
+    ## Not checked by anybody
+    A failing commit on SQL Server, a retry after a real deadlock, and lazy-loading proxies (the error would name the proxy type).
+
+    ## Durable docs
+    Not updated here, and planned: package reference, package graph and testing guide in `update-framework-architecture-docs`, the user guide in `write-ddd-usage-guides-and-walkthroughs`.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: src/NEvo.Ddd.EntityFramework/UndispatchedDomainEventsValidator.cs:36
+        severity: minor
+        text: "Abandon drains nothing when reading a change tracker throws. Aggregates() calls ChangeTracker.Entries, which runs DetectChanges. If the operation failed because DetectChanges throws (a changed key, a second instance with the same key), it throws again here, before the first TakeDomainEvents; the engine only logs it. Run in a probe on SQLite: a room was saved with a waiting event, then a Ledger key was changed. After the rollback the room still held its event, and dispatching it in the next transaction of the same scope ran its handler once. D19 says events of a rolled back change are discarded. Not blocking, because it needs an object of the failed operation, which the design says must not be used again; freshly loaded aggregates are not affected. Expected fix: in Abandon take the events of the noted aggregates first, then read each context on its own without change detection (AutoDetectChangesEnabled off for the read), so that one failing context does not stop the others. Add a test."
+      - id: F2
+        change: raised
+        place: src/NEvo.Ddd.EntityFramework/DomainEventCheckStartupValidator.cs:21
+        severity: minor
+        text: 'A checked context can pass the startup check and still take part in no transaction. The registry says that a context is registered, not that it is enlisted. With two contexts registered by AddDbContext and AddEntityFrameworkTransactions<T> and no shared connection, the coordinator opens the transaction on the first one and never enlists the second. Run in a probe: the host starts, a forgotten event of the second context is not reported and its change is stored. Not blocking, because the documentation already asks for AddTransactionalDbContext with several contexts, and a single context works with either call (run, also deleted and saved). Expected fix: report a checked context that is not the first of a store without a shared connection as "takes part in no NEvo transaction", or state in the XML comment of AddDomainEventCheck that several contexts need AddTransactionalDbContext.'
+      - id: F3
+        change: raised
+        place: src/NEvo.Ddd.EntityFramework/TypedIdConventions.cs:13
+        severity: minor
+        text: 'The comment says the column is the one a property of TValue would have. That is not true for a generated integer key: on SQL Server an int key is created as "int NOT NULL IDENTITY", a typed id over int as "int NOT NULL" (probe, create scripts compared). Changing such a key to a typed id would change the schema. Guid keys, foreign keys, nullable and string columns gave the same script, so Booking is not affected. Expected fix: name the exception in the comment, and that value generation of such a key has to be configured explicitly.'
