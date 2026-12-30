@@ -1,0 +1,203 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+kind: attempt
+step: breakdown-review
+attempt: 1
+sequence: 10
+startedAt: 2026-12-30T11:24:23.915Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+hostData:
+  kind: agent-attempt
+  attemptId: 84291897-c2d2-4ca2-97a1-95d249b9622f
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T11:27:33.564Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 89eec36d-0f31-4a86-828b-d44550fce5fe
+requestDigest: 771bda904acd01be961c7375d2c6765e36a1a14c5cb24731f7fdc953711e0dcb
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    **Verdict: changes requested.** The breakdown itself is good: the split into 11 Tasks, their order and their limits follow the approved design. One finding is blocking. The test commands of five Tasks fail as written, and no Task runs all framework tests, so AC1 would stay unproven. The other eight findings are minor. They are included now because nobody edits the Task texts after an approval.
+
+    All corrections are small changes of text. The design, the packages and the list of Tasks can stay as they are.
+
+    **What is fine**
+    - Every requirement and AC1 to AC17 has at least one Task. The gaps are in how AC1, AC3 and AC10 are verified.
+    - The dependencies have no cycle and follow the order in the architecture. The move of shared types is separate from the change of behaviour, and the audit test comes first in Availability.
+    - D21 and D27 to D29 say the same in the decisions, the architecture, the API draft and the Tasks.
+    - F11 to F23: I consider them solved. Two of the new findings are follow-ups of F17 to F20.
+    - The three notes are handled as described. The gap in `/dispatch` has a place in a Task.
+
+    **For the owner:** the documents say that you confirmed D27 to D29, the change of D21 and the handling of the notes during the breakdown. I know this only from the documents and the handoff.
+
+    **Checks**
+    - `dotnet test tests/NEvo.Core.Tests tests/NEvo.Transactions.Independence.Tests`: fails with `MSB1008`, no test ran. This is the form used in the five Tasks.
+    - `dotnet test <NEvo.Booking.Tests.dll> --list-tests` on the existing build, compared with the two filters of the Booking Tasks.
+    - `specs documents validate`: valid.
+    - By reading: all 11 Tasks, their context references, the changes of the three documents, `overview.md`, the project files, and the documents in `docs/` that name the affected code.
+
+    **Not covered**
+    - No test suite was run, because no code changed.
+    - I did not resolve the context references of the Tasks again; the author reports that they were checked.
+    - Whether the Compose setup and the Booking screens run in this environment.
+    - Size: `create-nevo-messaging-ddd` is by far the largest Task. I accept it as one, because the in-process message cannot be tested well without its first user.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F24
+        change: raised
+        place: tasks add-transaction-validators:63, create-nevo-ddd-package:62, create-nevo-messaging-ddd:83, create-nevo-ddd-ef:55, migrate-event-sourcing-to-ddd:58 (verification commands)
+        severity: blocking
+        text: |-
+          The test command of these five Tasks does not work. `dotnet test` takes one project, but each command names two to four. I ran the form with two existing test projects of this repository: `MSB1008`, only one project can be specified, and no test ran.
+
+          The lists are also too short for what the Tasks change. AC1 says that a host without the building blocks behaves as before, verified by the existing framework tests. No Task of the whole breakdown runs all of them. After the changes of the transaction engine and of the messaging pipeline, nobody runs `NEvo.Messaging.Cqrs.Tests`, `NEvo.Messaging.Audit.Tests`, `NEvo.Messaging.Authorization.Tests`, the Audit tests, `NEvo.Authorization.EntityFramework.Tests` or the IAM tests. `add-transaction-validators` also leaves out `NEvo.Messaging.EntityFramework.Tests`, which docs/development/testing-strategy.md requires for a change of transactions.
+
+          Expected fix: one `dotnet test <project>` line per project. In addition, `add-transaction-validators` and `create-nevo-messaging-ddd` run the whole solution (`dotnet test`) before they finish, and so does the last implementation Task.
+      - id: F25
+        change: raised
+        place: tasks migrate-booking-reservations:54, migrate-booking-availability:45, 51 (test filters)
+        severity: minor
+        text: |-
+          The filters leave out tests that guard exactly what these Tasks change. I compared them with the list of the current tests.
+
+          Reservations: the permission binding changes to `(Guid)r.HotelId`, but none of the 40 cases of the three authorization test classes match. The 8 cases of `ServicesSqlServerTests` do not match either, although the Task asks for the reservation races on SQL Server.
+
+          Availability: the text asks for "Monolith, Services" and SQL Server races, but the command skips all 48 reservation scenarios (both setups), the 3 cases of `MonolithSqlServerReservationTests`, 6 of the 8 cases of `ServicesSqlServerTests`, 24 authorization cases and `RefusalCodeTests`, which reads the `Refusal` type that this Task replaces. A broken hold or race would only appear in `standardize-booking-tests`, mixed with the renaming of all tests.
+
+          Expected fix: add `Authorization`, `RefusalCode` and `SqlServer` to both filters and `Reservation` to the one of Availability. Or run the whole Booking suite once at the end of each Task; it takes about 6 minutes.
+      - id: F26
+        change: raised
+        place: task standardize-booking-tests:27 (AC10)
+        severity: minor
+        text: |-
+          AC10 asks for one reservation made, changed and cancelled on the screens, in both setups that support them. This is the only Task that does it, and it says "if runnable in the environment, or report clearly". So the Task can be finished with AC10 not verified, and no later step picks it up. It also does not name the setups.
+
+          Expected fix: name the setups and the steps, and say what happens when they cannot be run: the Task asks the owner to do the check or to accept that it is open, instead of finishing with a remark.
+      - id: F27
+        change: raised
+        place: task create-nevo-messaging-ddd, "Testing & Verification"; task create-nevo-ddd-ef, "Testing & Verification" (AC3)
+        severity: minor
+        text: |-
+          AC3 names four cases for "change, effects of the handlers and outbox rows together, or nothing": success, failing handler, failing commit, lost race. No Task names the failing commit for this. `add-transaction-validators` tests only that `Abandon` is not called then.
+
+          Expected fix: `create-nevo-ddd-ef` lists all four cases for the test with the outbox, or names the Booking test that already covers one.
+      - id: F28
+        change: raised
+        place: task update-framework-architecture-docs, "Owns" (root README.md)
+        severity: minor
+        text: |-
+          No Task owns the root `README.md`. It says "All 21 packages live under `src/`" (line 333), lists every package by group and describes `NEvo.Ddd.EventSourcing` (line 390). After this work there are 24 packages, and the three new ones would be missing there. `docs check` does not have to notice it.
+
+          Expected fix: add it to this Task, and to the document table of the architecture.
+      - id: F29
+        change: raised
+        place: task create-nevo-messaging-ddd:34 (startup validation with IHostedService)
+        severity: minor
+        text: |-
+          The Task offers `IHostedService` for the check at start. That type is in `Microsoft.Extensions.Hosting.Abstractions`, which `NEvo.Messaging` does not reference. The approved package references of `NEvo.Messaging.Ddd` are only `NEvo.Ddd` and `NEvo.Messaging`, and the same Task repeats that. The prototype used `ValidateOnStart` from the options package, as `NEvo.Authorization` does.
+
+          Expected fix: name `ValidateOnStart` and remove `IHostedService`.
+      - id: F30
+        change: raised
+        place: task migrate-event-sourcing-to-ddd:22; task write-ddd-usage-guides-and-walkthroughs (WALKTHROUGH.md of the Documents example)
+        severity: minor
+        text: |-
+          The Documents example gets a mapper only "if public integration events are used". Today it has no handler and no receiver for its events, so an implementer can rightly leave the mapper out. The guide Task then has to describe "plain events and mapper" in the walkthrough, and the API draft uses exactly this example to show the mapper for event sourcing.
+
+          Expected fix: decide it. I recommend one integration event and its mapper in the example, as in the API draft, because R10 and AC4 have no other example for event sourcing.
+      - id: F31
+        change: raised
+        place: api-draft.md:13 ("Evidence")
+        severity: minor
+        text: |-
+          The text says that all signatures compiled and ran in the prototype, "with small refinements from design review F17-F21 applied directly". The prototype does not contain them: `AddIntegrationEventMapper` has no constraint there, `DomainEventConfigurationException` is still in `NEvo.Messaging.Ddd`, and the file is older than the review. A reader would take D21 (publishing phase), D27, D28 and D29 as tested.
+
+          Expected fix: say that these four are decided but not run yet.
+      - id: F32
+        change: raised
+        place: architecture.md:118 (I4), api-draft.md:255 (32 rounds)
+        severity: minor
+        text: |-
+          A consequence of the new rule for the publishing phase is not written down. A dispatch from an integration event handler in the same host now starts a group of its own, so the limit of 32 rounds does not count across groups. A handler that raises a new event each time runs without end inside one transaction. This follows from the rule; I did not run it. Two in-process event handlers that publish to each other can do the same today, so it is no new kind of risk, but R20 asks for a documented contract for events "without end".
+
+          Expected fix: one sentence in the architecture and in the guide that the limit holds within one dispatch only.
