@@ -4,8 +4,8 @@
 [overview](overview.md#open-questions) are answered in [Decisions that hold for every model](#decisions-that-hold-for-every-model).
 
 **Answer:** Model C. The aggregate collects its events, the command handler says when they go out, and the transaction refuses to commit while an event
-is left. The owner chose it in the review of 2026-12-30. What the owner still has to confirm at the architecture gate is listed in
-[Direction questions for owner](#direction-questions-for-owner).
+is left. The owner chose it in the review of 2026-12-30 and confirmed it at the architecture gate. This document keeps the comparison; what is binding now is in the
+[decisions](decisions.md), the [architecture](architecture.md) and the [API draft](api-draft.md).
 
 - **The moment of dispatch is a business rule in Booking.** `ChangeReservationPeriod` needs the events *after* its call to Availability,
   `ConfirmReservation` needs them *before*. One automatic moment cannot serve both.
@@ -21,7 +21,7 @@ In this document, *run* means observed in a temporary program (SQLite unless SQL
 | Need | Already there | Missing |
 |---|---|---|
 | Value objects | C# `record` with a private constructor and `Create`, as `Period` does | Nothing |
-| Run handlers in the command's transaction, in order | `IEventPublisher` with `SequentialEventProcessingStrategy` | It accepts only types that derive from `Event`. After a failed handler the others still run (*run*) |
+| Run handlers in the command's transaction, in order | `IEventPublisher` with `SequentialEventProcessingStrategy` | It accepts only types that derive from `Event`. Without a transaction, the other handlers still run after a failed one (*read*) |
 | A new kind of handler | `IMessageHandlerFactory`, the documented extension point. Event sourcing uses it | Nothing. A plain domain event was handled through it (*run*) |
 | Keep an event inside the host | `[PrivateMessage]`, `[DomainEvent]` | `/dispatch` ignores both: a private event sent there returned 200 and its handler ran (*run*, confirms F3). The inbox stores it too |
 | Reliable delivery, order, repeated messages | Outbox delivery, `[PartitionKey]`, inbox | Nothing |
@@ -129,15 +129,16 @@ This is the contract that the framework promises and tests. A prototype on a cop
 |---|---|---|
 | Order | Events are handled in the order they were raised, one after the other. Each event goes to all its handlers before the next event starts | *run* |
 | When an event leaves the aggregate | When the dispatch starts, before the first handler. It is never put back, not even after a failure | *run* |
-| **The third of five handlers fails** | The fourth and fifth do not run, and neither do later events, the mapper or the publishing. The dispatch returns the error | *run*. NEvo alone would still run the last two, so the envelope handler marks the transaction as failed at once |
+| **The third of five handlers fails** | The fourth and fifth do not run, and neither do later events, the mapper or the publishing. The dispatch returns the error | *run*. In a transaction NEvo already behaves this way for ordinary handlers (*read*). The dispatcher also marks the transaction as failed, for errors of the mapper and of the publishing |
 | **The caller ignores that error** | Nothing is committed anyway. The command ends with `TransactionAbortedException` | *run*, also for an error in the mapper |
-| A domain event handler asks for its own transaction (`[Transactional(RequiresNew)]` or `Suppress`) | Refused at start, because its work could stay after a rollback. Today NEvo even lets the outer transaction commit when such a handler fails | The gap is *run*. The refusal is *inferred* |
-| **A handler raises a new event on the same aggregate** | It joins the running dispatch, after the events that were already waiting. The mapper runs once, at the end, and sees all of them | *run* |
+| A domain event handler asks for its own transaction (`[Transactional(RequiresNew)]` or `Suppress`) | Refused at start, because its work could stay after a rollback. Today NEvo even lets the outer transaction commit when such a handler fails | The gap and the refusal are *run*. It covers the attribute and `ForHandler` |
+| **A handler raises a new event on the same aggregate** | It joins the running dispatch, after the events that were already waiting. The mapper runs once, at the end, and sees all of them. If the handler dispatches the aggregate itself, that call joins the running one too | *run* |
 | Events that cause events without end | Error after a fixed number of rounds | *run* |
-| A handler changes **another** aggregate | It dispatches the events of that one itself, as a group of its own. If it forgets, the check reports it | *inferred* |
+| A handler changes **another** aggregate | It dispatches the events of that one itself, as a group of its own. If it forgets, the check reports it | *run* |
 | **The same aggregate is dispatched twice** | The second call finds nothing and does nothing. Nothing is published twice | *run* |
 | **Retry of the transaction** | Every attempt gets a new DI scope, loads new aggregates and raises its events again. Only the last attempt is stored. Objects of a failed attempt must not be used again | *run*, also on SQL Server |
-| Dispatch without an active NEvo transaction | An error, unless the host has switched this off on purpose, because "all or nothing" cannot be kept | Proposed |
+| **The transaction is rolled back** | Events that still wait are discarded: their change was rolled back too. A later operation in the same scope neither reports nor publishes them | *run* |
+| Dispatch without an active NEvo transaction | An error for aggregates that collect their events, unless the host has switched this off on purpose, because "all or nothing" cannot be kept. Event sourcing has no such rule | *run* for event sourcing |
 
 ### The check before the commit
 
@@ -174,7 +175,8 @@ disappears from the change tracker while its events are still on the object (*ru
 - event sourcing. It does not need the check, because the executor receives the events as a result.
 
 **Without the check package** a forgotten event would be lost silently, the very reason to reject Model D. So a host that dispatches events of state-based aggregates
-without the check **does not start**, unless it says on purpose that it accepts this (for example because it stores aggregates without EF Core).
+without the check **does not start**, unless it says on purpose that it accepts this (for example because it stores aggregates without EF Core). `AddDomainEvents()` switches this
+rule on; a host with event sourcing only is never asked for the check.
 
 ### Why not the others
 
@@ -195,7 +197,7 @@ Approved by the owner in the review.
 
 | Package | Contains | References | Used by |
 |---|---|---|---|
-| **`NEvo.Ddd`** (new) | Domain event, entity, aggregate root, typed id, refusal | LanguageExt at most | Domain projects, event sourcing |
+| **`NEvo.Ddd`** (new) | Domain event, entity, aggregate root, typed id, refusal | Nothing | Domain projects, event sourcing |
 | **`NEvo.Messaging.Ddd`** (new) | Dispatcher, domain event handlers, mapper, translation of refusals | `NEvo.Ddd`, `NEvo.Messaging` | Modules with DDD, event sourcing |
 | **`NEvo.Ddd.EntityFramework`** (new) | Check before the commit, conversion of typed ids | `NEvo.Ddd`, `NEvo.EntityFramework` | Hosts and modules with EF Core |
 | `NEvo.Ddd.EventSourcing` | As today | Now also `NEvo.Ddd` and `NEvo.Messaging.Ddd` | – |
@@ -218,13 +220,14 @@ An event-sourced root uses neither, so it gets no list that stays empty.
 
 **The real cost of the envelope: an "in-process message" in `NEvo.Messaging`.** The inbox and `/dispatch` cannot see `NEvo.Messaging.Ddd`, so the concept has to live below them.
 It is **internal**, shared through `InternalsVisibleTo` as other NEvo packages already do. The envelope therefore never becomes a public contract, and applications cannot
-build on it. Four rules follow, each with a test:
+build on it. Five rules follow, each with a test:
 
 1. **Never leaves the host.** No outbox row and no other transport, whatever the host has configured.
 2. **Not accepted by `/dispatch`.** See the next table.
 3. **No inbox row.** With the setup of the Booking services, one private event writes two inbox rows today (*run*). An event inside one transaction cannot arrive twice.
 4. **Always sequential, and a single error stays itself.** A host may set parallel as its default, and parallel handlers run outside the transaction. A refusal from an event handler
    arrives as an `AggregateException` today (*run*), which HTTP answers with 500 and not 409 (*read*).
+5. **Always in the transaction of the caller**, whatever the host has set as `DefaultSequentialEventPropagation` (*run*).
 
 **What exactly does `/dispatch` refuse?**
 
@@ -288,7 +291,7 @@ the owner accepted this as a breaking change. Two ways lead there:
 | | **Plain aggregate events** (recommended) | They keep deriving from `Event`, only the publishing changes |
 |---|---|---|
 | Same kind of event as in state-based aggregates (R10) | Yes | No: one style compares by value, the other does not |
-| Old event class after the upgrade | **Does not start:** the executor's discovery reports it, with the fix in the message. It checks the opposite today (`RequireEventDerivedType`) | Compiles and starts |
+| Old event class after the upgrade | **Does not start:** a new check at start looks at the decision and `Apply` methods of every registered aggregate, also for handwritten handlers, and names the fix (*run*). The executor and the dispatcher refuse the rest. Discovery checks the opposite today (`RequireEventDerivedType`), and only at the first command | Compiles and starts |
 | Old `IEventHandler<DocumentApproved>` | **Does not compile** once the event is plain, because the interface accepts only `Event` | Compiles, but is **never called**. Needs an extra check at start |
 | Old outbox route for such an event | Must be reported at start | The same |
 | `Id` and `CreatedAt` of the event | Gone, see below | Stay |
@@ -324,7 +327,7 @@ All three were *run*. The guide names the first form.
 
 - **Each module defines its own ids.** `RoomId` exists in Availability and in Reservations, because their domains may not know each other. Between modules travels a `Guid`.
 - **The text of an id is its value.** The contract of a typed id implements `IFormattable`, which audit, order keys, scope values and string interpolation already use. An audit log then shows the value (*run*).
-  `ToString()` and `"text" + id` would still show `HotelId { Value = … }`; whether the id overrides them is a detail for the API draft. The existing test for `maintenance:{id}` covers Booking.
+  `ToString()` and `"text" + id` would still show `HotelId { Value = … }`, so an id overrides `ToString()` in one line. The existing test for `maintenance:{id}` covers Booking.
 - **EF Core:** comparing, `Contains`, sorting, `new RoomId(guid)` in a filter and `Id.Value` in the last `Select` work. **`Id.Value` in a `Where` fails at run time** (*run*); the guide has to say so. One generic
   converter serves all typed ids (*run*).
 
@@ -383,7 +386,7 @@ Criteria that no model changes are left out.
 | **Needs EF Core** | Always | Always | Always | Only for the check | No |
 | **Works for event sourcing** | No, it has no `DbContext` | Not without a second way in | Yes, by the explicit call | Yes, the executor calls the dispatcher | Yes, it is the same style |
 | **Hardest part to build** | Saving again inside a save | Separate lists for nested handlers | The same as B | The check before the commit | Nothing |
-| **Change in `NEvo.Messaging` and `NEvo.Messaging.Web`** | In-process message | The same | The same | The same | The same |
+| **Change in `NEvo.Messaging`** | In-process message | The same | The same | The same | The same |
 | **Other change in existing packages** | None | None | None | Validators in `NEvo.Transactions` | None |
 | **Way back** | Hard: the order is hidden | Medium | Medium | Easy: B+C can be added later on the same types | Medium: method signatures change |
 
@@ -397,16 +400,16 @@ Criteria that no model changes are left out.
 
 | Risk | State | What to do |
 |---|---|---|
-| Check before the commit | *run* in a prototype (copy of the framework with about 20 more lines in the engine) | Turn the cases above into framework tests, some on SQL Server |
-| In-process message: inbox, outbox, `/dispatch`, single error | *inferred* from the source | Framework test for each of the four rules |
-| Old event-sourced events are reported loudly | *inferred* | Test with an old event class, an old handler and an old outbox route |
-| Audit entries written after the save | *inferred* that the audit accepts it | An early test in the Task for Availability |
+| Check before the commit | *run* in a prototype, also after a rollback in the same scope | Turn the cases above into framework tests, some on SQL Server |
+| In-process message: transaction, inbox, `/dispatch`, single error | *run* in a second prototype; the outbox is *read* | Framework test for each of the five rules |
+| Old event-sourced events are reported loudly | *run* for an old event class, an old handler and an old outbox route | Turn them into framework tests |
+| Audit entries written after the save | *read*: the audit accepts entries until the operation ends | An early test in the Task for Availability |
 | A new domain event that nobody maps is silently private | By design (AC4) | Test each mapper; explain it in the guide |
 | Event sourcing changes for users outside this repository | *read*: breaking, accepted by the owner | Migration note (R19) |
 | Longer transactions and lost races on SQL Server | Races not run | Existing tests with `Category=SqlServer` |
 | CI builds the leftover project `tests/NEvo.Ddd.EventSourcing` by its path | *read*: `.github/workflows/dotnet.yml` | Remove both together, or keep both |
 
-**Cost.** Three new packages with tests and documentation, small changes in Transactions, Messaging and Messaging.Web, and one larger change each in event sourcing and
+**Cost.** Three new packages with tests and documentation, small changes in Transactions and Messaging, and one larger change each in event sourcing and
 Booking. Moves and renames should be separate Tasks from changes of behaviour.
 
 ## Direction questions for owner
@@ -420,17 +423,17 @@ Booking. Moves and renames should be separate Tasks from changes of behaviour.
 | Three new packages? | Yes |
 | May event-sourced events stop being public by default? | Yes, accepted as a breaking change |
 | Typed ids? | Yes, selectively, wherever they improve the domain model. Authorization does not limit them |
-| Draft requirements and criteria as they were? | No, first check them against the review. Done, see the last question below |
+| Draft requirements and criteria as they were? | No, first check them against the review. Done, and confirmed at the gate |
 
-### Open for the architecture gate
+### Answered at the architecture gate
 
-These points became visible after those answers, or the first version did not ask for them. Each has a recommendation, so "as recommended" is a complete answer.
+These points became visible after those answers. The owner approved the model **as recommended**, so each recommendation below is the answer. The [decisions](decisions.md) list them as D10 to D15.
 
 1. **May `NEvo.Transactions` get a public interface for validators that run before a commit?** It changes the transaction engine, but not its behaviour without validators. Recommended: yes. The alternative is a wrapper around
    `ITransactionProvider`, without a change in the engine.
-2. **May `NEvo.Messaging` get the internal "in-process message"?** It changes the inbox, the choice of transport and `/dispatch`, only for domain events. Recommended: yes, with the narrow rule for `/dispatch`.
+2. **May `NEvo.Messaging` get the internal "in-process message"?** It changes the transaction rule, the inbox, the choice of transport and `/dispatch`, only for domain events. Recommended: yes, with the narrow rule for `/dispatch`.
 3. **Do event-sourced events become plain types?** They lose `Id` and `CreatedAt`, each event class and handler has to be changed once, and an old one stops the start or the build instead of failing silently. Recommended: yes.
-4. **Is dispatching without a transaction, or without the check, an error unless the host allows it on purpose?** Recommended: yes.
+4. **Is dispatching without a transaction, or without the check, an error unless the host allows it on purpose?** Only for aggregates that collect their events, not for event sourcing. Recommended: yes.
 5. **Three changes of public types:** remove the unused `[DomainEvent]`, replace `IProjectable<TId>` by `IEntity<TId>`, and make `Refusal` a type of the framework. Recommended: yes.
 6. **Are the draft requirements R14 to R24 and the acceptance criteria right now?** They were changed and extended after the review. Recommended: confirm them.
 

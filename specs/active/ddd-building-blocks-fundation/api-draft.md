@@ -1,13 +1,434 @@
 # Public API draft
 
+New and changed public types for Model C ([decisions](decisions.md)). How the parts work together is in the [architecture](architecture.md).
+
+| # | Capability | Package | Requirements |
+|---|---|---|---|
+| 1 | Domain model: domain events, aggregate root, typed ids, refusal | `NEvo.Ddd` (new) | R2, R18, R22 |
+| 2 | Dispatch and mapping of domain events | `NEvo.Messaging.Ddd` (new) | R3, R10, R14, R20 |
+| 3 | EF Core: check for forgotten events, conversion of typed ids | `NEvo.Ddd.EntityFramework` (new) | R17, R22 |
+| 4 | Validators that run before a commit | `NEvo.Transactions` | R21 |
+| 5 | Event sourcing with the same events and mapper | `NEvo.Ddd.EventSourcing` | R9, R10 |
+
+**Evidence.** All signatures below compile and ran in a prototype: a copy of `src` with these packages. *Run* means observed there, *read* means seen in the source, *inferred* means not tested yet.
+
 ## Package placement & dependencies
+
+| Package | Public types | References |
+|---|---|---|
+| **`NEvo.Ddd`** | `IDomainEvent`, `IEntity<TId>`, `IAggregateRoot<TId>`, `IDomainEventSource`, `AggregateRoot<TId>`, `ITypedId<TSelf, TValue>`, `Refusal` | **None**, neither project nor package |
+| **`NEvo.Messaging.Ddd`** | `IDomainEventHandler<TEvent>`, `IDomainEventDispatcher`, `IIntegrationEventMapper<TAggregate>`, `DomainEventOptions`, `DomainEventConfigurationException`, `RefusalExtensions`; registration | `NEvo.Ddd`, `NEvo.Messaging` |
+| **`NEvo.Ddd.EntityFramework`** | `UndispatchedDomainEventsException`; registration; `ConvertTypedIds` | `NEvo.Ddd`, `NEvo.EntityFramework` |
+| `NEvo.Transactions` | `ITransactionValidator` | Unchanged |
+| `NEvo.Messaging` | None added. `DomainEventAttribute` removed | Unchanged |
+| `NEvo.Ddd.EventSourcing` | `IAggregateRoot<TId>` moved out, `IProjectable<TId>` removed | Also `NEvo.Ddd`, `NEvo.Messaging.Ddd` |
+
+**No new external package.** `NEvo.Ddd` needs less than approved: LanguageExt was allowed, but no type uses it (*run*: builds without it).
+
+**Internal access** (`InternalsVisibleTo`), as other NEvo packages do it already:
+
+| From | To | For |
+|---|---|---|
+| `NEvo.Messaging` | `NEvo.Messaging.Ddd` | The in-process message |
+| `NEvo.EntityFramework` | `NEvo.Ddd.EntityFramework` | The contexts of a transaction and the registered stores |
+| `NEvo.Ddd` | `NEvo.Messaging.Ddd`, `NEvo.Ddd.EntityFramework` | The marker that says "the check is registered" |
+| `NEvo.Messaging.Ddd` | `NEvo.Ddd.EventSourcing` | Registration of the dispatcher without the rules for state-based aggregates |
 
 ## Public types and interfaces
 
+### 1. NEvo.Ddd
+
+```csharp
+namespace NEvo.Ddd;
+
+/// <summary>Something that happened inside one bounded context. Private to it. A plain type, usually a record.</summary>
+public interface IDomainEvent;
+
+/// <summary>An object with an identity. Optional: nothing in NEvo asks for it except IAggregateRoot.</summary>
+public interface IEntity<TId> where TId : notnull
+{
+    TId Id { get; }
+}
+
+/// <summary>The object through which an aggregate is loaded and changed. State-based or event-sourced.</summary>
+public interface IAggregateRoot<TId> : IEntity<TId> where TId : notnull;
+
+/// <summary>Collects domain events until they are dispatched. Implement it when AggregateRoot cannot be the base class.</summary>
+public interface IDomainEventSource
+{
+    /// <summary>The events that wait, in the order they were raised. Tests read this.</summary>
+    IReadOnlyList<IDomainEvent> DomainEvents { get; }
+
+    /// <summary>Returns the waiting events and forgets them. Called by the framework.</summary>
+    IReadOnlyList<IDomainEvent> TakeDomainEvents();
+}
+
+/// <summary>Optional base class for a state-based aggregate root.</summary>
+public abstract class AggregateRoot<TId> : IAggregateRoot<TId>, IDomainEventSource where TId : notnull
+{
+    protected AggregateRoot();           // for persistence
+    protected AggregateRoot(TId id);
+
+    public TId Id { get; private set; }
+
+    [NotMapped]                          // from the .NET base library, so no EF Core
+    public IReadOnlyList<IDomainEvent> DomainEvents { get; }
+
+    protected void Raise(IDomainEvent domainEvent);
+}
+
+/// <summary>The contract of a strongly typed id. Its text is its plain value.</summary>
+public interface ITypedId<TSelf, TValue> : IFormattable
+    where TSelf : struct, ITypedId<TSelf, TValue>
+    where TValue : notnull
+{
+    TValue Value { get; }
+    static abstract TSelf From(TValue value);
+    // IFormattable.ToString has a default implementation that returns the text of Value.
+}
+
+/// <summary>A business "no" as a value. The code is stable: callers and clients may rely on it.</summary>
+public sealed record Refusal(string Code, string Message);
+```
+
+- `TakeDomainEvents` is implemented explicitly in `AggregateRoot`, so application code does not see it by accident.
+- There is no base class for entities, no equality by id, and no type for value objects, services, policies, factories, repositories or specifications (R23).
+
+### 2. NEvo.Messaging.Ddd
+
+```csharp
+namespace NEvo.Messaging.Ddd;
+
+/// <summary>Reacts to a domain event of its own bounded context, in the transaction of the command. Several are allowed.</summary>
+public interface IDomainEventHandler<in TEvent> where TEvent : IDomainEvent
+{
+    Task<Either<Exception, Unit>> HandleAsync(TEvent domainEvent, IMessageContext context, CancellationToken cancellationToken);
+}
+
+/// <summary>Turns the domain events of one dispatch into integration events: none, one or several.</summary>
+public interface IIntegrationEventMapper<TAggregate>
+{
+    IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised);
+}
+
+public interface IDomainEventDispatcher
+{
+    /// <summary>Takes the waiting events of the aggregate, handles them, maps them and publishes the result.</summary>
+    Task<Either<Exception, Unit>> DispatchAsync(IDomainEventSource aggregate, CancellationToken cancellationToken);
+
+    /// <summary>The same for an aggregate that returns its events instead of collecting them. Event sourcing uses this.</summary>
+    /// <remarks>No check can see these events. The caller must not lose them.</remarks>
+    Task<Either<Exception, Unit>> DispatchAsync<TAggregate>(IEnumerable<IDomainEvent> events, CancellationToken cancellationToken);
+}
+
+/// <summary>Rules for aggregates that collect their events. They do not apply to event sourcing.</summary>
+public sealed class DomainEventOptions
+{
+    /// <summary>Dispatching outside a transaction is an error. Default: true.</summary>
+    public bool RequireTransaction { get; set; } = true;
+
+    /// <summary>The host does not start without a check for forgotten events. Default: true.</summary>
+    public bool RequireUndispatchedEventCheck { get; set; } = true;
+}
+
+/// <summary>The host is set up in a way that would lose, leak or detach a domain event.</summary>
+public sealed class DomainEventConfigurationException(string message) : InvalidOperationException(message);
+
+public static class RefusalExtensions
+{
+    /// <summary>The refusal as an error of a message: 409 over HTTP, with the same code and message.</summary>
+    public static Exception ToException(this Refusal refusal);   // MessageRefusedException
+}
+```
+
+**Lookup rules**
+
+| What | Rule |
+|---|---|
+| Handler | By the **exact** type of the event, as for every NEvo message. A handler for an abstract type or an interface would never run, so the host does not start (*run*) |
+| Mapper | **One per aggregate**; a second registration throws. The type of the aggregate is tried first, then its base types, so one mapper serves `Document`, `EditableDocument` and `ApprovedDocument` |
+| Event without a handler or mapper | Success. It stays private |
+
+### 3. NEvo.Ddd.EntityFramework
+
+```csharp
+namespace NEvo.Ddd.EntityFramework;
+
+/// <summary>An aggregate still had domain events when its transaction was about to commit. Names types, never values.</summary>
+public sealed class UndispatchedDomainEventsException(string message) : InvalidOperationException(message);
+```
+
+```csharp
+namespace Microsoft.EntityFrameworkCore;
+
+public static class TypedIdConventions
+{
+    /// <summary>Stores every ITypedId of the assembly as its plain value.</summary>
+    public static ModelConfigurationBuilder ConvertTypedIds(this ModelConfigurationBuilder builder, Assembly assembly);
+}
+```
+
+### 4. NEvo.Transactions
+
+```csharp
+namespace NEvo.Transactions.Extensibility;
+
+/// <summary>Asked before a transaction commits. Register any number as scoped services.</summary>
+public interface ITransactionValidator
+{
+    /// <summary>An error rolls the transaction back and becomes the result of the operation. Open changes are saved before this call.</summary>
+    Task<Either<Exception, Unit>> ValidateAsync(ITransactionBoundary transaction, CancellationToken cancellationToken);
+
+    /// <summary>The transaction is about to be rolled back. Forget what belongs to it.</summary>
+    void Abandon(ITransactionBoundary transaction) { }
+}
+```
+
+| Rule | Detail |
+|---|---|
+| When | Once per attempt, in the scope that **opened** the transaction. An operation that only joins does not ask |
+| Order | Order of registration; the first error stops the others |
+| `ValidateAsync` throws | Treated as a returned error |
+| `Abandon` | Called on all validators when the operation or a validator failed, before the rollback. If it throws, that is logged and the result stays. **Not** called when the commit itself fails: every validator had agreed by then |
+| No validator registered | Nothing changes, no additional save |
+
+### 5. NEvo.Ddd.EventSourcing
+
+```csharp
+namespace NEvo.Ddd.EventSourcing;
+
+// Was: IAggregateEvent<TAggregate, TId>, with events that also had to derive from Event
+public interface IAggregateEvent<TAggregate, TId> : IDomainEvent
+    where TAggregate : IAggregateRoot<TId> where TId : notnull
+{
+    TId StreamId { get; }
+}
+
+// Was: (IAggregateRepository repository, IEventPublisher eventPublisher)
+public class EventSourcedCommandExecutor(IAggregateRepository repository, IDomainEventDispatcher dispatcher) : IEventSourcedCommandExecutor;
+```
+
+`AddEventSourcing(...)`, `IAggregateRepository`, `IEventStreamStore` and the conventions for decision and `Apply` methods keep their signatures.
+
 ## DI registration & configuration
+
+```csharp
+// NEvo.Messaging.Ddd, namespace Microsoft.Extensions.DependencyInjection
+IServiceCollection AddDomainEvents(this IServiceCollection services, Action<DomainEventOptions>? configure = null);
+IServiceCollection AddIntegrationEventMapper<TAggregate, TMapper>(this IServiceCollection services)
+    where TMapper : class, IIntegrationEventMapper<TAggregate>;
+
+// NEvo.Ddd.EntityFramework, same namespace
+IServiceCollection AddDomainEventCheck<TDbContext>(this IServiceCollection services) where TDbContext : DbContext;
+```
+
+| Call | When | Repeated |
+|---|---|---|
+| `AddDomainEvents()` | Once per module with aggregates that collect events. Not needed for event sourcing | Same options object, `configure` runs again |
+| `AddIntegrationEventMapper` | Once per aggregate that has integration events. The mapper is scoped | Throws for the same aggregate |
+| `AddDomainEventCheck<TDbContext>()` | Once per `DbContext` that stores aggregates which collect events. The context must take part in NEvo transactions (`AddTransactionalDbContext`). Not for pooled contexts | No effect |
+| Domain event handler | Like every handler: `services.Configure<MessageHandlerExtractorConfiguration>(o => o.Handlers.Add(typeof(X)))` | – |
+
+**Errors at start.** The host reports all problems of a group at once. Without a generic host, the first dispatch reports those of the first five rows.
+
+| Situation | Applies to |
+|---|---|
+| A domain event handler asks for `RequiresNew` or `Suppress`, by attribute or with `ForHandler<T>` | All |
+| An `IEventHandler<T>` handles a type that is a domain event (old form) | All |
+| A handler for an abstract event or an interface | All |
+| The outbox has a route for a domain event | All |
+| `AddDomainEvents()` without any `AddDomainEventCheck`, unless `RequireUndispatchedEventCheck = false` | Aggregates that collect events |
+| A `DbContext` in NEvo transactions stores an aggregate that collects events and has no check; or it has a check but takes part in no NEvo transaction | Hosts with at least one `AddDomainEventCheck` |
+| A decision or `Apply` method uses an event that derives from `Event` | Aggregates registered with `AddEventSourcing` |
 
 ## Error & cancellation contracts
 
+Every method returns an expected failure as `Left`. `DispatchAsync` never throws; an exception of a handler or a mapper becomes a `Left`.
+
+| Situation | Result of the dispatch | Result of the command | HTTP |
+|---|---|---|---|
+| A handler refuses (`MessageRefusedException`) | The same exception, not wrapped | The same | 409 |
+| A handler or the mapper fails | Its error, not wrapped | Its error. If the caller ignored it: `TransactionAbortedException` with the error inside | As today |
+| More than 32 rounds of events that cause events | `InvalidOperationException` | The same | 500 |
+| No transaction, for an aggregate that collects events | `DomainEventConfigurationException` | The same | 500 |
+| An event that derives from `Event` | `DomainEventConfigurationException`. The event sourcing executor refuses it **before** it stores anything | The same | 500 |
+| An event was never dispatched | – | `UndispatchedDomainEventsException`, nothing stored | 500 |
+| Cancelled | `OperationCanceledException` as `Left`. Checked before each event; handlers and the publisher get the token | The same, rolled back | As today |
+| A domain event arrives at `/dispatch` | – | Error of the envelope mapper, no handler runs | 500, as for an unknown type today |
+
+- **After any `Left` the transaction can no longer commit**, also when the caller goes on.
+- `DispatchAsync` belongs to one scope and is not for parallel calls, like the `DbContext` it works with.
+- **Attributes on the domain event itself have no effect.** `[RequirePermission]`, `[Transactional]` and `[PrivateMessage]` are read from messages, and a domain event is none. The permission belongs to the command.
+
 ## Consumer usage examples
 
+The sketches follow the Booking System. The compiled versions live there and in `samples/NEvo.Documentation.Samples`.
+
+### Domain project: only NEvo.Ddd
+
+```csharp
+public readonly record struct ReservationId(Guid Value) : ITypedId<ReservationId, Guid>
+{
+    public static ReservationId From(Guid value) => new(value);
+    public override string ToString() => Value.ToString();                  // also for "text" + id
+}
+
+public readonly record struct HotelId(Guid Value) : ITypedId<HotelId, Guid>
+{
+    public static HotelId From(Guid value) => new(value);
+    public static explicit operator Guid(HotelId id) => id.Value;           // only where the id is the scope of a permission
+    public override string ToString() => Value.ToString();
+}
+
+public sealed record HoldGivenUp(ReservationId Reservation, HoldId Hold) : IDomainEvent;
+public sealed record Cancelled(ReservationId Reservation) : IDomainEvent;
+
+public sealed class Reservation : AggregateRoot<ReservationId>
+{
+    public Either<Refusal, Unit> WithdrawProposal() =>
+        EnsureNotCancelled().Map(_ =>
+        {
+            if (Proposal is { } proposal)
+            {
+                Raise(new HoldGivenUp(Id, proposal.HoldId));                // was: the return value
+                Proposal = null;
+                Version++;
+            }
+
+            return unit;
+        });
+}
+```
+
+```csharp
+[Fact]
+public void WithdrawProposal_WithAProposal_GivesUpItsHold()
+{
+    // Arrange
+    var reservation = AReservation().WithProposal(hold: ProposedHold);
+
+    // Act
+    var result = reservation.WithdrawProposal();
+
+    // Assert
+    result.Should().BeRight();
+    reservation.DomainEvents.Should().Equal(new HoldGivenUp(reservation.Id, ProposedHold));
+}
+```
+
+### Module: handler, mapper, registration
+
+```csharp
+public sealed class WithdrawPeriodChangeHandler(IAuthorizer authorizer, ReservationsDbContext db, IDomainEventDispatcher domainEvents)
+    : ICommandHandler<WithdrawPeriodChange>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(WithdrawPeriodChange command, IMessageContext context, CancellationToken ct) =>
+        authorizer.LoadForChangeAsync(db, new ReservationId(command.ReservationId), ct)
+            .BindAsync(reservation => reservation.WithdrawProposal()
+                .MapLeft(RefusalExtensions.ToException)
+                .BindAsync(_ => db.SaveReservationAsync(ct))
+                .BindAsync(_ => domainEvents.DispatchAsync(reservation, ct)));
+}
+
+internal sealed class ReservationEventMapper : IIntegrationEventMapper<Reservation>
+{
+    // Cancelling gives up up to two holds. Other modules hear one event, as today.
+    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised) =>
+        raised.OfType<Cancelled>().SingleOrDefault() is { } cancelled
+            ? [new ReservationCancelled(cancelled.Reservation.Value)]
+            : raised.OfType<HoldGivenUp>().Select(e => new PeriodGivenUp(e.Reservation.Value, e.Hold.Value));
+}
+
+// AddReservations()
+services.AddDomainEvents();
+services.AddDomainEventCheck<ReservationsDbContext>();
+services.AddIntegrationEventMapper<Reservation, ReservationEventMapper>();
+```
+
+### Typed ids in EF Core and permissions
+
+```csharp
+protected override void ConfigureConventions(ModelConfigurationBuilder builder) =>
+    builder.ConvertTypedIds(typeof(Reservation).Assembly);
+
+// The permission system keeps ScopeDimension<Guid>. The cast works in queries; r.HotelId.Value fails there at run time.
+bindings.For<Reservation>().Dimension(HotelScope.Hotel, r => (Guid)r.HotelId);
+```
+
+### One handler for several domain events
+
+```csharp
+internal sealed class MaintenanceAuditTrail(IAuditLog audit) :
+    IDomainEventHandler<MaintenancePlanned>, IDomainEventHandler<MaintenanceChanged>,
+    IDomainEventHandler<MaintenanceCompleted>, IDomainEventHandler<MaintenanceCancelled>
+{
+    public Task<Either<Exception, Unit>> HandleAsync(MaintenancePlanned e, IMessageContext context, CancellationToken ct) =>
+        Record("maintenance.planned", e.Maintenance);
+    // ...
+    private Task<Either<Exception, Unit>> Record(string name, MaintenanceId id)
+    {
+        audit.Record(new AuditEvent(name, Target: $"maintenance:{id}"));
+        return UnitExt.DefaultEitherTask;
+    }
+}
+```
+
+### Event sourcing
+
+```csharp
+public abstract record DocumentDomainEvent(Guid DocumentId) : IAggregateEvent<Document, Guid>   // was: Event, IAggregateEvent<...>
+{
+    public Guid StreamId => DocumentId;
+}
+
+// Only when other modules or services have to know:
+public sealed record DocumentWasApproved(Guid DocumentId) : Event;
+
+public sealed class DocumentEventMapper : IIntegrationEventMapper<Document>
+{
+    public IEnumerable<Event> Map(IReadOnlyList<IDomainEvent> raised) =>
+        raised.OfType<DocumentApproved>().Select(e => new DocumentWasApproved(e.DocumentId));
+}
+
+services.AddEventSourcing(typeof(Document));                          // no transaction and no check needed
+services.AddIntegrationEventMapper<Document, DocumentEventMapper>();
+```
+
+### Why each type exists (AC11)
+
+| Type | Replaces hand-written code in at least two places, or prevents a mistake |
+|---|---|
+| `IDomainEvent` | **Prevents** sending a private event: it is no message, so `IEventPublisher` does not accept it |
+| `IEntity<TId>`, `IAggregateRoot<TId>` | **Replace** `IProjectable<TId>` and the old `IAggregateRoot<TId>`; no additional types. Now usable without Messaging |
+| `IDomainEventSource`, `AggregateRoot<TId>` | **Replace** the list, its reading and its emptying in `Reservation` and `Room` |
+| `ITypedId<,>`, `ConvertTypedIds` | **Replace** one converter per id and context (`HoldId` alone is mapped in three places). **Prevent** swapped ids: `Room.Hold` takes three `Guid` in a row |
+| `Refusal`, `ToException` | **Replace** the same type and translation in Availability and Reservations |
+| `IDomainEventHandler<T>` | **Replaces** the audit entry in four maintenance handlers |
+| `IIntegrationEventMapper<T>` | **Replaces** the decision which event to publish, spread over four reservation handlers. **Prevents** a private event of an event-sourced aggregate from becoming public |
+| `IDomainEventDispatcher` | **Prevents** a failed handler from being ignored, and events from being published twice |
+| `DomainEventOptions` | **Prevents** losing events silently, and still allows hosts without EF Core |
+| `DomainEventConfigurationException` | **Prevents** the mistakes of the start table above, and lets tests tell them from a failing handler |
+| `UndispatchedDomainEventsException`, `AddDomainEventCheck` | **Prevent** a forgotten dispatch |
+| `ITransactionValidator` | **Prevents** a commit in a wrong state. Without it, every check needs its own wrapper around `ITransactionProvider`, and their order matters |
+
 ## Compatibility & migration notes
+
+**A host without these packages:** no change of behaviour, no new assembly. The copied tests of `NEvo.Transactions` (110), `NEvo.Messaging` (221) and
+`NEvo.Messaging.EntityFramework` (267, SQL Server included) pass unchanged on the prototype (*run*).
+
+**Breaking changes**
+
+| Change | Who is affected | What to do | If it is forgotten |
+|---|---|---|---|
+| `DomainEventAttribute` removed | Events marked `[DomainEvent]`. Nobody in this repository | `[PrivateMessage]` for a message that stays in the host, or a real domain event | Does not compile |
+| `IAggregateRoot<TId>` moved from `NEvo.Ddd.EventSourcing` to `NEvo.Ddd` | Every event-sourced aggregate | `using NEvo.Ddd;` | Does not compile |
+| `IProjectable<TId>` removed | Nobody in this repository uses it directly | `IEntity<TId>` | Does not compile |
+| Aggregate events must **not** derive from `Event` (until now they had to) | Every event of an event-sourced aggregate | Remove `: Event` | The host does not start, or the executor refuses the event before storing it |
+| `Id` and `CreatedAt` of aggregate events are gone | Code and tests that read them; owners of an `IEventStreamStore` | A time that matters to the business becomes a property of the event, filled from the command. Technical values belong to the record of the store | Does not compile. **A store that serializes events must keep both values itself if it needs them** |
+| Aggregate events are no longer published | `IEventHandler<T>` for them, receivers in other hosts, outbox routes | Inside the bounded context: `IDomainEventHandler<T>`. For others: an integration event and a mapper | `IEventHandler<T>` does not compile, a route stops the start. **A receiver in another host simply hears nothing**: check them by hand |
+| Constructor of `EventSourcedCommandExecutor` takes `IDomainEventDispatcher` | Code and tests that create it by hand | Pass the dispatcher or a test double | Does not compile |
+
+*Run*: the Documents example and all 85 tests of `NEvo.Ddd.EventSourcing.Tests` and `NEvo.EventSourcingExample.Tests` pass on the prototype after exactly these steps.
+
+**Booking.** The JSON of messages and the HTTP API stay (R22). The database schema stays too: a typed id is stored in the same column. The existing tests
+for pending model changes have to prove it (*inferred*).

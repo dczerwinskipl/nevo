@@ -35,7 +35,8 @@ of the same application needs none of this. The Booking System shows both, next 
 
 ### Confirmed
 
-R1 to R8 come from the goal the owner gave with this Specification. R9 to R13 are the owner's answers of 2026-12-30.
+R1 to R8 come from the goal the owner gave with this Specification. R9 to R13 are the owner's answers of 2026-12-30. R14 to R24 were derived from
+the code, from earlier decisions and from the owner's review; the owner confirmed them with the solution model at the architecture gate on the same day.
 
 | Id | Requirement |
 |---|---|
@@ -53,14 +54,9 @@ R1 to R8 come from the goal the owner gave with this Specification. R9 to R13 ar
 | R12 | Everything inside the example may change: HTTP API, messages between services, database schema and audit values. When the HTTP API changes, the UI changes with it. |
 | R13 | All tests of `NEvo.Booking.Tests` and all new framework tests follow R8. Other test projects change only when somebody works on them. |
 
-### Draft
-
-R14 to R19 are derived from the code and from earlier decisions. After the owner's review of the solution options (2026-12-30), R14, R16 and R17
-were changed and R20 to R24 were added. The owner confirms or changes all of them at the architecture gate.
-
 | Id | Requirement | Reason |
 |---|---|---|
-| R14 | A domain event is handled in the transaction of the command that caused it. If a handler fails, the whole command is rolled back, also when the caller ignores the error. | Decision D7 of the Booking specification: "In the monolith failure means we roll everything back". Owner review: a failure cannot be ignored |
+| R14 | A domain event is handled in the transaction of the command that caused it, whatever the host has set as default for other events. If a handler fails, the whole command is rolled back, also when the caller ignores the error. | Decision D7 of the Booking specification: "In the monolith failure means we roll everything back". Owner review: a failure cannot be ignored |
 | R15 | An integration event is stored in the outbox in the same transaction as the change. In the monolith it is handled in that transaction, as today. | The same decision |
 | R16 | A domain event is private to its bounded context. It is never stored in the outbox or sent to another host, `/dispatch` does not accept one, and no other module can use its type. This is kept with project references and tests, without new infrastructure to isolate modules. | R3, owner review; not true for `/dispatch` today, see [F3](#findings-in-the-code) |
 | R17 | A domain event that was raised is not lost silently. Either it is dispatched, or the operation reports an error and stores nothing. This is guaranteed for every aggregate that a `DbContext` in a NEvo transaction tracks or has saved, not for any object in memory. | R3, owner review |
@@ -104,7 +100,7 @@ were changed and R20 to R24 were added. The owner confirms or changes all of the
 |---|---|---|
 | F1 | `IAggregateRoot<TId>` and `IAggregateRepository` are public types of `NEvo.Ddd.EventSourcing`, which depends on `NEvo.Messaging.Cqrs`. | A state-based model cannot use them without taking Messaging. R9 allows moving them. |
 | F2 | The framework already separates private and public events: `[PrivateMessage]` and `[DomainEvent]` keep an event in the process, an unmarked event is public. `[DomainEvent]` is used nowhere and has no test. All of them need a type that derives from `Event` in `NEvo.Messaging`. | Reuse or replace, but do not add a second mechanism (R5). A domain event that derives from `Event` brings Messaging into the domain (R18). |
-| F3 | Only the publishing side looks at the visibility. `/dispatch` runs an event marked private when a caller with access sends it and the host has a handler. | R16 needs a change in `NEvo.Messaging.Web`. |
+| F3 | Only the publishing side looks at the visibility. `/dispatch` runs an event marked private when a caller with access sends it and the host has a handler. | R16 needs a change on the receiving side. It is made in `NEvo.Messaging`, which reads the messages for `/dispatch`. |
 | F4 | The event sourcing executor publishes every aggregate event directly. The events of the Documents example are unmarked, so they are public. With outbox delivery, one without a handler and a receiver fails the command (`EventWithoutReceiverException`). | The mapping of R10 fits here too. |
 | F5 | Typed ids touch six places that work with `Guid` today: JSON of messages and HTTP, binding of query parameters, the outbox order key, `ScopeDimension<T>` (needs `IParsable<T>`), audit keys and values (use `ToString`), and EF Core queries. | A plain `record struct` would change the JSON and the audit text. Each place needs a test. |
 | F6 | Repeated by hand in Booking: `Refusal` and its translation (3 modules each), `Period` (2), `Version++` (15 places), a constructor only for EF Core (4 types), a save method that returns `Either` (3). | Candidates for R2, to be judged one by one. `Period` is two different concepts in two modules, so sharing it is not obvious. |
@@ -128,10 +124,11 @@ The queries of all three modules read directly from the `DbContext` and stay tha
 
 | Area | Impact | Risk of a breaking change |
 |---|---|---|
-| New DDD package or packages | New public API. Number and names are decided with the solution. | None, new |
+| `NEvo.Ddd`, `NEvo.Messaging.Ddd`, `NEvo.Ddd.EntityFramework` (new) | New public API, see the [API draft](api-draft.md). Forgotten events are found by the third one | None, new |
 | `NEvo.Ddd.EventSourcing` and the Documents example | Shared concepts move, mapping of events | High. Allowed by R9 |
-| `NEvo.Messaging`, `NEvo.Messaging.Web` | Visibility of events, `/dispatch` | Medium. Affects every host that receives messages |
-| `NEvo.EntityFramework`, `NEvo.Messaging.EntityFramework` | Collecting and dispatching events inside the transaction | Medium. Transaction behaviour must stay the same for applications without DDD |
+| `NEvo.Messaging` | The internal in-process message for domain events, which `/dispatch` refuses; `[DomainEvent]` removed | Medium. All other messages must behave as before |
+| `NEvo.EntityFramework` | Internal access for the check of forgotten events. It neither collects nor dispatches events | Low |
+| `NEvo.Messaging.Web`, `NEvo.Messaging.EntityFramework` | None. They get the behaviour from `NEvo.Messaging` | None |
 | `NEvo.Transactions` | Optional checks before the commit (R21) | Medium. Behaviour without a check must stay the same |
 | `NEvo.Authorization`, `NEvo.Audit.EntityFramework` | None expected: a typed id is converted in the scope binding, and the audit uses its text | Low |
 | `examples/BookingSystem` | Domain, handlers, contracts, possibly API and schema. UI, demo script and Compose setup follow (R12). | Allowed by R12. Existing demo databases may have to be created again |
@@ -139,7 +136,8 @@ The queries of all three modules read directly from the `DbContext` and stay tha
 
 ## Acceptance Criteria & Verification
 
-All criteria are **draft**. The owner confirms them with the solution.
+The owner confirmed the criteria with the solution model at the architecture gate. AC15, AC16 and AC7 were made more precise afterwards, for the findings
+of the last review; the owner sees them again with the API.
 
 | Id | Criterion | Covers | Verified by |
 |---|---|---|---|
@@ -149,7 +147,7 @@ All criteria are **draft**. The owner confirms them with the solution.
 | AC4 | One domain event becomes one integration event, several become one, and an event without a mapping stays private. One dispatch and two dispatches of the same events give the documented results. The same works for an event-sourced aggregate. | R3, R10, R24 | Framework tests for both styles |
 | AC5 | A receiver that is down gets the integration event later, once it is back. A repeated delivery changes nothing. | R3, R15 | Failure and repeated-message tests of the services |
 | AC6 | A domain event is never written to the outbox or the inbox. Sent to `/dispatch`, it is refused and no handler runs, while all other messages are accepted as before. No contracts project contains a domain event. | R1, R16 | Framework tests of both directions; `ModuleReferenceTests` |
-| AC7 | A raised domain event that nobody dispatches is reported as an error, and nothing is stored. Tested for a new, a loaded and a deleted aggregate. A host that dispatches events without the check does not start, unless it allows that on purpose. The guide names what the check cannot see. | R17 | Framework tests; DDD guide |
+| AC7 | A raised domain event that nobody dispatches is reported as an error, and nothing is stored. Tested for a new, a loaded and a deleted aggregate. A host with aggregates that collect events does not start without the check, unless it allows that on purpose; a host with event sourcing only starts without it. The guide names what the check cannot see. | R17 | Framework tests; DDD guide |
 | AC8 | Every business rule and failure case that the 401 test cases cover today is still covered, in the monolith and in the services. A removed or merged test names the test that replaces it. | R6, R8 | `NEvo.Booking.Tests` including `Category=SqlServer`; a list of removed tests in the review |
 | AC9 | RoomManagement does not reference the DDD package. Availability and Reservations do. No domain project reaches Messaging, EF Core or ASP.NET Core. | R11, R18 | `ModuleReferenceTests` |
 | AC10 | UI, demo script and walkthrough work with the changed example in both setups that support them. | R6, R12 | Front-end checks; demo script; one reservation made, changed and cancelled on the screens |
@@ -157,8 +155,8 @@ All criteria are **draft**. The owner confirms them with the solution.
 | AC12 | Each evaluated pattern has a verdict with a reason and a link to code in Booking or to a compiled example. | R4, R7, R23 | DDD guide; the sample project builds |
 | AC13 | All test methods in `NEvo.Booking.Tests` and in new framework tests have three name parts and visible phases. The testing guide has the new rule. | R8, R13 | Automated name check in the test project; review for the phases |
 | AC14 | The event sourcing tests and the Documents example pass after the move of shared types, and the migration note lists every renamed or moved type. An event class, a handler or an outbox route of the old form is reported at build or start, not ignored. | R9, R19 | `NEvo.Ddd.EventSourcing.Tests`, `NEvo.EventSourcingExample.Tests`; review |
-| AC15 | Tested with their documented results: the third of five handlers fails; the caller ignores the error; a handler raises a new event on the same aggregate, or without end; the same aggregate is dispatched twice; the transaction is retried. | R14, R20 | Framework tests |
-| AC16 | The check before a commit works, and raises no false alarm, for commands, `ITransactionalExecutor`, nested transactions, `RequiresNew`, several `DbContext` types and retries. A host without a check behaves as before. | R1, R21 | Framework tests, some on SQL Server |
+| AC15 | Tested with their documented results: the third of five handlers fails; the caller ignores the error; a handler raises a new event on the same aggregate, or without end; a handler dispatches the aggregate that is being dispatched; the same aggregate is dispatched twice; the transaction is retried; the host has other defaults for the transaction of events. | R14, R20 | Framework tests |
+| AC16 | The check before a commit works, and raises no false alarm, for commands, `ITransactionalExecutor`, nested transactions, `RequiresNew`, several `DbContext` types, retries, and for the next operation in the same scope after one that was rolled back. A host without a check behaves as before. | R1, R21 | Framework tests, some on SQL Server |
 | AC17 | A typed id filters queries, also as the scope of a permission, and audit, order keys and interpolated text show its plain value. The JSON of Booking's contracts and HTTP API does not change because of typed ids. | R22 | Framework tests; contract tests of Booking |
 
 **Baseline.** On 2026-12-30, before any change, `dotnet test tests/NEvo.Booking.Tests` passed: 401 cases, none failed, none skipped, SQL
@@ -167,10 +165,9 @@ Server tests included. It took 5 min 44 s, so the Tasks should run it in parts.
 ## Open questions
 
 **Blocking:** none. The four questions that changed the scope were answered on 2026-12-30 (R9 to R13). In the review of the solution options on the
-same day the owner answered Q2 to Q5 and the packages of Q1. The points still open are in
-[Direction questions for owner](solution-options.md#direction-questions-for-owner).
+same day the owner answered Q2 to Q5 and the packages of Q1, and the rest at the architecture gate.
 
-**Non-blocking**, answered in the solution options and confirmed by the owner at the architecture gate:
+**Non-blocking**, all answered. The answers are in the [decisions](decisions.md):
 
 | Id | Question |
 |---|---|

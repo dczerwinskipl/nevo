@@ -1,11 +1,93 @@
 # Decisions
 
+This document says **what** was decided and **who** decided it. If another document of this Specification says something else, this one is right.
+
 ## Context
+
+NEvo has building blocks for event-sourced aggregates only. State-based models, as in the Booking System, write the same plumbing by hand, and each command handler decides itself which event to publish. The
+[overview](overview.md) has the requirements, the [solution options](solution-options.md) the comparison.
+
+Two handlers of Booking made the choice: `ChangeReservationPeriod` needs its events *after* the call to another module, `ConfirmReservation` needs them *before*. One automatic moment cannot serve both.
 
 ## Options considered
 
+| Model | When domain events go out | Result |
+|---|---|---|
+| A | With every `SaveChanges` | Rejected: changes business behaviour in Booking |
+| B | At the end of the command handler | Rejected: wrong in exactly the two handlers above |
+| B+C | Where the handler says; the rest automatically at its end | Rejected: a forgotten call sends events at the wrong moment, and nobody notices |
+| **C** | **Where the handler says. The transaction refuses to commit while an event is left** | **Approved** |
+| D | The aggregate returns its events | Rejected for state-based models: an unused result is lost silently. Event sourcing keeps this style |
+
 ## Approved decision & basis
+
+**Model C.** The owner chose it in the review of 2026-12-30 and confirmed it at the architecture gate on the same day, without further remarks.
+
+### Decided by the owner
+
+| Id | Decision | Where |
+|---|---|---|
+| D1 | The aggregate collects its events, the handler dispatches them, a check before the commit finds forgotten ones | Review |
+| D2 | Three new packages: `NEvo.Ddd`, `NEvo.Messaging.Ddd`, `NEvo.Ddd.EntityFramework` | Review |
+| D3 | A domain event is a plain type. NEvo's existing pipeline carries it in an envelope that never becomes a public contract of Messaging | Review |
+| D4 | A domain event is private to its **bounded context**, not only to the process. Kept by project references, the internal envelope and tests, without infrastructure that isolates modules | Review |
+| D5 | A failure while domain events are handled cannot be ignored: the transaction does not commit | Review |
+| D6 | An integration event is made by a mapper that sees all events of one dispatch. The guide documents what splitting a dispatch does | Review |
+| D7 | Event-sourced events become private by default and share the mapper. This is an accepted breaking change | Review |
+| D8 | Typed ids wherever they improve the model, `HotelId` included. Authorization and persistence do not dictate the type. Public contracts and the HTTP API of Booking stay | Review |
+| D9 | No base class and no marker interface for domain services, policies, factories and specifications. The guide shows them with examples | Review |
+| D10 | `NEvo.Transactions` gets a public, general interface for validators that run before a commit | Gate, question 1 |
+| D11 | `NEvo.Messaging` gets the internal in-process message. `/dispatch` refuses only this one (narrow rule) | Gate, question 2 |
+| D12 | Event-sourced events become plain types without `Id` and `CreatedAt`. An old one stops the build or the start | Gate, question 3 |
+| D13 | Dispatching without a transaction, or a host without the check, is an error unless the host allows it on purpose. **This holds only for aggregates that collect their events** (see D17) | Gate, question 4 |
+| D14 | `[DomainEvent]` is removed, `IProjectable<TId>` becomes `IEntity<TId>`, `Refusal` becomes a type of the framework | Gate, question 5 |
+| D15 | R14 to R24 and AC1 to AC17 are confirmed | Gate, question 6 |
+
+### Worked out in the design
+
+These follow from the decisions above and from the findings of the last review. They are part of what the owner approves with the API.
+
+| Id | Decision | Reason |
+|---|---|---|
+| D16 | A domain event **always joins the transaction of its command**, whatever the host set as default for events. A handler with its own transaction (`RequiresNew`, `Suppress`), by attribute or by `ForHandler`, stops the start | F13. With the host default `Suppress`, handlers ran outside the transaction (*run* by the reviewer) |
+| D17 | `AddDomainEvents()` switches on the rules of D13. `AddEventSourcing()` uses the same dispatcher without them | F11. The Documents example has no transactions |
+| D18 | `NEvo.Messaging.Ddd` recognizes the check by an internal marker interface in `NEvo.Ddd` | F11. The two packages do not know each other |
+| D19 | The notes of the check belong to one transaction and end with it. **After a rollback the waiting events are discarded** | F12. Their change was rolled back too, so they never happened. Otherwise a later operation in the same scope reports or publishes them |
+| D20 | `ITransactionValidator` therefore has a second method, `Abandon`, with an empty default | D19 |
+| D21 | A handler that dispatches the aggregate that is being dispatched joins the running dispatch; its call returns success at once | F15. The mapper then still sees one group |
+| D22 | An event that derives from `Event` is refused in three places: at start for every aggregate registered with `AddEventSourcing`, by the executor before it stores anything, and by the dispatcher | F14. Discovery alone runs late and does not cover handwritten handlers |
+| D23 | A handler for an abstract event or an interface stops the start | NEvo finds handlers by the exact type, so it would never run |
+| D24 | `NEvo.Ddd` references nothing, not even LanguageExt | No type needs it |
+| D25 | The dispatcher has a second method that takes the events directly | Event sourcing returns events and does not collect them |
+| D26 | A typed id overrides `ToString()` in one line. The contract cannot do that for a struct; it covers `IFormattable`, which audit, order keys and interpolation use | Otherwise `"text" + id` shows `HotelId { Value = … }` |
 
 ## Accepted trade-offs & deferred decisions
 
+**Accepted**
+
+| Trade-off | Why it is acceptable |
+|---|---|
+| One more line in each handler that raises events (eight in Booking) | It shows the moment, and a forgotten line is an error |
+| The check sees only aggregates that a `DbContext` in a NEvo transaction tracks or has saved | The guide names what it cannot see |
+| `NEvo.Messaging` knows one internal concept for DDD | The alternative is a second event pipeline |
+| Nobody is warned when a domain event has no mapping | Private is the intended default |
+| Event sourcing: events in a store outside the transaction stay stored when a handler fails | As today. A durable store is a non-goal |
+| Attributes such as `[RequirePermission]` have no effect on a domain event | The permission belongs to the command |
+
+**Deferred**
+
+| Topic | State |
+|---|---|
+| Automatic dispatch at the end of a handler (B+C) | Can be added later on the same types |
+| Building block for the Specification pattern | Not now. The guide explains the pattern |
+| Handlers in memory after the commit | Not planned: an integration event does this reliably |
+| `/dispatch` accepts messages marked `[PrivateMessage]` | A gap of its own, recorded as a note |
+| Leftover project `tests/NEvo.Ddd.EventSourcing` and its CI steps | Changes CI, so the owner decides separately; recorded as a note |
+
 ## Consequences
+
+- **Applications without DDD:** no change, no new assembly.
+- **Applications with event sourcing:** a one-time migration of events and their handlers. Receivers in other hosts hear nothing until there is a mapper; this is the only step that no error reports.
+- **Booking:** Availability and Reservations use the packages, RoomManagement does not. Behaviour, contracts, HTTP API, schema and both deployment models stay.
+- **Public API:** 14 new types and their registration methods in three packages, one new interface in `NEvo.Transactions`, two removed types, one moved. All are in the [API draft](api-draft.md).
+- **Work order and tests** are in the [architecture](architecture.md#documentation--verification-impact).
