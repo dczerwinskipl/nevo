@@ -1,0 +1,27 @@
+schemaVersion: 1
+id: 77ce6609-d849-8fd6-8884-afba792d1186
+kind: idea
+title: "Nevo UI: a panel closed at 730 to 839 px covers the list before it leaves"
+body: |-
+  Seen in Edge against Compose at 780 px on 2026-12-30, with the panel of a reservation open (401 to 781 px, beside the list), after pressing the cross.
+
+  The leaving panel first jumps to the width of the whole window (0 to 780 px), so it covers the list with its phone form (heading, 44 px days, bar), and then slides out to the right. From the jump to the end it took about 0.35 s. At 900 px the panel is simply gone.
+
+  Cause, from the measured surfaces: without a panel the workspace of Nevo UI is `stacked` below 840 px, so it draws the leaving panel stacked although it stood beside the list. The booking UI only follows `useWorkspaceLayout().mode` and cannot change this. Task panel-from-730 does not touch the surface; the version before it was not run for this.
+
+  Possible proposal for Nevo UI: a panel that stood beside the list leaves in that layout.
+source:
+  step: review
+  stepTitle: Review
+  attempt: 1
+  attemptId: a37c0245-f4f3-4d8b-9bd1-4043ce2b6bff
+  sessionId: 45711d1d-292d-4ec0-8f1c-91256465fd4c
+  taskId: panel-from-730
+target: {}
+refs:
+  - path: examples/BookingSystem/web/shared/panel/PanelBody.tsx
+createdAt: 2026-12-30T01:03:00.161Z
+actor:
+  archetype: reviewer
+  provider: claude
+  model: opus

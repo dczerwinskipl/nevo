@@ -1,0 +1,124 @@
+version: 4
+specId: 88563820-f50e-4365-923b-3301b11cee96
+taskId: panel-from-730
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T00:59:33.457Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 45711d1d-292d-4ec0-8f1c-91256465fd4c
+hostData:
+  kind: agent-attempt
+  attemptId: a37c0245-f4f3-4d8b-9bd1-4043ce2b6bff
+  workspaceId: 75cd3eea-122d-4c85-a0b3-4a0254d24ffb
+  contextDigest: 7ee1437217115e1303c6d2c0ed6340e7f24436bd1b03dc5796d6f2a4cf2bb4b9
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T01:03:19.809Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 45711d1d-292d-4ec0-8f1c-91256465fd4c
+requestDigest: 26bd07f28b1747d13a6b27610e2d108943b470389cddc7ce49cfb2fd3b834ca3
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    **Verdict: approved, no findings.** From 730 px the bar is in the panel and the list has its wide form, with and without a panel; below 730 px everything has its phone form.
+
+    I knew the reasons before I saw the screens, so this was not an unprejudiced first look.
+
+    ## Checked by me
+    - **Code:** the whole diff of c0e78aad. No `supportsSplit` or `useWorkspaceCapabilities` is left in `examples/BookingSystem/web`. The 730 px rule is in one place (`usePhoneWindow`), and the document says which of the two a component asks and why. The tests cover 780, 730, 729 and 700 px.
+    - **Bundle:** Compose served the same file as `dist` (`index-Cy0NBT5C.js`, equal sha256).
+    - **AC14 at 780 px, the part the implementer had left open:** rooms, room, hotels, hotel, change of dates, new reservation and summary, in English and Polish, light and dark (28 pictures, all looked at). Panel and bar both 401 to 781 px, bar static, buttons on common edges, page never sideways, no console errors. The only cut text is the Polish tab of note 1f0269fb.
+    - **Opening, changing the row and closing at 780 and 900 px, frame by frame:** no frame with a fixed bar while a panel opens or changes. The list keeps its form. Focus goes to the heading, and after closing to the row.
+    - **A room save that fails with the network off, at 780 and 900 px:** the message is in the panel while it is open, and above the list after it was closed. Nothing was saved.
+
+    ## Accepted from the implementer, not repeated
+    - `npm run typecheck`, `npm test` (560 passed, 1 expected failure), `npm run build`, `nevo-specflow docs check`. An earlier log in the scratch folder has 2 failed tests of `narrowWindow.test.ts`; the committed test has the corrected selector, and the reported run is the later one.
+    - The measurements at 700 to 1024 px (I read the log) and the resizing walk, also its comparison with the version before.
+
+    ## Correction of the handoff
+    Closing at 780 px is more than a fixed bar for 0.1 s: Nevo UI draws the whole leaving panel over the window for about 0.35 s. It is not the work of this Task; new note.
+
+    ## Not checked by anybody
+    - A real touch device, and browsers other than Edge.
+    - Very long names of rooms and hotels at 780 px.
+    - The IAM console in a browser (note 5a63ff82).
+
+    The Compose containers were stopped when I began. I started them without a rebuild and stopped them again.
+  artifacts: []
