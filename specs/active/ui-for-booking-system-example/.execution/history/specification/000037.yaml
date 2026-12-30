@@ -115,4 +115,11 @@ outcome:
     **Risk:** F1 (minor) of `one-failed-test-stays-one`, about `it.only` in the test helpers, stays open there without a Task.
   artifacts: []
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T06:54:39.066Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: a53a25948f55441505db6a343c0e83f651aae9c4cfefe98ce767a8e983abc66a
