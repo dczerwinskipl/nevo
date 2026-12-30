@@ -1,0 +1,121 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-ddd-and-ordering-samples
+kind: attempt
+step: review
+attempt: 2
+sequence: 4
+startedAt: 2026-12-30T18:22:01.348Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 761d4433-a5a6-463b-8cd1-fa6273ba9f3d
+hostData:
+  kind: agent-attempt
+  attemptId: c3210b9d-94c1-43c0-836c-625cbc729fda
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: e9743693fcd928f73f4e5d09a22df8e23167f291fcd1bf022e8191d6cf308226
+  launch:
+    session: reuse
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T18:22:20.624Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 761d4433-a5a6-463b-8cd1-fa6273ba9f3d
+requestDigest: b93fc78a3c627a5a442d9600eaf4514173cdc6d9c5ef1f5d3f2b2cc882ca9296
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. All three findings are solved, and I found no new one.
+
+    ## Reviewed
+    The whole commit 6ebf6a27 (4 sample files, 2 test files), with the open findings and what the corrections could have broken. An invalid amount or currency is now refused before any wallet is loaded; the rest of the transfer keeps its order. Everything else is as reviewed in attempt 1.
+
+    ## Evidence
+    - Accepted, not repeated: `dotnet build` (0 errors) and `dotnet test tests/NEvo.Documentation.Samples.Tests` (46 passed), reported after the last change. The count fits: 42 before, 3 new tests and 1 new case. Attempt 1 ran the whole solution; only the samples and their tests changed since.
+    - Run by me in this attempt: nothing; I read the code.
+    - Not checked: the wallet example on SQL Server. No sample test shows what a `TransferMoney` command returns when its save loses the race; `docs/usage/events.md` describes that behaviour of the framework.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: verified
+        text: Read the change. Withdraw and Deposit are the only methods that change the balance; both advance Version, which is mapped with IsConcurrencyToken(). The new test repeats the case of my probe (two contexts load the payer, both pay 40 of 50 EUR), expects the second save to be refused and checks all three balances in fresh scopes. It is among the 46 tests reported as passed.
+      - id: F2
+        change: verified
+        text: Read the change. The command carries decimal and string, the handler makes Money with Money.Create and passes the refusal on, and the constructor of Money is still private. Tests cover reading the command back from JSON and the refused currency.
+      - id: F3
+        change: verified
+        text: Read the change. Create also requires ASCII letters, which refuses all three values I had found; "123" is now a case of Money_InvalidValues_IsRefused.
