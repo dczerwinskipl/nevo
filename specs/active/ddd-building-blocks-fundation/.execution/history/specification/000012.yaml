@@ -151,4 +151,11 @@ outcome:
         change: verified
         text: The architecture, the API draft and the guide Task say that the limit of 32 rounds holds within one dispatch call only.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T11:51:24.156Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: b3bee0503ea9bb3b54b6c2ad7f720297389a22f5c1ba57f67da06b74e8fc9f88

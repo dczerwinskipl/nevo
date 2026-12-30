@@ -2,7 +2,7 @@ schemaVersion: 1
 id: add-ddd-documentation-samples
 title: Add compiled DDD pattern samples to NEvo.Documentation.Samples
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - create-nevo-ddd-ef
   - migrate-event-sourcing-to-ddd

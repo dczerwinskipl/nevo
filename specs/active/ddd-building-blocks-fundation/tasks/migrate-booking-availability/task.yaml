@@ -2,7 +2,7 @@ schemaVersion: 1
 id: migrate-booking-availability
 title: Migrate Booking Availability module to DDD building blocks
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - migrate-booking-reservations
 origin:

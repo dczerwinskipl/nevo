@@ -2,7 +2,7 @@ schemaVersion: 1
 id: create-nevo-ddd-package
 title: Create NEvo.Ddd package and move shared aggregate contracts
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced

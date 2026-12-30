@@ -2,7 +2,7 @@ schemaVersion: 1
 id: migrate-booking-reservations
 title: Migrate Booking Reservations module to DDD building blocks
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - create-nevo-ddd-ef
 origin:

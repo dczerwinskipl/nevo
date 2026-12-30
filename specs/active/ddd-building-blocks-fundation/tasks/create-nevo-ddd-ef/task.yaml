@@ -2,7 +2,7 @@ schemaVersion: 1
 id: create-nevo-ddd-ef
 title: Expose internal EF context list and create NEvo.Ddd.EntityFramework
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - add-transaction-validators
   - create-nevo-ddd-package

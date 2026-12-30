@@ -2,7 +2,7 @@ schemaVersion: 1
 id: standardize-booking-tests
 title: Standardize NEvo.Booking.Tests naming, phases, and full verification
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - migrate-booking-availability
 origin:

@@ -2,7 +2,7 @@ schemaVersion: 1
 id: create-nevo-messaging-ddd
 title: Add in-process message to NEvo.Messaging and create NEvo.Messaging.Ddd
 type: implementation
-status: draft
+status: ready
 dependsOn:
   - add-transaction-validators
   - create-nevo-ddd-package

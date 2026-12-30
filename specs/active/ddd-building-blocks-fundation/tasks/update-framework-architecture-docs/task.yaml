@@ -2,7 +2,7 @@ schemaVersion: 1
 id: update-framework-architecture-docs
 title: Update framework architecture, package reference, testing, and known-issues docs
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - create-nevo-ddd-ef
   - migrate-event-sourcing-to-ddd

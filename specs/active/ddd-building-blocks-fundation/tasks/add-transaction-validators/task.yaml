@@ -2,7 +2,7 @@ schemaVersion: 1
 id: add-transaction-validators
 title: Add ITransactionValidator to NEvo.Transactions
 type: implementation
-status: draft
+status: ready
 dependsOn: []
 origin:
   kind: produced
