@@ -1,0 +1,23 @@
+schemaVersion: 1
+id: 9578a69b-b2e4-8241-8b6e-c9d482600feb
+noteId: ea9326dc-46b5-882a-8263-8e854eda6673
+previous: a4635ff4-a684-8388-8cb2-218eda8924e8
+at: 2026-12-30T06:58:49.622Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: a821b771-d647-49ca-bf8f-ac21840659ab
+  sessionId: a20bf382-8a11-40c5-8e2b-e9dfe8a219ab
+  taskId: wait-for-the-room
+actor:
+  archetype: implementer-ui
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: app/leftPanels.test.ts now waits until 'Add reservation', the room and 'Reserve room' can be pressed. With free rooms 200 ms late the test failed for /rooms and /hotels before and passes after.
+  refs:
+    - path: examples/BookingSystem/web/app/leftPanels.test.ts

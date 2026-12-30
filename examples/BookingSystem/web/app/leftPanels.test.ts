@@ -70,10 +70,13 @@ const jump = async (router: ReturnType<typeof createBookingRouter>, to: string) 
   await act(async () => router.history.push(to));
   await settle();
 };
-const reserve = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Reserve room' }), { detail: 1, clientY: 700 });
+/** An answer can take longer than a pause on a busy computer, and a button is not there or disabled until then. */
+const press = async (button: () => HTMLElement, clientY: number) => {
+  await vi.waitFor(() => expect(button()).toHaveProperty('disabled', false), { timeout: 3000 });
+  fireEvent.click(button(), { detail: 1, clientY });
   await settle();
 };
+const reserve = () => press(() => screen.getByRole('button', { name: 'Reserve room' }), 700);
 const answer = async (status: number) => {
   await act(async () => waiting.at(-1)!(status));
   await settle();
@@ -131,11 +134,9 @@ describe.each(PLACES)('a jump of a phone from the summary to %s', (place, title)
     await jump(router, '/reservations');
     await answer(500);
     // To the summary again, as a user goes there.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add reservation' })[0]!, { detail: 1, clientY: 100 });
-    await settle();
-    fireEvent.click(screen.getByRole('button', { name: /^A 102/ }), { detail: 1, clientY: 300 });
-    await settle();
-    expect(screen.getByRole('button', { name: 'Reserve room' })).toBeTruthy();
+    await press(() => screen.getAllByRole('button', { name: 'Add reservation' })[0]!, 100);
+    await press(() => screen.getByRole('button', { name: /^A 102/ }), 300);
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Reserve room' })).toBeTruthy(), { timeout: 3000 });
 
     await jump(router, place);
 
