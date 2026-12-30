@@ -14,23 +14,22 @@ internal sealed class UndispatchedDomainEventsValidator(
 {
     public Task<Either<Exception, Unit>> ValidateAsync(ITransactionBoundary transaction, CancellationToken cancellationToken)
     {
-        Either<Exception, Unit> result = Unit.Default;
-        if (Find(transaction) is { } active)
+        Either<Exception, Unit> success = Unit.Default;
+        if (Find(transaction) is not { } active)
         {
-            var forgotten = Aggregates(active)
-                .SelectMany(aggregate => aggregate.DomainEvents.Select(
-                    domainEvent => $"'{domainEvent.GetType().FullName}' of '{aggregate.GetType().FullName}'"))
-                .Distinct()
-                .ToList();
-            if (forgotten.Count > 0)
-            {
-                result = new UndispatchedDomainEventsException(
-                    $"Domain events were never dispatched: {string.Join(", ", forgotten)}. "
-                    + "Dispatch the aggregate before the transaction commits.");
-            }
+            return Task.FromResult(success);
         }
 
-        return Task.FromResult(result);
+        var forgotten = DescribeForgottenEvents(Aggregates(active));
+        if (forgotten.Count == 0)
+        {
+            return Task.FromResult(success);
+        }
+
+        Either<Exception, Unit> failure = new UndispatchedDomainEventsException(
+            $"Domain events were never dispatched: {string.Join(", ", forgotten)}. "
+            + "Dispatch the aggregate before the transaction commits.");
+        return Task.FromResult(failure);
     }
 
     public void Abandon(ITransactionBoundary transaction)
@@ -54,6 +53,25 @@ internal sealed class UndispatchedDomainEventsValidator(
            && active.TransactionId == transaction.TransactionId
             ? active
             : null;
+
+    /// <summary>Each pair of event and aggregate class once, in the order found.</summary>
+    private static List<string> DescribeForgottenEvents(IEnumerable<IDomainEventSource> aggregates)
+    {
+        var forgotten = new List<string>();
+        foreach (var aggregate in aggregates)
+        {
+            foreach (var domainEvent in aggregate.DomainEvents)
+            {
+                var description = $"'{domainEvent.GetType().FullName}' of '{aggregate.GetType().FullName}'";
+                if (!forgotten.Contains(description))
+                {
+                    forgotten.Add(description);
+                }
+            }
+        }
+
+        return forgotten;
+    }
 
     private IDomainEventSource[] Aggregates(EfTransaction transaction)
     {

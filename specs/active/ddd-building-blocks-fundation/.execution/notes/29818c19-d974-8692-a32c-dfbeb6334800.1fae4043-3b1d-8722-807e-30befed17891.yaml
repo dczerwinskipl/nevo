@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: 1fae4043-3b1d-8722-807e-30befed17891
+noteId: 29818c19-d974-8692-a32c-dfbeb6334800
+previous: null
+at: 2026-12-30T17:53:48.950Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 9856eb54-5623-4b86-9b18-374c45b6d938
+  sessionId: b9839317-9117-41cf-8ef5-5e052fa7d4db
+  taskId: simplify-framework-code-and-conventions
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "Read Examples 6 to 8 and followed them for F-1, F-2 and F-9. Ran dotnet test for the whole solution after the last change: 27 test projects, 2597 passed, 0 failed, 0 skipped."

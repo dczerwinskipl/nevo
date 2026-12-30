@@ -15,11 +15,11 @@ internal sealed class DomainEventCheckStartupValidator(
 {
     public ValidateOptionsResult Validate(string? name, DomainEventCheckStartup options)
     {
-        var transactional = services.GetService<EfStoreRegistry>()?.ContextTypes ?? [];
-        var @checked = registrations.Select(registration => registration.ContextType).ToHashSet();
+        var contextsInTransactions = services.GetService<EfStoreRegistry>()?.ContextTypes ?? [];
+        var contextsWithCheck = registrations.Select(registration => registration.ContextType).ToHashSet();
 
-        var errors = @checked
-            .Where(type => !transactional.Contains(type))
+        var errors = contextsWithCheck
+            .Except(contextsInTransactions)
             .Select(type => $"'{type.FullName}' has the domain event check but takes part in no NEvo transaction: "
                             + "register it with AddTransactionalDbContext, or remove AddDomainEventCheck.")
             .ToList();
@@ -29,32 +29,37 @@ internal sealed class DomainEventCheckStartupValidator(
         var scope = services.CreateAsyncScope();
         try
         {
-            errors.AddRange(transactional.Where(type => !@checked.Contains(type))
-                .SelectMany(type => Unchecked(scope.ServiceProvider, type)));
+            foreach (var contextType in contextsInTransactions.Except(contextsWithCheck))
+            {
+                var aggregates = AggregatesThatCollectEvents(scope.ServiceProvider, contextType);
+                if (aggregates.Count > 0)
+                {
+                    var names = string.Join(", ", aggregates.Select(name => $"'{name}'"));
+                    errors.Add($"'{contextType.FullName}' stores {names}, which collect domain events, and has no check: "
+                               + $"call AddDomainEventCheck<{contextType.Name}>().");
+                }
+            }
         }
         finally
         {
             scope.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
 
-        return errors.Count == 0
-            ? ValidateOptionsResult.Success
-            : throw new DomainEventConfigurationException(string.Join(Environment.NewLine, errors));
+        if (errors.Count > 0)
+        {
+            throw new DomainEventConfigurationException(string.Join(Environment.NewLine, errors));
+        }
+
+        return ValidateOptionsResult.Success;
     }
 
-    private static IEnumerable<string> Unchecked(IServiceProvider scopedServices, Type contextType)
+    private static List<string?> AggregatesThatCollectEvents(IServiceProvider scopedServices, Type contextType)
     {
         var context = (DbContext)scopedServices.GetRequiredService(contextType);
-        var aggregates = context.Model.GetEntityTypes()
+        return context.Model.GetEntityTypes()
             .Where(entity => typeof(IDomainEventSource).IsAssignableFrom(entity.ClrType))
-            .Select(entity => $"'{entity.ClrType.FullName}'")
+            .Select(entity => entity.ClrType.FullName)
             .Distinct()
             .ToList();
-
-        if (aggregates.Count > 0)
-        {
-            yield return $"'{contextType.FullName}' stores {string.Join(", ", aggregates)}, which collect domain events, and has "
-                         + $"no check: call AddDomainEventCheck<{contextType.Name}>().";
-        }
     }
 }

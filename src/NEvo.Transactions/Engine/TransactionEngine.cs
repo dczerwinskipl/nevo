@@ -389,31 +389,12 @@ internal sealed class TransactionEngine
                 {
                     opened = boundary;
                     holder.AttachOwned(boundary, services);
-                    ITransactionValidator[] validators = [];
                     try
                     {
-                        validators = services.GetServices<ITransactionValidator>().ToArray();
-                        var outcome = await body();
-                        if (validators.Length > 0 && outcome.IsRight && !boundary.IsRollbackOnly)
-                        {
-                            var validation = await ValidateAsync(boundary, validators, token);
-                            return Complete(boundary, validation.Bind(_ => outcome));
-                        }
-
-                        return Complete(boundary, outcome);
-                    }
-                    catch (Exception exception)
-                    {
-                        boundary.MarkRollbackOnly(exception);
-                        return exception;
+                        return await RunAndValidateAsync(boundary, services, body, token);
                     }
                     finally
                     {
-                        if (boundary.IsRollbackOnly)
-                        {
-                            Abandon(boundary, validators);
-                        }
-
                         holder.Detach();
                     }
                 },
@@ -434,6 +415,43 @@ internal sealed class TransactionEngine
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The body of an owned transaction, then the validators when it can still commit. When it cannot, the validators
+    /// abandon what they noted.
+    /// </summary>
+    private async Task<Either<Exception, T>> RunAndValidateAsync<T>(
+        ITransactionBoundary boundary,
+        IServiceProvider services,
+        Func<Task<Either<Exception, T>>> body,
+        CancellationToken cancellationToken)
+    {
+        ITransactionValidator[] validators = [];
+        try
+        {
+            validators = services.GetServices<ITransactionValidator>().ToArray();
+            var outcome = await body();
+            if (validators.Length == 0 || !outcome.IsRight || boundary.IsRollbackOnly)
+            {
+                return Complete(boundary, outcome);
+            }
+
+            var validation = await ValidateAsync(boundary, validators, cancellationToken);
+            return Complete(boundary, validation.Bind(_ => outcome));
+        }
+        catch (Exception exception)
+        {
+            boundary.MarkRollbackOnly(exception);
+            return exception;
+        }
+        finally
+        {
+            if (boundary.IsRollbackOnly)
+            {
+                Abandon(boundary, validators);
+            }
+        }
     }
 
     private static async Task<Either<Exception, Unit>> ValidateAsync(

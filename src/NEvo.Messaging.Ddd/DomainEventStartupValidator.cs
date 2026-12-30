@@ -26,80 +26,112 @@ internal sealed class DomainEventStartupValidator : IValidateOptions<DomainEvent
         IServiceProviderIsService registeredServices,
         IServiceProvider services)
     {
-        _error = new(() =>
-        {
-            var errors = FindErrors(handlerProviders, options, registeredServices, services).Distinct().ToList();
-            return errors.Count == 0
-                ? null
-                : new DomainEventConfigurationException(string.Join(Environment.NewLine, errors));
-        });
+        _error = new(() => FindError(handlerProviders, options, registeredServices, services));
     }
 
     public DomainEventConfigurationException? Error => _error.Value;
 
     public ValidateOptionsResult Validate(string? name, DomainEventStartup options)
-        => Error is { } error ? throw error : ValidateOptionsResult.Success;
+    {
+        if (Error is { } error)
+        {
+            throw error;
+        }
 
-    private static IEnumerable<string> FindErrors(
+        return ValidateOptionsResult.Success;
+    }
+
+    private static DomainEventConfigurationException? FindError(
         IEnumerable<IMessageHandlerProvider> handlerProviders,
         DomainEventOptions options,
         IServiceProviderIsService registeredServices,
         IServiceProvider services)
     {
         var transactions = services.GetService<TransactionalMessagingOptions>();
-        var handlers = handlerProviders
+
+        var errors = new List<string>();
+        foreach (var handler in RegisteredHandlers(handlerProviders))
+        {
+            errors.AddRange(FindErrors(handler, transactions));
+        }
+
+        var routes = services.GetService<IOptions<OutboxDeliveryOptions>>()?.Value.Routes.Keys ?? [];
+        errors.AddRange(FindRouteErrors(routes));
+        if (IsCheckMissing(options, registeredServices))
+        {
+            errors.Add("There is no check for undispatched domain events: call AddDomainEventCheck<TDbContext>() "
+                       + "(NEvo.Ddd.EntityFramework) or AddCustomDomainEventCheck<TValidator>(), or set "
+                       + "DomainEventOptions.RequireUndispatchedEventCheck = false.");
+        }
+
+        return errors.Count == 0
+            ? null
+            : new DomainEventConfigurationException(string.Join(Environment.NewLine, errors.Distinct()));
+    }
+
+    private static IEnumerable<MessageHandlerDescription> RegisteredHandlers(IEnumerable<IMessageHandlerProvider> handlerProviders)
+        => handlerProviders
             .SelectMany(provider => provider.GetMessageHandlers().Values)
             .SelectMany(registered => registered)
             .Select(handler => handler.HandlerDescription);
 
-        foreach (var handler in handlers)
+    private static IEnumerable<string> FindErrors(MessageHandlerDescription handler, TransactionalMessagingOptions? transactions)
+    {
+        var messageType = handler.MessageType;
+        if (typeof(Event).IsAssignableFrom(messageType) && typeof(IDomainEvent).IsAssignableFrom(messageType))
         {
-            var messageType = handler.MessageType;
-            if (typeof(Event).IsAssignableFrom(messageType) && typeof(IDomainEvent).IsAssignableFrom(messageType))
-            {
-                yield return $"'{handler.HandlerType.FullName}' handles the domain event '{messageType.FullName}' as a message. "
-                             + "Remove ': Event' from the event and implement IDomainEventHandler<T>.";
-            }
-
-            if (!messageType.IsGenericType || messageType.GetGenericTypeDefinition() != typeof(DomainEventMessage<>))
-            {
-                continue;
-            }
-
-            var eventType = messageType.GetGenericArguments()[0];
-            if (eventType.IsAbstract || eventType.IsInterface)
-            {
-                yield return $"'{handler.HandlerType.FullName}' handles '{eventType.FullName}', which is abstract or an interface. "
-                             + "A handler is found by the exact type of the event, so it would never run.";
-            }
-
-            var declared = TransactionalMetadata.Get(handler.HandlerType, handler.Method)?.Propagation;
-            var configured = transactions is not null && transactions.TryGetHandlerRule(handler.HandlerType, out var rule)
-                ? rule.Propagation
-                : (TransactionPropagation?)null;
-            foreach (var propagation in new[] { declared, configured })
-            {
-                if (propagation is TransactionPropagation.RequiresNew or TransactionPropagation.Suppress)
-                {
-                    yield return $"'{handler.HandlerType.FullName}' asks for {propagation}. "
-                                 + "A domain event is handled in the transaction of its command.";
-                }
-            }
+            yield return $"'{handler.HandlerType.FullName}' handles the domain event '{messageType.FullName}' as a message. "
+                         + "Remove ': Event' from the event and implement IDomainEventHandler<T>.";
         }
 
-        var routes = services.GetService<IOptions<OutboxDeliveryOptions>>()?.Value.Routes.Keys ?? [];
-        foreach (var route in routes.Where(type => typeof(IDomainEvent).IsAssignableFrom(type)))
+        if (DomainEventOf(messageType) is not { } eventType)
         {
-            yield return $"The outbox has a route for the domain event '{route.FullName}'. A domain event never leaves its "
-                         + "bounded context: route the integration event of its mapper.";
+            yield break;
         }
 
-        if (options is { AggregatesCollectEvents: true, RequireUndispatchedEventCheck: true }
-            && !registeredServices.IsService(typeof(IDomainEventCheckMarker)))
+        if (eventType.IsAbstract || eventType.IsInterface)
         {
-            yield return "There is no check for undispatched domain events: call AddDomainEventCheck<TDbContext>() "
-                         + "(NEvo.Ddd.EntityFramework) or AddCustomDomainEventCheck<TValidator>(), or set "
-                         + "DomainEventOptions.RequireUndispatchedEventCheck = false.";
+            yield return $"'{handler.HandlerType.FullName}' handles '{eventType.FullName}', which is abstract or an interface. "
+                         + "A handler is found by the exact type of the event, so it would never run.";
+        }
+
+        foreach (var propagation in RequestedPropagations(handler, transactions))
+        {
+            if (propagation is TransactionPropagation.RequiresNew or TransactionPropagation.Suppress)
+            {
+                yield return $"'{handler.HandlerType.FullName}' asks for {propagation}. "
+                             + "A domain event is handled in the transaction of its command.";
+            }
         }
     }
+
+    /// <summary>The domain event a message carries, or null for a message that carries none.</summary>
+    private static Type? DomainEventOf(Type messageType)
+        => messageType.IsGenericType && messageType.GetGenericTypeDefinition() == typeof(DomainEventMessage<>)
+            ? messageType.GetGenericArguments()[0]
+            : null;
+
+    /// <summary>What the attribute of the handler and the rule of the host ask for; null where one says nothing.</summary>
+    private static TransactionPropagation?[] RequestedPropagations(
+        MessageHandlerDescription handler, TransactionalMessagingOptions? transactions)
+    {
+        var declared = TransactionalMetadata.Get(handler.HandlerType, handler.Method)?.Propagation;
+        TransactionPropagation? configured = null;
+        if (transactions is not null && transactions.TryGetHandlerRule(handler.HandlerType, out var rule))
+        {
+            configured = rule.Propagation;
+        }
+
+        return [declared, configured];
+    }
+
+    private static IEnumerable<string> FindRouteErrors(IEnumerable<Type> routes)
+        => routes
+            .Where(type => typeof(IDomainEvent).IsAssignableFrom(type))
+            .Select(route => $"The outbox has a route for the domain event '{route.FullName}'. A domain event never leaves its "
+                             + "bounded context: route the integration event of its mapper.");
+
+    private static bool IsCheckMissing(DomainEventOptions options, IServiceProviderIsService registeredServices)
+        => options is { AggregatesCollectEvents: true, RequireUndispatchedEventCheck: true }
+           && !registeredServices.IsService(typeof(IDomainEventCheckMarker));
 }

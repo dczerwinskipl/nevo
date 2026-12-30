@@ -47,10 +47,32 @@ Concretely:
   error) — wrap it as `Left`, following the pattern in, e.g.,
   `HttpClientServiceBase.SendAsync` (catches and wraps) or
   `RestClientServiceBase`'s `GetAsync`/`PostAsync` (same).
-- Callers use `.Match`, `.Bind`, `.Map`, `.BindAsync`/`.MapAsync` to compose — not
-  `.IsRight`/unwrapping followed by imperative branching, where a functional
-  composition reads more directly (see `CommandDispatcher`, `OrchestrationRunner`, or
-  `AggregateExtensions.ExecuteAsync` for examples already in the codebase).
+- Compose steps that can fail with `.Bind`, `.Map`, `.BindAsync`, `.MapAsync` when they run one after another and each
+  needs the success of the one before. Such a chain is easier to read than checking `IsLeft` after every step. For
+  everything else, see "Readable code".
+
+## Readable code
+
+Write a business rule so that a reader who knows the business, but not LINQ or LanguageExt, can follow it.
+
+These are principles, not limits on syntax. Nobody counts lambdas or lines. Choose the form that shows the intent best,
+and depart from a principle when the code reads better that way. In a review the question is "can I follow this without
+decoding it?", not "which rule does it break?". Code that already reads well stays as it is.
+
+1. **Make decisions visible.** When each element of a list needs its own decision, a `foreach` with a `switch` or an `if`
+   usually shows it best. LINQ is good for filtering, sorting and projection.
+2. **Keep an expression small enough to read at once.** A ternary is good for choosing between two simple values. A nested
+   one, a `throw` inside it, or a pattern around a whole query is a sign that statements or a name would help.
+3. **Prefer a name to more nesting.** When a pipeline stands inside another one, a private method that says what the inner
+   part does usually reads better.
+4. **Refuse early.** A check that gives no value is easiest to read as an early return. Use `Bind` and `Map` where a value
+   or an error really flows through.
+5. **Show the order of the steps.** Let the steps of a class call each other directly. A delegate is natural for something
+   that surrounds an operation, such as a transaction.
+6. **Name what needs explaining.** A condition that needs a comment often needs a name instead.
+7. **Keep queries free of surprises.** A side effect or a `throw` inside `Select` or `Where` runs when the reader does not
+   expect it.
+8. **One method, one job.** Parts of a method that need a heading are good candidates for methods of their own.
 
 ## Constructor null-checking
 

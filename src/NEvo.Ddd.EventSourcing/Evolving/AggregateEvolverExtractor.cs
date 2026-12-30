@@ -51,6 +51,7 @@ public static class AggregateEvolverExtractor
         // that all report the same (base) DeclaringType — a spurious same-type tie for
         // most-specific-wins resolution once a state type is three or more levels deep.
         => FindEventMethods(typeof(TAggregate))
+            .ThrowOnMessageEvent()
             .Select(input => ToEvolver<TAggregate, TId>(input.Method, input.EventType));
 
     /// <summary>The <c>Apply</c> methods of the aggregate and its state types, with the event type each takes.</summary>
@@ -64,11 +65,6 @@ public static class AggregateEvolverExtractor
         where TAggregate : IAggregateRoot<TId>
         where TId : notnull
     {
-        if (MessageEvents.IsMessage(eventType))
-        {
-            throw new DomainEventConfigurationException(MessageEvents.Refusal(method, eventType));
-        }
-
         var createEvolver = CreateDecideMethod.MakeGenericMethod([typeof(TAggregate), typeof(TId)]);
         var evolver = (Delegate)createEvolver.Invoke(null, [method])!;
         return (eventType, method.DeclaringType!, evolver);

@@ -17,19 +17,30 @@ public static class TypedIdConventions
         Check.Null(builder);
         Check.Null(assembly);
 
-        foreach (var type in assembly.GetTypes().Where(type => type is { IsValueType: true, ContainsGenericParameters: false }))
+        foreach (var type in assembly.GetTypes())
         {
-            var contract = type.GetInterfaces().FirstOrDefault(candidate =>
-                candidate.IsGenericType
-                && candidate.GetGenericTypeDefinition() == typeof(ITypedId<,>)
-                && candidate.GenericTypeArguments[0] == type);
-            if (contract is not null)
+            if (FindValueType(type) is { } valueType)
             {
-                builder.Properties(type).HaveConversion(typeof(TypedIdConverter<,>).MakeGenericType(contract.GenericTypeArguments));
+                builder.Properties(type).HaveConversion(typeof(TypedIdConverter<,>).MakeGenericType(type, valueType));
             }
         }
 
         return builder;
+    }
+
+    /// <summary>The type of the plain value of a typed id, or null for a type that is none.</summary>
+    private static Type? FindValueType(Type type)
+    {
+        if (type is not { IsValueType: true, ContainsGenericParameters: false })
+        {
+            return null;
+        }
+
+        var contract = type.GetInterfaces().FirstOrDefault(candidate =>
+            candidate.IsGenericType
+            && candidate.GetGenericTypeDefinition() == typeof(ITypedId<,>)
+            && candidate.GenericTypeArguments[0] == type);
+        return contract?.GenericTypeArguments[1];
     }
 
     private sealed class TypedIdConverter<TSelf, TValue>() : ValueConverter<TSelf, TValue>(id => id.Value, value => Create(value))

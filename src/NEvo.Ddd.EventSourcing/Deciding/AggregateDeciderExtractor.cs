@@ -52,12 +52,6 @@ public static class AggregateDeciderExtractor
             )
             .Select(m => (m, EventType: m.ReturnType.GenericTypeArguments[1].GetGenericArguments()[0]));
 
-    // Loud, not skipped: an excluded method would look like "not a decider at all".
-    private static (MethodInfo Method, Type EventType) RefuseMessageEvent((MethodInfo Method, Type EventType) candidate)
-        => MessageEvents.IsMessage(candidate.EventType)
-            ? throw new DomainEventConfigurationException(MessageEvents.Refusal(candidate.Method, candidate.EventType))
-            : candidate;
-
     // A candidate's parameter list is: exactly one command-typed parameter, always
     // first, followed by zero or more additional, framework-resolved parameters. A
     // method with no command-typed parameter at all is legitimately not a decider
@@ -104,7 +98,8 @@ public static class AggregateDeciderExtractor
         // that all report the same (base) DeclaringType — a spurious same-type tie for
         // most-specific-wins resolution once a state type is three or more levels deep.
         => FindEventMethods(typeof(TAggregate))
-            .Select(RefuseMessageEvent)
+            // Before the filter on the command, and loud: an excluded method would look like "not a decider at all".
+            .ThrowOnMessageEvent()
             .WithCommandInputParameter()
             .Select(input => ToDecider<TAggregate, TId>(input.Method, input.EventType, input.CommandType));
 

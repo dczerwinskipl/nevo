@@ -18,7 +18,7 @@ public static class DomainEventServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddDomainEvents(this IServiceCollection services, Action<DomainEventOptions>? configure = null)
     {
-        var options = services.AddDomainEventDispatching().DomainEventOptions();
+        var options = services.AddDomainEventDispatching().GetDomainEventOptions();
         options.AggregatesCollectEvents = true;
         configure?.Invoke(options);
         return services;
@@ -193,8 +193,12 @@ public static class DomainEventServiceCollectionExtensions
         => services
             .Where(d => d.ServiceType == typeof(T))
             .Select(d => (T)d.ImplementationInstance!)
-            .Where(registration => registration.AppliesTo(aggregate) || aggregate.IsAssignableFrom(registration.Aggregate));
+            .Where(registration => Meets(registration, aggregate));
 
-    private static DomainEventOptions DomainEventOptions(this IServiceCollection services)
+    /// <summary>Whether a registration and this class are on one line of inheritance, so that both reach the same aggregate.</summary>
+    private static bool Meets(IntegrationEventRegistration registration, Type aggregate)
+        => registration.AppliesTo(aggregate) || aggregate.IsAssignableFrom(registration.Aggregate);
+
+    private static DomainEventOptions GetDomainEventOptions(this IServiceCollection services)
         => (DomainEventOptions)services.First(d => d.ServiceType == typeof(DomainEventOptions)).ImplementationInstance!;
 }
