@@ -1,0 +1,132 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: consolidate-examples-and-fix-review-tests
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T20:59:02.048Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d4db25c4-9172-4e23-867f-092f37ab82c8
+hostData:
+  kind: agent-attempt
+  attemptId: bccb1b75-d45b-473f-b6e4-54223220dea8
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: 94a11a1c624c751ed450059b1b765bc34ff9d11f2dcd27283a835c50eefca180
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow specs validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T21:00:54.508Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: d4db25c4-9172-4e23-867f-092f37ab82c8
+requestDigest: 0b88ed2e7223d739fe3d98f7ddaa0a571ba9a1f66568c93f4d9d11cbb6ff9124
+outcome:
+  kind: transition
+  transition: approved
+  result: pass
+  feedback: |-
+    Verdict: approved. One minor finding, nothing blocking.
+
+    ## Reviewed
+    The whole commit 84d1168c against task.md, D32-D41, the coding and testing conventions and the three resolved notes. The later commit b6bed5b8 changes only a SpecFlow record.
+
+    - **Move:** nothing is left under `samples/`. All 21 example source files moved, 15 of them outside `Ordering/` unchanged; every test file moved and no test or assertion was dropped. `NEvo.sln` has no `samples` folder; the project is under `examples`, its tests under `tests`. No new package or project beyond the two named ones.
+    - **Contracts:** all five integration events of Ordering are in `Shop.Ordering.Contracts` and take only primitive values and `OrderLineDto`. The conversion is explicit in each mapping and mapper.
+    - **Aggregate-aware batch mapper:** `ChangedOrderMapper` really needs the aggregate, is registered by its slice and is tested through the dispatcher.
+    - **Documents test:** renamed as asked, body unchanged.
+    - **Outbox test:** the fix holds by reading the code. A row keeps its lease until the outcome of its delivery is recorded. The transaction takes SQLite's write lock at its start, and taking a row needs that lock. So no delivery runs at the rename and none can start before it. The assertions are unchanged.
+
+    ## Choices of the implementer
+    1. No example removed: accepted. I looked for the patterns in the three applications: they have no domain service, domain policy or specification of their own. `Money`, `Wallet` and `WalletPersistence` partly repeat Booking, but the other patterns and their tests need them. The authorization and audit files are the ones `docs/usage` links to.
+    2. New `Order.RemoveProduct`, `ProductRemoved` and `OrderWasChanged`: accepted, the Task asks for such a mapper and gives this one as an example of how.
+
+    ## Checks
+    - Accepted from the implementer, for this same code: build (0 errors, no new warnings), Concepts 50, EventSourcing 12, Booking 392 and 26 on SQL Server, the outbox test 20 times, the whole solution; 0 failed, 0 skipped.
+    - Run by me: one probe of the Ordering module in the scratch folder, for the finding; removed afterwards. I did not repeat the build or the tests.
+    - Not shown by anyone: the original outbox race was never reproduced, so its cause is read from the code.
+
+    ## Open
+    - Links to `samples/` in `README.md` and `docs/` are broken until `update-docs-for-consolidated-examples-and-pr-summary`; its task.md covers every place I found by search.
+    - That Task is docs-only, so the minor finding has no Task that would change the code.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: examples/Concepts/NEvo.Examples.Concepts/Ordering/ChangeOrder.cs:17
+        severity: minor
+        text: 'When a product is removed and the order is cancelled in one dispatch, the mapper still announces OrderWasChanged, and announces it last, because mappers run after mappings (D36). A probe printed OrderWasCancelled, GoodsReleased (1 line), OrderWasChanged (1 line). By its contract the last event tells the warehouse "the order to pack is now this one" for an order that is off. No command in the repository builds such a group and no test covers it, so nothing is broken today, but this is the reference example for a mapper that sees the aggregate as it is after the change. Expected fix: say in a comment, as StockSummaryMapper does, that a removal and a cancellation are dispatched separately; or skip a cancelled order with its business reason (D32) and a test. Skipping alone is not enough: GoodsReleased then names only the lines that are left, so nobody announces the removed product.'
