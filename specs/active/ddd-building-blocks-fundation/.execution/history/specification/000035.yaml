@@ -135,4 +135,11 @@ outcome:
 
           Expected: the guide says that `GoodsReleased` lists only the lines that are left, and that a separate dispatch of the removal announces it with `OrderWasChanged`.
 confirmation:
-  state: pending
+  state: confirmed
+  at: 2026-12-30T22:02:49.645Z
+  actor:
+    class: human
+    details:
+      actorId: user:dominikczerwinski
+      trust: authenticated
+  requestDigest: 81b842eb900d8ab1663e980ea300b502298b0f9fdd73c0612c231cd233d3ba9c

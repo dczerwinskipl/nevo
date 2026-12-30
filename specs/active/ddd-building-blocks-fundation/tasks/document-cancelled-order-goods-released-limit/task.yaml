@@ -2,7 +2,7 @@ schemaVersion: 1
 id: document-cancelled-order-goods-released-limit
 title: Document GoodsReleased post-handler state limit for same-dispatch cancellation
 type: documentation
-status: draft
+status: ready
 dependsOn:
   - fix-changed-order-mapper-cancelled-check
 origin:
