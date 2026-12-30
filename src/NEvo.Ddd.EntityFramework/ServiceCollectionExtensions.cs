@@ -21,7 +21,7 @@ public static class DomainEventCheckServiceCollectionExtensions
     {
         Check.Null(services);
 
-        var registration = new DomainEventCheckRegistration(typeof(TDbContext));
+        var registration = new DomainEventCheckedStore(typeof(TDbContext));
         if (services.Any(d => registration.Equals(d.ImplementationInstance)))
         {
             return services;

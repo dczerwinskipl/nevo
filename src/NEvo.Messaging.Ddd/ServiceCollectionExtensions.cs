@@ -87,25 +87,29 @@ public static class DomainEventServiceCollectionExtensions
     public static IServiceCollection AddIntegrationEventMapper<TAggregate, TMapper>(this IServiceCollection services)
         where TAggregate : class
         where TMapper : class, IIntegrationEventMapper<TAggregate>
-    {
-        var aggregate = typeof(TAggregate);
-        ThrowIfNoAggregate(aggregate);
-        var registered = services.RegisteredFor<IntegrationEventMapperRegistration>(aggregate)
-            .FirstOrDefault(registration => registration.Mapper == typeof(TMapper));
-        if (registered is not null)
-        {
-            throw new DomainEventConfigurationException(
-                $"The mapper '{typeof(TMapper).FullName}' is registered for '{registered.Aggregate.FullName}' already, so it "
-                + $"must not be registered for '{aggregate.FullName}': it would publish its events twice.");
-        }
+        => services.AddMapper<TMapper>(
+            typeof(TAggregate),
+            (provider, _, raised) => provider.GetRequiredService<TMapper>().Map(raised));
 
-        services.TryAddScoped<TMapper>();
-        services.AddSingleton(new IntegrationEventMapperRegistration(
-            aggregate,
-            typeof(TMapper),
-            (provider, raised) => provider.GetRequiredService<TMapper>().Map(raised)));
-        return services;
-    }
+    /// <summary>
+    /// The same, when the mapper also needs the aggregate. It sees the aggregate as it is after the handlers of its domain
+    /// events. Only an aggregate that collects its events can use it, so event sourcing cannot; dispatching only the events
+    /// of such an aggregate fails.
+    /// </summary>
+    /// <exception cref="DomainEventConfigurationException">
+    /// <typeparamref name="TAggregate"/> is an interface, or the same mapper is registered for the class, a base class or a
+    /// derived class already.
+    /// </exception>
+    public static IServiceCollection AddAggregateIntegrationEventMapper<TAggregate, TMapper>(this IServiceCollection services)
+        where TAggregate : class, IDomainEventSource
+        where TMapper : class, IAggregateIntegrationEventMapper<TAggregate>
+        => services.AddMapper<TMapper>(
+            typeof(TAggregate),
+            (provider, aggregate, raised) => aggregate is TAggregate source
+                ? provider.GetRequiredService<TMapper>().Map(source, raised)
+                : throw new DomainEventConfigurationException(
+                    $"The mapper '{typeof(TMapper).FullName}' asks for '{typeof(TAggregate).FullName}', but only its events "
+                    + "were dispatched. Dispatch the aggregate, or use a mapper that needs the events alone."));
 
     /// <summary>
     /// Registers your own check for undispatched domain events, scoped, for aggregates that are not stored with EF Core.
@@ -170,6 +174,27 @@ public static class DomainEventServiceCollectionExtensions
         }
 
         services.AddSingleton(new IntegrationEventMapping(aggregate, domainEvent, integrationEvent, map));
+        return services;
+    }
+
+    private static IServiceCollection AddMapper<TMapper>(
+        this IServiceCollection services,
+        Type aggregate,
+        Func<IServiceProvider, IDomainEventSource?, IReadOnlyList<IDomainEvent>, IEnumerable<Event?>> map)
+        where TMapper : class
+    {
+        ThrowIfNoAggregate(aggregate);
+        var registered = services.RegisteredFor<IntegrationEventMapperRegistration>(aggregate)
+            .FirstOrDefault(registration => registration.Mapper == typeof(TMapper));
+        if (registered is not null)
+        {
+            throw new DomainEventConfigurationException(
+                $"The mapper '{typeof(TMapper).FullName}' is registered for '{registered.Aggregate.FullName}' already, so it "
+                + $"must not be registered for '{aggregate.FullName}': it would publish its events twice.");
+        }
+
+        services.TryAddScoped<TMapper>();
+        services.AddSingleton(new IntegrationEventMapperRegistration(aggregate, typeof(TMapper), map));
         return services;
     }
 

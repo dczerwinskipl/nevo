@@ -10,7 +10,7 @@ namespace NEvo.Ddd.EntityFramework;
 /// </summary>
 internal sealed class UndispatchedDomainEventsValidator(
     IServiceProvider services,
-    IEnumerable<DomainEventCheckRegistration> registrations) : ITransactionValidator
+    IEnumerable<DomainEventCheckedStore> checkedStores) : ITransactionValidator
 {
     public Task<Either<Exception, Unit>> ValidateAsync(ITransactionBoundary transaction, CancellationToken cancellationToken)
     {
@@ -76,7 +76,7 @@ internal sealed class UndispatchedDomainEventsValidator(
     private IDomainEventSource[] Aggregates(EfTransaction transaction)
     {
         var tracked = transaction.Participants
-            .Where(context => registrations.Any(registration => registration.ContextType.IsInstanceOfType(context)))
+            .Where(context => checkedStores.Any(store => store.StoreType.IsInstanceOfType(context)))
             .SelectMany(context => context.ChangeTracker.Entries<IDomainEventSource>())
             .Select(entry => entry.Entity);
 

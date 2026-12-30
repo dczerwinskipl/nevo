@@ -14,7 +14,7 @@ internal sealed class IntegrationEventMappings(
     /// <param name="aggregate">The aggregate as it is now; null when the caller has only its events.</param>
     /// <param name="raised">All events of one dispatch.</param>
     /// <exception cref="DomainEventConfigurationException">
-    /// A mapping or a mapper gave null, or a mapping asks for an aggregate that is not there.
+    /// A mapping or a mapper gave null, or one of them asks for an aggregate that is not there.
     /// </exception>
     public Event[] Map(IServiceProvider scope, Type aggregateType, IDomainEventSource? aggregate, IReadOnlyList<IDomainEvent> raised)
     {
@@ -37,7 +37,7 @@ internal sealed class IntegrationEventMappings(
 
         foreach (var mapper in For(mappers, aggregateType))
         {
-            foreach (var integrationEvent in mapper.Map(scope, raised))
+            foreach (var integrationEvent in mapper.Map(scope, aggregate, raised))
             {
                 announced.Add(integrationEvent ?? throw new DomainEventConfigurationException(
                     $"The mapper '{mapper.Mapper.FullName}' returned null as an integration event. Leave the event out instead."));

@@ -1,0 +1,25 @@
+schemaVersion: 1
+id: 84452bb3-ebe7-889d-8df0-478b5120ad6c
+noteId: b520707b-9a4f-899a-852d-24fb19eca36d
+previous: null
+at: 2026-12-30T20:20:43.069Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 5b6d9324-4439-461b-8b95-53ffa678294e
+  sessionId: ed8c2280-09f9-4f3b-84d0-28c56c57c6ea
+  taskId: add-aggregate-batch-mapper-and-close-ef-check-gap
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "1: the old Succeeds test now expects the failure, class summary adjusted. 2: DomainEventCheckStartupValidator keeps both checks; StartupValidationTests unchanged and passing. 3: the registration type is reused, so StateRegistrationCheck sees the new mappers; hybrid-state tests added at start and without a host. 4: registering one class as both mapper kinds is refused, tested in both orders."
+  refs:
+    - path: tests/NEvo.Ddd.EntityFramework.Tests/CustomCheckStartupTests.cs
+    - path: tests/NEvo.Ddd.EventSourcing.Tests/MappingInheritanceTests.cs
+    - path: tests/NEvo.Messaging.Ddd.Tests/AggregateIntegrationEventMapperTests.cs

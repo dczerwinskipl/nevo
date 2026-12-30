@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: a718cd26-c748-899e-a974-0a1bf0b46774
+noteId: 51cc79bd-7740-82fa-ad2f-41c7eecd79da
+previous: a7619614-b7f2-8a0f-9e4d-b8282d1580e3
+at: 2026-12-30T20:20:52.363Z
+author:
+  kind: attempt
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 5b6d9324-4439-461b-8b95-53ffa678294e
+  sessionId: ed8c2280-09f9-4f3b-84d0-28c56c57c6ea
+  taskId: add-aggregate-batch-mapper-and-close-ef-check-gap
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet
+change:
+  kind: resolve
+  resolution: implemented
+  reason: "This Task's part only: the aggregate-aware batch mappers (D39) and the custom-check EF Core startup gap (D40) are implemented and tested. The consolidation of samples into examples, the review tests, the documentation and the PR summary belong to consolidate-examples-and-fix-review-tests and update-docs-for-consolidated-examples-and-pr-summary, created for this same note; this resolution does not claim them."
+  refs:
+    - path: src/NEvo.Messaging.Ddd/IAggregateIntegrationEventMapper.cs
+    - path: src/NEvo.Messaging.Ddd/DomainEventStartupValidator.cs

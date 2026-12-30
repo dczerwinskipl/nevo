@@ -17,9 +17,9 @@ internal sealed record IntegrationEventMapping(
     Func<IDomainEventSource?, IDomainEvent, Event?> Map)
     : IntegrationEventRegistration(Aggregate);
 
-/// <summary>A mapper class, resolved from the scope of the dispatch.</summary>
+/// <summary>A mapper class, resolved from the scope of the dispatch. The aggregate is null when only its events were dispatched.</summary>
 internal sealed record IntegrationEventMapperRegistration(
     Type Aggregate,
     Type Mapper,
-    Func<IServiceProvider, IReadOnlyList<IDomainEvent>, IEnumerable<Event?>> Map)
+    Func<IServiceProvider, IDomainEventSource?, IReadOnlyList<IDomainEvent>, IEnumerable<Event?>> Map)
     : IntegrationEventRegistration(Aggregate);

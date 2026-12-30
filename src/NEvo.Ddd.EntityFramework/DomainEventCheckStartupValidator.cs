@@ -10,13 +10,13 @@ internal sealed class DomainEventCheckStartup;
 
 /// <summary>Finds the contexts whose domain events the check would not see, and reports all of them at once.</summary>
 internal sealed class DomainEventCheckStartupValidator(
-    IEnumerable<DomainEventCheckRegistration> registrations,
+    IEnumerable<DomainEventCheckedStore> checkedStores,
     IServiceProvider services) : IValidateOptions<DomainEventCheckStartup>
 {
     public ValidateOptionsResult Validate(string? name, DomainEventCheckStartup options)
     {
         var contextsInTransactions = services.GetService<EfStoreRegistry>()?.ContextTypes ?? [];
-        var contextsWithCheck = registrations.Select(registration => registration.ContextType).ToHashSet();
+        var contextsWithCheck = checkedStores.Select(store => store.StoreType).ToHashSet();
 
         var errors = contextsWithCheck
             .Except(contextsInTransactions)

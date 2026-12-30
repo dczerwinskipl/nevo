@@ -1,0 +1,30 @@
+schemaVersion: 1
+id: 9937165f-10e7-8b5a-a927-554644f4d223
+kind: issue
+title: package-boundaries lacks the new InternalsVisibleTo entries of D40
+body: |-
+  The `InternalsVisibleTo` paragraph of `docs/development/package-boundaries.md` ("crosses packages in these places for domain events") is now incomplete. The Task's scope lists this file for the `samples/` links only.
+
+  Added by `add-aggregate-batch-mapper-and-close-ef-check-gap` (D40):
+
+  - `NEvo.Transactions` to `NEvo.EntityFramework` and `NEvo.Messaging.Ddd`: the internal `ITransactionalStoreEntityTypes`, through which the dispatcher's start-up check reads the entity types of the transactional stores.
+  - `NEvo.Ddd` to both (already listed for the marker): now also `DomainEventCheckedStore`.
+
+  No project reference changed.
+source:
+  step: implement
+  stepTitle: Implement
+  attempt: 1
+  attemptId: 5b6d9324-4439-461b-8b95-53ffa678294e
+  sessionId: ed8c2280-09f9-4f3b-84d0-28c56c57c6ea
+  taskId: add-aggregate-batch-mapper-and-close-ef-check-gap
+target:
+  taskId: update-docs-for-consolidated-examples-and-pr-summary
+refs:
+  - path: docs/development/package-boundaries.md
+  - path: src/NEvo.Transactions/NEvo.Transactions.csproj
+createdAt: 2026-12-30T20:20:42.202Z
+actor:
+  archetype: implementer
+  provider: claude
+  model: sonnet

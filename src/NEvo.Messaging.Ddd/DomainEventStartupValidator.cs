@@ -64,6 +64,12 @@ internal sealed class DomainEventStartupValidator : IValidateOptions<DomainEvent
                        + "DomainEventOptions.RequireUndispatchedEventCheck = false.");
         }
 
+        // Also next to a custom check: that one covers its own store only.
+        if (NeedsCheck(options))
+        {
+            errors.AddRange(FindUncheckedStoreErrors(services));
+        }
+
         return errors.Count == 0
             ? null
             : new DomainEventConfigurationException(string.Join(Environment.NewLine, errors.Distinct()));
@@ -131,7 +137,25 @@ internal sealed class DomainEventStartupValidator : IValidateOptions<DomainEvent
             .Select(route => $"The outbox has a route for the domain event '{route.FullName}'. A domain event never leaves its "
                              + "bounded context: route the integration event of its mapper.");
 
+    private static bool NeedsCheck(DomainEventOptions options)
+        => options is { AggregatesCollectEvents: true, RequireUndispatchedEventCheck: true };
+
     private static bool IsCheckMissing(DomainEventOptions options, IServiceProviderIsService registeredServices)
-        => options is { AggregatesCollectEvents: true, RequireUndispatchedEventCheck: true }
-           && !registeredServices.IsService(typeof(IDomainEventCheckMarker));
+        => NeedsCheck(options) && !registeredServices.IsService(typeof(IDomainEventCheckMarker));
+
+    /// <summary>The transactional stores that keep aggregates which collect events and that no check was added for.</summary>
+    private static IEnumerable<string> FindUncheckedStoreErrors(IServiceProvider services)
+    {
+        var checkedStores = services.GetServices<DomainEventCheckedStore>().Select(store => store.StoreType).ToHashSet();
+        foreach (var (storeType, entityTypes) in services.GetServices<ITransactionalStoreEntityTypes>().SelectMany(stores => stores.Read()))
+        {
+            var aggregates = entityTypes.Where(type => typeof(IDomainEventSource).IsAssignableFrom(type)).ToList();
+            if (aggregates.Count > 0 && !checkedStores.Contains(storeType))
+            {
+                var names = string.Join(", ", aggregates.Select(type => $"'{type.FullName}'"));
+                yield return $"'{storeType.FullName}' stores {names}, which collect domain events, and has no check: "
+                             + $"call AddDomainEventCheck<{storeType.Name}>().";
+            }
+        }
+    }
 }

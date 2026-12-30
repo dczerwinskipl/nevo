@@ -43,6 +43,19 @@ public class MappingInheritanceTests
         public static Memo Apply(MemoWritten written) => new(written.MemoId);
     }
 
+    /// <summary>A state that also collects events, so an aggregate-aware mapper can be registered for it.</summary>
+    private sealed class SealedMemo(Guid id) : Memo(id), IDomainEventSource
+    {
+        public IReadOnlyList<IDomainEvent> DomainEvents => [];
+
+        public IReadOnlyList<IDomainEvent> TakeDomainEvents() => [];
+    }
+
+    private sealed class SealedMemoNotes : IAggregateIntegrationEventMapper<SealedMemo>
+    {
+        public IEnumerable<Event> Map(SealedMemo aggregate, IReadOnlyList<IDomainEvent> raised) => [];
+    }
+
     private sealed class RecordingPublisher : IEventPublisher
     {
         public List<Event> Published { get; } = [];
@@ -114,6 +127,44 @@ public class MappingInheritanceTests
         (await start.Should().ThrowAsync<DomainEventConfigurationException>())
             .Which.Message.Should().ContainAll(
                 typeof(EditableDocument).FullName, $"Register it for '{typeof(Document).FullName}'");
+    }
+
+    [Fact]
+    public async Task Start_AggregateMapperForAState_NamesTheAggregate()
+    {
+        // arrange
+        using var host = BuildHost(
+            services => services.AddAggregateIntegrationEventMapper<SealedMemo, SealedMemoNotes>(), typeof(Memo));
+
+        // act
+        var start = () => host.StartAsync();
+
+        // assert
+        (await start.Should().ThrowAsync<DomainEventConfigurationException>())
+            .Which.Message.Should().ContainAll(nameof(SealedMemoNotes), $"Register it for '{typeof(Memo).FullName}'");
+    }
+
+    [Fact]
+    public async Task Send_AggregateMapperForAStateWithoutGenericHost_FailsAndStoresNothing()
+    {
+        // arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+        Register(services, typeof(Memo), s => s.AddAggregateIntegrationEventMapper<SealedMemo, SealedMemoNotes>());
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var id = Guid.NewGuid();
+
+        // act
+        var result = await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>()
+            .DispatchAsync(new WriteMemo(id), CancellationToken.None);
+
+        // assert
+        result.Should().BeLeft().Which.Should().BeOfType<DomainEventConfigurationException>()
+            .Which.Message.Should().Contain(nameof(SealedMemoNotes));
+        var stored = await scope.ServiceProvider.GetRequiredService<IAggregateRepository>()
+            .LoadAggregateAsync<Memo, Guid>(id, CancellationToken.None);
+        stored.Should().BeRight().Which.Should().BeNone();
     }
 
     [Fact]
