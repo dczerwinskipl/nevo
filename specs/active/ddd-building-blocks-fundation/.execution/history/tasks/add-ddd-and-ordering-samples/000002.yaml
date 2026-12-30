@@ -1,0 +1,146 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-ddd-and-ordering-samples
+kind: attempt
+step: review
+attempt: 1
+sequence: 2
+startedAt: 2026-12-30T18:19:06.215Z
+actor:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 761d4433-a5a6-463b-8cd1-fa6273ba9f3d
+hostData:
+  kind: agent-attempt
+  attemptId: 06a3c130-8b3f-46eb-a09e-26d765ea5821
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: e9743693fcd928f73f4e5d09a22df8e23167f291fcd1bf022e8191d6cf308226
+  launch:
+    session: fresh
+    effort: high
+  configuration:
+    archetype:
+      id: reviewer
+      title: Reviewer
+    sessionPolicy: own
+    profile:
+      path: .agents/skills/nevo-agents-reviewer/SKILL.md
+      sha256: 0f0dd81b770d6be7aa1eb25889ad5b44de1610e2904d7ddc7b5733a4018d5305
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-opus-5-6
+endedAt: 2026-12-30T18:20:47.673Z
+finishedBy:
+  class: agent
+  details:
+    archetype: reviewer
+    provider: claude
+    providerTitle: Claude Code
+    model: opus
+    modelTitle: Opus 5.6
+    sessionId: 761d4433-a5a6-463b-8cd1-fa6273ba9f3d
+requestDigest: 28a13ee0c1ef01da7430f08b46c51915ea44621f122c24eb22d3edbafc6d4142
+outcome:
+  kind: transition
+  transition: changes-requested
+  result: fail
+  feedback: |-
+    Verdict: changes requested. One blocking and two minor findings, all in the wallet example (`Patterns/`). The Ordering shop needs no change.
+
+    ## Reviewed
+    The whole commit 353b5ff9 (15 sample files, 3 test files) against task.md, R4, R10, R23 to R25, D9, D30 to D36, example 2 of code-readability.md and checklist item 12.
+
+    - Ordering: `CancelOrder`, `PlaceOrder`, `StockSummaryMapper` and `OrderingModule` match the approved example. All four domain events are announced; the comment on `Order.Place` rightly explains why no `LineAdded` is lost. Tests cover both mappings (with the aggregate), the header with lines, and one dispatch against split dispatches.
+    - Patterns: all six are there, independent of Booking, without base classes or markers. The transfer checks everything that can fail before it changes a wallet. Queries load through the permission.
+    - Readability, test names and Arrange-Act-Assert: fine.
+    - Project references: only the three that task.md names. No new external package.
+    - The implementer's three "choices to check" are accepted.
+
+    ## Evidence
+    - Accepted, not repeated: `dotnet build` (0 errors) and `dotnet test` of the whole solution (0 failed, 0 skipped), reported after the last change.
+    - Run by me: a probe project under `.nevo/local/scratch/` for the three findings; each defect was confirmed.
+    - Not checked: the wallet example on SQL Server; the three commands of task.md were not run again.
+
+    ## For the correction
+    Run `dotnet build` and `dotnet test tests/NEvo.Documentation.Samples.Tests` again. Update the README row only if a file is added.
+  artifacts: []
+  hostData:
+    kind: findings
+    findings:
+      - id: F1
+        change: raised
+        place: samples/NEvo.Documentation.Samples/Patterns/WalletPersistence.cs:27
+        severity: blocking
+        text: |-
+          Wallet has no concurrency token, so two transfers at the same time overwrite each other's balance and money appears from nothing.
+          Confirmed with a probe on SQLite: a payer has 50 EUR; two contexts load that wallet; each pays 40 EUR to another receiver; both transfers and both saves succeed. The receivers now have 40 + 40 and the payer has 10.
+          Why it matters: this is the repository and aggregate example the DDD guide will link to, and TransferMoney.cs says the transaction stores "both wallets or neither", so readers will copy it as safe. Every aggregate of the Booking System has a token for this case (Room, Reservation, Hotel: Version with IsConcurrencyToken). The guide Task is docs-only and cannot correct it.
+          Expected fix: give Wallet a Version that Withdraw and Deposit advance, map it with IsConcurrencyToken() as Booking does, and add a test in which two contexts load the same wallet and the second save is refused with the balances still right.
+      - id: F2
+        change: raised
+        place: samples/NEvo.Documentation.Samples/Patterns/TransferMoney.cs:12
+        severity: minor
+        text: |-
+          The command carries the value object Money, which has only a private constructor, so the command can be written as JSON but not read back.
+          Confirmed: JsonSerializer.Deserialize<TransferMoney> throws NotSupportedException for Shop.Wallets.Money. DefaultMessageSerializer uses the same call, so the command works only in process and fails as soon as it arrives over HTTP. All other commands in the samples and in Booking carry plain values and build the domain types in the handler (ReserveRoom with Period.Create), and this command already does so for its two ids.
+          Expected fix: TransferMoney(Guid PayerId, Guid ReceiverId, decimal Amount, string Currency), with Money.Create in the handler and its refusal passed on. This also shows where a value object is made from input. Do not open the constructor of Money for JSON.
+      - id: F3
+        change: raised
+        place: samples/NEvo.Documentation.Samples/Patterns/Money.cs:27
+        severity: minor
+        text: |-
+          Create checks only the length of the currency, although the refusal says "a code of three letters" and the comment on the type says it can only be made valid. Confirmed: "123", three spaces and "€$!" are all accepted.
+          This is the value object example, whose point is that no invalid value exists.
+          Expected fix: also require letters (for example currency.All(char.IsAsciiLetter)) and add one such value to Money_InvalidValues_IsRefused.
