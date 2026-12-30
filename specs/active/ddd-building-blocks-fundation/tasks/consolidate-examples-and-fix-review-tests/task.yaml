@@ -14,27 +14,24 @@ documents:
     path: task.md
     type: task
 context:
+  - kind: task-document
+    id: task
+    required: true
   - kind: specification-document
     id: decisions
-    section: approved-decision-basis
     required: true
+    section: approved-decision-basis
   - kind: specification-document
     id: api-draft
-    section: consumer-usage-examples
     required: true
+    section: consumer-usage-examples
   - kind: project-document
     id: development.coding-conventions
     required: true
   - kind: project-document
     id: development.testing
+    required: true
     section: testing-strategy/conventions
-    required: true
-  - kind: path
-    path: samples/NEvo.Documentation.Samples/Ordering/CancelOrder.cs
-    required: true
-  - kind: path
-    path: samples/NEvo.Documentation.Samples/Ordering/Order.cs
-    required: true
   - kind: path
     path: tests/NEvo.EventSourcingExample.Tests/DocumentsApprovalTests.cs
     required: true
