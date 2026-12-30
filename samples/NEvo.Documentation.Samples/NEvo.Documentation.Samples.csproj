@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Compiled consumer examples of the IAM specification's api-draft ("Consumer usage examples"), built against the real
-    packages. Documentation references these files instead of copying snippets. Not packed.
+    Compiled consumer examples (IAM, DDD patterns and announcing integration events), built against the real packages.
+    Documentation references these files instead of copying snippets. Not packed.
   -->
   <PropertyGroup>
     <Nullable>enable</Nullable>
@@ -30,6 +30,9 @@
     <ProjectReference Include="..\..\src\NEvo.Messaging.Audit\NEvo.Messaging.Audit.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Iam\NEvo.Iam.csproj" />
     <ProjectReference Include="..\..\src\NEvo.Iam.Web\NEvo.Iam.Web.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Ddd\NEvo.Ddd.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Messaging.Ddd\NEvo.Messaging.Ddd.csproj" />
+    <ProjectReference Include="..\..\src\NEvo.Ddd.EntityFramework\NEvo.Ddd.EntityFramework.csproj" />
   </ItemGroup>
 
 </Project>

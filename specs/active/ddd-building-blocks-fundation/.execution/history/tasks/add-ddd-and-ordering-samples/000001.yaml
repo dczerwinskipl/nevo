@@ -1,0 +1,120 @@
+version: 4
+specId: 8c5c2bbf-f3f2-4f53-aa8e-927d65a9665b
+taskId: add-ddd-and-ordering-samples
+kind: attempt
+step: implement
+attempt: 1
+sequence: 1
+startedAt: 2026-12-30T18:07:28.881Z
+actor:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 48268c6b-5ed7-426b-877a-3d35ec52f5f2
+hostData:
+  kind: agent-attempt
+  attemptId: 1c89aba8-dc66-414a-9880-364932a99d82
+  workspaceId: 8ef2dad3-067b-4fd8-a12f-fab36838bc02
+  contextDigest: e9743693fcd928f73f4e5d09a22df8e23167f291fcd1bf022e8191d6cf308226
+  launch:
+    session: fresh
+    effort: medium
+  configuration:
+    archetype:
+      id: implementer
+      title: Implementer
+    sessionPolicy: any
+    profile:
+      path: .agents/skills/nevo-agents-implementer/SKILL.md
+      sha256: d786da3798de22f0c012b19f8ca6ed3d186fabe0c673e536a5cdd6451b308d1d
+    permissions:
+      source: default
+      allow:
+        - Bash(nevo-specflow specs list *)
+        - Bash(nevo-specflow specs documents list *)
+        - Bash(nevo-specflow specs documents read *)
+        - Bash(nevo-specflow specs documents validate *)
+        - Bash(nevo-specflow specs documents status *)
+        - Bash(nevo-specflow tasks list *)
+        - Bash(nevo-specflow tasks inspect *)
+        - Bash(nevo-specflow workflow actions *)
+        - Bash(nevo-specflow workflow context *)
+        - Bash(nevo-specflow workflow findings list *)
+        - Bash(nevo-specflow workflow brief *)
+        - Bash(nevo-specflow notes list *)
+        - Bash(nevo-specflow notes read *)
+        - Bash(nevo-specflow project inspect *)
+        - Bash(nevo-specflow definitions list *)
+        - Bash(nevo-specflow definitions show *)
+        - Bash(nevo-specflow definitions validate *)
+        - Bash(nevo-specflow agents check *)
+        - Bash(nevo-specflow agents skill show *)
+        - Bash(nevo-specflow commit status *)
+        - Bash(nevo-specflow docs list *)
+        - Bash(nevo-specflow docs get *)
+        - Bash(nevo-specflow docs find *)
+        - Bash(nevo-specflow docs context *)
+        - Bash(nevo-specflow docs search *)
+        - Bash(nevo-specflow specs documents add *)
+        - Bash(nevo-specflow specs documents save *)
+        - Bash(nevo-specflow specs documents classify *)
+        - Bash(nevo-specflow specs documents accept-initial *)
+        - Bash(nevo-specflow specs documents authoring *)
+        - Bash(nevo-specflow tasks create *)
+        - Bash(nevo-specflow tasks edit *)
+        - Bash(nevo-specflow tasks remove *)
+        - Bash(nevo-specflow tasks propose-change *)
+        - Bash(nevo-specflow notes add *)
+        - Bash(nevo-specflow notes resolve *)
+        - Bash(nevo-specflow notes reject *)
+        - Bash(nevo-specflow notes reopen *)
+        - Bash(nevo-specflow notes edit *)
+        - Bash(nevo-specflow notes escalate *)
+        - Bash(nevo-specflow workflow previous *)
+        - Bash(nevo-specflow workflow finish *)
+    workMode:
+      mode: workspace-write
+      providerModeId: auto
+      title: Auto
+  reportedModel: claude-sonnet-5-6
+endedAt: 2026-12-30T18:19:01.190Z
+finishedBy:
+  class: agent
+  details:
+    archetype: implementer
+    provider: claude
+    providerTitle: Claude Code
+    model: sonnet
+    modelTitle: Sonnet 5.6
+    sessionId: 48268c6b-5ed7-426b-877a-3d35ec52f5f2
+requestDigest: 719ea9768893b909351f4ba79cebf6ae45637633632975fe9b52142df630fae7
+outcome:
+  kind: transition
+  transition: implemented
+  result: done
+  feedback: |-
+    ## Done
+    All in `samples/NEvo.Documentation.Samples` and `tests/NEvo.Documentation.Samples.Tests`.
+    - `Ordering/` (namespace `Shop.Ordering`): the shop of code-readability.md example 2. `Order`, `Product`, the four domain and four integration events, `CancelOrder` (two mappings, one with the aggregate), `PlaceOrder` with `OrderWithLinesMapper`, `MoveStock` with `StockSummaryMapper`, `OrderingModule.AddOrdering()`.
+    - `Patterns/` (namespace `Shop.Wallets`), independent of Booking, no base class or marker for services, policies, factories or specifications: `Money` (value object), `Wallet` (typed id, factory method), `MoneyTransfer` (domain service), `ITransferFeePolicy` (policy), `WalletSpecifications`, `WalletPersistence` (repository as `DbContext` plus query extensions that load through the permission), `TransferMoney` (command that puts them together).
+    - The project now references `NEvo.Ddd`, `NEvo.Messaging.Ddd`, `NEvo.Ddd.EntityFramework` (the last for `ConvertTypedIds`). Its header comment and `README.md` (two tables of the new files) are updated.
+    - Tests: `OrderingSampleTests`, `DomainPatternSampleTests`, `WalletRepositorySampleTests` (SQLite), named `UnitOfWork_StateUnderTest_ExpectedBehavior` with Arrange-Act-Assert.
+
+    ## Choices to check
+    - Every domain event of the shop is announced; `LineAdded` through the mapper. Lines can be added only by `Order.Place`, so no `LineAdded` is dropped by it; a comment says so.
+    - The wallet samples raise no domain events, so they need no announcement and no `AddDomainEventCheck`.
+    - The shop has no store. Its tests turn off `RequireTransaction` and `RequireUndispatchedEventCheck` as the host and replace `IEventPublisher` with a recording one. A real host keeps the defaults and adds the check for its context.
+
+    ## Verification (after the last change)
+    - `dotnet build --no-incremental`: 0 errors, 5 warnings, none in the samples or their tests.
+    - `dotnet test` (whole solution, covers the task.md command, SQL Server tests included): 27 test projects, 0 failed, 0 skipped. `NEvo.Documentation.Samples.Tests` 42.
+    - `git diff --check`: clean.
+    - Not run: `NEvo.Iam.AdminUi.Tests` and front-end tests (nothing of theirs changed); `docs check` (nothing under `docs/` changed).
+
+    ## For the DDD guide Task
+    The files to link are listed in `samples/NEvo.Documentation.Samples/README.md`.
+  artifacts: []
